@@ -407,7 +407,8 @@
     "errors": {
       "generate": "Codes konnten nicht erstellt werden.",
       "load": "Inventarelemente konnten nicht geladen werden.",
-      "selectItem": "Wähle zuerst mindestens ein Element aus."
+      "selectItem": "Wähle zuerst mindestens ein Element aus.",
+      "label": "Etiketten konnten nicht erstellt werden."
     },
     "externalScanner": {
       "close": "Scanner schließen",
@@ -442,7 +443,29 @@
       "box": "Kiste",
       "shelf": "Regal"
     },
-    "useExternalBarcodeScanner": "Externer Barcodescanner"
+    "useExternalBarcodeScanner": "Externer Barcodescanner",
+    "output": "Ausgabe",
+    "outputs": {
+      "sheet": "Etikettenbogen (PDF)",
+      "tape": "Bandetikett, 36 mm (PNG)"
+    },
+    "labelLayout": "Etikett-Layout",
+    "labelLayouts": {
+      "large": {
+        "name": "Großer Code",
+        "description": "QR-Code über die ganze Bandbreite, ID daneben",
+        "details": "Etwa 41 mm lang · Fehlerkorrektur H"
+      },
+      "compact": {
+        "name": "Kompakt",
+        "description": "Kleinerer QR-Code, ID darunter",
+        "details": "Etwa 30 mm lang · Fehlerkorrektur M"
+      }
+    },
+    "labelPreview": "Vorschau für {{identifier}}",
+    "labelPreviewEmpty": "Wähle einen Eintrag aus, um eine Vorschau zu sehen.",
+    "labelHint": "Das Bild hat die 360 dpi des Druckers. Drucke es mit 100 % auf 36-mm-Band, zum Beispiel mit der Software des Druckers.",
+    "downloadLabels": "Etiketten herunterladen"
   },
   "navActions": {
     "area": "Bereich",

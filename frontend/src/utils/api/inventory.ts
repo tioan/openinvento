@@ -122,6 +122,14 @@ export type CodePdfOptions = {
   error_correction: "M" | "L"
 }
 
+// Tape labels as PNG in printer dots; several entries come back as a ZIP of PNGs.
+export type LabelLayout = "large" | "compact"
+export type CodeLabelOptions = {
+  uuids: string[]
+  layout: LabelLayout
+  tape: "tze-36"
+}
+
 // Whether printed QR codes hold a URL, and the origin it points at (empty without a URL).
 export type QrCodeSettings = { include_url: boolean; base_url: string }
 
@@ -376,6 +384,8 @@ export const inventoryApi = {
     downloadFile(`/api/inventories/${inventory}/export/`, `inventory-${inventory}-csv-export.zip`),
   generateCodesPdf: (options: CodePdfOptions) =>
     postData<Blob>("/api/codes/pdf/", options),
+  generateCodeLabels: (options: CodeLabelOptions) =>
+    postData<Blob>("/api/codes/label/", options),
   getQrCodeSettings: () => fetchData<QrCodeSettings>("/api/codes/qr-settings/"),
   getDashboard: () => fetchData<DashboardData>(scopedPath("/api/dashboard/")),
   getEntry: <T>(uuid: string) => getEntry<T>(uuid),

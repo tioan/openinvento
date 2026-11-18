@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
-import { LoaderCircle, Printer, ScanBarcode, ScanLine, X } from "lucide-react"
+import { Download, LoaderCircle, Printer, ScanBarcode, ScanLine, X } from "lucide-react"
 
 import Scanner from "@/components/qr-bar-code/Scanner"
 import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
-import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type QrCodeSettings } from "@/utils/api/inventory"
+import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type LabelLayout, type QrCodeSettings } from "@/utils/api/inventory"
 import { lookupScannedCode, openInventoryOfEntry } from "@/utils/scan-code"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useTranslation } from "react-i18next"
@@ -24,6 +24,10 @@ const codeTypes: CodePdfOptions["code_type"][] = [
 	"barcode",
 ]
 
+type Output = "sheet" | "tape"
+
+const labelLayouts: LabelLayout[] = ["large", "compact"]
+
 export default function ManageCodes() {
     const { t } = useTranslation()
 	const navigate = useNavigate()
@@ -38,6 +42,10 @@ export default function ManageCodes() {
 		layout: "vertical",
 		error_correction: "M",
 	})
+
+	const [output, setOutput] = useState<Output>("sheet")
+	const [labelLayout, setLabelLayout] = useState<LabelLayout>("large")
+	const [labelPreview, setLabelPreview] = useState<{ uuid: string; urls: Partial<Record<LabelLayout, string>> } | null>(null)
 
 	const [isScannerOpen, setIsScannerOpen] = useState(false)
 	const [matchChoices, setMatchChoices] = useState<CodeLookupMatch[] | null>(null)
@@ -165,6 +173,30 @@ export default function ManageCodes() {
 		}
 	}, [searchQuery])
 
+	// The preview shows the real label of the first selected entry in each layout.
+	const previewItem = items.find((item) => item.uuid === [...selectedIds][0])
+	const previewUuid = output === "tape" ? previewItem?.uuid : undefined
+	const labelPreviews = labelPreview && labelPreview.uuid === previewUuid ? labelPreview.urls : {}
+	useEffect(() => {
+		if (!previewUuid) return
+		let cancelled = false
+		const urls: string[] = []
+		void Promise.all(labelLayouts.map(async (layout) => {
+			const image = await inventoryApi.generateCodeLabels({ uuids: [previewUuid], layout, tape: "tze-36" })
+			const url = URL.createObjectURL(image)
+			urls.push(url)
+			return [layout, url] as const
+		})).then((entries) => {
+			if (!cancelled) setLabelPreview({ uuid: previewUuid, urls: Object.fromEntries(entries) })
+		}).catch(() => {
+			// Only a preview: without it the layouts are still described in words.
+		})
+		return () => {
+			cancelled = true
+			urls.forEach((url) => URL.revokeObjectURL(url))
+		}
+	}, [previewUuid])
+
 	function toggleSelected(uuid: string) {
 		setSelectedIds((current) => {
 			const next = new Set(current)
@@ -199,6 +231,29 @@ export default function ManageCodes() {
 			window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 		} catch (reason) {
 			setError(reason instanceof Error ? reason.message : t("manageCodes.errors.generate"))
+		} finally {
+			setIsGenerating(false)
+		}
+	}
+
+	async function downloadLabels() {
+		if (selectedIds.size === 0) {
+			setError(t("manageCodes.errors.selectItem"))
+			return
+		}
+
+		setError("")
+		setIsGenerating(true)
+		try {
+			const file = await inventoryApi.generateCodeLabels({ uuids: [...selectedIds], layout: labelLayout, tape: "tze-36" })
+			const url = URL.createObjectURL(file)
+			const link = document.createElement("a")
+			link.href = url
+			link.download = file.type === "application/zip" ? "openinvento-labels.zip" : `${previewItem?.identifier ?? "openinvento"}-label.png`
+			link.click()
+			window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+		} catch (reason) {
+			setError(reason instanceof Error ? reason.message : t("manageCodes.errors.label"))
 		} finally {
 			setIsGenerating(false)
 		}
@@ -262,42 +317,91 @@ export default function ManageCodes() {
 						<h2 className="font-semibold">{t("manageCodes.options")}</h2>
 						<div className="mt-4 grid min-w-0 gap-4">
 							<label className="grid gap-1.5 text-sm font-medium">
-								{t("manageCodes.codeType")}
-								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.code_type} onChange={(event) => setOptions({ ...options, code_type: event.target.value as CodePdfOptions["code_type"] })}>
-									{codeTypes.map((type) => <option key={type} value={type}>{t(`manageCodes.codeTypes.${type}`)}</option>)}
+								{t("manageCodes.output")}
+								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={output} onChange={(event) => setOutput(event.target.value as Output)}>
+									<option value="sheet">{t("manageCodes.outputs.sheet")}</option>
+									<option value="tape">{t("manageCodes.outputs.tape")}</option>
 								</select>
 							</label>
-							<label className="grid gap-1.5 text-sm font-medium">
-								{t("manageCodes.paperSize")}
-								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.size} onChange={(event) => setOptions({ ...options, size: event.target.value as CodePdfOptions["size"] })}>
-									<option value="a4">A4</option><option value="a5">A5</option><option value="letter">Letter</option>
-								</select>
-							</label>
-							<label className="grid gap-1.5 text-sm font-medium">
-								{t("manageCodes.layout")}
-								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.layout} onChange={(event) => setOptions({ ...options, layout: event.target.value as CodePdfOptions["layout"] })}>
-									<option value="vertical">Vertical</option><option value="horizontal">Horizontal</option>
-								</select>
-							</label>
-							{options.code_type === "qr" && (
-								<label className="grid gap-1.5 text-sm font-medium">
-									{t("manageCodes.errorCorrection")}
-									<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.error_correction} onChange={(event) => setOptions({ ...options, error_correction: event.target.value as CodePdfOptions["error_correction"] })}>
-										<option value="M">{t("manageCodes.errorCorrections.M")}</option>
-										<option value="L">{t("manageCodes.errorCorrections.L")}</option>
-									</select>
-								</label>
+							{output === "tape" ? (
+								<>
+									<fieldset className="grid min-w-0 gap-2">
+										<legend className="mb-1.5 text-sm font-medium">{t("manageCodes.labelLayout")}</legend>
+										{labelLayouts.map((layout) => (
+											<label key={layout} className={`grid cursor-pointer gap-2 rounded-lg border p-3 transition-colors hover:bg-muted/50 ${labelLayout === layout ? "border-primary ring-1 ring-primary" : ""}`}>
+												<span className="flex items-start gap-2">
+													<input type="radio" name="label-layout" className="mt-1" checked={labelLayout === layout} onChange={() => setLabelLayout(layout)} />
+													<span className="min-w-0">
+														<span className="block text-sm font-medium">{t(`manageCodes.labelLayouts.${layout}.name`)}</span>
+														<span className="block text-xs text-muted-foreground">{t(`manageCodes.labelLayouts.${layout}.description`)}</span>
+														<span className="block text-xs text-muted-foreground">{t(`manageCodes.labelLayouts.${layout}.details`)}</span>
+													</span>
+												</span>
+												{labelPreviews[layout] && (
+													// White tape around the printable part: 29 of 512 dots on each edge.
+													<span className="block w-fit rounded-sm border bg-white px-1 py-[0.35rem]">
+														<img src={labelPreviews[layout]} alt={t("manageCodes.labelPreview", { identifier: previewItem?.identifier })} className="block h-20 w-auto [image-rendering:pixelated]" />
+													</span>
+												)}
+											</label>
+										))}
+										<p className="text-xs text-muted-foreground">
+											{previewItem ? t("manageCodes.labelPreview", { identifier: previewItem.identifier }) : t("manageCodes.labelPreviewEmpty")}
+										</p>
+									</fieldset>
+									{qrSettings?.include_url && (
+										<p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
+											{t("manageCodes.urlHint", { url: qrSettings.base_url })}
+										</p>
+									)}
+									<p className="text-xs text-muted-foreground">{t("manageCodes.labelHint")}</p>
+									<div className="grid gap-2 pt-2">
+										<Button variant="outline" onClick={() => void downloadLabels()} disabled={isGenerating || selectedIds.size === 0}>
+											<Download /> {t("manageCodes.downloadLabels")}
+										</Button>
+									</div>
+								</>
+							) : (
+								<>
+									<label className="grid gap-1.5 text-sm font-medium">
+										{t("manageCodes.codeType")}
+										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.code_type} onChange={(event) => setOptions({ ...options, code_type: event.target.value as CodePdfOptions["code_type"] })}>
+											{codeTypes.map((type) => <option key={type} value={type}>{t(`manageCodes.codeTypes.${type}`)}</option>)}
+										</select>
+									</label>
+									<label className="grid gap-1.5 text-sm font-medium">
+										{t("manageCodes.paperSize")}
+										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.size} onChange={(event) => setOptions({ ...options, size: event.target.value as CodePdfOptions["size"] })}>
+											<option value="a4">A4</option><option value="a5">A5</option><option value="letter">Letter</option>
+										</select>
+									</label>
+									<label className="grid gap-1.5 text-sm font-medium">
+										{t("manageCodes.layout")}
+										<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.layout} onChange={(event) => setOptions({ ...options, layout: event.target.value as CodePdfOptions["layout"] })}>
+											<option value="vertical">Vertical</option><option value="horizontal">Horizontal</option>
+										</select>
+									</label>
+									{options.code_type === "qr" && (
+										<label className="grid gap-1.5 text-sm font-medium">
+											{t("manageCodes.errorCorrection")}
+											<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.error_correction} onChange={(event) => setOptions({ ...options, error_correction: event.target.value as CodePdfOptions["error_correction"] })}>
+												<option value="M">{t("manageCodes.errorCorrections.M")}</option>
+												<option value="L">{t("manageCodes.errorCorrections.L")}</option>
+											</select>
+										</label>
+									)}
+									{options.code_type === "qr" && qrSettings?.include_url && (
+										<p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
+											{t("manageCodes.urlHint", { url: qrSettings.base_url })}
+										</p>
+									)}
+									<div className="grid gap-2 pt-2">
+										<Button variant="outline" onClick={() => void openCodes(true)} disabled={isGenerating || selectedIds.size === 0}>
+											<Printer /> {t("manageCodes.print")}
+										</Button>
+									</div>
+								</>
 							)}
-							{options.code_type === "qr" && qrSettings?.include_url && (
-								<p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
-									{t("manageCodes.urlHint", { url: qrSettings.base_url })}
-								</p>
-							)}
-							<div className="grid gap-2 pt-2">
-								<Button variant="outline" onClick={() => void openCodes(true)} disabled={isGenerating || selectedIds.size === 0}>
-									<Printer /> {t("manageCodes.print")}
-								</Button>
-							</div>
 						</div>
 					</aside>
 				</div>

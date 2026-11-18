@@ -407,7 +407,8 @@
     "errors": {
       "generate": "No se pudieron generar los códigos.",
       "load": "No se pudieron cargar los elementos del inventario.",
-      "selectItem": "Selecciona al menos un elemento primero."
+      "selectItem": "Selecciona al menos un elemento primero.",
+      "label": "No se pudieron crear las etiquetas."
     },
     "externalScanner": {
       "close": "Cerrar el escáner",
@@ -442,7 +443,29 @@
       "box": "Caja",
       "shelf": "Estante"
     },
-    "useExternalBarcodeScanner": "Escáner de códigos de barras externo"
+    "useExternalBarcodeScanner": "Escáner de códigos de barras externo",
+    "output": "Salida",
+    "outputs": {
+      "sheet": "Hoja de etiquetas (PDF)",
+      "tape": "Etiqueta de cinta, 36 mm (PNG)"
+    },
+    "labelLayout": "Diseño de la etiqueta",
+    "labelLayouts": {
+      "large": {
+        "name": "Código grande",
+        "description": "Código QR a todo el ancho de la cinta, identificador al lado",
+        "details": "Unos 41 mm de largo · corrección de errores H"
+      },
+      "compact": {
+        "name": "Compacto",
+        "description": "Código QR más pequeño, identificador debajo",
+        "details": "Unos 30 mm de largo · corrección de errores M"
+      }
+    },
+    "labelPreview": "Vista previa de {{identifier}}",
+    "labelPreviewEmpty": "Selecciona un elemento para ver una vista previa.",
+    "labelHint": "La imagen tiene los 360 ppp de la impresora. Imprímela al 100 % en cinta de 36 mm, por ejemplo con el software de la impresora.",
+    "downloadLabels": "Descargar etiquetas"
   },
   "navActions": {
     "area": "área",

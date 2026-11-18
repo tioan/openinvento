@@ -407,7 +407,8 @@
     "errors": {
       "generate": "Impossible de générer les codes.",
       "load": "Impossible de charger les éléments de l’inventaire.",
-      "selectItem": "Sélectionnez d’abord au moins un élément."
+      "selectItem": "Sélectionnez d’abord au moins un élément.",
+      "label": "Impossible de créer les étiquettes."
     },
     "externalScanner": {
       "close": "Fermer le scanner",
@@ -442,7 +443,29 @@
       "box": "Boîte",
       "shelf": "Étagère"
     },
-    "useExternalBarcodeScanner": "Scanner de codes-barres externe"
+    "useExternalBarcodeScanner": "Scanner de codes-barres externe",
+    "output": "Sortie",
+    "outputs": {
+      "sheet": "Planche d’étiquettes (PDF)",
+      "tape": "Étiquette sur ruban, 36 mm (PNG)"
+    },
+    "labelLayout": "Disposition de l’étiquette",
+    "labelLayouts": {
+      "large": {
+        "name": "Grand code",
+        "description": "Code QR sur toute la largeur du ruban, identifiant à côté",
+        "details": "Environ 41 mm de long · correction d’erreurs H"
+      },
+      "compact": {
+        "name": "Compact",
+        "description": "Code QR plus petit, identifiant en dessous",
+        "details": "Environ 30 mm de long · correction d’erreurs M"
+      }
+    },
+    "labelPreview": "Aperçu de {{identifier}}",
+    "labelPreviewEmpty": "Sélectionnez un élément pour voir un aperçu.",
+    "labelHint": "L’image a les 360 ppp de l’imprimante. Imprimez-la à 100 % sur un ruban de 36 mm, par exemple avec le logiciel de l’imprimante.",
+    "downloadLabels": "Télécharger les étiquettes"
   },
   "navActions": {
     "area": "zone",

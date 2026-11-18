@@ -407,7 +407,8 @@
     "errors": {
       "generate": "Unable to generate the codes.",
       "load": "Unable to load inventory items.",
-      "selectItem": "Select at least one item first."
+      "selectItem": "Select at least one item first.",
+      "label": "Unable to create the labels."
     },
     "externalScanner": {
       "close": "Close scanner",
@@ -442,7 +443,29 @@
       "box": "Box",
       "shelf": "Shelf"
     },
-    "useExternalBarcodeScanner": "External Barcode Scanner"
+    "useExternalBarcodeScanner": "External Barcode Scanner",
+    "output": "Output",
+    "outputs": {
+      "sheet": "Sheet of labels (PDF)",
+      "tape": "Tape label, 36 mm (PNG)"
+    },
+    "labelLayout": "Label layout",
+    "labelLayouts": {
+      "large": {
+        "name": "Large code",
+        "description": "QR code across the full tape width, identifier beside it",
+        "details": "About 41 mm long · error correction H"
+      },
+      "compact": {
+        "name": "Compact",
+        "description": "Smaller QR code, identifier below it",
+        "details": "About 30 mm long · error correction M"
+      }
+    },
+    "labelPreview": "Preview of {{identifier}}",
+    "labelPreviewEmpty": "Select an item to see a preview.",
+    "labelHint": "The image has the printer's 360 dpi. Print it at 100 % on 36 mm tape, for example with the printer's own software.",
+    "downloadLabels": "Download labels"
   },
   "navActions": {
     "area": "area",
