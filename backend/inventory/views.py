@@ -14,7 +14,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Case, Count, Prefetch, When
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import viewsets
@@ -30,8 +30,9 @@ from account_auth.serializers import UserSerializer
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
 
 from .barcodes import BarcodeKind, normalize
-from .code_utils import generate_codes_pdf, scan_base_url
+from .code_utils import generate_codes_pdf, qr_code_value, scan_base_url
 from .export_utils import generate_inventory_csv_export
+from .labels import LAYOUTS, TAPE_PROFILES, LabelError, label_png, labels_zip
 from .params import validate_inventory_uuid_param
 from .models import (
     ArticleAttachment,
@@ -530,7 +531,32 @@ class QrCodeSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         return Response({"include_url": include_url, "base_url": base_url if include_url else ""})
 
 
-class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+class SelectedEntriesMixin:
+    """Resolve the entries selected on the code page, in the order given."""
+
+    def selected_entries(self, item_uuids):
+        accessible = self.get_accessible_inventories()
+        entries = []
+        invalid_uuids = []
+        for raw_uuid in item_uuids:
+            try:
+                item_uuid = uuid.UUID(str(raw_uuid))
+            except (ValueError, AttributeError):
+                invalid_uuids.append(str(raw_uuid))
+                continue
+
+            match = InventoryEntry.objects.filter(
+                uuid=item_uuid,
+                inventory__in=accessible,
+            ).select_related("inventory").first()
+            if match is None:
+                invalid_uuids.append(str(raw_uuid))
+            else:
+                entries.append(match)
+        return entries, invalid_uuids
+
+
+class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     page_sizes: ClassVar[dict[str, tuple[str, int, int]]] = {
         "a4": ("A4", 210, 297),
         "a5": ("A5", 148, 210),
@@ -558,30 +584,12 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if error_correction not in self.error_corrections:
             return Response({"error": "error_correction must be M or L."}, status=400)
 
-        accessible = self.get_accessible_inventories()
-        selected_items = []
-        invalid_uuids = []
-        for raw_uuid in item_uuids:
-            try:
-                item_uuid = uuid.UUID(str(raw_uuid))
-            except (ValueError, AttributeError):
-                invalid_uuids.append(str(raw_uuid))
-                continue
-
-            match = InventoryEntry.objects.filter(
-                uuid=item_uuid,
-                inventory__in=accessible,
-            ).first()
-            if match is not None:
-                selected_items.append((match, match.type))
-            if match is None:
-                invalid_uuids.append(str(raw_uuid))
-
+        entries, invalid_uuids = self.selected_entries(item_uuids)
         if invalid_uuids:
             return Response({"error": "Some selected items are invalid or inaccessible.", "uuids": invalid_uuids}, status=400)
 
         pdf_buffer = generate_codes_pdf(
-            selected_items,
+            [(entry, entry.type) for entry in entries],
             code_type,
             page_size_name,
             layout,
@@ -590,6 +598,46 @@ class CodePdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         )
         response = FileResponse(pdf_buffer, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="openinvento-codes.pdf"'
+        return response
+
+
+class CodeLabelView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Tape labels as PNG images in printer dots: one entry gives a PNG, several give a ZIP of PNGs.
+
+    The image can be printed through the operating system's printer driver, and later label
+    printer drivers can send it straight to the printer. The error correction is part of the layout.
+    """
+    MAX_LABELS = 200
+
+    def post(self, request, *args, **kwargs):
+        item_uuids = request.data.get("uuids")
+        layout = request.data.get("layout", "large")
+        tape = request.data.get("tape", "tze-36")
+
+        if not isinstance(item_uuids, list) or not item_uuids:
+            return Response({"error": "uuids must be a non-empty list."}, status=400)
+        if len(item_uuids) > self.MAX_LABELS:
+            return Response({"error": f"At most {self.MAX_LABELS} labels at once."}, status=400)
+        if layout not in LAYOUTS:
+            return Response({"error": "layout must be large or compact."}, status=400)
+        if tape not in TAPE_PROFILES:
+            return Response({"error": "tape must be tze-36."}, status=400)
+
+        entries, invalid_uuids = self.selected_entries(item_uuids)
+        if invalid_uuids:
+            return Response({"error": "Some selected items are invalid or inaccessible.", "uuids": invalid_uuids}, status=400)
+
+        use_urls = InstanceSettings.get_solo().qr_codes_include_url
+        labels = [(qr_code_value(entry, use_urls), entry.identifier) for entry in entries]
+        try:
+            if len(labels) == 1:
+                content, content_type, filename = label_png(*labels[0], layout, tape), "image/png", "openinvento-label.png"
+            else:
+                content, content_type, filename = labels_zip(labels, layout, tape), "application/zip", "openinvento-labels.zip"
+        except LabelError as error:
+            return Response({"error": str(error)}, status=400)
+        response = HttpResponse(content, content_type=content_type)
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
         return response
 
 # endregion QR/ BARCODE VIEWS
