@@ -22,6 +22,7 @@ dependencies = [
     "mozilla-django-oidc==5.0.2",
     "odl-layout==0.1.1",
     "odl-renderer==0.5.16",
+    "qrcode>=7.4.2",
 ]
 
 [tool.setuptools]

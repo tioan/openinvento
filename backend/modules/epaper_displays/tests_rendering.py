@@ -1,7 +1,7 @@
 import asyncio
 import io
 
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from odl_layout import layout
 from PIL import Image
 
@@ -65,6 +65,29 @@ class RenderTests(LayoutTestCase):
         small = len(layout(build_payload(self.box), 296, 128))
         large = len(layout(build_payload(self.box), 800, 480))
         self.assertGreater(large, small)
+
+
+@override_settings(SCAN_BASE_URL="https://go2x.de", APP_URL="")
+class RenderWithQrTests(LayoutTestCase):
+    def test_code_fits_without_layout_warnings_on_common_tags(self):
+        for number in range(12):
+            self.article(f"Part {number}")
+        for size in ((296, 128), (400, 300), (250, 122), (800, 480)):
+            with self.subTest(size=size), self.assertNoLogs(level="WARNING"):
+                image = render_payload(build_payload(self.box, size=size), *size)
+                self.assertEqual(image.size, size)
+
+    def test_the_right_part_holds_a_black_and_white_code(self):
+        self.article("Screws")
+        width, height = 296, 128
+        image = render_payload(
+            build_payload(self.box, size=(width, height)), width, height
+        )
+        region = image.crop((int(width * 0.55), 0, width, height))
+        colours = set(region.getdata())
+        self.assertEqual(colours, {(0, 0, 0), (255, 255, 255)})
+        black = sum(pixel == (0, 0, 0) for pixel in region.getdata())
+        self.assertGreater(black / (region.width * region.height), 0.15)
 
 
 class JpegTests(TestCase):

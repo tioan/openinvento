@@ -2,11 +2,13 @@
 
 The payload is plain data: ``odl-layout`` measures and positions it for the tag's
 resolution and ``odl-renderer`` draws it (see ``rendering.py``). Nothing here knows
-about pixels, so one payload fits every tag size.
+about pixels, except the QR code, whose module size has to be a whole number of pixels.
 """
 
 import hashlib
 import json
+
+from .qr import QR_BORDER, choose_boxsize, entry_qr_value
 
 LAYOUT_AUTO = "auto"
 LAYOUT_CONTENTS = "contents"
@@ -27,11 +29,29 @@ def resolve_layout(entry, layout=LAYOUT_AUTO):
     return LAYOUT_CONTENTS if entry.children.exists() else LAYOUT_SELF
 
 
-def build_payload(entry, layout=LAYOUT_AUTO):
-    """Return the ODL payload for ``entry`` in the given layout."""
+def build_payload(entry, layout=LAYOUT_AUTO, *, size=None, show_qr=True):
+    """Return the ODL payload for ``entry`` in the given layout.
+
+    With ``size`` (width, height of the tag as it is read) and ``show_qr`` the entry's QR code
+    is placed to the right of the text, as large as fits. It is left out if it would not
+    be big enough to scan.
+    """
+    qr = _qr_element(entry, size) if show_qr and size else None
+    # The QR code takes width from the text, so the list gets one column then.
     if resolve_layout(entry, layout) == LAYOUT_CONTENTS:
-        return _contents_payload(entry)
-    return _self_payload(entry)
+        children = _contents_children(entry, columns=1 if qr else 2)
+    else:
+        children = _self_children(entry)
+    if qr is None:
+        return [_column(children)]
+    return [
+        {
+            "type": "row",
+            "padding": "sm",
+            "gap": "sm",
+            "children": [_column(children, padding=None, grow=1), qr],
+        }
+    ]
 
 
 def payload_hash(payload, width, height, rotate=0):
@@ -56,33 +76,42 @@ def _headline(entry):
     }
 
 
-def _contents_payload(entry):
+def _column(children, padding="sm", grow=None):
+    column = {"type": "column", "gap": "xs", "children": children}
+    if padding:
+        column["padding"] = padding
+    if grow:
+        column["grow"] = grow
+    return column
+
+
+def _qr_element(entry, size):
+    data = entry_qr_value(entry)
+    boxsize = choose_boxsize(data, *size)
+    if boxsize is None:
+        return None
+    return {"type": "qrcode", "data": data, "boxsize": boxsize, "border": QR_BORDER}
+
+
+def _contents_children(entry, columns):
     lines = [_child_line(child) for child in entry.children.all()]
     return [
+        _headline(entry),
+        # ``grow`` makes the list fit the space left and report what it had to leave out.
         {
-            "type": "column",
-            "padding": "sm",
+            "type": "list",
+            "grow": 1,
             "gap": "xs",
-            "children": [
-                _headline(entry),
-                # ``grow`` makes the list fit the space left and report what it had to leave out.
-                {
-                    "type": "list",
-                    "grow": 1,
-                    "gap": "xs",
-                    "max_cols": 2,
-                    "overflow_counter": True,
-                    "items": [
-                        {"type": "text", "value": line, "truncate": True}
-                        for line in lines
-                    ],
-                },
+            "max_cols": columns,
+            "overflow_counter": True,
+            "items": [
+                {"type": "text", "value": line, "truncate": True} for line in lines
             ],
-        }
+        },
     ]
 
 
-def _self_payload(entry):
+def _self_children(entry):
     children = [_headline(entry)]
     if entry.description:
         children.append(
@@ -90,7 +119,7 @@ def _self_payload(entry):
         )
     if entry.quantity != 1:
         children.append({"type": "text", "value": f"{entry.quantity}x", "size": "lg"})
-    return [{"type": "column", "padding": "sm", "gap": "xs", "children": children}]
+    return children
 
 
 def _child_line(child):
