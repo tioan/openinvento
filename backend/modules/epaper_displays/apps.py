@@ -7,3 +7,6 @@ class EpaperDisplaysConfig(AppConfig):
     label = "epaper_displays"
     verbose_name = "E-paper displays"
     url_prefix = "epaper-displays/"
+
+    def ready(self):
+        from . import signals  # noqa: F401  (registers the receivers)
