@@ -20,6 +20,8 @@ dependencies = [
     "pydantic>=2.0.0",
     "cryptography>=50.0.2",
     "mozilla-django-oidc==5.0.2",
+    "odl-layout==0.1.1",
+    "odl-renderer==0.5.16",
 ]
 
 [tool.setuptools]
