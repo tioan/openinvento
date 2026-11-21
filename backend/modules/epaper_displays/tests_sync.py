@@ -13,6 +13,7 @@ from inventory.models import InventoryEntry
 
 from .drivers import OeplBusyError, OeplError, OeplNotRegisteredError, OeplTagStatus
 from .models import EpaperAccessPoint, EpaperDisplay
+from .signals import remember_previous_parent
 from .sync import (
     FAILED,
     PUSHED,
@@ -108,6 +109,42 @@ class MarkingTests(DisplayTestCase):
             self.box.description = "Never committed"
             self.box.save()
         self.assertEqual(self.stale(), set())
+
+    def test_moving_an_entry_marks_the_displays_of_the_parent_it_left(self):
+        screws = self.article("Screws")
+        other_box = InventoryEntry.objects.create(
+            name="B03", parent=self.shelf, inventory=self.inventory, type="box"
+        )
+        other_display = self.display(entry=other_box, mac="665544332211")
+        EpaperDisplay.objects.update(needs_refresh=False)
+        screws.parent = other_box
+        with self.captureOnCommitCallbacks(execute=True):
+            screws.save()
+        self.assertEqual(self.stale(), {self.display_box.pk, other_display.pk})
+
+    def test_saving_without_moving_does_not_mark_other_parents(self):
+        screws = self.article("Screws")
+        other_box = InventoryEntry.objects.create(
+            name="B03", parent=self.shelf, inventory=self.inventory, type="box"
+        )
+        self.display(entry=other_box, mac="665544332211")
+        EpaperDisplay.objects.update(needs_refresh=False)
+        with self.captureOnCommitCallbacks(execute=True):
+            screws.description = "Still in B02"
+            screws.save()
+        self.assertEqual(self.stale(), {self.display_box.pk})
+
+    def test_the_old_parent_is_only_looked_up_when_a_save_can_move_the_entry(self):
+        screws = self.article("Screws")
+        with self.assertNumQueries(0):
+            # A save of other fields only needs no extra read.
+
+            remember_previous_parent(
+                InventoryEntry, screws, update_fields=["description"]
+            )
+        with self.assertNumQueries(1):
+            remember_previous_parent(InventoryEntry, screws, update_fields=["parent"])
+        self.assertIsNone(screws._epaper_previous_parent_id)
 
     def test_mark_all_stale(self):
         self.assertEqual(mark_all_stale(), 2)
