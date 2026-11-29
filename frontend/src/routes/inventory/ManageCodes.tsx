@@ -7,6 +7,7 @@ import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type LabelLayout, type QrCodeSettings } from "@/utils/api/inventory"
+import { canPrintOverUsb, LabelPrintError, printLabelsOverUsb } from "@/utils/label-printing"
 import { lookupScannedCode, openInventoryOfEntry } from "@/utils/scan-code"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useTranslation } from "react-i18next"
@@ -236,6 +237,31 @@ export default function ManageCodes() {
 		}
 	}
 
+	async function printLabels() {
+		if (selectedIds.size === 0) {
+			setError(t("manageCodes.errors.selectItem"))
+			return
+		}
+
+		setError("")
+		setIsGenerating(true)
+		try {
+			// One PNG per label, in the order of the selection.
+			const labels = await Promise.all([...selectedIds].map((uuid) =>
+				inventoryApi.generateCodeLabels({ uuids: [uuid], layout: labelLayout, tape: "tze-36" }),
+			))
+			await printLabelsOverUsb(labels)
+		} catch (reason) {
+			if (reason instanceof LabelPrintError) {
+				if (reason.reason !== "cancelled") setError(t(`manageCodes.labelPrintErrors.${reason.reason}`, { detail: reason.detail }))
+			} else {
+				setError(reason instanceof Error ? reason.message : t("manageCodes.errors.label"))
+			}
+		} finally {
+			setIsGenerating(false)
+		}
+	}
+
 	async function downloadLabels() {
 		if (selectedIds.size === 0) {
 			setError(t("manageCodes.errors.selectItem"))
@@ -354,11 +380,19 @@ export default function ManageCodes() {
 											{t("manageCodes.urlHint", { url: qrSettings.base_url })}
 										</p>
 									)}
-									<p className="text-xs text-muted-foreground">{t("manageCodes.labelHint")}</p>
 									<div className="grid gap-2 pt-2">
-										<Button variant="outline" onClick={() => void downloadLabels()} disabled={isGenerating || selectedIds.size === 0}>
+										{canPrintOverUsb() ? (
+											<Button onClick={() => void printLabels()} disabled={isGenerating || selectedIds.size === 0}>
+												<Printer /> {t("manageCodes.printLabels")}
+											</Button>
+										) : (
+											<p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">{t("manageCodes.usbUnsupported")}</p>
+										)}
+										<p className="text-xs text-muted-foreground">{t("manageCodes.usbHint")}</p>
+										<Button variant="ghost" size="sm" onClick={() => void downloadLabels()} disabled={isGenerating || selectedIds.size === 0}>
 											<Download /> {t("manageCodes.downloadLabels")}
 										</Button>
+										<p className="text-xs text-muted-foreground">{t("manageCodes.labelHint")}</p>
 									</div>
 								</>
 							) : (

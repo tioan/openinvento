@@ -464,8 +464,17 @@
     },
     "labelPreview": "Preview of {{identifier}}",
     "labelPreviewEmpty": "Select an item to see a preview.",
-    "labelHint": "The image has the printer's 360 dpi. Print it at 100 % on 36 mm tape, for example with the printer's own software.",
-    "downloadLabels": "Download labels"
+    "labelHint": "The download has the printer's 360 dpi. Print it at 100 % on 36 mm tape, for example with the printer's own software.",
+    "downloadLabels": "Download labels",
+    "printLabels": "Print on label printer (USB)",
+    "usbHint": "Connect a Brother P-touch with 36 mm tape by USB. The browser asks which printer to use.",
+    "usbUnsupported": "Printing over USB needs Chrome or Edge and a secure connection (https). You can still download the labels.",
+    "labelPrintErrors": {
+      "unsupported": "This browser can't reach USB printers. Use Chrome or Edge.",
+      "noPrinter": "No supported label printer was found.",
+      "printerError": "The printer reports a problem: {{detail}}",
+      "wrongTape": "These labels need 36 mm tape. Insert a 36 mm cassette and try again."
+    }
   },
   "navActions": {
     "area": "area",

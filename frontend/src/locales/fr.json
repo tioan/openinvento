@@ -464,8 +464,17 @@
     },
     "labelPreview": "Aperçu de {{identifier}}",
     "labelPreviewEmpty": "Sélectionnez un élément pour voir un aperçu.",
-    "labelHint": "L’image a les 360 ppp de l’imprimante. Imprimez-la à 100 % sur un ruban de 36 mm, par exemple avec le logiciel de l’imprimante.",
-    "downloadLabels": "Télécharger les étiquettes"
+    "labelHint": "Le téléchargement a les 360 ppp de l’imprimante. Imprimez-le à 100 % sur un ruban de 36 mm, par exemple avec le logiciel de l’imprimante.",
+    "downloadLabels": "Télécharger les étiquettes",
+    "printLabels": "Imprimer sur l’imprimante d’étiquettes (USB)",
+    "usbHint": "Branchez une Brother P-touch avec un ruban de 36 mm en USB. Le navigateur demande quelle imprimante utiliser.",
+    "usbUnsupported": "L’impression USB nécessite Chrome ou Edge et une connexion sécurisée (https). Vous pouvez quand même télécharger les étiquettes.",
+    "labelPrintErrors": {
+      "unsupported": "Ce navigateur ne peut pas accéder aux imprimantes USB. Utilisez Chrome ou Edge.",
+      "noPrinter": "Aucune imprimante d’étiquettes compatible n’a été trouvée.",
+      "printerError": "L’imprimante signale un problème : {{detail}}",
+      "wrongTape": "Ces étiquettes nécessitent un ruban de 36 mm. Insérez une cassette de 36 mm et réessayez."
+    }
   },
   "navActions": {
     "area": "zone",

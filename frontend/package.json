@@ -26,6 +26,7 @@
     "@dnd-kit/dom": "^0.5.1",
     "@dnd-kit/react": "^0.5.1",
     "@fontsource-variable/geist": "^5.3.0",
+    "@thermal-label/brother-ql-web": "0.6.3",
     "barcode-detector": "^3.2.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

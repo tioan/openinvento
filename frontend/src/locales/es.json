@@ -464,8 +464,17 @@
     },
     "labelPreview": "Vista previa de {{identifier}}",
     "labelPreviewEmpty": "Selecciona un elemento para ver una vista previa.",
-    "labelHint": "La imagen tiene los 360 ppp de la impresora. Imprímela al 100 % en cinta de 36 mm, por ejemplo con el software de la impresora.",
-    "downloadLabels": "Descargar etiquetas"
+    "labelHint": "La descarga tiene los 360 ppp de la impresora. Imprímela al 100 % en cinta de 36 mm, por ejemplo con el software de la impresora.",
+    "downloadLabels": "Descargar etiquetas",
+    "printLabels": "Imprimir en la impresora de etiquetas (USB)",
+    "usbHint": "Conecta una Brother P-touch con cinta de 36 mm por USB. El navegador pregunta qué impresora usar.",
+    "usbUnsupported": "Imprimir por USB requiere Chrome o Edge y una conexión segura (https). Aun así puedes descargar las etiquetas.",
+    "labelPrintErrors": {
+      "unsupported": "Este navegador no puede acceder a impresoras USB. Usa Chrome o Edge.",
+      "noPrinter": "No se encontró ninguna impresora de etiquetas compatible.",
+      "printerError": "La impresora indica un problema: {{detail}}",
+      "wrongTape": "Estas etiquetas necesitan cinta de 36 mm. Coloca un casete de 36 mm y vuelve a intentarlo."
+    }
   },
   "navActions": {
     "area": "área",

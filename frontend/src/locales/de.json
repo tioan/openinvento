@@ -464,8 +464,17 @@
     },
     "labelPreview": "Vorschau für {{identifier}}",
     "labelPreviewEmpty": "Wähle einen Eintrag aus, um eine Vorschau zu sehen.",
-    "labelHint": "Das Bild hat die 360 dpi des Druckers. Drucke es mit 100 % auf 36-mm-Band, zum Beispiel mit der Software des Druckers.",
-    "downloadLabels": "Etiketten herunterladen"
+    "labelHint": "Der Download hat die 360 dpi des Druckers. Drucke ihn mit 100 % auf 36-mm-Band, zum Beispiel mit der Software des Druckers.",
+    "downloadLabels": "Etiketten herunterladen",
+    "printLabels": "Auf Etikettendrucker drucken (USB)",
+    "usbHint": "Schließe einen Brother P-touch mit 36-mm-Band per USB an. Der Browser fragt, welcher Drucker verwendet werden soll.",
+    "usbUnsupported": "Drucken über USB braucht Chrome oder Edge und eine sichere Verbindung (https). Herunterladen kannst du die Etiketten trotzdem.",
+    "labelPrintErrors": {
+      "unsupported": "Dieser Browser kann keine USB-Drucker ansprechen. Nutze Chrome oder Edge.",
+      "noPrinter": "Es wurde kein unterstützter Etikettendrucker gefunden.",
+      "printerError": "Der Drucker meldet ein Problem: {{detail}}",
+      "wrongTape": "Diese Etiketten brauchen 36-mm-Band. Lege eine 36-mm-Kassette ein und versuche es noch einmal."
+    }
   },
   "navActions": {
     "area": "Bereich",
