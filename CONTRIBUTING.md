@@ -79,6 +79,28 @@ For every change that adds or changes behavior:
 * Write the texts that the API returns in English. The frontend shows its texts in the language of the user (see Code Style).
 * Keep network code working with IPv4, with IPv6 and with both. Test it with an IPv6 address, for example `::1`.
 
+### Running the backend checks in a container
+
+A container is optional. The commands above work on the host. If you prefer a container, `docker/test-backend.sh` runs the checks with Podman or Docker. It uses Podman if installed and otherwise Docker. Set `CONTAINER_ENGINE` to choose:
+
+```sh
+docker/test-backend.sh                       # tests, ruff and bandit
+docker/test-backend.sh test inventory.tests.tests_barcodes
+CONTAINER_ENGINE=docker docker/test-backend.sh
+```
+
+Without the script, the same steps work with either engine. Replace `podman` with `docker` for Docker:
+
+```sh
+podman build --file docker/backend-test.Containerfile --tag openinvento-backend-test backend
+podman run --rm \
+  --volume "$PWD/backend:/app:ro" \
+  --env SECRET_KEY=temporary-secret-key-for-tests \
+  --env OPENINVENTO_MODULES=loans \
+  --env DATA_DIRECTORY=/tmp/data \
+  openinvento-backend-test python manage.py test
+```
+
 ## Reporting Issues
 
 If you find a bug or have a feature request, please open an issue and provide
