@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 
 from account_auth.models import Notification
+from account_auth.services import create_notification
 from inventory.models import Inventory, InventoryEntry
 
 
@@ -27,22 +28,20 @@ def sync_low_stock_notifications(user):
 
         source_key = f"low-stock:article:{article.uuid}"
         active_source_keys.add(source_key)
-        Notification.objects.update_or_create(
-            user=user,
-            source_key=source_key,
-            defaults={
-                "kind": "low_stock",
-                "title": f"Low stock: {article.name}",
-                "message": f"{article.inventory.name}: {article.quantity} left (minimum {minimum})",
-                "link": f"/app/articles/{article.uuid}",
-                "metadata": {
-                    "article_name": article.name,
-                    "inventory_name": article.inventory.name,
-                    "inventory_uuid": str(article.inventory_id),
-                    "quantity": article.quantity,
-                    "minimum_quantity": minimum,
-                },
+        create_notification(
+            user,
+            kind="low_stock",
+            title=f"Low stock: {article.name}",
+            message=f"{article.inventory.name}: {article.quantity} left (minimum {minimum})",
+            link=f"/app/articles/{article.uuid}",
+            metadata={
+                "article_name": article.name,
+                "inventory_name": article.inventory.name,
+                "inventory_uuid": str(article.inventory_id),
+                "quantity": article.quantity,
+                "minimum_quantity": minimum,
             },
+            source_key=source_key,
         )
 
     stale = Notification.objects.filter(

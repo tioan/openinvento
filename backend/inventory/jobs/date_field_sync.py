@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from account_auth.models import Notification
+from account_auth.services import create_notification
 from inventory.models import ArticleFieldValue, Inventory
 
 
@@ -23,23 +23,21 @@ def sync_date_field_notifications(user):
             continue
 
         source_key = f"date-field:article:{article.uuid}:field:{field.uuid}:{today}"
-        Notification.objects.update_or_create(
-            user=user,
-            source_key=source_key,
-            defaults={
-                "kind": "date_reminder",
-                "title": f"Date reminder: {field.label}",
-                "message": f"{article.inventory.name}: {article.name} - {today}",
-                "link": f"/app/articles/{article.uuid}",
-                "metadata": {
-                    "article_name": article.name,
-                    "inventory_name": article.inventory.name,
-                    "inventory_uuid": str(article.inventory_id),
-                    "field_key": field.key,
-                    "field_label": field.label,
-                    "date": today,
-                },
+        create_notification(
+            user,
+            kind="date_reminder",
+            title=f"Date reminder: {field.label}",
+            message=f"{article.inventory.name}: {article.name} - {today}",
+            link=f"/app/articles/{article.uuid}",
+            metadata={
+                "article_name": article.name,
+                "inventory_name": article.inventory.name,
+                "inventory_uuid": str(article.inventory_id),
+                "field_key": field.key,
+                "field_label": field.label,
+                "date": today,
             },
+            source_key=source_key,
         )
 
 
