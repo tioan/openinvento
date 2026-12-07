@@ -195,7 +195,7 @@ export function LoginForm({
         </FieldGroup>
       </form>
       <FieldDescription className="px-6 text-center">
-        {allowSignup && <>Need an account? <a href="/auth/signup">Sign up</a>.{" "}</>}
+        {allowSignup && <>{t("auth.login.needAccount")} <a href="/auth/signup">{t("auth.signup.submit")}</a>{" "}</>}
       </FieldDescription>
     </div>
   )
