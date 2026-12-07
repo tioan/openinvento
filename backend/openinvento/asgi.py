@@ -1,5 +1,5 @@
 """
-ASGI config for openinvento project.
+ASGI config for the OpenInvento project.
 
 It exposes the ASGI callable as a module-level variable named ``application``.
 
