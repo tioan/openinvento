@@ -150,7 +150,7 @@ export default function ArticleCreateScreen() {
       setImagePreview(URL.createObjectURL(compressed))
       setError("")
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not process the selected image.")
+      setError(reason instanceof Error ? reason.message : t("imageUpload.processError"))
       event.target.value = ""
     }
   }
@@ -159,7 +159,7 @@ export default function ArticleCreateScreen() {
     <BaseScreen
       title={t("areas.detail.modal.new", { kind: t("areas.detail.actions.article") })}
       description={areas.find((item) => item.uuid === area)?.name ?? ""}
-      actions={<Button type="submit" form="article-create-form" disabled={saving}><Save /> {saving ? "Saving..." : "Save article"}</Button>}
+      actions={<Button type="submit" form="article-create-form" disabled={saving}><Save /> {saving ? t("saving") : t("articleCreate.save")}</Button>}
     >
       <Link to={areaId ? `/app/areas/${areaId}` : "/app/areas"} className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> {t("areas.detail.allAreas")}

@@ -6,7 +6,10 @@
     "delete": "Delete",
     "rename": "Rename",
     "cancel": "Cancel",
-    "closeActions": "Close actions"
+    "closeActions": "Close actions",
+    "close": "Close",
+    "more": "More",
+    "actionsFor": "Actions for {{label}}"
   },
   "areas": {
     "areaName": "Area name",
@@ -127,7 +130,8 @@
       "loadInventory": "Could not load inventory.",
       "selectInventory": "Select an inventory before scanning.",
       "addArticle": "Could not add article."
-    }
+    },
+    "remove": "Remove {{name}}"
   },
   "barcodeInput": {
     "error": "Could not look up this code.",
@@ -264,7 +268,8 @@
       "identifierEmail": "Email or username",
       "identifier": "Username",
       "submit": "Login",
-      "submitting": "Signing in..."
+      "submitting": "Signing in...",
+      "needAccount": "Need an account?"
     },
     "labels": {
       "name": "Name",
@@ -567,7 +572,10 @@
     "notifications": "Notifications",
     "rename": "Rename",
     "renameTitle": "Rename {{kind}}",
-    "stockLevel": "{{quantity}} left (minimum {{minimum}})"
+    "stockLevel": "{{quantity}} left (minimum {{minimum}})",
+    "favorite": "Favorite",
+    "addFavorite": "Add {{name}} to favorites",
+    "removeFavorite": "Remove {{name}} from favorites"
   },
   "providerSelection": {
     "addProvider": "Add provider",
@@ -877,7 +885,11 @@
     "search": "Search",
     "settings": "Settings",
     "areasRecent": "Areas - Recent",
-    "more": "More"
+    "more": "More",
+    "currentInventory": "Current Inventory",
+    "title": "Sidebar",
+    "description": "Displays the mobile sidebar.",
+    "toggle": "Toggle Sidebar"
   },
   "inventorySwitcher": {
     "create": "Create inventory",
@@ -889,11 +901,30 @@
   },
   "articleIconPicker": {
     "choose": "Choose icon",
-    "search": "Search icons"
+    "search": "Search icons",
+    "hide": "Hide icons"
   },
   "imagePreview": {
     "open": "Open {{alt}} fullscreen",
     "close": "Close fullscreen preview",
     "title": "{{alt}} fullscreen preview"
+  },
+  "articleCreate": {
+    "save": "Save article"
+  },
+  "imageUpload": {
+    "processError": "Could not process the selected image.",
+    "formatError": "Please choose a JPG or PNG image."
+  },
+  "apiErrors": {
+    "tooManyRequests": "Too many requests. Please try again later.",
+    "tooManyRequestsIn": "Too many requests. Try again in {{seconds}} seconds."
+  },
+  "inventoryMove": {
+    "errors": {
+      "destinationShelf": "The destination shelf could not be found.",
+      "destinationBox": "The destination box could not be found.",
+      "box": "The box could not be found."
+    }
   }
 }

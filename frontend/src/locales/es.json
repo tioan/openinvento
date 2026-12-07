@@ -6,7 +6,10 @@
     "delete": "Eliminar",
     "rename": "Renombrar",
     "cancel": "Cancelar",
-    "closeActions": "Cerrar acciones"
+    "closeActions": "Cerrar acciones",
+    "close": "Cerrar",
+    "more": "Más",
+    "actionsFor": "Acciones para {{label}}"
   },
   "areas": {
     "areaName": "Nombre del área",
@@ -127,7 +130,8 @@
       "loadInventory": "No se pudo cargar el inventario.",
       "selectInventory": "Selecciona un inventario antes de escanear.",
       "addArticle": "No se pudo añadir el artículo."
-    }
+    },
+    "remove": "Quitar {{name}}"
   },
   "barcodeInput": {
     "error": "No se pudo buscar este código.",
@@ -264,7 +268,8 @@
       "identifierEmail": "Correo electrónico o nombre de usuario",
       "identifier": "Nombre de usuario",
       "submit": "Iniciar sesión",
-      "submitting": "Iniciando sesión..."
+      "submitting": "Iniciando sesión...",
+      "needAccount": "¿Aún no tienes una cuenta?"
     },
     "labels": {
       "name": "Nombre",
@@ -567,7 +572,10 @@
     "notifications": "Notificaciones",
     "rename": "Renombrar",
     "renameTitle": "Cambiar el nombre de {{kind}}",
-    "stockLevel": "{{quantity}} restantes (mínimo {{minimum}})"
+    "stockLevel": "{{quantity}} restantes (mínimo {{minimum}})",
+    "favorite": "Favorito",
+    "addFavorite": "Añadir {{name}} a favoritos",
+    "removeFavorite": "Quitar {{name}} de favoritos"
   },
   "providerSelection": {
     "addProvider": "Agregar proveedor",
@@ -877,7 +885,11 @@
     "search": "Buscar",
     "settings": "Configuración",
     "areasRecent": "Áreas - Recientes",
-    "more": "Más"
+    "more": "Más",
+    "currentInventory": "Inventario actual",
+    "title": "Barra lateral",
+    "description": "Muestra la barra lateral para móviles.",
+    "toggle": "Mostrar u ocultar la barra lateral"
   },
   "inventorySwitcher": {
     "create": "Crear inventario",
@@ -889,11 +901,30 @@
   },
   "articleIconPicker": {
     "choose": "Elegir icono",
-    "search": "Buscar iconos"
+    "search": "Buscar iconos",
+    "hide": "Ocultar iconos"
   },
   "imagePreview": {
     "open": "Abrir {{alt}} en pantalla completa",
     "close": "Cerrar la vista a pantalla completa",
     "title": "{{alt}} en pantalla completa"
+  },
+  "articleCreate": {
+    "save": "Guardar artículo"
+  },
+  "imageUpload": {
+    "processError": "No se pudo procesar la imagen seleccionada.",
+    "formatError": "Elige una imagen JPG o PNG."
+  },
+  "apiErrors": {
+    "tooManyRequests": "Demasiadas solicitudes. Inténtalo de nuevo más tarde.",
+    "tooManyRequestsIn": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} segundos."
+  },
+  "inventoryMove": {
+    "errors": {
+      "destinationShelf": "No se encontró la estantería de destino.",
+      "destinationBox": "No se encontró la caja de destino.",
+      "box": "No se encontró la caja."
+    }
   }
 }

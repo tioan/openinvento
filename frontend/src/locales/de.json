@@ -6,7 +6,10 @@
     "delete": "Löschen",
     "rename": "Umbenennen",
     "cancel": "Abbrechen",
-    "closeActions": "Aktionen schließen"
+    "closeActions": "Aktionen schließen",
+    "close": "Schließen",
+    "more": "Mehr",
+    "actionsFor": "Aktionen für {{label}}"
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -127,7 +130,8 @@
       "loadInventory": "Das Inventar konnte nicht geladen werden.",
       "selectInventory": "Wähle vor dem Scannen ein Inventar aus.",
       "addArticle": "Der Artikel konnte nicht hinzugefügt werden."
-    }
+    },
+    "remove": "{{name}} entfernen"
   },
   "barcodeInput": {
     "error": "Dieser Code konnte nicht nachgeschlagen werden.",
@@ -264,7 +268,8 @@
       "identifierEmail": "E-Mail oder Benutzername",
       "identifier": "Benutzername",
       "submit": "Anmelden",
-      "submitting": "Anmeldung läuft..."
+      "submitting": "Anmeldung läuft...",
+      "needAccount": "Du hast noch kein Konto?"
     },
     "labels": {
       "name": "Name",
@@ -567,7 +572,10 @@
     "notifications": "Benachrichtigungen",
     "rename": "Umbenennen",
     "renameTitle": "{{kind}} umbenennen",
-    "stockLevel": "Noch {{quantity}} vorhanden (Minimum {{minimum}})"
+    "stockLevel": "Noch {{quantity}} vorhanden (Minimum {{minimum}})",
+    "favorite": "Favorit",
+    "addFavorite": "{{name}} zu den Favoriten hinzufügen",
+    "removeFavorite": "{{name}} aus den Favoriten entfernen"
   },
   "providerSelection": {
     "addProvider": "Provider hinzufügen",
@@ -877,7 +885,11 @@
     "search": "Suche",
     "settings": "Einstellungen",
     "areasRecent": "Bereiche - Zuletzt",
-    "more": "Mehr"
+    "more": "Mehr",
+    "currentInventory": "Aktuelles Inventar",
+    "title": "Seitenleiste",
+    "description": "Zeigt die Seitenleiste für Mobilgeräte an.",
+    "toggle": "Seitenleiste umschalten"
   },
   "inventorySwitcher": {
     "create": "Inventar erstellen",
@@ -889,11 +901,30 @@
   },
   "articleIconPicker": {
     "choose": "Symbol auswählen",
-    "search": "Symbole suchen"
+    "search": "Symbole suchen",
+    "hide": "Symbole ausblenden"
   },
   "imagePreview": {
     "open": "{{alt}} im Vollbild öffnen",
     "close": "Vollbildansicht schließen",
     "title": "{{alt}} in der Vollbildansicht"
+  },
+  "articleCreate": {
+    "save": "Artikel speichern"
+  },
+  "imageUpload": {
+    "processError": "Das ausgewählte Bild konnte nicht verarbeitet werden.",
+    "formatError": "Wähle ein Bild im Format JPG oder PNG."
+  },
+  "apiErrors": {
+    "tooManyRequests": "Zu viele Anfragen. Versuche es später erneut.",
+    "tooManyRequestsIn": "Zu viele Anfragen. Versuche es in {{seconds}} Sekunden erneut."
+  },
+  "inventoryMove": {
+    "errors": {
+      "destinationShelf": "Das Zielregal wurde nicht gefunden.",
+      "destinationBox": "Die Zielbox wurde nicht gefunden.",
+      "box": "Die Box wurde nicht gefunden."
+    }
   }
 }
