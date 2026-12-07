@@ -67,6 +67,18 @@ Tip: For local development, the VSC extension "i18n Ally" is very helpful. It al
 * All pages have to be responsive and work on mobile devices. Use the Tailwind CSS responsive utilities to achieve this.
 * All pages and components have to have a dark mode. Use the Tailwind CSS `dark:` utilities to achieve this or use defined default styles like `className: "card-bg"`
 
+## Specifications and Tests
+
+Larger changes are described in `specs/`. Read `specs/README.md` first. It explains the files and how to work with them by hand or with any tool.
+
+For every change that adds or changes behavior:
+
+* Write the tests first and see them fail for the right reason. Then make them pass. A bug fix needs at least one test that fails without the fix.
+* Run the complete checks before you open a pull request, not only the new tests: `python manage.py test`, `ruff check .` and `bandit -r . --exclude .venv,data,build` in `backend/`, and `pnpm run build` and `pnpm run i18n:check` in `frontend/`. Do not add new findings to `ruff` or ESLint. Name everything you could not run in the pull request.
+* Provide a new function through the API first. The frontend is a client of the API and holds no business logic.
+* Write the texts that the API returns in English. The frontend shows its texts in the language of the user (see Code Style).
+* Keep network code working with IPv4, with IPv6 and with both. Test it with an IPv6 address, for example `::1`.
+
 ## Reporting Issues
 
 If you find a bug or have a feature request, please open an issue and provide
