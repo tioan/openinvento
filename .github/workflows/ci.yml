@@ -35,6 +35,12 @@ jobs:
 
       - name: Validate translations
         run: pnpm run i18n:check
+      - name: Test the translation check
+        run: pnpm run i18n:test
+      - name: Check hard-coded texts and the spelling of OpenInvento
+        run: pnpm run texts:check
+      - name: Test the text check
+        run: pnpm run texts:test
 
       #- name: Run linter
       #  run: pnpm run lint --if-present

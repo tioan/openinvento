@@ -10,6 +10,8 @@
     "lint": "eslint .",
     "i18n:check": "node scripts/check-translations.js",
     "i18n:test": "node --test scripts/check-translations.test.js",
+    "texts:check": "node scripts/check-texts.js",
+    "texts:test": "node --test scripts/check-texts.test.js",
     "preview": "vite preview",
     "license:check": "node scripts/check-licenses.js",
     "license:generate": "node scripts/generate-license-file.js"

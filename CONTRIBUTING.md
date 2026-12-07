@@ -64,6 +64,8 @@ in the same pull request.
 * Do not hardcode text strings. Always use i18n keys and translations. For new keys, always use nested structure.
 For example: `const { t } = useTranslation();` and `<h1>{t('welcome')}</h1>`
 Tip: For local development, the VSC extension "i18n Ally" is very helpful. It allows you to see all translations in one place and quickly add new keys.
+* `pnpm run i18n:check` reports keys that are missing in a language file. `pnpm run texts:check` reports hard-coded texts. A text that must stay as it is (for example a language name in its own language) is listed with a reason in `frontend/scripts/text-check-allowlist.json`.
+* Always write the product name exactly `OpenInvento`, never `openinvento`, `OPENINVENTO`, `Openinvento` or `Open Invento`. URLs, paths, package names and environment variables (`OPENINVENTO_MODULES`) keep their own spelling. `pnpm run texts:check` and the backend test `tests_brand_name` check this.
 * All pages have to be responsive and work on mobile devices. Use the Tailwind CSS responsive utilities to achieve this.
 * All pages and components have to have a dark mode. Use the Tailwind CSS `dark:` utilities to achieve this or use defined default styles like `className: "card-bg"`
 

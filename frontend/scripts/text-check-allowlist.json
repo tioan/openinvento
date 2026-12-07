@@ -1,0 +1,69 @@
+{
+  "ui": [
+    {
+      "file": "src/components/inventory/article-icon-picker.tsx",
+      "text": "Package",
+      "reason": "Name of the default icon (an identifier of the icon library), shown as the icon name"
+    },
+    {
+      "file": "src/components/login-form.tsx",
+      "text": "OpenInvento",
+      "reason": "Product name, only read by screen readers"
+    },
+    {
+      "file": "src/components/login-form.tsx",
+      "text": "name@example.com",
+      "reason": "Example email address in a placeholder"
+    },
+    {
+      "file": "src/components/settings/UserSettings.tsx",
+      "text": "Deutsch",
+      "reason": "Language name in its own language"
+    },
+    {
+      "file": "src/components/settings/UserSettings.tsx",
+      "text": "English",
+      "reason": "Language name in its own language"
+    },
+    {
+      "file": "src/components/settings/UserSettings.tsx",
+      "text": "Español",
+      "reason": "Language name in its own language"
+    },
+    {
+      "file": "src/components/settings/UserSettings.tsx",
+      "text": "Français",
+      "reason": "Language name in its own language"
+    },
+    {
+      "file": "src/components/signup-form.tsx",
+      "text": "OpenInvento",
+      "reason": "Product name, only read by screen readers"
+    },
+    {
+      "file": "src/components/ui/sidebar.tsx",
+      "text": "useSidebar must be used within a SidebarProvider.",
+      "reason": "Developer error, never shown to users"
+    },
+    {
+      "file": "src/routes/InventorySettings.tsx",
+      "text": "G65JJKSJ",
+      "reason": "Example label code in a preview"
+    },
+    {
+      "file": "src/routes/inventory/ArticlePage.tsx",
+      "text": "KB",
+      "reason": "Unit symbol"
+    },
+    {
+      "file": "src/routes/inventory/ManageCodes.tsx",
+      "text": "Letter",
+      "reason": "Name of the paper size, the same in every language"
+    },
+    {
+      "file": "src/utils/api/base.ts",
+      "text": "Unable to read the Django CSRF cookie.",
+      "reason": "Developer error, never shown to users"
+    }
+  ]
+}
