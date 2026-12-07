@@ -5,7 +5,8 @@
   "actions": {
     "delete": "Löschen",
     "rename": "Umbenennen",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "closeActions": "Aktionen schließen"
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -119,7 +120,14 @@
       "storedInBrowser": "Diese Optionen werden in diesem Browser gespeichert."
     },
     "description": "Scanne ein Produkt-Barcode, um es hier hinzuzufügen",
-    "scannedArticles": "Gescannte Artikel"
+    "scannedArticles": "Gescannte Artikel",
+    "added": "Hinzugefügt",
+    "add": "{{name}} hinzufügen",
+    "errors": {
+      "loadInventory": "Das Inventar konnte nicht geladen werden.",
+      "selectInventory": "Wähle vor dem Scannen ein Inventar aus.",
+      "addArticle": "Der Artikel konnte nicht hinzugefügt werden."
+    }
   },
   "barcodeInput": {
     "error": "Dieser Code konnte nicht nachgeschlagen werden.",
@@ -248,6 +256,30 @@
       "redirecting": "Weiterleitung zum Single Sign-On ...",
       "configError": "Die Anmeldeoptionen konnten nicht geladen werden.",
       "retry": "Erneut versuchen"
+    },
+    "login": {
+      "welcome": "Willkommen bei OpenInvento",
+      "descriptionEmail": "Melde dich mit deiner E-Mail-Adresse oder deinem Benutzernamen an.",
+      "descriptionUsername": "Melde dich mit deinem Benutzernamen an.",
+      "identifierEmail": "E-Mail oder Benutzername",
+      "identifier": "Benutzername",
+      "submit": "Anmelden",
+      "submitting": "Anmeldung läuft..."
+    },
+    "labels": {
+      "name": "Name",
+      "username": "Benutzername",
+      "email": "E-Mail",
+      "password": "Passwort",
+      "confirmPassword": "Passwort bestätigen"
+    },
+    "signup": {
+      "title": "Erstelle dein OpenInvento-Konto",
+      "description": "Registriere dich, um dein Inventar zu verwalten.",
+      "submit": "Registrieren",
+      "submitting": "Konto wird erstellt...",
+      "haveAccount": "Du hast schon ein Konto?",
+      "logIn": "Anmelden"
     }
   },
   "boxes": {
@@ -509,7 +541,9 @@
       "box": "Kiste",
       "shelf": "Regal"
     },
-    "useExternalBarcodeScanner": "Externer Barcodescanner"
+    "useExternalBarcodeScanner": "Externer Barcodescanner",
+    "layoutVertical": "Hochformat",
+    "layoutHorizontal": "Querformat"
   },
   "navActions": {
     "area": "Bereich",
@@ -841,7 +875,9 @@
     "noFavorites": "Noch keine Favoriten.",
     "removeFavorite": "Aus Favoriten entfernen",
     "search": "Suche",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "areasRecent": "Bereiche - Zuletzt",
+    "more": "Mehr"
   },
   "inventorySwitcher": {
     "create": "Inventar erstellen",
@@ -850,5 +886,14 @@
     "name": "Inventarname",
     "creating": "Wird erstellt?",
     "createError": "Inventar konnte nicht erstellt werden."
+  },
+  "articleIconPicker": {
+    "choose": "Symbol auswählen",
+    "search": "Symbole suchen"
+  },
+  "imagePreview": {
+    "open": "{{alt}} im Vollbild öffnen",
+    "close": "Vollbildansicht schließen",
+    "title": "{{alt}} in der Vollbildansicht"
   }
 }

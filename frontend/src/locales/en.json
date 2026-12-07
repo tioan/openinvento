@@ -5,7 +5,8 @@
   "actions": {
     "delete": "Delete",
     "rename": "Rename",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "closeActions": "Close actions"
   },
   "areas": {
     "areaName": "Area name",
@@ -119,7 +120,14 @@
       "storedInBrowser": "These options are saved in this browser."
     },
     "description": "Scan a product barcode to look it up and add it here",
-    "scannedArticles": "Scanned Articles"
+    "scannedArticles": "Scanned Articles",
+    "added": "Added",
+    "add": "Add {{name}}",
+    "errors": {
+      "loadInventory": "Could not load inventory.",
+      "selectInventory": "Select an inventory before scanning.",
+      "addArticle": "Could not add article."
+    }
   },
   "barcodeInput": {
     "error": "Could not look up this code.",
@@ -248,6 +256,30 @@
       "redirecting": "Redirecting to single sign-on...",
       "configError": "The sign-in options could not be loaded.",
       "retry": "Try again"
+    },
+    "login": {
+      "welcome": "Welcome to OpenInvento",
+      "descriptionEmail": "Sign in with your email address or username.",
+      "descriptionUsername": "Sign in with your username.",
+      "identifierEmail": "Email or username",
+      "identifier": "Username",
+      "submit": "Login",
+      "submitting": "Signing in..."
+    },
+    "labels": {
+      "name": "Name",
+      "username": "Username",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm password"
+    },
+    "signup": {
+      "title": "Create your OpenInvento account",
+      "description": "Sign up to start managing your inventory.",
+      "submit": "Sign up",
+      "submitting": "Creating account...",
+      "haveAccount": "Already have an account?",
+      "logIn": "Log in"
     }
   },
   "boxes": {
@@ -509,7 +541,9 @@
       "box": "Box",
       "shelf": "Shelf"
     },
-    "useExternalBarcodeScanner": "External Barcode Scanner"
+    "useExternalBarcodeScanner": "External Barcode Scanner",
+    "layoutVertical": "Vertical",
+    "layoutHorizontal": "Horizontal"
   },
   "navActions": {
     "area": "area",
@@ -841,7 +875,9 @@
     "noFavorites": "No favorites yet.",
     "removeFavorite": "Remove from Favorites",
     "search": "Search",
-    "settings": "Settings"
+    "settings": "Settings",
+    "areasRecent": "Areas - Recent",
+    "more": "More"
   },
   "inventorySwitcher": {
     "create": "Create inventory",
@@ -850,5 +886,14 @@
     "name": "Inventory name",
     "creating": "Creating?",
     "createError": "Could not create inventory."
+  },
+  "articleIconPicker": {
+    "choose": "Choose icon",
+    "search": "Search icons"
+  },
+  "imagePreview": {
+    "open": "Open {{alt}} fullscreen",
+    "close": "Close fullscreen preview",
+    "title": "{{alt}} fullscreen preview"
   }
 }

@@ -253,7 +253,7 @@ export default function ManageCodes() {
 							<label className="grid gap-1.5 text-sm font-medium">
 								{t("manageCodes.layout")}
 								<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={options.layout} onChange={(event) => setOptions({ ...options, layout: event.target.value as CodePdfOptions["layout"] })}>
-									<option value="vertical">Vertical</option><option value="horizontal">Horizontal</option>
+									<option value="vertical">{t("manageCodes.layoutVertical")}</option><option value="horizontal">{t("manageCodes.layoutHorizontal")}</option>
 								</select>
 							</label>
 							{options.code_type === "qr" && qrSettings?.include_url && (

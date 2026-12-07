@@ -1,5 +1,6 @@
 import * as LucideIcons from "lucide-react"
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 import { Shapes, type LucideIcon } from "lucide-react"
 
 const iconMap = LucideIcons as unknown as Record<string, LucideIcon>
@@ -16,6 +17,7 @@ export function getArticleIcon(name: string | null | undefined): LucideIcon {
 type Props = { value: string | null | undefined; onChange: (value: string) => void; hideIconPreview?: boolean }
 
 export function ArticleIconPicker({ value, onChange, hideIconPreview: hideIconPreview = false }: Props) {
+  const { t } = useTranslation()
   const [query, setQuery] = useState("")
   const [expanded, setExpanded] = useState(false)
   const selectedIcon = getArticleIcon(value)
@@ -28,8 +30,8 @@ export function ArticleIconPicker({ value, onChange, hideIconPreview: hideIconPr
           type="button"
           onClick={() => setExpanded((current) => !current)}
           aria-expanded={expanded}
-          aria-label="Choose icon"
-          title="Choose icon"
+          aria-label={t("articleIconPicker.choose")}
+          title={t("articleIconPicker.choose")}
           className="inline-flex size-9 items-center justify-center rounded-lg border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <Shapes className="size-4" />
@@ -52,8 +54,8 @@ export function ArticleIconPicker({ value, onChange, hideIconPreview: hideIconPr
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search icons"
-          aria-label="Search icons"
+          placeholder={t("articleIconPicker.search")}
+          aria-label={t("articleIconPicker.search")}
           className="h-9 min-w-0 rounded-lg border bg-background px-3 text-sm outline-none"
         />
         <div className="grid max-h-52 grid-cols-6 gap-1 overflow-y-auto rounded-lg border bg-background p-2 sm:grid-cols-8">
