@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -89,5 +90,35 @@ for (const [locale, translation] of translations) {
   }
 }
 
+// Every error code of the backend (backend/openinvento/api_errors.py) needs a translation under errors.<code>
+// in every locale file. I18N_ERROR_CODES_FILE overrides the file; an empty value switches the check off.
+// Without the variable, the check is skipped when the backend file does not exist.
+const defaultErrorCodesFile = fileURLToPath(new URL("../../backend/openinvento/api_errors.py", import.meta.url));
+const explicitErrorCodesFile = process.env.I18N_ERROR_CODES_FILE;
+const errorCodesFile = explicitErrorCodesFile === undefined ? defaultErrorCodesFile : explicitErrorCodesFile;
+if (errorCodesFile !== "") {
+  if (!existsSync(errorCodesFile)) {
+    if (explicitErrorCodesFile !== undefined) {
+      console.error(`error code list not found: ${errorCodesFile}`);
+      hasErrors = true;
+    }
+  } else {
+    const source = await readFile(errorCodesFile, "utf8");
+    const codes = [...source.matchAll(/^\s*\("([a-z][a-z0-9_]*)",\s*\d{3},/gm)].map((match) => match[1]);
+    if (codes.length === 0) {
+      console.error(`no error codes found in ${errorCodesFile}`);
+      hasErrors = true;
+    }
+    for (const [locale, translation] of translations) {
+      const keys = flatten(translation);
+      for (const code of codes) {
+        if (!keys.has(`errors.${code}`)) {
+          console.error(`${locale}.json: key "errors.${code}" is missing (error code of the backend list)`);
+          hasErrors = true;
+        }
+      }
+    }
+  }
+}
 if (hasErrors) process.exit(1);
 console.log(`Validated ${files.length} locale JSON files and their keys/interpolation variables against en.json.`);

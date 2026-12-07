@@ -1,4 +1,5 @@
 import i18n from "@/i18n"
+import { apiErrorMessage, readErrorInfo } from "./error-message"
 
 type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
 
@@ -9,6 +10,8 @@ type RequestOptions = Omit<RequestInit, "body" | "method"> & {
 export class ApiError extends Error {
   readonly payload: unknown;
   readonly status: number;
+  /** The stable error code of the API (see errors.<code> in the locale files), or null. */
+  readonly code: string | null;
 
   constructor(
     message: string,
@@ -20,6 +23,7 @@ export class ApiError extends Error {
     
     this.payload = payload;
     this.status = status;
+    this.code = readErrorInfo(payload)?.code ?? null;
   }
 }
 
@@ -74,11 +78,15 @@ function getCookie(name: string) {
 }
 
 function isCsrfRejection(status: number, payload: unknown) {
-  if (status !== 403 || typeof payload !== "string") {
+  if (status !== 403) {
     return false
   }
 
-  return /csrf verification failed|csrf cookie not set|csrf token/i.test(payload)
+  // Below /api/ the backend answers with JSON: { code: "csrf_failed", detail: "CSRF verification failed. ..." }.
+  const text = typeof payload === "string"
+    ? payload
+    : readErrorInfo(payload)?.code === "csrf_failed" ? "csrf verification failed" : ""
+  return /csrf verification failed|csrf cookie not set|csrf token/i.test(text)
 }
 
 function getPayloadMessage(payload: unknown) {
@@ -92,6 +100,14 @@ function getPayloadMessage(payload: unknown) {
     : typeof record.detail === "string"
       ? record.detail
       : getFieldErrorMessage(record)
+}
+
+// The text for the user: the translation of the error code, or the old message of the body.
+function getDisplayMessage(payload: unknown) {
+  if (readErrorInfo(payload)) {
+    return apiErrorMessage({ payload }, (key, options) => String(i18n.t(key, options)))
+  }
+  return getPayloadMessage(payload)
 }
 
 // DRF validation errors map field names to lists of messages, e.g. {"barcodes_input": ["..."]}.
@@ -187,7 +203,7 @@ async function request<T>(
         ? CSRF_ERROR_MESSAGE
         : rateLimitMessage
           ? rateLimitMessage
-        : getPayloadMessage(payload)
+        : getDisplayMessage(payload)
           ?? (typeof payload === "string" && payload
             ? payload
             : `Request failed with status ${response.status}`))
@@ -219,7 +235,7 @@ export async function downloadFile(path: string, filename: string) {
     const contentType = response.headers.get("content-type") ?? ""
     const payload = contentType.includes("application/json") ? await response.json() : await response.text()
     const message = getRateLimitMessage(response)
-      ?? getPayloadMessage(payload)
+      ?? getDisplayMessage(payload)
       ?? (typeof payload === "string" && payload ? payload : `Request failed with status ${response.status}`)
     throw new ApiError(message, payload, response.status)
   }
