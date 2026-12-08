@@ -93,3 +93,7 @@ def get_or_create_label(entry) -> Label:
         raise RuntimeError("Could not find a free label code.")
     entry.label = label
     return label
+
+
+def generate_unused_codes(count, max_draws=None):
+    raise NotImplementedError
