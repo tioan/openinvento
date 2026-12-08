@@ -889,7 +889,8 @@
     "currentInventory": "Current Inventory",
     "title": "Sidebar",
     "description": "Displays the mobile sidebar.",
-    "toggle": "Toggle Sidebar"
+    "toggle": "Toggle Sidebar",
+    "help": "Help"
   },
   "inventorySwitcher": {
     "create": "Create inventory",
@@ -926,5 +927,8 @@
       "destinationBox": "The destination box could not be found.",
       "box": "The box could not be found."
     }
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb"
   }
 }
