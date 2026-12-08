@@ -67,9 +67,18 @@ from .models import (
     InventoryEntry,
     Label,
     LabelCodeGrouping,
+    ReservedLabel,
 )
 from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
+from .reserved_labels import (
+    RESERVE_MAX,
+    RESERVE_MIN,
+    assign_reserved_label,
+    generate_reserved_codes_pdf,
+    parse_count,
+    reserve_labels,
+)
 from .serializers import (
     ArticleAttachmentSerializer,
     ArticleCategorySerializer,
@@ -489,10 +498,11 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """Find the entries for a scanned code: a label code, an entry identifier or a product barcode.
 
     POST body:
-    - label_code: for a label code scan URL (/i/<label_code>). Only label codes are searched; separators,
-      lowercase and the letters Crockford reads as digits are accepted. Not combined with identifier.
+    - label_code: for a label code scan URL (/i/<label_code>). Only label codes are searched (assigned labels,
+      then reserved ones); separators, lowercase and the letters Crockford reads as digits are accepted.
+      Not combined with identifier.
     - identifier: the scanned code. Required without label_code. A valid label code (correct check character)
-      is looked up as one first, then as an identifier, then as a barcode.
+      is looked up as one first (label, then reserved code), then as an identifier, then as a barcode.
     - inventory_identifier: for a scan URL (/i/<inventory_identifier>/<identifier>), which names
       its inventory. Only this inventory's identifiers are searched. An unknown inventory and one the user
       is not a member of get the same 404, which does not reveal whether it exists.
@@ -503,6 +513,10 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     matched_by is "label_code", "identifier" or "barcode". A label code and an identifier are unique, so they
     come back alone. A barcode can be
     on several entries, so all of them come back, those of the given inventory first. No match is a 404.
+
+    A reserved label code (printed in advance, see CodeReserveView) of an inventory the user can access answers
+    {"reserved": true, "code", "inventory": {uuid, name}, "matches": []}. matches stays empty. For anyone else
+    a reserved code is a 404 like an unknown code.
     """
 
     MAX_BARCODE_MATCHES = 50
@@ -513,7 +527,10 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if label_code:
             item = self.find_by_label_code(label_code, accessible_inventories)
             if item is None:
-                raise api_error("code_not_found")
+                reservation = self.find_reserved(label_code, accessible_inventories)
+                if reservation is None:
+                    raise api_error("code_not_found")
+                return Response(self.serialize_reserved(reservation))
             return Response({"matches": [self.serialize_match(item, "label_code")]})
 
         code = str(request.data.get("identifier", "")).strip()
@@ -522,6 +539,10 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
         inventory_identifier = str(request.data.get("inventory_identifier", "")).strip()
         label_match = None if inventory_identifier else self.find_by_label_code(code, accessible_inventories)
+        if label_match is None and not inventory_identifier:
+            reservation = self.find_reserved(code, accessible_inventories)
+            if reservation is not None:
+                return Response(self.serialize_reserved(reservation))
 
         if label_match is not None:
             matches = [(label_match, "label_code")]
@@ -570,6 +591,14 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         )
         return label.entry if label else None
 
+    @staticmethod
+    def find_reserved(value, accessible_inventories):
+        """The reserved label code of an accessible inventory, or None. A code that fails its check is never looked up."""
+        code = normalize_label_code(value)
+        if code is None:
+            return None
+        return ReservedLabel.objects.filter(code=code, inventory__in=accessible_inventories).select_related("inventory").first()
+
     @classmethod
     def find_by_inventory_and_identifier(cls, code, inventory_identifier, accessible_inventories):
         entries = InventoryEntry.objects.filter(inventory__in=accessible_inventories).select_related("inventory")
@@ -609,6 +638,15 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             .order_by("preferred", "name", "uuid")
         )
         return list(entries[:cls.MAX_BARCODE_MATCHES])
+
+    @staticmethod
+    def serialize_reserved(reservation):
+        return {
+            "reserved": True,
+            "code": reservation.code,
+            "inventory": {"uuid": str(reservation.inventory.uuid), "name": reservation.inventory.name},
+            "matches": [],
+        }
 
     @staticmethod
     def serialize_match(entry, matched_by):
@@ -716,6 +754,107 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
         response = FileResponse(pdf_buffer, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="openinvento-codes.pdf"'
         return response
+
+
+class CodeReserveView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Reserve label codes for an inventory and return them as a PDF sheet (preprinted labels).
+
+    POST body: inventory (UUID) and count (1 to 500) are required. Optional sheet options: code_type, size,
+    layout, error_correction (as for CodePdfView) and grouping. Other keys are ignored: a reserved sheet always
+    holds label codes. Each call stores count new ReservedLabel rows; scanning one later offers to assign it
+    to an entry (CodeAssignView). Nothing is stored if the request or the rendering fails.
+    """
+
+    def post(self, request, *args, **kwargs):
+        data = request.data
+        if data.get("inventory") in (None, ""):
+            raise required_parameter("inventory")
+        if "count" not in data:
+            raise required_parameter("count")
+        inventory = self.find_inventory(data.get("inventory"))
+        count = parse_count(data.get("count"))
+        if count is None:
+            raise api_error(
+                "label_count_out_of_range",
+                params={"min": RESERVE_MIN, "max": RESERVE_MAX},
+                fields={"count": [{"code": "label_count_out_of_range", "detail": API_ERRORS["label_count_out_of_range"].detail}]},
+            )
+        code_type, size, layout, error_correction, grouping = self.sheet_options(data, inventory)
+
+        use_urls = InstanceSettings.get_solo().qr_codes_include_url
+        _codes, pdf_buffer = reserve_labels(
+            inventory,
+            count,
+            lambda codes: generate_reserved_codes_pdf(codes, grouping, size, layout, code_type, error_correction, use_urls),
+        )
+        response = FileResponse(pdf_buffer, content_type="application/pdf")
+        response["Content-Disposition"] = 'attachment; filename="openinvento-reserved-labels.pdf"'
+        return response
+
+    def find_inventory(self, value):
+        """The inventory if the user is a member. Malformed, unknown and foreign ones give the same error."""
+        try:
+            inventory_uuid = validate_inventory_uuid_param(value)
+        except ValidationError:
+            inventory_uuid = None
+        inventory = self.get_accessible_inventories().filter(uuid=inventory_uuid).first() if inventory_uuid else None
+        if inventory is None:
+            detail = API_ERRORS["inventory_not_accessible"].detail
+            raise api_error(
+                "inventory_not_accessible",
+                fields={"inventory": [{"code": "inventory_not_accessible", "detail": detail}]},
+            )
+        return inventory
+
+    @staticmethod
+    def sheet_options(data, inventory):
+        """Validated (code_type, size, layout, error_correction, grouping), with the CodePdfView defaults."""
+        code_type = data.get("code_type", "qr")
+        size = str(data.get("size", "a4")).lower()
+        layout = data.get("layout", "vertical")
+        error_correction = data.get("error_correction", "M")
+        grouping = data.get("grouping") or inventory.label_code_grouping
+        if code_type not in CodePdfView.code_types:
+            raise invalid_parameter("code_type", allowed=list(CodePdfView.code_types))
+        if size not in CodePdfView.page_sizes:
+            raise invalid_parameter("size", allowed=list(CodePdfView.page_sizes))
+        if layout not in CodePdfView.layouts:
+            raise invalid_parameter("layout", allowed=list(CodePdfView.layouts))
+        if error_correction not in CodePdfView.error_corrections:
+            raise invalid_parameter("error_correction", allowed=list(CodePdfView.error_corrections))
+        if grouping not in LabelCodeGrouping.values:
+            raise invalid_parameter("grouping", allowed=list(LabelCodeGrouping.values))
+        return code_type, size, layout, error_correction, grouping
+
+
+class CodeAssignView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Turn a reserved label code into the label of an entry of the same inventory.
+
+    POST body: code (a reserved label code) and entry (UUID). Answers the entry like CodeLookupView does, with
+    matched_by "label_code". An unknown, used or foreign code is 404 reserved_code_unknown, an entry that is
+    unknown or in another inventory is 404 not_found, an entry with a label is 400 label_already_assigned.
+    """
+
+    def post(self, request, *args, **kwargs):
+        code = request.data.get("code")
+        entry_value = request.data.get("entry")
+        if code in (None, ""):
+            raise required_parameter("code")
+        if entry_value in (None, ""):
+            raise required_parameter("entry")
+        try:
+            entry_uuid = uuid.UUID(str(entry_value))
+        except ValueError:
+            raise invalid_parameter("entry") from None
+
+        reservation = CodeLookupView.find_reserved(str(code), self.get_accessible_inventories())
+        if reservation is None:
+            raise api_error("reserved_code_unknown")
+        entry = InventoryEntry.objects.filter(uuid=entry_uuid, inventory=reservation.inventory).select_related("inventory").first()
+        if entry is None:
+            raise api_error("not_found")
+        assign_reserved_label(reservation, entry)
+        return Response(CodeLookupView.serialize_match(entry, "label_code"))
 
 
 class CodeLabelOptionsView(StandardOrAPIKeyAuthMixin, APIView):

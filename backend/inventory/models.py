@@ -246,6 +246,19 @@ class Label(models.Model):
         return f"{self.code} ({self.entry})"
 
 
+class ReservedLabel(models.Model):
+    """A label code printed in advance, not yet assigned to an entry (inventory/reserved_labels.py).
+
+    Assigning it turns it into the entry's Label. Codes are unique across Label and ReservedLabel.
+    """
+    inventory = models.ForeignKey(Inventory, on_delete=models.CASCADE, related_name="reserved_labels")
+    code = models.CharField(max_length=8, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.code} (reserved for {self.inventory})"
+
+
 class ArticleAttachment(models.Model):
     entry = models.ForeignKey(InventoryEntry, on_delete=models.CASCADE, related_name="attachments")
     file = models.FileField(
