@@ -65,6 +65,10 @@ class ApiError(Enum):
     EMAIL_LOGIN_DISABLED = (403, "Email login is disabled for this instance.")
     SIGNUP_DISABLED = (403, "Public signup is disabled for this instance.")
 
+    # API keys
+    INVALID_API_KEY_SCOPE = (400, "The scope must be one of: read, write, admin.")
+    API_KEY_SCOPE_INSUFFICIENT = (403, "The scope of this API key does not allow the request.")
+
     # Inventories and uploads
     INVITES_DISABLED = (403, "Inventory user invites are disabled.")
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")
