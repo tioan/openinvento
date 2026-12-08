@@ -3,10 +3,8 @@ import tempfile
 import uuid
 from datetime import timedelta
 from typing import ClassVar
-from urllib.parse import quote
 from venv import logger
 
-import requests
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
@@ -34,6 +32,8 @@ from openinvento.api_errors import (
     required_parameter,
 )
 
+from .barcode_lookup import ADAPTERS as BARCODE_LOOKUP_ADAPTERS
+from .barcode_lookup import CatalogUnavailable
 from .barcodes import BarcodeKind, normalize
 from .code_utils import CONTENT_LABEL_CODE, CONTENTS, generate_codes_pdf, scan_base_url
 from .export_utils import generate_inventory_csv_export
@@ -715,34 +715,17 @@ class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView
         except (ValueError, TypeError, AttributeError):
             provider_uuid = None
         configured_provider = ThirdPartyProvider.objects.filter(
-            uuid=provider_uuid, inventory__uuid=inventory_uuid, type="barcode_lookup", provider="openfoodfacts"
+            uuid=provider_uuid, inventory__uuid=inventory_uuid, type="barcode_lookup", provider__in=BARCODE_LOOKUP_ADAPTERS
         ).first() if provider_uuid else None
         if configured_provider is None:
             raise api_error("provider_not_configured", params={"type": "barcode_lookup"})
         try:
-            openfoodfacts_api_url = "https://world.openfoodfacts.org/api/v2/product/"
-            response = requests.get(
-                f"{openfoodfacts_api_url}{quote(barcode, safe='')}.json",
-                headers={"User-Agent": "OpenInvento/1.0 (barcode lookup)"},
-                timeout=8,
-            )
-            if response.status_code == 404:
-                raise api_error("product_not_found")
-            response.raise_for_status()
-            payload = response.json()
-            product = payload.get("product") or {}
-            if payload.get("status") != 1 or not product:
-                raise api_error("product_not_found")
-            return Response({
-                "barcode": barcode,
-                "name": product.get("product_name") or product.get("product_name_en") or "",
-                "brand": product.get("brands") or "",
-                "description": product.get("generic_name") or product.get("quantity") or "",
-                "image": product.get("image_front_url") or product.get("image_url"),
-                "source": "Open Food Facts",
-            })
-        except (requests.RequestException, ValueError):
-             raise api_error("upstream_unreachable", params={"service": "open_food_facts"}) from None
+            product = BARCODE_LOOKUP_ADAPTERS[configured_provider.provider](barcode)
+        except CatalogUnavailable:
+            raise api_error("upstream_unreachable", params={"service": configured_provider.provider}) from None
+        if product is None:
+            raise api_error("product_not_found")
+        return Response({"barcode": barcode, **product})
 
 class MagicArticleImportView(InventoryScopedAPIView):
     """Analyze an uploaded image and return article-shaped drafts for review."""
