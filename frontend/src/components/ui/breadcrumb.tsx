@@ -6,9 +6,10 @@ import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
+  const { t } = useTranslation()
   return (
     <nav
-      aria-label="breadcrumb"
+      aria-label={t("breadcrumb.label")}
       data-slot="breadcrumb"
       className={cn(className)}
       {...props}
