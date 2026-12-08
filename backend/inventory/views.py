@@ -3,10 +3,8 @@ import tempfile
 import uuid
 from datetime import timedelta
 from typing import ClassVar
-from urllib.parse import quote
 from venv import logger
 
-import requests
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
@@ -16,6 +14,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.fields import get_error_detail
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -23,9 +22,18 @@ from rest_framework.views import APIView
 
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.models import CustomUser, InstanceSettings
+from account_auth.permissions import is_instance_admin
 from account_auth.serializers import UserSerializer
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
+from openinvento.api_errors import (
+    API_ERRORS,
+    api_error,
+    invalid_parameter,
+    required_parameter,
+)
 
+from .barcode_lookup import ADAPTERS as BARCODE_LOOKUP_ADAPTERS
+from .barcode_lookup import CatalogUnavailable
 from .barcodes import BarcodeKind, normalize
 from .code_utils import (
     CONTENT_LABEL_CODE,
@@ -208,9 +216,6 @@ class InventoryScopedAPIView(APIView):
 # endregion Base classes
 
 # region Inventory Settings/ Management Views
-MANAGED_MEMBERS_ERROR = "Members of this inventory are managed by single sign-on."
-
-
 class InventoryMembersView(InventoryAccessMixin, APIView):
     """ API view for managing members of a specific inventory."""
     permission_classes = (IsAuthenticated, IsInventoryMember)
@@ -241,10 +246,10 @@ class InventoryMembersView(InventoryAccessMixin, APIView):
 
     def post(self, request, inventory_uuid):
         if not settings.ALLOW_INVENTORY_USER_INVITES:
-            return Response({"error": "Inventory user invites are disabled."}, status=403)
+            raise api_error("invites_disabled")
         inventory = self.get_inventory(request, inventory_uuid)
         if inventory.oidc_managed:
-            return Response({"error": MANAGED_MEMBERS_ERROR}, status=403)
+            raise api_error("managed_members_forbidden")
         user = get_object_or_404(CustomUser, uuid=request.data.get("user_uuid"))
         inventory.users.add(user)
         return Response(UserSerializer(user).data, status=201)
@@ -256,7 +261,7 @@ class InventoryMembersView(InventoryAccessMixin, APIView):
         # OIDC identity (e.g. added before the group was mapped) can still be removed here.
         # Also covers leaving: the next login would add an OIDC member again.
         if inventory.oidc_managed and user.oidc_identities.exists():
-            return Response({"error": MANAGED_MEMBERS_ERROR}, status=403)
+            raise api_error("managed_members_forbidden")
         inventory.users.remove(user)
 
         # A managed inventory keeps its data without members, like after the sync removed the last one.
@@ -288,7 +293,7 @@ class InventoryManageView(InventoryAccessMixin, APIView):
         return Response(serializer.data)
 
     def delete(self, request, inventory_uuid):
-        if request.user.is_superuser:
+        if is_instance_admin(request.user):
             # Instance admins also reach managed inventories they are no member of, e.g. one left
             # without members after everybody left its group.
             inventory = get_object_or_404(Inventory, uuid=inventory_uuid)
@@ -297,8 +302,8 @@ class InventoryManageView(InventoryAccessMixin, APIView):
         else:
             inventory = self.get_inventory(request, inventory_uuid)
         # Members have no roles, so any group member could delete a managed inventory for the whole group.
-        if inventory.oidc_managed and not request.user.is_superuser:
-            return Response({"error": "Only instance administrators can delete an inventory managed by single sign-on."}, status=403)
+        if inventory.oidc_managed and not is_instance_admin(request.user):
+            raise api_error("instance_admin_required", "Only instance administrators can delete an inventory managed by single sign-on.")
         inventory.delete()
         return Response(status=204)
 
@@ -424,22 +429,22 @@ class ArticleAttachmentsView(InventoryScopedAPIView):
     def get(self, request):
         entry = self.get_entry(request)
         if entry is None:
-            return Response({"entry": "An entry UUID is required."}, status=400)
+            raise required_parameter("entry")
         items = entry.attachments.order_by("created_at")
         return Response(ArticleAttachmentSerializer(items, many=True, context={"request": request}).data)
 
     def post(self, request):
         entry = self.get_entry(request)
         if entry is None:
-            return Response({"entry": "An entry UUID is required."}, status=400)
+            raise required_parameter("entry")
         uploaded = request.FILES.get("file")
         if uploaded is None:
-            return Response({"file": "A file is required."}, status=400)
+            raise api_error("file_required", fields={"file": [{"code": "file_required", "detail": API_ERRORS["file_required"].detail}]})
         attachment = ArticleAttachment(entry=entry, original_name=uploaded.name[:255], file=uploaded)
         try:
             attachment.full_clean()
         except DjangoValidationError as error:
-            return Response({"file": error.messages}, status=400)
+            raise ValidationError(get_error_detail(error)) from error
         attachment.save()
         return Response(ArticleAttachmentSerializer(attachment, context={"request": request}).data, status=201)
 
@@ -447,7 +452,7 @@ class ArticleAttachmentsView(InventoryScopedAPIView):
     def delete(self, request):
         attachment_id = request.query_params.get("id")
         if not attachment_id:
-            return Response({"id": "An attachment ID is required."}, status=400)
+            raise required_parameter("id")
         attachment = get_object_or_404(
             ArticleAttachment.objects.filter(entry__inventory__in=self.get_accessible_inventories()),
             pk=attachment_id,
@@ -464,11 +469,11 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     def get(self, request, *args, **kwargs):
         query = request.query_params.get("q", "")
         if not query:
-            return Response({"error": "Query parameter 'q' is required."}, status=400)
+            raise required_parameter("q")
 
         inventory = validate_inventory_uuid_param(request.query_params.get("inventory"))
         if not inventory:
-            return Response({"error": "Query parameter 'inventory' is required."}, status=400)
+            raise required_parameter("inventory")
         entries = InventoryEntry.objects.filter(
             inventory__in=self.get_accessible_inventories(),
             inventory__uuid=inventory,
@@ -508,12 +513,12 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if label_code:
             item = self.find_by_label_code(label_code, accessible_inventories)
             if item is None:
-                return Response({"error": "No inventory item was found for this code."}, status=404)
+                raise api_error("code_not_found")
             return Response({"matches": [self.serialize_match(item, "label_code")]})
 
         code = str(request.data.get("identifier", "")).strip()
         if not code:
-            return Response({"error": "identifier is required."}, status=400)
+            raise required_parameter("identifier")
 
         inventory_identifier = str(request.data.get("inventory_identifier", "")).strip()
         label_match = None if inventory_identifier else self.find_by_label_code(code, accessible_inventories)
@@ -533,7 +538,7 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             )
 
         if not matches:
-            return Response({"error": "No inventory item was found for this code."}, status=404)
+            raise api_error("code_not_found")
         return Response({"matches": [self.serialize_match(entry, matched_by) for entry, matched_by in matches]})
 
     @staticmethod
@@ -676,23 +681,23 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
         error_correction = request.data.get("error_correction", "M")
 
         if not isinstance(item_uuids, list) or not item_uuids:
-            return Response({"error": "uuids must be a non-empty list."}, status=400)
+            raise invalid_parameter("uuids")
         if code_type not in self.code_types:
-            return Response({"error": "code_type must be qr or barcode."}, status=400)
+            raise invalid_parameter("code_type", allowed=list(self.code_types))
         if page_size_name not in self.page_sizes:
-            return Response({"error": "size must be a4, a5, or letter."}, status=400)
+            raise invalid_parameter("size", allowed=list(self.page_sizes))
         if layout not in self.layouts:
-            return Response({"error": "layout must be horizontal or vertical."}, status=400)
+            raise invalid_parameter("layout", allowed=list(self.layouts))
         if error_correction not in self.error_corrections:
-            return Response({"error": "error_correction must be M or L."}, status=400)
+            raise invalid_parameter("error_correction", allowed=list(self.error_corrections))
         if content not in CONTENTS:
-            return Response({"error": "content must be label_code or identifier."}, status=400)
+            raise invalid_parameter("content", allowed=list(CONTENTS))
         if grouping is not None and grouping not in LabelCodeGrouping.values:
-            return Response({"error": f"grouping must be one of: {', '.join(LabelCodeGrouping.values)}."}, status=400)
+            raise invalid_parameter("grouping", allowed=list(LabelCodeGrouping.values))
 
         entries, invalid_uuids = self.selected_entries(item_uuids)
         if invalid_uuids:
-            return Response({"error": "Some selected items are invalid or inaccessible.", "uuids": invalid_uuids}, status=400)
+            raise api_error("inaccessible_items", params={"uuids": invalid_uuids})
 
         if content == CONTENT_LABEL_CODE:
             for entry in entries:
@@ -833,13 +838,13 @@ class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView
         barcode = str(request.data.get("barcode", "")).strip()
         inventory_uuid = request.data.get("inventory")
         if not barcode or len(barcode) > 80:
-            return Response({"error": "A valid barcode is required."}, status=400)
+            raise invalid_parameter("barcode")
         try:
             uuid.UUID(str(inventory_uuid))
         except (ValueError, TypeError, AttributeError):
             inventory_uuid = None
         if inventory_uuid is None or not self.get_accessible_inventories().filter(uuid=inventory_uuid).exists():
-            return Response({"error": "Select an inventory you can access."}, status=400)
+            raise api_error("inventory_not_accessible")
         from third_party_providers.models import ThirdPartyProvider
         provider_uuid = request.data.get("provider")
         try:
@@ -847,34 +852,17 @@ class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView
         except (ValueError, TypeError, AttributeError):
             provider_uuid = None
         configured_provider = ThirdPartyProvider.objects.filter(
-            uuid=provider_uuid, inventory__uuid=inventory_uuid, type="barcode_lookup", provider="openfoodfacts"
+            uuid=provider_uuid, inventory__uuid=inventory_uuid, type="barcode_lookup", provider__in=BARCODE_LOOKUP_ADAPTERS
         ).first() if provider_uuid else None
         if configured_provider is None:
-            return Response({"error": "Select a configured barcode lookup provider in inventory settings."}, status=503)
+            raise api_error("provider_not_configured", params={"type": "barcode_lookup"})
         try:
-            openfoodfacts_api_url = "https://world.openfoodfacts.org/api/v2/product/"
-            response = requests.get(
-                f"{openfoodfacts_api_url}{quote(barcode, safe='')}.json",
-                headers={"User-Agent": "OpenInvento/1.0 (barcode lookup)"},
-                timeout=8,
-            )
-            if response.status_code == 404:
-                return Response({"error": "No product was found for this barcode."}, status=404)
-            response.raise_for_status()
-            payload = response.json()
-            product = payload.get("product") or {}
-            if payload.get("status") != 1 or not product:
-                return Response({"error": "No product was found for this barcode."}, status=404)
-            return Response({
-                "barcode": barcode,
-                "name": product.get("product_name") or product.get("product_name_en") or "",
-                "brand": product.get("brands") or "",
-                "description": product.get("generic_name") or product.get("quantity") or "",
-                "image": product.get("image_front_url") or product.get("image_url"),
-                "source": "Open Food Facts",
-            })
-        except (requests.RequestException, ValueError):
-             return Response({"error": "Open Food Facts could not be reached."}, status=502)
+            product = BARCODE_LOOKUP_ADAPTERS[configured_provider.provider](barcode)
+        except CatalogUnavailable:
+            raise api_error("upstream_unreachable", params={"service": configured_provider.provider}) from None
+        if product is None:
+            raise api_error("product_not_found")
+        return Response({"barcode": barcode, **product})
 
 class MagicArticleImportView(InventoryScopedAPIView):
     """Analyze an uploaded image and return article-shaped drafts for review."""
@@ -883,9 +871,9 @@ class MagicArticleImportView(InventoryScopedAPIView):
     def post(self, request):
         image = request.FILES.get("image")
         if image is None:
-            return Response({"image": "An image file is required."}, status=400)
+            raise required_parameter("image")
         if image.content_type not in {"image/jpeg", "image/png"}:
-            return Response({"image": "Upload a JPEG or PNG image."}, status=400)
+            raise api_error("invalid_image", fields={"image": [{"code": "invalid_image", "detail": API_ERRORS["invalid_image"].detail}]})
 
         from PIL import Image, UnidentifiedImageError
         try:
@@ -895,17 +883,17 @@ class MagicArticleImportView(InventoryScopedAPIView):
                     raise UnidentifiedImageError
             image.seek(0)
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError, SyntaxError):
-            return Response({"image": "Upload a valid JPEG or PNG image."}, status=400)
+            raise api_error("invalid_image", fields={"image": [{"code": "invalid_image", "detail": API_ERRORS["invalid_image"].detail}]})
             
         
         if image.size > settings.MAX_FILE_SIZE:
-            return Response({"image": "The image exceeds the maximum upload size."}, status=400)
+            raise api_error("file_too_large", fields={"image": [{"code": "file_too_large", "detail": API_ERRORS["file_too_large"].detail}]})
         try:
             inventory_uuid = validate_inventory_uuid_param(request.data.get("inventory"))
         except ValidationError:
             inventory_uuid = None
         if not inventory_uuid or not self.get_accessible_inventories().filter(uuid=inventory_uuid).exists():
-            return Response({"inventory": "Select an inventory you can access."}, status=400)
+            raise api_error("inventory_not_accessible", fields={"inventory": [{"code": "inventory_not_accessible", "detail": API_ERRORS["inventory_not_accessible"].detail}]})
 
         from third_party_providers.models import ThirdPartyProvider
         provider_uuid = request.data.get("provider")
@@ -917,11 +905,11 @@ class MagicArticleImportView(InventoryScopedAPIView):
             uuid=provider_uuid, inventory__uuid=inventory_uuid, type="object_detection_llm"
         ).first() if provider_uuid else None
         if configured_provider is None:
-            return Response({"error": "Select a configured object detection provider in inventory settings."}, status=503)
+            raise api_error("provider_not_configured", params={"type": "object_detection_llm"})
 
         provider, api_key = configured_provider.provider, configured_provider.api_key
         if provider == "gemini" and not api_key:
-            return Response({"error": "Add a Gemini API key in this inventory's settings to use image import."}, status=503)
+            raise api_error("provider_api_key_missing", params={"provider": "gemini"})
 
         suffix = ".png" if image.content_type == "image/png" else ".jpg"
         temporary_path = None
@@ -962,7 +950,7 @@ class MagicArticleImportView(InventoryScopedAPIView):
             return Response({"articles": [article for article in articles if article["name"]]})
         except Exception:
             logger.exception("Error during magic article import")
-            return Response({"error": "Image analysis failed."}, status=502)
+            raise api_error("image_analysis_failed") from None
         finally:
             if temporary_path and os.path.exists(temporary_path):
                 os.unlink(temporary_path)
