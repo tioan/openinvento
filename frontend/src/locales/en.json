@@ -905,9 +905,9 @@
     "hide": "Hide icons"
   },
   "imagePreview": {
-    "open": "Open {{alt}} fullscreen",
-    "close": "Close fullscreen preview",
-    "title": "{{alt}} fullscreen preview"
+    "open": "Open {{alt}} in full screen",
+    "close": "Close the full-screen preview",
+    "title": "{{alt}} in full screen"
   },
   "articleCreate": {
     "save": "Save article"
