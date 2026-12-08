@@ -58,6 +58,30 @@ test("hard-coded UI texts: flags messages of errors thrown for the user", async 
   assert.match(result.output, /hard-coded text "The item could not be found\."/);
 });
 
+test("hard-coded UI texts: a single lower case word in a text attribute is a text", async () => {
+  const result = await runCheck({ "frontend/src/Example.tsx": component('<nav aria-label="breadcrumb" className="w-4" />') });
+  assert.equal(result.status, 1);
+  assert.match(result.output, /hard-coded text "breadcrumb"/);
+  assert.doesNotMatch(result.output, /w-4/);
+});
+test("hard-coded UI texts: flags the text properties of objects, as in a list of navigation links", async () => {
+  const code = 'export const links = [{ title: "Help", url: "/help" }, { label: "Search", to: "/search" }]\n';
+  const result = await runCheck({ "frontend/src/nav.ts": code });
+  assert.equal(result.status, 1);
+  assert.match(result.output, /hard-coded text "Help"/);
+  assert.match(result.output, /hard-coded text "Search"/);
+  assert.doesNotMatch(result.output, /\/help|\/search/);
+});
+test("hard-coded UI texts: object properties with a translation or a non-text name pass", async () => {
+  const code = 'export const make = (t) => [{ title: t("nav.help"), url: "/help" }, { key: "help", icon: "life-buoy" }]\n';
+  const result = await runCheck({ "frontend/src/nav.ts": code });
+  assert.equal(result.status, 0, result.output);
+});
+test("hard-coded UI texts: a translation key in an object property is not a text", async () => {
+  const code = 'export const fields = [{ key: "token", label: "settings.inventory.token" }]\n';
+  const result = await runCheck({ "frontend/src/fields.ts": code });
+  assert.equal(result.status, 0, result.output);
+});
 test("hard-coded UI texts: passes when every text goes through t()", async () => {
   const result = await runCheck({ "frontend/src/Example.tsx": component('<p title={t("a")}>{t("b")}</p>') });
   assert.equal(result.status, 0, result.output);

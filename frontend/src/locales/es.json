@@ -932,7 +932,8 @@
     "currentInventory": "Inventario actual",
     "title": "Barra lateral",
     "description": "Muestra la barra lateral para móviles.",
-    "toggle": "Mostrar u ocultar la barra lateral"
+    "toggle": "Mostrar u ocultar la barra lateral",
+    "help": "Ayuda"
   },
   "inventorySwitcher": {
     "create": "Crear inventario",
@@ -969,5 +970,8 @@
       "destinationBox": "No se encontró la caja de destino.",
       "box": "No se encontró la caja."
     }
+  },
+  "breadcrumb": {
+    "label": "Ruta de navegación"
   }
 }
