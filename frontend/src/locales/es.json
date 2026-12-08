@@ -874,5 +874,41 @@
     "name": "Nombre del inventario",
     "creating": "Creando…",
     "createError": "No se pudo crear el inventario."
+  },
+  "reservedLabels": {
+    "request": {
+      "title": "Hojas de etiquetas reservadas",
+      "description": "Imprime códigos de etiqueta antes de que existan las entradas. Escanea después una etiqueta impresa para asignarla a una entrada. La hoja usa las opciones de arriba.",
+      "count": "Número de etiquetas",
+      "countHint": "Entre {{min}} y {{max}} etiquetas.",
+      "submit": "Descargar etiquetas reservadas",
+      "submitting": "Generando…",
+      "errors": {
+        "count": "Introduce un número entero entre {{min}} y {{max}}.",
+        "generate": "No se pudieron generar las etiquetas reservadas."
+      }
+    },
+    "dialog": {
+      "title": "Etiqueta sin usar",
+      "description": "La etiqueta {{code}} está reservada en {{inventory}} y aún no pertenece a ninguna entrada. Asígnala a una entrada.",
+      "createNew": "Crear una entrada nueva",
+      "pickExisting": "Elegir una entrada existente",
+      "name": "Nombre",
+      "type": "Tipo",
+      "types": {
+        "area": "Área",
+        "article": "Artículo"
+      },
+      "create": "Crear y asignar",
+      "search": "Buscar entradas sin etiqueta",
+      "noEntries": "No se encontraron entradas sin etiqueta.",
+      "assign": "Asignar la etiqueta a {{name}}",
+      "back": "Atrás",
+      "close": "Cerrar",
+      "errors": {
+        "load": "No se pudieron cargar las entradas.",
+        "assign": "No se pudo asignar la etiqueta."
+      }
+    }
   }
 }

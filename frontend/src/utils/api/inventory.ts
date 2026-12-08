@@ -161,7 +161,14 @@ export type CodeLookupMatch = {
 }
 
 // An identifier matches one entry, a barcode can match several. No match is a 404.
-export type CodeLookupResult = { matches: CodeLookupMatch[] }
+// A code from a preprinted sheet that no entry holds yet answers with reserved: true and no matches, for members only.
+export type CodeLookupResult = {
+  matches: CodeLookupMatch[]
+  reserved?: true
+  code?: string
+  inventory?: { uuid: string; name: string }
+}
+export type ReserveLabelsOptions = Omit<CodePdfOptions, "uuids"> & { inventory: string; count: number }
 
 export type InventoryUser = {
   uuid: string
@@ -204,6 +211,7 @@ type EntryQuery = {
   ids?: string[]
   includeAncestors?: boolean
   root?: boolean
+  inventory?: string
 }
 
 const SELECTED_INVENTORY_KEY = "selectedInventoryUuid" // key for localStorage to store the selected inventory UUID
@@ -338,7 +346,7 @@ function getParentValue(type: EntryRecord["type"], payload: FormData | Record<st
 // API functions -> added params for backend requests
 function entriesPath(query: EntryQuery = {}) {
   const params = new URLSearchParams()
-  const inventory = localStorage.getItem(SELECTED_INVENTORY_KEY)
+  const inventory = query.inventory ?? localStorage.getItem(SELECTED_INVENTORY_KEY)
   if (inventory) params.set("inventory", inventory)
   if (query.type) params.set("type", query.type)
   if (query.within) params.set("within", query.within)
@@ -408,6 +416,10 @@ export const inventoryApi = {
     downloadFile(`/api/inventories/${inventory}/export/`, `inventory-${inventory}-csv-export.zip`),
   importInventory: (inventory: string, payload: InventoryImportPayload) =>
     postData<ImportInventoryResult>(`/api/inventories/${inventory}/import/`, payload),
+  reserveLabels: (options: ReserveLabelsOptions) =>
+    postData<Blob>("/api/codes/reserve/", options),
+  assignReservedCode: (code: string, entry: string) =>
+    postData<CodeLookupMatch>("/api/codes/assign/", { code, entry }),
   generateCodesPdf: (options: CodePdfOptions) =>
     postData<Blob>("/api/codes/pdf/", options),
   generateCodeLabels: (options: CodeLabelOptions) =>

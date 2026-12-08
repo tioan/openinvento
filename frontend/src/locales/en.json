@@ -877,5 +877,41 @@
     "name": "Inventory name",
     "creating": "Creating…",
     "createError": "Could not create inventory."
+  },
+  "reservedLabels": {
+    "request": {
+      "title": "Reserved label sheets",
+      "description": "Print label codes before the entries exist. Scan a printed label later to attach it to an entry. The sheet uses the options above.",
+      "count": "Number of labels",
+      "countHint": "Between {{min}} and {{max}} labels.",
+      "submit": "Download reserved labels",
+      "submitting": "Generating…",
+      "errors": {
+        "count": "Enter a whole number between {{min}} and {{max}}.",
+        "generate": "Could not generate the reserved labels."
+      }
+    },
+    "dialog": {
+      "title": "Unused label",
+      "description": "The label {{code}} is reserved in {{inventory}} and belongs to no entry yet. Attach it to an entry.",
+      "createNew": "Create a new entry",
+      "pickExisting": "Pick an existing entry",
+      "name": "Name",
+      "type": "Type",
+      "types": {
+        "area": "Area",
+        "article": "Article"
+      },
+      "create": "Create and attach",
+      "search": "Search entries without a label",
+      "noEntries": "No entries without a label found.",
+      "assign": "Attach label to {{name}}",
+      "back": "Back",
+      "close": "Close",
+      "errors": {
+        "load": "Could not load the entries.",
+        "assign": "Could not attach the label."
+      }
+    }
   }
 }

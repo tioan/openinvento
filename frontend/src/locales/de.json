@@ -875,5 +875,41 @@
     "name": "Inventarname",
     "creating": "Wird erstellt…",
     "createError": "Inventar konnte nicht erstellt werden."
+  },
+  "reservedLabels": {
+    "request": {
+      "title": "Reservierte Etikettenbögen",
+      "description": "Drucke Etikettencodes, bevor es die Einträge gibt. Scanne ein gedrucktes Etikett später, um es einem Eintrag zuzuordnen. Der Bogen nutzt die Optionen oben.",
+      "count": "Anzahl der Etiketten",
+      "countHint": "Zwischen {{min}} und {{max}} Etiketten.",
+      "submit": "Reservierte Etiketten herunterladen",
+      "submitting": "Wird erstellt…",
+      "errors": {
+        "count": "Gib eine ganze Zahl zwischen {{min}} und {{max}} ein.",
+        "generate": "Die reservierten Etiketten konnten nicht erstellt werden."
+      }
+    },
+    "dialog": {
+      "title": "Unbenutztes Etikett",
+      "description": "Das Etikett {{code}} ist in {{inventory}} reserviert und gehört noch zu keinem Eintrag. Ordne es einem Eintrag zu.",
+      "createNew": "Neuen Eintrag erstellen",
+      "pickExisting": "Vorhandenen Eintrag wählen",
+      "name": "Name",
+      "type": "Typ",
+      "types": {
+        "area": "Bereich",
+        "article": "Artikel"
+      },
+      "create": "Erstellen und zuordnen",
+      "search": "Einträge ohne Etikett suchen",
+      "noEntries": "Keine Einträge ohne Etikett gefunden.",
+      "assign": "Etikett {{name}} zuordnen",
+      "back": "Zurück",
+      "close": "Schließen",
+      "errors": {
+        "load": "Die Einträge konnten nicht geladen werden.",
+        "assign": "Das Etikett konnte nicht zugeordnet werden."
+      }
+    }
   }
 }
