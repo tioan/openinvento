@@ -1,4 +1,4 @@
-// Checks two rules of the project (see .kiro/steering/dual-stack-and-languages.md and CONTRIBUTING.md):
+// Checks two rules of the project (see CONTRIBUTING.md):
 //
 //   1. Every visible text of the frontend goes through i18next. Texts that are hard-coded on purpose are
 //      listed with a reason in scripts/text-check-allowlist.json.
@@ -26,6 +26,8 @@ const TEXT_ATTRIBUTES = new Set([
   "placeholder", "aria-label", "aria-description", "title", "alt", "label", "description", "content",
   "emptyText", "helperText", "tooltip", "heading", "caption", "summary", "aria-placeholder", "aria-roledescription",
 ]);
+// Properties of objects that hold a visible text, for example { title: "Help", url: "/help" }.
+const TEXT_PROPERTIES = new Set(["title", "label", "description", "placeholder", "tooltip", "heading", "caption", "emptyText", "helperText"]);
 const MESSAGE_CALLS = new Set(["setError", "setMessage", "setStatus", "alert", "confirm", "toast", "Error", "setErrorMessage", "setFeedback"]);
 const MESSAGE_PROPERTIES = new Set(["error", "success", "info", "warning", "message"]);
 
@@ -112,6 +114,13 @@ function looksLikeText(value) {
   return true;
 }
 
+// For a value that is a text by the name of its attribute or property: a single lower case word counts too.
+function looksLikeNamedText(value) {
+  const text = value.trim();
+  if (!/[A-Za-zÄÖÜäöüß]{2,}/.test(text)) return false;
+  if (/^[a-z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+$/.test(text)) return false; // a translation key
+  return !/^(https?:|\/|\.|#|@|data:|[a-z]+:\/\/)/.test(text);
+}
 function isInsideTranslationCall(node) {
   for (let current = node.parent; current; current = current.parent) {
     if (ts.isCallExpression(current) && ts.isIdentifier(current.expression) && current.expression.text === "t") return true;
@@ -158,8 +167,14 @@ function inspectSource(file, code, report) {
   const inspectStringLiteral = (node) => {
     const parent = node.parent;
     const text = node.text;
-    if (!looksLikeText(text) || isInsideTranslationCall(node)) return;
-    if (ts.isJsxAttribute(parent) && TEXT_ATTRIBUTES.has(parent.name.getText(source))) return ui(node, text);
+    if (isInsideTranslationCall(node)) return;
+    if (ts.isJsxAttribute(parent) && TEXT_ATTRIBUTES.has(parent.name.getText(source))) {
+      return looksLikeNamedText(text) ? ui(node, text) : undefined;
+    }
+    if (ts.isPropertyAssignment(parent) && parent.initializer === node && TEXT_PROPERTIES.has(parent.name.getText(source))) {
+      return looksLikeNamedText(text) ? ui(node, text) : undefined;
+    }
+    if (!looksLikeText(text)) return;
     // A string inside a JSX expression container such as {condition ? "A" : "B"}, or inside a text attribute expression.
     for (let current = node.parent; current; current = current.parent) {
       if (ts.isJsxAttribute(current)) {

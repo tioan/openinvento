@@ -64,6 +64,16 @@
       "file": "src/utils/api/base.ts",
       "text": "Unable to read the Django CSRF cookie.",
       "reason": "Developer error, never shown to users"
+    },
+    {
+      "file": "src/components/inventory/InventoryImportSection.tsx",
+      "text": "HomeBox",
+      "reason": "Name of a third-party product"
+    },
+    {
+      "file": "pwa.config.ts",
+      "text": "Inventory management system",
+      "reason": "Description in the web app manifest. The manifest is a static file and not part of the translated interface"
     }
   ]
 }
