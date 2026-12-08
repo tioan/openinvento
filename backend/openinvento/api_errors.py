@@ -69,6 +69,10 @@ API_ERRORS = _definitions(
     ("provider_api_key_missing", 503, "The provider of this inventory has no API key."),
     ("upstream_unreachable", 502, "An external service could not be reached."),
     ("image_analysis_failed", 502, "Image analysis failed."),
+    # Preprinted labels
+    ("label_count_out_of_range", 400, "The number of labels must be between 1 and 500."),
+    ("label_already_assigned", 400, "This entry already has a label code."),
+    ("reserved_code_unknown", 404, "This code is not reserved."),
     # Login
     ("credentials_required", 400, "Credentials are required."),
     ("invalid_credentials", 401, "Invalid credentials."),
