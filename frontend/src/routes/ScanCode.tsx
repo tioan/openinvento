@@ -4,7 +4,8 @@ import { LoaderCircle } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import { inventoryApi } from "@/utils/api/inventory"
+import ReservedCodeDialog from "@/components/inventory/ReservedCodeDialog"
+import { inventoryApi, type CodeLookupMatch } from "@/utils/api/inventory"
 import { openInventoryOfEntry } from "@/utils/scan-code"
 
 /**
@@ -18,16 +19,22 @@ export default function ScanCode() {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const [notFound, setNotFound] = useState(false)
+  // A code from a preprinted sheet that no entry holds yet: the member can attach it to an entry.
+  const [reserved, setReserved] = useState<{ code: string; inventory: { uuid: string; name: string } } | null>(null)
 
   useEffect(() => {
     let active = true
     void (async () => {
       try {
         // A scan URL names one entry, so there is exactly one match.
-        const { matches } = code !== undefined
+        const { matches, reserved: isReserved, code: reservedCode, inventory: reservedInventory } = code !== undefined
           ? await inventoryApi.lookupLabelCode(code)
           : await inventoryApi.lookupCodeInInventory(identifier ?? "", inventory ?? "")
         if (!active) return
+        if (isReserved && reservedCode && reservedInventory) {
+          setReserved({ code: reservedCode, inventory: reservedInventory })
+          return
+        }
         const target = matches[0] ? await openInventoryOfEntry(matches[0]) : null
         if (!active) return
         if (target) navigate(target.path, { replace: true })
@@ -41,6 +48,16 @@ export default function ScanCode() {
     }
   }, [code, inventory, identifier, navigate])
 
+  async function openAssigned(match: CodeLookupMatch) {
+    const target = await openInventoryOfEntry(match)
+    if (!target) throw new Error(t("scanCode.notFoundDescription"))
+    // The layout loads the selected inventory when it mounts, so a full load picks up a changed inventory.
+    if (target.inventoryChanged) window.location.assign(target.path)
+    else navigate(target.path, { replace: true })
+  }
+  if (reserved) {
+    return <ReservedCodeDialog reserved={reserved} onClose={() => navigate("/app/dashboard", { replace: true })} onAssigned={openAssigned} />
+  }
   if (!notFound) {
     return (
       <div className="flex min-h-screen items-center justify-center" role="status" aria-label={t("scanCode.loading")}>

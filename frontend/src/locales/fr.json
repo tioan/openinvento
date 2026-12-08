@@ -874,5 +874,41 @@
     "name": "Nom de l?inventaire",
     "creating": "Cr?ation?",
     "createError": "Impossible de cr?er l?inventaire."
+  },
+  "reservedLabels": {
+    "request": {
+      "title": "Planches d'étiquettes réservées",
+      "description": "Imprimez des codes d'étiquette avant que les entrées n'existent. Scannez plus tard une étiquette imprimée pour l'associer à une entrée. La planche utilise les options ci-dessus.",
+      "count": "Nombre d'étiquettes",
+      "countHint": "Entre {{min}} et {{max}} étiquettes.",
+      "submit": "Télécharger les étiquettes réservées",
+      "submitting": "Génération…",
+      "errors": {
+        "count": "Saisissez un nombre entier entre {{min}} et {{max}}.",
+        "generate": "Impossible de générer les étiquettes réservées."
+      }
+    },
+    "dialog": {
+      "title": "Étiquette inutilisée",
+      "description": "L'étiquette {{code}} est réservée dans {{inventory}} et n'appartient encore à aucune entrée. Associez-la à une entrée.",
+      "createNew": "Créer une nouvelle entrée",
+      "pickExisting": "Choisir une entrée existante",
+      "name": "Nom",
+      "type": "Type",
+      "types": {
+        "area": "Zone",
+        "article": "Article"
+      },
+      "create": "Créer et associer",
+      "search": "Rechercher des entrées sans étiquette",
+      "noEntries": "Aucune entrée sans étiquette trouvée.",
+      "assign": "Associer l'étiquette à {{name}}",
+      "back": "Retour",
+      "close": "Fermer",
+      "errors": {
+        "load": "Impossible de charger les entrées.",
+        "assign": "Impossible d'associer l'étiquette."
+      }
+    }
   }
 }

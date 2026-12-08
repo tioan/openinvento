@@ -4,6 +4,8 @@ import { ChevronDown, Download, Printer, ScanBarcode, ScanLine } from "lucide-re
 
 import Scanner from "@/components/qr-bar-code/Scanner"
 import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
+import ReservedCodeDialog from "@/components/inventory/ReservedCodeDialog"
+import ReservedLabelsRequest from "@/components/inventory/ReservedLabelsRequest"
 import ExternalBarcodeScannerModal from "@/components/qr-bar-code/ExternalBarcodeScannerModal"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -87,6 +89,7 @@ export default function ManageCodes() {
 
 	const [isScannerOpen, setIsScannerOpen] = useState(false)
 	const [matchChoices, setMatchChoices] = useState<CodeLookupMatch[] | null>(null)
+	const [reserved, setReserved] = useState<{ code: string; inventory: { uuid: string; name: string } } | null>(null)
 
 	// A barcode scanner in keyboard (HID) mode types into the field of this dialog, like a person would.
 	const [useExternalBarcodeScanner, setUseExternalBarcodeScanner] = useState(false)
@@ -101,7 +104,13 @@ export default function ManageCodes() {
 
 	// Camera and external scanner both end up here, with a bare identifier, a scan URL or a product barcode.
 	async function handleCodeDetected(code: string) {
-		const { matches } = await lookupScannedCode(code.trim(), selectedInventory)
+		const { matches, reserved: isReserved, code: reservedCode, inventory: reservedInventory } = await lookupScannedCode(code.trim(), selectedInventory)
+		if (isReserved && reservedCode && reservedInventory) {
+			setIsScannerOpen(false)
+			setUseExternalBarcodeScanner(false)
+			setReserved({ code: reservedCode, inventory: reservedInventory })
+			return
+		}
 		if (matches.length === 1) return openMatch(matches[0])
 		// The same product can be stored in several places, so opening the first match could pick the wrong one.
 		setIsScannerOpen(false)
@@ -505,6 +514,7 @@ export default function ManageCodes() {
 								</>
 							)}
 						</div>
+						<ReservedLabelsRequest options={options} />
 					</aside>
 				</div>
 			)}
@@ -514,6 +524,7 @@ export default function ManageCodes() {
 			)}
 
 			{matchChoices && <ScanMatchesModal matches={matchChoices} onClose={() => setMatchChoices(null)} onSelect={openMatch} />}
+			{reserved && <ReservedCodeDialog reserved={reserved} onClose={() => setReserved(null)} onAssigned={openMatch} />}
 		</BaseScreen>
 	)
 }
