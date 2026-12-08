@@ -480,18 +480,16 @@ class GenerateUnusedCodesTests(ReservedLabelTestCase):
 	def test_gives_up_after_max_draws(self):
 		Label.objects.create(entry=self.entry, code=CODE_A)
 
-		with patch("inventory.label_codes.generate_label_code", return_value=CODE_A) as generator:
-			with self.assertRaises(RuntimeError):
-				generate_unused_codes(3, max_draws=7)
+		with patch("inventory.label_codes.generate_label_code", return_value=CODE_A) as generator, self.assertRaises(RuntimeError):
+			generate_unused_codes(3, max_draws=7)
 
 		self.assertEqual(generator.call_count, 7)
 
 	def test_default_bound_is_finite(self):
 		Label.objects.create(entry=self.entry, code=CODE_A)
 
-		with patch("inventory.label_codes.generate_label_code", return_value=CODE_A) as generator:
-			with self.assertRaises(RuntimeError):
-				generate_unused_codes(3)
+		with patch("inventory.label_codes.generate_label_code", return_value=CODE_A) as generator, self.assertRaises(RuntimeError):
+			generate_unused_codes(3)
 
 		self.assertEqual(generator.call_count, 3 * 10 + 50)
 
@@ -587,7 +585,7 @@ class ReservedCodeUniquenessPropertyTests(ReservedLabelTestCase):
 		self.assertEqual(len(codes), expected_total)
 
 	def test_property_1_codes_stay_valid_and_unique_across_both_tables(self):
-		rng = random.Random(186)
+		rng = random.Random(186)  # nosec B311 - a fixed seed makes the test repeatable, no security use
 		expected_total = 0
 		entry_number = 0
 		for _step in range(300):
@@ -611,7 +609,7 @@ class ReservedCodeUniquenessPropertyTests(ReservedLabelTestCase):
 			self.assertInvariants(expected_total)
 
 	def test_property_1_generated_batches_avoid_every_existing_code(self):
-		rng = random.Random(186)
+		rng = random.Random(186)  # nosec B311 - a fixed seed makes the test repeatable, no security use
 		pool = []
 		while len(pool) < 30:
 			payload = "".join(rng.choice(CODE_CHARACTERS) for _ in range(7))

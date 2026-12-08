@@ -9,7 +9,7 @@ import secrets
 
 from django.db import IntegrityError, transaction
 
-from .models import CODE_CHARACTERS, Label, LabelCodeGrouping
+from .models import CODE_CHARACTERS, Label, LabelCodeGrouping, ReservedLabel
 
 LABEL_CODE_LENGTH = 8
 RANDOM_LENGTH = LABEL_CODE_LENGTH - 1  # About 34 billion combinations.
@@ -87,6 +87,10 @@ def get_or_create_label(entry) -> Label:
             with transaction.atomic():
                 # By id, so a failed insert never leaves its unsaved label in the entry's relation cache.
                 label = Label.objects.create(entry_id=entry.pk, code=code)
+                # Codes are unique across Label and ReservedLabel, which no database constraint can express.
+                # A clash rolls the insert back and the next attempt draws a new code.
+                if ReservedLabel.objects.filter(code=code).exists():
+                    raise IntegrityError("Label code is reserved.")
         except IntegrityError:
             label = Label.objects.filter(entry=entry).first()
     if label is None:
@@ -96,4 +100,26 @@ def get_or_create_label(entry) -> Label:
 
 
 def generate_unused_codes(count, max_draws=None):
-    raise NotImplementedError
+    """count distinct label codes that exist neither as a Label nor as a ReservedLabel.
+
+    Read only: the caller stores the codes and must still guard against a concurrent writer taking one
+    (reserved_labels.reserve_labels does). Draws at most max_draws codes in total (default count * 10 + 50)
+    and raises RuntimeError if that doesn't yield enough free codes, so it never loops without end.
+    """
+    if max_draws is None:
+        max_draws = count * 10 + 50
+    found = []
+    seen = set()
+    draws = 0
+    while len(found) < count:
+        take = min(count - len(found), max_draws - draws)
+        if take <= 0:
+            raise RuntimeError("Could not find free label codes.")
+        candidates = [generate_label_code() for _ in range(take)]
+        draws += take
+        fresh = [code for code in dict.fromkeys(candidates) if code not in seen]
+        seen.update(fresh)
+        taken = set(Label.objects.filter(code__in=fresh).values_list("code", flat=True))
+        taken.update(ReservedLabel.objects.filter(code__in=fresh).values_list("code", flat=True))
+        found.extend(code for code in fresh if code not in taken)
+    return found
