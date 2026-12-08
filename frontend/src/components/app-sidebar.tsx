@@ -111,7 +111,7 @@ const data = {
       icon: <WarehouseIcon />,
     },
     {
-      title: "Help",
+      title: i18n.t("sidebar.help"),
       url: "https://openinvento.github.io/docs/",
       icon: (
         <MessageCircleQuestionIcon

@@ -889,7 +889,8 @@
     "currentInventory": "Inventaire actuel",
     "title": "Barre latérale",
     "description": "Affiche la barre latérale pour mobile.",
-    "toggle": "Afficher ou masquer la barre latérale"
+    "toggle": "Afficher ou masquer la barre latérale",
+    "help": "Aide"
   },
   "inventorySwitcher": {
     "create": "Cr?er un inventaire",
@@ -926,5 +927,8 @@
       "destinationBox": "La boîte de destination est introuvable.",
       "box": "La boîte est introuvable."
     }
+  },
+  "breadcrumb": {
+    "label": "Fil d’Ariane"
   }
 }

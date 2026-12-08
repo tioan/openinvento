@@ -889,7 +889,8 @@
     "currentInventory": "Aktuelles Inventar",
     "title": "Seitenleiste",
     "description": "Zeigt die Seitenleiste für Mobilgeräte an.",
-    "toggle": "Seitenleiste umschalten"
+    "toggle": "Seitenleiste umschalten",
+    "help": "Hilfe"
   },
   "inventorySwitcher": {
     "create": "Inventar erstellen",
@@ -926,5 +927,8 @@
       "destinationBox": "Die Zielbox wurde nicht gefunden.",
       "box": "Die Box wurde nicht gefunden."
     }
+  },
+  "breadcrumb": {
+    "label": "Brotkrumennavigation"
   }
 }
