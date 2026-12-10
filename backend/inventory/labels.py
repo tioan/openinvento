@@ -449,12 +449,10 @@ def render_label(content: LabelContent, layout: str, media: str) -> Label:
     profile = MEDIA[media]
     if layout not in profile.layouts:
         raise LabelError(f"The layout {layout} doesn't fit on this tape.")
-    content = LabelContent(
-        content.value,
-        content.identifier,
-        unicodedata.normalize("NFC", " ".join(content.name.split())),
-        content.label_code,
-    )
+    # The layouts have room for the code on one line, so a line break would push the rest off the tape.
+    if "".join(content.identifier.splitlines()) != content.identifier:
+        raise LabelError("The code has a line break, so it doesn't fit on one line of the label.")
+    content = LabelContent(content.value, content.identifier, normalized_name(content.name), content.label_code)
     check_printable(content.identifier, "code")
     check_printable(content.name, "name", code="label_name_unprintable")
     image, level = RENDERERS[layout](content, profile)
