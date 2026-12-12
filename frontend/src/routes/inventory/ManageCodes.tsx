@@ -169,9 +169,11 @@ export default function ManageCodes() {
 	// Content and grouping change the printed code; a label code created by a download replaces the sample code.
 	const previewContent = options.content
 	const previewLabelCode = previewItem?.label_code ?? ""
+	// Part of the key, so a reload that brings a changed identifier also renders the label again.
+	const previewIdentifier = previewItem?.identifier ?? ""
 	// The printed name too, so a renamed entry gets a new preview after the list reloads.
 	const previewName = tapeName ? previewItem?.name ?? "" : ""
-	const previewKey = previewUuid && labelMedia ? `${previewUuid}|${labelMedia.id}|${tapeName}|${previewName}|${previewContent}|${grouping}|${previewLabelCode}` : ""
+	const previewKey = previewUuid && labelMedia ? `${previewUuid}|${labelMedia.id}|${tapeName}|${previewName}|${previewContent}|${grouping}|${previewLabelCode}|${previewIdentifier}` : ""
 	const previewUsesSampleCode = previewContent === "label_code" && !previewLabelCode
 	const labelPreviews = labelPreview && labelPreview.key === previewKey ? labelPreview.labels : {}
 	useEffect(() => {
