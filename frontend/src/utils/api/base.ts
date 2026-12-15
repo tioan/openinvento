@@ -1,3 +1,5 @@
+import i18n from "@/i18n"
+
 type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
 
 type RequestOptions = Omit<RequestInit, "body" | "method"> & {
@@ -109,8 +111,8 @@ function getRateLimitMessage(response: Response) {
   const retryAfter = response.headers.get("retry-after")
   const seconds = retryAfter ? Number.parseInt(retryAfter, 10) : NaN
   return Number.isFinite(seconds) && seconds > 0
-    ? `Too many requests. Try again in ${seconds} seconds.`
-    : "Too many requests. Please try again later."
+    ? i18n.t("apiErrors.tooManyRequestsIn", { seconds })
+    : i18n.t("apiErrors.tooManyRequests")
 }
 
 function getCsrfOriginErrorMessage(payload: unknown) {
