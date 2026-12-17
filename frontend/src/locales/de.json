@@ -272,7 +272,9 @@
       "identifierEmail": "E-Mail oder Benutzername",
       "identifier": "Benutzername",
       "submit": "Anmelden",
-      "submitting": "Anmeldung läuft..."
+      "submitting": "Anmeldung läuft...",
+      "noAccount": "Noch kein Konto?",
+      "signUp": "Registrieren"
     },
     "labels": {
       "name": "Name",
@@ -986,7 +988,8 @@
   },
   "articleIconPicker": {
     "choose": "Symbol auswählen",
-    "search": "Symbole suchen"
+    "search": "Symbole suchen",
+    "hide": "Symbole ausblenden"
   },
   "imagePreview": {
     "open": "{{alt}} im Vollbild öffnen",

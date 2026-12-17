@@ -272,7 +272,9 @@
       "identifierEmail": "Email or username",
       "identifier": "Username",
       "submit": "Login",
-      "submitting": "Signing in..."
+      "submitting": "Signing in...",
+      "noAccount": "Need an account?",
+      "signUp": "Sign up"
     },
     "labels": {
       "name": "Name",
@@ -986,7 +988,8 @@
   },
   "articleIconPicker": {
     "choose": "Choose icon",
-    "search": "Search icons"
+    "search": "Search icons",
+    "hide": "Hide icons"
   },
   "imagePreview": {
     "open": "Open {{alt}} in full screen",
