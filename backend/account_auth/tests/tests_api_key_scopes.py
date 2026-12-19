@@ -169,6 +169,7 @@ class ScopeEnforcementTests(TestCase):
 		for url, body in (
 			("/api/codes/lookup/", {"code": "ZZZZZZZ"}),
 			("/api/codes/pdf/", {}),
+			("/api/codes/label-printer/", {}),
 			("/api/barcodes/lookup/", {"barcode": "4006381333931", "inventory": str(self.inventory.uuid)}),
 		):
 			with self.subTest(url=url):
