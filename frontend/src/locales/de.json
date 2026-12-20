@@ -585,6 +585,10 @@
     "publicpage": {
       "name": "Öffentliche Seite",
       "description": "Zeigt Personen, die ein Label ohne Anmeldung scannen, eine Kontaktseite, damit sie einen Fund melden können."
+    },
+    "reports": {
+      "name": "Berichte",
+      "description": "Listet Einträge auf, um die du dich kümmern solltest, zum Beispiel Artikel ohne Bild, Kategorie oder Ort."
     }
   },
   "navActions": {
@@ -668,6 +672,22 @@
   },
   "save": "Speichern",
   "saving": "Wird gespeichert",
+  "reports": {
+    "incomplete": {
+      "description": "Artikel und Kisten, bei denen noch Angaben fehlen.",
+      "empty": "Hier fehlt nichts.",
+      "missing": {
+        "category": "Ohne Kategorie",
+        "image": "Ohne Bild",
+        "location": "Ohne Ort"
+      },
+      "title": "Unvollständige Einträge"
+    },
+    "loadError": "Der Bericht konnte nicht geladen werden.",
+    "loading": "Bericht wird geladen...",
+    "pageDescription": "Finde Einträge, um die du dich kümmern solltest.",
+    "showMore": "Mehr anzeigen"
+  },
   "scanCode": {
     "backToDashboard": "Zum Dashboard",
     "loading": "Code wird geöffnet...",

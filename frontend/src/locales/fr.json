@@ -585,6 +585,10 @@
     "publicpage": {
       "name": "Page publique",
       "description": "Affiche une page de contact aux personnes qui scannent une étiquette sans être connectées, pour qu’elles puissent signaler un objet trouvé."
+    },
+    "reports": {
+      "name": "Rapports",
+      "description": "Liste les entrées qui demandent votre attention, par exemple les articles sans image, catégorie ou emplacement."
     }
   },
   "navActions": {
@@ -668,6 +672,22 @@
   },
   "save": "Enregistrer",
   "saving": "Enregistrement",
+  "reports": {
+    "incomplete": {
+      "description": "Articles et boîtes auxquels il manque encore des informations.",
+      "empty": "Il ne manque rien ici.",
+      "missing": {
+        "category": "Sans catégorie",
+        "image": "Sans image",
+        "location": "Sans emplacement"
+      },
+      "title": "Entrées incomplètes"
+    },
+    "loadError": "Impossible de charger le rapport.",
+    "loading": "Chargement du rapport...",
+    "pageDescription": "Trouvez les entrées qui demandent votre attention.",
+    "showMore": "Afficher plus"
+  },
   "scanCode": {
     "backToDashboard": "Aller au tableau de bord",
     "loading": "Ouverture du code...",

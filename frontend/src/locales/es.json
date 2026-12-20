@@ -585,6 +585,10 @@
     "publicpage": {
       "name": "Página pública",
       "description": "Muestra una página de contacto a quien escanee una etiqueta sin iniciar sesión, para que pueda avisar de un objeto encontrado."
+    },
+    "reports": {
+      "name": "Informes",
+      "description": "Muestra las entradas que requieren atención, por ejemplo artículos sin imagen, categoría o ubicación."
     }
   },
   "navActions": {
@@ -668,6 +672,22 @@
   },
   "save": "Guardar",
   "saving": "Guardando",
+  "reports": {
+    "incomplete": {
+      "description": "Artículos y cajas a los que todavía les falta información.",
+      "empty": "Aquí no falta nada.",
+      "missing": {
+        "category": "Sin categoría",
+        "image": "Sin imagen",
+        "location": "Sin ubicación"
+      },
+      "title": "Entradas incompletas"
+    },
+    "loadError": "No se pudo cargar el informe.",
+    "loading": "Cargando informe...",
+    "pageDescription": "Encuentra las entradas que requieren atención.",
+    "showMore": "Mostrar más"
+  },
   "scanCode": {
     "backToDashboard": "Ir al panel",
     "loading": "Abriendo el código...",

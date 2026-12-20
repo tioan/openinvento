@@ -585,6 +585,10 @@
     "publicpage": {
       "name": "Public page",
       "description": "Shows a contact page to people who scan a label without signing in, so they can report a found item."
+    },
+    "reports": {
+      "name": "Reports",
+      "description": "Lists entries that need attention, such as articles without an image, a category or a location."
     }
   },
   "navActions": {
@@ -668,6 +672,22 @@
   },
   "save": "Save",
   "saving": "Saving",
+  "reports": {
+    "incomplete": {
+      "description": "Articles and boxes that still lack some information.",
+      "empty": "Nothing is missing here.",
+      "missing": {
+        "category": "No category",
+        "image": "No image",
+        "location": "No location"
+      },
+      "title": "Incomplete entries"
+    },
+    "loadError": "Could not load the report.",
+    "loading": "Loading report...",
+    "pageDescription": "Find entries that need attention.",
+    "showMore": "Show more"
+  },
   "scanCode": {
     "backToDashboard": "Go to dashboard",
     "loading": "Opening code...",
