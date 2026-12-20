@@ -14,7 +14,10 @@
     "delete": "Löschen",
     "rename": "Umbenennen",
     "cancel": "Abbrechen",
-    "closeActions": "Aktionen schließen"
+    "closeActions": "Aktionen schließen",
+    "close": "Schließen",
+    "more": "Mehr",
+    "actionsFor": "Aktionen für {{label}}"
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -135,7 +138,8 @@
       "loadInventory": "Das Inventar konnte nicht geladen werden.",
       "selectInventory": "Wähle vor dem Scannen ein Inventar aus.",
       "addArticle": "Der Artikel konnte nicht hinzugefügt werden."
-    }
+    },
+    "remove": "{{name}} entfernen"
   },
   "barcodeInput": {
     "error": "Dieser Code konnte nicht nachgeschlagen werden.",
@@ -645,7 +649,10 @@
     "notifications": "Benachrichtigungen",
     "rename": "Umbenennen",
     "renameTitle": "{{kind}} umbenennen",
-    "stockLevel": "Noch {{quantity}} vorhanden (Minimum {{minimum}})"
+    "stockLevel": "Noch {{quantity}} vorhanden (Minimum {{minimum}})",
+    "favorite": "Favorit",
+    "addFavorite": "{{name}} zu den Favoriten hinzufügen",
+    "removeFavorite": "{{name}} aus den Favoriten entfernen"
   },
   "providerSelection": {
     "addProvider": "Provider hinzufügen",
@@ -775,6 +782,7 @@
       "modules": {
         "description": "Wähle aus, welche optionalen Module in dieser Instanz verfügbar sind.",
         "noAvailableModules": "Es sind keine optionalen Module installiert.",
+        "updateError": "Die aktivierten Module konnten nicht geändert werden.",
         "title": "Module",
         "uses": {
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
@@ -976,7 +984,12 @@
     "search": "Suche",
     "settings": "Einstellungen",
     "areasRecent": "Bereiche - Zuletzt",
-    "more": "Mehr"
+    "more": "Mehr",
+    "currentInventory": "Aktuelles Inventar",
+    "title": "Seitenleiste",
+    "description": "Zeigt die Seitenleiste für Mobilgeräte an.",
+    "toggle": "Seitenleiste umschalten",
+    "help": "Hilfe"
   },
   "inventorySwitcher": {
     "create": "Inventar erstellen",
@@ -995,5 +1008,26 @@
     "open": "{{alt}} im Vollbild öffnen",
     "close": "Vollbildansicht schließen",
     "title": "{{alt}} in der Vollbildansicht"
+  },
+  "articleCreate": {
+    "save": "Artikel speichern"
+  },
+  "imageUpload": {
+    "processError": "Das ausgewählte Bild konnte nicht verarbeitet werden.",
+    "formatError": "Wähle ein Bild im Format JPG oder PNG."
+  },
+  "apiErrors": {
+    "tooManyRequests": "Zu viele Anfragen. Versuche es später erneut.",
+    "tooManyRequestsIn": "Zu viele Anfragen. Versuche es in {{seconds}} Sekunden erneut."
+  },
+  "inventoryMove": {
+    "errors": {
+      "destinationShelf": "Das Zielregal wurde nicht gefunden.",
+      "destinationBox": "Die Zielkiste wurde nicht gefunden.",
+      "box": "Die Kiste wurde nicht gefunden."
+    }
+  },
+  "breadcrumb": {
+    "label": "Navigationspfad"
   }
 }

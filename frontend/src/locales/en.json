@@ -14,7 +14,10 @@
     "delete": "Delete",
     "rename": "Rename",
     "cancel": "Cancel",
-    "closeActions": "Close actions"
+    "closeActions": "Close actions",
+    "close": "Close",
+    "more": "More",
+    "actionsFor": "Actions for {{label}}"
   },
   "areas": {
     "areaName": "Area name",
@@ -135,7 +138,8 @@
       "loadInventory": "Could not load inventory.",
       "selectInventory": "Select an inventory before scanning.",
       "addArticle": "Could not add article."
-    }
+    },
+    "remove": "Remove {{name}}"
   },
   "barcodeInput": {
     "error": "Could not look up this code.",
@@ -645,7 +649,10 @@
     "notifications": "Notifications",
     "rename": "Rename",
     "renameTitle": "Rename {{kind}}",
-    "stockLevel": "{{quantity}} left (minimum {{minimum}})"
+    "stockLevel": "{{quantity}} left (minimum {{minimum}})",
+    "favorite": "Favorite",
+    "addFavorite": "Add {{name}} to favorites",
+    "removeFavorite": "Remove {{name}} from favorites"
   },
   "providerSelection": {
     "addProvider": "Add provider",
@@ -775,6 +782,7 @@
       "modules": {
         "description": "Choose which optional modules are available in this instance",
         "noAvailableModules": "No optional modules are installed.",
+        "updateError": "Could not update the enabled modules.",
         "title": "Modules",
         "uses": {
           "entry-card": "Shows a card on the pages of entries.",
@@ -976,7 +984,12 @@
     "search": "Search",
     "settings": "Settings",
     "areasRecent": "Areas - Recent",
-    "more": "More"
+    "more": "More",
+    "currentInventory": "Current Inventory",
+    "title": "Sidebar",
+    "description": "Displays the mobile sidebar.",
+    "toggle": "Toggle Sidebar",
+    "help": "Help"
   },
   "inventorySwitcher": {
     "create": "Create inventory",
@@ -995,5 +1008,26 @@
     "open": "Open {{alt}} in full screen",
     "close": "Close the full-screen preview",
     "title": "{{alt}} in full screen"
+  },
+  "articleCreate": {
+    "save": "Save article"
+  },
+  "imageUpload": {
+    "processError": "Could not process the selected image.",
+    "formatError": "Please choose a JPG or PNG image."
+  },
+  "apiErrors": {
+    "tooManyRequests": "Too many requests. Please try again later.",
+    "tooManyRequestsIn": "Too many requests. Try again in {{seconds}} seconds."
+  },
+  "inventoryMove": {
+    "errors": {
+      "destinationShelf": "The destination shelf could not be found.",
+      "destinationBox": "The destination box could not be found.",
+      "box": "The box could not be found."
+    }
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb"
   }
 }
