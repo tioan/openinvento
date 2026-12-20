@@ -947,5 +947,16 @@
     "name": "Inventory name",
     "creating": "Creating…",
     "createError": "Could not create inventory."
+  },
+  "printContents": {
+    "action": "Print contents",
+    "title": "Print contents: {{name}}",
+    "description": "Creates a PDF with the name and QR code, followed by everything stored here.",
+    "firstLevelOnly": "First level only",
+    "firstLevelOnlyHint": "Lists boxes and shelves, but not what is in them.",
+    "shelf": "Print contents of {{name}}",
+    "submit": "Create PDF",
+    "generating": "Creating…",
+    "error": "Could not create the contents list."
   }
 }

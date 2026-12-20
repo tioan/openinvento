@@ -947,5 +947,16 @@
     "name": "Inventarname",
     "creating": "Wird erstellt…",
     "createError": "Inventar konnte nicht erstellt werden."
+  },
+  "printContents": {
+    "action": "Inhalt drucken",
+    "title": "Inhalt drucken: {{name}}",
+    "description": "Erstellt ein PDF mit Name und QR-Code, gefolgt von allem, was hier gelagert ist.",
+    "firstLevelOnly": "Nur die erste Ebene",
+    "firstLevelOnlyHint": "Listet Kisten und Regale auf, aber nicht deren Inhalt.",
+    "shelf": "Inhalt von {{name}} drucken",
+    "submit": "PDF erstellen",
+    "generating": "Wird erstellt…",
+    "error": "Die Inhaltsliste konnte nicht erstellt werden."
   }
 }

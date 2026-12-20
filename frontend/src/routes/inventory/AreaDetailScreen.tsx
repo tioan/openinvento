@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Plus } from "lucide-react"
+import { ArrowLeft, Plus, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { ShelfSection } from "@/components/inventory/ShelfSection"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { InventoryDisplayOptions } from "@/components/inventory/InventoryDisplayOptions"
@@ -38,6 +39,7 @@ export default function AreaDetailScreen() {
   const { t } = useTranslation()
   const { selectedInventory: inventory } = useSelectedInventory()
   const { viewMode, setViewMode } = useInventoryViewMode()
+  const [printContainer, setPrintContainer] = useState<Area | Shelf | null>(null)
   const [showTags, setShowTags] = useState(() => window.localStorage.getItem("openinvento:inventory-show-tags") === "true")
   const [showStockCount, setShowStockCount] = useState(() => window.localStorage.getItem("openinvento:inventory-show-stock-count") !== "false")
   function changeShowTags(show: boolean) {
@@ -210,6 +212,7 @@ export default function AreaDetailScreen() {
       <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
       <InventoryDisplayOptions viewMode={viewMode} setViewMode={setViewMode} showTags={showTags} setShowTags={changeShowTags} showStockCount={showStockCount} setShowStockCount={changeShowStockCount} />
       
+      <Button className="p-4" variant="outline" onClick={() => setPrintContainer(area)}><Printer /> {t("printContents.action")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
       </div>
@@ -265,6 +268,7 @@ export default function AreaDetailScreen() {
             setEditAreaId(shelf.area)
             setModal({ kind: "shelf", item: shelf })
           }}
+          onPrintShelf={() => setPrintContainer(shelf)}
           onDeleteShelf={() =>
             void remove("shelves", shelf.uuid, shelf.name)
           }
@@ -409,7 +413,8 @@ export default function AreaDetailScreen() {
     </InventoryModal>
 
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
-    {area && !modal && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
+    {area && !modal && !printContainer && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
 
+    <PrintContentsDialog container={printContainer} onClose={() => setPrintContainer(null)} />
   </section>)
 }

@@ -947,5 +947,16 @@
     "name": "Nom de l’inventaire",
     "creating": "Création…",
     "createError": "Impossible de créer l’inventaire."
+  },
+  "printContents": {
+    "action": "Imprimer le contenu",
+    "title": "Imprimer le contenu : {{name}}",
+    "description": "Crée un PDF avec le nom et le code QR, suivis de tout ce qui est rangé ici.",
+    "firstLevelOnly": "Premier niveau uniquement",
+    "firstLevelOnlyHint": "Liste les boîtes et les étagères, mais pas leur contenu.",
+    "shelf": "Imprimer le contenu de {{name}}",
+    "submit": "Créer le PDF",
+    "generating": "Création…",
+    "error": "Impossible de créer la liste du contenu."
   }
 }

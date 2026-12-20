@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Pencil } from "lucide-react"
+import { ArrowLeft, Pencil, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard } from "@/components/inventory/entity-cards"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
@@ -35,6 +36,7 @@ export default function BoxPage() {
   const [error, setError] = useState("")
   const [identifierOpen, setIdentifierOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
+  const [printOpen, setPrintOpen] = useState(false)
   const [editAreaId, setEditAreaId] = useState("")
   const [saving, setSaving] = useState(false)
   const [tags, setTags] = useState<Tag[]>([])
@@ -152,6 +154,10 @@ export default function BoxPage() {
           <div className="flex flex-wrap items-center justify-end gap-2">
             <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
 
+            <Button variant="outline" onClick={() => setPrintOpen(true)}>
+              <Printer />
+              {t("printContents.action")}
+            </Button>
             <Button variant="outline" onClick={() => setIdentifierOpen(true)}>
               <Pencil /> 
               {t("boxes.editIdentifier")}
@@ -180,7 +186,7 @@ export default function BoxPage() {
         )}
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
       </>}
-      {area && box && !identifierOpen && !editOpen && <FloatingCreateButton areaId={area.uuid} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
+      {area && box && !identifierOpen && !editOpen && !printOpen && <FloatingCreateButton areaId={area.uuid} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
       {box && (
         <InventoryModal
           title={t("boxes.identifierTitle")}
@@ -279,6 +285,7 @@ export default function BoxPage() {
         </InventoryModal>
       )}
 
+      <PrintContentsDialog container={printOpen ? box : null} onClose={() => setPrintOpen(false)} />
     </section>
   )
 }
