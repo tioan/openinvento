@@ -14,6 +14,7 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.fields import get_error_detail
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -46,6 +47,7 @@ from .code_utils import (
     qr_code_value,
     scan_base_url,
 )
+from .duplicate import duplicate_article
 from .export_utils import generate_inventory_csv_export
 from .importers import import_inventory
 from .label_codes import (
@@ -84,6 +86,7 @@ from .serializers import (
     ArticleAttachmentSerializer,
     ArticleCategorySerializer,
     CategoryFieldSerializer,
+    DuplicateEntrySerializer,
     InventoryCreateSerializer,
     InventoryEntrySerializer,
     InventorySerializer,
@@ -412,6 +415,15 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
                 instance.children.update(parent_id=instance.parent_id)
         self.perform_destroy(instance)
         return Response(status=204)
+
+    @action(detail=True, methods=("post",))
+    def duplicate(self, request, pk=None):
+        """Create a copy of an article. To undo it, delete the entry that is returned."""
+        article = get_object_or_404(self.get_queryset(), pk=pk, type="article")
+        options = DuplicateEntrySerializer(data=request.data)
+        options.is_valid(raise_exception=True)
+        copy = duplicate_article(article, name=options.validated_data["name"])
+        return Response(self.get_serializer(copy).data, status=201)
 
 
 class ArticleCategoryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
