@@ -3,12 +3,12 @@ import { Shapes } from "lucide-react"
 import { articleIconOptions, getArticleIcon } from "@/utils/article-icons"
 
 
-type Props = { value: string | null | undefined; onChange: (value: string) => void; hideIconPreview?: boolean }
+type Props = { value: string | null | undefined; onChange: (value: string) => void; hideIconPreview?: boolean; /** Shown while no icon is chosen, instead of the default "Package". */ emptyLabel?: string }
 
-export function ArticleIconPicker({ value, onChange, hideIconPreview: hideIconPreview = false }: Props) {
+export function ArticleIconPicker({ value, onChange, hideIconPreview: hideIconPreview = false, emptyLabel }: Props) {
   const [query, setQuery] = useState("")
   const [expanded, setExpanded] = useState(false)
-  const selectedIcon = getArticleIcon(value)
+  const selectedIcon = !value && emptyLabel ? Shapes : getArticleIcon(value)
   const filteredIcons = articleIconOptions.filter(([name]) => name.toLowerCase().includes(query.toLowerCase()))
 
   return (
@@ -34,7 +34,7 @@ export function ArticleIconPicker({ value, onChange, hideIconPreview: hideIconPr
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
             {(() => { const Icon = selectedIcon; return <Icon className="size-5" /> })()}
           </span>
-          <span className="min-w-0 flex-1 text-sm">{value || "Package"}</span>
+          <span className="min-w-0 flex-1 text-sm">{value || emptyLabel || "Package"}</span>
           <span className="text-xs text-muted-foreground">{expanded ? "Hide icons" : "Choose icon"}</span>
         </button>
       )}
@@ -42,6 +42,8 @@ export function ArticleIconPicker({ value, onChange, hideIconPreview: hideIconPr
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          // Enter would submit the form around the picker.
+          onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault() }}
           placeholder="Search icons"
           aria-label="Search icons"
           className="h-9 min-w-0 rounded-lg border bg-background px-3 text-sm outline-none"

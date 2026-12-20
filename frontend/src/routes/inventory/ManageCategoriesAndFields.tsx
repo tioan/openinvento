@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Plus } from "lucide-react"
 import { CategoryCard, EmptyState, FieldRow, FormField } from "@/components/inventory/category-field-manager"
+import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Button } from "@/components/ui/button"
@@ -58,16 +59,18 @@ export default function ManageCategoriesAndFieldsPage() {
     const form = new FormData(event.currentTarget)
     const name = form.get("name")?.toString().trim()
     const prefix = form.get("prefix")?.toString().trim().toUpperCase() ?? ""
+    const icon = form.get("icon")?.toString() ?? ""
     if (!name || (!inventory && !categoryModal?.category)) return
 
     setSaving(true)
     try {
       if (categoryModal?.category) {
-        await inventoryApi.update("article-categories", categoryModal.category.uuid, { name, prefix })
+        await inventoryApi.update("article-categories", categoryModal.category.uuid, { name, prefix, icon })
       } else {
         await inventoryApi.create("article-categories", {
           name,
           prefix,
+          icon,
           inventory: inventory?.uuid,
         })
       }
@@ -274,14 +277,15 @@ function CategoryModalForm({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
   const { t } = useTranslation()
-  // The modal stays mounted between openings, so the prefix starts over whenever another one opens.
-  const [prefixState, setPrefixState] = useState({ modal, prefix: modal?.category?.prefix ?? "" })
-  // Not on close (modal null), so the field keeps its value while the dialog fades out.
-  if (modal && prefixState.modal !== modal) {
-    setPrefixState({ modal, prefix: modal?.category?.prefix ?? "" })
+  // The modal stays mounted between openings, so prefix and icon start over whenever another one opens.
+  const [draft, setDraft] = useState({ modal, prefix: modal?.category?.prefix ?? "", icon: modal?.category?.icon ?? "" })
+  // Not on close (modal null), so the fields keep their values while the dialog fades out.
+  if (modal && draft.modal !== modal) {
+    setDraft({ modal, prefix: modal.category?.prefix ?? "", icon: modal.category?.icon ?? "" })
   }
-  const prefix = prefixState.prefix
-  const setPrefix = (value: string) => setPrefixState({ modal, prefix: value })
+  const { prefix, icon } = draft
+  const setPrefix = (value: string) => setDraft((current) => ({ ...current, prefix: value }))
+  const setIcon = (value: string) => setDraft((current) => ({ ...current, icon: value }))
 
   // Several categories may share a prefix (only whole identifiers are unique), so this only points it out.
   const sharedWith = prefix
@@ -328,6 +332,20 @@ function CategoryModalForm({
           </span>
         )}
       </FormField>
+      {/* Not a FormField: its label would pass clicks between the icons on to the first button. */}
+      <div className="grid gap-1.5 text-sm font-medium">
+        <div className="flex items-center justify-between gap-2">
+          {t("categoriesAndFields.icon")}
+          {icon && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => setIcon("")}>
+              {t("categoriesAndFields.iconRemove")}
+            </Button>
+          )}
+        </div>
+        <input type="hidden" name="icon" value={icon} />
+        <ArticleIconPicker value={icon} onChange={setIcon} emptyLabel={t("categoriesAndFields.iconNone")} />
+        <span className="text-xs font-normal text-muted-foreground">{t("categoriesAndFields.iconHint")}</span>
+      </div>
     </InventoryModal>
   )
 }

@@ -36,7 +36,9 @@ export default function ArticleCreateScreen() {
   const [selectedShelf, setSelectedShelf] = useState("")
   // A preselected box only comes with its area in the route, so the form never holds a box without an area.
   const [selectedBox, setSelectedBox] = useState(() => (areaId ? searchParams.get("box") ?? "" : ""))
-  const [selectedIcon, setSelectedIcon] = useState("Package")
+  // Null until an icon is picked by hand. Until then the article follows the icon of its category.
+  const [pickedIcon, setPickedIcon] = useState<string | null>(null)
+  const selectedIcon = pickedIcon ?? (categories.find((category) => category.uuid === selectedCategory)?.icon || "Package")
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [stockTracking, setStockTracking] = useState(false)
@@ -185,7 +187,7 @@ export default function ArticleCreateScreen() {
             {t("areas.detail.fields.stockTracking")}
           </label>
           <Field label={t("areas.detail.fields.icon")}>
-            <ArticleIconPicker value={selectedIcon} onChange={setSelectedIcon} />
+            <ArticleIconPicker value={selectedIcon} onChange={setPickedIcon} />
           </Field>
           <Field label={t("articles.page.fields.image")}>
             <ImageUploadField
