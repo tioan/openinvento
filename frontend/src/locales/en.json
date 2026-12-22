@@ -222,7 +222,8 @@
         "alt": "{{name}}, photo {{number}}",
         "moveForward": "Move photo {{number}} forward",
         "moveBack": "Move photo {{number}} back",
-        "remove": "Remove photo {{number}}"
+        "remove": "Remove photo {{number}}",
+        "retry": "Try again"
       }
     }
   },

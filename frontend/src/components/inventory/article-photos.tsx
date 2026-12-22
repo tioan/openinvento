@@ -18,6 +18,7 @@ export function ArticlePhotos({ entry, name }: { entry: string; name: string }) 
   const [progress, setProgress] = useState<{ number: number; count: number } | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+  const [attempt, setAttempt] = useState(0)
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const busy = saving || progress !== null
 
@@ -27,7 +28,7 @@ export function ArticlePhotos({ entry, name }: { entry: string; name: string }) 
       .then((loaded) => { if (active) setPhotos(loaded) })
       .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : String(reason)) })
     return () => { active = false }
-  }, [entry])
+  }, [entry, attempt])
 
   async function add(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? [])
@@ -94,6 +95,9 @@ export function ArticlePhotos({ entry, name }: { entry: string; name: string }) 
       <p className="text-sm text-muted-foreground">{t("articles.page.photos.hint")}</p>
       <p role="status" className="text-sm empty:hidden">{progress && t("articles.page.photos.adding", progress)}</p>
       {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm break-words text-destructive">{error}</p>}
+      {error && photos === null && (
+        <Button type="button" variant="outline" className="justify-self-start" onClick={() => { setError(""); setAttempt((count) => count + 1) }}>{t("articles.page.photos.retry")}</Button>
+      )}
       {photos && photos.length > 0 && (
         <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {photos.map((photo, index) => {
