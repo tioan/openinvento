@@ -975,7 +975,7 @@
   "publicPhotos": {
     "title": "Autres photos sur les pages publiques",
     "hint": "Les photos choisies ici sont affichées sur toutes les pages publiques de cet article. Touchez une photo pour l’afficher ou la masquer.",
-    "visible": "Les visiteurs voient {{visible}} autres photos sur {{count}}.",
+    "visible": "Autres photos visibles pour les visiteurs : {{visible}} sur {{count}}.",
     "showAll": "Tout afficher",
     "hideAll": "Tout masquer",
     "toggle": "Montrer la photo {{number}} aux visiteurs"
