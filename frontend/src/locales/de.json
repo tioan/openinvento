@@ -145,6 +145,7 @@
         "addError": "Das Foto konnte nicht hinzugefügt werden.",
         "changeError": "Die Fotos konnten nicht geändert werden.",
         "confirmRemove": "Dieses Foto entfernen? Es wird gelöscht.",
+        "retry": "Erneut versuchen",
         "open": "Foto {{number}} öffnen",
         "alt": "{{name}}, Foto {{number}}",
         "moveForward": "Foto {{number}} nach vorne",

@@ -145,6 +145,7 @@
         "addError": "Could not add the photo.",
         "changeError": "Could not change the photos.",
         "confirmRemove": "Remove this photo? It will be deleted.",
+        "retry": "Try again",
         "open": "Open photo {{number}}",
         "alt": "{{name}}, photo {{number}}",
         "moveForward": "Move photo {{number}} forward",

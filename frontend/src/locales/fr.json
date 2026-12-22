@@ -161,6 +161,7 @@
         "addError": "Impossible d’ajouter la photo.",
         "changeError": "Impossible de modifier les photos.",
         "confirmRemove": "Retirer cette photo ? Elle sera supprimée.",
+        "retry": "Réessayer",
         "open": "Ouvrir la photo {{number}}",
         "alt": "{{name}}, photo {{number}}",
         "moveForward": "Avancer la photo {{number}}",

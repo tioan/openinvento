@@ -179,6 +179,30 @@ class CleanPhotosTests(TestCase):
             [os.path.basename(name) for name in (old_name, entry.image.name, entry.image_small.name)],
         )
 
+    def test_two_commands_at_once_leave_one_small_version(self):
+        entry = self.create_old()
+
+        def clean_too(image_file):
+            with patch("inventory.management.commands.clean_photos.small_version", small_version):
+                self.run_command("--apply")
+            return small_version(image_file)
+
+        with patch("inventory.management.commands.clean_photos.small_version", side_effect=clean_too):
+            self.run_command("--apply")
+
+        entry.refresh_from_db()
+        self.assertCountEqual(
+            os.listdir(os.path.dirname(entry.image.path)),
+            [os.path.basename(name) for name in (entry.image.name, entry.image_small.name)],
+        )
+
+    def test_visitors_get_a_copy_if_the_small_version_is_missing(self):
+        entry = self.create()
+        os.unlink(entry.image_small.path)
+
+        with Image.open(io.BytesIO(public_entry_image_response(entry, small=True).content)) as image:
+            self.assertEqual(max(image.size), SMALL_IMAGE_SIZE)
+
     def test_small_version_follows_the_photo(self):
         entry = self.create()
         first = entry.image_small.path

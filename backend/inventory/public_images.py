@@ -33,7 +33,11 @@ def rgb_profile(image):
 def public_entry_image_response(entry, small=False):
     """The photo of an entry: the stored file if it is clean, otherwise a copy without metadata."""
     if small and entry.image_small:
-        return _stored_image_response(entry.image_small)
+        try:
+            return _stored_image_response(entry.image_small)
+        except Http404:
+            # Two changes at the same moment can leave the name of a deleted file. The photo itself is still there.
+            pass
     if small or not entry.image_is_clean:
         return public_image_response(entry.image, SMALL_IMAGE_SIZE if small else MAX_PUBLIC_IMAGE_SIZE)
     return _stored_image_response(entry.image)
