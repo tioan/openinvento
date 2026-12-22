@@ -662,6 +662,8 @@
       "message": "Message",
       "messagePlaceholder": "For example where you found it",
       "photo": "Photo",
+      "openPhotos_one": "Open photo",
+      "openPhotos_other": "Open {{count}} photos",
       "send": "Send to owner",
       "sent": "Thank you! The owner has been notified.",
       "title": "Details"
@@ -1000,6 +1002,14 @@
     "removeFavorite": "Remove from Favorites",
     "search": "Search",
     "settings": "Settings"
+  },
+  "publicPhotos": {
+    "title": "Further photos on public pages",
+    "hint": "The photos you choose here are shown on every public page of this article. Tap a photo to show or hide it.",
+    "visible": "Visitors see {{visible}} of {{count}} further photos.",
+    "showAll": "Show all",
+    "hideAll": "Hide all",
+    "toggle": "Show photo {{number}} to visitors"
   },
   "photoViewer": {
     "open": "Open {{name}}",

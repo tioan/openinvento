@@ -471,6 +471,8 @@
     "view": {
       "title": "Détails",
       "photo": "Photo",
+      "openPhotos_one": "Ouvrir la photo",
+      "openPhotos_other": "Ouvrir {{count}} photos",
       "description": "Envoyez un message au propriétaire. Il est averti dans OpenInvento et ne sait pas qui vous êtes, sauf si vous le lui dites.",
       "message": "Message",
       "messagePlaceholder": "Par exemple où vous l'avez trouvé",
@@ -969,6 +971,14 @@
     "name": "Nom de l’inventaire",
     "creating": "Création…",
     "createError": "Impossible de créer l’inventaire."
+  },
+  "publicPhotos": {
+    "title": "Autres photos sur les pages publiques",
+    "hint": "Les photos choisies ici sont affichées sur toutes les pages publiques de cet article. Touchez une photo pour l’afficher ou la masquer.",
+    "visible": "Les visiteurs voient {{visible}} autres photos sur {{count}}.",
+    "showAll": "Tout afficher",
+    "hideAll": "Tout masquer",
+    "toggle": "Montrer la photo {{number}} aux visiteurs"
   },
   "photoViewer": {
     "open": "Ouvrir {{name}}",

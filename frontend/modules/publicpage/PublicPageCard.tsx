@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { PublicPhotoPicker } from "@/components/inventory/public-photo-picker"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
@@ -89,6 +90,7 @@ function EntryPublicPageCard({ entryUuid }: { entryUuid: string }) {
             <input type="checkbox" checked={settings.show_photo} disabled={saving} onChange={(event) => void save({ ...settings, show_photo: event.target.checked })} />
             {t("publicpage.card.showPhoto")}
           </label>
+          {settings.show_photo && <PublicPhotoPicker entryUuid={entryUuid} />}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={settings.allow_contact} disabled={saving} onChange={(event) => void save({ ...settings, allow_contact: event.target.checked })} />
             {t("publicpage.card.allowContact")}

@@ -662,6 +662,8 @@
       "message": "Nachricht",
       "messagePlaceholder": "Zum Beispiel, wo du es gefunden hast",
       "photo": "Foto",
+      "openPhotos_one": "Foto öffnen",
+      "openPhotos_other": "{{count}} Fotos öffnen",
       "send": "An Besitzer senden",
       "sent": "Danke! Der Besitzer wurde benachrichtigt.",
       "title": "Details"
@@ -1000,6 +1002,14 @@
     "removeFavorite": "Aus Favoriten entfernen",
     "search": "Suche",
     "settings": "Einstellungen"
+  },
+  "publicPhotos": {
+    "title": "Weitere Fotos auf öffentlichen Seiten",
+    "hint": "Die Fotos, die du hier auswählst, erscheinen auf jeder öffentlichen Seite dieses Artikels. Tippe auf ein Foto, um es zu zeigen oder zu verbergen.",
+    "visible": "Besucher sehen {{visible}} von {{count}} weiteren Fotos.",
+    "showAll": "Alle zeigen",
+    "hideAll": "Alle verbergen",
+    "toggle": "Foto {{number}} für Besucher zeigen"
   },
   "photoViewer": {
     "open": "{{name}} öffnen",
