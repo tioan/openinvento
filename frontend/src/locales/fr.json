@@ -549,7 +549,7 @@
     },
     "checklists": {
       "title": "Listes de contrôle",
-      "description": "Ce qu’il faut faire au moment d’un prêt, comme remettre le manuel ou donner une courte explication.",
+      "description": "Ce qu’il faut faire au moment d’un prêt ou d’un retour, comme donner une courte explication ou vérifier le fonctionnement.",
       "new": "Nouvelle liste",
       "save": "Enregistrer la liste",
       "items": "Points",
@@ -561,7 +561,8 @@
       "removeItem": "Retirer le point {{number}}",
       "required": "Obligatoire",
       "requiredHint": {
-        "lend": "Rien n’est prêté tant qu’un point obligatoire reste ouvert. Cela vaut aussi pour les prêts créés via l’API."
+        "lend": "Rien n’est prêté tant qu’un point obligatoire reste ouvert. Cela vaut aussi pour les prêts créés via l’API.",
+        "return": "Les objets restent prêtés tant qu’un point obligatoire est sans réponse. « Problème » est aussi une réponse. Cela vaut aussi pour les retours via l’API."
       },
       "emptyTurnsOff": "Sans points, la liste est désactivée ici.",
       "addGeneral": "Utiliser aussi la liste plus générale",
@@ -570,10 +571,20 @@
       "added": "Ajouté : {{items}}",
       "nothingAdded": "Il n’y a pas encore de liste plus générale.",
       "confirmDelete": "Supprimer la liste « {{name}} » ? Les réponses enregistrées avec les prêts sont conservées.",
-      "results": "Liste de contrôle : {{done}} sur {{count}}",
+      "results": {
+        "lend": "Liste du prêt : {{done}} sur {{count}}",
+        "return": "Liste du retour : {{done}} sur {{count}}"
+      },
       "states": {
-        "open": "ouvert",
-        "done": "fait"
+        "lend": {
+          "open": "ouvert",
+          "done": "fait"
+        },
+        "return": {
+          "open": "ouvert",
+          "done": "OK",
+          "problem": "Problème"
+        }
       },
       "place": {
         "label": "S’applique à",
@@ -587,6 +598,10 @@
         "lend": {
           "title": "Au moment du prêt",
           "hint": "Affichée avant de prêter quelque chose. La liste la plus précise s’applique : article, catégorie, inventaire."
+        },
+        "return": {
+          "title": "Au moment du retour",
+          "hint": "Affichée avant de marquer quelque chose comme rendu. La liste la plus précise s’applique ici aussi."
         }
       },
       "dialog": {
@@ -599,6 +614,11 @@
           "title": "Liste de contrôle du prêt",
           "description": "Cochez ce qui est fait.",
           "confirm": "Prêter"
+        },
+        "return": {
+          "title": "Liste de contrôle du retour",
+          "description": "Indiquez pour chaque point s’il est en ordre.",
+          "confirm": "Marquer comme rendu"
         }
       }
     }

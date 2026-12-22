@@ -161,8 +161,9 @@ class LoanSettings(models.Model):
     )
     # Whether members see who made the loans and reservations of others.
     show_names = models.BooleanField(default=False)
-    # Whether the checklists for lending are used. Switching them off keeps the lists.
+    # Whether the checklists for lending and for returning are used. Switching them off keeps the lists.
     lending_checklists = models.BooleanField(default=False)
+    return_checklists = models.BooleanField(default=False)
 
     class Meta:
         verbose_name_plural = "Loan settings"
@@ -173,10 +174,11 @@ class LoanSettings(models.Model):
 
 class ChecklistKind(models.TextChoices):
     LEND = "lend", "Lending"
+    RETURN = "return", "Return"
 
 
 class Checklist(models.Model):
-    """What to do when something is lent out, for a whole inventory, a category or a single entry.
+    """What to do when something is lent out or comes back, for a whole inventory, a category or a single entry.
 
     checklists.py decides which list applies to an entry.
     """
@@ -219,7 +221,7 @@ class ChecklistItem(models.Model):
     checklist = models.ForeignKey(Checklist, on_delete=models.CASCADE, related_name="items")
     position = models.PositiveSmallIntegerField()
     text = models.CharField(max_length=200)
-    # An open required item stops the lending.
+    # An open required item stops the lending or the return.
     required = models.BooleanField(default=False)
 
     class Meta:
@@ -231,7 +233,7 @@ class ChecklistItem(models.Model):
 
 
 class LoanCheck(models.Model):
-    """What was answered to one item of a checklist when an entry was lent out.
+    """What was answered to one item of a checklist when an entry was lent out or came back.
 
     It copies the item, so changing or deleting the checklist later changes nothing here.
     """
@@ -239,6 +241,8 @@ class LoanCheck(models.Model):
     class State(models.TextChoices):
         OPEN = "open", "Open"
         DONE = "done", "Done"
+        # Only on return: it was checked, and something is wrong.
+        PROBLEM = "problem", "Problem"
 
     loan = models.ForeignKey(Loan, on_delete=models.CASCADE, related_name="checks")
     kind = models.CharField(max_length=10, choices=ChecklistKind.choices)

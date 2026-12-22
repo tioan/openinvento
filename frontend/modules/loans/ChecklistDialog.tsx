@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { MessageSquarePlusIcon } from "lucide-react"
+import { CheckIcon, MessageSquarePlusIcon, TriangleAlertIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -18,7 +18,7 @@ type ChecklistDialogProps = {
   onCancel: () => void
 }
 
-/** Asks what is on the checklists before something is lent out. On a phone it fills the screen. */
+/** Asks what is on the checklists before something is lent out or returned. On a phone it fills the screen. */
 export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, onCancel }: ChecklistDialogProps) {
   const { t } = useTranslation()
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
@@ -59,6 +59,7 @@ export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, o
                   {questions.filter((question) => question.group === group).map((question) => (
                     <QuestionRow
                       key={question.key}
+                      kind={kind}
                       question={question}
                       draft={drafts[question.key]}
                       missing={showMissing && isMissing(question)}
@@ -81,31 +82,54 @@ export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, o
 }
 
 type QuestionRowProps = {
+  kind: ChecklistKind
   question: Question
   draft: Draft | undefined
   missing: boolean
   onChange: (change: Partial<Draft>) => void
 }
 
-function QuestionRow({ question: { item }, draft, missing, onChange }: QuestionRowProps) {
+function QuestionRow({ kind, question: { item }, draft, missing, onChange }: QuestionRowProps) {
   const { t } = useTranslation()
-  const [showNote, setShowNote] = useState(false)
+  const [noteOpened, setNoteOpened] = useState(false)
+  const showNote = noteOpened || draft?.state === "problem"
 
   return (
     <li data-question className="grid gap-1 px-3 py-1">
       <div className="flex items-center gap-2">
-        <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            className="size-5 shrink-0"
-            checked={draft?.state === "done"}
-            aria-invalid={missing}
-            onChange={(event) => onChange({ state: event.target.checked ? "done" : "open" })}
-          />
-          <QuestionText text={item.text} required={item.required} missing={missing} />
-        </label>
+        {kind === "lend" ? (
+          <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0"
+              checked={draft?.state === "done"}
+              aria-invalid={missing}
+              onChange={(event) => onChange({ state: event.target.checked ? "done" : "open" })}
+            />
+            <QuestionText text={item.text} required={item.required} missing={missing} />
+          </label>
+        ) : (
+          <div role="group" aria-label={item.text} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="min-w-32 flex-1"><QuestionText text={item.text} required={item.required} missing={missing} /></div>
+            <div className="flex gap-1">
+              {(["done", "problem"] as const).map((state) => (
+                <Button
+                  key={state}
+                  type="button"
+                  className="min-h-11"
+                  variant={draft?.state !== state ? "outline" : state === "problem" ? "destructive" : "default"}
+                  aria-pressed={draft?.state === state}
+                  onClick={() => onChange({ state: draft?.state === state ? "open" : state })}
+                >
+                  {state === "problem" ? <TriangleAlertIcon /> : <CheckIcon />}
+                  {t(`loans.checklists.states.return.${state}`)}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
         {!showNote && (
-          <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0" aria-label={t("loans.checklists.dialog.addNote", { text: item.text })} onClick={() => setShowNote(true)}>
+          <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0" aria-label={t("loans.checklists.dialog.addNote", { text: item.text })} onClick={() => setNoteOpened(true)}>
             <MessageSquarePlusIcon />
           </Button>
         )}

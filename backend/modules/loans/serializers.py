@@ -221,7 +221,7 @@ class CalendarItemSerializer(serializers.Serializer):
 class LoanSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoanSettings
-        fields = ("show_names", "lending_checklists")
+        fields = ("show_names", "lending_checklists", "return_checklists")
 
 
 class ChecklistItemSerializer(serializers.ModelSerializer):
@@ -297,15 +297,16 @@ class ChecklistSerializer(serializers.ModelSerializer):
 
 
 class ApplicableParamsSerializer(serializers.Serializer):
-    """What a client is about to lend out: an entry or a kit."""
+    """What a client is about to lend out or return: an entry, a kit or a kit that was lent out."""
 
     kind = serializers.ChoiceField(choices=ChecklistKind.choices)
     entry = serializers.UUIDField(required=False)
     kit = serializers.IntegerField(required=False)
+    kit_loan = serializers.IntegerField(required=False)
 
     def validate(self, attrs):
         if len(attrs) != 2:
-            raise serializers.ValidationError("Send either an entry or a kit.")
+            raise serializers.ValidationError("Send either an entry, a kit or a kit loan.")
         return attrs
 
 
@@ -316,13 +317,13 @@ class AnswerSerializer(serializers.Serializer):
 
 
 class AnswersSerializer(serializers.Serializer):
-    """The answers to a checklist in the body of a request that lends something out. They can be left out."""
+    """The answers to a checklist in the body of a request that lends or returns something. They can be left out."""
 
     checklist = AnswerSerializer(many=True, required=False)
 
     @classmethod
     def read(cls, request, **common):
-        """The answers, each with the values in ``common``, like the entry when only one is lent out."""
+        """The answers, each with the values in ``common``, like the entry when it is only one."""
         serializer = cls(data=request.data)
         serializer.is_valid(raise_exception=True)
         return [{**answer, **common} for answer in serializer.validated_data.get("checklist", [])]

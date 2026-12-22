@@ -549,7 +549,7 @@
     },
     "checklists": {
       "title": "Checklists",
-      "description": "Things to do when something is lent out, like handing over the manual or giving a short introduction.",
+      "description": "Things to do when something is lent out or comes back, like giving a short introduction or checking that it still works.",
       "new": "New checklist",
       "save": "Save checklist",
       "items": "Items",
@@ -561,7 +561,8 @@
       "removeItem": "Remove item {{number}}",
       "required": "Required",
       "requiredHint": {
-        "lend": "Nothing is lent out while a required item is open. This also applies to loans created through the API."
+        "lend": "Nothing is lent out while a required item is open. This also applies to loans created through the API.",
+        "return": "Things stay lent out until every required item is answered. \"Problem\" is an answer too. This also applies to returns through the API."
       },
       "emptyTurnsOff": "Without items, the checklist is turned off here.",
       "addGeneral": "Also use the more general checklist",
@@ -570,10 +571,20 @@
       "added": "Added: {{items}}",
       "nothingAdded": "There is no more general checklist yet.",
       "confirmDelete": "Delete the checklist \"{{name}}\"? Answers stored with loans are kept.",
-      "results": "Checklist: {{done}} of {{count}}",
+      "results": {
+        "lend": "Lending checklist: {{done}} of {{count}}",
+        "return": "Return checklist: {{done}} of {{count}}"
+      },
       "states": {
-        "open": "open",
-        "done": "done"
+        "lend": {
+          "open": "open",
+          "done": "done"
+        },
+        "return": {
+          "open": "open",
+          "done": "OK",
+          "problem": "Problem"
+        }
       },
       "place": {
         "label": "Applies to",
@@ -587,6 +598,10 @@
         "lend": {
           "title": "When lending",
           "hint": "Shown before something is lent out. The most specific checklist applies: single item, category, inventory."
+        },
+        "return": {
+          "title": "When returning",
+          "hint": "Shown before something is marked as returned. The most specific checklist applies here too."
         }
       },
       "dialog": {
@@ -599,6 +614,11 @@
           "title": "Checklist for lending",
           "description": "Tick what is done.",
           "confirm": "Lend out"
+        },
+        "return": {
+          "title": "Checklist for returning",
+          "description": "Choose for each item whether it is OK.",
+          "confirm": "Mark returned"
         }
       }
     }

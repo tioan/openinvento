@@ -21,9 +21,10 @@ export type Loan = {
   checks: LoanCheck[]
 }
 
-export type ChecklistKind = "lend"
+export type ChecklistKind = "lend" | "return"
 
-export type LoanCheckState = "open" | "done"
+// A problem can only be recorded on return.
+export type LoanCheckState = "open" | "done" | "problem"
 
 /** The answer to one item of a checklist, stored with the loan. */
 export type LoanCheck = {
@@ -56,8 +57,8 @@ export type Checklist = {
 
 export type ChecklistPayload = { add_general: boolean; items: Omit<ChecklistItem, "id">[] }
 
-/** What is about to be lent out. */
-export type ChecklistTarget = { entry: string } | { kit: number }
+/** What is about to be lent out or returned. */
+export type ChecklistTarget = { entry: string } | { kit: number } | { kit_loan: number }
 
 export type ApplicableChecklist = { entry: string; entry_name: string; items: ChecklistItem[] }
 
@@ -109,10 +110,10 @@ export type CalendarItem = {
   user_name: string | null
 }
 
-export type LoanSettings = { show_names: boolean; lending_checklists: boolean }
+export type LoanSettings = { show_names: boolean; lending_checklists: boolean; return_checklists: boolean }
 
 /** The switch for each kind of checklist. */
-export const CHECKLIST_SETTINGS = { lend: "lending_checklists" } as const satisfies Record<ChecklistKind, keyof LoanSettings>
+export const CHECKLIST_SETTINGS = { lend: "lending_checklists", return: "return_checklists" } as const satisfies Record<ChecklistKind, keyof LoanSettings>
 
 export const loansApi = {
   list: () => fetchData<Loan[]>("/api/loans/"),
@@ -123,8 +124,8 @@ export const loansApi = {
     notes: string
     checklist: ChecklistAnswer[]
   }) => postData<Loan>("/api/loans/", payload),
-  return: (id: number) => postData<Loan>(`/api/loans/${id}/return/`),
-  returnKit: (kitLoan: number) => postData<Loan[]>(`/api/loans/kit-loans/${kitLoan}/return/`),
+  return: (id: number, checklist: ChecklistAnswer[]) => postData<Loan>(`/api/loans/${id}/return/`, { checklist }),
+  returnKit: (kitLoan: number, checklist: ChecklistAnswer[]) => postData<Loan[]>(`/api/loans/kit-loans/${kitLoan}/return/`, { checklist }),
   listKits: (inventory: string) => fetchData<Kit[]>(`/api/loans/kits/?inventory=${encodeURIComponent(inventory)}`),
   createKit: (inventory: string, kit: KitPayload) => postData<Kit>("/api/loans/kits/", { inventory, ...kit }),
   updateKit: (id: number, kit: KitPayload) => patchData<Kit>(`/api/loans/kits/${id}/`, kit),

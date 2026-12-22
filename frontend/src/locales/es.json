@@ -549,7 +549,7 @@
     },
     "checklists": {
       "title": "Listas de comprobación",
-      "description": "Lo que hay que hacer al prestar algo, como entregar el manual o dar una breve introducción.",
+      "description": "Lo que hay que hacer al prestar algo o cuando vuelve, como dar una breve introducción o comprobar que funciona.",
       "new": "Nueva lista",
       "save": "Guardar lista",
       "items": "Puntos",
@@ -561,7 +561,8 @@
       "removeItem": "Quitar el punto {{number}}",
       "required": "Obligatorio",
       "requiredHint": {
-        "lend": "No se presta nada mientras un punto obligatorio esté pendiente. Esto también se aplica a los préstamos creados con la API."
+        "lend": "No se presta nada mientras un punto obligatorio esté pendiente. Esto también se aplica a los préstamos creados con la API.",
+        "return": "Las cosas siguen prestadas hasta que se responda a cada punto obligatorio. «Problema» también es una respuesta. Esto también se aplica a las devoluciones con la API."
       },
       "emptyTurnsOff": "Sin puntos, la lista está desactivada aquí.",
       "addGeneral": "Usar también la lista más general",
@@ -570,10 +571,20 @@
       "added": "Se añade: {{items}}",
       "nothingAdded": "Todavía no hay una lista más general.",
       "confirmDelete": "¿Eliminar la lista «{{name}}»? Las respuestas guardadas con los préstamos se conservan.",
-      "results": "Lista de comprobación: {{done}} de {{count}}",
+      "results": {
+        "lend": "Lista al prestar: {{done}} de {{count}}",
+        "return": "Lista al devolver: {{done}} de {{count}}"
+      },
       "states": {
-        "open": "pendiente",
-        "done": "hecho"
+        "lend": {
+          "open": "pendiente",
+          "done": "hecho"
+        },
+        "return": {
+          "open": "pendiente",
+          "done": "Bien",
+          "problem": "Problema"
+        }
       },
       "place": {
         "label": "Se aplica a",
@@ -587,6 +598,10 @@
         "lend": {
           "title": "Al prestar",
           "hint": "Se muestra antes de prestar algo. Se aplica la lista más específica: elemento, categoría, inventario."
+        },
+        "return": {
+          "title": "Al devolver",
+          "hint": "Se muestra antes de marcar algo como devuelto. Aquí también se aplica la lista más específica."
         }
       },
       "dialog": {
@@ -599,6 +614,11 @@
           "title": "Lista para prestar",
           "description": "Marca lo que está hecho.",
           "confirm": "Prestar"
+        },
+        "return": {
+          "title": "Lista para devolver",
+          "description": "Elige en cada punto si está bien.",
+          "confirm": "Marcar como devuelto"
         }
       }
     }

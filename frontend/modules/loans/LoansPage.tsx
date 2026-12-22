@@ -117,12 +117,12 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     }
   }
 
-  async function handleReturn(id: number) {
+  async function handleReturn({ id, entry }: Loan) {
     setReturningId(id)
     setError(null)
     try {
-      const updated = await loansApi.return(id)
-      setLoans((current) => current.map((loan) => loan.id === id ? updated : loan))
+      const updated = await withChecklist("return", { entry }, "loans.errors.return", (checklist) => loansApi.return(id, checklist))
+      if (updated) setLoans((current) => current.map((loan) => loan.id === id ? updated : loan))
     } catch {
       setError(t("loans.errors.return"))
     } finally {
@@ -135,8 +135,8 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     setReturningId(id)
     setError(null)
     try {
-      const returned = await loansApi.returnKit(kit_loan)
-      setLoans((current) => current.map((loan) => returned.find((other) => other.id === loan.id) ?? loan))
+      const returned = await withChecklist("return", { kit_loan }, "loans.errors.return", (checklist) => loansApi.returnKit(kit_loan, checklist))
+      if (returned) setLoans((current) => current.map((loan) => returned.find((other) => other.id === loan.id) ?? loan))
     } catch {
       setError(t("loans.errors.return"))
     } finally {
@@ -233,7 +233,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                   // The whole kit is shown in the place of its first loan.
                   const kitLoans = loans.filter((other) => other.kit_loan === loan.kit_loan)
                   return loans.findIndex((other) => other.kit_loan === loan.kit_loan) === index
-                    ? <KitLoanGroup key={`kit-${loan.kit_loan}`} loans={kitLoans} busy={returningId !== null} onReturn={(id) => void handleReturn(id)} onReturnAll={() => void handleReturnKit(loan)} />
+                    ? <KitLoanGroup key={`kit-${loan.kit_loan}`} loans={kitLoans} busy={returningId !== null} onReturn={(item) => void handleReturn(item)} onReturnAll={() => void handleReturnKit(loan)} />
                     : null
                 }
                 const itemLabel = loan.entry_name || itemNames.get(`${loan.entry_type}:${loan.entry}`) || t("loans.unknownItem")
@@ -251,7 +251,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                     {loan.returned_at ? (
                       <span className="text-sm text-muted-foreground">{t("loans.returned", { date: formatDate(loan.returned_at) })}</span>
                     ) : (
-                      <Button type="button" variant="outline" size="sm" disabled={returningId === loan.id} onClick={() => void handleReturn(loan.id)}>
+                      <Button type="button" variant="outline" size="sm" disabled={returningId === loan.id} onClick={() => void handleReturn(loan)}>
                         <RotateCcwIcon />{returningId === loan.id ? t("loans.returning") : t("loans.markReturned")}
                       </Button>
                     )}

@@ -7,13 +7,14 @@ checklist off for an entry.
 
 from django.db.models import Q
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 
 from openinvento.api_errors import ApiError, api_error
 
 from .models import Checklist, ChecklistKind, LoanCheck, LoanSettings
 
 # The switch in the loan settings of an inventory for each kind of list.
-SETTINGS = {ChecklistKind.LEND: "lending_checklists"}
+SETTINGS = {ChecklistKind.LEND: "lending_checklists", ChecklistKind.RETURN: "return_checklists"}
 
 
 def checklist_items(entries, kind):
@@ -51,8 +52,10 @@ def check_answers(entries, kind, answers):
     """Compare the answers with the items that apply now. Returns pairs of item and answer by the entry's id.
 
     One refused entry refuses all. The ids of the items change whenever a list is saved, so an unknown one
-    means that the client showed an older list.
+    means that the client showed an older list. A problem counts as an answer, so broken things can come back.
     """
+    if kind == ChecklistKind.LEND and any(answer["state"] == LoanCheck.State.PROBLEM for answer in answers):
+        raise ValidationError({"checklist": ["Problems are only recorded on return."]})
     applicable = checklist_items(entries, kind)
     given = {(answer["entry"], answer["item"]): answer for answer in answers}
     if given.keys() - {(pk, item.pk) for pk, items in applicable.items() for item in items}:

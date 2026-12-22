@@ -10,7 +10,7 @@ type KitLoanGroupProps = {
   // All loans of one kit that was lent out.
   loans: Loan[]
   busy: boolean
-  onReturn: (id: number) => void
+  onReturn: (loan: Loan) => void
   onReturnAll: () => void
 }
 
@@ -55,7 +55,7 @@ export default function KitLoanGroup({ loans, busy, onReturn, onReturnAll }: Kit
               {loan.returned_at ? (
                 <span className="flex shrink-0 items-center gap-1 text-muted-foreground"><CheckIcon className="size-4" />{t("loans.returned", { date: formatDate(loan.returned_at) })}</span>
               ) : (
-                <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={`${t("loans.markReturned")}: ${loan.entry_name}`} onClick={() => onReturn(loan.id)}>
+                <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={`${t("loans.markReturned")}: ${loan.entry_name}`} onClick={() => onReturn(loan)}>
                   {t("loans.markReturned")}
                 </Button>
               )}

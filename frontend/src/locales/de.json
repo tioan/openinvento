@@ -549,7 +549,7 @@
     },
     "checklists": {
       "title": "Checklisten",
-      "description": "Was beim Verleihen zu tun ist, zum Beispiel die Anleitung mitgeben oder eine kurze Einweisung.",
+      "description": "Was beim Verleihen und bei der Rückgabe zu tun ist, zum Beispiel eine kurze Einweisung oder eine Funktionsprüfung.",
       "new": "Neue Checkliste",
       "save": "Checkliste speichern",
       "items": "Punkte",
@@ -561,7 +561,8 @@
       "removeItem": "Punkt {{number}} entfernen",
       "required": "Pflicht",
       "requiredHint": {
-        "lend": "Solange ein Pflichtpunkt offen ist, wird nichts verliehen. Das gilt auch für Ausleihen über die API."
+        "lend": "Solange ein Pflichtpunkt offen ist, wird nichts verliehen. Das gilt auch für Ausleihen über die API.",
+        "return": "Dinge bleiben verliehen, bis jeder Pflichtpunkt beantwortet ist. Auch „Problem“ ist eine Antwort. Das gilt auch für Rückgaben über die API."
       },
       "emptyTurnsOff": "Ohne Punkte ist die Checkliste hier abgeschaltet.",
       "addGeneral": "Allgemeinere Checkliste mitverwenden",
@@ -570,10 +571,20 @@
       "added": "Kommt dazu: {{items}}",
       "nothingAdded": "Es gibt noch keine allgemeinere Checkliste.",
       "confirmDelete": "Checkliste „{{name}}“ löschen? Antworten bei Ausleihen bleiben erhalten.",
-      "results": "Checkliste: {{done}} von {{count}}",
+      "results": {
+        "lend": "Checkliste beim Verleihen: {{done}} von {{count}}",
+        "return": "Checkliste bei der Rückgabe: {{done}} von {{count}}"
+      },
       "states": {
-        "open": "offen",
-        "done": "erledigt"
+        "lend": {
+          "open": "offen",
+          "done": "erledigt"
+        },
+        "return": {
+          "open": "offen",
+          "done": "OK",
+          "problem": "Problem"
+        }
       },
       "place": {
         "label": "Gilt für",
@@ -587,6 +598,10 @@
         "lend": {
           "title": "Beim Verleihen",
           "hint": "Erscheint, bevor etwas verliehen wird. Es gilt die speziellste Checkliste: Objekt, Kategorie, Inventar."
+        },
+        "return": {
+          "title": "Bei der Rückgabe",
+          "hint": "Erscheint, bevor etwas als zurückgegeben markiert wird. Auch hier gilt die speziellste Checkliste."
         }
       },
       "dialog": {
@@ -599,6 +614,11 @@
           "title": "Checkliste beim Verleihen",
           "description": "Hake ab, was erledigt ist.",
           "confirm": "Verleihen"
+        },
+        "return": {
+          "title": "Checkliste bei der Rückgabe",
+          "description": "Wähle bei jedem Punkt, ob er in Ordnung ist.",
+          "confirm": "Als zurückgegeben markieren"
         }
       }
     }

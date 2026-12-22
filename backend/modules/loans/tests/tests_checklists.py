@@ -246,3 +246,82 @@ class LendWithChecklistTests(ChecklistTestCase):
         response = self.lend_kit(checklist=projector + self.answers(chairs, entry=str(self.chairs.pk)))
         self.assertEqual(response.status_code, 201, response.data)
         self.assertEqual({loan["entry_name"]: len(loan["checks"]) for loan in response.data}, {"Chair": 1, "Projector": 2})
+
+
+class ReturnWithChecklistTests(ChecklistTestCase):
+    def setUp(self):
+        super().setUp()
+        LoanSettings.objects.update(lending_checklists=False, return_checklists=True)
+        self.checklist = self.make_list("Works", "Clean", kind="return", required=("Works",), entry=self.projector)
+        self.loan = self.lend(self.projector)
+
+    def give_back(self, checklist=None, loan=None, client=None):
+        body = {} if checklist is None else {"checklist": checklist}
+        return (client or self.client).post(f"/api/loans/{(loan or self.loan).pk}/return/", body, format="json")
+
+    def test_both_kinds_are_independent(self):
+        self.make_list("Manual", entry=self.projector)
+        self.assertEqual((self.texts(self.projector, "lend"), self.texts(self.projector, "return")), ([], ["Works", "Clean"]))
+        LoanSettings.objects.update(lending_checklists=True, return_checklists=False)
+        self.assertEqual((self.texts(self.projector, "lend"), self.texts(self.projector, "return")), (["Manual"], []))
+
+    def test_answers_are_stored(self):
+        works, clean = self.checklist.items.all()
+        response = self.give_back([{"item": works.pk, "state": "problem", "note": "Lamp is dark"}, {"item": clean.pk, "state": "done"}])
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertIsNotNone(response.data["returned_at"])
+        self.assertEqual([(check["kind"], check["text"], check["state"], check["note"]) for check in response.data["checks"]],
+                         [("return", "Works", "problem", "Lamp is dark"), ("return", "Clean", "done", "")])
+
+    def test_open_required_items_refuse_the_return(self):
+        self.assert_error(self.give_back(), 409, "checklist_incomplete")
+        self.loan.refresh_from_db()
+        self.assertIsNone(self.loan.returned_at)
+        self.assertFalse(LoanCheck.objects.exists())
+
+    def test_clients_without_answers_can_return_if_nothing_is_required(self):
+        ChecklistItem.objects.update(required=False)
+        self.assertEqual(self.client.post(f"/api/loans/{self.loan.pk}/return/").status_code, 200)
+        self.assertEqual(LoanCheck.objects.filter(state="open").count(), 2)
+
+    def test_returning_twice_changes_nothing(self):
+        first = self.give_back(self.answers(self.checklist)).data
+        self.checklist.delete()
+        second = self.give_back([{"item": 1, "state": "problem"}])
+        self.assertEqual((second.status_code, second.data), (200, first))
+
+    def test_no_problems_when_lending(self):
+        LoanSettings.objects.update(lending_checklists=True)
+        checklist = self.make_list("Manual", entry=self.chairs)
+        self.assert_error(self.lend_entry(self.chairs, self.answers(checklist, "problem")), 400, "validation_error")
+
+    def test_a_member_returns_for_someone_who_left(self):
+        self.inventory.users.remove(self.user)
+        response = self.give_back(self.answers(self.checklist, note="fine"), client=self.client_of(self.other))
+        self.assertEqual((response.status_code, response.data["checks"]), (200, []))
+        self.assertEqual(LoanCheck.objects.first().recorded_by, self.other)
+
+    def test_a_kit_is_returned_as_a_whole_or_not_at_all(self):
+        self.loan.delete()
+        loans = {loan["entry_name"]: loan for loan in self.lend_kit().data}
+        kit_loan = loans["Projector"]["kit_loan"]
+        applicable = self.client.get(f"{URL}applicable/", {"kind": "return", "kit_loan": kit_loan})
+        self.assertEqual([row["entry_name"] for row in applicable.data], ["Projector"])
+        self.assertEqual(self.client_of(self.other).get(f"{URL}applicable/", {"kind": "return", "kit_loan": kit_loan}).status_code, 404)
+
+        url = f"/api/loans/kit-loans/{kit_loan}/return/"
+        self.assert_error(self.client.post(url), 409, "checklist_incomplete")
+        self.assertFalse(Loan.objects.filter(returned_at__isnull=False).exists())
+        answers = self.answers(self.checklist, entry=str(self.projector.pk))
+        for _ in range(2):
+            response = self.client.post(url, {"checklist": answers}, format="json")
+            self.assertEqual(response.status_code, 200, response.data)
+            self.assertEqual({loan["entry_name"]: len(loan["checks"]) for loan in response.data}, {"Chair": 0, "Projector": 2})
+
+    def test_a_part_of_a_kit_that_is_back_is_not_asked_again(self):
+        self.loan.delete()
+        loans = {loan["entry_name"]: loan for loan in self.lend_kit().data}
+        self.assertEqual(self.give_back(self.answers(self.checklist), Loan.objects.get(pk=loans["Projector"]["id"])).status_code, 200)
+        url = f"/api/loans/kit-loans/{loans['Projector']['kit_loan']}/return/"
+        self.assertEqual(self.client.post(url).status_code, 200)
+        self.assertEqual(LoanCheck.objects.count(), 2)
