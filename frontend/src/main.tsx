@@ -25,7 +25,7 @@ import ManageCodes from './routes/inventory/ManageCodes.tsx'
 import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
 import EnabledModuleRoute from './components/EnabledModuleRoute.tsx'
 import MobileZoomControl from './components/MobileZoomControl.tsx'
-import { getPageRegistrations, reserveCorePaths } from './slots/slot-manager'
+import { getPageRegistrations, getPublicPageRegistrations, reserveCorePaths } from './slots/slot-manager'
 import ScanRoute from './slots/ScanRoute.tsx'
 import BarcodeArticleImportPage from './routes/inventory/BarcodeArticleImport.tsx'
 import ScanCode from './routes/ScanCode.tsx'
@@ -138,6 +138,14 @@ const modulePageRoutes: RouteObject[] = getPageRegistrations()
 
 const appRoutes = [...coreAppRoutes, ...modulePageRoutes]
 
+// Pages of modules that open without signing in. The module name in the path keeps them apart.
+const modulePublicRoutes: RouteObject[] = getPublicPageRegistrations()
+  .map(({ module, path, component: Page }) => ({
+    path: `/public/${module}/${path}`,
+    element: <Page />,
+    errorElement: <ErrorPage />,
+  }))
+
 /* Routes configuration */
 const router = createBrowserRouter([
   {
@@ -168,6 +176,7 @@ const router = createBrowserRouter([
     element: <ScanRoute />,
     children: [{ index: true, element: <ScanCode /> }],
   },
+  ...modulePublicRoutes,
   {
     path: "/auth/reset",
     element: <SessionGuard mode="protected" />,

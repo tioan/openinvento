@@ -1,0 +1,125 @@
+import os
+import secrets
+import uuid
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
+from django.db import models
+
+from inventory.models import validate_file_size, validate_pure_image
+
+# Entry types a collection can hold.
+COLLECTABLE_TYPES = ("article", "box")
+
+
+def cover_upload_path(instance, filename):
+    ext = os.path.splitext(os.path.basename(filename))[1].lower()
+    if ext not in {".jpg", ".jpeg", ".png"}:
+        ext = ".jpg"
+    return os.path.join("collections", f"{uuid.uuid4()}{ext}")
+
+
+def generate_public_token():
+    return secrets.token_urlsafe(16)
+
+
+class EditMode(models.TextChoices):
+    # Every member of the inventory edits the collection and its entries.
+    SHARED = "shared", "Shared"
+    # Only the owner does.
+    OWNER = "owner", "Owner only"
+
+
+class Collection(models.Model):
+    """A group of articles and boxes of one inventory, wherever they are stored.
+
+    Members of the inventory see every collection. Who may change it depends on edit_mode; changing
+    the mode, passing the collection on, deleting it and everything about the public view stay with
+    the owner.
+    """
+
+    uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="collections")
+    # For nesting later; not used by the API yet.
+    parent = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="children")
+    name = models.CharField(max_length=100)
+    description = models.CharField(max_length=750, blank=True)
+    cover = models.ImageField(null=True, blank=True, upload_to=cover_upload_path, validators=[
+        FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png"]), validate_file_size, validate_pure_image,
+    ])
+    # Only counts while the user is a member of the inventory, see current_owner_id().
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="owned_collections",
+    )
+    edit_mode = models.CharField(max_length=10, choices=EditMode.choices, default=EditMode.SHARED)
+    # What the owner chose. Whether visitors can see it also needs a current owner, see is_publicly_visible().
+    is_public = models.BooleanField(default=False)
+    # The secret part of the public link. Kept while the public view is off, so the same link works again later.
+    public_token = models.CharField(max_length=43, unique=True, null=True, blank=True, editable=False)
+    entries = models.ManyToManyField(
+        "inventory.InventoryEntry", through="CollectionEntry", related_name="collections", blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("name",)
+
+    def clean(self):
+        super().clean()
+        if self.parent_id and self.parent.inventory_id != self.inventory_id:
+            raise ValidationError({"parent": "The parent collection must belong to the same inventory."})
+
+    def current_owner_id(self):
+        """The owner's id, or None when there is none or they are no longer a member of the inventory."""
+        if self.owner_id and self.inventory.users.filter(pk=self.owner_id).exists():
+            return self.owner_id
+        return None
+
+    def is_publicly_visible(self):
+        """Whether the public link works: without a current owner the collection counts as private."""
+        return bool(self.is_public and self.public_token and self.current_owner_id() is not None)
+
+    def visible_items(self):
+        """Its entries that are still in its inventory; an entry moved to another inventory drops out."""
+        return self.items.filter(entry__inventory_id=self.inventory_id)
+
+    def public_items(self):
+        """The entries visitors see: the visible ones the owner didn't hide."""
+        return self.visible_items().filter(hidden=False)
+
+    def __str__(self):
+        return self.name
+
+
+class CollectionEntry(models.Model):
+    collection = models.ForeignKey(Collection, on_delete=models.CASCADE, related_name="items")
+    entry = models.ForeignKey("inventory.InventoryEntry", on_delete=models.CASCADE, related_name="collection_items")
+    added_at = models.DateTimeField(auto_now_add=True)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    # Left out of the public view only; members always see the entry.
+    hidden = models.BooleanField(default=False)
+    # Names the entry in the public view, so visitors never learn the entry's own uuid.
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+
+    class Meta:
+        ordering = ("entry__name",)
+        verbose_name_plural = "Collection entries"
+        constraints = (
+            models.UniqueConstraint(fields=("collection", "entry"), name="unique_collection_entry"),
+        )
+
+    def clean(self):
+        super().clean()
+        if not self.entry_id or not self.collection_id:
+            return  # The required-field errors say what's missing.
+        if self.entry.type not in COLLECTABLE_TYPES:
+            raise ValidationError({"entry": "Only articles and boxes can be in a collection."})
+        if self.entry.inventory_id != self.collection.inventory_id:
+            raise ValidationError({"entry": "The entry must belong to the collection's inventory."})
+
+    def __str__(self):
+        return f"{self.entry} in {self.collection}"
