@@ -1,4 +1,4 @@
-// Bugs that the suite found and that are not fixed yet. A test here starts to fail once its bug is fixed.
+// Bugs that the suite found. The first two fail on main until fix/article-image-phone and fix/save-before-inventory are merged.
 import { expect, test } from '@playwright/test'
 import { has, locale, t } from '../support.ts'
 import { button, expectNoSidewaysScrolling } from './helpers.ts'
@@ -6,7 +6,6 @@ import { button, expectNoSidewaysScrolling } from './helpers.ts'
 test.use({ viewport: { width: 390, height: 844 } })
 
 test('the page of an article with an image fits on a phone', async ({ page }) => {
-  test.fail(true, 'the image field with "Replace" and "Remove" widens the page')
   await page.goto('/app/search')
   await page.locator('main form input').fill('Cordless drill')
   await page.locator('main form button[type=submit]').click()
@@ -16,7 +15,6 @@ test('the page of an article with an image fits on a phone', async ({ page }) =>
 })
 
 test('a new article can be saved while the inventory is still loading', async ({ page }) => {
-  test.fail(true, 'Save is enabled too early and asks to select an inventory')
   // An earlier visit has stored the selected inventory.
   await page.goto('/app/areas')
   await expect(page.getByRole('heading', { name: 'Garage', exact: true })).toBeVisible()
