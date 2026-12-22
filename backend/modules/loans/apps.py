@@ -7,3 +7,10 @@ class LoansConfig(AppConfig):
     label = "loans"
     verbose_name = "Loans"
     url_prefix = "loans/"
+
+    def ready(self):
+        from modules.availability import register_availability_provider
+
+        from .availability_provider import loan_availability
+
+        register_availability_provider("loans", loan_availability)

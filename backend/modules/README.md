@@ -59,6 +59,30 @@ Apply module migrations with `python manage.py migrate` after installing a new
 module. Disabling a module hides its frontend and API routes; its database
 tables and data are retained.
 
+## Availability of entries
+
+A module can show whether an entry is available or lent out without importing
+the module that knows, so it also works while that module is disabled:
+
+```python
+from modules.availability import get_availability
+
+availability = get_availability(entries)  # InventoryEntry objects
+availability.get(entry.pk)  # "available", "lent_out" or None
+```
+
+An entry is `lent_out` once all its pieces are: an article with quantity 10 of
+which one is lent out is still `available`. A box is one piece.
+
+Entries without a status are missing from the result: their type can't be lent,
+or the loans module is disabled. Ask once for a whole list, the number of
+queries doesn't depend on its length. The function doesn't check access, so
+only pass entries the caller may show. It never tells who has an entry, since
+when or until when.
+
+Loans answers through `register_availability_provider()`, called in the
+`ready()` of its app config. Only one module can do that.
+
 ## Frontend
 
 A module's frontend lives in `frontend/modules/<module-name>/`. To show a
