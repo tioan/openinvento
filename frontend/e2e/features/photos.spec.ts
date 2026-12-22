@@ -63,3 +63,16 @@ test('a picture that cannot be read is named and the others are added', async ({
   await expect(section.getByRole('alert')).toHaveCount(0)
   await takeScreenshot(page)
 })
+
+test('photos can be loaded again after an error', async ({ page }) => {
+  await createArticle(page, `Harp ${Date.now()}`, 1)
+  await addPhotos(page, ['goldenrod'])
+  await page.route('**/api/entries/*/photos/', (route) => route.fulfill({ status: 500, body: '' }), { times: 1 })
+  await page.reload()
+  const section = photoSection(page)
+  await expect(section.getByRole('alert')).toBeVisible()
+  await expect(section.locator('input[type=file]')).toBeDisabled()
+  await button(page, 'articles.page.photos.retry').click()
+  await expect(section.getByRole('listitem')).toHaveCount(1)
+  await expect(section.locator('input[type=file]')).toBeEnabled()
+})
