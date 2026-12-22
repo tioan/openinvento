@@ -1,7 +1,8 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckIcon, CopyIcon, PlusIcon, XIcon } from "lucide-react"
+import { PlusIcon, XIcon } from "lucide-react"
 
+import CopyLink from "@/components/public-link/CopyLink"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -261,17 +262,6 @@ function SwitchField({ checked, onChange, label, children }: { checked: boolean;
 function RequestSent({ token, onClose }: { token: string; onClose: () => void }) {
   const { t } = useTranslation()
   const link = publicRequestUrl(token)
-  const [copied, setCopied] = useState(false)
-
-  async function copy() {
-    try {
-      // Not available without https; the link can still be selected by hand.
-      await navigator.clipboard.writeText(link)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
-  }
 
   return (
     <>
@@ -279,13 +269,7 @@ function RequestSent({ token, onClose }: { token: string; onClose: () => void })
         <DialogTitle>{t("collections.requests.sent")}</DialogTitle>
         <DialogDescription>{t("collections.requests.sentHint")}</DialogDescription>
       </DialogHeader>
-      <div className="flex gap-2">
-        <Input readOnly value={link} aria-label={t("collections.requests.link")} onFocus={(event) => event.target.select()} />
-        <Button type="button" variant="outline" size="icon" title={t("collections.public.copy")} aria-label={t("collections.public.copy")} onClick={() => void copy()}>
-          {copied ? <CheckIcon /> : <CopyIcon />}
-        </Button>
-      </div>
-      <p role="status" className="sr-only">{copied ? t("collections.public.copied") : ""}</p>
+      <CopyLink link={link} label={t("collections.requests.link")} />
       <a href={link} target="_blank" rel="noreferrer" className="justify-self-start text-sm text-primary underline-offset-4 hover:underline">{t("collections.requests.openLink")}</a>
       <RememberRequest token={token} />
       <DialogFooter>

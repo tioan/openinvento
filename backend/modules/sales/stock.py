@@ -32,6 +32,11 @@ def currency_of(inventory_id):
     return SalesSettings.objects.filter(inventory=inventory_id).values_list("currency", flat=True).first() or ""
 
 
+def settings_of(inventory):
+    """The settings of an inventory; not saved yet if there are none."""
+    return SalesSettings.objects.filter(inventory=inventory).first() or SalesSettings(inventory=inventory)
+
+
 def require_currency(inventory_id, price):
     """The currency for a price, or an error if the inventory has none. Giving something away needs none."""
     currency = currency_of(inventory_id)

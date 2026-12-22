@@ -85,11 +85,52 @@ export type EntrySales = {
   inventory: string
   // Empty until one is chosen for the inventory.
   currency: string
+  // Whether visitors see the offer.
+  is_public: boolean
+  can_offer: boolean
   quantity: number
   offer: Offer | null
   last_sale: Sale | null
   kits: EntryKit[]
 }
+
+/** Of an inventory, with its public page. */
+export type SalesSettings = {
+  currency: string
+  // For visitors, above the offers.
+  description: string
+  members_offer: boolean
+  owner: { uuid: string; name: string } | null
+  is_public: boolean
+  // For every member while the page is public, otherwise only for its owner.
+  public_token: string | null
+  has_public_link: boolean
+  permissions: { is_owner: boolean; can_manage: boolean; can_offer: boolean; can_take_over: boolean }
+}
+
+type PublicState = "available" | "reserved" | "lent_out" | "unavailable"
+
+type PublicItem = PriceInput & {
+  id: string
+  name: string
+  note: string
+  pieces: number
+  state: PublicState
+}
+
+export type PublicArticle = PublicItem & {
+  image: string | null
+  // Then there is no price.
+  only_in_kits: boolean
+  kits: { id: string; name: string }[]
+}
+
+export type PublicKit = PublicItem & {
+  // offer is the id of the article on the page, or null if it isn't there itself.
+  items: { name: string; quantity: number; offer: string | null }[]
+}
+
+export type PublicSales = { description: string; currency: string; offers: PublicArticle[]; kits: PublicKit[] }
 
 const base = "/api/sales/"
 
@@ -107,11 +148,22 @@ export const salesApi = {
   release: (hold: number) => deleteData<void>(`${base}holds/${hold}/`),
   sellHold: (hold: number, sale: NewSale) => postData<Sale>(`${base}holds/${hold}/sell/`, sale),
   undo: (sale: number) => postData<void>(`${base}sales/${sale}/undo/`),
-  settings: (inventory: string) => fetchData<{ currency: string }>(`${base}inventories/${inventory}/`),
-  setCurrency: (inventory: string, currency: string) =>
-    patchData<{ currency: string }>(`${base}inventories/${inventory}/`, { currency }),
+  settings: (inventory: string) => fetchData<SalesSettings>(`${base}inventories/${inventory}/`),
+  changeSettings: (inventory: string, changes: Partial<Pick<SalesSettings, "currency" | "description" | "members_offer">>) =>
+    patchData<SalesSettings>(`${base}inventories/${inventory}/`, changes),
+  publish: (inventory: string) => putData<SalesSettings>(`${base}inventories/${inventory}/public/`, {}),
+  unpublish: (inventory: string) => deleteData<SalesSettings>(`${base}inventories/${inventory}/public/`),
+  newLink: (inventory: string) => postData<SalesSettings>(`${base}inventories/${inventory}/public/new-link/`),
+  transfer: (inventory: string, owner: string) => postData<SalesSettings>(`${base}inventories/${inventory}/transfer/`, { owner }),
+  // keepLink: the old link works again once the new owner makes the page public.
+  takeOver: (inventory: string, keepLink: boolean) => postData<SalesSettings>(`${base}inventories/${inventory}/take-over/`, { keep_link: keepLink }),
+  publicPage: (token: string) => fetchData<PublicSales>(`${base}public/${encodeURIComponent(token)}/`),
   offers: (inventory: string) => fetchData<ListedOffer[]>(`${base}inventories/${inventory}/offers/`),
   sales: (inventory: string) => fetchData<Sale[]>(`${base}inventories/${inventory}/sales/`),
+}
+
+export function publicSalesUrl(token: string) {
+  return `${window.location.origin}/public/sales/${token}`
 }
 
 /** Texts about kits are below sales.kits, those about pieces of an article below sales. */

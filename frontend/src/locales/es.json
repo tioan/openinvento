@@ -695,7 +695,6 @@
     "ownership": "Propietario y edición",
     "ownedBy": "Propietario: {{name}}",
     "noOwner": "Esta colección no tiene propietario. Cualquier miembro puede asumirla.",
-    "takeOver": "Asumir",
     "editMode": "Quién puede editar",
     "modeShared": "Todos los miembros del inventario",
     "modeOwner": "Solo el propietario",
@@ -720,12 +719,6 @@
       "enable": "Compartir mediante un enlace público",
       "enableHint": "Cualquiera que tenga el enlace ve el nombre, la descripción y la portada, además del nombre y la foto de cada entrada. Las ubicaciones y otros datos nunca se muestran.",
       "memberHint": "Esta colección es pública. Cualquiera que tenga el enlace ve su nombre, descripción y portada, además del nombre y la foto de cada entrada.",
-      "link": "Enlace público",
-      "copy": "Copiar enlace",
-      "copied": "Enlace copiado",
-      "open": "Abrir la vista pública",
-      "newLink": "Crear un enlace nuevo",
-      "newLinkConfirm": "¿Crear un enlace nuevo? El anterior dejará de funcionar de inmediato.",
       "confirmTitle": "¿Hacer pública esta colección?",
       "confirmText": "Cualquiera que tenga el enlace ve, sin iniciar sesión, el nombre, la descripción y la portada, además del nombre y la foto de cada entrada. Puedes ocultar entradas concretas en la vista pública.",
       "sharedWarning": "Todos los miembros del inventario pueden editar esta colección. Si un miembro añade una entrada, su nombre y su foto pasan a ser públicos.",
@@ -736,9 +729,6 @@
       "hidden": "Oculta en la vista pública",
       "hide": "Ocultar {{name}} en la vista pública",
       "show": "Mostrar {{name}} en la vista pública",
-      "takeOverTitle": "¿Conservar el enlace público anterior?",
-      "takeOverText": "Esta colección se compartió antes mediante un enlace público. Será privada cuando la asumas. Si vuelves a hacerla pública, ¿debe funcionar el enlace anterior o quieres uno nuevo?",
-      "keepLink": "Conservar el enlace anterior",
       "loading": "Cargando…",
       "notFound": "Esta colección no está disponible",
       "notFoundHint": "El enlace es incorrecto o la colección ya no es pública.",
@@ -946,6 +936,18 @@
       "publicHint": "Los visitantes ven el nombre del kit, y el nombre y la cantidad de los elementos que contiene, incluso de los que no están en esta colección."
     }
   },
+  "publicLink": {
+    "link": "Enlace público",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "open": "Abrir la vista pública",
+    "newLink": "Crear un enlace nuevo",
+    "newLinkConfirm": "¿Crear un enlace nuevo? El anterior dejará de funcionar de inmediato.",
+    "takeOverTitle": "¿Conservar el enlace público anterior?",
+    "takeOverText": "Antes se compartió un enlace público. La vista será privada cuando la asumas. Si vuelves a hacerla pública, ¿debe funcionar el enlace anterior o quieres uno nuevo?",
+    "keepLink": "Conservar el enlace anterior",
+    "takeOver": "Asumir"
+  },
   "publicpage": {
     "card": {
       "title": "Página de contacto pública",
@@ -1059,7 +1061,12 @@
       "sales_pieces_held": "Algunas unidades están apartadas para otra persona. Se pueden vender ahora: {{available}}",
       "sales_offer_has_holds": "Todavía hay una parte apartada para compradores. Véndela o libérala primero.",
       "sales_only_in_kits": "Este artículo solo se vende como parte de un kit.",
-      "sales_kit_has_box": "Un kit que contiene una caja no se puede vender."
+      "sales_kit_has_box": "Un kit que contiene una caja no se puede vender.",
+      "public": "No se pudo cambiar la página de ventas.",
+      "sales_owner_only": "Solo el propietario de la página de ventas puede hacer esto.",
+      "sales_members_cant_offer": "Solo el propietario de la página de ventas ofrece y vende aquí.",
+      "sales_has_owner": "La página de ventas ya tiene propietario.",
+      "sales_owner_not_member": "El nuevo propietario debe ser miembro del inventario."
     },
     "kits": {
       "offers": "Kits en venta",
@@ -1112,6 +1119,57 @@
         "sales_pieces_held": "Algunos artículos están apartados para otra persona. Kits que se pueden vender ahora: {{available}}"
       },
       "holdTitle": "Apartar kits: {{name}}"
+    },
+    "cantOffer": "Solo el propietario de la página de ventas ofrece y vende aquí.",
+    "cantOfferOwner": "Aquí solo {{name}} ofrece y vende.",
+    "publicHint": "La página de ventas es pública: cualquiera que tenga el enlace ve el nombre, la foto, el precio y el texto de este artículo, y cuántas unidades hay en venta.",
+    "public": {
+      "title": "Página de ventas pública",
+      "enable": "Compartir las ofertas mediante un enlace público",
+      "enableHint": "Cualquiera que tenga el enlace ve el nombre, la foto, el precio, el texto y las unidades de lo que está en venta, y si está reservado o prestado. Las existencias que conservas, las ubicaciones y otros datos nunca se muestran.",
+      "memberHint": "La página de ventas es pública. Cualquiera que tenga el enlace ve lo que está en venta.",
+      "firstHint": "Quien haga pública la página será su propietario.",
+      "confirmTitle": "¿Hacer pública la página de ventas?",
+      "confirmText": "Cualquiera que tenga el enlace verá esto sin iniciar sesión:",
+      "confirmNothing": "No hay nada en venta por el momento. Lo que ofrezcas más tarde será público al instante.",
+      "confirmKits": "Un kit también muestra los nombres de los artículos que contiene, incluso de los que no se venden por separado.",
+      "confirmStock": "Quien visite la página a menudo puede notar que cambia el número de unidades.",
+      "confirmOwner": "Serás el propietario de la página. Entonces solo tú podrás ofrecer y vender, salvo que se lo permitas a todos los miembros.",
+      "confirm": "Hacer pública",
+      "description": "Texto en la parte superior de la página (opcional)",
+      "descriptionPlaceholder": "Por ejemplo, cómo recoger las cosas",
+      "saveDescription": "Guardar texto",
+      "membersOffer": "Todos los miembros pueden ofrecer y vender",
+      "membersOfferHint": "Lo que ofrezcan será público al instante.",
+      "ownedBy": "Propietario: {{name}}",
+      "noOwner": "La página de ventas ya no tiene propietario, así que es privada. Cualquier miembro puede asumirla.",
+      "transfer": "Pasar a",
+      "pickMember": "Elige un miembro",
+      "noOtherMembers": "No hay otros miembros",
+      "transferButton": "Pasar",
+      "transferConfirm": "¿Pasar la página de ventas a {{name}}? Dejarás de ser su propietario.",
+      "transferPublic": "Seguirá siendo pública y solo el nuevo propietario podrá cambiarlo.",
+      "pageTitle": "En venta",
+      "kits": "Kits",
+      "articles": "Artículos sueltos",
+      "loading": "Cargando…",
+      "notFound": "Esta página no está disponible",
+      "notFoundHint": "El enlace es incorrecto o la página ya no es pública.",
+      "loadError": "No se pudo cargar la página",
+      "retry": "Reintentar",
+      "empty": "No hay nada en venta por ahora.",
+      "pieces_one": "{{count}} unidad",
+      "pieces_other": "{{count}} unidades",
+      "kitCount_one": "{{count}} kit",
+      "kitCount_other": "{{count}} kits",
+      "partOf": "Parte del kit",
+      "onlyInKits": "Solo como parte de un kit",
+      "state": {
+        "available": "Disponible",
+        "reserved": "Reservado para otra persona",
+        "lent_out": "Prestado por el momento",
+        "unavailable": "No disponible por el momento"
+      }
     }
   },
   "manageCodes": {
@@ -1240,7 +1298,7 @@
     },
     "sales": {
       "name": "Ventas",
-      "description": "Marca artículos como en venta, con un precio y las unidades que se conservan, y registra lo que se ha vendido."
+      "description": "Marca artículos como en venta, con un precio y las unidades que se conservan, y registra lo que se ha vendido. Una página pública puede mostrar las ofertas a personas sin cuenta."
     }
   },
   "navActions": {

@@ -11,11 +11,10 @@ from django.http import Http404, HttpResponse
 from django.urls import reverse
 from PIL import Image, ImageOps
 from rest_framework import serializers
-from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from modules.availability import get_availability
+from modules.public_links import PublicView
 from openinvento.throttling import AnonRateThrottle
 
 from .kits import collection_kits, kit_contents
@@ -146,11 +145,7 @@ class RequestThrottle(AnonRateThrottle):
     rate = "10/hour"
 
 
-class PublicView(APIView):
-    # DRF views are exempt from LoginRequiredMiddleware. No session: the page looks the same to everybody.
-    authentication_classes = ()
-    permission_classes = (AllowAny,)
-
+class PublicPageView(PublicView):
     def get_collection(self, token):
         """The public collection of a link. Unknown links and private collections get the same 404."""
         collection = Collection.objects.filter(is_public=True, public_token=token).select_related("inventory").first()
@@ -158,22 +153,13 @@ class PublicView(APIView):
             raise Http404
         return collection
 
-    def finalize_response(self, request, response, *args, **kwargs):
-        response = super().finalize_response(request, response, *args, **kwargs)
-        # No copies in browsers or proxies that outlive the public view, and none in search engines.
-        response["Cache-Control"] = "private, no-store"
-        response["X-Robots-Tag"] = "noindex"
-        # The address holds the secret part of a link.
-        response["Referrer-Policy"] = "no-referrer"
-        return response
 
-
-class PublicCollectionView(PublicView):
+class PublicCollectionView(PublicPageView):
     def get(self, request, token):
         return Response(PublicCollectionSerializer(self.get_collection(token), context={"request": request}).data)
 
 
-class PublicCoverView(PublicView):
+class PublicCoverView(PublicPageView):
     throttle_classes = (PublicImageThrottle,)
 
     def get(self, request, token):
@@ -183,7 +169,7 @@ class PublicCoverView(PublicView):
         return image_response(collection.cover)
 
 
-class PublicEntryImageView(PublicView):
+class PublicEntryImageView(PublicPageView):
     throttle_classes = (PublicImageThrottle,)
 
     def get(self, request, token, public_id):
@@ -193,7 +179,7 @@ class PublicEntryImageView(PublicView):
         return image_response(item.entry.image)
 
 
-class PublicEntryRequestView(PublicView):
+class PublicEntryRequestView(PublicPageView):
     """A visitor asks to borrow an entry. The answer holds the token of their private link, only this once."""
 
     throttle_classes = (RequestThrottle,)
@@ -206,7 +192,7 @@ class PublicEntryRequestView(PublicView):
         return Response({"token": create_request(collection, item.entry, request.data)}, status=201)
 
 
-class PublicRequestsView(PublicView):
+class PublicRequestsView(PublicPageView):
     """The same for several entries and kits at once: contact data once, and in ``items`` each with its period."""
 
     throttle_classes = (RequestThrottle,)
@@ -218,7 +204,7 @@ class PublicRequestsView(PublicView):
         return Response({"token": create_request_for_several(collection, request.data)}, status=201)
 
 
-class PublicEntryBusyView(PublicView):
+class PublicEntryBusyView(PublicPageView):
     """The days on which no piece of an entry is free, without a reason. Only if the owner shows them."""
 
     def get(self, request, token, public_id):
@@ -229,7 +215,7 @@ class PublicEntryBusyView(PublicView):
         return Response(busy_days(item.entry))
 
 
-class PublicKitBusyView(PublicView):
+class PublicKitBusyView(PublicPageView):
     """The same for a kit: the days on which it isn't complete."""
 
     def get(self, request, token, public_id):
@@ -242,7 +228,7 @@ class PublicKitBusyView(PublicView):
         raise Http404
 
 
-class PublicRequestStatusView(PublicView):
+class PublicRequestStatusView(PublicPageView):
     """The visitor's private link: GET shows what became of the request, DELETE withdraws it while it is open."""
 
     def get(self, request, token):

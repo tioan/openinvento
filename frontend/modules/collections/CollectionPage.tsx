@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArchiveIcon, BoxIcon, EyeIcon, EyeOffIcon, ImageIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
 
+import TakeOverButton from "@/components/public-link/TakeOverButton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -15,7 +16,6 @@ import EntryPicker from "./EntryPicker"
 import KitsSection from "./KitsSection"
 import PublicViewSection from "./PublicViewSection"
 import RequestsSection from "./RequestsSection"
-import TakeOverButton from "./TakeOverButton"
 
 const selectClass = "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
 

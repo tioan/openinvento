@@ -24,7 +24,7 @@ export default function KitOfferDialog({ kit, inventory, currency, onSaved, onCl
     setSaving(true)
     setError("")
     try {
-      if (draft.kind === "price" && draft.currency !== currency) await salesApi.setCurrency(inventory, draft.currency)
+      if (draft.kind === "price" && draft.currency !== currency) await salesApi.changeSettings(inventory, { currency: draft.currency })
       await salesApi.offerKit(kit.id, { ...toPriceInput(draft), note: note.trim() })
       onSaved()
     } catch (err) {

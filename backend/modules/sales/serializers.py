@@ -2,13 +2,40 @@ from rest_framework import serializers
 
 from inventory.serializers import ProtectedImageField
 
-from .models import CURRENCY_PATTERN, Hold, KitOffer, Offer, Sale, SaleItem, StockMode
+from .models import (
+    CURRENCY_PATTERN,
+    Hold,
+    KitOffer,
+    Offer,
+    Sale,
+    SaleItem,
+    SalesSettings,
+    StockMode,
+)
 from .pieces import held_for_buyers, sellable
 
 
-class SalesSettingsSerializer(serializers.Serializer):
+class SalesSettingsSerializer(serializers.ModelSerializer):
     # Not blank: once there are prices, they need a currency.
     currency = serializers.RegexField(CURRENCY_PATTERN)
+
+    class Meta:
+        model = SalesSettings
+        fields = ("currency", "description", "members_offer")
+
+    def to_representation(self, sales):
+        data = super().to_representation(sales)
+        permissions = sales.permissions(self.context["request"].user)
+        works = sales.is_publicly_visible()
+        owner = sales.owner if sales.current_owner_id() is not None else None
+        return data | {
+            "owner": {"uuid": str(owner.uuid), "name": owner.name or owner.username} if owner else None,
+            "is_public": works,
+            # For every member while it works, otherwise only for the owner.
+            "public_token": sales.public_token if works or permissions["is_owner"] else None,
+            "has_public_link": sales.public_token is not None,
+            "permissions": permissions,
+        }
 
 
 class HoldSerializer(serializers.ModelSerializer):

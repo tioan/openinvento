@@ -20,12 +20,13 @@ type Props = {
   kits: ListedKit[]
   currency: string
   busy: boolean
+  canOffer: boolean
   // Do something and load everything again.
   run: (action: () => Promise<unknown>, fallbackKey: string) => void
 }
 
 /** The kits that are for sale, and offering another one. Not there while the inventory has no kits. */
-export default function KitOffers({ inventory, kits, currency, busy, run }: Props) {
+export default function KitOffers({ inventory, kits, currency, busy, canOffer, run }: Props) {
   const { t, i18n } = useTranslation()
   const { hash } = useLocation()
   // The page of an article links to its kits, also to those that aren't for sale yet.
@@ -37,12 +38,12 @@ export default function KitOffers({ inventory, kits, currency, busy, run }: Prop
   const linked = useRef<HTMLElement | null>(null)
   useEffect(() => { linked.current?.scrollIntoView({ block: "center" }) }, [hash])
 
-  if (kits.length === 0) return null
-
   // One that is sold out stays as long as some are held.
   const isOffered = (kit: ListedKit): kit is OfferedKit => kit.offer !== null && (!kit.offer.ended_at || kit.offer.holds.length > 0)
   const offered = kits.filter(isOffered)
   const others = kits.filter((kit) => !isOffered(kit))
+
+  if (offered.length === 0 && (!canOffer || others.length === 0)) return null
 
   function done() {
     setEditing(null)
@@ -93,18 +94,18 @@ export default function KitOffers({ inventory, kits, currency, busy, run }: Prop
                 {kit.short.length > 0 && !kit.has_box && <p>{t("sales.kits.short", { items: kit.short.join(", ") })}</p>}
                 {kit.offer.sellable_pieces < kit.offer.unheld_pieces && <p className="text-muted-foreground">{t("sales.kits.lentOut", { count: kit.offer.sellable_pieces })}</p>}
               </div>
-              <div className="flex flex-wrap gap-2">
+              {canOffer && <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" disabled={busy || kit.offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: kit.name })} onClick={() => setSelling({ kit })}>{t("sales.sell")}</Button>
                 <Button type="button" variant="outline" disabled={busy || kit.offer.unheld_pieces === 0} aria-label={t("sales.kits.holdTitle", { name: kit.name })} onClick={() => setHolding(kit)}>{t("sales.kits.hold")}</Button>
                 {kit.exists && !kit.has_box && <Button type="button" variant="ghost" disabled={busy} aria-label={t("sales.kits.editTitle", { name: kit.name })} onClick={() => setEditing(kit)}>{t("sales.kits.edit")}</Button>}
                 <Button type="button" variant="ghost" disabled={busy} aria-label={`${t("sales.kits.withdraw")}: ${kit.name}`} onClick={() => withdraw(kit)}>{t("sales.kits.withdraw")}</Button>
-              </div>
-              <HoldList group="sales.kits" offer={kit.offer} busy={busy} onSell={(hold) => setSelling({ kit, hold })} onRelease={release} />
+              </div>}
+              <HoldList group="sales.kits" offer={kit.offer} busy={busy} readOnly={!canOffer} onSell={(hold) => setSelling({ kit, hold })} onRelease={release} />
             </li>
           ))}
         </ul>
       )}
-      {others.length > 0 && (
+      {canOffer && others.length > 0 && (
         <div ref={(element) => { if (others.some((kit) => hash === `#kit-${kit.id}`)) linked.current = element }} className="grid gap-1.5">
           <div className="flex flex-wrap gap-2">
             <select className={`${selectClass} max-w-sm flex-1 basis-48`} aria-label={t("sales.kits.choose")} value={picked} disabled={busy} onChange={(event) => setPicked(event.target.value)}>

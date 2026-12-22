@@ -7,22 +7,23 @@ import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { getMediaUrl } from "@/utils/api/base"
 
-import { salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type Sale } from "./api"
+import { salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type Sale, type SalesSettings } from "./api"
 import CurrencySelect from "./CurrencySelect"
 import HoldDialog from "./HoldDialog"
 import HoldList from "./HoldList"
 import KitOffers from "./KitOffers"
 import { kitContents, paidLabel, priceLabel } from "./prices"
+import PublicSection from "./PublicSection"
 import SellDialog from "./SellDialog"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
 
-type Loaded = { currency: string; offers: ListedOffer[]; kits: ListedKit[]; sales: Sale[] }
+type Loaded = { settings: SalesSettings; offers: ListedOffer[]; kits: ListedKit[]; sales: Sale[] }
 
 async function loadAll(inventory: string): Promise<Loaded> {
-  const [{ currency }, offers, kits, sales] = await Promise.all([
+  const [settings, offers, kits, sales] = await Promise.all([
     salesApi.settings(inventory), salesApi.offers(inventory), salesApi.kits(inventory), salesApi.sales(inventory),
   ])
-  return { currency, offers, kits, sales }
+  return { settings, offers, kits, sales }
 }
 
 /** What is for sale in the selected inventory, and what was sold. */
@@ -91,8 +92,8 @@ function InventorySales({ inventory }: { inventory: string }) {
   }
 
   function changeCurrency(currency: string) {
-    if (loaded?.currency && !window.confirm(t("sales.currencyConfirm", { from: loaded.currency, to: currency }))) return
-    void run(() => salesApi.setCurrency(inventory, currency), "sales.errors.save")
+    if (loaded?.settings.currency && !window.confirm(t("sales.currencyConfirm", { from: loaded.settings.currency, to: currency }))) return
+    void run(() => salesApi.changeSettings(inventory, { currency }), "sales.errors.save")
   }
 
   if (!loaded) {
@@ -101,11 +102,16 @@ function InventorySales({ inventory }: { inventory: string }) {
       : <p className="text-sm text-muted-foreground">{t("sales.loading")}</p>
   }
 
+  const { settings } = loaded
+  const { currency, permissions } = settings
+  const canOffer = permissions.can_offer
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" })
 
   return (
     <div className="flex w-full flex-col gap-8 text-sm">
       {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive">{error}</p>}
+
+      {!canOffer && <p className="rounded-lg border p-3">{settings.owner ? t("sales.cantOfferOwner", { name: settings.owner.name }) : t("sales.cantOffer")}</p>}
 
       <section className="grid gap-3" aria-labelledby="sales-offers">
         <h2 id="sales-offers" className="text-base font-semibold">{t("sales.offers")}</h2>
@@ -122,7 +128,7 @@ function InventorySales({ inventory }: { inventory: string }) {
                     : <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-muted/40"><ImageIcon className="size-5 text-muted-foreground" /></span>}
                   <div className="min-w-0 flex-1 basis-40">
                     <Link to={`/app/articles/${offer.entry}`} className="block truncate font-medium hover:text-primary">{offer.entry_name}</Link>
-                    <p>{priceLabel(offer, loaded.currency, t, i18n.language)}</p>
+                    <p>{priceLabel(offer, currency, t, i18n.language)}</p>
                     <p className="text-muted-foreground">
                       {offer.pieces_for_sale === 0 ? t("sales.nothingLeft") : t("sales.countForSale", { count: offer.pieces_for_sale, quantity: offer.quantity })}
                     </p>
@@ -130,9 +136,9 @@ function InventorySales({ inventory }: { inventory: string }) {
                     {offer.only_in_kits && <p>{t("sales.kits.onlyInKits")}</p>}
                     {offer.kits.length > 0 && <p className="break-words text-muted-foreground">{t("sales.kits.partOf")} {offer.kits.map((kit) => kit.name).join(", ")}</p>}
                   </div>
-                  <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling({ offer })}>{t("sales.sell")}</Button>
-                  <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.unheld_pieces === 0} aria-label={t("sales.holdTitle", { name: offer.entry_name })} onClick={() => setHolding(offer)}>{t("sales.hold")}</Button>
-                  <HoldList offer={offer} busy={busy} onSell={(hold) => setSelling({ offer, hold })} onRelease={release} />
+                  {canOffer && <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling({ offer })}>{t("sales.sell")}</Button>}
+                  {canOffer && <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.unheld_pieces === 0} aria-label={t("sales.holdTitle", { name: offer.entry_name })} onClick={() => setHolding(offer)}>{t("sales.hold")}</Button>}
+                  <HoldList offer={offer} busy={busy} readOnly={!canOffer} onSell={(hold) => setSelling({ offer, hold })} onRelease={release} />
                 </li>
               )
             })}
@@ -140,7 +146,7 @@ function InventorySales({ inventory }: { inventory: string }) {
         )}
       </section>
 
-      <KitOffers inventory={inventory} kits={loaded.kits} currency={loaded.currency} busy={busy} run={(action, fallbackKey) => void run(action, fallbackKey)} />
+      <KitOffers inventory={inventory} kits={loaded.kits} currency={currency} busy={busy} canOffer={canOffer} run={(action, fallbackKey) => void run(action, fallbackKey)} />
 
       <section className="grid gap-3" aria-labelledby="sales-sold">
         <h2 id="sales-sold" className="text-base font-semibold">{t("sales.sold")}</h2>
@@ -159,22 +165,24 @@ function InventorySales({ inventory }: { inventory: string }) {
                   </p>
                   {sale.items.length > 0 && <p className="break-words text-muted-foreground">{kitContents(sale.items)}</p>}
                 </div>
-                <Button type="button" variant="ghost" disabled={busy} aria-label={t("sales.undoTitle", { name: sale.entry_name })} onClick={() => undo(sale)}>{t("sales.undo")}</Button>
+                {canOffer && <Button type="button" variant="ghost" disabled={busy} aria-label={t("sales.undoTitle", { name: sale.entry_name })} onClick={() => undo(sale)}>{t("sales.undo")}</Button>}
               </li>
             ))}
           </ul>
         )}
       </section>
 
+      <PublicSection key={settings.description} inventory={inventory} loaded={loaded} busy={busy} run={(action) => void run(action, "sales.errors.public")} />
+
       <section className="grid max-w-sm gap-1.5">
         <label htmlFor="sales-currency" className="font-medium">{t("sales.currency")}</label>
-        <CurrencySelect id="sales-currency" value={loaded.currency} disabled={busy} onChange={changeCurrency} />
+        <CurrencySelect id="sales-currency" value={currency} disabled={busy || !permissions.can_manage} onChange={changeCurrency} />
         <p className="text-muted-foreground">{t("sales.currencyHint")}</p>
       </section>
 
       {selling && (
         <SellDialog
-          offer={selling.offer} hold={selling.hold} kits={selling.offer.kits} currency={loaded.currency} name={selling.offer.entry_name}
+          offer={selling.offer} hold={selling.hold} kits={selling.offer.kits} currency={currency} name={selling.offer.entry_name}
           sell={(data) => selling.hold ? salesApi.sellHold(selling.hold.id, data) : salesApi.sell(selling.offer.entry, data)}
           onSold={reload} onClose={() => setSelling(null)}
         />

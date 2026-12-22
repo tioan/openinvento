@@ -1,10 +1,9 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CheckIcon, CopyIcon, ExternalLinkIcon, RefreshCwIcon } from "lucide-react"
 
+import PublicLink from "@/components/public-link/PublicLink"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 
 import { collectionsApi, publicCollectionUrl, type CollectionDetail } from "./api"
@@ -20,10 +19,8 @@ type PublicViewSectionProps = {
 export default function PublicViewSection({ collection, busy, run }: PublicViewSectionProps) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
-  const [copiedLink, setCopiedLink] = useState<string | null>(null)
   const isOwner = collection.permissions.is_owner
   const link = collection.is_public && collection.public_token ? publicCollectionUrl(collection.public_token) : null
-  const copied = link !== null && copiedLink === link
 
   // Then visitors can find out until when an entry is taken.
   const showsTakenDays = collection.request_settings.requests_enabled && collection.request_settings.period_info !== "none"
@@ -41,18 +38,7 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
   }
 
   async function replaceLink() {
-    if (!window.confirm(t("collections.public.newLinkConfirm"))) return
     await run(() => collectionsApi.newPublicLink(collection.uuid), "collections.errors.public")
-  }
-
-  async function copy(text: string) {
-    try {
-      // Not available without https; the link can still be selected by hand.
-      await navigator.clipboard.writeText(text)
-      setCopiedLink(text)
-    } catch {
-      setCopiedLink(null)
-    }
   }
 
   const switchId = `collection-public-${collection.uuid}`
@@ -72,25 +58,7 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
         <p className="text-muted-foreground">{t("collections.public.memberHint")}</p>
       )}
       <p className="text-muted-foreground">{t(`collections.public.${showsTakenDays ? "loanHintDays" : "loanHint"}`)}</p>
-      {link && (
-        <div className="grid gap-2">
-          <div className="flex gap-2">
-            <Input readOnly value={link} aria-label={t("collections.public.link")} onFocus={(event) => event.target.select()} />
-            <Button type="button" variant="outline" size="icon" title={t("collections.public.copy")} aria-label={t("collections.public.copy")} onClick={() => void copy(link)}>
-              {copied ? <CheckIcon /> : <CopyIcon />}
-            </Button>
-          </div>
-          <p role="status" className="sr-only">{copied ? t("collections.public.copied") : ""}</p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <a href={link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-primary underline-offset-4 hover:underline">
-              <ExternalLinkIcon className="size-4" />{t("collections.public.open")}
-            </a>
-            {isOwner && (
-              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void replaceLink()}><RefreshCwIcon />{t("collections.public.newLink")}</Button>
-            )}
-          </div>
-        </div>
-      )}
+      {link && <PublicLink link={link} busy={busy} onReplace={isOwner ? () => void replaceLink() : undefined} />}
       {isOwner && collection.is_public && <RequestSettingsFields collection={collection} busy={busy} run={run} />}
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>

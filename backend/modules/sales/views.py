@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from inventory.models import Inventory, InventoryEntry
 from modules import lending
+from modules.public_links import TakeOverSerializer, TransferSerializer
 from openinvento.api_errors import ApiError, api_error
 
 from .kits import kits_by_entry, listed_kits
@@ -24,7 +25,6 @@ from .serializers import (
     SalesSettingsSerializer,
 )
 from .stock import (
-    currency_of,
     hold,
     hold_kit,
     locked_entries,
@@ -32,17 +32,22 @@ from .stock import (
     require_currency,
     sell,
     sell_kit,
+    settings_of,
     undo,
 )
 
 
 class SalesView(StandardOrAPIKeyAuthMixin, APIView):
-    """Every member of an inventory can offer and sell its articles."""
+    """Every member of an inventory sees its offers and sales. Who may change them depends on SalesSettings."""
 
     permission_classes = (IsAuthenticated,)
 
     def get_inventory(self, inventory_uuid):
         return get_object_or_404(Inventory, uuid=inventory_uuid, users=self.request.user)
+
+    def require_can_offer(self, inventory):
+        if not settings_of(inventory).permissions(self.request.user)["can_offer"]:
+            raise api_error(ApiError.SALES_MEMBERS_CANT_OFFER)
 
     def get_article(self, entry_uuid):
         entry = get_object_or_404(InventoryEntry, uuid=entry_uuid, inventory__users=self.request.user)
@@ -52,17 +57,104 @@ class SalesView(StandardOrAPIKeyAuthMixin, APIView):
 
 
 class SettingsView(SalesView):
-    """The currency of an inventory's prices. PATCH changes it and leaves the numbers as they are."""
+    """The currency of an inventory's prices, and its public page.
+
+    PATCH changes the settings. Another currency leaves the numbers as they are.
+    """
+
+    def respond_with(self, inventory):
+        return Response(SalesSettingsSerializer(settings_of(inventory), context={"request": self.request}).data)
+
+    def get_managed(self, inventory_uuid):
+        """The inventory and its saved settings, if the user may change them."""
+        inventory = self.get_inventory(inventory_uuid)
+        sales, _ = SalesSettings.objects.get_or_create(inventory=inventory)
+        if not sales.permissions(self.request.user)["can_manage"]:
+            raise api_error(ApiError.SALES_OWNER_ONLY)
+        return inventory, sales
 
     def get(self, request, inventory_uuid):
-        return Response({"currency": currency_of(self.get_inventory(inventory_uuid).pk)})
+        return self.respond_with(self.get_inventory(inventory_uuid))
 
     def patch(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
-        serializer = SalesSettingsSerializer(data=request.data)
+        inventory, sales = self.get_managed(inventory_uuid)
+        serializer = SalesSettingsSerializer(sales, data=request.data, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
-        SalesSettings.objects.update_or_create(inventory=inventory, defaults=serializer.validated_data)
-        return Response(serializer.data)
+        # Only what was sent: a full save could undo what someone else changes at the same moment.
+        for field, value in serializer.validated_data.items():
+            setattr(sales, field, value)
+        sales.save(update_fields=(*serializer.validated_data, "updated_at"))
+        return self.respond_with(inventory)
+
+
+class PublicLinkView(SettingsView):
+    """PUT makes the sales page public, DELETE private again. The link stays the same.
+
+    Whoever makes it public first is its owner from then on.
+    """
+
+    http_method_names = ("put", "delete", "options")
+
+    def put(self, request, inventory_uuid):
+        inventory, sales = self.get_managed(inventory_uuid)
+        if not sales.had_owner():
+            # Only one of two people who do this at the same moment.
+            SalesSettings.objects.filter(pk=sales.pk, owner=None, public_token=None).update(owner=request.user)
+            _, sales = self.get_managed(inventory_uuid)
+        sales.set_public(True)
+        return self.respond_with(inventory)
+
+    def delete(self, request, inventory_uuid):
+        inventory, sales = self.get_managed(inventory_uuid)
+        sales.set_public(False)
+        return self.respond_with(inventory)
+
+
+class OwnerView(SettingsView):
+    """For the owner of a page, which there has to be already."""
+
+    http_method_names = ("post", "options")
+
+    def get_owned(self, inventory_uuid):
+        inventory, sales = self.get_managed(inventory_uuid)
+        if not sales.permissions(self.request.user)["is_owner"]:
+            raise api_error(ApiError.SALES_OWNER_ONLY)
+        return inventory, sales
+
+
+class NewLinkView(OwnerView):
+    """Replaces the public link; the old one stops working at once."""
+
+    def post(self, request, inventory_uuid):
+        inventory, sales = self.get_owned(inventory_uuid)
+        sales.replace_link()
+        return self.respond_with(inventory)
+
+
+class TransferView(OwnerView):
+    """Passes the page on to another member: {"owner": <user uuid>}."""
+
+    def post(self, request, inventory_uuid):
+        inventory, sales = self.get_owned(inventory_uuid)
+        serializer = TransferSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not sales.transfer_to(serializer.validated_data["owner"]):
+            raise api_error(ApiError.SALES_OWNER_NOT_MEMBER)
+        return self.respond_with(inventory)
+
+
+class TakeOverView(SettingsView):
+    """Makes the user the owner of a page whose owner is gone, and the page private: {"keep_link": true}."""
+
+    http_method_names = ("post", "options")
+
+    def post(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        serializer = TakeOverSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not settings_of(inventory).take_over(request.user, serializer.validated_data["keep_link"]):
+            raise api_error(ApiError.SALES_HAS_OWNER)
+        return self.respond_with(inventory)
 
 
 class OfferListView(SalesView):
@@ -96,9 +188,12 @@ class EntryView(SalesView):
         # On its own or in a kit. An article is in a sale only once, so nothing is found twice.
         last_sale = Sale.objects.filter(Q(entry=entry) | Q(items__entry=entry), inventory=entry.inventory_id).first()
         kits = kits_by_entry(listed_kits(entry.inventory_id)).get(entry.pk, [])
+        sales = settings_of(entry.inventory)
         return Response({
             "inventory": str(entry.inventory_id),
-            "currency": currency_of(entry.inventory_id),
+            "currency": sales.currency,
+            "is_public": sales.is_publicly_visible(),
+            "can_offer": sales.permissions(self.request.user)["can_offer"],
             "quantity": entry.quantity,
             "offer": OfferSerializer(offer).data if offer else None,
             "last_sale": SaleSerializer(last_sale).data if last_sale else None,
@@ -110,6 +205,7 @@ class EntryView(SalesView):
 
     def put(self, request, entry_uuid):
         entry = self.get_article(entry_uuid)
+        self.require_can_offer(entry.inventory)
         serializer = OfferSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         fields = serializer.validated_data
@@ -127,6 +223,7 @@ class EntryView(SalesView):
 
     def delete(self, request, entry_uuid):
         entry = self.get_article(entry_uuid)
+        self.require_can_offer(entry.inventory)
         with locked_entries([entry.pk]):
             if Hold.objects.filter(offer=entry.pk, offer__inventory=entry.inventory).exists():
                 raise api_error(ApiError.SALES_OFFER_HAS_HOLDS)
@@ -139,6 +236,7 @@ class SellView(SalesView):
 
     def post(self, request, entry_uuid):
         entry = self.get_article(entry_uuid)
+        self.require_can_offer(entry.inventory)
         serializer = NewSaleSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         sale = sell(entry.pk, entry.inventory_id, request.user, **serializer.validated_data)
@@ -150,6 +248,7 @@ class HoldsView(SalesView):
 
     def post(self, request, entry_uuid):
         entry = self.get_article(entry_uuid)
+        self.require_can_offer(entry.inventory)
         serializer = HoldSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         held = hold(entry.pk, entry.inventory_id, request.user, **serializer.validated_data)
@@ -162,11 +261,13 @@ class HoldView(SalesView):
     def get_hold(self, hold_id):
         inventories = self.request.user.inventories.all()
         single = Offer.objects.current().filter(inventory__in=inventories)
-        return get_object_or_404(
+        held = get_object_or_404(
             Hold.objects.filter(Q(offer__in=single) | Q(kit_offer__inventory__in=inventories))
-            .select_related("offer", "kit_offer"),
+            .select_related("offer__inventory", "kit_offer__inventory"),
             pk=hold_id,
         )
+        self.require_can_offer((held.offer or held.kit_offer).inventory)
+        return held
 
     def delete(self, request, hold_id):
         self.get_hold(hold_id).delete()
@@ -202,7 +303,9 @@ class KitView(SalesView):
         kits = lending.kits(pks=[kit_id])
         offer = KitOffer.objects.filter(pk=kit_id).first()
         found = kits[0] if kits else offer
-        return self.get_inventory(found.inventory_id if found else None)
+        inventory = self.get_inventory(found.inventory_id if found else None)
+        self.require_can_offer(inventory)
+        return inventory
 
     def put(self, request, kit_id):
         inventory = self.get_kit_inventory(kit_id)
@@ -261,5 +364,7 @@ class UndoSaleView(SalesView):
     """Delete a sale and put the pieces back into the stock."""
 
     def post(self, request, sale_id):
-        undo(get_object_or_404(Sale, pk=sale_id, inventory__users=request.user))
+        sale = get_object_or_404(Sale.objects.select_related("inventory"), pk=sale_id, inventory__users=request.user)
+        self.require_can_offer(sale.inventory)
+        undo(sale)
         return Response(status=204)

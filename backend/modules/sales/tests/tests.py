@@ -63,7 +63,8 @@ class SalesTestCase(TestCase):
 class OfferTests(SalesTestCase):
     def test_article_is_not_for_sale_at_first(self):
         self.assertEqual(self.state(), {
-            "inventory": str(self.inventory.pk), "currency": "", "quantity": 10, "offer": None, "last_sale": None, "kits": [],
+            "inventory": str(self.inventory.pk), "currency": "", "is_public": False, "can_offer": True, "quantity": 10, "offer": None,
+            "last_sale": None, "kits": [],
         })
 
     def test_offer_with_a_price_needs_a_currency(self):

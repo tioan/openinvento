@@ -11,7 +11,7 @@ type TakeOverButtonProps = {
   onTakeOver: (keepLink: boolean) => Promise<boolean>
 }
 
-/** Takes over a collection without an owner. If it had a public link, asks what to do with it. */
+/** Takes over something public that has no owner any more, like a collection. If it had a public link, asks what to do with it. */
 export default function TakeOverButton({ hasPublicLink, busy, onTakeOver }: TakeOverButtonProps) {
   const { t } = useTranslation()
   const [asking, setAsking] = useState(false)
@@ -24,17 +24,17 @@ export default function TakeOverButton({ hasPublicLink, busy, onTakeOver }: Take
   return (
     <>
       <Button type="button" variant="outline" className="justify-self-start" disabled={busy} onClick={() => (hasPublicLink ? setAsking(true) : void takeOver(false))}>
-        <UserRoundCheckIcon />{t("collections.takeOver")}
+        <UserRoundCheckIcon />{t("publicLink.takeOver")}
       </Button>
       <Dialog open={asking} onOpenChange={setAsking}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("collections.public.takeOverTitle")}</DialogTitle>
-            <DialogDescription>{t("collections.public.takeOverText")}</DialogDescription>
+            <DialogTitle>{t("publicLink.takeOverTitle")}</DialogTitle>
+            <DialogDescription>{t("publicLink.takeOverText")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => void takeOver(true)}>{t("collections.public.keepLink")}</Button>
-            <Button type="button" onClick={() => void takeOver(false)}>{t("collections.public.newLink")}</Button>
+            <Button type="button" variant="outline" onClick={() => void takeOver(true)}>{t("publicLink.keepLink")}</Button>
+            <Button type="button" onClick={() => void takeOver(false)}>{t("publicLink.newLink")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -695,7 +695,6 @@
     "ownership": "Propriétaire et modification",
     "ownedBy": "Propriétaire : {{name}}",
     "noOwner": "Cette collection n’a pas de propriétaire. Tout membre peut la reprendre.",
-    "takeOver": "Reprendre",
     "editMode": "Qui peut modifier",
     "modeShared": "Tous les membres de l’inventaire",
     "modeOwner": "Seulement le propriétaire",
@@ -720,12 +719,6 @@
       "enable": "Partager par un lien public",
       "enableHint": "Toute personne disposant du lien voit le nom, la description et l’image de couverture, ainsi que le nom et la photo de chaque entrée. Les emplacements et les autres informations ne sont jamais affichés.",
       "memberHint": "Cette collection est publique. Toute personne disposant du lien voit son nom, sa description et son image de couverture, ainsi que le nom et la photo de chaque entrée.",
-      "link": "Lien public",
-      "copy": "Copier le lien",
-      "copied": "Lien copié",
-      "open": "Ouvrir la vue publique",
-      "newLink": "Créer un nouveau lien",
-      "newLinkConfirm": "Créer un nouveau lien ? L’ancien cessera aussitôt de fonctionner.",
       "confirmTitle": "Rendre cette collection publique ?",
       "confirmText": "Toute personne disposant du lien voit, sans se connecter, le nom, la description et l’image de couverture, ainsi que le nom et la photo de chaque entrée. Vous pouvez masquer certaines entrées dans la vue publique.",
       "sharedWarning": "Tous les membres de l’inventaire peuvent modifier cette collection. Si un membre ajoute une entrée, son nom et sa photo deviennent publics.",
@@ -736,9 +729,6 @@
       "hidden": "Masquée dans la vue publique",
       "hide": "Masquer {{name}} dans la vue publique",
       "show": "Afficher {{name}} dans la vue publique",
-      "takeOverTitle": "Conserver l’ancien lien public ?",
-      "takeOverText": "Cette collection a déjà été partagée par un lien public. Elle sera privée une fois reprise. Si vous la rendez à nouveau publique, l’ancien lien doit-il fonctionner ou en voulez-vous un nouveau ?",
-      "keepLink": "Conserver l’ancien lien",
       "loading": "Chargement…",
       "notFound": "Cette collection n’est pas disponible",
       "notFoundHint": "Le lien est incorrect ou la collection n’est plus publique.",
@@ -946,6 +936,18 @@
       "publicHint": "Les visiteurs voient le nom du kit, ainsi que le nom et la quantité des éléments qu’il contient, même de ceux qui ne sont pas dans cette collection."
     }
   },
+  "publicLink": {
+    "link": "Lien public",
+    "copy": "Copier le lien",
+    "copied": "Lien copié",
+    "open": "Ouvrir la vue publique",
+    "newLink": "Créer un nouveau lien",
+    "newLinkConfirm": "Créer un nouveau lien ? L’ancien cessera aussitôt de fonctionner.",
+    "takeOverTitle": "Conserver l’ancien lien public ?",
+    "takeOverText": "Un lien public a déjà été partagé. La vue sera privée une fois reprise. Si vous la rendez à nouveau publique, l’ancien lien doit-il fonctionner ou en voulez-vous un nouveau ?",
+    "keepLink": "Conserver l’ancien lien",
+    "takeOver": "Reprendre"
+  },
   "publicpage": {
     "card": {
       "title": "Page de contact publique",
@@ -1059,7 +1061,12 @@
       "sales_pieces_held": "Des pièces sont mises de côté pour quelqu’un d’autre. Vendables maintenant : {{available}}",
       "sales_offer_has_holds": "Une partie est encore mise de côté pour des acheteurs. Vendez-la ou libérez-la d’abord.",
       "sales_only_in_kits": "Cet article n’est à vendre qu’au sein d’un kit.",
-      "sales_kit_has_box": "Un kit qui contient une boîte ne peut pas être vendu."
+      "sales_kit_has_box": "Un kit qui contient une boîte ne peut pas être vendu.",
+      "public": "Impossible de modifier la page de vente.",
+      "sales_owner_only": "Seul le propriétaire de la page de vente peut faire cela.",
+      "sales_members_cant_offer": "Seul le propriétaire de la page de vente propose et vend ici.",
+      "sales_has_owner": "La page de vente a déjà un propriétaire.",
+      "sales_owner_not_member": "Le nouveau propriétaire doit être membre de l’inventaire."
     },
     "kits": {
       "offers": "Kits à vendre",
@@ -1112,6 +1119,57 @@
         "sales_pieces_held": "Des articles sont mis de côté pour quelqu’un d’autre. Kits vendables maintenant : {{available}}"
       },
       "holdTitle": "Mettre des kits de côté : {{name}}"
+    },
+    "cantOffer": "Seul le propriétaire de la page de vente propose et vend ici.",
+    "cantOfferOwner": "Ici, seul {{name}} propose et vend.",
+    "publicHint": "La page de vente est publique : toute personne disposant du lien voit le nom, la photo, le prix et le texte de cet article, ainsi que le nombre de pièces à vendre.",
+    "public": {
+      "title": "Page de vente publique",
+      "enable": "Partager les offres par un lien public",
+      "enableHint": "Toute personne disposant du lien voit le nom, la photo, le prix, le texte et le nombre de pièces à vendre, et si l’article est réservé ou prêté. Le stock que vous gardez, les emplacements et les autres informations ne sont jamais affichés.",
+      "memberHint": "La page de vente est publique. Toute personne disposant du lien voit ce qui est à vendre.",
+      "firstHint": "La personne qui rend la page publique en devient propriétaire.",
+      "confirmTitle": "Rendre la page de vente publique ?",
+      "confirmText": "Toute personne disposant du lien verra ceci sans se connecter :",
+      "confirmNothing": "Rien n’est à vendre pour le moment. Ce que vous proposerez plus tard sera aussitôt public.",
+      "confirmKits": "Un kit affiche aussi les noms des articles qu’il contient, même de ceux qui ne sont pas à vendre séparément.",
+      "confirmStock": "Les visiteurs réguliers peuvent remarquer que le nombre de pièces change.",
+      "confirmOwner": "Vous devenez propriétaire de la page. Vous seul pourrez alors proposer et vendre, sauf si vous l’autorisez à tous les membres.",
+      "confirm": "Rendre publique",
+      "description": "Texte en haut de la page (facultatif)",
+      "descriptionPlaceholder": "Par exemple comment retirer les articles",
+      "saveDescription": "Enregistrer le texte",
+      "membersOffer": "Tous les membres peuvent proposer et vendre",
+      "membersOfferHint": "Ce qu’ils proposent est aussitôt public.",
+      "ownedBy": "Propriétaire : {{name}}",
+      "noOwner": "La page de vente n’a plus de propriétaire et est donc privée. Tout membre peut la reprendre.",
+      "transfer": "Transmettre à",
+      "pickMember": "Choisir un membre",
+      "noOtherMembers": "Aucun autre membre",
+      "transferButton": "Transmettre",
+      "transferConfirm": "Transmettre la page de vente à {{name}} ? Vous n’en serez plus propriétaire.",
+      "transferPublic": "Elle reste publique et seul le nouveau propriétaire pourra changer cela.",
+      "pageTitle": "À vendre",
+      "kits": "Kits",
+      "articles": "Articles seuls",
+      "loading": "Chargement…",
+      "notFound": "Cette page n’est pas disponible",
+      "notFoundHint": "Le lien est incorrect ou la page n’est plus publique.",
+      "loadError": "Impossible de charger la page",
+      "retry": "Réessayer",
+      "empty": "Rien n’est à vendre pour le moment.",
+      "pieces_one": "{{count}} pièce",
+      "pieces_other": "{{count}} pièces",
+      "kitCount_one": "{{count}} kit",
+      "kitCount_other": "{{count}} kits",
+      "partOf": "Fait partie du kit",
+      "onlyInKits": "Seulement au sein d’un kit",
+      "state": {
+        "available": "Disponible",
+        "reserved": "Réservé à quelqu’un d’autre",
+        "lent_out": "Prêté pour le moment",
+        "unavailable": "Indisponible pour le moment"
+      }
     }
   },
   "manageCodes": {
@@ -1240,7 +1298,7 @@
     },
     "sales": {
       "name": "Ventes",
-      "description": "Marque des articles comme à vendre, avec un prix et le nombre de pièces à garder, et enregistre ce qui a été vendu."
+      "description": "Marque des articles comme à vendre, avec un prix et le nombre de pièces à garder, et enregistre ce qui a été vendu. Une page publique peut montrer les offres aux personnes sans compte."
     }
   },
   "navActions": {

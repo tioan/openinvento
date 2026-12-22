@@ -695,7 +695,6 @@
     "ownership": "Besitz und Bearbeitung",
     "ownedBy": "Besitzer: {{name}}",
     "noOwner": "Diese Kollektion hat keinen Besitzer. Jedes Mitglied kann sie übernehmen.",
-    "takeOver": "Übernehmen",
     "editMode": "Wer darf bearbeiten",
     "modeShared": "Alle Mitglieder des Inventars",
     "modeOwner": "Nur der Besitzer",
@@ -720,12 +719,6 @@
       "enable": "Über einen öffentlichen Link teilen",
       "enableHint": "Alle mit dem Link sehen Name, Beschreibung und Titelbild sowie Name und Foto jedes Eintrags. Orte und andere Angaben werden nie gezeigt.",
       "memberHint": "Diese Kollektion ist öffentlich. Alle mit dem Link sehen Name, Beschreibung und Titelbild sowie Name und Foto jedes Eintrags.",
-      "link": "Öffentlicher Link",
-      "copy": "Link kopieren",
-      "copied": "Link kopiert",
-      "open": "Öffentliche Ansicht öffnen",
-      "newLink": "Neuen Link erstellen",
-      "newLinkConfirm": "Neuen Link erstellen? Der alte funktioniert dann sofort nicht mehr.",
       "confirmTitle": "Diese Kollektion öffentlich machen?",
       "confirmText": "Alle mit dem Link sehen ohne Anmeldung Name, Beschreibung und Titelbild sowie Name und Foto jedes Eintrags. Einzelne Einträge kannst du in der öffentlichen Ansicht ausblenden.",
       "sharedWarning": "Alle Mitglieder des Inventars können diese Kollektion bearbeiten. Fügt ein Mitglied einen Eintrag hinzu, werden dessen Name und Foto öffentlich.",
@@ -736,9 +729,6 @@
       "hidden": "In der öffentlichen Ansicht ausgeblendet",
       "hide": "{{name}} in der öffentlichen Ansicht ausblenden",
       "show": "{{name}} in der öffentlichen Ansicht zeigen",
-      "takeOverTitle": "Alten öffentlichen Link behalten?",
-      "takeOverText": "Diese Kollektion wurde früher über einen öffentlichen Link geteilt. Nach dem Übernehmen ist sie privat. Soll der alte Link wieder funktionieren, wenn du sie erneut öffentlich machst, oder möchtest du einen neuen?",
-      "keepLink": "Alten Link behalten",
       "loading": "Wird geladen …",
       "notFound": "Diese Kollektion ist nicht verfügbar",
       "notFoundHint": "Der Link ist falsch, oder die Kollektion ist nicht mehr öffentlich.",
@@ -946,6 +936,18 @@
       "publicHint": "Besucher sehen den Namen eines Kits sowie Namen und Anzahl der Objekte darin, auch von Objekten, die selbst nicht in dieser Kollektion sind."
     }
   },
+  "publicLink": {
+    "link": "Öffentlicher Link",
+    "copy": "Link kopieren",
+    "copied": "Link kopiert",
+    "open": "Öffentliche Ansicht öffnen",
+    "newLink": "Neuen Link erstellen",
+    "newLinkConfirm": "Neuen Link erstellen? Der alte funktioniert dann sofort nicht mehr.",
+    "takeOverTitle": "Alten öffentlichen Link behalten?",
+    "takeOverText": "Früher wurde ein öffentlicher Link geteilt. Nach dem Übernehmen ist die Ansicht privat. Soll der alte Link wieder funktionieren, wenn du sie erneut öffentlich machst, oder möchtest du einen neuen?",
+    "keepLink": "Alten Link behalten",
+    "takeOver": "Übernehmen"
+  },
   "publicpage": {
     "card": {
       "title": "Öffentliche Kontaktseite",
@@ -1059,7 +1061,12 @@
       "sales_pieces_held": "Ein Teil ist für jemand anderen zurückgelegt. Jetzt verkäuflich: {{available}}",
       "sales_offer_has_holds": "Ein Teil ist noch für Käufer zurückgelegt. Verkaufe ihn oder gib ihn zuerst frei.",
       "sales_only_in_kits": "Dieser Artikel ist nur als Teil eines Kits zu verkaufen.",
-      "sales_kit_has_box": "Ein Kit mit einer Box darin kann nicht verkauft werden."
+      "sales_kit_has_box": "Ein Kit mit einer Box darin kann nicht verkauft werden.",
+      "public": "Die Verkaufsseite konnte nicht geändert werden.",
+      "sales_owner_only": "Das kann nur der Besitzer der Verkaufsseite.",
+      "sales_members_cant_offer": "Nur der Besitzer der Verkaufsseite bietet hier an und verkauft.",
+      "sales_has_owner": "Die Verkaufsseite hat schon einen Besitzer.",
+      "sales_owner_not_member": "Der neue Besitzer muss Mitglied des Inventars sein."
     },
     "kits": {
       "offers": "Kits zu verkaufen",
@@ -1112,6 +1119,57 @@
         "sales_pieces_held": "Einige Artikel sind für jemand anderen zurückgelegt. Jetzt verkäufliche Kits: {{available}}"
       },
       "holdTitle": "Kits zurücklegen: {{name}}"
+    },
+    "cantOffer": "Nur der Besitzer der Verkaufsseite bietet hier an und verkauft.",
+    "cantOfferOwner": "Nur {{name}} bietet hier an und verkauft.",
+    "publicHint": "Die Verkaufsseite ist öffentlich: Alle mit dem Link sehen Name, Foto, Preis und Text dieses Artikels und wie viele Stücke zu verkaufen sind.",
+    "public": {
+      "title": "Öffentliche Verkaufsseite",
+      "enable": "Angebote über einen öffentlichen Link teilen",
+      "enableHint": "Alle mit dem Link sehen Name, Foto, Preis, Text und Stückzahl der Angebote und ob etwas reserviert oder verliehen ist. Was du behältst, Orte und andere Angaben werden nie gezeigt.",
+      "memberHint": "Die Verkaufsseite ist öffentlich. Alle mit dem Link sehen, was zu verkaufen ist.",
+      "firstHint": "Wer die Seite öffentlich macht, wird ihr Besitzer.",
+      "confirmTitle": "Die Verkaufsseite öffentlich machen?",
+      "confirmText": "Alle mit dem Link sehen das hier ohne Anmeldung:",
+      "confirmNothing": "Zurzeit ist nichts zu verkaufen. Was du später anbietest, ist sofort öffentlich.",
+      "confirmKits": "Bei einem Kit stehen auch die Namen der Artikel darin, selbst wenn sie einzeln nicht zu verkaufen sind.",
+      "confirmStock": "Wer öfter vorbeischaut, kann merken, dass sich die Stückzahl ändert.",
+      "confirmOwner": "Du wirst Besitzer der Seite. Dann kannst nur noch du anbieten und verkaufen, außer du erlaubst es allen Mitgliedern.",
+      "confirm": "Öffentlich machen",
+      "description": "Text oben auf der Seite (optional)",
+      "descriptionPlaceholder": "Zum Beispiel, wie die Abholung läuft",
+      "saveDescription": "Text speichern",
+      "membersOffer": "Alle Mitglieder können anbieten und verkaufen",
+      "membersOfferHint": "Was sie anbieten, ist sofort öffentlich.",
+      "ownedBy": "Besitzer: {{name}}",
+      "noOwner": "Die Verkaufsseite hat keinen Besitzer mehr und ist deshalb privat. Jedes Mitglied kann sie übernehmen.",
+      "transfer": "Weitergeben an",
+      "pickMember": "Mitglied wählen",
+      "noOtherMembers": "Keine anderen Mitglieder",
+      "transferButton": "Weitergeben",
+      "transferConfirm": "Verkaufsseite an {{name}} weitergeben? Du bist dann nicht mehr ihr Besitzer.",
+      "transferPublic": "Sie bleibt öffentlich, und nur der neue Besitzer kann das ändern.",
+      "pageTitle": "Zu verkaufen",
+      "kits": "Kits",
+      "articles": "Einzelne Artikel",
+      "loading": "Wird geladen…",
+      "notFound": "Diese Seite ist nicht verfügbar",
+      "notFoundHint": "Der Link ist falsch, oder die Seite ist nicht mehr öffentlich.",
+      "loadError": "Die Seite konnte nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "empty": "Zurzeit ist nichts zu verkaufen.",
+      "pieces_one": "{{count}} Stück",
+      "pieces_other": "{{count}} Stück",
+      "kitCount_one": "{{count}} Kit",
+      "kitCount_other": "{{count}} Kits",
+      "partOf": "Teil des Kits",
+      "onlyInKits": "Nur als Teil eines Kits",
+      "state": {
+        "available": "Verfügbar",
+        "reserved": "Für jemand anderen reserviert",
+        "lent_out": "Zurzeit verliehen",
+        "unavailable": "Zurzeit nicht verfügbar"
+      }
     }
   },
   "manageCodes": {
@@ -1240,7 +1298,7 @@
     },
     "sales": {
       "name": "Verkauf",
-      "description": "Markiert Artikel als zu verkaufen, mit Preis und der Zahl der Stücke, die bleiben, und hält fest, was verkauft wurde."
+      "description": "Markiert Artikel als zu verkaufen, mit Preis und der Zahl der Stücke, die bleiben, und hält fest, was verkauft wurde. Eine öffentliche Seite kann die Angebote Leuten ohne Konto zeigen."
     }
   },
   "navActions": {

@@ -2,7 +2,6 @@ import uuid
 
 from django.db.models import Count, Exists, F, OuterRef, Q
 from django.http import FileResponse, Http404
-from django.utils import timezone
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
@@ -15,23 +14,17 @@ from account_auth.models import CustomUser
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from modules import lending
+from modules.public_links import TakeOverSerializer, TransferSerializer
 from openinvento.api_errors import ApiError, api_error
 
 from .kits import kit_contents
 from .loan_requests import LoanRequestActions, open_request_count
-from .models import (
-    COLLECTABLE_TYPES,
-    Collection,
-    CollectionEntry,
-    CollectionKit,
-    generate_public_token,
-)
+from .models import COLLECTABLE_TYPES, Collection, CollectionEntry, CollectionKit
 from .serializers import (
     CollectionDetailSerializer,
     CollectionSerializer,
     CoverSerializer,
     collection_permissions,
-    has_current_owner,
 )
 
 
@@ -41,14 +34,6 @@ class EntryListSerializer(serializers.Serializer):
 
 class KitListSerializer(serializers.Serializer):
     kits = serializers.ListField(child=serializers.IntegerField(min_value=1), allow_empty=False, max_length=100)
-
-
-class TransferSerializer(serializers.Serializer):
-    owner = serializers.UUIDField()
-
-
-class TakeOverSerializer(serializers.Serializer):
-    keep_link = serializers.BooleanField(default=False)
 
 
 class HiddenSerializer(serializers.Serializer):
@@ -245,11 +230,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         """PUT makes the collection public, DELETE private again. The link stays the same."""
         collection = self.get_object()
         self.check_is_owner(collection)
-        collection.is_public = request.method == "PUT"
-        if collection.is_public:
-            # Set only where there is none, so that a link replaced in the meantime never comes back.
-            Collection.objects.filter(pk=collection.pk, public_token=None).update(public_token=generate_public_token())
-        collection.save(update_fields=("is_public", "updated_at"))
+        collection.set_public(request.method == "PUT")
         return self.respond_with(collection)
 
     @action(detail=True, methods=("post",), url_path="public/new-link")
@@ -257,8 +238,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         """Replaces the public link; the old one stops working at once."""
         collection = self.get_object()
         self.check_is_owner(collection)
-        collection.public_token = generate_public_token()
-        collection.save(update_fields=("public_token", "updated_at"))
+        collection.replace_link()
         return self.respond_with(collection)
 
     @action(detail=True, methods=("post",))
@@ -268,33 +248,22 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         self.check_is_owner(collection)
         serializer = TransferSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        new_owner = collection.inventory.users.filter(uuid=serializer.validated_data["owner"]).first()
-        if new_owner is None:
+        if not collection.transfer_to(serializer.validated_data["owner"]):
             raise api_error(ApiError.COLLECTION_OWNER_NOT_MEMBER)
-        collection.owner = new_owner
-        collection.save(update_fields=("owner", "updated_at"))
         return self.respond_with(collection)
 
     @action(detail=True, methods=("post",), url_path="take-over")
     def take_over(self, request, pk=None):
         """Makes the user the owner of a collection whose owner is gone, and the collection private.
 
-        Visitors can't send loan requests either until the new owner allows it. {"keep_link": true} keeps the public link for when the new owner makes the collection public
-        again. Otherwise the link is dropped and the next one is new.
+        Visitors can't send loan requests either until the new owner allows it. {"keep_link": true} keeps the public
+        link for when the new owner makes the collection public again. Otherwise the next one is new.
         """
         collection = self.get_object()
         serializer = TakeOverSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        changes = {"owner": request.user, "is_public": False, "requests_enabled": False, "updated_at": timezone.now()}
-        if not serializer.validated_data["keep_link"]:
-            changes["public_token"] = None
-        already_owned = api_error(ApiError.COLLECTION_HAS_OWNER)
-        if has_current_owner(collection):
-            raise already_owned
-        # Only if nobody took it over in the meantime.
-        taken = Collection.objects.filter(pk=collection.pk, owner_id=collection.owner_id).update(**changes)
-        if not taken:
-            raise already_owned
+        if not collection.take_over(request.user, serializer.validated_data["keep_link"], requests_enabled=False):
+            raise api_error(ApiError.COLLECTION_HAS_OWNER)
         return self.respond_with(collection)
 
     @action(detail=True, methods=("get", "put", "delete"))

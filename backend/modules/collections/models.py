@@ -1,6 +1,5 @@
 import hashlib
 import os
-import secrets
 import uuid
 from datetime import timedelta
 
@@ -11,6 +10,7 @@ from django.db import models
 from django.utils import timezone
 
 from inventory.models import validate_file_size, validate_pure_image
+from modules.public_links import OwnedPublicLink
 
 # Entry types a collection can hold.
 COLLECTABLE_TYPES = ("article", "box")
@@ -25,10 +25,6 @@ def cover_upload_path(instance, filename):
     if ext not in {".jpg", ".jpeg", ".png"}:
         ext = ".jpg"
     return os.path.join("collections", f"{uuid.uuid4()}{ext}")
-
-
-def generate_public_token():
-    return secrets.token_urlsafe(16)
 
 
 class EditMode(models.TextChoices):
@@ -57,7 +53,7 @@ class PeriodInfo(models.TextChoices):
     CALENDAR = "calendar", "Calendar of taken days"
 
 
-class Collection(models.Model):
+class Collection(OwnedPublicLink, models.Model):
     """A group of articles and boxes of one inventory, wherever they are stored.
 
     Members of the inventory see every collection. Who may change it depends on edit_mode; changing
@@ -104,16 +100,6 @@ class Collection(models.Model):
         super().clean()
         if self.parent_id and self.parent.inventory_id != self.inventory_id:
             raise ValidationError({"parent": "The parent collection must belong to the same inventory."})
-
-    def current_owner_id(self):
-        """The owner's id, or None when there is none or they are no longer a member of the inventory."""
-        if self.owner_id and self.inventory.users.filter(pk=self.owner_id).exists():
-            return self.owner_id
-        return None
-
-    def is_publicly_visible(self):
-        """Whether the public link works: without a current owner the collection counts as private."""
-        return bool(self.is_public and self.public_token and self.current_owner_id() is not None)
 
     def visible_items(self):
         """Its entries that are still in its inventory; an entry moved to another inventory drops out."""

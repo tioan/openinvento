@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from inventory.models import InventoryEntry
 from modules import lending
+from modules.availability import Availability
 from openinvento.api_errors import ApiError, api_error
 
 from .models import KitOffer, Offer
@@ -81,6 +82,7 @@ class ListedKit:
     lines: list[KitLine]
     # With its KitStock as offer.stock.
     offer: KitOffer | None
+    availability: Availability = Availability.UNAVAILABLE
 
     def has_box(self):
         return any(line.entry.type != "article" for line in self.lines)
@@ -108,7 +110,7 @@ def listed_kits(inventory_id, pks=None):
         offer = offers.pop(kit.pk, None)
         if offer:
             offer.stock = kit_stock(offer, lines)
-        found.append(ListedKit(kit.pk, kit.name, True, lines, offer))
+        found.append(ListedKit(kit.pk, kit.name, True, lines, offer, kit.availability))
     for offer in offers.values():
         if offer.holds.all():
             offer.stock = KitStock()

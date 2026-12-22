@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, RegexValidator
@@ -5,12 +7,17 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+from modules.public_links import OwnedPublicLink
+
 CURRENCY_PATTERN = r"^[A-Z]{3}\Z"
 PRICE = {"max_digits": 10, "decimal_places": 2, "validators": [MinValueValidator(0)]}
 
 
-class SalesSettings(models.Model):
-    """The sales settings of one inventory. An inventory without a row has no currency yet."""
+class SalesSettings(OwnedPublicLink, models.Model):
+    """The sales settings of one inventory, and its sales page for visitors. Without a row, it has neither.
+
+    Until someone makes the page public for the first time and so becomes its owner, all members are equal.
+    """
 
     inventory = models.OneToOneField(
         "inventory.Inventory", on_delete=models.CASCADE, primary_key=True, related_name="sales_settings",
@@ -19,9 +26,35 @@ class SalesSettings(models.Model):
     currency = models.CharField(
         max_length=3, blank=True, validators=[RegexValidator(CURRENCY_PATTERN, "Use a currency code of three letters.")],
     )
+    # For visitors, above the offers.
+    description = models.TextField(blank=True, max_length=1000)
+    # Only counts while the user is a member of the inventory, see OwnedPublicLink.
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    is_public = models.BooleanField(default=False)
+    public_token = models.CharField(max_length=43, unique=True, null=True, blank=True, editable=False)
+    # Every member offers and sells, not only the owner. What they offer is public with the page.
+    members_offer = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         verbose_name_plural = "Sales settings"
+
+    def had_owner(self):
+        """Whether the page was public once. The account of its owner may be deleted since then."""
+        return self.owner_id is not None or self.public_token is not None
+
+    def permissions(self, user):
+        owner_id = self.current_owner_id()
+        is_owner = owner_id == user.pk
+        return {
+            "is_owner": is_owner,
+            # Before there is an owner, everyone can do everything.
+            "can_manage": is_owner or not self.had_owner(),
+            "can_offer": is_owner or self.members_offer or not self.had_owner(),
+            "can_take_over": self.had_owner() and owner_id is None,
+        }
 
     def __str__(self):
         return f"Sales settings: {self.inventory}"
@@ -48,6 +81,8 @@ class Offer(models.Model):
     entry = models.OneToOneField(
         "inventory.InventoryEntry", on_delete=models.CASCADE, primary_key=True, related_name="offer",
     )
+    # Names the offer on the public page, so visitors never learn the article's own uuid.
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     # Where it was offered. In another inventory other people decide, so the offer doesn't count there.
     inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="offers")
     # Per piece. 0 means to give away, null that buyers make an offer.
@@ -93,6 +128,7 @@ class KitOffer(models.Model):
 
     # From modules.lending.kits(). Not a foreign key, because kits belong to another module.
     kit_id = models.PositiveBigIntegerField(primary_key=True)
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="kit_offers")
     # As it was called when the offer was saved, for the time after the kit is gone.
     name = models.CharField(max_length=100)

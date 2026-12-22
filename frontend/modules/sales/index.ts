@@ -1,8 +1,9 @@
 import { BanknoteIcon } from "lucide-react"
 
-import { registerPage, registerSlot } from "@/slots/slot-manager"
+import { registerPage, registerPublicPage, registerSlot } from "@/slots/slot-manager"
 
 import OfferCard from "./OfferCard"
+import PublicSalesPage from "./PublicSalesPage"
 import SalesPage from "./SalesPage"
 
 registerPage({
@@ -12,4 +13,5 @@ registerPage({
   titleKey: "modules.sales.name",
   sidebar: { icon: BanknoteIcon },
 })
+registerPublicPage({ module: "sales", path: ":token", component: PublicSalesPage })
 registerSlot("entry-details", "sales", OfferCard)

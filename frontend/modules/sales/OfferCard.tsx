@@ -103,7 +103,7 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
     event.preventDefault()
     if (!current || !draft) return
     void run(async () => {
-      if (draft.kind === "price" && draft.currency !== current.currency) await salesApi.setCurrency(current.inventory, draft.currency)
+      if (draft.kind === "price" && draft.currency !== current.currency) await salesApi.changeSettings(current.inventory, { currency: draft.currency })
       show(await salesApi.offer(entryUuid, {
         ...toPriceInput(draft),
         note: draft.note.trim(),
@@ -155,9 +155,11 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
           <span className="block font-medium">{t("sales.forSale")}</span>
           <span className="block text-muted-foreground">{t("sales.forSaleHint")}</span>
         </label>
-        <Switch id={`sales-enable-${entryUuid}`} checked={draft !== null} disabled={busy} onCheckedChange={toggle} />
+        <Switch id={`sales-enable-${entryUuid}`} checked={draft !== null} disabled={busy || !current.can_offer} onCheckedChange={toggle} />
       </div>
 
+      {!current.can_offer && <p className="text-muted-foreground">{t("sales.cantOffer")}</p>}
+      {current.is_public && (draft || current.can_offer) && <p className="text-muted-foreground">{t("sales.publicHint")}</p>}
       {kits.length > 0 && (
         <p className="break-words">
           {t("sales.kits.partOf")}{" "}
@@ -167,7 +169,14 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
         </p>
       )}
 
-      {draft && (
+      {offer && !current.can_offer && (
+        <div className="grid gap-1">
+          <p>{t("sales.offeredFor", { price: priceLabel(offer, current.currency, t, i18n.language) })}</p>
+          <p>{t("sales.summary", { forSale: offer.pieces_for_sale, quantity: current.quantity, rest: Math.max(current.quantity - offer.pieces_for_sale, 0) })}</p>
+          {offer.note && <p className="whitespace-pre-line break-words text-muted-foreground">{offer.note}</p>}
+        </div>
+      )}
+      {draft && current.can_offer && (
         <form className="grid gap-4" onSubmit={save}>
           <PriceFields draft={draft} currency={current.currency} disabled={busy} onChange={change} />
           {(kits.length > 0 || draft.onlyInKits) && (
@@ -220,7 +229,7 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
           {offer && !unsaved && <p className="text-muted-foreground">{t("sales.offeredFor", { price: priceLabel(offer, current.currency, t, i18n.language) })}</p>}
         </form>
       )}
-      {offer && <HoldList offer={offer} busy={busy || unsaved} onSell={setSelling} onRelease={release} />}
+      {offer && <HoldList offer={offer} busy={busy || unsaved} readOnly={!current.can_offer} onSell={setSelling} onRelease={release} />}
 
       {sale && (
         <p className="border-t pt-3 text-muted-foreground">

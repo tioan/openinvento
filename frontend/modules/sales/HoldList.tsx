@@ -8,12 +8,14 @@ type Props = {
   offer: Stock
   group?: TextGroup
   busy: boolean
+  // For members who can't sell.
+  readOnly?: boolean
   onSell: (hold: Hold) => void
   onRelease: (hold: Hold) => void
 }
 
 /** What is held of an offer, to sell or release them. */
-export default function HoldList({ offer, group = "sales", busy, onSell, onRelease }: Props) {
+export default function HoldList({ offer, group = "sales", busy, readOnly = false, onSell, onRelease }: Props) {
   const { t, i18n } = useTranslation()
   if (offer.held_pieces === 0) return null
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" })
@@ -32,10 +34,10 @@ export default function HoldList({ offer, group = "sales", busy, onSell, onRelea
                   : t("sales.heldSince", { date: date.format(new Date(hold.created_at)) })}
               </p>
             </div>
-            <div className="flex gap-2">
+            {!readOnly && <div className="flex gap-2">
               <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onSell(hold)}>{t("sales.holdSold")}</Button>
               <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => onRelease(hold)}>{t("sales.release")}</Button>
-            </div>
+            </div>}
           </li>
         ))}
       </ul>
