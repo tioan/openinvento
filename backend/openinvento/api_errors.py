@@ -128,6 +128,15 @@ class ApiError(Enum):
     SALES_MEMBERS_CANT_OFFER = (403, "Only the owner of the sales page offers and sells here.")
     SALES_HAS_OWNER = (409, "The sales page has an owner, or never had one.")
     SALES_OWNER_NOT_MEMBER = (400, "The new owner of the sales page must be a member of the inventory.")
+    SALES_DECIDERS_ONLY = (403, "You can't see or answer the requests of buyers.")
+    SALES_REQUESTS_UNAVAILABLE = (409, "Requests need a public sales page.")
+    SALES_REQUESTS_FULL = (409, "This page can't take any more requests at the moment.")
+    SALES_REQUEST_OFFER_GONE = (409, "Some of it is no longer for sale.")
+    SALES_AMOUNT_REQUIRED = (400, "Name an amount for everything without a price.")
+    SALES_REQUEST_ALL_OR_NOTHING = (409, "The buyer needs everything together.")
+    SALES_REQUEST_CLOSED = (409, "The request was already answered or has expired.")
+    SALES_REQUEST_NOT_AVAILABLE = (409, "Not everything can be held for this buyer.")
+    SALES_REQUEST_NOT_FINISHED = (409, "Only a finished request of a buyer can be deleted.")
     SALES_KIT_HAS_BOX = (400, "A kit with a box in it can't be for sale.")
 
     def __init__(self, status, detail):

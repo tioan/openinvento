@@ -13,6 +13,7 @@ from openinvento.api_errors import ApiError, api_error
 from .kits import kits_by_entry, listed_kits
 from .models import Hold, KitOffer, Offer, Sale, SalesSettings
 from .pieces import held_for_buyers
+from .purchase_requests import require_can_decide
 from .serializers import (
     EntryKitSerializer,
     HoldSerializer,
@@ -80,6 +81,12 @@ class SettingsView(SalesView):
         inventory, sales = self.get_managed(inventory_uuid)
         serializer = SalesSettingsSerializer(sales, data=request.data, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
+        if serializer.validated_data.get("requests_enabled") and not sales.requests_enabled:
+            if not sales.is_publicly_visible():
+                raise api_error(ApiError.SALES_REQUESTS_UNAVAILABLE)
+            # Visitors name amounts.
+            if not serializer.validated_data.get("currency", sales.currency):
+                raise api_error(ApiError.SALES_CURRENCY_REQUIRED)
         # Only what was sent: a full save could undo what someone else changes at the same moment.
         for field, value in serializer.validated_data.items():
             setattr(sales, field, value)
@@ -155,7 +162,9 @@ class TakeOverView(SettingsView):
         sales = settings_of(inventory)
         # Before the page was public for the first time, there is nothing to take over.
         can_take_over = sales.permissions(request.user)["can_take_over"]
-        if not can_take_over or not sales.take_over(request.user, serializer.validated_data["keep_link"]):
+        keep_link = serializer.validated_data["keep_link"]
+        # The new owner has to allow requests again.
+        if not can_take_over or not sales.take_over(request.user, keep_link, requests_enabled=False):
             raise api_error(ApiError.SALES_HAS_OWNER)
         return self.respond_with(inventory)
 
@@ -166,7 +175,7 @@ class OfferListView(SalesView):
     def get(self, request, inventory_uuid):
         inventory = self.get_inventory(inventory_uuid)
         offers = Offer.objects.current().filter(inventory=inventory, ended_at__isnull=True)
-        offers = offers.select_related("entry").prefetch_related("holds__created_by")
+        offers = offers.select_related("entry").prefetch_related("holds__created_by", "holds__request_item")
         context = {
             "request": request,
             "held": held_for_buyers([offer.pk for offer in offers]),
@@ -266,10 +275,15 @@ class HoldView(SalesView):
         single = Offer.objects.current().filter(inventory__in=inventories)
         held = get_object_or_404(
             Hold.objects.filter(Q(offer__in=single) | Q(kit_offer__inventory__in=inventories))
-            .select_related("offer__inventory", "kit_offer__inventory"),
+            .select_related("offer__inventory", "kit_offer__inventory", "request_item"),
             pk=hold_id,
         )
-        self.require_can_offer((held.offer or held.kit_offer).inventory)
+        inventory = (held.offer or held.kit_offer).inventory
+        # The buyer was told who decides about the request.
+        if hasattr(held, "request_item"):
+            require_can_decide(inventory, self.request.user)
+        else:
+            self.require_can_offer(inventory)
         return held
 
     def delete(self, request, hold_id):

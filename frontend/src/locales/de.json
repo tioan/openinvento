@@ -1075,7 +1075,21 @@
       "sales_owner_only": "Das kann nur der Besitzer der Verkaufsseite.",
       "sales_members_cant_offer": "Nur der Besitzer der Verkaufsseite bietet hier an und verkauft.",
       "sales_has_owner": "Die Verkaufsseite hat schon einen Besitzer.",
-      "sales_owner_not_member": "Der neue Besitzer muss Mitglied des Inventars sein."
+      "sales_owner_not_member": "Der neue Besitzer muss Mitglied des Inventars sein.",
+      "requests": "Die Anfragen konnten nicht geladen werden.",
+      "request": "Die Anfrage konnte nicht gesendet werden.",
+      "decide": "Die Antwort konnte nicht gespeichert werden.",
+      "withdrawRequest": "Die Anfrage konnte nicht zurückgezogen werden.",
+      "removeRequest": "Die Anfrage konnte nicht gelöscht werden.",
+      "sales_deciders_only": "Du kannst die Anfragen von Käufern nicht sehen oder beantworten.",
+      "sales_requests_unavailable": "Anfragen brauchen eine öffentliche Verkaufsseite.",
+      "sales_requests_full": "Diese Seite kann gerade keine weiteren Anfragen annehmen. Versuch es in ein paar Tagen wieder.",
+      "sales_request_offer_gone": "Das ist nicht mehr zu verkaufen.",
+      "sales_amount_required": "Nenne einen Betrag.",
+      "sales_request_all_or_nothing": "Der Käufer braucht alles zusammen, deshalb kannst du nur alles annehmen.",
+      "sales_request_closed": "Die Anfrage wurde schon beantwortet, zurückgezogen oder ist abgelaufen.",
+      "sales_request_not_available": "Nicht alles kann zurückgelegt werden.",
+      "sales_request_not_finished": "Nur abgeschlossene Anfragen lassen sich löschen."
     },
     "kits": {
       "offers": "Kits zu verkaufen",
@@ -1178,6 +1192,88 @@
         "reserved": "Für jemand anderen reserviert",
         "lent_out": "Zurzeit verliehen",
         "unavailable": "Zurzeit nicht verfügbar"
+      }
+    },
+    "requestedHold": "von einem Käufer angefragt",
+    "requestedHoldHint": "Du findest das bei den Anfragen auf der Seite „Verkauf“.",
+    "requests": {
+      "title": "Anfragen von Käufern",
+      "none": "Bisher hat niemand etwas angefragt.",
+      "enable": "Besucher können etwas anfragen",
+      "enableHint": "Ein Formular auf der öffentlichen Seite. Du siehst, wer was zu welchem Preis möchte, und nimmst an oder lehnst ab.",
+      "needsPublic": "Dafür braucht es eine öffentliche Seite und eine Währung.",
+      "retentionHint": "Gezählt ab dem Moment, in dem alles in einer Anfrage verkauft, abgelehnt, abgesagt oder abgelaufen ist. Das Formular nennt die Frist.",
+      "transferHint": "Der neue Besitzer sieht auch die Anfragen mit den Kontaktdaten der Käufer.",
+      "interested": "Ich habe Interesse",
+      "interestedIn": "Ich habe Interesse an {{name}}",
+      "add": "Zur Anfrage hinzufügen",
+      "addNamed": "{{name}} zur Anfrage hinzufügen",
+      "added": "In deiner Anfrage",
+      "chosen_one": "{{count}} Eintrag in deiner Anfrage",
+      "chosen_other": "{{count}} Einträge in deiner Anfrage",
+      "continue": "Weiter",
+      "chooseMore": "Mehr auswählen",
+      "askFor": "{{name}} anfragen",
+      "askForSeveral": "{{count}} Einträge anfragen",
+      "formHint": "Du bekommst einen Link, der dir die Antwort zeigt. Damit ist noch nichts gekauft.",
+      "quantity": "Wie viele",
+      "quantityOf": "Wie viele: {{name}}",
+      "amount": "Dein Angebot in {{currency}}",
+      "amountEach": "Dein Angebot pro Stück in {{currency}}",
+      "amountOf": "Dein Angebot: {{name}}",
+      "amountEmpty": "Lass das Feld leer, um den genannten Preis zu zahlen.",
+      "amountFixed": "Der Preis ist fest. Lass das Feld leer, um ihn zu zahlen.",
+      "total": "Summe: {{total}}",
+      "privacyOwner": "Deine Angaben dienen nur dazu, diese Anfrage zu beantworten. Nur der Besitzer dieser Seite sieht sie.",
+      "privacyMembers": "Deine Angaben dienen nur dazu, diese Anfrage zu beantworten. Alle Mitglieder des Inventars sehen sie.",
+      "privacyRetention_one": "Die Anfrage und deine Angaben werden {{count}} Tag, nachdem alles darin verkauft, abgelehnt, abgesagt oder abgelaufen ist, gelöscht.",
+      "privacyRetention_other": "Die Anfrage und deine Angaben werden {{count}} Tage, nachdem alles darin verkauft, abgelehnt, abgesagt oder abgelaufen ist, gelöscht.",
+      "refused": "{{items}}: {{reason}}",
+      "offer": "Angebot: {{price}}",
+      "offerInstead": "Angebot: {{price}} (verlangt: {{asking}})",
+      "state": {
+        "open": "Wartet auf Antwort",
+        "held": "Reserviert",
+        "sold": "Verkauft",
+        "released": "Abgesagt",
+        "expired": "Abgelaufen",
+        "declined": "Abgelehnt",
+        "partly": "Teilweise angenommen"
+      },
+      "page": {
+        "held": "Es ist für dich reserviert.",
+        "sold": "Du hast es gekauft.",
+        "released": "Die Reservierung wurde abgesagt.",
+        "expired": "Niemand hat rechtzeitig geantwortet.",
+        "declined": "Deine Anfrage wurde abgelehnt.",
+        "partly": "Nur ein Teil davon ist für dich reserviert."
+      },
+      "available": "Kann zurückgelegt werden",
+      "notAvailable": "Nicht genug übrig (zurücklegbar: {{available}})",
+      "notOffered": "Nicht mehr zu verkaufen",
+      "soldOut": "Von {{name}} ist nichts mehr übrig, es wird aber noch angefragt.",
+      "declineRest": "Anfragen dafür ablehnen",
+      "declineRestConfirm": "{{name}} in allen offenen Anfragen ablehnen? Alles andere darin bleibt offen, außer jemand braucht alles zusammen.",
+      "acceptHint": "Damit werden die Stücke für den Käufer zurückgelegt, bis du sie verkaufst oder freigibst.",
+      "acceptHintItems": "Was du ankreuzt, wird für den Käufer zurückgelegt, der Rest wird abgelehnt.",
+      "acceptPlaceholder": "Zum Beispiel, wo und wann es abgeholt werden kann",
+      "declinePlaceholder": "Zum Beispiel, dass es schon verkauft ist",
+      "heldSince": "Zurückgelegt seit {{date}}",
+      "soldPieces_one": "Bisher {{count}} verkauft",
+      "soldPieces_other": "Bisher {{count}} verkauft",
+      "release": "Freigeben",
+      "releaseConfirm": "{{name}} freigeben? Der Käufer sieht dann, dass die Reservierung abgesagt wurde.",
+      "missing": {
+        "title": "Nicht alles ist noch da",
+        "description": "Es wurde noch nichts angenommen. Das hier kann nicht zurückgelegt werden:",
+        "some": "nur noch {{available}}",
+        "rest": "Du kannst den Rest ohne sie annehmen: {{items}}.",
+        "acceptRest": "Den Rest annehmen",
+        "needsEverything": "Der Käufer braucht alles zusammen, deshalb geht kein Teil davon."
+      },
+      "mail": {
+        "accepted": "Ja, das lege ich für dich zurück:",
+        "declined": "Das geht leider nicht:"
       }
     }
   },
@@ -1307,7 +1403,7 @@
     },
     "sales": {
       "name": "Verkauf",
-      "description": "Markiert Artikel als zu verkaufen, mit Preis und der Zahl der Stücke, die bleiben, und hält fest, was verkauft wurde. Eine öffentliche Seite kann die Angebote Leuten ohne Konto zeigen."
+      "description": "Markiert Artikel als zu verkaufen, mit Preis und der Zahl der Stücke, die bleiben, und hält fest, was verkauft wurde. Auf einer öffentlichen Seite können Leute ohne Konto die Angebote sehen und anfragen."
     }
   },
   "navActions": {

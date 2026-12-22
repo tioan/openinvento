@@ -21,8 +21,8 @@ export type OfferInput = PriceInput & {
 
 export type KitOfferInput = PriceInput & { note: string }
 
-/** Pieces or kits that are kept for a buyer until they are sold or released. */
-export type Hold = { id: number; quantity: number; note: string; held_by: string; created_at: string }
+/** Pieces or kits that are kept for a buyer until they are sold or released. is_requested: accepted in a PurchaseRequest. */
+export type Hold = { id: number; quantity: number; note: string; held_by: string; is_requested: boolean; created_at: string }
 
 /** The numbers of an offer: pieces of an article, or whole kits. */
 export type Stock = {
@@ -100,12 +100,16 @@ export type SalesSettings = {
   // For visitors, above the offers.
   description: string
   members_offer: boolean
+  requests_enabled: boolean
+  // Every member answers requests, not only the owner.
+  members_decide: boolean
+  request_retention_days: number
   owner: { uuid: string; name: string } | null
   is_public: boolean
   // For every member while the page is public, otherwise only for its owner.
   public_token: string | null
   has_public_link: boolean
-  permissions: { is_owner: boolean; can_manage: boolean; can_offer: boolean; can_take_over: boolean }
+  permissions: { is_owner: boolean; can_manage: boolean; can_offer: boolean; can_take_over: boolean; can_decide: boolean }
 }
 
 type PublicState = "available" | "reserved" | "lent_out" | "unavailable"
@@ -130,7 +134,83 @@ export type PublicKit = PublicItem & {
   items: { name: string; quantity: number; offer: string | null }[]
 }
 
-export type PublicSales = { description: string; currency: string; offers: PublicArticle[]; kits: PublicKit[] }
+/** What the request form tells visitors. */
+export type PublicRequestInfo = { members_decide: boolean; retention_days: number }
+
+export type PublicSales = {
+  description: string
+  currency: string
+  offers: PublicArticle[]
+  kits: PublicKit[]
+  // null while visitors can't ask for anything.
+  requests: PublicRequestInfo | null
+}
+
+export type RequestState = "open" | "held" | "sold" | "released" | "expired" | "declined"
+
+/** What a visitor's private link shows of an article or kit. All prices are per piece or kit. */
+export type RequestStatusItem = {
+  entry_name: string
+  quantity: number
+  // At the time of the request, like the price of an offer.
+  asking_price: string | null
+  // What the visitor offers, or null for the asking price.
+  amount: string | null
+  currency: string
+  state: RequestState
+}
+
+/** What a visitor's private link shows. */
+export type PurchaseRequestStatus = {
+  items: RequestStatusItem[]
+  needs_everything: boolean
+  state: RequestState
+  answer: string
+  created_at: string
+  retention_days: number
+}
+
+export type PurchaseRequestItem = RequestStatusItem & {
+  id: number
+  entry: string | null
+  // Set for a kit instead of the entry.
+  kit_id: number | null
+  agreed_price: string | null
+  // While some of it is held.
+  hold: number | null
+  held_quantity: number | null
+  held_at: string | null
+  sold_quantity: number
+  // While it waits for an answer: how many are for sale and can be held now. null if it isn't offered any more.
+  for_sale: number | null
+  available: number | null
+}
+
+/** A visitor's request with the contact data, for the people who decide on it. */
+export type PurchaseRequest = {
+  uuid: string
+  items: PurchaseRequestItem[]
+  // It can only be accepted as a whole.
+  needs_everything: boolean
+  name: string
+  email: string
+  contact: string
+  message: string
+  created_at: string
+  // Finished only once all items are.
+  state: RequestState
+  answer: string
+  decided_at: string | null
+}
+
+export type NewPurchaseRequest = Pick<PurchaseRequest, "needs_everything" | "name" | "email" | "contact" | "message"> & {
+  // By their id on the public page.
+  items: ({ quantity: number; amount: string | null } & ({ offer: string } | { kit: string }))[]
+  // Hidden from people; whoever fills it in is a bot.
+  homepage: string
+}
+
+type ChangedSettings = Partial<Pick<SalesSettings, "currency" | "description" | "members_offer" | "requests_enabled" | "members_decide" | "request_retention_days">>
 
 const base = "/api/sales/"
 
@@ -149,7 +229,7 @@ export const salesApi = {
   sellHold: (hold: number, sale: NewSale) => postData<Sale>(`${base}holds/${hold}/sell/`, sale),
   undo: (sale: number) => postData<void>(`${base}sales/${sale}/undo/`),
   settings: (inventory: string) => fetchData<SalesSettings>(`${base}inventories/${inventory}/`),
-  changeSettings: (inventory: string, changes: Partial<Pick<SalesSettings, "currency" | "description" | "members_offer">>) =>
+  changeSettings: (inventory: string, changes: ChangedSettings) =>
     patchData<SalesSettings>(`${base}inventories/${inventory}/`, changes),
   publish: (inventory: string) => putData<SalesSettings>(`${base}inventories/${inventory}/public/`, {}),
   unpublish: (inventory: string) => deleteData<SalesSettings>(`${base}inventories/${inventory}/public/`),
@@ -158,6 +238,16 @@ export const salesApi = {
   // keepLink: the old link works again once the new owner makes the page public.
   takeOver: (inventory: string, keepLink: boolean) => postData<SalesSettings>(`${base}inventories/${inventory}/take-over/`, { keep_link: keepLink }),
   publicPage: (token: string) => fetchData<PublicSales>(`${base}public/${encodeURIComponent(token)}/`),
+  askToBuy: (token: string, request: NewPurchaseRequest) => postData<{ token: string }>(`${base}public/${encodeURIComponent(token)}/requests/`, request),
+  requestStatus: (token: string) => fetchData<PurchaseRequestStatus>(`${base}public-requests/${encodeURIComponent(token)}/`),
+  withdrawRequest: (token: string) => deleteData<void>(`${base}public-requests/${encodeURIComponent(token)}/`),
+  requests: (inventory: string) => fetchData<PurchaseRequest[]>(`${base}inventories/${inventory}/requests/`),
+  // The items that aren't named are declined.
+  acceptRequest: (request: string, items: number[], answer: string) => postData<PurchaseRequest>(`${base}requests/${request}/accept/`, { items, answer }),
+  declineRequest: (request: string, answer: string) => postData<PurchaseRequest>(`${base}requests/${request}/decline/`, { answer }),
+  removeRequest: (request: string) => deleteData<void>(`${base}requests/${request}/`),
+  // In all requests that wait for an answer.
+  declineItem: (inventory: string, item: { entry: string } | { kit_id: number }) => postData<void>(`${base}inventories/${inventory}/requests/decline-item/`, item),
   offers: (inventory: string) => fetchData<ListedOffer[]>(`${base}inventories/${inventory}/offers/`),
   sales: (inventory: string) => fetchData<Sale[]>(`${base}inventories/${inventory}/sales/`),
 }
@@ -166,14 +256,30 @@ export function publicSalesUrl(token: string) {
   return `${window.location.origin}/public/sales/${token}`
 }
 
+/** The address of a visitor's private link to their request. */
+export function publicPurchaseUrl(token: string) {
+  return `${window.location.origin}/public/sales/requests/${token}`
+}
+
+function errorPayload(error: unknown): { code?: unknown; params?: Record<string, unknown> } | null {
+  return error instanceof ApiError && error.payload && typeof error.payload === "object" ? error.payload : null
+}
+
+/** The items an error names, by their place in the call, or an empty list. */
+export function refusedItems(error: unknown) {
+  const items = errorPayload(error)?.params?.items
+  return Array.isArray(items) ? items as { index: number; available?: number }[] : []
+}
+
+export const isNotAvailable = (error: unknown) => errorPayload(error)?.code === "sales_request_not_available"
+
 /** Texts about kits are below sales.kits, those about pieces of an article below sales. */
 export type TextGroup = "sales" | "sales.kits"
 
 /** The translated text for an error of the sales API, by its code; otherwise the given fallback. */
 export function salesErrorMessage(error: unknown, t: TFunction, fallbackKey: string, group: TextGroup = "sales") {
-  if (error instanceof ApiError && error.payload && typeof error.payload === "object") {
-    const { code, params } = error.payload as { code?: unknown; params?: Record<string, unknown> }
-    if (typeof code === "string") return t([`${group}.errors.${code}`, `sales.errors.${code}`], { ...params, defaultValue: t(fallbackKey) })
-  }
-  return t(fallbackKey)
+  const payload = errorPayload(error)
+  return typeof payload?.code === "string"
+    ? t([`${group}.errors.${payload.code}`, `sales.errors.${payload.code}`], { ...payload.params, defaultValue: t(fallbackKey) })
+    : t(fallbackKey)
 }

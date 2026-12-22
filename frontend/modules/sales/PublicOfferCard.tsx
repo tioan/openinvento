@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
-import { CircleCheckIcon, ClockIcon, ImageIcon, PackageOpenIcon } from "lucide-react"
+import { CheckIcon, CircleCheckIcon, ClockIcon, ImageIcon, PackageOpenIcon, PlusIcon } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { getApiUrl } from "@/utils/api/base"
 
 import type { PublicArticle, PublicKit, PublicSales } from "./api"
@@ -8,8 +9,22 @@ import { priceLabel } from "./prices"
 
 const linkClass = "underline underline-offset-4 hover:text-primary"
 
+type PublicOfferCardProps = {
+  item: PublicArticle | PublicKit
+  sales: PublicSales
+  // Missing while visitors can't ask for anything.
+  requesting?: {
+    // Whether the visitor already chose something and picks more.
+    collecting: boolean
+    chosen: boolean
+    // Nothing more can be added.
+    full: boolean
+    onChange: (chosen: boolean) => void
+  }
+}
+
 /** One article or kit on the public sales page. A kit and its articles link to each other. */
-export default function PublicOfferCard({ item, sales }: { item: PublicArticle | PublicKit; sales: PublicSales }) {
+export default function PublicOfferCard({ item, sales, requesting }: PublicOfferCardProps) {
   const { t, i18n } = useTranslation()
   const kit = "items" in item ? item : null
   const article = "items" in item ? null : item
@@ -53,6 +68,23 @@ export default function PublicOfferCard({ item, sales }: { item: PublicArticle |
           </ul>
         )}
       </div>
+      {requesting && !article?.only_in_kits && (
+        <div className="mt-auto p-3 pt-0">
+          {requesting.collecting ? (
+            <Button
+              type="button" size="sm" className="h-auto min-h-8 w-full py-1 whitespace-normal" variant={requesting.chosen ? "default" : "outline"}
+              aria-pressed={requesting.chosen} aria-label={t("sales.requests.addNamed", { name: item.name })}
+              disabled={requesting.full && !requesting.chosen} onClick={() => requesting.onChange(!requesting.chosen)}
+            >
+              {requesting.chosen ? <CheckIcon /> : <PlusIcon />}{t(requesting.chosen ? "sales.requests.added" : "sales.requests.add")}
+            </Button>
+          ) : (
+            <Button type="button" size="sm" className="h-auto min-h-8 w-full py-1 whitespace-normal" variant="outline" aria-label={t("sales.requests.interestedIn", { name: item.name })} onClick={() => requesting.onChange(true)}>
+              {t("sales.requests.interested")}
+            </Button>
+          )}
+        </div>
+      )}
     </li>
   )
 }

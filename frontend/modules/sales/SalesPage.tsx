@@ -7,23 +7,25 @@ import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { getMediaUrl } from "@/utils/api/base"
 
-import { salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type Sale, type SalesSettings } from "./api"
+import { salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type PurchaseRequest, type Sale, type SalesSettings } from "./api"
 import CurrencySelect from "./CurrencySelect"
 import HoldDialog from "./HoldDialog"
 import HoldList from "./HoldList"
 import KitOffers from "./KitOffers"
 import { kitContents, paidLabel, priceLabel } from "./prices"
 import PublicSection from "./PublicSection"
+import PurchaseRequests from "./PurchaseRequests"
 import SellDialog from "./SellDialog"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
 
-type Loaded = { settings: SalesSettings; offers: ListedOffer[]; kits: ListedKit[]; sales: Sale[] }
+type Loaded = { settings: SalesSettings; offers: ListedOffer[]; kits: ListedKit[]; sales: Sale[]; requests: PurchaseRequest[] }
 
 async function loadAll(inventory: string): Promise<Loaded> {
   const [settings, offers, kits, sales] = await Promise.all([
     salesApi.settings(inventory), salesApi.offers(inventory), salesApi.kits(inventory), salesApi.sales(inventory),
   ])
-  return { settings, offers, kits, sales }
+  const requests = settings.permissions.can_decide ? await salesApi.requests(inventory) : []
+  return { settings, offers, kits, sales, requests }
 }
 
 /** What is for sale in the selected inventory, and what was sold. */
@@ -112,6 +114,10 @@ function InventorySales({ inventory }: { inventory: string }) {
       {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive">{error}</p>}
 
       {!canOffer && <p className="rounded-lg border p-3">{settings.owner ? t("sales.cantOfferOwner", { name: settings.owner.name }) : t("sales.cantOffer")}</p>}
+
+      {permissions.can_decide && (settings.requests_enabled || loaded.requests.length > 0) && (
+        <PurchaseRequests inventory={inventory} requests={loaded.requests} currency={currency} busy={busy} run={(action, fallbackKey) => void run(action, fallbackKey)} />
+      )}
 
       <section className="grid gap-3" aria-labelledby="sales-offers">
         <h2 id="sales-offers" className="text-base font-semibold">{t("sales.offers")}</h2>

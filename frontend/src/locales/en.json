@@ -1075,7 +1075,21 @@
       "sales_owner_only": "Only the owner of the sales page can do this.",
       "sales_members_cant_offer": "Only the owner of the sales page offers and sells here.",
       "sales_has_owner": "The sales page already has an owner.",
-      "sales_owner_not_member": "The new owner must be a member of the inventory."
+      "sales_owner_not_member": "The new owner must be a member of the inventory.",
+      "requests": "The requests could not be loaded.",
+      "request": "The request could not be sent.",
+      "decide": "The answer could not be saved.",
+      "withdrawRequest": "The request could not be withdrawn.",
+      "removeRequest": "The request could not be deleted.",
+      "sales_deciders_only": "You can’t see or answer the requests of buyers.",
+      "sales_requests_unavailable": "Requests need a public sales page.",
+      "sales_requests_full": "This page can’t take any more requests at the moment. Try again in a few days.",
+      "sales_request_offer_gone": "This is no longer for sale.",
+      "sales_amount_required": "Name an amount.",
+      "sales_request_all_or_nothing": "The buyer needs everything together, so you can only accept all of it.",
+      "sales_request_closed": "The request was already answered, withdrawn or has expired.",
+      "sales_request_not_available": "Not everything can be held.",
+      "sales_request_not_finished": "Only finished requests can be deleted."
     },
     "kits": {
       "offers": "Kits for sale",
@@ -1178,6 +1192,88 @@
         "reserved": "Reserved for someone else",
         "lent_out": "Lent out at the moment",
         "unavailable": "Not available at the moment"
+      }
+    },
+    "requestedHold": "requested by a buyer",
+    "requestedHoldHint": "You find it under the requests on the Sales page.",
+    "requests": {
+      "title": "Requests from buyers",
+      "none": "Nobody has asked for anything yet.",
+      "enable": "Visitors can ask to buy something",
+      "enableHint": "A form on the public page. You see who wants what and for how much, and accept or decline.",
+      "needsPublic": "This needs a public page and a currency.",
+      "retentionHint": "Counted from when everything in a request was sold, declined, cancelled or expired. The form tells visitors.",
+      "transferHint": "The new owner also sees the requests with the buyers’ contact details.",
+      "interested": "I’m interested",
+      "interestedIn": "I’m interested in {{name}}",
+      "add": "Add to request",
+      "addNamed": "Add {{name}} to the request",
+      "added": "In your request",
+      "chosen_one": "{{count}} item in your request",
+      "chosen_other": "{{count}} items in your request",
+      "continue": "Continue",
+      "chooseMore": "Choose more items",
+      "askFor": "Ask for {{name}}",
+      "askForSeveral": "Ask for {{count}} items",
+      "formHint": "You get a link that shows the answer. Nothing is bought yet.",
+      "quantity": "How many",
+      "quantityOf": "How many: {{name}}",
+      "amount": "Your offer in {{currency}}",
+      "amountEach": "Your offer for each in {{currency}}",
+      "amountOf": "Your offer: {{name}}",
+      "amountEmpty": "Leave it empty to pay the asking price.",
+      "amountFixed": "The price is fixed. Leave it empty to pay it.",
+      "total": "Total: {{total}}",
+      "privacyOwner": "Your details are only used to answer this request. Only the owner of this page sees them.",
+      "privacyMembers": "Your details are only used to answer this request. All members of the inventory see them.",
+      "privacyRetention_one": "The request and your details are deleted {{count}} day after everything in it is sold, declined, cancelled or expired.",
+      "privacyRetention_other": "The request and your details are deleted {{count}} days after everything in it is sold, declined, cancelled or expired.",
+      "refused": "{{items}}: {{reason}}",
+      "offer": "Offer: {{price}}",
+      "offerInstead": "Offer: {{price}} (asking price {{asking}})",
+      "state": {
+        "open": "Waiting for an answer",
+        "held": "Reserved",
+        "sold": "Sold",
+        "released": "Cancelled",
+        "expired": "Expired",
+        "declined": "Declined",
+        "partly": "Partly accepted"
+      },
+      "page": {
+        "held": "It is reserved for you.",
+        "sold": "You bought it.",
+        "released": "The reservation was cancelled.",
+        "expired": "Nobody answered in time.",
+        "declined": "Your request was declined.",
+        "partly": "Only a part of it is reserved for you."
+      },
+      "available": "Can be held",
+      "notAvailable": "Not enough left (can be held: {{available}})",
+      "notOffered": "No longer for sale",
+      "soldOut": "Nothing is left of {{name}}, but others still ask for it.",
+      "declineRest": "Decline the requests for it",
+      "declineRestConfirm": "Decline {{name}} in all open requests? Everything else in them stays open, unless a buyer needs everything together.",
+      "acceptHint": "This holds the pieces for the buyer until you sell or release them.",
+      "acceptHintItems": "What you tick is held for the buyer, the rest is declined.",
+      "acceptPlaceholder": "For example where and when to pick it up",
+      "declinePlaceholder": "For example that it is already sold",
+      "heldSince": "Held since {{date}}",
+      "soldPieces_one": "{{count}} sold so far",
+      "soldPieces_other": "{{count}} sold so far",
+      "release": "Release",
+      "releaseConfirm": "Release {{name}}? The buyer then sees that the reservation was cancelled.",
+      "missing": {
+        "title": "Not everything is left",
+        "description": "Nothing has been accepted yet. These items can’t be held:",
+        "some": "only {{available}} left",
+        "rest": "You can accept the rest without them: {{items}}.",
+        "acceptRest": "Accept the rest",
+        "needsEverything": "The buyer needs everything together, so a part can’t be accepted."
+      },
+      "mail": {
+        "accepted": "Yes, I’m holding this for you:",
+        "declined": "Unfortunately this isn’t possible:"
       }
     }
   },
@@ -1307,7 +1403,7 @@
     },
     "sales": {
       "name": "Sales",
-      "description": "Marks articles as for sale, with a price and how many pieces to keep, and records what was sold. A public page can show the offers to people without an account."
+      "description": "Marks articles as for sale, with a price and how many pieces to keep, and records what was sold. On a public page, people without an account can see the offers and ask for them."
     }
   },
   "navActions": {

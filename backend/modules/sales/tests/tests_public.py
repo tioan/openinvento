@@ -76,6 +76,7 @@ class PublicPageTests(PublicTestCase):
                     {"name": "Saw", "quantity": 1, "offer": None},
                 ],
             }],
+            "requests": None,
         })
         body = self.view().content.decode()
         for secret in ("SECRET", "seller", str(self.article.pk), str(self.inventory.pk), "Workshop"):
@@ -202,6 +203,7 @@ class OwnerTests(PublicTestCase):
         self.assertEqual((before["owner"], before["is_public"], before["public_token"]), (None, False, None))
         self.assertEqual(before["permissions"], {
             "is_owner": False, "can_manage": True, "can_offer": True, "can_take_over": False,
+            "can_decide": False,
         })
         self.as_user(self.user)
         token = self.publish()
@@ -210,6 +212,7 @@ class OwnerTests(PublicTestCase):
         self.assertEqual((seen["is_public"], seen["public_token"]), (True, token))
         self.assertEqual(seen["permissions"], {
             "is_owner": False, "can_manage": False, "can_offer": False, "can_take_over": False,
+            "can_decide": False,
         })
         for method, path in (("patch", ""), ("put", "public/"), ("delete", "public/"), ("post", "public/new-link/"), ("post", "transfer/")):
             with self.subTest(method=method, path=path):

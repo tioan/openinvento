@@ -3,10 +3,15 @@ import { useTranslation } from "react-i18next"
 import { useParams } from "react-router"
 
 import { Button } from "@/components/ui/button"
+import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
 import { ApiError } from "@/utils/api/base"
 
 import { salesApi, type PublicSales } from "./api"
 import PublicOfferCard from "./PublicOfferCard"
+import { EMPTY_DRAFT, MAX_ITEMS, withItem, withoutItem } from "./purchase-draft"
+import { itemName, listNames, requestState } from "./purchase-items"
+import { purchaseRequestStore } from "./purchase-request-store"
+import PurchaseRequestDialog from "./PurchaseRequestDialog"
 
 /** What is for sale in an inventory at /public/sales/<token>, the same for everyone, signed in or not. */
 export default function PublicSalesPage() {
@@ -16,10 +21,13 @@ export default function PublicSalesPage() {
 }
 
 function PublicSalesView({ token }: { token: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [sales, setSales] = useState<PublicSales | null>(null)
   const [failure, setFailure] = useState<"notFound" | "error" | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [draft, setDraft] = useState(EMPTY_DRAFT)
+  const [formOpen, setFormOpen] = useState(false)
+  const chosen = draft.lines.map((line) => line.item.id)
 
   useEffect(() => {
     let active = true
@@ -37,6 +45,11 @@ function PublicSalesView({ token }: { token: string }) {
     document.title = title
     return () => { document.title = previous }
   }, [title])
+
+  function discard() {
+    setDraft(EMPTY_DRAFT)
+    setFormOpen(false)
+  }
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
@@ -59,6 +72,10 @@ function PublicSalesView({ token }: { token: string }) {
             <h1 className="text-3xl font-bold">{title}</h1>
             {sales.description && <p className="max-w-prose whitespace-pre-line break-words text-muted-foreground">{sales.description}</p>}
           </header>
+          <RememberedRequests
+            store={purchaseRequestStore} path="/public/sales/requests" load={salesApi.requestStatus}
+            describe={(request) => ({ title: listNames(i18n.language, request.items.map(itemName)), details: t(`sales.requests.state.${requestState(request)}`) })}
+          />
           {sales.offers.length + sales.kits.length === 0 && (
             <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("sales.public.empty")}</p>
           )}
@@ -70,10 +87,38 @@ function PublicSalesView({ token }: { token: string }) {
               {/* Without kits there is only one list, which needs no heading for the eye. */}
               <h2 id={`sales-public-${key}`} className={sales.kits.length > 0 ? "text-lg font-semibold" : "sr-only"}>{t(`sales.public.${key}`)}</h2>
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {items.map((item) => <PublicOfferCard key={item.id} item={item} sales={sales} />)}
+                {items.map((item) => (
+                  <PublicOfferCard
+                    key={item.id} item={item} sales={sales}
+                    requesting={!sales.requests ? undefined : {
+                      collecting: chosen.length > 0,
+                      chosen: chosen.includes(item.id),
+                      full: chosen.length >= MAX_ITEMS,
+                      onChange: (add) => {
+                        setDraft(add ? withItem(draft, item) : withoutItem(draft, item.id))
+                        // The first one opens the form; more are only chosen on purpose, from there.
+                        if (chosen.length === 0) setFormOpen(true)
+                      },
+                    }}
+                  />
+                ))}
               </ul>
             </section>
           ))}
+          {sales.requests && chosen.length > 0 && !formOpen && (
+            <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+              <p className="mr-auto text-sm font-medium" role="status">{t("sales.requests.chosen", { count: chosen.length })}</p>
+              <Button type="button" onClick={() => setFormOpen(true)}>{t("sales.requests.continue")}</Button>
+              <Button type="button" variant="ghost" onClick={discard}>{t("visitorRequests.discard")}</Button>
+            </div>
+          )}
+          {sales.requests && formOpen && (
+            <PurchaseRequestDialog
+              token={token} currency={sales.currency} info={sales.requests} draft={draft} onChange={setDraft}
+              canChooseMore={sales.offers.filter((offer) => !offer.only_in_kits).length + sales.kits.length > chosen.length}
+              onChooseMore={() => setFormOpen(false)} onClose={discard}
+            />
+          )}
         </>
       )}
     </main>

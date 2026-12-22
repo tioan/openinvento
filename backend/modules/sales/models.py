@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -8,8 +9,11 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from modules.public_links import OwnedPublicLink
+from modules.visitor_requests import RequestRetention, VisitorRequest
 
 CURRENCY_PATTERN = r"^[A-Z]{3}\Z"
+# Longer without an answer, and a request expires.
+OPEN_REQUEST_DAYS = 60
 PRICE = {"max_digits": 10, "decimal_places": 2, "validators": [MinValueValidator(0)]}
 
 
@@ -36,6 +40,13 @@ class SalesSettings(OwnedPublicLink, models.Model):
     public_token = models.CharField(max_length=43, unique=True, null=True, blank=True, editable=False)
     # Every member offers and sells, not only the owner. What they offer is public with the page.
     members_offer = models.BooleanField(default=False)
+    # Whether visitors can ask for what they see.
+    requests_enabled = models.BooleanField(default=False)
+    # Every member decides on requests, not only the owner.
+    members_decide = models.BooleanField(default=False)
+    request_retention_days = models.PositiveSmallIntegerField(
+        choices=RequestRetention.choices, default=RequestRetention.MONTH,
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -54,6 +65,8 @@ class SalesSettings(OwnedPublicLink, models.Model):
             "can_manage": is_owner or not self.had_owner(),
             "can_offer": is_owner or self.members_offer or not self.had_owner(),
             "can_take_over": self.had_owner() and owner_id is None,
+            # Contact data of visitors. Without an owner, nobody was named to them who sees it.
+            "can_decide": is_owner or (self.members_decide and owner_id is not None),
         }
 
     def __str__(self):
@@ -250,3 +263,68 @@ class SaleItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity} x {self.entry_name}"
+
+
+class PurchaseRequestQuerySet(models.QuerySet):
+    def waiting(self):
+        """Those that can still be answered."""
+        return self.filter(
+            status=PurchaseRequest.Status.OPEN, created_at__gt=timezone.now() - timedelta(days=OPEN_REQUEST_DAYS),
+        )
+
+
+class PurchaseRequest(VisitorRequest):
+    """A visitor of the sales page wants to buy something, see PurchaseRequestItem."""
+
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="purchase_requests")
+
+    objects = PurchaseRequestQuerySet.as_manager()
+
+    class Meta(VisitorRequest.Meta):
+        abstract = False
+
+    def is_over(self):
+        return self.created_at <= timezone.now() - timedelta(days=OPEN_REQUEST_DAYS)
+
+    def __str__(self):
+        return f"Request to {self.inventory}"
+
+
+class PurchaseRequestItem(models.Model):
+    """Pieces of an article, or kits, that a visitor asks for."""
+
+    class Decision(models.TextChoices):
+        NONE = "", "None"
+        ACCEPTED = "accepted", "Accepted"
+        DECLINED = "declined", "Declined"
+
+    request = models.ForeignKey(PurchaseRequest, on_delete=models.CASCADE, related_name="items")
+    entry = models.ForeignKey(
+        "inventory.InventoryEntry", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    # Set for a kit instead of the entry, see KitOffer.
+    kit_id = models.PositiveBigIntegerField(null=True, blank=True)
+    # Of the article or kit. Still there for the visitor when it is deleted.
+    entry_name = models.CharField(max_length=255)
+    quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    # The offer as the visitor answered to it, per piece or kit. Changing it later changes nothing here.
+    asking_price = models.DecimalField(null=True, blank=True, **PRICE)
+    was_negotiable = models.BooleanField(default=False)
+    # What the visitor offers for each. Null means the asking price.
+    amount = models.DecimalField(null=True, blank=True, **PRICE)
+    currency = models.CharField(max_length=3, blank=True)
+    decision = models.CharField(max_length=10, choices=Decision.choices, default=Decision.NONE, blank=True)
+    # What is kept once accepted. When it is gone, the item was sold or, without sold pieces, released.
+    hold = models.OneToOneField(
+        Hold, on_delete=models.SET_NULL, null=True, blank=True, related_name="request_item",
+    )
+    sold_quantity = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ("pk",)
+
+    def agreed_price(self):
+        return self.asking_price if self.amount is None else self.amount
+
+    def __str__(self):
+        return self.entry_name

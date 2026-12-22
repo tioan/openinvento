@@ -41,6 +41,11 @@ def visible_offers(inventory_id, kits):
     return [offer for offer in offers if offer.pieces_for_sale() and (not offer.only_in_kits or offer.pk in in_kits)]
 
 
+def shown_pieces(for_sale, unheld):
+    """Those that aren't held for a buyer. While all of them are, how many there will be once they are released."""
+    return unheld if unheld > 0 else for_sale
+
+
 def _state(unheld, availability):
     if unheld <= 0:
         return PublicState.RESERVED
@@ -57,7 +62,6 @@ class PublicOfferSerializer(serializers.ModelSerializer):
     image = serializers.SerializerMethodField()
     # Null for an article that is only sold as part of a kit, like the other fields about its price.
     price = serializers.SerializerMethodField()
-    # Those that aren't held for a buyer. While all of them are, how many there will be once they are released.
     pieces = serializers.SerializerMethodField()
     state = serializers.SerializerMethodField()
     kits = serializers.SerializerMethodField()
@@ -79,8 +83,7 @@ class PublicOfferSerializer(serializers.ModelSerializer):
         return None if offer.only_in_kits or offer.price is None else str(offer.price)
 
     def get_pieces(self, offer):
-        unheld = self._unheld(offer)
-        return unheld if unheld > 0 else offer.pieces_for_sale()
+        return shown_pieces(offer.pieces_for_sale(), self._unheld(offer))
 
     def get_state(self, offer):
         return _state(self._unheld(offer), self.context["availability"].get(offer.pk))
@@ -104,7 +107,7 @@ class PublicKitSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_pieces(self, offer):
-        return offer.stock.unheld or offer.stock.for_sale
+        return shown_pieces(offer.stock.for_sale, offer.stock.unheld)
 
     def get_state(self, offer):
         return _state(offer.stock.unheld, offer.listed.availability)
@@ -139,6 +142,10 @@ def public_page(sales):
         "currency": sales.currency,
         "offers": PublicOfferSerializer(offers, many=True, context=context).data,
         "kits": PublicKitSerializer([kit.offer for kit in kits], many=True, context=context).data,
+        # What the request form needs to know, or null while visitors can't ask.
+        "requests": {
+            "members_decide": sales.members_decide, "retention_days": sales.request_retention_days,
+        } if sales.requests_enabled else None,
     }
 
 

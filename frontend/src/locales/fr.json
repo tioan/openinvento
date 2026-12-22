@@ -1075,7 +1075,21 @@
       "sales_owner_only": "Seul le propriétaire de la page de vente peut faire cela.",
       "sales_members_cant_offer": "Seul le propriétaire de la page de vente propose et vend ici.",
       "sales_has_owner": "La page de vente a déjà un propriétaire.",
-      "sales_owner_not_member": "Le nouveau propriétaire doit être membre de l’inventaire."
+      "sales_owner_not_member": "Le nouveau propriétaire doit être membre de l’inventaire.",
+      "requests": "Impossible de charger les demandes.",
+      "request": "Impossible d’envoyer la demande.",
+      "decide": "Impossible d’enregistrer la réponse.",
+      "withdrawRequest": "Impossible de retirer la demande.",
+      "removeRequest": "Impossible de supprimer la demande.",
+      "sales_deciders_only": "Vous ne pouvez ni voir les demandes des acheteurs ni y répondre.",
+      "sales_requests_unavailable": "Les demandes nécessitent une page de vente publique.",
+      "sales_requests_full": "Cette page ne peut plus recevoir de demandes pour le moment. Réessayez dans quelques jours.",
+      "sales_request_offer_gone": "Ceci n’est plus à vendre.",
+      "sales_amount_required": "Indiquez un montant.",
+      "sales_request_all_or_nothing": "L’acheteur a besoin de tout ensemble, vous ne pouvez donc accepter que le tout.",
+      "sales_request_closed": "La demande a déjà reçu une réponse, a été retirée ou a expiré.",
+      "sales_request_not_available": "Tout ne peut pas être mis de côté.",
+      "sales_request_not_finished": "Seules les demandes terminées peuvent être supprimées."
     },
     "kits": {
       "offers": "Kits à vendre",
@@ -1178,6 +1192,88 @@
         "reserved": "Réservé à quelqu’un d’autre",
         "lent_out": "Prêté pour le moment",
         "unavailable": "Indisponible pour le moment"
+      }
+    },
+    "requestedHold": "demandé par un acheteur",
+    "requestedHoldHint": "Vous le trouvez parmi les demandes sur la page « Ventes ».",
+    "requests": {
+      "title": "Demandes d’acheteurs",
+      "none": "Personne n’a encore rien demandé.",
+      "enable": "Les visiteurs peuvent faire une demande d’achat",
+      "enableHint": "Un formulaire sur la page publique. Vous voyez qui veut quoi et à quel prix, puis vous acceptez ou refusez.",
+      "needsPublic": "Il faut pour cela une page publique et une devise.",
+      "retentionHint": "À partir du moment où tout dans une demande est vendu, refusé, annulé ou expiré. Le formulaire l’indique aux visiteurs.",
+      "transferHint": "Le nouveau propriétaire voit aussi les demandes avec les coordonnées des acheteurs.",
+      "interested": "Ça m’intéresse",
+      "interestedIn": "{{name}} m’intéresse",
+      "add": "Ajouter à la demande",
+      "addNamed": "Ajouter {{name}} à la demande",
+      "added": "Dans votre demande",
+      "chosen_one": "{{count}} élément dans votre demande",
+      "chosen_other": "{{count}} éléments dans votre demande",
+      "continue": "Continuer",
+      "chooseMore": "Choisir d’autres éléments",
+      "askFor": "Demander {{name}}",
+      "askForSeveral": "Demander {{count}} éléments",
+      "formHint": "Vous recevez un lien qui affiche la réponse. Rien n’est encore acheté.",
+      "quantity": "Combien",
+      "quantityOf": "Combien : {{name}}",
+      "amount": "Votre offre en {{currency}}",
+      "amountEach": "Votre offre par unité en {{currency}}",
+      "amountOf": "Votre offre : {{name}}",
+      "amountEmpty": "Laissez vide pour payer le prix demandé.",
+      "amountFixed": "Le prix est ferme. Laissez vide pour le payer.",
+      "total": "Total : {{total}}",
+      "privacyOwner": "Vos données servent uniquement à répondre à cette demande. Seul le propriétaire de cette page les voit.",
+      "privacyMembers": "Vos données servent uniquement à répondre à cette demande. Tous les membres de l’inventaire les voient.",
+      "privacyRetention_one": "La demande et vos données sont supprimées {{count}} jour après que tout y est vendu, refusé, annulé ou expiré.",
+      "privacyRetention_other": "La demande et vos données sont supprimées {{count}} jours après que tout y est vendu, refusé, annulé ou expiré.",
+      "refused": "{{items}} : {{reason}}",
+      "offer": "Offre : {{price}}",
+      "offerInstead": "Offre : {{price}} (prix demandé : {{asking}})",
+      "state": {
+        "open": "En attente de réponse",
+        "held": "Réservé",
+        "sold": "Vendu",
+        "released": "Annulé",
+        "expired": "Expiré",
+        "declined": "Refusé",
+        "partly": "Accepté en partie"
+      },
+      "page": {
+        "held": "C’est réservé pour vous.",
+        "sold": "Vous l’avez acheté.",
+        "released": "La réservation a été annulée.",
+        "expired": "Personne n’a répondu à temps.",
+        "declined": "Votre demande a été refusée.",
+        "partly": "Seule une partie est réservée pour vous."
+      },
+      "available": "Peut être mis de côté",
+      "notAvailable": "Il n’en reste pas assez (disponibles : {{available}})",
+      "notOffered": "N’est plus à vendre",
+      "soldOut": "Il ne reste rien de {{name}}, mais d’autres le demandent encore.",
+      "declineRest": "Refuser les demandes à ce sujet",
+      "declineRestConfirm": "Refuser {{name}} dans toutes les demandes en attente ? Le reste de ces demandes reste ouvert, sauf si un acheteur a besoin de tout ensemble.",
+      "acceptHint": "Les pièces sont mises de côté pour l’acheteur jusqu’à ce que vous les vendiez ou les libériez.",
+      "acceptHintItems": "Ce que vous cochez est mis de côté pour l’acheteur, le reste est refusé.",
+      "acceptPlaceholder": "Par exemple où et quand venir le chercher",
+      "declinePlaceholder": "Par exemple que c’est déjà vendu",
+      "heldSince": "Mis de côté depuis le {{date}}",
+      "soldPieces_one": "{{count}} vendu jusqu’ici",
+      "soldPieces_other": "{{count}} vendus jusqu’ici",
+      "release": "Libérer",
+      "releaseConfirm": "Libérer {{name}} ? L’acheteur verra alors que la réservation a été annulée.",
+      "missing": {
+        "title": "Il ne reste pas tout",
+        "description": "Rien n’a encore été accepté. Ces éléments ne peuvent pas être mis de côté :",
+        "some": "il n’en reste que {{available}}",
+        "rest": "Vous pouvez accepter le reste sans eux : {{items}}.",
+        "acceptRest": "Accepter le reste",
+        "needsEverything": "L’acheteur a besoin de tout ensemble, une partie ne peut donc pas être acceptée."
+      },
+      "mail": {
+        "accepted": "Oui, je vous mets ceci de côté :",
+        "declined": "Malheureusement, ce n’est pas possible pour :"
       }
     }
   },
@@ -1307,7 +1403,7 @@
     },
     "sales": {
       "name": "Ventes",
-      "description": "Marque des articles comme à vendre, avec un prix et le nombre de pièces à garder, et enregistre ce qui a été vendu. Une page publique peut montrer les offres aux personnes sans compte."
+      "description": "Marque des articles comme à vendre, avec un prix et le nombre de pièces à garder, et enregistre ce qui a été vendu. Sur une page publique, les personnes sans compte peuvent voir les offres et faire une demande."
     }
   },
   "navActions": {

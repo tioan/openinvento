@@ -21,7 +21,9 @@ class SalesSettingsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SalesSettings
-        fields = ("currency", "description", "members_offer")
+        fields = (
+            "currency", "description", "members_offer", "requests_enabled", "members_decide", "request_retention_days",
+        )
 
     def to_representation(self, sales):
         data = super().to_representation(sales)
@@ -40,10 +42,15 @@ class SalesSettingsSerializer(serializers.ModelSerializer):
 
 class HoldSerializer(serializers.ModelSerializer):
     held_by = serializers.CharField(source="created_by.username", default="", read_only=True)
+    # Accepted for a buyer who asked for it. Who that is only stands in the request.
+    is_requested = serializers.SerializerMethodField()
 
     class Meta:
         model = Hold
-        fields = ("id", "quantity", "note", "held_by", "created_at")
+        fields = ("id", "quantity", "note", "held_by", "is_requested", "created_at")
+
+    def get_is_requested(self, held):
+        return hasattr(held, "request_item")
 
 
 def with_price_defaults(attrs):

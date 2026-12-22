@@ -1,6 +1,13 @@
 from django.contrib import admin
 
-from .models import Hold, HoldItem, KitOffer, Offer, Sale, SaleItem
+from .models import (
+    Hold,
+    HoldItem,
+    KitOffer,
+    Offer,
+    Sale,
+    SaleItem,
+)
 
 
 @admin.register(Offer)

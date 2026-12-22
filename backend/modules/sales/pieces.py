@@ -20,6 +20,14 @@ def held_for_buyers(entry_ids):
     return {pk: pieces for pk, pieces in held.items() if pieces}
 
 
+def holdable(entry, unheld):
+    """How many of the pieces that aren't held can be held now: those that are lent out too, but not the reserved ones."""
+    unheld = max(unheld, 0)
+    if not unheld or not lending.can_book():
+        return unheld
+    return max(min(unheld, lending.unreserved_pieces(entry)), 0)
+
+
 def sellable(entry, unheld):
     """How many of the pieces that aren't held can be sold now: they are here, and not reserved for a loan later."""
     unheld = max(unheld, 0)

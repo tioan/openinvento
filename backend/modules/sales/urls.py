@@ -1,6 +1,15 @@
 from django.urls import path
 
 from .public import PublicImageView, PublicSalesView
+from .purchase_requests import (
+    AcceptView,
+    AskView,
+    DeclineItemView,
+    DeclineView,
+    RequestListView,
+    RequestStatusView,
+    RequestView,
+)
 from .views import (
     EntryView,
     HoldsView,
@@ -30,6 +39,11 @@ urlpatterns = [
     path("inventories/<uuid:inventory_uuid>/offers/", OfferListView.as_view(), name="sales-offers"),
     path("inventories/<uuid:inventory_uuid>/sales/", SaleListView.as_view(), name="sales-sales"),
     path("inventories/<uuid:inventory_uuid>/kits/", KitListView.as_view(), name="sales-kits"),
+    path("inventories/<uuid:inventory_uuid>/requests/", RequestListView.as_view(), name="sales-requests"),
+    path("inventories/<uuid:inventory_uuid>/requests/decline-item/", DeclineItemView.as_view(), name="sales-decline-item"),
+    path("requests/<uuid:request_uuid>/", RequestView.as_view(), name="sales-request"),
+    path("requests/<uuid:request_uuid>/accept/", AcceptView.as_view(), name="sales-request-accept"),
+    path("requests/<uuid:request_uuid>/decline/", DeclineView.as_view(), name="sales-request-decline"),
     path("entries/<uuid:entry_uuid>/", EntryView.as_view(), name="sales-entry"),
     path("entries/<uuid:entry_uuid>/sell/", SellView.as_view(), name="sales-sell"),
     path("entries/<uuid:entry_uuid>/holds/", HoldsView.as_view(), name="sales-holds"),
@@ -42,4 +56,7 @@ urlpatterns = [
     # Public: the token of the link to an inventory's sales page.
     path("public/<str:token>/", PublicSalesView.as_view(), name="sales-public-page"),
     path("public/<str:token>/offers/<uuid:public_id>/image/", PublicImageView.as_view(), name="sales-public-image"),
+    path("public/<str:token>/requests/", AskView.as_view(), name="sales-public-requests"),
+    # The token of a visitor's private link to a request.
+    path("public-requests/<str:token>/", RequestStatusView.as_view(), name="sales-public-request"),
 ]

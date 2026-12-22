@@ -101,7 +101,7 @@ def listed_kits(inventory_id, pks=None):
     While the module that lends is disabled there are none, except for those that are held for a buyer.
     """
     kits = lending.kits(pks=pks, inventory=inventory_id)
-    offers = KitOffer.objects.filter(inventory=inventory_id).prefetch_related("holds__created_by")
+    offers = KitOffer.objects.filter(inventory=inventory_id).prefetch_related("holds__created_by", "holds__request_item")
     if pks is not None:
         offers = offers.filter(pk__in=pks)
     offers = {offer.pk: offer for offer in offers}

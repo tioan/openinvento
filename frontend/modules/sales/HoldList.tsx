@@ -27,14 +27,16 @@ export default function HoldList({ offer, group = "sales", busy, readOnly = fals
         {offer.holds.map((hold) => (
           <li key={hold.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/40 px-3 py-2">
             <div className="min-w-0 flex-1 basis-40">
-              <p className="break-words font-medium">{t(`${group}.held`, { count: hold.quantity })}{hold.note && `: ${hold.note}`}</p>
+              <p className="break-words font-medium">{t(`${group}.held`, { count: hold.quantity })}{hold.note && `: ${hold.note}`}{hold.is_requested && ` (${t("sales.requestedHold")})`}</p>
               <p className="text-muted-foreground">
                 {hold.held_by
                   ? t("sales.heldSinceBy", { date: date.format(new Date(hold.created_at)), name: hold.held_by })
                   : t("sales.heldSince", { date: date.format(new Date(hold.created_at)) })}
               </p>
+              {hold.is_requested && <p className="text-muted-foreground">{t("sales.requestedHoldHint")}</p>}
             </div>
-            {!readOnly && <div className="flex gap-2">
+            {/* Selling or releasing what was requested is up to those who answer requests. */}
+            {!readOnly && !hold.is_requested && <div className="flex gap-2">
               <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onSell(hold)}>{t("sales.holdSold")}</Button>
               <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => onRelease(hold)}>{t("sales.release")}</Button>
             </div>}

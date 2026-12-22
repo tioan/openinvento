@@ -7,10 +7,14 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import SwitchField from "@/components/visitor-requests/SwitchField"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
 import { publicSalesUrl, salesApi, type ListedKit, type ListedOffer, type SalesSettings } from "./api"
 import { selectClass } from "./styles"
+
+// The choices of the backend, see RequestRetention.
+const RETENTION_DAYS = [7, 30, 90]
 
 type Props = {
   inventory: string
@@ -49,11 +53,14 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
     ...loaded.offers.filter((offer) => offer.pieces_for_sale > 0 && (!offer.only_in_kits || offer.kits.some(({ id }) => kits.some((kit) => kit.id === id)))).map((offer) => offer.entry_name),
   ]
 
+  const change = (changes: Parameters<typeof salesApi.changeSettings>[1]) => run(() => salesApi.changeSettings(inventory, changes))
+
   function transfer() {
     const member = members?.find((candidate) => candidate.uuid === newOwner)
     if (!member) return
     const question = t("sales.public.transferConfirm", { name: member.name || member.username })
-    if (!window.confirm(settings.is_public ? `${question} ${t("sales.public.transferPublic")}` : question)) return
+    const hints = [settings.is_public && t("sales.public.transferPublic"), settings.requests_enabled && t("sales.requests.transferHint")]
+    if (!window.confirm([question, ...hints].filter(Boolean).join(" "))) return
     setNewOwner("")
     run(() => salesApi.transfer(inventory, member.uuid))
   }
@@ -89,6 +96,27 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
             </label>
             <Switch id="sales-members-offer" checked={settings.members_offer} disabled={busy} onCheckedChange={(checked) => run(() => salesApi.changeSettings(inventory, { members_offer: checked }))} />
           </div>
+          <SwitchField
+            label={t("sales.requests.enable")} checked={settings.requests_enabled}
+            disabled={busy || (!settings.requests_enabled && !(settings.is_public && settings.currency))}
+            onChange={(checked) => change({ requests_enabled: checked })}
+          >
+            {t(settings.requests_enabled || (settings.is_public && settings.currency) ? "sales.requests.enableHint" : "sales.requests.needsPublic")}
+          </SwitchField>
+          {settings.requests_enabled && (
+            <>
+              <SwitchField label={t("visitorRequests.membersDecide")} checked={settings.members_decide} disabled={busy} onChange={(checked) => change({ members_decide: checked })}>
+                {t("visitorRequests.membersDecideHint")}
+              </SwitchField>
+              <label className="grid gap-1.5">
+                <span className="font-medium">{t("visitorRequests.retention")}</span>
+                <select className={`${selectClass} max-w-sm`} value={settings.request_retention_days} disabled={busy} onChange={(event) => change({ request_retention_days: Number(event.target.value) })}>
+                  {RETENTION_DAYS.map((count) => <option key={count} value={count}>{t("visitorRequests.days", { count })}</option>)}
+                </select>
+                <span className="text-muted-foreground">{t("sales.requests.retentionHint")}</span>
+              </label>
+            </>
+          )}
           <div className="grid gap-1.5">
             <label htmlFor="sales-new-owner" className="font-medium">{t("sales.public.transfer")}</label>
             <div className="flex flex-wrap gap-2">

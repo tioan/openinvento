@@ -20,6 +20,7 @@ from .models import (
     HoldItem,
     KitOffer,
     Offer,
+    PurchaseRequestItem,
     Sale,
     SaleItem,
     SalesSettings,
@@ -145,6 +146,8 @@ def _open_hold(held, quantity):
 
 
 def _close_hold(held, rest):
+    # Before the hold is gone: only it knows which request it belongs to.
+    PurchaseRequestItem.objects.filter(hold=held.pk).update(sold_quantity=F("sold_quantity") + held.quantity - rest)
     if rest:
         Hold.objects.filter(pk=held.pk).update(quantity=rest)
     else:
