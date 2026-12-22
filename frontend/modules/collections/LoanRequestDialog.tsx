@@ -1,18 +1,19 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react"
+import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { PlusIcon, XIcon } from "lucide-react"
 
-import CopyLink from "@/components/public-link/CopyLink"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
+import { contactInput } from "@/components/visitor-requests/contact"
+import ContactFields from "@/components/visitor-requests/ContactFields"
+import RequestSent from "@/components/visitor-requests/RequestSent"
+import SwitchField from "@/components/visitor-requests/SwitchField"
 
 import { collectionErrorMessage, collectionsApi, publicRequestUrl, refusedItems, type BusyPeriod, type PublicRequestInfo } from "./api"
 import BusyCalendar from "./BusyCalendar"
 import { addDays, today } from "./dates"
-import RememberRequest from "./RememberRequest"
+import { loanRequestStore } from "./loan-request-store"
 import { hasOwnPeriods, MAX_ITEMS, overlaps, withoutEntry, type Days, type DraftLine, type RequestDraft } from "./request-draft"
 
 // The limits of the backend, see loan_requests.py.
@@ -63,12 +64,12 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
   }
 
   function close() {
-    if (isSingle || window.confirm(t("collections.requests.discardConfirm"))) onClose()
+    if (isSingle || window.confirm(t("visitorRequests.discardConfirm"))) onClose()
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const homepage = String(new FormData(event.currentTarget).get("homepage") ?? "")
+    const contact = contactInput(event.currentTarget, draft)
     setBusy(true)
     setError("")
     try {
@@ -77,11 +78,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
           ...(line.entry.items ? { kit: line.entry.id } : { entry: line.entry.id }), quantity: Number(line.quantity), starts_on: daysOf(line).startsOn, ends_on: daysOf(line).endsOn,
         })),
         needs_everything: draft.needsEverything && !isSingle,
-        name: draft.name.trim(),
-        email: draft.email.trim(),
-        contact: draft.contact.trim(),
-        message: draft.message.trim(),
-        homepage,
+        ...contact,
       })
       setRequestToken(created.token)
     } catch (err) {
@@ -106,7 +103,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
     // and nothing does while it is on its way.
     <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open && !requestToken && !busy) close() }}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" showCloseButton={false}>
-        {requestToken ? <RequestSent token={requestToken} onClose={onClose} /> : (
+        {requestToken ? <RequestSent link={publicRequestUrl(requestToken)} token={requestToken} store={loanRequestStore} onClose={onClose} /> : (
           <>
             <DialogHeader>
               <DialogTitle>{isSingle ? t("collections.requests.askFor", { name: lines[0].entry.name }) : t("collections.requests.askForSeveral", { count: lines.length })}</DialogTitle>
@@ -114,13 +111,13 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
             </DialogHeader>
             <form className="grid gap-4 text-sm" onSubmit={submit}>
               {!isSingle && (
-                <ul className="divide-y rounded-lg border" aria-label={t("collections.requests.items")}>
+                <ul className="divide-y rounded-lg border" aria-label={t("visitorRequests.items")}>
                   {lines.map((line) => (
                     <li key={line.entry.id} className="grid gap-3 p-3">
                       <div className="flex items-center gap-2">
                         <span className="min-w-0 flex-1 font-medium break-words">{line.entry.name}</span>
                         {quantityField(line)}
-                        <Button type="button" variant="ghost" size="icon" aria-label={t("collections.requests.removeItem", { name: line.entry.name })} onClick={() => onChange(withoutEntry(draft, line.entry.id))}>
+                        <Button type="button" variant="ghost" size="icon" aria-label={t("visitorRequests.removeItem", { name: line.entry.name })} onClick={() => onChange(withoutEntry(draft, line.entry.id))}>
                           <XIcon />
                         </Button>
                       </div>
@@ -152,28 +149,11 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
                 </label>
               )}
               {!isSingle && (
-                <SwitchField checked={draft.needsEverything} onChange={(needsEverything) => update({ needsEverything })} label={t("collections.requests.needsEverything")}>
-                  {t("collections.requests.needsEverythingHint")}
+                <SwitchField checked={draft.needsEverything} onChange={(needsEverything) => update({ needsEverything })} label={t("visitorRequests.needsEverything")}>
+                  {t("visitorRequests.needsEverythingHint")}
                 </SwitchField>
               )}
-              <label className="grid gap-1.5">
-                {t("collections.requests.name")}
-                <Input name="name" required maxLength={100} autoComplete="name" value={draft.name} onChange={(event) => update({ name: event.target.value })} />
-              </label>
-              <label className="grid gap-1.5">
-                {t("collections.requests.email")}
-                <Input type="email" name="email" required maxLength={254} autoComplete="email" value={draft.email} onChange={(event) => update({ email: event.target.value })} />
-              </label>
-              <label className="grid gap-1.5">
-                {t("collections.requests.contact")}
-                <Input name="contact" maxLength={200} value={draft.contact} onChange={(event) => update({ contact: event.target.value })} />
-              </label>
-              <label className="grid gap-1.5">
-                {t("collections.requests.message")}
-                <Textarea name="message" maxLength={1000} value={draft.message} onChange={(event) => update({ message: event.target.value })} />
-              </label>
-              {/* Only bots see and fill in this field. */}
-              <input type="text" name="homepage" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+              <ContactFields value={draft} onChange={update} />
               <p className="text-muted-foreground">
                 {t(info.members_decide ? "collections.requests.privacyMembers" : "collections.requests.privacyOwner")}{" "}
                 {t("collections.requests.privacyRetention", { count: info.retention_days })}
@@ -181,7 +161,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
               {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive" role="alert">{error}</p>}
               <DialogFooter>
                 <Button type="button" variant="outline" disabled={busy} onClick={close}>{t("collections.cancel")}</Button>
-                <Button type="submit" disabled={busy || taken.length > 0}>{t("collections.requests.send")}</Button>
+                <Button type="submit" disabled={busy || taken.length > 0}>{t("visitorRequests.send")}</Button>
               </DialogFooter>
             </form>
           </>
@@ -242,39 +222,6 @@ function PeriodFields({ name, days: { startsOn, endsOn }, isTaken, takenNames, p
           <div className="pt-2">{calendar}</div>
         </details>
       ) : calendar}
-    </>
-  )
-}
-
-function SwitchField({ checked, onChange, label, children }: { checked: boolean; onChange: (checked: boolean) => void; label: string; children?: ReactNode }) {
-  const id = useId()
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <label htmlFor={id}>
-        <span className="block font-medium">{label}</span>
-        {children && <span className="block text-muted-foreground">{children}</span>}
-      </label>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
-    </div>
-  )
-}
-
-function RequestSent({ token, onClose }: { token: string; onClose: () => void }) {
-  const { t } = useTranslation()
-  const link = publicRequestUrl(token)
-
-  return (
-    <>
-      <DialogHeader>
-        <DialogTitle>{t("collections.requests.sent")}</DialogTitle>
-        <DialogDescription>{t("collections.requests.sentHint")}</DialogDescription>
-      </DialogHeader>
-      <CopyLink link={link} label={t("collections.requests.link")} />
-      <a href={link} target="_blank" rel="noreferrer" className="justify-self-start text-sm text-primary underline-offset-4 hover:underline">{t("collections.requests.openLink")}</a>
-      <RememberRequest token={token} />
-      <DialogFooter>
-        <Button type="button" onClick={onClose}>{t("collections.requests.done")}</Button>
-      </DialogFooter>
     </>
   )
 }

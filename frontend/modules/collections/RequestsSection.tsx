@@ -5,6 +5,7 @@ import { CheckIcon, MailIcon, Trash2Icon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
+import { mailLink } from "@/components/visitor-requests/mail"
 
 import { collectionErrorMessage, collectionsApi, isNotAvailable, refusedItems, type CollectionDetail, type LoanRequest, type LoanRequestItem } from "./api"
 import { itemDays, itemName, itemNames, requestState } from "./request-items"
@@ -91,7 +92,7 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
   }
 
   async function remove(request: LoanRequest) {
-    if (!window.confirm(t("collections.requests.removeConfirm", { name: request.name }))) return
+    if (!window.confirm(t("visitorRequests.removeConfirm", { name: request.name }))) return
     setBusy(true)
     setError("")
     try {
@@ -104,10 +105,9 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
     }
   }
 
-  /** Opens the user's own mail program with a prepared answer; OpenInvento sends nothing. */
-  function mailLink({ items, name, email, answer: sent }: LoanRequest) {
+  function replyLink({ items, name, email, answer: sent }: LoanRequest) {
     const isSingle = items.length === 1
-    const values = { entry: isSingle ? items[0].entry_name : t("collections.requests.itemCount", { count: items.length }), name }
+    const values = { entry: isSingle ? items[0].entry_name : t("visitorRequests.itemCount", { count: items.length }), name }
     const outcome = (key: "accepted" | "declined", states: LoanRequestItem["state"][]) => {
       const found = items.filter((item) => states.includes(item.state))
       if (found.length === 0) return ""
@@ -115,11 +115,9 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
         ? t(`collections.requests.mail.${key}`, { ...values, days: itemDays(i18n.language, items[0]) })
         : [t(`collections.requests.mail.${key}Items`), ...found.map((item) => `- ${itemName(item)} (${itemDays(i18n.language, item)})`)].join("\n")
     }
-    const body = [
-      t("collections.requests.mail.greeting", values), outcome("accepted", ["accepted", "lent"]), outcome("declined", ["declined"]), sent,
-    ].filter(Boolean).join("\n\n").replaceAll("\n", "\r\n")
-    const subject = t("collections.requests.mail.subject", values)
-    return `mailto:${encodeURIComponent(email).replace("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    return mailLink(email, t("visitorRequests.mail.subject", values), [
+      t("visitorRequests.mail.greeting", values), outcome("accepted", ["accepted", "lent"]), outcome("declined", ["declined"]), sent,
+    ])
   }
 
   if (loadError !== null) {
@@ -144,7 +142,7 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
             <li key={request.uuid} className="grid gap-3 border-b p-4 text-sm last:border-b-0">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <p className="text-base font-medium break-words">
-                  {request.items.length === 1 ? itemName(request.items[0]) : t("collections.requests.itemCount", { count: request.items.length })}
+                  {request.items.length === 1 ? itemName(request.items[0]) : t("visitorRequests.itemCount", { count: request.items.length })}
                 </p>
                 <p className={request.state === "open" ? "font-medium text-primary" : "text-muted-foreground"}>{t(`collections.requests.state.${requestState(request)}`)}</p>
               </div>
@@ -167,22 +165,22 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
                   ))}
                 </ul>
               )}
-              {request.needs_everything && <p className="font-medium">{t("collections.requests.needsEverythingNote")}</p>}
+              {request.needs_everything && <p className="font-medium">{t("visitorRequests.needsEverythingNote")}</p>}
               <div className="grid gap-1 break-words">
                 <p>{request.name} · {request.email}{request.contact && ` · ${request.contact}`}</p>
                 {request.message && <p className="whitespace-pre-line text-muted-foreground">{request.message}</p>}
-                {request.answer && <p className="whitespace-pre-line"><span className="text-muted-foreground">{t("collections.requests.yourAnswer")}</span> {request.answer}</p>}
+                {request.answer && <p className="whitespace-pre-line"><span className="text-muted-foreground">{t("visitorRequests.yourAnswer")}</span> {request.answer}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
                 {request.state === "open" && (
                   <>
-                    <Button type="button" size="sm" disabled={busy || !canAccept(request)} onClick={() => ask(request, true)}><CheckIcon />{t("collections.requests.accept")}</Button>
-                    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => ask(request, false)}><XIcon />{t("collections.requests.decline")}</Button>
+                    <Button type="button" size="sm" disabled={busy || !canAccept(request)} onClick={() => ask(request, true)}><CheckIcon />{t("visitorRequests.accept")}</Button>
+                    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => ask(request, false)}><XIcon />{t("visitorRequests.decline")}</Button>
                   </>
                 )}
-                <Button variant="ghost" size="sm" nativeButton={false} render={<a href={mailLink(request)} title={t("collections.requests.replyHint")} />}><MailIcon />{t("collections.requests.reply")}</Button>
+                <Button variant="ghost" size="sm" nativeButton={false} render={<a href={replyLink(request)} title={t("visitorRequests.replyHint")} />}><MailIcon />{t("visitorRequests.reply")}</Button>
                 {FINISHED.includes(request.state) && (
-                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void remove(request)}><Trash2Icon />{t("collections.requests.remove")}</Button>
+                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void remove(request)}><Trash2Icon />{t("visitorRequests.remove")}</Button>
                 )}
               </div>
             </li>
@@ -195,11 +193,11 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
         ) : (
           <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>{t(decision.accept ? "collections.requests.acceptTitle" : "collections.requests.declineTitle", { name: decision.request.name })}</DialogTitle>
+              <DialogTitle>{t(decision.accept ? "visitorRequests.acceptTitle" : "visitorRequests.declineTitle", { name: decision.request.name })}</DialogTitle>
               <DialogDescription>{t(!decision.accept ? "collections.requests.declineHint" : choosesItems(decision) ? "collections.requests.acceptHintItems" : decision.request.items.length > 1 ? "collections.requests.acceptHintSeveral" : "collections.requests.acceptHint")}</DialogDescription>
             </DialogHeader>
             {choosesItems(decision) && (
-              <ul className="divide-y rounded-lg border text-sm" aria-label={t("collections.requests.items")}>
+              <ul className="divide-y rounded-lg border text-sm" aria-label={t("visitorRequests.items")}>
                 {decision.request.items.map((item) => (
                   <li key={item.id}>
                     <label className="flex min-h-11 items-center gap-3 px-3 py-2">
@@ -215,13 +213,13 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
               </ul>
             )}
             <label className="grid gap-1.5 text-sm">
-              {t("collections.requests.answerLabel")}
+              {t("visitorRequests.answerLabel")}
               <Textarea value={answer} maxLength={1000} placeholder={t(decision.accept ? "collections.requests.acceptPlaceholder" : "collections.requests.declinePlaceholder")} onChange={(event) => setAnswer(event.target.value)} />
             </label>
             {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setDecision(null)}>{t("collections.cancel")}</Button>
-              <Button type="button" disabled={busy || (decision.accept && decision.chosen.length === 0)} onClick={() => void decide(decision)}>{t(decision.accept ? "collections.requests.accept" : "collections.requests.decline")}</Button>
+              <Button type="button" disabled={busy || (decision.accept && decision.chosen.length === 0)} onClick={() => void decide(decision)}>{t(decision.accept ? "visitorRequests.accept" : "visitorRequests.decline")}</Button>
             </DialogFooter>
           </DialogContent>
         ))}

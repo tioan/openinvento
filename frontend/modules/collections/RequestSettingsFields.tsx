@@ -35,8 +35,8 @@ export default function RequestSettingsFields({ collection, busy, run }: Request
         <>
           <div className="flex items-start justify-between gap-4">
             <label htmlFor={`${id}-members`}>
-              <span className="block font-medium">{t("collections.requests.membersDecide")}</span>
-              <span className="block text-muted-foreground">{t("collections.requests.membersDecideHint")}</span>
+              <span className="block font-medium">{t("visitorRequests.membersDecide")}</span>
+              <span className="block text-muted-foreground">{t("visitorRequests.membersDecideHint")}</span>
             </label>
             <Switch id={`${id}-members`} checked={settings.members_decide} disabled={busy} onCheckedChange={(checked) => change({ members_decide: checked })} />
           </div>
@@ -48,13 +48,13 @@ export default function RequestSettingsFields({ collection, busy, run }: Request
             <span className="text-muted-foreground">{t(`collections.requests.periodHint.${settings.period_info}`)}</span>
           </label>
           <label className="grid gap-1.5">
-            <span className="font-medium">{t("collections.requests.retention")}</span>
+            <span className="font-medium">{t("visitorRequests.retention")}</span>
             <select
               className={selectClass}
               value={settings.request_retention_days} disabled={busy}
               onChange={(event) => change({ request_retention_days: Number(event.target.value) })}
             >
-              {RETENTION_DAYS.map((count) => <option key={count} value={count}>{t("collections.requests.days", { count })}</option>)}
+              {RETENTION_DAYS.map((count) => <option key={count} value={count}>{t("visitorRequests.days", { count })}</option>)}
             </select>
             <span className="text-muted-foreground">{t("collections.requests.retentionHint")}</span>
           </label>

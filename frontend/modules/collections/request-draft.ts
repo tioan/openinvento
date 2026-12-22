@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
 
+import { EMPTY_CONTACT, type Contact } from "@/components/visitor-requests/contact"
+
 import { collectionsApi, type BusyPeriod, type PublicOffer } from "./api"
 
 // How many entries and kits the backend takes in one request, see loan_requests.py.
@@ -12,20 +14,16 @@ export type Days = { startsOn: string; endsOn: string }
 export type DraftLine = Days & { entry: PublicOffer; quantity: string }
 
 /** A request that a visitor puts together. The page keeps it while more entries are chosen, and nothing stores it. */
-export type RequestDraft = Days & {
+export type RequestDraft = Days & Contact & {
   lines: DraftLine[]
   samePeriod: boolean
   needsEverything: boolean
-  name: string
-  email: string
-  contact: string
-  message: string
 }
 
 const NO_DAYS: Days = { startsOn: "", endsOn: "" }
 
 export const EMPTY_DRAFT: RequestDraft = {
-  ...NO_DAYS, lines: [], samePeriod: true, needsEverything: false, name: "", email: "", contact: "", message: "",
+  ...NO_DAYS, lines: [], samePeriod: true, needsEverything: false, ...EMPTY_CONTACT,
 }
 
 export const withEntry = (draft: RequestDraft, entry: PublicOffer): RequestDraft =>

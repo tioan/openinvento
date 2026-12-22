@@ -2,13 +2,15 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useParams } from "react-router"
 
+import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
 import { Button } from "@/components/ui/button"
 import { ApiError, getApiUrl } from "@/utils/api/base"
 
 import { collectionsApi, type PublicCollection, type PublicOffer } from "./api"
 import LoanRequestDialog from "./LoanRequestDialog"
 import PublicEntryCard from "./PublicEntryCard"
-import RememberedRequests from "./RememberedRequests"
+import { loanRequestStore } from "./loan-request-store"
+import { allDays, itemNames, requestState } from "./request-items"
 import { EMPTY_DRAFT, MAX_ITEMS, useBusyPeriods, withEntry, withoutEntry } from "./request-draft"
 
 /** The public view of a collection at /public/collections/<token>, the same for everyone, signed in or not. */
@@ -19,7 +21,7 @@ export default function PublicCollectionPage() {
 }
 
 function PublicCollectionView({ token }: { token: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [collection, setCollection] = useState<PublicCollection | null>(null)
   const [failure, setFailure] = useState<"notFound" | "error" | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -76,7 +78,13 @@ function PublicCollectionView({ token }: { token: string }) {
             <h1 className="text-3xl font-bold break-words">{collection.name}</h1>
             {collection.description && <p className="max-w-prose whitespace-pre-line break-words text-muted-foreground">{collection.description}</p>}
           </header>
-          <RememberedRequests />
+          <RememberedRequests
+            store={loanRequestStore} path="/public/collections/requests" load={collectionsApi.requestStatus}
+            describe={(request) => ({
+              title: itemNames(i18n.language, request.items),
+              details: `${allDays(i18n.language, request.items)} · ${t(`collections.requests.state.${requestState(request)}`)}`,
+            })}
+          />
           {offers.length === 0 ? (
             <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.public.empty")}</p>
           ) : (
@@ -103,7 +111,7 @@ function PublicCollectionView({ token }: { token: string }) {
             <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
               <p className="mr-auto text-sm font-medium" role="status">{t("collections.requests.chosen", { count: chosen.length })}</p>
               <Button type="button" onClick={() => setFormOpen(true)}>{t("collections.requests.continue")}</Button>
-              <Button type="button" variant="ghost" onClick={discard}>{t("collections.requests.discard")}</Button>
+              <Button type="button" variant="ghost" onClick={discard}>{t("visitorRequests.discard")}</Button>
             </div>
           )}
           {collection.requests && formOpen && (
