@@ -1,24 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, locale, t } from '../support.ts'
-import { button, expectFitsOnPhone, pickEntry } from './helpers.ts'
+import { button, createArticle, expectFitsOnPhone, pickEntry } from './helpers.ts'
 
 test.skip(!has('modules/sales/OfferCard.tsx'), 'no sales module')
 
 const field = (page: Page, key: string, values?: Record<string, string>) =>
   page.getByLabel(t(key, values), { exact: false }).first()
-
-/** Open a new article with this quantity. */
-async function createArticle(page: Page, name: string, quantity: number) {
-  await page.goto('/app/areas')
-  await page.getByRole('heading', { name: 'Garage', exact: true }).click()
-  await page.locator('[data-floating-create-button] > button').click()
-  await page.locator('[data-floating-create-button] a[href$="/articles/new"]').click()
-  await page.locator('input[name=name]').fill(name)
-  await page.locator('input[name=quantity]').fill(String(quantity))
-  await page.locator('button[form=article-create-form]').click()
-  await page.getByRole('heading', { name, exact: true }).click()
-  await expect(page.locator('input[name=quantity]')).toHaveValue(String(quantity))
-}
 
 test('offer an article, keep two pieces, sell some and undo it', async ({ page }) => {
   const name = `Clamp ${Date.now()}`
@@ -27,7 +14,8 @@ test('offer an article, keep two pieces, sell some and undo it', async ({ page }
 
   await card.getByRole('switch').click()
   await field(page, 'sales.pricePerPiece').fill('4.5')
-  await field(page, 'sales.currency').selectOption('EUR')
+  // Only asked as long as the inventory has no currency.
+  if (await field(page, 'sales.currency').count()) await field(page, 'sales.currency').selectOption('EUR')
   await field(page, 'sales.piecesToKeep').fill('2')
   await expect(card).toContainText(t('sales.summary', { forSale: 8, quantity: 10, rest: 2 }))
   await card.getByRole('textbox').last().fill('Hardly used')

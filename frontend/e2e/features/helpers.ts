@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 import { locale, t } from '../support.ts'
 
 /** The page may not be wider than the screen. Waits a moment, because the layout changes after a resize. */
@@ -11,11 +11,23 @@ export async function expectNoSidewaysScrolling(page: Page) {
     .toBeLessThanOrEqual(0)
 }
 
+let screenshots = 0
+
+/** E2E_SCREENSHOTS names a folder for pictures of the pages at the width of a phone, to look at them. */
+export async function takeScreenshot(page: Page) {
+  const folder = process.env.E2E_SCREENSHOTS
+  if (!folder) return
+  screenshots += 1
+  const name = new URL(page.url()).pathname.replace(/[^a-z]+/gi, '-').slice(0, 40)
+  await page.screenshot({ path: `${folder}/${test.info().title.replace(/\W+/g, '-').slice(0, 40)}-${screenshots}${name}.png`, fullPage: true })
+}
+
 /** Check a page of the app at the width of a phone and go back to the width of a desktop. */
 export async function expectFitsOnPhone(page: Page) {
   const size = page.viewportSize()
   await page.setViewportSize({ width: 390, height: 844 })
   await expectNoSidewaysScrolling(page)
+  await takeScreenshot(page)
   if (size) await page.setViewportSize(size)
 }
 
@@ -63,4 +75,17 @@ export async function publish(page: Page): Promise<string> {
   const link = page.getByRole('textbox', { name: t('collections.public.link') })
   await expect(link).toBeVisible()
   return link.inputValue()
+}
+
+/** Open a new article with this quantity. */
+export async function createArticle(page: Page, name: string, quantity: number) {
+  await page.goto('/app/areas')
+  await page.getByRole('heading', { name: 'Garage', exact: true }).click()
+  await page.locator('[data-floating-create-button] > button').click()
+  await page.locator('[data-floating-create-button] a[href$="/articles/new"]').click()
+  await page.locator('input[name=name]').fill(name)
+  await page.locator('input[name=quantity]').fill(String(quantity))
+  await page.locator('button[form=article-create-form]').click()
+  await page.getByRole('heading', { name, exact: true }).click()
+  await expect(page.locator('input[name=quantity]')).toHaveValue(String(quantity))
 }
