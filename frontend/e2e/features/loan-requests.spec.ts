@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { day, has, t } from '../support.ts'
-import { button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, openAsVisitor, publish } from './helpers.ts'
+import { button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, openAsVisitor, publish, visitorText } from './helpers.ts'
 
 test.skip(!has('modules/collections/LoanRequestDialog.tsx'), 'no loan requests by visitors')
 
@@ -21,9 +21,9 @@ test('a visitor asks to borrow something and finds the answer again', async ({ p
   await expectNoSidewaysScrolling(visitor)
   await form.locator('button[type=submit]').click()
 
-  const requestLink = await form.getByRole('textbox', { name: t('collections.requests.link') }).inputValue()
+  const requestLink = await form.getByRole('textbox', { name: t(visitorText('link')) }).inputValue()
   await form.getByRole('switch').click()
-  await button(visitor, 'collections.requests.done').click()
+  await button(visitor, visitorText('done')).click()
   const remembered = visitor.getByRole('link', { name: 'Cordless drill' })
   await expect(remembered).toBeVisible()
   await expectNoSidewaysScrolling(visitor)
@@ -33,9 +33,9 @@ test('a visitor asks to borrow something and finds the answer again', async ({ p
   const request = page.getByRole('listitem').filter({ hasText: 'robin@example.org' })
   await expect(request).toContainText('For a shelf')
   await expectFitsOnPhone(page)
-  await request.getByRole('button', { name: t('collections.requests.accept'), exact: true }).click()
+  await request.getByRole('button', { name: t(visitorText('accept')), exact: true }).click()
   await page.getByRole('dialog').locator('textarea').fill('Please ring at number 7')
-  await page.getByRole('dialog').getByRole('button', { name: t('collections.requests.accept'), exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: t(visitorText('accept')), exact: true }).click()
   await expect(request).toContainText(t('collections.requests.state.accepted'))
 
   await remembered.click()

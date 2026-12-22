@@ -72,6 +72,9 @@ export async function createCollection(page: Page, name: string, entries: string
 export const publicLinkField = (page: Page) =>
   page.getByRole('textbox', { name: t(hasText('publicLink.link') ? 'publicLink.link' : 'collections.public.link') })
 
+/** The key of a text about requests of visitors. They moved once other modules used them too. */
+export const visitorText = (key: string) => hasText(`visitorRequests.${key}`) ? `visitorRequests.${key}` : `collections.requests.${key}`
+
 /** Switch the public view on and return its address. */
 export async function publish(page: Page): Promise<string> {
   await page.locator('[id^=collection-public-]').first().click()
