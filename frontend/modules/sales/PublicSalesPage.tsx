@@ -143,7 +143,7 @@ function PublicSalesView({ token }: { token: string }) {
           {sales.collections.length > 0 && (
             <CollectionFilter collections={sales.collections} value={collection?.id ?? ""} onChange={showCollection} />
           )}
-          {inCollection.articles.length + inCollection.kits.length >= SEARCH_FROM && (
+          {(search || inCollection.articles.length + inCollection.kits.length >= SEARCH_FROM) && (
             <SearchField value={search} count={found.kits.length + found.articles.length} onChange={(value) => { setSearch(value); setShown(FIRST_STEP) }} />
           )}
           {(["kits", "articles"] as const).map((key) => found[key].length > 0 && (
