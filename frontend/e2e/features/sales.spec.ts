@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, locale, t } from '../support.ts'
-import { button, expectFitsOnPhone } from './helpers.ts'
+import { has, hasText, locale, t } from '../support.ts'
+import { button, expectFitsOnPhone, pickEntry } from './helpers.ts'
 
 test.skip(!has('modules/sales/OfferCard.tsx'), 'no sales module')
 
@@ -89,4 +89,31 @@ test('selling the last piece ends the offer', async ({ page }) => {
   await expect(page.locator('input[name=quantity]')).toHaveValue('0')
   await expect(card.getByRole('switch')).not.toBeChecked()
   await expect(card).toContainText(t('sales.soldOut_one', { count: 1, price: t('sales.givenAway'), date: '' }).split(',')[0])
+})
+
+test('lent pieces are sold only after their return', async ({ page }) => {
+  test.skip(!hasText('sales.lentOut'), 'sales do not know about loans')
+  const name = `Ladder ${Date.now()}`
+  await createArticle(page, name, 1)
+  const card = page.locator('section[aria-labelledby^=sales-]')
+  await card.getByRole('switch').click()
+  await card.locator('select').first().selectOption('offer')
+  await button(page, 'sales.save').click()
+  await expect(button(page, 'sales.sell')).toBeEnabled()
+
+  await page.goto('/app/loans')
+  await pickEntry(page, name)
+  await page.locator('main form button[type=submit]').click()
+  await expect(button(page, 'loans.markReturned')).toBeVisible()
+  await page.goto('/app/sales')
+  const offer = page.locator('section[aria-labelledby=sales-offers] li').filter({ hasText: name })
+  await expect(offer).toContainText(t('sales.lentOut', { count: 0 }))
+  await expect(offer.getByRole('button')).toBeDisabled()
+  await expectFitsOnPhone(page)
+
+  await page.goto('/app/loans')
+  await button(page, 'loans.markReturned').click()
+  await expect(button(page, 'loans.markReturned')).toHaveCount(0)
+  await page.goto('/app/sales')
+  await expect(offer.getByRole('button')).toBeEnabled()
 })
