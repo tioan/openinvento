@@ -20,9 +20,10 @@ type PublicViewSectionProps = {
 export default function PublicViewSection({ collection, busy, run }: PublicViewSectionProps) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [copiedLink, setCopiedLink] = useState<string | null>(null)
   const isOwner = collection.permissions.is_owner
   const link = collection.is_public && collection.public_token ? publicCollectionUrl(collection.public_token) : null
+  const copied = link !== null && copiedLink === link
 
   // Then visitors can find out until when an entry is taken.
   const showsTakenDays = collection.request_settings.requests_enabled && collection.request_settings.period_info !== "none"
@@ -41,7 +42,6 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
 
   async function replaceLink() {
     if (!window.confirm(t("collections.public.newLinkConfirm"))) return
-    setCopied(false)
     await run(() => collectionsApi.newPublicLink(collection.uuid), "collections.errors.public")
   }
 
@@ -49,9 +49,9 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
     try {
       // Not available without https; the link can still be selected by hand.
       await navigator.clipboard.writeText(text)
-      setCopied(true)
+      setCopiedLink(text)
     } catch {
-      setCopied(false)
+      setCopiedLink(null)
     }
   }
 
