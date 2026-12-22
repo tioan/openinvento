@@ -6,7 +6,10 @@
     "delete": "Löschen",
     "rename": "Umbenennen",
     "cancel": "Abbrechen",
-    "closeActions": "Aktionen schließen"
+    "closeActions": "Aktionen schließen",
+    "close": "Schließen",
+    "more": "Mehr",
+    "actionsFor": "Aktionen für {{label}}"
   },
   "aiChat": {
     "clear": "Chat leeren",
@@ -139,7 +142,8 @@
       "loadInventory": "Das Inventar konnte nicht geladen werden.",
       "selectInventory": "Wähle vor dem Scannen ein Inventar aus.",
       "addArticle": "Der Artikel konnte nicht hinzugefügt werden."
-    }
+    },
+    "remove": "{{name}} entfernen"
   },
   "articles": {
     "page": {
@@ -889,7 +893,10 @@
     "notifications": "Benachrichtigungen",
     "rename": "Umbenennen",
     "renameTitle": "{{kind}} umbenennen",
-    "stockLevel": "Noch {{quantity}} vorhanden (Minimum {{minimum}})"
+    "stockLevel": "Noch {{quantity}} vorhanden (Minimum {{minimum}})",
+    "favorite": "Favorit",
+    "addFavorite": "{{name}} zu den Favoriten hinzufügen",
+    "removeFavorite": "{{name}} aus den Favoriten entfernen"
   },
   "providerSelection": {
     "addProvider": "Provider hinzufügen",
@@ -1050,7 +1057,8 @@
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
           "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich.",
           "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu."
-        }
+        },
+        "updateError": "Die aktivierten Module konnten nicht geändert werden."
       },
       "name": "Name",
       "newUser": "Neuer Benutzer",
@@ -1258,7 +1266,12 @@
     "search": "Suche",
     "settings": "Einstellungen",
     "areasRecent": "Bereiche - Zuletzt",
-    "more": "Mehr"
+    "more": "Mehr",
+    "currentInventory": "Aktuelles Inventar",
+    "title": "Seitenleiste",
+    "description": "Zeigt die Seitenleiste für Mobilgeräte an.",
+    "toggle": "Seitenleiste umschalten",
+    "help": "Hilfe"
   },
   "collections": {
     "pageDescription": "Artikel und Kisten, über Orte hinweg zusammengestellt, z. B. „Elektrowerkzeug“ oder „Campingausrüstung“.",
@@ -1859,5 +1872,26 @@
     "open": "{{alt}} im Vollbild öffnen",
     "close": "Vollbildansicht schließen",
     "title": "{{alt}} in der Vollbildansicht"
+  },
+  "articleCreate": {
+    "save": "Artikel speichern"
+  },
+  "imageUpload": {
+    "processError": "Das ausgewählte Bild konnte nicht verarbeitet werden.",
+    "formatError": "Wähle ein Bild im Format JPG oder PNG."
+  },
+  "apiErrors": {
+    "tooManyRequests": "Zu viele Anfragen. Versuche es später erneut.",
+    "tooManyRequestsIn": "Zu viele Anfragen. Versuche es in {{seconds}} Sekunden erneut."
+  },
+  "inventoryMove": {
+    "errors": {
+      "destinationShelf": "Das Zielregal wurde nicht gefunden.",
+      "destinationBox": "Die Zielkiste wurde nicht gefunden.",
+      "box": "Die Kiste wurde nicht gefunden."
+    }
+  },
+  "breadcrumb": {
+    "label": "Navigationspfad"
   }
 }

@@ -6,7 +6,10 @@
     "delete": "Delete",
     "rename": "Rename",
     "cancel": "Cancel",
-    "closeActions": "Close actions"
+    "closeActions": "Close actions",
+    "close": "Close",
+    "more": "More",
+    "actionsFor": "Actions for {{label}}"
   },
   "aiChat": {
     "clear": "Clear chat",
@@ -139,7 +142,8 @@
       "loadInventory": "Could not load inventory.",
       "selectInventory": "Select an inventory before scanning.",
       "addArticle": "Could not add article."
-    }
+    },
+    "remove": "Remove {{name}}"
   },
   "articles": {
     "page": {
@@ -889,7 +893,10 @@
     "notifications": "Notifications",
     "rename": "Rename",
     "renameTitle": "Rename {{kind}}",
-    "stockLevel": "{{quantity}} left (minimum {{minimum}})"
+    "stockLevel": "{{quantity}} left (minimum {{minimum}})",
+    "favorite": "Favorite",
+    "addFavorite": "Add {{name}} to favorites",
+    "removeFavorite": "Remove {{name}} from favorites"
   },
   "providerSelection": {
     "addProvider": "Add provider",
@@ -1050,7 +1057,8 @@
           "page": "Adds its own page to the sidebar.",
           "public-page": "Makes pages or data available to people who are not signed in.",
           "setting-page": "Adds a settings page for each inventory."
-        }
+        },
+        "updateError": "Could not update the enabled modules."
       },
       "name": "Name",
       "newUser": "New user",
@@ -1258,7 +1266,12 @@
     "search": "Search",
     "settings": "Settings",
     "areasRecent": "Areas - Recent",
-    "more": "More"
+    "more": "More",
+    "currentInventory": "Current Inventory",
+    "title": "Sidebar",
+    "description": "Displays the mobile sidebar.",
+    "toggle": "Toggle Sidebar",
+    "help": "Help"
   },
   "collections": {
     "pageDescription": "Articles and boxes grouped across locations, e.g. \"Power tools\" or \"Camping gear\".",
@@ -1859,5 +1872,26 @@
     "open": "Open {{alt}} in full screen",
     "close": "Close the full-screen preview",
     "title": "{{alt}} in full screen"
+  },
+  "articleCreate": {
+    "save": "Save article"
+  },
+  "imageUpload": {
+    "processError": "Could not process the selected image.",
+    "formatError": "Please choose a JPG or PNG image."
+  },
+  "apiErrors": {
+    "tooManyRequests": "Too many requests. Please try again later.",
+    "tooManyRequestsIn": "Too many requests. Try again in {{seconds}} seconds."
+  },
+  "inventoryMove": {
+    "errors": {
+      "destinationShelf": "The destination shelf could not be found.",
+      "destinationBox": "The destination box could not be found.",
+      "box": "The box could not be found."
+    }
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb"
   }
 }
