@@ -639,6 +639,8 @@
       "removeConfirm": "Supprimer la demande de {{name}} avec ses coordonnées ?",
       "deleteCollectionHint_one": "{{count}} demande en attente d’un visiteur est aussi supprimée, sans réponse.",
       "deleteCollectionHint_other": "{{count}} demandes en attente de visiteurs sont aussi supprimées, sans réponse.",
+      "deleteCollectionActiveHint_one": "Les coordonnées de {{count}} demande acceptée sont aussi supprimées ; sa réservation ou son prêt est conservé.",
+      "deleteCollectionActiveHint_other": "Les coordonnées de {{count}} demandes acceptées sont aussi supprimées ; leurs réservations ou prêts sont conservés.",
       "transferHint": "Le nouveau propriétaire voit aussi les demandes de prêt avec les coordonnées des visiteurs.",
       "mail": {
         "subject": "Votre demande : {{entry}}",

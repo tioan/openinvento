@@ -639,6 +639,8 @@
       "removeConfirm": "Anfrage von {{name}} mit den Kontaktdaten löschen?",
       "deleteCollectionHint_one": "{{count}} offene Anfrage eines Besuchers wird ohne Antwort mitgelöscht.",
       "deleteCollectionHint_other": "{{count}} offene Anfragen von Besuchern werden ohne Antwort mitgelöscht.",
+      "deleteCollectionActiveHint_one": "Auch die Kontaktdaten zu {{count}} angenommenen Anfrage werden gelöscht, die Reservierung oder Ausleihe bleibt.",
+      "deleteCollectionActiveHint_other": "Auch die Kontaktdaten zu {{count}} angenommenen Anfragen werden gelöscht, die Reservierungen oder Ausleihen bleiben.",
       "transferHint": "Der neue Besitzer sieht auch die Ausleih-Anfragen mit den Kontaktdaten der Besucher.",
       "mail": {
         "subject": "Deine Anfrage: {{entry}}",

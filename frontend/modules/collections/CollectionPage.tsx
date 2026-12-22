@@ -10,7 +10,7 @@ import BaseScreen from "@/layouts/BaseScreen"
 import { ApiError } from "@/utils/api/base"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
-import { collectionErrorMessage, collectionsApi, type Candidate, type CollectionDetail, type EditMode } from "./api"
+import { collectionErrorMessage, collectionsApi, type Candidate, type CollectionDetail, type EditMode, type LoanRequest } from "./api"
 import EntryPicker from "./EntryPicker"
 import PublicViewSection from "./PublicViewSection"
 import RequestsSection from "./RequestsSection"
@@ -83,7 +83,10 @@ function CollectionView({ uuid }: { uuid: string }) {
     return () => { active = false }
   }, [inventory, isOwner, ownerUuid])
 
+  const changes = useRef(0)
+
   const run = useCallback(async (action: () => Promise<CollectionDetail | void>, fallbackKey: string) => {
+    changes.current += 1
     setBusy(true)
     setError("")
     try {
@@ -97,6 +100,17 @@ function CollectionView({ uuid }: { uuid: string }) {
       setBusy(false)
     }
   }, [t])
+
+  /** Loads the collection again after a decision on a request, unless a newer change brings its own result. */
+  async function refresh() {
+    const before = changes.current
+    try {
+      const loaded = await collectionsApi.get(uuid)
+      if (changes.current === before) setCollection(loaded)
+    } catch {
+      // The page still shows the state before; only the number of open requests is old.
+    }
+  }
 
   if (notFound) {
     return (
@@ -170,8 +184,16 @@ function CollectionView({ uuid }: { uuid: string }) {
   }
 
   async function remove() {
-    const question = t("collections.deleteConfirm", { name: current.name })
-    if (!window.confirm(current.open_request_count > 0 ? `${question} ${t("collections.requests.deleteCollectionHint", { count: current.open_request_count })}` : question)) return
+    let requests: LoanRequest[] = []
+    const loaded = !current.permissions.can_decide || await run(async () => { requests = await collectionsApi.requests(current.uuid) }, "collections.errors.requests")
+    if (!loaded) return
+    const open = requests.filter((request) => request.state === "open").length
+    const active = requests.filter((request) => request.state === "accepted" || request.state === "lent").length
+    if (!window.confirm([
+      t("collections.deleteConfirm", { name: current.name }),
+      open > 0 && t("collections.requests.deleteCollectionHint", { count: open }),
+      active > 0 && t("collections.requests.deleteCollectionActiveHint", { count: active }),
+    ].filter(Boolean).join(" "))) return
     const done = await run(() => collectionsApi.remove(current.uuid), "collections.errors.delete")
     if (done) navigate("/app/collections")
   }
@@ -273,7 +295,7 @@ function CollectionView({ uuid }: { uuid: string }) {
           )}
         </section>
 
-        {current.permissions.can_decide && <RequestsSection collection={current} onDecided={() => collectionsApi.get(current.uuid).then(setCollection).catch(() => undefined)} />}
+        {current.permissions.can_decide && <RequestsSection collection={current} onDecided={refresh} />}
 
         <PublicViewSection collection={current} busy={busy} run={run} />
 

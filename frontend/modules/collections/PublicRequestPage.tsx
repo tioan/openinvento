@@ -27,7 +27,8 @@ function RequestStatusView({ token }: { token: string }) {
     collectionsApi.requestStatus(token).then((loaded) => {
       if (active) setRequest(loaded)
     }).catch((err: unknown) => {
-      if (active) setFailure(err instanceof ApiError && err.status === 404 ? "notFound" : "error")
+      // A failure that is already shown stays: the visitor may have withdrawn the request in the meantime.
+      if (active) setFailure((shown) => shown ?? (err instanceof ApiError && err.status === 404 ? "notFound" : "error"))
     })
     return () => { active = false }
   }, [token, attempt])

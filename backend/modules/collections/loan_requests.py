@@ -138,8 +138,6 @@ def create_request(collection, entry, data):
     """Save a visitor's request, tell the people who decide, and return the token of the visitor's private link."""
     serializer = NewRequestSerializer(data=data)
     serializer.is_valid(raise_exception=True)
-    if open_requests().filter(collection=collection).count() >= MAX_OPEN_REQUESTS:
-        raise api_error(ApiError.COLLECTION_REQUESTS_FULL)
     if collection.period_info != PeriodInfo.NONE:
         period = serializer.validated_data["starts_on"], serializer.validated_data["ends_on"]
         quantity = serializer.validated_data["quantity"] if entry.type == "article" else 1
@@ -158,6 +156,9 @@ def create_request(collection, entry, data):
             # A box is one piece.
             **({} if entry.type == "article" else {"quantity": 1}),
         )
+        # Counted after saving: the write makes simultaneous requests wait for each other. The error undoes it.
+        if open_requests().filter(collection=collection).count() > MAX_OPEN_REQUESTS:
+            raise api_error(ApiError.COLLECTION_REQUESTS_FULL)
         for user in collection.inventory.users.all() if collection.members_decide else [collection.owner]:
             create_notification(
                 user,
