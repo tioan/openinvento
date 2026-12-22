@@ -436,6 +436,11 @@
         "reservation_not_due": "Esta reserva todavía no ha empezado.",
         "kit_item_not_available": "No se ha prestado nada: de {{item}} solo hay {{available}} libres en este período.",
         "kit_empty": "Este kit no tiene elementos.",
+        "checklist_incomplete": "Hay puntos obligatorios pendientes en la lista de {{item}}.",
+        "checklist_changed": "La lista se ha modificado mientras tanto. Vuelve a comprobar los puntos.",
+        "checklist_exists": "Ya existe una lista para esto.",
+        "entry_held": "Este elemento se devolvió con un problema. Se podrá prestar de nuevo cuando se resuelva.",
+        "entry_held_quantity": "Algunos se devolvieron con un problema. Hasta que se resuelva, solo se pueden prestar {{available}}.",
         "entries_not_available": "No disponible en este período: {{items}}."
       },
       "calendar": "Error al cargar el calendario.",
@@ -443,7 +448,12 @@
       "kitLoad": "Error al cargar los kits.",
       "kitSave": "Error al guardar el kit.",
       "kitDelete": "Error al eliminar el kit.",
-      "kitLend": "Error al prestar el kit."
+      "kitLend": "Error al prestar el kit.",
+      "checklistLoad": "Error al cargar las listas de comprobación.",
+      "checklistSave": "Error al guardar la lista de comprobación.",
+      "checklistDelete": "Error al eliminar la lista de comprobación.",
+      "problemLoad": "Error al cargar los problemas pendientes.",
+      "resolve": "Error al guardar. Inténtalo de nuevo."
     },
     "history": "Tus préstamos",
     "item": "Elemento",
@@ -481,7 +491,7 @@
     },
     "settings": {
       "showNames": "Mostrar quién presta y reserva",
-      "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos y las reservas de los demás. Las notas siempre son privadas."
+      "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos, las reservas y los problemas de los demás. Las notas de los préstamos y las reservas siempre son privadas."
     },
     "calendar": {
       "title": "Calendario",
@@ -540,6 +550,93 @@
       "missing": "Todavía falta: {{items}}",
       "returnAll": "Devolver todo",
       "addItem": "Añadir otro elemento"
+    },
+    "checklists": {
+      "title": "Listas de comprobación",
+      "description": "Lo que hay que hacer al prestar algo o cuando vuelve, como dar una breve introducción o comprobar que funciona.",
+      "new": "Nueva lista",
+      "save": "Guardar lista",
+      "items": "Puntos",
+      "noItems": "Sin puntos: la lista está desactivada aquí.",
+      "addItem": "Añadir punto",
+      "itemText": "Texto del punto {{number}}",
+      "moveUp": "Subir el punto {{number}}",
+      "moveDown": "Bajar el punto {{number}}",
+      "removeItem": "Quitar el punto {{number}}",
+      "required": "Obligatorio",
+      "requiredHint": {
+        "lend": "No se presta nada mientras un punto obligatorio esté pendiente. Esto también se aplica a los préstamos creados con la API.",
+        "return": "Las cosas siguen prestadas hasta que se responda a cada punto obligatorio. «Problema» también es una respuesta. Esto también se aplica a las devoluciones con la API."
+      },
+      "emptyTurnsOff": "Sin puntos, la lista está desactivada aquí.",
+      "addGeneral": "Usar también la lista más general",
+      "addGeneralHint": "Sus puntos van primero. Si no, solo se aplica esta lista.",
+      "addsGeneral": "Se añaden los puntos de la lista más general.",
+      "added": "Se añade: {{items}}",
+      "nothingAdded": "Todavía no hay una lista más general.",
+      "confirmDelete": "¿Eliminar la lista «{{name}}»? Las respuestas guardadas con los préstamos se conservan.",
+      "results": {
+        "lend": "Lista al prestar: {{done}} de {{count}}",
+        "return": "Lista al devolver: {{done}} de {{count}}"
+      },
+      "states": {
+        "lend": {
+          "open": "pendiente",
+          "done": "hecho"
+        },
+        "return": {
+          "open": "pendiente",
+          "done": "Bien",
+          "problem": "Problema"
+        }
+      },
+      "place": {
+        "label": "Se aplica a",
+        "inventory": "Todo el inventario",
+        "category": "Categoría",
+        "entry": "Un solo elemento",
+        "chooseCategory": "Elige una categoría",
+        "ofCategory": "Categoría {{name}}"
+      },
+      "kinds": {
+        "lend": {
+          "title": "Al prestar",
+          "hint": "Se muestra antes de prestar algo. Se aplica la lista más específica: elemento, categoría, inventario."
+        },
+        "return": {
+          "title": "Al devolver",
+          "hint": "Se muestra antes de marcar algo como devuelto. Aquí también se aplica la lista más específica."
+        }
+      },
+      "dialog": {
+        "open": "Pendientes: {{count}}",
+        "note": "Nota",
+        "addNote": "Añadir una nota a «{{text}}»",
+        "noteFor": "Nota sobre «{{text}}»",
+        "missing": "Obligatorio, aún pendiente",
+        "lend": {
+          "title": "Lista para prestar",
+          "description": "Marca lo que está hecho.",
+          "confirm": "Prestar"
+        },
+        "return": {
+          "title": "Lista para devolver",
+          "description": "Elige en cada punto si está bien.",
+          "confirm": "Marcar como devuelto"
+        },
+        "problemNote": "¿Qué falla? Todos los miembros pueden leerlo."
+      },
+      "blocksLending": "Un problema impide prestar hasta que se resuelva",
+      "blocks": "Impide prestar"
+    },
+    "problems": {
+      "title": "Problemas pendientes",
+      "resolve": "Marcar como resuelto",
+      "resolved": "resuelto",
+      "blocked": "{{count}} sin poder prestarse",
+      "before": "Se informó al devolverlo:",
+      "lendAnyway": "Se informó de esto al devolverlo. Puedes prestarlo igualmente si no está bloqueado.",
+      "byYou": "informado por ti"
     },
     "addItem": "Añadir otro elemento o kit",
     "lines": {

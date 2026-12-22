@@ -436,6 +436,11 @@
         "reservation_not_due": "Cette réservation n’a pas encore commencé.",
         "kit_item_not_available": "Rien n’a été prêté : pour {{item}}, seulement {{available}} disponibles pendant cette période.",
         "kit_empty": "Ce kit ne contient aucun élément.",
+        "checklist_incomplete": "Des points obligatoires de la liste pour {{item}} sont encore ouverts.",
+        "checklist_changed": "La liste a été modifiée entre-temps. Veuillez vérifier les points à nouveau.",
+        "checklist_exists": "Il existe déjà une liste pour cela.",
+        "entry_held": "Cet article est revenu avec un problème. Il pourra être prêté à nouveau une fois le problème résolu.",
+        "entry_held_quantity": "Certains sont revenus avec un problème. En attendant, seuls {{available}} peuvent être prêtés.",
         "entries_not_available": "Indisponible pendant cette période : {{items}}."
       },
       "calendar": "Erreur lors du chargement du calendrier.",
@@ -443,7 +448,12 @@
       "kitLoad": "Erreur lors du chargement des kits.",
       "kitSave": "Erreur lors de l’enregistrement du kit.",
       "kitDelete": "Erreur lors de la suppression du kit.",
-      "kitLend": "Erreur lors du prêt du kit."
+      "kitLend": "Erreur lors du prêt du kit.",
+      "checklistLoad": "Erreur lors du chargement des listes de contrôle.",
+      "checklistSave": "Erreur lors de l’enregistrement de la liste de contrôle.",
+      "checklistDelete": "Erreur lors de la suppression de la liste de contrôle.",
+      "problemLoad": "Erreur lors du chargement des problèmes ouverts.",
+      "resolve": "Erreur lors de l’enregistrement. Veuillez réessayer."
     },
     "history": "Vos prêts",
     "item": "Article",
@@ -481,7 +491,7 @@
     },
     "settings": {
       "showNames": "Afficher qui prête et réserve",
-      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts et réservations des autres. Les notes restent toujours privées."
+      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts, réservations et problèmes des autres. Les notes des prêts et des réservations restent toujours privées."
     },
     "calendar": {
       "title": "Calendrier",
@@ -540,6 +550,93 @@
       "missing": "Il manque encore : {{items}}",
       "returnAll": "Tout rendre",
       "addItem": "Ajouter un autre élément"
+    },
+    "checklists": {
+      "title": "Listes de contrôle",
+      "description": "Ce qu’il faut faire au moment d’un prêt ou d’un retour, comme donner une courte explication ou vérifier le fonctionnement.",
+      "new": "Nouvelle liste",
+      "save": "Enregistrer la liste",
+      "items": "Points",
+      "noItems": "Aucun point : la liste est désactivée ici.",
+      "addItem": "Ajouter un point",
+      "itemText": "Texte du point {{number}}",
+      "moveUp": "Monter le point {{number}}",
+      "moveDown": "Descendre le point {{number}}",
+      "removeItem": "Retirer le point {{number}}",
+      "required": "Obligatoire",
+      "requiredHint": {
+        "lend": "Rien n’est prêté tant qu’un point obligatoire reste ouvert. Cela vaut aussi pour les prêts créés via l’API.",
+        "return": "Les objets restent prêtés tant qu’un point obligatoire est sans réponse. « Problème » est aussi une réponse. Cela vaut aussi pour les retours via l’API."
+      },
+      "emptyTurnsOff": "Sans points, la liste est désactivée ici.",
+      "addGeneral": "Utiliser aussi la liste plus générale",
+      "addGeneralHint": "Ses points viennent en premier. Sinon, seule cette liste s’applique.",
+      "addsGeneral": "Les points de la liste plus générale sont ajoutés.",
+      "added": "Ajouté : {{items}}",
+      "nothingAdded": "Il n’y a pas encore de liste plus générale.",
+      "confirmDelete": "Supprimer la liste « {{name}} » ? Les réponses enregistrées avec les prêts sont conservées.",
+      "results": {
+        "lend": "Liste du prêt : {{done}} sur {{count}}",
+        "return": "Liste du retour : {{done}} sur {{count}}"
+      },
+      "states": {
+        "lend": {
+          "open": "ouvert",
+          "done": "fait"
+        },
+        "return": {
+          "open": "ouvert",
+          "done": "OK",
+          "problem": "Problème"
+        }
+      },
+      "place": {
+        "label": "S’applique à",
+        "inventory": "Tout l’inventaire",
+        "category": "Catégorie",
+        "entry": "Un seul article",
+        "chooseCategory": "Choisir une catégorie",
+        "ofCategory": "Catégorie {{name}}"
+      },
+      "kinds": {
+        "lend": {
+          "title": "Au moment du prêt",
+          "hint": "Affichée avant de prêter quelque chose. La liste la plus précise s’applique : article, catégorie, inventaire."
+        },
+        "return": {
+          "title": "Au moment du retour",
+          "hint": "Affichée avant de marquer quelque chose comme rendu. La liste la plus précise s’applique ici aussi."
+        }
+      },
+      "dialog": {
+        "open": "{{count}} à faire",
+        "note": "Note",
+        "addNote": "Ajouter une note à « {{text}} »",
+        "noteFor": "Note sur « {{text}} »",
+        "missing": "Obligatoire, encore ouvert",
+        "lend": {
+          "title": "Liste de contrôle du prêt",
+          "description": "Cochez ce qui est fait.",
+          "confirm": "Prêter"
+        },
+        "return": {
+          "title": "Liste de contrôle du retour",
+          "description": "Indiquez pour chaque point s’il est en ordre.",
+          "confirm": "Marquer comme rendu"
+        },
+        "problemNote": "Quel est le problème ? Tous les membres peuvent le lire."
+      },
+      "blocksLending": "Un problème empêche le prêt jusqu’à sa résolution",
+      "blocks": "Empêche le prêt"
+    },
+    "problems": {
+      "title": "Problèmes ouverts",
+      "resolve": "Marquer comme résolu",
+      "resolved": "résolu",
+      "blocked": "{{count}} non disponible(s) au prêt",
+      "before": "Signalé lors du retour :",
+      "lendAnyway": "Cela a été signalé lors du retour. Vous pouvez quand même prêter, sauf en cas de blocage.",
+      "byYou": "signalé par vous"
     },
     "addItem": "Ajouter un autre élément ou kit",
     "lines": {

@@ -4,11 +4,15 @@ import { CalendarClockIcon, HandCoinsIcon, PackageIcon, XIcon } from "lucide-rea
 
 import { Button } from "@/components/ui/button"
 
-import { loanErrorMessage, loansApi, partialBooking, quantityName, type MissingItem, type Reservation } from "./api"
+import { loanErrorMessage, loansApi, partialBooking, quantityName, type ChecklistAnswer, type Loan, type MissingItem, type Reservation } from "./api"
 import { formatDays, today } from "./dates"
 import MissingItemsDialog from "./MissingItemsDialog"
 import { SelectBox, SelectionBar } from "./Selection"
+import { useChecklist } from "./use-checklist"
 import { useSelection } from "./use-selection"
+
+// What isn't free, what can be lent out without it, and what was already answered for the checklists.
+type PartialBooking = { missing: MissingItem[]; rest: Reservation[]; answers: ChecklistAnswer[] }
 
 type ReservationListProps = {
   reservations: Reservation[]
@@ -22,8 +26,9 @@ export default function ReservationList({ reservations, onError, onChange }: Res
   const { t, i18n } = useTranslation()
   const [busy, setBusy] = useState(false)
   // Set while the user is asked whether to lend out only what is there.
-  const [partial, setPartial] = useState<{ missing: MissingItem[]; rest: Reservation[] } | null>(null)
+  const [partial, setPartial] = useState<PartialBooking | null>(null)
   const selection = useSelection(reservations.filter((reservation) => reservation.can_change))
+  const { withChecklist, dialog } = useChecklist()
   const isDue = (reservation: Reservation) => reservation.starts_on <= today()
 
   async function run(action: () => Promise<unknown>, fallbackKey: string) {
@@ -46,17 +51,28 @@ export default function ReservationList({ reservations, onError, onChange }: Res
     rows.set(key, [...(rows.get(key) ?? []), reservation])
   }
 
-  async function lend(chosen: Reservation[]) {
+  /** Lends out everything, or nothing: then the result says what could be lent out without the missing items. */
+  async function lendAll(chosen: Reservation[], answers: ChecklistAnswer[]): Promise<Loan[] | PartialBooking> {
     try {
-      await (chosen.length === 1 ? loansApi.lendReservation(chosen[0].id) : loansApi.lendReservations(chosen.map(({ id }) => id)))
+      return chosen.length === 1
+        ? [await loansApi.lendReservation(chosen[0].id, answers)]
+        : await loansApi.lendReservations(chosen.map(({ id }) => id), answers)
     } catch (reason) {
       const remaining = partialBooking(reason, chosen)
-      setPartial(remaining)
-      if (remaining) return
-      throw reason
+      if (!remaining) throw reason
+      return { ...remaining, answers: answers.filter(({ entry }) => remaining.rest.some((item) => item.entry === entry)) }
     }
+  }
+
+  /** The answers are given if the checklists were already answered. */
+  async function lend(chosen: Reservation[], answers?: ChecklistAnswer[]) {
     setPartial(null)
-    selection.clear()
+    const result = answers
+      ? await lendAll(chosen, answers)
+      : await withChecklist("lend", { entry: chosen.map(({ entry }) => entry) }, "loans.errors.lend", (checklist) => lendAll(chosen, checklist))
+    if (!result) return
+    if ("missing" in result) setPartial(result)
+    else selection.clear()
   }
 
   async function cancel(chosen: Reservation[]) {
@@ -120,8 +136,9 @@ export default function ReservationList({ reservations, onError, onChange }: Res
         </Button>
       </SelectionBar>
       {partial && (
-        <MissingItemsDialog missing={partial.missing} rest={partial.rest} busy={busy} onBookRest={() => void run(() => lend(partial.rest), "loans.errors.lend")} onCancel={() => setPartial(null)} />
+        <MissingItemsDialog missing={partial.missing} rest={partial.rest} busy={busy} onBookRest={() => void run(() => lend(partial.rest, partial.answers), "loans.errors.lend")} onCancel={() => setPartial(null)} />
       )}
+      {dialog}
     </>
   )
 }

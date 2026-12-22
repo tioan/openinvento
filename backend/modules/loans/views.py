@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, time, timedelta
 
+from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -11,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from openinvento.api_errors import ApiError, api_error
 
@@ -27,15 +29,33 @@ from .availability import (
     unavailable_groups,
 )
 from .calendar import calendar_items, render_ical
-from .models import CalendarFeed, Kit, KitLoan, Loan, LoanSettings, Reservation
+from .checklists import check_answers, checklist_items, open_problems, store_answers
+from .models import (
+    CalendarFeed,
+    Checklist,
+    ChecklistKind,
+    Kit,
+    KitLoan,
+    Loan,
+    LoanCheck,
+    LoanSettings,
+    Reservation,
+)
 from .serializers import (
+    AnswersSerializer,
+    ApplicableParamsSerializer,
     CalendarItemSerializer,
     CalendarRangeSerializer,
+    ChecklistItemSerializer,
+    ChecklistSerializer,
+    EntryAnswersSerializer,
     KitSerializer,
     LendKitSerializer,
     LendSeveralSerializer,
+    LoanAnswersSerializer,
     LoanSerializer,
     LoanSettingsSerializer,
+    ProblemSerializer,
     ReservationSerializer,
     ReserveSeveralSerializer,
     ReturnSeveralSerializer,
@@ -86,13 +106,17 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         return Loan.objects.filter(
             lent_by=self.request.user,
             entry__inventory__users=self.request.user,
-        ).select_related("entry", "lent_by", "kit_loan")
+        ).select_related("entry", "lent_by", "kit_loan").prefetch_related("checks")
 
     def perform_create(self, serializer):
         entry = serializer.validated_data["entry"]
+        answers = AnswersSerializer.read(self.request, entry=entry.pk)
         with locked_entries([entry.pk]) as entries:
-            self.require_unreserved(serializer.validated_data, entries[entry.pk])
-            serializer.save(lent_by=self.request.user)
+            entry = entries[entry.pk]
+            self.require_unreserved(serializer.validated_data, entry)
+            checked = check_answers(entries, ChecklistKind.LEND, answers)
+            loan = serializer.save(lent_by=self.request.user)
+            store_answers([loan], ChecklistKind.LEND, checked, self.request.user)
 
     def perform_update(self, serializer):
         loan = serializer.instance
@@ -100,12 +124,34 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         with locked_entries([entry.pk]) as entries:
             # Notes can always be changed, also when a reservation came in after an overdue loan.
             data = serializer.validated_data
+            if entry.pk != loan.entry_id:
+                self.require_no_checklist(loan, entries[entry.pk])
             takes_other_pieces = any(
                 name in data and data[name] != getattr(loan, name) for name in ("entry", "quantity", "due_at")
             )
+            if data.get("quantity", loan.quantity) != loan.quantity:
+                self.require_no_problem(loan)
             if loan.returned_at is None and takes_other_pieces:
                 self.require_unreserved(data, entries[entry.pk], loan)
             serializer.save()
+
+    def perform_destroy(self, instance):
+        # Without the lock, a return could store a problem after the check, and it would be deleted as well.
+        with locked_entries([instance.entry_id]):
+            self.require_no_problem(instance)
+            super().perform_destroy(instance)
+
+    @staticmethod
+    def require_no_problem(loan):
+        """An open problem may hold the pieces of the loan, and it would disappear with it."""
+        if loan.checks.open_problems().exists():
+            raise api_error(ApiError.LOAN_HAS_PROBLEM)
+
+    @staticmethod
+    def require_no_checklist(loan, entry):
+        """The answers belong to the entry, and another entry must not go around its checklist."""
+        if loan.checks.exists() or checklist_items([entry], ChecklistKind.LEND)[entry.pk]:
+            raise api_error(ApiError.LOAN_ENTRY_FIXED)
 
     @staticmethod
     def require_unreserved(data, entry, loan=None):
@@ -123,11 +169,16 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         )
         if not LoanAccess(request.user).can_change(loan.entry, loan.lent_by_id):
             raise Http404
-        if loan.returned_at is None:
-            loan.returned_at = timezone.now()
-            loan.save(update_fields=("returned_at",))
+        answers = AnswersSerializer.read(request, entry=loan.entry_id)
+        with locked_entries([loan.entry_id]):
+            loan.refresh_from_db(fields=("returned_at",))
+            if loan.returned_at is None:
+                checked = check_answers({loan.entry_id: loan.entry}, ChecklistKind.RETURN, answers)
+                loan.returned_at = timezone.now()
+                loan.save(update_fields=("returned_at",))
+                store_answers([loan], ChecklistKind.RETURN, checked, request.user)
         data = LoanSerializer(loan, context={"request": request}).data
-        return Response(data if loan.lent_by_id == request.user.pk else {**data, "notes": ""})
+        return Response(data if loan.lent_by_id == request.user.pk else {**data, "notes": "", "checks": []})
 
     @action(detail=False, methods=("post",))
     def lend(self, request):
@@ -141,9 +192,12 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         items, kits = common.pop("items"), common.pop("kits")
         due = due_day(Loan(**common))
         end = max(due, today()) if due else None
+        answers = EntryAnswersSerializer.read(request)
         with locked_entries(entry_ids(items, kits)) as entries:
             lines, kits = all_lines(items, kits, entries, today(), end)
+            checked = check_answers(entries, ChecklistKind.LEND, answers)
             loans = create_loans(lines, kits, lent_by=request.user, **common)
+            store_answers(loans, ChecklistKind.LEND, checked, request.user)
         return Response(self.get_serializer(loans, many=True).data, status=201)
 
     @action(detail=False, methods=("post",), url_path="return")
@@ -152,10 +206,20 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         serializer = ReturnSeveralSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         ids = set(serializer.validated_data["loans"])
+        # Answers belong to a loan here: the same article can come back from two of them.
+        answers = LoanAnswersSerializer.read(request)
         loans = self.get_queryset().filter(pk__in=ids)
         if len(loans) != len(ids):
             raise Http404
-        Loan.objects.filter(pk__in=ids, returned_at__isnull=True).update(returned_at=timezone.now())
+        with locked_entries([loan.entry_id for loan in loans]):
+            returning = {loan.pk: loan for loan in loans.filter(returned_at__isnull=True)}
+            back = ids - returning.keys()
+            checked = check_answers(
+                {pk: loan.entry for pk, loan in returning.items()}, ChecklistKind.RETURN,
+                [answer for answer in answers if answer["loan"] not in back], key="loan",
+            )
+            Loan.objects.filter(pk__in=returning).update(returned_at=timezone.now())
+            store_answers(returning.values(), ChecklistKind.RETURN, checked, request.user, key="pk")
         return Response(self.get_serializer(loans.all(), many=True).data)
 
 
@@ -269,7 +333,10 @@ class ReservationViewSet(
                 reservation.quantity,
                 without_reservations=[reservation.pk],
             )
+            answers = AnswersSerializer.read(request, entry=reservation.entry_id)
+            checked = check_answers({reservation.entry_id: reservation.entry}, ChecklistKind.LEND, answers)
             loan = self.lend_reservation(reservation, timezone.now())
+            store_answers([loan], ChecklistKind.LEND, checked, request.user)
         return Response(LoanSerializer(loan, context={"request": request}).data, status=201)
 
     def get_ids(self, request):
@@ -291,14 +358,17 @@ class ReservationViewSet(
     def lend_several(self, request):
         """Turn several due reservations into loans, or none of them if the pieces for one are missing."""
         ids = self.get_ids(request)
+        answers = EntryAnswersSerializer.read(request)
         with self.lock_of(*ids):
             reservations = [self.get_lendable(pk) for pk in ids]
             require_all_available(
                 [Line(item.entry, today(), max(item.ends_on, today()), item.quantity) for item in reservations],
                 without_reservations=ids,
             )
+            checked = check_answers({item.entry_id: item.entry for item in reservations}, ChecklistKind.LEND, answers)
             lent_at = timezone.now()
             loans = [self.lend_reservation(item, lent_at) for item in reservations]
+            store_answers(loans, ChecklistKind.LEND, checked, request.user)
         return Response(LoanSerializer(loans, many=True, context={"request": request}).data, status=201)
 
 
@@ -341,6 +411,7 @@ class KitViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     def lend(self, request, pk=None):
         """Lend out all items from today on, or none of them if one isn't free."""
         kit = self.get_object()
+        answers = EntryAnswersSerializer.read(request)
         serializer = LendKitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         planned = Loan(**serializer.validated_data)
@@ -352,7 +423,9 @@ class KitViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
                 raise api_error(
                     ApiError.KIT_ITEM_NOT_AVAILABLE, params={"item": lines[index].entry.name, "available": free},
                 )
+            checked = check_answers(entries, ChecklistKind.LEND, answers)
             loans = create_loans([], [(kit, lines)], lent_by=request.user, **serializer.validated_data)
+            store_answers(loans, ChecklistKind.LEND, checked, request.user)
         return Response(LoanSerializer(loans, many=True, context={"request": request}).data, status=201)
 
 
@@ -364,11 +437,125 @@ class ReturnKitView(StandardOrAPIKeyAuthMixin, APIView):
     def post(self, request, kit_loan_id):
         own = Loan.objects.filter(
             kit_loan=kit_loan_id, lent_by=request.user, entry__inventory__users=request.user,
-        ).select_related("entry", "kit_loan")
+        ).select_related("entry", "kit_loan").prefetch_related("checks")
         if not own:
             raise Http404
-        own.filter(returned_at__isnull=True).update(returned_at=timezone.now())
+        answers = EntryAnswersSerializer.read(request)
+        with locked_entries([loan.entry_id for loan in own]):
+            returning = list(own.filter(returned_at__isnull=True))
+            entries = {loan.entry_id: loan.entry for loan in returning}
+            # Once everything is back, answers sent again are ignored, like for a single loan.
+            checked = check_answers(entries, ChecklistKind.RETURN, answers if entries else [])
+            Loan.objects.filter(pk__in=[loan.pk for loan in returning]).update(returned_at=timezone.now())
+            store_answers(returning, ChecklistKind.RETURN, checked, request.user)
         return Response(LoanSerializer(own.all(), many=True, context={"request": request}).data)
+
+
+class ChecklistViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
+    """The checklists in the inventories of the user. Every member can change them, like the categories."""
+
+    serializer_class = ChecklistSerializer
+    permission_classes = (IsAuthenticated,)
+    lookup_value_regex = r"\d+"
+
+    def get_queryset(self):
+        inventories = self.request.user.inventories.all()
+        inventory = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
+        if inventory:
+            inventories = inventories.filter(pk=inventory)
+        return Checklist.objects.filter(
+            Q(inventory__in=inventories) | Q(category__inventory__in=inventories) | Q(entry__inventory__in=inventories),
+        ).select_related("category", "entry").prefetch_related("items")
+
+
+class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, APIView):
+    """What has to be answered to lend out or return entries, kits or loans, and what was wrong with them before.
+
+    Entries without either are left out. An entry that is asked for twice, like alone and as part of a kit, comes
+    only once, but each loan that is asked for has its own answers.
+    """
+
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        serializer = ApplicableParamsSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        params = serializer.validated_data
+        if "loan" in params:
+            targets = [(loan.entry, loan.pk) for loan in self.found(self.own_loans(), params["loan"])]
+        elif "kit_loan" in params:
+            loans = self.own_loans().filter(kit_loan=params["kit_loan"])
+            if not loans:
+                raise Http404
+            chosen = [loan.entry for loan in loans if not loan.is_returned]
+            targets = [(entry, None) for entry in {entry.pk: entry for entry in chosen}.values()]
+        else:
+            entries = InventoryEntry.objects.filter(inventory__users=request.user)
+            kits = Kit.objects.filter(inventory__users=request.user).prefetch_related("items__entry")
+            chosen = self.found(entries, params.get("entry", ()))
+            for kit in self.found(kits, params.get("kit", ())):
+                chosen += [item.entry for item in kit.current_items()]
+            targets = [(entry, None) for entry in {entry.pk: entry for entry in chosen}.values()]
+        entries = [entry for entry, _ in targets]
+        items = checklist_items(entries, params["kind"])
+        problems = open_problems(entries) if params["kind"] == ChecklistKind.LEND else {}
+        context = {"access": LoanAccess(request.user)}
+        return Response([
+            {
+                "entry": entry.pk,
+                "entry_name": entry.name,
+                "loan": loan,
+                "items": ChecklistItemSerializer(items[entry.pk], many=True).data,
+                "problems": ProblemSerializer(problems.get(entry.pk, ()), many=True, context=context).data,
+            }
+            for entry, loan in targets if items[entry.pk] or entry.pk in problems
+        ])
+
+    def own_loans(self):
+        return Loan.objects.filter(
+            lent_by=self.request.user, entry__inventory__users=self.request.user,
+        ).select_related("entry")
+
+    @staticmethod
+    def found(queryset, ids):
+        """The objects in the order of their ids. One that isn't found refuses all."""
+        by_id = queryset.in_bulk(ids)
+        if any(pk not in by_id for pk in ids):
+            raise Http404
+        return [by_id[pk] for pk in dict.fromkeys(ids)]
+
+
+class ProblemViewSet(StandardOrAPIKeyAuthMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """The open problems in the inventories of the user. Every member sees and resolves them."""
+
+    serializer_class = ProblemSerializer
+    permission_classes = (IsAuthenticated,)
+    lookup_value_regex = r"\d+"
+
+    def get_queryset(self):
+        checks = LoanCheck.objects.filter(state=LoanCheck.State.PROBLEM, loan__entry__inventory__users=self.request.user)
+        return checks.select_related("loan__entry", "recorded_by").order_by("-recorded_at", "position")
+
+    def filter_queryset(self, queryset):
+        if self.action != "list":
+            return queryset
+        queryset = queryset.open_problems()
+        for parameter, field in (("inventory", "loan__entry__inventory"), ("entry", "loan__entry")):
+            value = validate_inventory_uuid_param(self.request.query_params.get(parameter), parameter)
+            if value:
+                queryset = queryset.filter(**{field: value})
+        return queryset
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "access": LoanAccess(self.request.user)}
+
+    @action(detail=True, methods=("post",))
+    def resolve(self, request, pk=None):
+        """Resolving it again keeps who did it first."""
+        self.get_queryset().open_problems().filter(pk=self.get_object().pk).update(
+            resolved_by=request.user, resolved_at=timezone.now(),
+        )
+        return Response(status=204)
 
 
 class CalendarView(StandardOrAPIKeyAuthMixin, APIView):
