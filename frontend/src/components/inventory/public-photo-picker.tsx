@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { getMediaUrl } from "@/utils/api/base"
 import { inventoryApi, type EntryPhoto } from "@/utils/api/inventory"
-import { onEntryPhotosChange } from "@/utils/entry-photos"
+import { announceEntryPhotos, onEntryPhotosChange } from "@/utils/entry-photos"
 
 /** Which further photos of an article its public pages show. Every change is saved at once. */
 export function PublicPhotoPicker({ entryUuid }: { entryUuid: string }) {
@@ -13,8 +13,6 @@ export function PublicPhotoPicker({ entryUuid }: { entryUuid: string }) {
   const [photos, setPhotos] = useState<EntryPhoto[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-
-  const reload = useRef(() => {})
 
   useEffect(() => {
     let latest = 0
@@ -28,10 +26,9 @@ export function PublicPhotoPicker({ entryUuid }: { entryUuid: string }) {
         if (request === latest) setError(reason instanceof Error ? reason.message : String(reason))
       })
     }
-    reload.current = load
     load()
     const stop = onEntryPhotosChange(entryUuid, load)
-    return () => { latest = -1; reload.current = () => {}; stop() }
+    return () => { latest = -1; stop() }
   }, [entryUuid])
 
   async function change(save: () => Promise<EntryPhoto[]>) {
@@ -40,8 +37,8 @@ export function PublicPhotoPicker({ entryUuid }: { entryUuid: string }) {
     try {
       const saved = new Map((await save()).map((photo) => [photo.uuid, photo]))
       setPhotos((current) => current.map((photo) => saved.get(photo.uuid) ?? photo))
-      // Replaces a request that is still running, whose answer may be from before the change.
-      reload.current()
+      // For every place that shows the choice. Here it also replaces a request from before the change.
+      announceEntryPhotos(entryUuid)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
