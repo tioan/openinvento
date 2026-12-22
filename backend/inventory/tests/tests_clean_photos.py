@@ -6,7 +6,7 @@ import tempfile
 from unittest.mock import patch
 
 from django.core.files.base import ContentFile
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.http import Http404
 from django.test import TestCase, override_settings
 from PIL import Image, ImageCms
@@ -140,14 +140,25 @@ class CleanPhotosTests(TestCase):
         self.assertEqual(os.listdir(os.path.dirname(entry.image.path)), [os.path.basename(name)])
         self.assertIn("0 photos cleaned", self.run_command("--apply")[0])
 
+    def test_entry_loaded_before_the_command_keeps_the_photo_clean(self):
+        entry = self.create_old()
+        self.run_command("--apply")
+
+        entry.name = "Other name"
+        entry.save()
+
+        entry.refresh_from_db()
+        self.assertTrue(entry.image_is_clean)
+
     def test_command_goes_on_after_a_damaged_or_missing_photo(self):
         damaged, missing, good = self.create_old(b"no picture"), self.create_old(), self.create_old()
         os.unlink(missing.image.path)
 
-        output, errors = self.run_command("--apply")
+        output = io.StringIO()
+        with self.assertRaisesMessage(CommandError, "2 photos could not be cleaned"):
+            call_command("clean_photos", "--apply", stdout=output, stderr=io.StringIO())
 
-        self.assertIn("1 photos cleaned", output)
-        self.assertIn("2 photos could not be cleaned", errors)
+        self.assertIn("1 photos cleaned", output.getvalue())
         self.assertEqual(self.stored(damaged), b"no picture")
         for entry, clean in ((damaged, False), (missing, False), (good, True)):
             entry.refresh_from_db()

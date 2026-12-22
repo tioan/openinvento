@@ -255,12 +255,14 @@ class InventoryEntry(models.Model):
         )
     
     def save(self, *args, **kwargs):
-        stored_image = type(self).objects.filter(pk=self.pk).values_list("image", flat=True).first() if self.pk else None
+        stored = type(self).objects.filter(pk=self.pk).values_list("image", "image_is_clean").first() if self.pk else None
+        stored_image, stored_is_clean = stored or (None, False)
         if self.image and self.image.name != stored_image:
             self.image = strip_image_metadata(self.image, MAX_PUBLIC_IMAGE_SIZE)
             self.image_is_clean = True
-        elif not self.image:
-            self.image_is_clean = False
+        else:
+            # Not the value of this instance: clean_photos may have cleaned the photo since it was loaded.
+            self.image_is_clean = bool(self.image) and stored_is_clean
         if kwargs.get("update_fields") is not None and "image" in kwargs["update_fields"]:
             kwargs["update_fields"] = {*kwargs["update_fields"], "image_is_clean"}
         # Only a new identifier gets the prefix: changing a category's prefix or moving the entry to another

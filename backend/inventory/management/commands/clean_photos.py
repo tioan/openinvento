@@ -10,7 +10,7 @@ import shutil
 import tempfile
 
 from django.core.exceptions import ValidationError
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from inventory.models import InventoryEntry, strip_image_metadata
 from inventory.public_images import MAX_PUBLIC_IMAGE_SIZE
@@ -40,7 +40,7 @@ class Command(BaseCommand):
             after += new
         self.stdout.write(f"{cleaned} photos cleaned, {before / 1e6:.1f} MB before, {after / 1e6:.1f} MB now.")
         if failed:
-            self.stderr.write(f"{failed} photos could not be cleaned. Visitors still get a copy without metadata.")
+            raise CommandError(f"{failed} photos could not be cleaned. Visitors still get a copy without metadata.")
 
     def clean(self, entry):
         """Replace the file under its name, so an entry that is saved at the same moment doesn't lose its photo."""
