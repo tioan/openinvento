@@ -114,6 +114,13 @@ class ApiError(Enum):
     COLLECTION_REQUEST_NOT_BOOKABLE = (409, "The entry is no longer in the inventory, or the loans module is disabled.")
     COLLECTION_REQUEST_NOT_FINISHED = (409, "Only finished requests can be deleted.")
 
+    # Sales module
+    SALES_ARTICLES_ONLY = (400, "Only articles can be for sale.")
+    SALES_CURRENCY_REQUIRED = (400, "Choose a currency for the prices of this inventory first.")
+    SALES_NOT_OFFERED = (409, "This article is not for sale.")
+    SALES_NOT_ENOUGH_PIECES = (409, "Not that many pieces are for sale.")
+    SALES_PIECES_LENT_OUT = (409, "Some of these pieces are lent out or reserved.")
+
     def __init__(self, status, detail):
         self.status = status
         self.detail = detail
