@@ -5,10 +5,11 @@ from django.utils import timezone
 
 from account_auth.models import InstanceSettings
 from modules import lending
-from modules.lending import BookingState
+from modules.lending import BookingLine, BookingState
 from openinvento.api_errors import ApiException
 
 from ..models import Reservation
+from .simultaneous import run_simultaneously
 from .tests_reservations import ReservationTestCase
 
 
@@ -73,6 +74,50 @@ class LendingTests(ReservationTestCase):
             raise RuntimeError
 
         self.assertFalse(Reservation.objects.exists())
+
+    def line(self, entry, start, end, quantity=1):
+        return BookingLine(entry, self.day(start), self.day(end), quantity)
+
+    def test_several_lines_are_booked_each_for_its_period(self):
+        references = lending.book_several(
+            self.user, [self.line(self.chairs, 2, 4, 6), self.line(self.chairs, 5, 6, 6), self.line(self.box, -3, 1)], notes="Party",
+        )
+
+        self.assertEqual(references, [str(item.pk) for item in Reservation.objects.order_by("pk")])
+        self.assertEqual(
+            list(Reservation.objects.order_by("pk").values_list("entry", "starts_on", "ends_on", "quantity", "notes", "reserved_by")),
+            [
+                (self.chairs.pk, self.day(2), self.day(4), 6, "Party", self.user.pk),
+                (self.chairs.pk, self.day(5), self.day(6), 6, "Party", self.user.pk),
+                (self.box.pk, self.today, self.day(1), 1, "Party", self.user.pk),
+            ],
+        )
+
+    def test_several_lines_name_what_is_missing_and_book_nothing(self):
+        # On day 4, the first two need 12 of 10 chairs.
+        lines = [self.line(self.chairs, 2, 4, 6), self.line(self.chairs, 4, 6, 6), self.line(self.projector, 2, 4)]
+        self.assertEqual(lending.unavailable_lines(lines), [(1, 4)])
+        type(self.projector).objects.filter(pk=self.projector.pk).delete()
+
+        with self.assertRaises(ApiException) as caught:
+            lending.book_several(self.user, lines)
+
+        self.assertEqual(caught.exception.get_codes(), "entries_not_available")
+        self.assertEqual(
+            [(item["index"], item["name"], item["available"]) for item in caught.exception.params["items"]],
+            [(1, "Chair", 4), (2, "Projector", 0)],
+        )
+        self.assertFalse(Reservation.objects.exists())
+
+    def test_two_bookings_at_once_do_not_share_a_piece(self):
+        lines = [[self.line(self.box, 1, 2), self.line(self.projector, 1, 2)], [self.line(self.projector, 2, 3), self.line(self.chairs, 2, 3)]]
+
+        results, count = run_simultaneously(
+            *[lambda own=own: lending.book_several(self.user, own) for own in lines], afterwards=Reservation.objects.count,
+        )
+
+        self.assertEqual(sorted(type(result).__name__ for result in results), ["ApiException", "list"])
+        self.assertEqual(count, 2)
 
     def test_states_follow_the_reservation(self):
         reference = self.book(self.projector, 0, 2)

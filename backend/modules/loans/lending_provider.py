@@ -1,16 +1,22 @@
 """Lets other modules reserve entries, see modules/lending.py."""
 
+from dataclasses import replace
+
+from inventory.models import InventoryEntry
 from modules.lending import BookingState
 from openinvento.api_errors import ApiError, api_error
 
 from .availability import (
     DAY_TOLERANCE,
+    Line,
     available,
     locked_entries,
+    require_all_available,
     require_available,
     today,
     usages,
 )
+from .availability import unavailable_lines as find_unavailable
 from .models import Reservation
 
 
@@ -34,6 +40,34 @@ def book(entry, user, starts_on, ends_on, quantity, notes):
             notes=notes,
         )
     return str(reservation.pk)
+
+
+def _availability_lines(lines):
+    return [Line(line.entry, *_from_today(line.starts_on, line.ends_on), line.quantity) for line in lines]
+
+
+def unavailable_lines(lines):
+    return find_unavailable(_availability_lines(lines))
+
+
+def book_several(user, lines, notes):
+    with locked_entries([line.entry.pk for line in lines]) as entries:
+        # An entry that was deleted a moment ago has no pieces left.
+        current = [
+            replace(line, entry=entries.get(line.entry.pk) or InventoryEntry(
+                pk=line.entry.pk, name=line.entry.name, type="article", quantity=0,
+            ))
+            for line in _availability_lines(lines)
+        ]
+        require_all_available(current)
+        reservations = [
+            Reservation.objects.create(
+                entry=line.entry, reserved_by=user, quantity=line.quantity, starts_on=line.start, ends_on=line.end,
+                notes=notes,
+            )
+            for line in current
+        ]
+    return [str(reservation.pk) for reservation in reservations]
 
 
 def booking_states(references):

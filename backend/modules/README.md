@@ -79,6 +79,10 @@ is `reserved`, `lent`, `returned`, `cancelled`, `expired` or `gone`. Access
 isn't checked, and the answers tell until when something is lent out, so think
 about who may see them.
 
+`book_several(user, lines)` books several `BookingLine`s, each with its own
+period, or none of them: then the error `entries_not_available` names every line
+that is missing. `unavailable_lines(lines)` finds these without booking anything.
+
 Loans answers through `register_lending_provider()`, called in the `ready()` of
 its app config. Only one module can do that.
 

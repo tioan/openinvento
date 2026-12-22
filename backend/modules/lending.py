@@ -8,9 +8,13 @@ the answers to people who may see them. How many pieces are free on which days t
 something is lent out.
 """
 
+from dataclasses import dataclass
+from datetime import date
+
 from django.db import models
 
 from account_auth.models import InstanceSettings
+from inventory.models import InventoryEntry
 
 
 class BookingState(models.TextChoices):
@@ -24,6 +28,16 @@ class BookingState(models.TextChoices):
     GONE = "gone", "Gone"
 
 
+@dataclass(frozen=True)
+class BookingLine:
+    """Pieces of an entry that are booked together with other lines, each for its own period."""
+
+    entry: InventoryEntry
+    starts_on: date
+    ends_on: date
+    quantity: int = 1
+
+
 class LendingDisabled(RuntimeError):
     """No enabled module can lend. Ask can_book() first."""
 
@@ -35,7 +49,7 @@ _registered = None
 def register_lending_provider(module_name, provider):
     """Let a module answer the functions below. There can be only one such module.
 
-    provider has the methods free_pieces, book and booking_states, with the arguments and answers of the
+    provider has the methods free_pieces, unavailable_lines, book, book_several and booking_states, with the arguments and answers of the
     functions here. They are only called while the module is enabled.
     """
     global _registered
@@ -60,6 +74,15 @@ def free_pieces(entry, starts_on, ends_on):
     return _provider().free_pieces(entry, starts_on, ends_on)
 
 
+def unavailable_lines(lines):
+    """Which of the lines can't be booked together, as pairs of their index and the pieces that are free for them.
+
+    Lines of the same entry are counted together on the days they share. They are taken in their order, and one that
+    doesn't fit takes nothing from the later ones: all the others can be booked without it.
+    """
+    return _provider().unavailable_lines(lines)
+
+
 def book(entry, user, starts_on, ends_on, quantity=1, notes=""):
     """Reserve pieces of the entry in the name of user, and return a reference to the booking.
 
@@ -69,6 +92,14 @@ def book(entry, user, starts_on, ends_on, quantity=1, notes=""):
     if it fails later.
     """
     return _provider().book(entry, user, starts_on, ends_on, quantity, notes)
+
+
+def book_several(user, lines, notes=""):
+    """Book all lines like book() does, or none of them, and return their references in the same order.
+
+    Raises ApiError.ENTRIES_NOT_AVAILABLE, which names every line that unavailable_lines() finds.
+    """
+    return _provider().book_several(user, lines, notes)
 
 
 def booking_states(references):
