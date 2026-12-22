@@ -64,3 +64,36 @@ export async function publish(page: Page): Promise<string> {
   await expect(link).toBeVisible()
   return link.inputValue()
 }
+
+/** With E2E_SHOTS=<folder>, keep pictures of the page at the width of a desktop and of a phone, to look at them. */
+export async function look(page: Page, name: string) {
+  const folder = process.env.E2E_SHOTS
+  if (!folder) return
+  const size = page.viewportSize()
+  for (const [suffix, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]] as const) {
+    await page.setViewportSize(viewport)
+    await page.waitForTimeout(250)
+    await page.screenshot({ path: `${folder}/${name}-${suffix}.png` })
+  }
+  if (size) await page.setViewportSize(size)
+}
+
+/** Create a list with one required question for one entry. */
+export async function createChecklist(page: Page, kind: 'lend' | 'return', entry: string, question: string) {
+  const section = page.locator('main section section').filter({ hasText: t(`loans.checklists.kinds.${kind}.title`) })
+  // Asking has to be switched on for each kind.
+  await page.waitForLoadState('networkidle')
+  const asking = section.getByRole('switch').first()
+  if (!await asking.isChecked()) await asking.click()
+  await expect(asking).toBeChecked()
+  await section.getByRole('button', { name: t('loans.checklists.new'), exact: true }).click()
+  await section.getByRole('button', { name: t('loans.checklists.place.entry'), exact: true }).click()
+  await pickEntry(page, entry)
+  await section.getByRole('button', { name: t('loans.checklists.addItem'), exact: true }).click()
+  await section.locator('li').getByRole('textbox').fill(question)
+  await section.getByRole('switch', { name: t('loans.checklists.required') }).check()
+  await expectFitsOnPhone(page)
+  await section.locator('form button[type=submit]').click()
+  await expect(section.locator('form')).toHaveCount(0)
+  await expect(section.getByText(question)).toBeVisible()
+}
