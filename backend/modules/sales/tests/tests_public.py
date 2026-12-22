@@ -76,6 +76,7 @@ class PublicPageTests(PublicTestCase):
                     {"name": "Saw", "quantity": 1, "offer": None},
                 ],
             }],
+            "collections": [],
             "requests": None,
         })
         body = self.view().content.decode()

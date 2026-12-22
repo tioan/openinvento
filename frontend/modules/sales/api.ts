@@ -109,12 +109,14 @@ export type SalesSettings = {
   // For every member while the page is public, otherwise only for its owner.
   public_token: string | null
   has_public_link: boolean
+  // Public collections with something for sale, for links to only their offers. Empty while the page is private.
+  collections: { id: string; name: string }[]
   permissions: { is_owner: boolean; can_manage: boolean; can_offer: boolean; can_take_over: boolean; can_decide: boolean }
 }
 
 type PublicState = "available" | "reserved" | "lent_out" | "unavailable"
 
-type PublicItem = PriceInput & {
+export type PublicItem = PriceInput & {
   id: string
   name: string
   note: string
@@ -142,6 +144,8 @@ export type PublicSales = {
   currency: string
   offers: PublicArticle[]
   kits: PublicKit[]
+  // Public collections with something of the above; items are ids of offers and kits.
+  collections: { id: string; name: string; items: string[] }[]
   // null while visitors can't ask for anything.
   requests: PublicRequestInfo | null
 }
@@ -252,8 +256,17 @@ export const salesApi = {
   sales: (inventory: string) => fetchData<Sale[]>(`${base}inventories/${inventory}/sales/`),
 }
 
-export function publicSalesUrl(token: string) {
-  return `${window.location.origin}/public/sales/${token}`
+// In the address of the public page: show only one collection, and start a request with an offer.
+export const COLLECTION_PARAM = "collection"
+export const ASK_PARAM = "ask"
+
+export function publicSalesPath(token: string, params: Record<string, string> = {}) {
+  const query = new URLSearchParams(params).toString()
+  return `/public/sales/${token}${query && `?${query}`}`
+}
+
+export function publicSalesUrl(token: string, collection?: string) {
+  return window.location.origin + publicSalesPath(token, collection ? { [COLLECTION_PARAM]: collection } : {})
 }
 
 /** The address of a visitor's private link to their request. */

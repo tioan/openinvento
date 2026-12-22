@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react"
 import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
-import { useParams } from "react-router"
+import { useParams, useSearchParams } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
 import { ApiError } from "@/utils/api/base"
 
-import { salesApi, type PublicArticle, type PublicKit, type PublicSales } from "./api"
+import { ASK_PARAM, COLLECTION_PARAM, salesApi, type PublicArticle, type PublicKit, type PublicSales } from "./api"
+import CollectionFilter from "./CollectionFilter"
 import PublicOfferCard from "./PublicOfferCard"
 import { EMPTY_DRAFT, MAX_ITEMS, withItem, withoutItem } from "./purchase-draft"
 import { itemName, listNames, requestState } from "./purchase-items"
@@ -39,17 +40,34 @@ function PublicSalesView({ token }: { token: string }) {
   const [search, setSearch] = useState("")
   // How many kits and articles are on the page. The rest is added as the visitor scrolls.
   const [shown, setShown] = useState(FIRST_STEP)
+  const [searchParams, setSearchParams] = useSearchParams()
+  // Read once, when the offers are there.
+  const [asked] = useState(() => searchParams.get(ASK_PARAM))
   const chosen = draft.lines.map((line) => line.item.id)
+  // An id that isn't listed gets everything, without a word about why.
+  const collection = sales?.collections.find(({ id }) => id === searchParams.get(COLLECTION_PARAM))
 
   useEffect(() => {
     let active = true
     salesApi.publicPage(token).then((loaded) => {
-      if (active) setSales(loaded)
+      if (!active) return
+      setSales(loaded)
+      const item = [...loaded.kits, ...loaded.offers.filter((offer) => !offer.only_in_kits)].find(({ id }) => id === asked)
+      if (!item || !loaded.requests) return
+      setDraft(withItem(EMPTY_DRAFT, item))
+      setFormOpen(true)
     }).catch((err: unknown) => {
       if (active) setFailure(err instanceof ApiError && err.status === 404 ? "notFound" : "error")
     })
     return () => { active = false }
-  }, [token, attempt])
+  }, [token, attempt, asked])
+
+  // Out of the address, so that reloading or sharing the page doesn't start the request again.
+  const hasAsk = searchParams.has(ASK_PARAM)
+  useEffect(() => {
+    if (!hasAsk) return
+    setSearchParams((before) => { before.delete(ASK_PARAM); return before }, { replace: true })
+  }, [hasAsk, setSearchParams])
 
   const title = t("sales.public.pageTitle")
   useEffect(() => {
@@ -58,17 +76,34 @@ function PublicSalesView({ token }: { token: string }) {
     return () => { document.title = previous }
   }, [title])
 
+  const inCollection = {
+    kits: sales?.kits.filter((kit) => !collection || collection.items.includes(kit.id)) ?? [],
+    articles: sales?.offers.filter((offer) => !collection || collection.items.includes(offer.id)) ?? [],
+  }
   const found = {
-    kits: sales?.kits.filter((kit) => matches(search, textsOf(kit))) ?? [],
-    articles: sales?.offers.filter((offer) => matches(search, textsOf(offer))) ?? [],
+    kits: inCollection.kits.filter((kit) => matches(search, textsOf(kit))),
+    articles: inCollection.articles.filter((offer) => matches(search, textsOf(offer))),
+  }
+
+  /** Show only one collection, or everything. The request that is put together stays. */
+  function showCollection(id: string, options?: { replace?: boolean; flushSync?: boolean }) {
+    setSearchParams((before) => {
+      if (id) before.set(COLLECTION_PARAM, id)
+      else before.delete(COLLECTION_PARAM)
+      return before
+    }, { preventScrollReset: true, ...options })
+    setShown(FIRST_STEP)
   }
 
   /** Make sure the card is on the page before the browser follows the link to it. */
   function showCard(id: string) {
     const upTo = (items: { id: string }[], count: number) => Math.max(count, items.findIndex((item) => item.id === id) + 1)
+    const leaves = collection && !collection.items.includes(id)
+    if (leaves) showCollection("", { flushSync: true })
+    const now = leaves ? { kits: sales?.kits ?? [], articles: sales?.offers ?? [] } : inCollection
     flushSync(() => {
       setSearch("")
-      setShown((before) => ({ kits: upTo(sales?.kits ?? [], before.kits), articles: upTo(sales?.offers ?? [], before.articles) }))
+      setShown((before) => ({ kits: upTo(now.kits, before.kits), articles: upTo(now.articles, before.articles) }))
     })
   }
 
@@ -105,7 +140,10 @@ function PublicSalesView({ token }: { token: string }) {
           {sales.offers.length + sales.kits.length === 0 && (
             <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("sales.public.empty")}</p>
           )}
-          {sales.offers.length + sales.kits.length >= SEARCH_FROM && (
+          {sales.collections.length > 0 && (
+            <CollectionFilter collections={sales.collections} value={collection?.id ?? ""} onChange={showCollection} />
+          )}
+          {inCollection.articles.length + inCollection.kits.length >= SEARCH_FROM && (
             <SearchField value={search} count={found.kits.length + found.articles.length} onChange={(value) => { setSearch(value); setShown(FIRST_STEP) }} />
           )}
           {(["kits", "articles"] as const).map((key) => found[key].length > 0 && (

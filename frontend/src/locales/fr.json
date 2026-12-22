@@ -877,6 +877,11 @@
       "add": "Ajouter le kit",
       "contents": "Contient : {{items}}",
       "publicHint": "Les visiteurs voient le nom du kit, ainsi que le nom et la quantité des éléments qu’il contient, même de ceux qui ne sont pas dans cette collection."
+    },
+    "offers": {
+      "show": "Afficher ce qui est à vendre",
+      "showHint": "Les visiteurs voient aussi le prix des entrées à vendre, tant que la page de vente est publique. Si elle accepte les demandes, ils peuvent indiquer qu’un article les intéresse. Cela ouvre la page de vente : ils obtiennent donc aussi son lien.",
+      "nameHint": "Si la page de vente est publique et qu’un élément de cette collection est à vendre, les visiteurs peuvent aussi y lire le nom de la collection."
     }
   },
   "publicLink": {
@@ -1192,7 +1197,15 @@
         "reserved": "Réservé à quelqu’un d’autre",
         "lent_out": "Prêté pour le moment",
         "unavailable": "Indisponible pour le moment"
-      }
+      },
+      "collection": "Collection",
+      "allCollections": "Tout",
+      "showAll": "Tout afficher",
+      "collectionLink": "Lien vers une collection",
+      "collectionLinkHint": "Ouvre la page de vente avec les seules offres de cette collection. Les visiteurs peuvent toujours passer aux autres. Le lien reste le même si la collection est renommée.",
+      "pickCollection": "Choisir une collection",
+      "collectionLinkTo": "Lien vers la collection « {{name}} »",
+      "forSale": "À vendre : {{price}}"
     },
     "requestedHold": "demandé par un acheteur",
     "requestedHoldHint": "Vous le trouvez parmi les demandes sur la page « Ventes ».",

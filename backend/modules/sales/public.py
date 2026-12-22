@@ -12,7 +12,9 @@ from rest_framework.response import Response
 
 from inventory.public_images import public_image_response
 from modules.availability import Availability, get_availability
+from modules.public_groups import public_groups
 from modules.public_links import PublicView
+from modules.public_offers import PublicOffers
 from openinvento.throttling import AnonRateThrottle
 
 from .kits import kits_by_entry, listed_kits
@@ -136,8 +138,52 @@ class PublicKitSerializer(serializers.ModelSerializer):
         ]
 
 
-def public_page(sales):
-    """What the public sales page shows."""
+# What a public collection shows of an offer, next to its own name and photo of the entry.
+OFFER_FIELDS = ("id", "price", "negotiable", "pieces", "state")
+
+
+def public_collections(inventory_id, offers, kits):
+    """The public collections with something that visitors see on the sales page: id, name and public ids of the offers.
+
+    Nobody learns of any other collection, not even that there is one without an offer.
+    """
+    public_ids = {offer.pk: str(offer.public_id) for offer in offers}
+    kit_ids = {kit.pk: str(kit.offer.public_id) for kit in kits}
+    collections = []
+    for group in public_groups(inventory_id):
+        items = [public_id for pk, public_id in public_ids.items() if pk in group.entry_ids]
+        items += [public_id for pk, public_id in kit_ids.items() if pk in group.kit_ids]
+        if items:
+            collections.append({"id": group.id, "name": group.name, "items": items})
+    return collections
+
+
+def linkable_collections(sales):
+    """The same for members, who can link to the sales page with only the offers of one collection."""
+    kits = visible_kits(sales.inventory_id)
+    found = public_collections(sales.inventory_id, visible_offers(sales.inventory_id, kits), kits)
+    return [{"id": collection["id"], "name": collection["name"]} for collection in found]
+
+
+def offers_for_collections(inventory_id):
+    """See modules/public_offers.py. While the sales page is private, there are none."""
+    sales = SalesSettings.objects.filter(inventory=inventory_id, is_public=True).select_related("inventory").first()
+    if sales is None or not sales.is_publicly_visible():
+        return None
+    offers, kits, context = _visible(sales)
+    # An article that is only sold as part of a kit has no price and can't be asked for on its own.
+    alone = [offer for offer in offers if not offer.only_in_kits]
+    entries = PublicOfferSerializer(alone, many=True, context=context).data
+    kit_offers = PublicKitSerializer([kit.offer for kit in kits], many=True, context=context).data
+    return PublicOffers(
+        page={"token": sales.public_token, "currency": sales.currency, "takes_requests": sales.requests_enabled},
+        entries={offer.pk: {key: data[key] for key in OFFER_FIELDS} for offer, data in zip(alone, entries, strict=True)},
+        kits={kit.pk: {key: data[key] for key in OFFER_FIELDS} for kit, data in zip(kits, kit_offers, strict=True)},
+    )
+
+
+def _visible(sales):
+    """The offers and kits visitors see, and what the serializers need for them."""
     kits = visible_kits(sales.inventory_id)
     offers = visible_offers(sales.inventory_id, kits)
     context = {
@@ -149,11 +195,19 @@ def public_page(sales):
     }
     for kit in kits:
         kit.offer.listed = kit
+    return offers, kits, context
+
+
+def public_page(sales):
+    """What the public sales page shows."""
+    offers, kits, context = _visible(sales)
     return {
         "description": sales.description,
         "currency": sales.currency,
         "offers": PublicOfferSerializer(offers, many=True, context=context).data,
         "kits": PublicKitSerializer([kit.offer for kit in kits], many=True, context=context).data,
+        # To show only what is in one of them. The page treats any other id in its address like none.
+        "collections": public_collections(sales.inventory_id, offers, kits),
         # What the request form needs to know, or null while visitors can't ask.
         "requests": {
             "members_decide": sales.members_decide, "retention_days": sales.request_retention_days,

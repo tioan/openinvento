@@ -877,6 +877,11 @@
       "add": "Add the kit",
       "contents": "Contains: {{items}}",
       "publicHint": "Visitors see the name of a kit and the names and number of the items in it, even of items that aren't in this collection themselves."
+    },
+    "offers": {
+      "show": "Show what is for sale",
+      "showHint": "Visitors also see the price of entries that are for sale, as long as the sales page is public. If it takes requests, they can say that they’re interested. That opens the sales page, so they get its link too.",
+      "nameHint": "If the sales page is public and something in this collection is for sale, visitors can also read the name of the collection there."
     }
   },
   "publicLink": {
@@ -1192,7 +1197,15 @@
         "reserved": "Reserved for someone else",
         "lent_out": "Lent out at the moment",
         "unavailable": "Not available at the moment"
-      }
+      },
+      "collection": "Collection",
+      "allCollections": "Everything",
+      "showAll": "Show everything",
+      "collectionLink": "Link to one collection",
+      "collectionLinkHint": "Opens the sales page with only the offers of this collection. Visitors can still switch to the others. The link stays the same when the collection is renamed.",
+      "pickCollection": "Choose a collection",
+      "collectionLinkTo": "Link to the collection “{{name}}”",
+      "forSale": "For sale: {{price}}"
     },
     "requestedHold": "requested by a buyer",
     "requestedHoldHint": "You find it under the requests on the Sales page.",

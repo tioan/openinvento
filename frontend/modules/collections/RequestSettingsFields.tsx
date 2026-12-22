@@ -12,7 +12,7 @@ type RequestSettingsFieldsProps = {
   run: (action: () => Promise<CollectionDetail | void>, fallbackKey: string) => Promise<boolean>
 }
 
-/** The owner's settings for the loan requests of visitors. */
+/** The owner's settings for what visitors see of offers, and for their loan requests. */
 export default function RequestSettingsFields({ collection, busy, run }: RequestSettingsFieldsProps) {
   const { t } = useTranslation()
   const settings = collection.request_settings
@@ -24,6 +24,15 @@ export default function RequestSettingsFields({ collection, busy, run }: Request
 
   return (
     <div className="grid gap-4 border-t pt-4">
+      {settings.can_show_offers && (
+        <div className="flex items-start justify-between gap-4">
+          <label htmlFor={`${id}-offers`}>
+            <span className="block font-medium">{t("collections.offers.show")}</span>
+            <span className="block text-muted-foreground">{t("collections.offers.showHint")}</span>
+          </label>
+          <Switch id={`${id}-offers`} checked={settings.show_offers} disabled={busy} onCheckedChange={(checked) => change({ show_offers: checked })} />
+        </div>
+      )}
       <div className="flex items-start justify-between gap-4">
         <label htmlFor={id}>
           <span className="block font-medium">{t("collections.requests.enable")}</span>

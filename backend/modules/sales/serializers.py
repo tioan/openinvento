@@ -13,6 +13,7 @@ from .models import (
     StockMode,
 )
 from .pieces import held_for_buyers, sellable
+from .public import linkable_collections
 
 
 class SalesSettingsSerializer(serializers.ModelSerializer):
@@ -36,6 +37,8 @@ class SalesSettingsSerializer(serializers.ModelSerializer):
             # For every member while it works, otherwise only for the owner.
             "public_token": sales.public_token if works or permissions["is_owner"] else None,
             "has_public_link": sales.public_token is not None,
+            # Those the page can be narrowed down to with a link.
+            "collections": linkable_collections(sales) if works else [],
             "permissions": permissions,
         }
 

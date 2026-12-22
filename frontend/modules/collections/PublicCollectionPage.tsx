@@ -93,6 +93,7 @@ function PublicCollectionView({ token }: { token: string }) {
                 <PublicEntryCard
                   key={entry.id}
                   entry={entry}
+                  offers={collection.offers}
                   requesting={!collection.requests ? undefined : {
                     collecting: chosen.length > 0,
                     chosen: chosen.includes(entry.id),

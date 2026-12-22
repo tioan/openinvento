@@ -58,6 +58,7 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
         <p className="text-muted-foreground">{t("collections.public.memberHint")}</p>
       )}
       <p className="text-muted-foreground">{t(`collections.public.${showsTakenDays ? "loanHintDays" : "loanHint"}`)}</p>
+      {collection.request_settings.can_show_offers && <p className="text-muted-foreground">{t("collections.offers.nameHint")}</p>}
       {link && <PublicLink link={link} busy={busy} onReplace={isOwner ? () => void replaceLink() : undefined} />}
       {isOwner && collection.is_public && <RequestSettingsFields collection={collection} busy={busy} run={run} />}
       <Dialog open={confirming} onOpenChange={setConfirming}>
@@ -67,6 +68,7 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
             <DialogDescription>{t("collections.public.confirmText")}</DialogDescription>
           </DialogHeader>
           <p className="text-muted-foreground">{t(`collections.public.${showsTakenDays ? "loanHintDays" : "loanHint"}`)}</p>
+          {collection.request_settings.can_show_offers && <p className="text-muted-foreground">{t("collections.offers.nameHint")}</p>}
           {collection.kits.some((kit) => !kit.hidden) && <p className="text-muted-foreground">{t("collections.kits.publicHint")}</p>}
           {collection.edit_mode === "shared" && (
             <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">{t("collections.public.sharedWarning")}</p>
