@@ -18,6 +18,11 @@ from .models import (
     Reservation,
 )
 
+# How many entries and kits can be lent out or reserved in one step.
+MAX_LINES = 20
+# How many loans or reservations can be changed in one step. The items of a kit count one by one.
+MAX_CHOSEN = 200
+
 
 class LendableEntrySerializer(serializers.ModelSerializer):
     """The entry of a loan or reservation: an article or box of an inventory of the user."""
@@ -129,7 +134,82 @@ class LendKitSerializer(serializers.ModelSerializer):
         fields = ("due_at", "notes")
 
 
-class ReservationSerializer(LendableEntrySerializer):
+class LineSerializer(LendableEntrySerializer):
+    """One entry of a step with several, with its quantity."""
+
+    quantity = serializers.IntegerField(min_value=1, default=1)
+
+    class Meta:
+        model = Loan
+        fields = ("entry", "quantity")
+
+
+class SeveralSerializer(serializers.ModelSerializer):
+    """Several entries and kits for one step."""
+
+    items = LineSerializer(many=True, required=False)
+    kits = serializers.PrimaryKeyRelatedField(many=True, queryset=Kit.objects.none(), required=False)
+
+    def get_fields(self):
+        fields = super().get_fields()
+        fields["kits"].child_relation.queryset = Kit.objects.filter(
+            inventory__users=self.context["request"].user,
+        ).prefetch_related("items__entry")
+        return fields
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        attrs.setdefault("items", [])
+        attrs.setdefault("kits", [])
+        if not 1 <= len(attrs["items"]) + len(attrs["kits"]) <= MAX_LINES:
+            raise serializers.ValidationError(f"Choose between 1 and {MAX_LINES} items and kits.")
+        return attrs
+
+
+class LendSeveralSerializer(SeveralSerializer):
+    """What to lend out in one step, and what the loans have in common."""
+
+    class Meta:
+        model = Loan
+        fields = ("items", "kits", "due_at", "notes")
+
+
+class ReturnSeveralSerializer(serializers.Serializer):
+    loans = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=MAX_CHOSEN)
+
+
+class SeveralReservationsSerializer(serializers.Serializer):
+    reservations = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=MAX_CHOSEN)
+
+    def validate_reservations(self, ids):
+        if len(set(ids)) != len(ids):
+            raise serializers.ValidationError("Name every reservation only once.")
+        return ids
+
+
+class PeriodMixin:
+    """Checks the first and the last day of a reservation."""
+
+    def validate_starts_on(self, value):
+        if value < today() - DAY_TOLERANCE:
+            raise serializers.ValidationError("The reservation can't start in the past.")
+        return value
+
+    def validate(self, attrs):
+        if attrs["ends_on"] < attrs["starts_on"]:
+            raise serializers.ValidationError({"ends_on": "The last day must not be before the first day."})
+        return super().validate(attrs)
+
+
+class ReserveSeveralSerializer(PeriodMixin, SeveralSerializer):
+    """What to reserve in one step, and what the reservations have in common."""
+
+    class Meta:
+        model = Reservation
+        fields = ("items", "kits", "starts_on", "ends_on", "notes")
+
+
+class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
     """What a member sees of a reservation.
 
     Of another member's reservation only the entry and the days are shown, plus the name of the member if
@@ -139,14 +219,16 @@ class ReservationSerializer(LendableEntrySerializer):
     is_own = serializers.SerializerMethodField()
     can_change = serializers.SerializerMethodField()
     reserved_by_name = serializers.SerializerMethodField()
+    # The reservations of one kit share its kit_loan.
+    kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
 
     class Meta:
         model = Reservation
         fields = (
             "id", "entry", "entry_name", "entry_type", "quantity", "starts_on", "ends_on", "notes",
-            "is_own", "can_change", "reserved_by_name", "created_at",
+            "is_own", "can_change", "reserved_by_name", "created_at", "kit_loan", "kit_name",
         )
-        read_only_fields = ("id", "created_at")
+        read_only_fields = ("id", "created_at", "kit_loan")
 
     def get_is_own(self, reservation):
         return self.context["access"].is_own(reservation.reserved_by_id)
@@ -162,16 +244,6 @@ class ReservationSerializer(LendableEntrySerializer):
         if not data["is_own"]:
             data["notes"] = ""
         return data
-
-    def validate_starts_on(self, value):
-        if value < today() - DAY_TOLERANCE:
-            raise serializers.ValidationError("The reservation can't start in the past.")
-        return value
-
-    def validate(self, attrs):
-        if attrs["ends_on"] < attrs["starts_on"]:
-            raise serializers.ValidationError({"ends_on": "The last day must not be before the first day."})
-        return attrs
 
 
 class CalendarRangeSerializer(serializers.Serializer):
@@ -306,17 +378,19 @@ class ChecklistSerializer(serializers.ModelSerializer):
 
 
 class ApplicableParamsSerializer(serializers.Serializer):
-    """What a client is about to lend out or return: an entry, a kit or a kit that was lent out."""
+    """What a client is about to lend out or return: entries and kits, loans, or a kit that was lent out."""
 
     kind = serializers.ChoiceField(choices=ChecklistKind.choices)
-    entry = serializers.UUIDField(required=False)
-    kit = serializers.IntegerField(required=False)
+    entry = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=MAX_CHOSEN)
+    kit = serializers.ListField(child=serializers.IntegerField(), required=False, max_length=MAX_CHOSEN)
+    loan = serializers.ListField(child=serializers.IntegerField(), required=False, max_length=MAX_CHOSEN)
     kit_loan = serializers.IntegerField(required=False)
 
     def validate(self, attrs):
-        if len(attrs) != 2:
-            raise serializers.ValidationError("Send either an entry, a kit or a kit loan.")
-        return attrs
+        chosen = {name for name in ("entry", "kit", "loan", "kit_loan") if attrs.get(name)}
+        if len(chosen) != 1 and chosen != {"entry", "kit"}:
+            raise serializers.ValidationError("Send either entries and kits, loans or a kit loan.")
+        return {"kind": attrs["kind"], **{name: attrs[name] for name in chosen}}
 
 
 class AnswerSerializer(serializers.Serializer):
@@ -342,8 +416,16 @@ class EntryAnswerSerializer(AnswerSerializer):
     entry = serializers.UUIDField()
 
 
-class KitAnswersSerializer(AnswersSerializer):
+class EntryAnswersSerializer(AnswersSerializer):
     checklist = EntryAnswerSerializer(many=True, required=False)
+
+
+class LoanAnswerSerializer(AnswerSerializer):
+    loan = serializers.IntegerField()
+
+
+class LoanAnswersSerializer(AnswersSerializer):
+    checklist = LoanAnswerSerializer(many=True, required=False)
 
 
 class ProblemSerializer(serializers.ModelSerializer):

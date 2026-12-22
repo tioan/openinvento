@@ -440,7 +440,8 @@
         "checklist_changed": "Die Checkliste wurde inzwischen geändert. Bitte prüfe die Punkte noch einmal.",
         "checklist_exists": "Dafür gibt es schon eine Checkliste.",
         "entry_held": "Dieses Objekt kam mit einem Problem zurück. Es lässt sich wieder verleihen, sobald das Problem erledigt ist.",
-        "entry_held_quantity": "Einige davon kamen mit einem Problem zurück. Bis es erledigt ist, lassen sich nur {{available}} verleihen."
+        "entry_held_quantity": "Einige davon kamen mit einem Problem zurück. Bis es erledigt ist, lassen sich nur {{available}} verleihen.",
+        "entries_not_available": "In diesem Zeitraum nicht frei: {{items}}."
       },
       "calendar": "Fehler beim Laden des Kalenders.",
       "feed": "Fehler beim Laden oder Ändern des Kalender-Links.",
@@ -541,15 +542,14 @@
       "name": "Name",
       "items": "Objekte",
       "noItems": "Füge mindestens ein Objekt hinzu.",
-      "remove": "{{name}} entfernen",
-      "quantityOf": "Anzahl von {{name}}",
       "save": "Kit speichern",
       "lend": "Verleihen",
       "confirmLend": "Alle Objekte verleihen",
       "confirmDelete": "Kit {{name}} löschen? Die Objekte und Ausleihen bleiben erhalten.",
       "complete": "Alle {{count}} Objekte sind zurück.",
       "missing": "Es fehlt noch: {{items}}",
-      "returnAll": "Alles zurückgeben"
+      "returnAll": "Alles zurückgeben",
+      "addItem": "Weiteres Objekt hinzufügen"
     },
     "checklists": {
       "title": "Checklisten",
@@ -637,7 +637,28 @@
       "before": "Bei der Rückgabe gemeldet:",
       "lendAnyway": "Das wurde bei der Rückgabe gemeldet. Du kannst trotzdem verleihen, solange nichts gesperrt ist.",
       "byYou": "von dir gemeldet"
-    }
+    },
+    "addItem": "Weiteres Objekt oder Kit hinzufügen",
+    "lines": {
+      "quantityOf": "Anzahl von {{name}}",
+      "remove": "{{name}} entfernen"
+    },
+    "missing": {
+      "title": "Nicht alles ist frei",
+      "description": "Es wurde noch nichts gebucht. Diese Objekte sind in diesem Zeitraum nicht frei:",
+      "some": "nur {{available}} frei",
+      "rest": "Du kannst den Rest ohne sie buchen: {{items}}.",
+      "bookRest": "Teilbuchung"
+    },
+    "selection": {
+      "count": "Ausgewählt: {{count}}",
+      "select": "{{name}} auswählen",
+      "clear": "Auswahl aufheben",
+      "returnSelected": "Auswahl zurückgeben",
+      "lendSelected": "Auswahl verleihen",
+      "cancelSelected": "Auswahl stornieren"
+    },
+    "itemOrKit": "Objekt oder Kit"
   },
   "publicpage": {
     "card": {

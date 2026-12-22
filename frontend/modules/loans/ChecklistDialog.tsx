@@ -54,7 +54,7 @@ export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, o
           {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive" role="alert">{error}</p>}
           <div className="-mx-4 min-h-0 flex-1 overflow-y-auto px-4">
             {groups.map((group) => (
-              <section key={group.entry} className="mb-4 last:mb-0">
+              <section key={group.loan ?? group.entry} className="mb-4 last:mb-0">
                 <h3 className="mb-1 font-medium break-words">{group.entry_name}</h3>
                 {group.problems.length > 0 && (
                   <div className="mb-2 grid gap-1">

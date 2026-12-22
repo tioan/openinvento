@@ -58,22 +58,24 @@ def open_problems(entries):
     return problems
 
 
-def check_answers(entries, kind, answers):
-    """Compare the answers with the items that apply now. Returns pairs of item and answer by the entry's id.
+def check_answers(entries, kind, answers, key="entry"):
+    """Compare the answers with the items that apply now. Returns pairs of item and answer by the ids of the entries.
 
+    The entries are given by the ids that the answers name with ``key``: their own, or those of their loans.
     One refused entry refuses all. The ids of the items change whenever a list is saved, so an unknown one
     means that the client showed an older list. A problem counts as an answer, so broken things can come back.
     """
     if kind == ChecklistKind.LEND and any(answer["state"] == LoanCheck.State.PROBLEM for answer in answers):
         raise ValidationError({"checklist": ["Problems are only recorded on return."]})
-    applicable = checklist_items(entries, kind)
-    given = {(answer["entry"], answer["item"]): answer for answer in answers}
+    items = checklist_items(entries.values(), kind)
+    applicable = {pk: items[entry.pk] for pk, entry in entries.items()}
+    given = {(answer[key], answer["item"]): answer for answer in answers}
     if given.keys() - {(pk, item.pk) for pk, items in applicable.items() for item in items}:
         raise api_error(ApiError.CHECKLIST_CHANGED)
     pairs = {pk: [(item, given.get((pk, item.pk), {})) for item in items] for pk, items in applicable.items()}
-    for entry in entries:
+    for pk, entry in entries.items():
         missing = [
-            item.text for item, answer in pairs[entry.pk]
+            item.text for item, answer in pairs[pk]
             if item.required and answer.get("state", LoanCheck.State.OPEN) == LoanCheck.State.OPEN
         ]
         if missing:
@@ -81,8 +83,11 @@ def check_answers(entries, kind, answers):
     return pairs
 
 
-def store_answers(loan, kind, pairs, user):
-    """Copy the items with their answers to the loan. Items without an answer are stored as open."""
+def store_answers(loans, kind, checked, user, key="entry_id"):
+    """Copy the items with their answers to the loans. Items without an answer are stored as open.
+
+    ``key`` is the attribute of a loan that ``checked``, the result of check_answers, is sorted by.
+    """
     now = timezone.now()
     LoanCheck.objects.bulk_create(
         LoanCheck(
@@ -91,5 +96,5 @@ def store_answers(loan, kind, pairs, user):
             state=answer.get("state", LoanCheck.State.OPEN), note=answer.get("note", ""),
             recorded_by=user, recorded_at=now,
         )
-        for position, (item, answer) in enumerate(pairs)
+        for loan in loans for position, (item, answer) in enumerate(checked[getattr(loan, key)])
     )

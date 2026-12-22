@@ -12,7 +12,7 @@ export function questionsOf(groups: ApplicableChecklist[]): Question[] {
       // Lists that are used together may contain the same text twice.
       const count = seen.get(item.text) ?? 0
       seen.set(item.text, count + 1)
-      return { key: `${group.entry}:${count}:${item.text}`, group, item }
+      return { key: `${group.loan ?? group.entry}:${count}:${item.text}`, group, item }
     })
   })
 }
@@ -20,6 +20,7 @@ export function questionsOf(groups: ApplicableChecklist[]): Question[] {
 export function answersOf(questions: Question[], drafts: Record<string, Draft>): ChecklistAnswer[] {
   return questions.map(({ key, group, item }) => ({
     entry: group.entry,
+    loan: group.loan,
     item: item.id,
     state: drafts[key]?.state ?? "open",
     note: drafts[key]?.note.trim() ?? "",

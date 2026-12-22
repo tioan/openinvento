@@ -440,7 +440,8 @@
         "checklist_changed": "La lista se ha modificado mientras tanto. Vuelve a comprobar los puntos.",
         "checklist_exists": "Ya existe una lista para esto.",
         "entry_held": "Este elemento se devolvió con un problema. Se podrá prestar de nuevo cuando se resuelva.",
-        "entry_held_quantity": "Algunos se devolvieron con un problema. Hasta que se resuelva, solo se pueden prestar {{available}}."
+        "entry_held_quantity": "Algunos se devolvieron con un problema. Hasta que se resuelva, solo se pueden prestar {{available}}.",
+        "entries_not_available": "No disponible en este período: {{items}}."
       },
       "calendar": "Error al cargar el calendario.",
       "feed": "Error al cargar o cambiar el enlace del calendario.",
@@ -541,15 +542,14 @@
       "name": "Nombre",
       "items": "Elementos",
       "noItems": "Añade al menos un elemento.",
-      "remove": "Quitar {{name}}",
-      "quantityOf": "Cantidad de {{name}}",
       "save": "Guardar kit",
       "lend": "Prestar",
       "confirmLend": "Prestar todos los elementos",
       "confirmDelete": "¿Eliminar el kit {{name}}? Sus elementos y préstamos se conservan.",
       "complete": "Los {{count}} elementos se han devuelto.",
       "missing": "Todavía falta: {{items}}",
-      "returnAll": "Devolver todo"
+      "returnAll": "Devolver todo",
+      "addItem": "Añadir otro elemento"
     },
     "checklists": {
       "title": "Listas de comprobación",
@@ -637,7 +637,28 @@
       "before": "Se informó al devolverlo:",
       "lendAnyway": "Se informó de esto al devolverlo. Puedes prestarlo igualmente si no está bloqueado.",
       "byYou": "informado por ti"
-    }
+    },
+    "addItem": "Añadir otro elemento o kit",
+    "lines": {
+      "quantityOf": "Cantidad de {{name}}",
+      "remove": "Quitar {{name}}"
+    },
+    "missing": {
+      "title": "No todo está libre",
+      "description": "Todavía no se ha registrado nada. Estos elementos no están libres en este período:",
+      "some": "solo {{available}} libres",
+      "rest": "Puedes registrar el resto sin ellos: {{items}}.",
+      "bookRest": "Registrar el resto"
+    },
+    "selection": {
+      "count": "Seleccionados: {{count}}",
+      "select": "Seleccionar {{name}}",
+      "clear": "Quitar selección",
+      "returnSelected": "Devolver selección",
+      "lendSelected": "Prestar selección",
+      "cancelSelected": "Cancelar selección"
+    },
+    "itemOrKit": "Elemento o kit"
   },
   "publicpage": {
     "card": {

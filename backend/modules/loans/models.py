@@ -44,9 +44,9 @@ class KitItem(models.Model):
 
 
 class KitLoan(models.Model):
-    """One time a kit was lent out. It ties the loans of its items together.
+    """One time a kit was reserved or lent out. It ties the reservations and loans of its items together.
 
-    The items are the loans themselves, so changing or deleting the kit later changes nothing here.
+    The items are the reservations and loans themselves, so changing or deleting the kit later changes nothing here.
     """
 
     kit = models.ForeignKey(Kit, on_delete=models.SET_NULL, null=True, blank=True, related_name="kit_loans")
@@ -130,6 +130,10 @@ class Reservation(models.Model):
     cancelled_at = models.DateTimeField(null=True, blank=True)
     # The loan this reservation became. Deleting the loan deletes the reservation, it doesn't reopen it.
     loan = models.OneToOneField(Loan, on_delete=models.CASCADE, null=True, blank=True, related_name="reservation")
+    # Set when the entry was reserved as part of a kit. The loan it becomes gets the same one.
+    kit_loan = models.ForeignKey(
+        KitLoan, on_delete=models.SET_NULL, null=True, blank=True, related_name="reservations",
+    )
 
     objects = ReservationQuerySet.as_manager()
 

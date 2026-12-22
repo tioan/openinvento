@@ -165,7 +165,7 @@ class ManageChecklistTests(ChecklistTestCase):
             self.assertEqual([(row["entry_name"], [item["text"] for item in row["items"]]) for row in data],
                              [("Projector", ["Lamp works"])])
         self.assertEqual(self.client.get(f"{URL}applicable/", {"kind": "lend", "entry": str(self.box.pk)}).data, [])
-        for params in ({"kind": "lend"}, {"kind": "x", "kit": 1}, {"kind": "lend", "kit": 1, "entry": str(self.box.pk)}):
+        for params in ({"kind": "lend"}, {"kind": "x", "kit": 1}, {"kind": "lend", "kit": 1, "loan": 1}):
             self.assert_error(self.client.get(f"{URL}applicable/", params), 400, "validation_error")
 
     def test_the_switch(self):

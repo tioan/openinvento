@@ -440,7 +440,8 @@
         "checklist_changed": "La liste a été modifiée entre-temps. Veuillez vérifier les points à nouveau.",
         "checklist_exists": "Il existe déjà une liste pour cela.",
         "entry_held": "Cet article est revenu avec un problème. Il pourra être prêté à nouveau une fois le problème résolu.",
-        "entry_held_quantity": "Certains sont revenus avec un problème. En attendant, seuls {{available}} peuvent être prêtés."
+        "entry_held_quantity": "Certains sont revenus avec un problème. En attendant, seuls {{available}} peuvent être prêtés.",
+        "entries_not_available": "Indisponible pendant cette période : {{items}}."
       },
       "calendar": "Erreur lors du chargement du calendrier.",
       "feed": "Erreur lors du chargement ou de la modification du lien du calendrier.",
@@ -541,15 +542,14 @@
       "name": "Nom",
       "items": "Éléments",
       "noItems": "Ajoutez au moins un élément.",
-      "remove": "Retirer {{name}}",
-      "quantityOf": "Quantité de {{name}}",
       "save": "Enregistrer le kit",
       "lend": "Prêter",
       "confirmLend": "Prêter tous les éléments",
       "confirmDelete": "Supprimer le kit {{name}} ? Ses éléments et ses prêts sont conservés.",
       "complete": "Les {{count}} éléments ont été rendus.",
       "missing": "Il manque encore : {{items}}",
-      "returnAll": "Tout rendre"
+      "returnAll": "Tout rendre",
+      "addItem": "Ajouter un autre élément"
     },
     "checklists": {
       "title": "Listes de contrôle",
@@ -637,7 +637,28 @@
       "before": "Signalé lors du retour :",
       "lendAnyway": "Cela a été signalé lors du retour. Vous pouvez quand même prêter, sauf en cas de blocage.",
       "byYou": "signalé par vous"
-    }
+    },
+    "addItem": "Ajouter un autre élément ou kit",
+    "lines": {
+      "quantityOf": "Quantité de {{name}}",
+      "remove": "Retirer {{name}}"
+    },
+    "missing": {
+      "title": "Tout n’est pas disponible",
+      "description": "Rien n’a encore été enregistré. Ces éléments ne sont pas disponibles pendant cette période :",
+      "some": "seulement {{available}} disponibles",
+      "rest": "Vous pouvez enregistrer le reste sans eux : {{items}}.",
+      "bookRest": "Enregistrer le reste"
+    },
+    "selection": {
+      "count": "Sélection : {{count}}",
+      "select": "Sélectionner {{name}}",
+      "clear": "Effacer la sélection",
+      "returnSelected": "Rendre la sélection",
+      "lendSelected": "Prêter la sélection",
+      "cancelSelected": "Annuler la sélection"
+    },
+    "itemOrKit": "Élément ou kit"
   },
   "publicpage": {
     "card": {

@@ -80,11 +80,18 @@ export type Checklist = {
 export type ChecklistPayload = { add_general: boolean; items: Omit<ChecklistItem, "id">[] }
 
 /** What is about to be lent out or returned. */
-export type ChecklistTarget = { entry: string } | { kit: number } | { kit_loan: number }
+export type ChecklistTarget = { entry?: string | string[]; kit?: number | number[] } | { loan: number[] } | { kit_loan: number }
 
-export type ApplicableChecklist = { entry: string; entry_name: string; items: ChecklistItem[]; problems: Problem[] }
+export type ApplicableChecklist = {
+  entry: string
+  entry_name: string
+  // Set when several loans are returned, since the same article may come back from two of them.
+  loan: number | null
+  items: ChecklistItem[]
+  problems: Problem[]
+}
 
-export type ChecklistAnswer = { entry: string; item: number; state: LoanCheckState; note: string }
+export type ChecklistAnswer = Pick<ApplicableChecklist, "entry" | "loan"> & { item: number; state: LoanCheckState; note: string }
 
 export type KitItem = { entry: string; entry_name: string; entry_type: "article" | "box"; quantity: number }
 
@@ -92,6 +99,28 @@ export type KitItem = { entry: string; entry_name: string; entry_type: "article"
 export type Kit = { id: number; inventory: string; name: string; items: KitItem[] }
 
 export type KitPayload = { name: string; items: Pick<KitItem, "entry" | "quantity">[] }
+
+/** An article or box that is chosen for a kit, or to be lent out or reserved, or a whole kit. */
+export type ItemLine = Pick<Loan, "entry_name" | "quantity"> & {
+  // The uuid of the article or box, or the id of the kit.
+  entry: string
+  entry_type: "article" | "box" | "kit"
+}
+
+/** Something chosen that isn't free. Of a kit, the name says which of its items. */
+export type MissingItem = { name: string; available: number }
+
+type LinePayload = Pick<ItemLine, "entry" | "quantity">
+
+type SeveralPayload = { items: LinePayload[]; kits: number[] }
+
+const isKit = (line: ItemLine) => line.entry_type === "kit"
+
+/** The chosen lines as the server takes them. */
+export const severalPayload = (lines: ItemLine[]): SeveralPayload => ({
+  items: lines.filter((line) => !isKit(line)).map(({ entry, quantity }) => ({ entry, quantity })),
+  kits: lines.filter(isKit).map((line) => Number(line.entry)),
+})
 
 export type Reservation = {
   id: number
@@ -108,6 +137,9 @@ export type Reservation = {
   can_change: boolean
   // Null for reservations of other members, unless the inventory shows the names.
   reserved_by_name: string | null
+  // The reservations of a reserved kit share this id and name.
+  kit_loan: number | null
+  kit_name: string | null
   created_at: string
 }
 
@@ -146,6 +178,9 @@ export const loansApi = {
     notes: string
     checklist: ChecklistAnswer[]
   }) => postData<Loan>("/api/loans/", payload),
+  // Several entries and kits at once: all of them, or none if one isn't free.
+  lendSeveral: (payload: SeveralPayload & { due_at: string | null; notes: string; checklist: ChecklistAnswer[] }) =>
+    postData<Loan[]>("/api/loans/lend/", payload),
   return: (id: number, checklist: ChecklistAnswer[]) => postData<Loan>(`/api/loans/${id}/return/`, { checklist }),
   returnKit: (kitLoan: number, checklist: ChecklistAnswer[]) => postData<Loan[]>(`/api/loans/kit-loans/${kitLoan}/return/`, { checklist }),
   listKits: (inventory: string) => fetchData<Kit[]>(`/api/loans/kits/?inventory=${encodeURIComponent(inventory)}`),
@@ -153,11 +188,18 @@ export const loansApi = {
   updateKit: (id: number, kit: KitPayload) => patchData<Kit>(`/api/loans/kits/${id}/`, kit),
   deleteKit: (id: number) => deleteData<void>(`/api/loans/kits/${id}/`),
   lendKit: (id: number, payload: { due_at: string | null; notes: string; checklist: ChecklistAnswer[] }) => postData<Loan[]>(`/api/loans/kits/${id}/lend/`, payload),
+  returnSeveral: (loans: number[], checklist: ChecklistAnswer[]) => postData<Loan[]>("/api/loans/return/", { loans, checklist }),
   listReservations: (inventory: string) =>
     fetchData<Reservation[]>(`/api/loans/reservations/?inventory=${encodeURIComponent(inventory)}`),
   reserve: (payload: Pick<Reservation, "entry" | "quantity" | "starts_on" | "ends_on" | "notes">) =>
     postData<Reservation>("/api/loans/reservations/", payload),
+  reserveSeveral: (payload: SeveralPayload & Pick<Reservation, "starts_on" | "ends_on" | "notes">) =>
+    postData<Reservation[]>("/api/loans/reservations/reserve/", payload),
   cancelReservation: (id: number) => postData<void>(`/api/loans/reservations/${id}/cancel/`),
+  // All of them, or none if one can't be cancelled or lent out.
+  cancelReservations: (reservations: number[]) => postData<void>("/api/loans/reservations/cancel/", { reservations }),
+  lendReservations: (reservations: number[], checklist: ChecklistAnswer[]) =>
+    postData<Loan[]>("/api/loans/reservations/lend/", { reservations, checklist }),
   lendReservation: (id: number, checklist: ChecklistAnswer[]) => postData<Loan>(`/api/loans/reservations/${id}/lend/`, { checklist }),
   listChecklists: (inventory: string) => fetchData<Checklist[]>(`/api/loans/checklists/?inventory=${encodeURIComponent(inventory)}`),
   createChecklist: (checklist: ChecklistPayload & { kind: ChecklistKind } & Partial<ChecklistPlace>) => postData<Checklist>("/api/loans/checklists/", checklist),
@@ -167,8 +209,8 @@ export const loansApi = {
     fetchData<Problem[]>(`/api/loans/problems/?${new URLSearchParams(filter)}`),
   resolveProblem: (id: number) => postData<void>(`/api/loans/problems/${id}/resolve/`),
   applicableChecklists: (kind: ChecklistKind, target: ChecklistTarget) => {
-    const [[name, value]] = Object.entries(target)
-    return fetchData<ApplicableChecklist[]>(`/api/loans/checklists/applicable/?kind=${kind}&${name}=${value}`)
+    const params = Object.entries(target).flatMap(([name, values]) => [values].flat().map((value) => [name, `${value}`]))
+    return fetchData<ApplicableChecklist[]>(`/api/loans/checklists/applicable/?${new URLSearchParams([["kind", kind], ...params])}`)
   },
   getSettings: (inventory: string) => fetchData<LoanSettings>(`/api/loans/settings/${inventory}/`),
   updateSettings: (inventory: string, settings: Partial<LoanSettings>) =>
@@ -183,10 +225,43 @@ export const loansApi = {
 }
 
 // The server answers in English with a code; these are translated, everything else gets the fallback text.
-const ERROR_CODES = ["entry_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty", "entry_held", "checklist_incomplete", "checklist_changed", "checklist_exists"]
+const ERROR_CODES = ["entry_not_available", "entries_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty", "entry_held", "checklist_incomplete", "checklist_changed", "checklist_exists"]
+
+type ErrorPayload = {
+  code?: string
+  params?: {
+    available?: number
+    from?: string
+    item?: string
+    // The index is the place in the request.
+    items?: { index: number; name: string; available: number }[]
+    // One for each missing item of a kit.
+    kits?: { index: number; name: string; item: string; available: number }[]
+  }
+}
+
+const errorPayload = (reason: unknown) => reason instanceof ApiError ? reason.payload as ErrorPayload | null : null
+
+/** What isn't free, if that is why several items and kits couldn't be booked together. */
+function missingItems(reason: unknown): MissingItem[] {
+  const { items = [], kits = [] } = errorPayload(reason)?.params ?? {}
+  return [...items, ...kits.map(({ name, item, available }) => ({ name: `${name}: ${item}`, available }))]
+}
+
+/** What can still be booked without the items and kits that aren't free, or null if that isn't the reason or nothing is left. */
+export function partialBooking<Row>(reason: unknown, items: Row[], kits: Row[] = []): { missing: MissingItem[]; rest: Row[] } | null {
+  const payload = errorPayload(reason)
+  if (payload?.code !== "entries_not_available") return null
+  const without = (rows: Row[], missing: { index: number }[] = []) => rows.filter((_, index) => !missing.some((item) => item.index === index))
+  const rest = [...without(items, payload.params?.items), ...without(kits, payload.params?.kits)]
+  return rest.length > 0 ? { missing: missingItems(reason), rest } : null
+}
+
+export const quantityName = ({ entry_name, quantity }: Pick<ItemLine, "entry_name" | "quantity">) =>
+  quantity > 1 ? `${entry_name} × ${quantity}` : entry_name
 
 export function loanErrorMessage(t: TFunction, language: string, reason: unknown, fallbackKey: string) {
-  const payload = reason instanceof ApiError ? reason.payload as { code?: string; params?: { available?: number; from?: string; item?: string } } : null
+  const payload = errorPayload(reason)
   if (!payload?.code || !ERROR_CODES.includes(payload.code)) return t(fallbackKey)
   if (payload.code === "entry_held" && payload.params?.available) {
     return t("loans.errors.codes.entry_held_quantity", { available: payload.params.available })
@@ -194,9 +269,11 @@ export function loanErrorMessage(t: TFunction, language: string, reason: unknown
   if (payload.code === "entry_not_available" && payload.params?.available) {
     return t("loans.errors.codes.entry_not_available_quantity", { available: payload.params.available })
   }
+  const items = missingItems(reason).map(({ name, available }) => available > 0 ? `${name} (${t("loans.missing.some", { available })})` : name)
   return t(`loans.errors.codes.${payload.code}`, {
     item: payload.params?.item ?? "",
     available: payload.params?.available ?? 0,
+    items: new Intl.ListFormat(language).format(items),
     date: payload.params?.from ? formatDays(language, payload.params.from, payload.params.from) : "",
   })
 }
