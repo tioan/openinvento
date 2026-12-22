@@ -208,8 +208,10 @@ class PublicImageTests(PublicTestCase):
         return response, Image.open(io.BytesIO(response.content))
 
     def test_photo_metadata_is_removed_and_the_orientation_kept(self):
-        self.drill.image = photo_with_location()
-        self.drill.save()
+        # Photos from before uploads were cleaned still have it. save() would remove it.
+        image = photo_with_location()
+        self.drill.image.save(image.name, image, save=False)
+        type(self.drill).objects.filter(pk=self.drill.pk).update(image=self.drill.image.name)
         with self.drill.image.open("rb") as stored:
             self.assertIn(b"SECRET garage", stored.read())  # Otherwise this test would prove nothing.
         self.publish()
