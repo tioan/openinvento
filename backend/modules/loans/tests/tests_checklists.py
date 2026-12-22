@@ -1,9 +1,13 @@
+from contextlib import contextmanager
+from unittest.mock import patch
+
 from rest_framework.test import APIClient
 
 from account_auth.models import UserAPIKey
 from inventory.models import ArticleCategory, Inventory, InventoryEntry
 from modules.availability import get_availability
 
+from ..availability import locked_entries
 from ..checklists import checklist_items
 from ..models import Checklist, ChecklistItem, KitLoan, Loan, LoanCheck, LoanSettings
 from .tests_kits import KitTestCase
@@ -134,6 +138,13 @@ class ManageChecklistTests(ChecklistTestCase):
         self.assert_error(self.create(entry=str(self.box.pk), items=items), 400, "validation_error")
         response = self.create(entry=str(self.box.pk), items=items, kind="return")
         self.assertIs(response.data["items"][0]["blocks_lending"], True)
+
+    def test_changed_items_need_a_text(self):
+        """A PATCH also skips the missing fields of nested items, so this isn't refused by the item itself."""
+        checklist = self.make_list("Name noted", inventory=self.inventory)
+        response = self.client.patch(f"{URL}{checklist.pk}/", {"items": [{"required": True}]}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual([item.text for item in checklist.items.all()], ["Name noted"])
 
     def test_outsiders(self):
         checklist = self.make_list("Manual", category=self.category)
@@ -445,6 +456,23 @@ class ProblemTests(ChecklistTestCase):
         self.assertEqual(self.client.patch(url, {"notes": "x"}, format="json").status_code, 200)
         self.resolve()
         self.assertEqual(self.client.delete(url).status_code, 204)
+
+    def test_a_problem_stored_while_deleting_stays(self):
+        loan = self.lend(self.projector)
+
+        @contextmanager
+        def return_first(entry_ids):
+            with locked_entries(entry_ids) as entries:
+                LoanCheck.objects.create(
+                    loan=loan, kind="return", position=0, text="Works", required=False, blocks_lending=True,
+                    state="problem", recorded_by=self.user,
+                )
+                yield entries
+
+        with patch("modules.loans.views.locked_entries", return_first):
+            response = self.client.delete(f"/api/loans/{loan.pk}/")
+        self.assert_error(response, 409, "loan_has_problem")
+        self.assertTrue(Loan.objects.filter(pk=loan.pk).exists())
 
     def test_it_follows_a_moved_entry(self):
         second = Inventory.objects.create(name="Second")

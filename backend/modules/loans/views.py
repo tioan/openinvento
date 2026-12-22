@@ -96,8 +96,10 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             serializer.save()
 
     def perform_destroy(self, instance):
-        self.require_no_problem(instance)
-        super().perform_destroy(instance)
+        # Without the lock, a return could store a problem after the check, and it would be deleted as well.
+        with locked_entries([instance.entry_id]):
+            self.require_no_problem(instance)
+            super().perform_destroy(instance)
 
     @staticmethod
     def require_no_problem(loan):
