@@ -6,7 +6,6 @@ export const pwaConfig: Partial<VitePWAOptions> = {
     // All modules together are larger than the default of 2 MiB.
     maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
     globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-    // The main bundle is close to the default of 2 MiB, and the build fails above it.
     // Without this the service worker answers navigations to the backend, such as the OIDC
     // callback, with index.html, and the request never reaches the server.
     navigateFallbackDenylist: [/^\/api\//, /^\/media\//],

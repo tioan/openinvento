@@ -234,6 +234,7 @@ class ReservationViewSet(
     shown of the reservations of others, and only LoanAccess.can_change() allows to cancel or lend.
     """
 
+    api_key_scope = READ_WRITE
     serializer_class = ReservationSerializer
     permission_classes = (IsAuthenticated,)
     lookup_value_regex = r"\d+"
@@ -377,6 +378,7 @@ class ReservationViewSet(
 class LoanSettingsView(StandardOrAPIKeyAuthMixin, APIView):
     """The loan settings of one inventory. Like its other settings, every member can change them."""
 
+    api_key_scope = READ_WRITE
     permission_classes = (IsAuthenticated,)
 
     def get_settings(self, request, inventory_uuid):
