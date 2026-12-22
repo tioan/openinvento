@@ -11,6 +11,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
@@ -98,6 +99,7 @@ def create_loans(lines, kits, **common):
 
 
 class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
+    api_key_scope = READ_WRITE
     serializer_class = LoanSerializer
     permission_classes = (IsAuthenticated,)
     lookup_value_regex = r"\d+"
