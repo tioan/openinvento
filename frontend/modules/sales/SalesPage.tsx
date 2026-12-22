@@ -15,7 +15,10 @@ import KitOffers from "./KitOffers"
 import { kitContents, paidLabel, priceLabel } from "./prices"
 import PublicSection from "./PublicSection"
 import PurchaseRequests from "./PurchaseRequests"
+import { matches, SEARCH_FROM, STEP } from "./search"
+import SearchField from "./SearchField"
 import SellDialog from "./SellDialog"
+import ShowMore from "./ShowMore"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
 
 type Loaded = { settings: SalesSettings; offers: ListedOffer[]; kits: ListedKit[]; sales: Sale[]; requests: PurchaseRequest[] }
@@ -49,6 +52,9 @@ function InventorySales({ inventory }: { inventory: string }) {
   const [busy, setBusy] = useState(false)
   const [selling, setSelling] = useState<{ offer: ListedOffer; hold?: Hold } | null>(null)
   const [holding, setHolding] = useState<ListedOffer | null>(null)
+  const [search, setSearch] = useState("")
+  const [shownOffers, setShownOffers] = useState(STEP)
+  const [shownSales, setShownSales] = useState(STEP)
 
   useEffect(() => {
     let active = true
@@ -107,6 +113,7 @@ function InventorySales({ inventory }: { inventory: string }) {
   const { settings } = loaded
   const { currency, permissions } = settings
   const canOffer = permissions.can_offer
+  const offers = loaded.offers.filter((offer) => matches(search, [offer.entry_name, offer.note, ...offer.kits.map((kit) => kit.name)]))
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" })
 
   return (
@@ -121,16 +128,19 @@ function InventorySales({ inventory }: { inventory: string }) {
 
       <section className="grid gap-3" aria-labelledby="sales-offers">
         <h2 id="sales-offers" className="text-base font-semibold">{t("sales.offers")}</h2>
+        {loaded.offers.length >= SEARCH_FROM && (
+          <SearchField value={search} count={offers.length} onChange={(value) => { setSearch(value); setShownOffers(STEP) }} />
+        )}
         {loaded.offers.length === 0 ? (
           <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">{t("sales.noOffers")}</p>
         ) : (
           <ul className="grid gap-2">
-            {loaded.offers.map((offer) => {
+            {offers.slice(0, shownOffers).map((offer) => {
               const image = getMediaUrl(offer.image)
               return (
                 <li key={offer.entry} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
                   {image
-                    ? <img src={image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+                    ? <img src={image} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg object-cover" />
                     : <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-muted/40"><ImageIcon className="size-5 text-muted-foreground" /></span>}
                   <div className="min-w-0 flex-1 basis-40">
                     <Link to={`/app/articles/${offer.entry}`} className="block truncate font-medium hover:text-primary">{offer.entry_name}</Link>
@@ -150,6 +160,7 @@ function InventorySales({ inventory }: { inventory: string }) {
             })}
           </ul>
         )}
+        {offers.length > shownOffers && <ShowMore key={shownOffers} onMore={() => setShownOffers(shownOffers + STEP)} />}
       </section>
 
       <KitOffers inventory={inventory} kits={loaded.kits} currency={currency} busy={busy} canOffer={canOffer} run={(action, fallbackKey) => void run(action, fallbackKey)} />
@@ -160,7 +171,7 @@ function InventorySales({ inventory }: { inventory: string }) {
           <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">{t("sales.noSales")}</p>
         ) : (
           <ul className="divide-y rounded-xl border bg-card">
-            {loaded.sales.map((sale) => (
+            {loaded.sales.slice(0, shownSales).map((sale) => (
               <li key={sale.id} className="flex flex-wrap items-center gap-3 p-3">
                 <div className="min-w-0 flex-1 basis-40">
                   {sale.can_restore && sale.entry
@@ -176,6 +187,7 @@ function InventorySales({ inventory }: { inventory: string }) {
             ))}
           </ul>
         )}
+        {loaded.sales.length > shownSales && <ShowMore key={shownSales} onMore={() => setShownSales(shownSales + STEP)} />}
       </section>
 
       <PublicSection key={settings.description} inventory={inventory} loaded={loaded} busy={busy} run={(action) => void run(action, "sales.errors.public")} />

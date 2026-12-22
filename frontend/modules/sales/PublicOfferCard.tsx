@@ -12,6 +12,8 @@ const linkClass = "underline underline-offset-4 hover:text-primary"
 type PublicOfferCardProps = {
   item: PublicArticle | PublicKit
   sales: PublicSales
+  // A link to another card was clicked. The card may not be there yet.
+  onLink: (id: string) => void
   // Missing while visitors can't ask for anything.
   requesting?: {
     // Whether the visitor already chose something and picks more.
@@ -24,7 +26,7 @@ type PublicOfferCardProps = {
 }
 
 /** One article or kit on the public sales page. A kit and its articles link to each other. */
-export default function PublicOfferCard({ item, sales, requesting }: PublicOfferCardProps) {
+export default function PublicOfferCard({ item, sales, onLink, requesting }: PublicOfferCardProps) {
   const { t, i18n } = useTranslation()
   const kit = "items" in item ? item : null
   const article = "items" in item ? null : item
@@ -55,14 +57,14 @@ export default function PublicOfferCard({ item, sales, requesting }: PublicOffer
         {article && article.kits.length > 0 && (
           <p className="break-words text-muted-foreground">
             {t("sales.public.partOf")}{" "}
-            {article.kits.map(({ id, name }, index) => <span key={id}>{index > 0 && ", "}<a href={`#offer-${id}`} className={linkClass}>{name}</a></span>)}
+            {article.kits.map(({ id, name }, index) => <span key={id}>{index > 0 && ", "}<a href={`#offer-${id}`} className={linkClass} onClick={() => onLink(id)}>{name}</a></span>)}
           </p>
         )}
         {kit && (
           <ul className="list-disc pl-5 text-muted-foreground">
             {kit.items.map(({ name, quantity, offer }, index) => (
               <li key={index} className="break-words">
-                {offer ? <a href={`#offer-${offer}`} className={linkClass}>{name}</a> : name}{quantity > 1 && ` × ${quantity}`}
+                {offer ? <a href={`#offer-${offer}`} className={linkClass} onClick={() => onLink(offer)}>{name}</a> : name}{quantity > 1 && ` × ${quantity}`}
               </li>
             ))}
           </ul>

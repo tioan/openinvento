@@ -34,6 +34,18 @@ def visible_kits(inventory_id):
     return [kit for kit in listed_kits(inventory_id) if kit.is_offered() and kit.offer.stock.for_sale]
 
 
+def visible_offer(inventory_id, public_id):
+    """One of the visible offers, or None. Looks up only what it needs: a page asks for each photo on its own."""
+    offer = Offer.objects.current().filter(
+        inventory=inventory_id, public_id=public_id, ended_at__isnull=True,
+    ).select_related("entry").first()
+    if offer is None or not offer.pieces_for_sale():
+        return None
+    if offer.only_in_kits and offer.pk not in kits_by_entry(visible_kits(inventory_id)):
+        return None
+    return offer
+
+
 def visible_offers(inventory_id, kits):
     """The articles visitors see. One that is only sold as part of a kit shows up as long as they see such a kit."""
     offers = Offer.objects.current().filter(inventory=inventory_id, ended_at__isnull=True).select_related("entry")
@@ -172,8 +184,7 @@ class PublicImageView(PublicSalesView):
 
     def get(self, request, token, public_id):
         sales = self.get_sales(token)
-        offers = visible_offers(sales.inventory_id, visible_kits(sales.inventory_id))
-        offer = next((offer for offer in offers if offer.public_id == public_id), None)
+        offer = visible_offer(sales.inventory_id, public_id)
         if offer is None or not offer.entry.image:
             raise Http404
         return public_image_response(offer.entry.image)

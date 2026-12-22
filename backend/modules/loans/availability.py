@@ -89,29 +89,32 @@ def held_loans(entry_ids):
 
 def usages(entry, *, without_loan=None, without_reservations=()):
     """Everything that takes pieces of the entry today or later."""
-    result = []
-    loans = Loan.objects.filter(entry=entry, returned_at__isnull=True).exclude(pk=without_loan)
+    return usages_by_entry([entry.pk], without_loan=without_loan, without_reservations=without_reservations)[entry.pk]
+
+
+def usages_by_entry(entry_ids, *, without_loan=None, without_reservations=()):
+    """{entry id: what usages() returns}. The number of queries doesn't depend on the number of entries."""
+    result = {pk: [] for pk in entry_ids}
+    loans = Loan.objects.filter(entry__in=entry_ids, returned_at__isnull=True).exclude(pk=without_loan)
     for loan in loans:
         due = due_day(loan)
-        result.append(Usage(
+        result[loan.entry_id].append(Usage(
             start=timezone.localdate(loan.lent_at),
             end=max(due, today()) if due else None,
             quantity=loan.quantity,
             reserved=False,
         ))
-    reservations = Reservation.objects.open().filter(entry=entry, ends_on__gte=today() - DAY_TOLERANCE)
-    result += [
-        Usage(start=item.starts_on, end=item.ends_on, quantity=item.quantity, reserved=True)
-        for item in reservations.exclude(pk__in=without_reservations)
-    ]
-    result += [
-        Usage(start=today(), end=None, quantity=loan.quantity, reserved=False, held=True)
-        for loan in held_loans([entry.pk])
-    ]
-    result += [
-        Usage(start=today(), end=None, quantity=pieces, reserved=False, for_buyer=True)
-        for pieces in held_for_buyers([entry.pk]).values()
-    ]
+    reservations = Reservation.objects.open().filter(entry__in=entry_ids, ends_on__gte=today() - DAY_TOLERANCE)
+    for item in reservations.exclude(pk__in=without_reservations):
+        result[item.entry_id].append(
+            Usage(start=item.starts_on, end=item.ends_on, quantity=item.quantity, reserved=True),
+        )
+    for loan in held_loans(entry_ids):
+        result[loan.entry_id].append(
+            Usage(start=today(), end=None, quantity=loan.quantity, reserved=False, held=True),
+        )
+    for pk, pieces in held_for_buyers(entry_ids).items():
+        result[pk].append(Usage(start=today(), end=None, quantity=pieces, reserved=False, for_buyer=True))
     return result
 
 

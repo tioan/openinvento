@@ -1275,7 +1275,11 @@
         "accepted": "Sí, te aparto esto:",
         "declined": "Lamentablemente esto no es posible:"
       }
-    }
+    },
+    "search": "Buscar en las ofertas",
+    "found_one": "{{count}} resultado",
+    "found_other": "{{count}} resultados",
+    "showMore": "Mostrar más"
   },
   "manageCodes": {
     "urlHint": "Estos códigos QR enlazan a {{url}}. Si la instancia se muda a otra dirección, las etiquetas impresas dejan de abrir sus entradas. Los administradores pueden desactivar los enlaces en la configuración de la instancia.",

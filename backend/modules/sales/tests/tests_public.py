@@ -177,6 +177,21 @@ class PhotoTests(PublicTestCase):
         self.article.image.save("photo.jpg", photo_with_location(), save=False)
         InventoryEntry.objects.filter(pk=self.article.pk).update(image=self.article.image.name)
 
+    def test_photos_of_what_is_only_sold_in_a_kit(self):
+        self.offer(price="5", only_in_kits=True)
+        self.publish()
+        url = self.seen()["offers"][0]["image"]
+        self.assertEqual(self.visitor.get(url).status_code, 200)
+        # Visitors don't see the article any more without the kit.
+        self.client.delete(self.kit_url())
+        self.assertEqual(self.visitor.get(url).status_code, 404)
+
+    def test_no_photo_once_everything_is_kept(self):
+        self.publish()
+        url = self.seen()["offers"][0]["image"]
+        self.offer(price="5", stock_number=self.article.quantity)
+        self.assertEqual(self.visitor.get(url).status_code, 404)
+
     def test_photos_lose_their_metadata_and_go_with_the_offer(self):
         self.publish()
         url = self.seen()["offers"][0]["image"]

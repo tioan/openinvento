@@ -92,7 +92,7 @@ class OfferSerializer(serializers.ModelSerializer):
         return max(offer.pieces_for_sale() - self._held(offer), 0)
 
     def get_sellable_pieces(self, offer):
-        return sellable(offer.entry, self.get_unheld_pieces(offer))
+        return sellable(offer.entry, self.get_unheld_pieces(offer), self.context.get("free"))
 
     def validate(self, attrs):
         attrs = {"stock_mode": StockMode.KEEP, "stock_number": 0, "only_in_kits": False, **with_price_defaults(attrs)}

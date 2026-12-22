@@ -1275,7 +1275,11 @@
         "accepted": "Yes, I’m holding this for you:",
         "declined": "Unfortunately this isn’t possible:"
       }
-    }
+    },
+    "search": "Search what is for sale",
+    "found_one": "{{count}} found",
+    "found_other": "{{count}} found",
+    "showMore": "Show more"
   },
   "manageCodes": {
     "urlHint": "These QR codes link to {{url}}. If the instance moves to another address, printed labels stop opening their entries. Administrators can turn the links off in the instance settings.",

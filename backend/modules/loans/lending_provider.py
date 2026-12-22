@@ -23,6 +23,7 @@ from .availability import (
     unavailable_groups,
     unreserved,
     usages,
+    usages_by_entry,
 )
 from .models import Kit, KitLoan, Loan, Reservation
 
@@ -34,6 +35,11 @@ def _from_today(starts_on, ends_on):
 
 def free_pieces(entry, starts_on, ends_on):
     return available(entry, *_from_today(starts_on, ends_on), usages(entry))
+
+
+def free_pieces_by_entry(entries, starts_on, ends_on):
+    taken = usages_by_entry([entry.pk for entry in entries])
+    return {entry.pk: available(entry, *_from_today(starts_on, ends_on), taken[entry.pk]) for entry in entries}
 
 
 def unreserved_pieces(entry):

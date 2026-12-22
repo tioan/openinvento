@@ -1275,7 +1275,11 @@
         "accepted": "Oui, je vous mets ceci de côté :",
         "declined": "Malheureusement, ce n’est pas possible pour :"
       }
-    }
+    },
+    "search": "Rechercher dans les offres",
+    "found_one": "{{count}} résultat",
+    "found_other": "{{count}} résultats",
+    "showMore": "Afficher plus"
   },
   "manageCodes": {
     "urlHint": "Ces codes QR renvoient vers {{url}}. Si l’instance change d’adresse, les étiquettes imprimées n’ouvrent plus leurs entrées. Les administrateurs peuvent désactiver les liens dans les paramètres de l’instance.",
