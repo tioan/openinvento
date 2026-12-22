@@ -13,8 +13,11 @@ from PIL import Image, ImageOps
 from rest_framework import serializers
 from rest_framework.response import Response
 
+from modules import visitor_requests
 from modules.availability import get_availability
 from modules.public_links import PublicView
+from modules.visitor_requests import get_request_by_token, withdraw_request
+from openinvento.api_errors import ApiError
 from openinvento.throttling import AnonRateThrottle
 
 from .kits import collection_kits, kit_contents
@@ -24,12 +27,10 @@ from .loan_requests import (
     busy_days,
     create_request,
     create_request_for_several,
-    get_request_by_token,
     kit_busy_days,
     load_states,
-    withdraw_request,
 )
-from .models import Collection, CollectionEntry, PeriodInfo
+from .models import Collection, CollectionEntry, LoanRequest, PeriodInfo
 
 # Longest side in pixels of the images visitors get; the web app scales entry photos to the same size.
 MAX_IMAGE_SIZE = 1600
@@ -139,10 +140,8 @@ class PublicImageThrottle(AnonRateThrottle):
     rate = "600/minute"
 
 
-class RequestThrottle(AnonRateThrottle):
-    # Every request notifies the people who decide. Failed attempts count too, and a form with dates fails now and then.
+class RequestThrottle(visitor_requests.RequestThrottle):
     scope = "collections_loan_request"
-    rate = "10/hour"
 
 
 class PublicPageView(PublicView):
@@ -232,8 +231,8 @@ class PublicRequestStatusView(PublicPageView):
     """The visitor's private link: GET shows what became of the request, DELETE withdraws it while it is open."""
 
     def get(self, request, token):
-        return Response(RequestStatusSerializer(load_states([get_request_by_token(token)])[0]).data)
+        return Response(RequestStatusSerializer(load_states([get_request_by_token(LoanRequest, token)])[0]).data)
 
     def delete(self, request, token):
-        withdraw_request(get_request_by_token(token))
+        withdraw_request(get_request_by_token(LoanRequest, token), ApiError.COLLECTION_REQUEST_CLOSED)
         return Response(status=204)

@@ -4,8 +4,6 @@ The module that lends is reached through modules/lending.py. The contact data of
 decide: it is not copied into notifications, and delete_old_requests() deletes it.
 """
 
-import secrets
-from contextlib import contextmanager
 from datetime import timedelta
 
 from django.db import transaction
@@ -27,6 +25,14 @@ from rest_framework.response import Response
 from account_auth.services import create_notification
 from modules import lending
 from modules.lending import BookingState
+from modules.visitor_requests import (
+    AcceptSerializer,
+    NewVisitorRequestSerializer,
+    chosen_items,
+    deciding,
+    delete_after_retention,
+    generate_request_token,
+)
 from openinvento.api_errors import ApiError, api_error
 
 from .kits import collection_kits
@@ -130,27 +136,11 @@ def accepts_requests(collection):
     return collection.requests_enabled and lending.can_book()
 
 
-class NewRequestSerializer(serializers.ModelSerializer):
+class NewRequestSerializer(NewVisitorRequestSerializer):
     """Who asks. What they ask for is in NewItemSerializer."""
 
-    # People don't see this field; whoever fills it in is a bot.
-    homepage = serializers.CharField(required=False, allow_blank=True, write_only=True)
-
-    class Meta:
+    class Meta(NewVisitorRequestSerializer.Meta):
         model = LoanRequest
-        fields = ("name", "email", "contact", "message", "homepage")
-
-    def validate_homepage(self, value):
-        if value:
-            raise serializers.ValidationError("Leave this field empty.")
-        return value
-
-    def validate_name(self, value):
-        return " ".join(value.split())
-
-    def validate(self, attrs):
-        attrs.pop("homepage", None)
-        return attrs
 
 
 class NewItemSerializer(serializers.ModelSerializer):
@@ -269,7 +259,7 @@ def booking_line(item):
 
 def _save_request(collection, fields, items):
     """Save the request, tell the people who decide once, and return the token."""
-    token = secrets.token_urlsafe(32)
+    token = generate_request_token()
     with transaction.atomic():
         loan_request = LoanRequest.objects.create(
             collection=collection,
@@ -355,28 +345,7 @@ class RequestStatusSerializer(SingleItemMixin, serializers.ModelSerializer):
         read_only_fields = fields
 
 
-def get_request_by_token(token):
-    """The request behind a visitor's private link, or 404. It works while the collection exists, public or not."""
-    return get_object_or_404(LoanRequest, token_hash=LoanRequest.hash_token(token))
-
-
-def withdraw_request(loan_request):
-    """Delete an open request on the visitor's behalf; one that was just decided stays."""
-    if loan_request.is_over() or not LoanRequest.objects.filter(
-        pk=loan_request.pk, status=LoanRequest.Status.OPEN,
-    ).delete()[0]:
-        raise api_error(ApiError.COLLECTION_REQUEST_CLOSED)
-
-
 # For the people who decide
-
-
-class AnswerSerializer(serializers.Serializer):
-    answer = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
-
-
-class AcceptSerializer(AnswerSerializer):
-    items = serializers.ListField(child=serializers.IntegerField(), required=False, allow_empty=False, max_length=MAX_ITEMS)
 
 
 class LoanRequestItemSerializer(serializers.ModelSerializer):
@@ -487,25 +456,11 @@ class LoanRequestActions:
         others = [loan_request for loan_request in loan_requests if loan_request.state != RequestState.OPEN]
         return Response(LoanRequestSerializer(waiting + others, many=True).data)
 
-    @contextmanager
     def deciding(self, request, request_uuid, status, **changes):
-        """Close an open request. An exception in the with block, or a request that isn't open, undoes it.
-
-        Only one decision wins, also when two people answer at the same moment. The transaction starts with the
-        update, not with a query: SQLite then makes the second one wait instead of failing.
-        """
-        serializer = AnswerSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        visible = self.visible_requests()
-        with transaction.atomic():
-            updated = visible.filter(pk=request_uuid, status=LoanRequest.Status.OPEN).update(
-                status=status, answer=serializer.validated_data["answer"], decided_at=timezone.now(),
-                decided_by=request.user, **changes,
-            )
-            loan_request = get_object_or_404(visible, pk=request_uuid)
-            if not updated or loan_request.is_over():
-                raise api_error(ApiError.COLLECTION_REQUEST_CLOSED)
-            yield loan_request
+        return deciding(
+            self.visible_requests(), request_uuid, request.user, request.data, status, ApiError.COLLECTION_REQUEST_CLOSED,
+            **changes,
+        )
 
     @action(detail=True, methods=("post",), url_path=f"{REQUEST_UUID}/accept")
     def accept_request(self, request, pk=None, request_uuid=None):
@@ -517,14 +472,10 @@ class LoanRequestActions:
         serializer.is_valid(raise_exception=True)
         ids = serializer.validated_data.get("items")
         with self.deciding(request, request_uuid, LoanRequest.Status.ACCEPTED) as loan_request:
-            items = {item.pk: item for item in loan_request.items.select_related("entry")}
-            if ids is None:
-                ids = list(items)
-            if len(set(ids)) != len(ids) or not items.keys() >= set(ids):
-                raise serializers.ValidationError({"items": "Name items of this request, each only once."})
-            if loan_request.needs_everything and len(ids) < len(items):
+            items = list(loan_request.items.select_related("entry"))
+            chosen = chosen_items(items, ids)
+            if loan_request.needs_everything and len(chosen) < len(items):
                 raise api_error(ApiError.COLLECTION_REQUEST_ALL_OR_NOTHING)
-            chosen = [items[pk] for pk in ids]
             load_kits(chosen)
             if not all(is_bookable(loan_request, item) for item in chosen):
                 raise api_error(ApiError.COLLECTION_REQUEST_NOT_BOOKABLE)
@@ -573,8 +524,7 @@ def delete_old_requests():
     ]
     LoanRequest.objects.filter(pk__in=finished).update(closed_at=now)
 
-    for days in LoanRequest.objects.order_by().values_list("retention_days", flat=True).distinct():
-        LoanRequest.objects.filter(retention_days=days, closed_at__lte=now - timedelta(days=days)).delete()
+    delete_after_retention(LoanRequest)
 
     if not lending.can_book():
         recent = LoanRequestItem.objects.filter(

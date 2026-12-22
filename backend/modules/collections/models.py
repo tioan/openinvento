@@ -1,4 +1,3 @@
-import hashlib
 import os
 import uuid
 from datetime import timedelta
@@ -11,6 +10,7 @@ from django.utils import timezone
 
 from inventory.models import validate_file_size, validate_pure_image
 from modules.public_links import OwnedPublicLink
+from modules.visitor_requests import RequestRetention, VisitorRequest
 
 # Entry types a collection can hold.
 COLLECTABLE_TYPES = ("article", "box")
@@ -32,14 +32,6 @@ class EditMode(models.TextChoices):
     SHARED = "shared", "Shared"
     # Only the owner does.
     OWNER = "owner", "Owner only"
-
-
-class RequestRetention(models.IntegerChoices):
-    """How many days a finished loan request is kept."""
-
-    WEEK = 7, "7 days"
-    MONTH = 30, "30 days"
-    QUARTER = 90, "90 days"
 
 
 class PeriodInfo(models.TextChoices):
@@ -167,51 +159,16 @@ class CollectionKit(models.Model):
         return f"Kit {self.kit_id} in {self.collection}"
 
 
-class LoanRequest(models.Model):
+class LoanRequest(VisitorRequest):
     """A visitor of the public view asks to borrow entries, see LoanRequestItem.
 
-    It holds the contact data of someone without an account, so only the people who decide on it see it, and
     delete_old_requests() deletes it some time after it is finished.
     """
 
-    class Status(models.TextChoices):
-        OPEN = "open", "Open"
-        ACCEPTED = "accepted", "Accepted"
-        DECLINED = "declined", "Declined"
-
-    uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
     collection = models.ForeignKey(Collection, on_delete=models.CASCADE, related_name="loan_requests")
-    # The visitor can't use only a part of it, so it is accepted as a whole or not at all.
-    needs_everything = models.BooleanField(default=False)
-    name = models.CharField(max_length=100)
-    email = models.EmailField()
-    # Phone number or messenger.
-    contact = models.CharField(max_length=200, blank=True)
-    message = models.TextField(max_length=1000, blank=True)
-    # The visitor's private link. Only its hash is stored, so the link is shown once.
-    token_hash = models.CharField(max_length=64, unique=True, editable=False)
-    # What the form told the visitor: whether all members see the request, and how long it is kept. Changing
-    # the collection's settings later must not go beyond that.
-    members_told = models.BooleanField(default=False)
-    retention_days = models.PositiveSmallIntegerField()
-    created_at = models.DateTimeField(auto_now_add=True)
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
-    decided_at = models.DateTimeField(null=True, blank=True)
-    decided_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
-    )
-    # What the decider wrote to the visitor.
-    answer = models.TextField(max_length=1000, blank=True)
-    # When it was declined, or when the daily job found all its items finished. The time until its deletion counts from here.
-    closed_at = models.DateTimeField(null=True, blank=True)
 
-    class Meta:
-        ordering = ("-created_at",)
-
-    @staticmethod
-    def hash_token(token):
-        # The token is long and random, so a plain hash is enough; it can't be guessed like a password.
-        return hashlib.sha256(token.encode()).hexdigest()
+    class Meta(VisitorRequest.Meta):
+        abstract = False
 
     def is_over(self):
         """Whether the last day of all its items has passed."""
