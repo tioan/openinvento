@@ -4,6 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from inventory.models import Inventory, InventoryEntry
 from modules import lending
@@ -41,6 +42,7 @@ from .stock import (
 class SalesView(StandardOrAPIKeyAuthMixin, APIView):
     """Every member of an inventory sees its offers and sales. Who may change them depends on SalesSettings."""
 
+    api_key_scope = READ_WRITE
     permission_classes = (IsAuthenticated,)
 
     def get_inventory(self, inventory_uuid):

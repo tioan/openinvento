@@ -398,6 +398,7 @@ class LoanSettingsView(StandardOrAPIKeyAuthMixin, APIView):
 class KitViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     """The kits in the inventories of the user. Every member can change them, like the entries themselves."""
 
+    api_key_scope = READ_WRITE
     serializer_class = KitSerializer
     permission_classes = (IsAuthenticated,)
     lookup_value_regex = r"\d+"
@@ -434,6 +435,7 @@ class KitViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
 class ReturnKitView(StandardOrAPIKeyAuthMixin, APIView):
     """Mark everything of a lent kit that is still out as returned. Single items are returned as single loans."""
 
+    api_key_scope = READ_WRITE
     permission_classes = (IsAuthenticated,)
 
     def post(self, request, kit_loan_id):
@@ -456,6 +458,7 @@ class ReturnKitView(StandardOrAPIKeyAuthMixin, APIView):
 class ChecklistViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     """The checklists in the inventories of the user. Every member can change them, like the categories."""
 
+    api_key_scope = READ_WRITE
     serializer_class = ChecklistSerializer
     permission_classes = (IsAuthenticated,)
     lookup_value_regex = r"\d+"
@@ -477,6 +480,7 @@ class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, APIView):
     only once, but each loan that is asked for has its own answers.
     """
 
+    api_key_scope = READ_WRITE
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
@@ -530,6 +534,7 @@ class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, APIView):
 class ProblemViewSet(StandardOrAPIKeyAuthMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
     """The open problems in the inventories of the user. Every member sees and resolves them."""
 
+    api_key_scope = READ_WRITE
     serializer_class = ProblemSerializer
     permission_classes = (IsAuthenticated,)
     lookup_value_regex = r"\d+"
@@ -563,6 +568,7 @@ class ProblemViewSet(StandardOrAPIKeyAuthMixin, mixins.ListModelMixin, viewsets.
 class CalendarView(StandardOrAPIKeyAuthMixin, APIView):
     """The loans and reservations of an inventory from one day to another, for all its members."""
 
+    api_key_scope = READ_WRITE
     permission_classes = (IsAuthenticated,)
 
     def get(self, request, inventory_uuid):

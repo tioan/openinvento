@@ -9,6 +9,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.models import CustomUser
 from inventory.models import InventoryEntry
@@ -54,6 +55,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
     that entry's inventory, each with has_entry.
     """
 
+    api_key_scope = READ_WRITE
     permission_classes = (IsAuthenticated,)
     parser_classes = (JSONParser, MultiPartParser, FormParser)
 

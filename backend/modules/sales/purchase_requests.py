@@ -16,6 +16,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.services import create_notification
 from inventory.models import Inventory, InventoryEntry
@@ -367,6 +368,7 @@ def serialize_requests(inventory_id, purchase_requests):
 
 
 class DecidersView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = READ_WRITE
     permission_classes = (IsAuthenticated,)
 
     def get_visible(self, request_uuid):

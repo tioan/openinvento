@@ -1,8 +1,5 @@
-<<<<<<< HEAD
 import { fetchWithSsoLogin } from "./sso-login"
-=======
 import i18n from "@/i18n"
->>>>>>> fix/i18n-remaining-texts
 
 type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
 
