@@ -558,7 +558,8 @@
       "empty": "Il n’y a rien dans cette collection pour le moment.",
       "available": "Disponible",
       "lentOut": "Prêté",
-      "loanHint": "Si le module de prêts est activé, les visiteurs voient aussi si une entrée est disponible ou prêtée, mais pas qui l’a ni jusqu’à quand."
+      "loanHint": "Si le module de prêts est activé, les visiteurs voient aussi si une entrée est disponible ou prêtée, mais pas qui l’a ni jusqu’à quand.",
+      "loanHintDays": "Les visiteurs voient aussi si une entrée est disponible ou prêtée et peuvent découvrir quels jours elle est occupée, mais pas qui l’a."
     },
     "requests": {
       "title": "Demandes de prêt",
@@ -644,7 +645,23 @@
         "greeting": "Bonjour {{name}},",
         "accepted": "Oui, vous pouvez emprunter {{entry}} ({{days}}).",
         "declined": "Malheureusement, vous ne pouvez pas emprunter {{entry}} ({{days}})."
-      }
+      },
+      "periodInfo": "Ce que les visiteurs apprennent sur les jours libres",
+      "period": {
+        "none": "Rien",
+        "check": "« Pas libre » à l’envoi de la demande",
+        "calendar": "Un calendrier des jours occupés"
+      },
+      "periodHint": {
+        "none": "Seules les personnes qui décident voient si les jours demandés sont libres.",
+        "check": "Une demande pour des jours occupés est refusée. En essayant des jours, les visiteurs peuvent découvrir jusqu’à quand une entrée est occupée.",
+        "calendar": "Les visiteurs voient quels jours rien n’est libre, et donc jusqu’à quand une entrée est occupée. Ils ne voient pas qui l’a."
+      },
+      "daysTaken": "Pas libre tous ces jours. Choisissez-en d’autres.",
+      "taken": "pas libre",
+      "calendarHint": "Les jours barrés ne sont pas libres.",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant"
     },
     "errors": {
       "load": "Impossible de charger les collections.",
@@ -680,7 +697,8 @@
       "collection_request_not_bookable": "L’entrée n’est plus dans l’inventaire, ou le module de prêts est désactivé. Vous pouvez seulement refuser.",
       "collection_request_not_finished": "Seules les demandes terminées peuvent être supprimées.",
       "entry_not_available": "Pas assez de pièces libres à ces dates (restantes : {{available}}).",
-      "too_many_requests": "Trop de demandes depuis votre connexion. Réessayez dans une heure."
+      "too_many_requests": "Trop de demandes depuis votre connexion. Réessayez dans une heure.",
+      "collection_request_period_taken": "Ce n’est pas libre à ces dates, ou pas dans cette quantité. Essayez d’autres dates."
     }
   },
   "publicpage": {

@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from .public import (
     PublicCollectionView,
     PublicCoverView,
+    PublicEntryBusyView,
     PublicEntryImageView,
     PublicEntryRequestView,
     PublicRequestStatusView,
@@ -21,6 +22,8 @@ urlpatterns = [
          name="collection-public-entry-image"),
     path("public/<str:token>/entries/<uuid:public_id>/requests/", PublicEntryRequestView.as_view(),
          name="collection-public-entry-request"),
+    path("public/<str:token>/entries/<uuid:public_id>/busy/", PublicEntryBusyView.as_view(),
+         name="collection-public-entry-busy"),
     # The token of a visitor's private link to their request.
     path("public-requests/<str:token>/", PublicRequestStatusView.as_view(), name="collection-public-request"),
     *router.urls,

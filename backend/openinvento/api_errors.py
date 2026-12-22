@@ -98,6 +98,7 @@ class ApiError(Enum):
     COLLECTION_DECIDERS_ONLY = (403, "Only the people who decide on requests can do this.")
     COLLECTION_REQUESTS_UNAVAILABLE = (409, "Requests need a public collection and the loans module.")
     COLLECTION_REQUESTS_FULL = (409, "This collection can't take any more requests at the moment.")
+    COLLECTION_REQUEST_PERIOD_TAKEN = (409, "Not free in this period.")
     COLLECTION_REQUEST_CLOSED = (409, "The request was already decided or is over.")
     COLLECTION_REQUEST_NOT_BOOKABLE = (409, "The entry is no longer in the inventory, or the loans module is disabled.")
     COLLECTION_REQUEST_NOT_FINISHED = (409, "Only finished requests can be deleted.")

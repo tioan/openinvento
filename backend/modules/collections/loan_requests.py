@@ -22,7 +22,7 @@ from modules import lending
 from modules.lending import BookingState
 from openinvento.api_errors import ApiError, api_error
 
-from .models import DAY_TOLERANCE, LoanRequest
+from .models import DAY_TOLERANCE, LoanRequest, PeriodInfo
 from .serializers import RequestSettingsSerializer, collection_permissions
 
 # Longest period and how far ahead it may start.
@@ -140,6 +140,12 @@ def create_request(collection, entry, data):
     serializer.is_valid(raise_exception=True)
     if open_requests().filter(collection=collection).count() >= MAX_OPEN_REQUESTS:
         raise api_error(ApiError.COLLECTION_REQUESTS_FULL)
+    if collection.period_info != PeriodInfo.NONE:
+        period = serializer.validated_data["starts_on"], serializer.validated_data["ends_on"]
+        quantity = serializer.validated_data["quantity"] if entry.type == "article" else 1
+        # Without a reason or a number: the owner only allowed to tell that much.
+        if lending.free_pieces(entry, *period) < quantity:
+            raise api_error(ApiError.COLLECTION_REQUEST_PERIOD_TAKEN)
     token = secrets.token_urlsafe(32)
     with transaction.atomic():
         serializer.save(
@@ -163,6 +169,13 @@ def create_request(collection, entry, data):
                 metadata={"collection_uuid": str(collection.uuid)},
             )
     return token
+
+
+def busy_days(entry):
+    """The periods in which no piece is free, for the days a visitor can ask for."""
+    today = timezone.localdate()
+    periods = lending.busy_periods(entry, today, today + timedelta(days=MAX_DAYS_AHEAD + MAX_DAYS))
+    return [{"starts_on": first, "ends_on": last} for first, last in periods]
 
 
 class RequestStatusSerializer(serializers.ModelSerializer):
@@ -240,7 +253,7 @@ class LoanRequestActions:
 
     @action(detail=True, methods=("patch",), url_path="public/requests")
     def request_settings(self, request, pk=None):
-        """Whether visitors can ask to borrow entries, who decides, and how long finished requests are kept."""
+        """Whether visitors can ask, what they learn about taken days, who decides, and how long requests are kept."""
         collection = self.get_object()
         self.check_is_owner(collection)
         serializer = RequestSettingsSerializer(collection, data=request.data, partial=True)

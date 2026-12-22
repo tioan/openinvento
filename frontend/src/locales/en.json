@@ -558,7 +558,8 @@
       "empty": "There is nothing in this collection right now.",
       "available": "Available",
       "lentOut": "Lent out",
-      "loanHint": "If the loans module is on, visitors also see whether an entry is available or lent out, but not who has it or until when."
+      "loanHint": "If the loans module is on, visitors also see whether an entry is available or lent out, but not who has it or until when.",
+      "loanHintDays": "Visitors also see whether an entry is available or lent out, and can find out on which days it is taken, but not who has it."
     },
     "requests": {
       "title": "Loan requests",
@@ -644,7 +645,23 @@
         "greeting": "Hello {{name}},",
         "accepted": "Yes, you can borrow {{entry}} ({{days}}).",
         "declined": "Unfortunately you can't borrow {{entry}} ({{days}})."
-      }
+      },
+      "periodInfo": "What visitors learn about free days",
+      "period": {
+        "none": "Nothing",
+        "check": "“Not free” when they send a request",
+        "calendar": "A calendar of the taken days"
+      },
+      "periodHint": {
+        "none": "Only those who decide see whether the days of a request are free.",
+        "check": "A request for taken days is refused. By trying days, visitors can find out until when an entry is taken.",
+        "calendar": "Visitors see on which days nothing is free, and so until when an entry is taken. They don't see who has it."
+      },
+      "daysTaken": "Not free on all of these days. Choose others.",
+      "taken": "not free",
+      "calendarHint": "Crossed-out days are not free.",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month"
     },
     "errors": {
       "load": "The collections could not be loaded.",
@@ -680,7 +697,8 @@
       "collection_request_not_bookable": "The entry is no longer in the inventory, or the loans module is off. You can only decline.",
       "collection_request_not_finished": "Only finished requests can be deleted.",
       "entry_not_available": "Not enough pieces are free on these days ({{available}} left).",
-      "too_many_requests": "Too many requests from your connection. Try again in an hour."
+      "too_many_requests": "Too many requests from your connection. Try again in an hour.",
+      "collection_request_period_taken": "It isn't free on these days, or not in this quantity. Try other days."
     }
   },
   "publicpage": {

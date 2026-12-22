@@ -51,9 +51,14 @@ export type CollectionItem = {
 
 export const RETENTION_DAYS = [7, 30, 90] as const
 
+// What visitors learn about the days on which an entry is taken.
+export const PERIOD_INFOS = ["none", "check", "calendar"] as const
+export type PeriodInfo = (typeof PERIOD_INFOS)[number]
+
 export type RequestSettings = {
   requests_enabled: boolean
   members_decide: boolean
+  period_info: PeriodInfo
   // How long a finished request is kept.
   request_retention_days: number
 }
@@ -111,7 +116,10 @@ export type PublicCollection = {
   requests: PublicRequestInfo | null
 }
 
-export type PublicRequestInfo = { members_decide: boolean; retention_days: number }
+export type PublicRequestInfo = { members_decide: boolean; period_info: PeriodInfo; retention_days: number }
+
+/** Whole days on which no piece is free, both included. */
+export type BusyPeriod = { starts_on: string; ends_on: string }
 
 export type NewLoanRequest = Pick<LoanRequest, "quantity" | "starts_on" | "ends_on" | "name" | "email" | "contact" | "message"> & {
   // Hidden from people; whoever fills it in is a bot.
@@ -173,6 +181,8 @@ export const collectionsApi = {
   publicView: (token: string) => fetchData<PublicCollection>(`${base}public/${encodeURIComponent(token)}/`),
   askToBorrow: (token: string, entry: string, request: NewLoanRequest) =>
     postData<{ token: string }>(`${base}public/${encodeURIComponent(token)}/entries/${entry}/requests/`, request),
+  busyPeriods: (token: string, entry: string) =>
+    fetchData<BusyPeriod[]>(`${base}public/${encodeURIComponent(token)}/entries/${entry}/busy/`),
   requestStatus: (token: string) => fetchData<LoanRequestStatus>(`${base}public-requests/${encodeURIComponent(token)}/`),
   withdrawRequest: (token: string) => deleteData<void>(`${base}public-requests/${encodeURIComponent(token)}/`),
 }

@@ -558,7 +558,8 @@
       "empty": "In dieser Kollektion ist gerade nichts.",
       "available": "Verfügbar",
       "lentOut": "Ausgeliehen",
-      "loanHint": "Ist das Modul „Ausleihen“ eingeschaltet, sehen Besucher auch, ob ein Eintrag verfügbar oder ausgeliehen ist, aber nicht, wer ihn hat oder bis wann."
+      "loanHint": "Ist das Modul „Ausleihen“ eingeschaltet, sehen Besucher auch, ob ein Eintrag verfügbar oder ausgeliehen ist, aber nicht, wer ihn hat oder bis wann.",
+      "loanHintDays": "Besucher sehen auch, ob ein Eintrag verfügbar oder ausgeliehen ist, und können herausfinden, an welchen Tagen er belegt ist, aber nicht, wer ihn hat."
     },
     "requests": {
       "title": "Ausleih-Anfragen",
@@ -644,7 +645,23 @@
         "greeting": "Hallo {{name}},",
         "accepted": "ja, du kannst {{entry}} ausleihen ({{days}}).",
         "declined": "leider kannst du {{entry}} nicht ausleihen ({{days}})."
-      }
+      },
+      "periodInfo": "Was Besucher über freie Tage erfahren",
+      "period": {
+        "none": "Nichts",
+        "check": "„Nicht frei“ beim Absenden",
+        "calendar": "Einen Kalender mit den belegten Tagen"
+      },
+      "periodHint": {
+        "none": "Nur wer entscheidet, sieht, ob die angefragten Tage frei sind.",
+        "check": "Eine Anfrage für belegte Tage wird abgewiesen. Durch Probieren können Besucher herausfinden, bis wann ein Eintrag belegt ist.",
+        "calendar": "Besucher sehen, an welchen Tagen nichts frei ist, und damit auch, bis wann ein Eintrag belegt ist. Wer ihn hat, sehen sie nicht."
+      },
+      "daysTaken": "Nicht an allen diesen Tagen frei. Wähle andere.",
+      "taken": "nicht frei",
+      "calendarHint": "Durchgestrichene Tage sind nicht frei.",
+      "previousMonth": "Voriger Monat",
+      "nextMonth": "Nächster Monat"
     },
     "errors": {
       "load": "Die Kollektionen konnten nicht geladen werden.",
@@ -680,7 +697,8 @@
       "collection_request_not_bookable": "Der Eintrag ist nicht mehr im Inventar, oder das Modul „Ausleihen“ ist aus. Du kannst nur ablehnen.",
       "collection_request_not_finished": "Nur erledigte Anfragen können gelöscht werden.",
       "entry_not_available": "An diesen Tagen sind nicht genug Stück frei (noch verfügbar: {{available}}).",
-      "too_many_requests": "Zu viele Anfragen von deinem Anschluss. Versuche es in einer Stunde noch einmal."
+      "too_many_requests": "Zu viele Anfragen von deinem Anschluss. Versuche es in einer Stunde noch einmal.",
+      "collection_request_period_taken": "An diesen Tagen ist es nicht oder nicht in dieser Anzahl frei. Versuche es mit anderen Tagen."
     }
   },
   "publicpage": {

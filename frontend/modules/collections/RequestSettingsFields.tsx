@@ -2,7 +2,9 @@ import { useTranslation } from "react-i18next"
 
 import { Switch } from "@/components/ui/switch"
 
-import { collectionsApi, RETENTION_DAYS, type CollectionDetail, type RequestSettings } from "./api"
+import { collectionsApi, PERIOD_INFOS, RETENTION_DAYS, type CollectionDetail, type PeriodInfo, type RequestSettings } from "./api"
+
+const selectClass = "h-9 max-w-full justify-self-start rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
 
 type RequestSettingsFieldsProps = {
   collection: CollectionDetail
@@ -39,9 +41,16 @@ export default function RequestSettingsFields({ collection, busy, run }: Request
             <Switch id={`${id}-members`} checked={settings.members_decide} disabled={busy} onCheckedChange={(checked) => change({ members_decide: checked })} />
           </div>
           <label className="grid gap-1.5">
+            <span className="font-medium">{t("collections.requests.periodInfo")}</span>
+            <select className={selectClass} value={settings.period_info} disabled={busy} onChange={(event) => change({ period_info: event.target.value as PeriodInfo })}>
+              {PERIOD_INFOS.map((value) => <option key={value} value={value}>{t(`collections.requests.period.${value}`)}</option>)}
+            </select>
+            <span className="text-muted-foreground">{t(`collections.requests.periodHint.${settings.period_info}`)}</span>
+          </label>
+          <label className="grid gap-1.5">
             <span className="font-medium">{t("collections.requests.retention")}</span>
             <select
-              className="h-9 justify-self-start rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+              className={selectClass}
               value={settings.request_retention_days} disabled={busy}
               onChange={(event) => change({ request_retention_days: Number(event.target.value) })}
             >

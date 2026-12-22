@@ -122,6 +122,7 @@ class CollectionDetailSerializer(CollectionSerializer):
         return {
             "requests_enabled": collection.requests_enabled,
             "members_decide": collection.members_decide,
+            "period_info": collection.period_info,
             "request_retention_days": collection.request_retention_days,
             # Requests need a module that lends; without one the form isn't shown.
             "can_lend": lending.can_book(),
@@ -171,4 +172,4 @@ class CoverSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
 class RequestSettingsSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = Collection
-        fields = ("requests_enabled", "members_decide", "request_retention_days")
+        fields = ("requests_enabled", "members_decide", "period_info", "request_retention_days")

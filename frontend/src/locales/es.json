@@ -558,7 +558,8 @@
       "empty": "Ahora mismo no hay nada en esta colección.",
       "available": "Disponible",
       "lentOut": "Prestado",
-      "loanHint": "Si el módulo de préstamos está activado, los visitantes también ven si una entrada está disponible o prestada, pero no quién la tiene ni hasta cuándo."
+      "loanHint": "Si el módulo de préstamos está activado, los visitantes también ven si una entrada está disponible o prestada, pero no quién la tiene ni hasta cuándo.",
+      "loanHintDays": "Los visitantes también ven si una entrada está disponible o prestada y pueden averiguar qué días está ocupada, pero no quién la tiene."
     },
     "requests": {
       "title": "Solicitudes de préstamo",
@@ -644,7 +645,23 @@
         "greeting": "Hola, {{name}}:",
         "accepted": "Sí, puedes tomar prestado: {{entry}} ({{days}}).",
         "declined": "Lamentablemente no puedes tomar prestado: {{entry}} ({{days}})."
-      }
+      },
+      "periodInfo": "Qué saben los visitantes sobre los días libres",
+      "period": {
+        "none": "Nada",
+        "check": "«No está libre» al enviar la solicitud",
+        "calendar": "Un calendario de los días ocupados"
+      },
+      "periodHint": {
+        "none": "Solo quienes deciden ven si los días solicitados están libres.",
+        "check": "Se rechaza una solicitud para días ocupados. Probando días, los visitantes pueden averiguar hasta cuándo está ocupada una entrada.",
+        "calendar": "Los visitantes ven qué días no hay nada libre y, por tanto, hasta cuándo está ocupada una entrada. No ven quién la tiene."
+      },
+      "daysTaken": "No está libre todos estos días. Elige otros.",
+      "taken": "no está libre",
+      "calendarHint": "Los días tachados no están libres.",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente"
     },
     "errors": {
       "load": "No se pudieron cargar las colecciones.",
@@ -680,7 +697,8 @@
       "collection_request_not_bookable": "La entrada ya no está en el inventario, o el módulo de préstamos está desactivado. Solo puedes rechazar.",
       "collection_request_not_finished": "Solo se pueden eliminar solicitudes terminadas.",
       "entry_not_available": "No hay suficientes unidades libres en estos días (disponibles: {{available}}).",
-      "too_many_requests": "Demasiadas solicitudes desde tu conexión. Inténtalo dentro de una hora."
+      "too_many_requests": "Demasiadas solicitudes desde tu conexión. Inténtalo dentro de una hora.",
+      "collection_request_period_taken": "No está libre en estos días, o no en esta cantidad. Prueba con otros días."
     }
   },
   "publicpage": {

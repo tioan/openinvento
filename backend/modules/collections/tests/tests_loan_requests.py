@@ -90,7 +90,7 @@ class RequestSettingsTests(LoanRequestTestCase):
         data = self.as_user(self.owner).get(self.url(collection)).data
 
         self.assertEqual(data["request_settings"], {
-            "requests_enabled": False, "members_decide": False, "request_retention_days": 30, "can_lend": True,
+            "requests_enabled": False, "members_decide": False, "period_info": "none", "request_retention_days": 30, "can_lend": True,
         })
 
     def test_only_the_owner_changes_them(self):
@@ -130,7 +130,7 @@ class RequestSettingsTests(LoanRequestTestCase):
 
         data = self.view().json()
 
-        self.assertEqual(data["requests"], {"members_decide": True, "retention_days": 90})
+        self.assertEqual(data["requests"], {"members_decide": True, "period_info": "none", "retention_days": 90})
         self.assertEqual(
             {entry["name"]: entry["can_choose_quantity"] for entry in data["entries"]}, {"Drill": True, "Bits": False},
         )
@@ -247,6 +247,63 @@ class AskTests(LoanRequestTestCase):
 
         LoanRequest.objects.filter(token_hash="0").update(status="declined")
         self.assertEqual(self.ask().status_code, 201)
+
+
+class PeriodInfoTests(LoanRequestTestCase):
+    def busy_url(self, entry=None):
+        return self.request_url(entry).replace("/requests/", "/busy/")
+
+    def busy(self, entry=None):
+        response = self.visitor.get(self.busy_url(entry))
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def period(self, start, end):
+        return {"starts_on": self.day(start).isoformat(), "ends_on": self.day(end).isoformat()}
+
+    def test_only_the_owner_chooses_it_from_the_list(self):
+        self.assert_code(self.set_requests(self.member, period_info="calendar"), 403, "collection_owner_only")
+        self.assertEqual(self.set_requests(period_info="everything").status_code, 400)
+        self.assertEqual(self.set_requests(period_info="check").data["request_settings"]["period_info"], "check")
+        self.assertEqual(self.view().json()["requests"]["period_info"], "check")
+
+    def test_taken_days_are_refused_without_details(self):
+        Reservation.objects.create(
+            entry=self.drill, reserved_by=self.member, quantity=2, starts_on=self.day(4), ends_on=self.day(6),
+        )
+        for period_info in ("check", "calendar"):
+            with self.subTest(period_info):
+                self.set_requests(period_info=period_info)
+                response = self.ask(quantity=2)
+                self.assert_code(response, 409, "collection_request_period_taken")
+                self.assertEqual(set(response.json()), {"detail", "code", "error"})
+                self.assertEqual(self.ask(quantity=1).status_code, 201)
+                self.assertEqual(self.ask(start=7, end=8, quantity=2).status_code, 201)
+
+    def test_a_box_is_checked_as_one_piece(self):
+        self.set_requests(period_info="check")
+        self.assertEqual(self.ask(self.box, quantity=5).status_code, 201)
+
+    def test_the_calendar_shows_only_days_without_a_free_piece(self):
+        self.set_requests(period_info="calendar")
+        self.assertEqual(self.busy(), [])
+        Loan.objects.create(entry=self.drill, lent_by=self.member, quantity=2, notes="SECRET")
+        Reservation.objects.create(
+            entry=self.drill, reserved_by=self.member, starts_on=self.day(4), ends_on=self.day(6), notes="SECRET",
+        )
+
+        self.assertEqual(self.busy(), [self.period(4, 6)])
+
+    def test_the_calendar_is_closed_unless_the_owner_shows_it(self):
+        for prepare in (
+            lambda: None,
+            lambda: self.set_requests(period_info="check"),
+            lambda: self.set_requests(period_info="calendar", requests_enabled=False),
+            lambda: (self.set_requests(requests_enabled=True), self.set_modules("collections")),
+            lambda: (self.set_modules("collections", "loans"), self.collection.items.update(hidden=True)),
+        ):
+            prepare()
+            self.assert_not_found(self.busy_url())
 
 
 class AccessTests(LoanRequestTestCase):

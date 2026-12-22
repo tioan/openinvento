@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { CheckIcon, CopyIcon } from "lucide-react"
 
@@ -7,7 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
-import { collectionErrorMessage, collectionsApi, publicRequestUrl, type PublicCollectionEntry, type PublicRequestInfo } from "./api"
+import { collectionErrorMessage, collectionsApi, publicRequestUrl, type BusyPeriod, type PublicCollectionEntry, type PublicRequestInfo } from "./api"
+import BusyCalendar from "./BusyCalendar"
 import { addDays, today } from "./dates"
 
 // The limits of the backend, see loan_requests.py.
@@ -30,6 +31,19 @@ export default function LoanRequestDialog({ token, entry, info, onClose }: LoanR
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [link, setLink] = useState<string | null>(null)
+
+  const [busyPeriods, setBusyPeriods] = useState<BusyPeriod[] | null>(null)
+  const showsCalendar = info.period_info === "calendar"
+
+  useEffect(() => {
+    if (!showsCalendar) return
+    let active = true
+    // Without the calendar the form still works: sending checks the days as well.
+    collectionsApi.busyPeriods(token, entry.id).then((loaded) => { if (active) setBusyPeriods(loaded) }).catch(() => undefined)
+    return () => { active = false }
+  }, [showsCalendar, token, entry.id])
+
+  const isTaken = Boolean(startsOn && endsOn && busyPeriods?.some((period) => period.starts_on <= endsOn && period.ends_on >= startsOn))
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -86,6 +100,8 @@ export default function LoanRequestDialog({ token, entry, info, onClose }: LoanR
                   />
                 </label>
               </div>
+              {isTaken && <p className="text-amber-700 dark:text-amber-400" role="status">{t("collections.requests.daysTaken")}</p>}
+              {busyPeriods && <BusyCalendar periods={busyPeriods} startsOn={startsOn} endsOn={endsOn} />}
               {entry.can_choose_quantity && (
                 <label className="grid gap-1.5">
                   {t("collections.requests.quantity")}
@@ -117,7 +133,7 @@ export default function LoanRequestDialog({ token, entry, info, onClose }: LoanR
               {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive" role="alert">{error}</p>}
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={onClose}>{t("collections.cancel")}</Button>
-                <Button type="submit" disabled={busy}>{t("collections.requests.send")}</Button>
+                <Button type="submit" disabled={busy || isTaken}>{t("collections.requests.send")}</Button>
               </DialogFooter>
             </form>
           </>

@@ -45,6 +45,24 @@ class LendingTests(ReservationTestCase):
         self.assertEqual(self.free(self.chairs, 2, 6), 4)
         self.assertEqual(self.free(self.chairs, 6, 7), 10)
 
+    def test_busy_periods_are_the_days_without_a_free_piece(self):
+        def busy(entry, start, end):
+            return [((first - self.today).days, (last - self.today).days)
+                    for first, last in lending.busy_periods(entry, self.day(start), self.day(end))]
+
+        self.assertEqual(busy(self.chairs, 0, 30), [])
+        self.make(self.chairs, 2, 6, quantity=6)
+        self.make(self.chairs, 5, 8, quantity=4)
+        self.make(self.chairs, 7, 9, quantity=6)
+        self.make(self.chairs, 12, 13, quantity=10)
+        # 6 and 4 pieces on days 5 and 6, then 4 and 6 on days 7 and 8: one period.
+        self.assertEqual(busy(self.chairs, 0, 30), [(5, 8), (12, 13)])
+        self.assertEqual(busy(self.chairs, 6, 12), [(6, 8), (12, 12)])
+        self.lend(self.projector)
+        self.assertEqual(busy(self.projector, 3, 30), [(3, 30)])
+        self.lend(self.box, due=4)
+        self.assertEqual(busy(self.box, 0, 30), [(0, 4)])
+
     def test_too_many_pieces_are_refused(self):
         self.make(self.chairs, 3, 5, quantity=8)
 

@@ -24,6 +24,9 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
   const isOwner = collection.permissions.is_owner
   const link = collection.is_public && collection.public_token ? publicCollectionUrl(collection.public_token) : null
 
+  // Then visitors can find out until when an entry is taken.
+  const showsTakenDays = collection.request_settings.requests_enabled && collection.request_settings.period_info !== "none"
+
   if (!isOwner && !link) return null
 
   function toggle(checked: boolean) {
@@ -68,7 +71,7 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
       ) : (
         <p className="text-muted-foreground">{t("collections.public.memberHint")}</p>
       )}
-      <p className="text-muted-foreground">{t("collections.public.loanHint")}</p>
+      <p className="text-muted-foreground">{t(`collections.public.${showsTakenDays ? "loanHintDays" : "loanHint"}`)}</p>
       {link && (
         <div className="grid gap-2">
           <div className="flex gap-2">
@@ -95,7 +98,7 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
             <DialogTitle>{t("collections.public.confirmTitle")}</DialogTitle>
             <DialogDescription>{t("collections.public.confirmText")}</DialogDescription>
           </DialogHeader>
-          <p className="text-muted-foreground">{t("collections.public.loanHint")}</p>
+          <p className="text-muted-foreground">{t(`collections.public.${showsTakenDays ? "loanHintDays" : "loanHint"}`)}</p>
           {collection.edit_mode === "shared" && (
             <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">{t("collections.public.sharedWarning")}</p>
           )}

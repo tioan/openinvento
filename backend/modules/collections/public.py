@@ -21,11 +21,12 @@ from openinvento.throttling import AnonRateThrottle
 from .loan_requests import (
     RequestStatusSerializer,
     accepts_requests,
+    busy_days,
     create_request,
     get_request_by_token,
     withdraw_request,
 )
-from .models import Collection, CollectionEntry
+from .models import Collection, CollectionEntry, PeriodInfo
 
 # Longest side in pixels of the images visitors get; the web app scales entry photos to the same size.
 MAX_IMAGE_SIZE = 1600
@@ -86,7 +87,11 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
     def get_requests(self, collection):
         if not accepts_requests(collection):
             return None
-        return {"members_decide": collection.members_decide, "retention_days": collection.request_retention_days}
+        return {
+            "members_decide": collection.members_decide,
+            "period_info": collection.period_info,
+            "retention_days": collection.request_retention_days,
+        }
 
 
 def image_response(image_file):
@@ -182,6 +187,17 @@ class PublicEntryRequestView(PublicView):
         if item is None or not accepts_requests(collection):
             raise Http404
         return Response({"token": create_request(collection, item.entry, request.data)}, status=201)
+
+
+class PublicEntryBusyView(PublicView):
+    """The days on which no piece of an entry is free, without a reason. Only if the owner shows them."""
+
+    def get(self, request, token, public_id):
+        collection = self.get_collection(token)
+        item = collection.public_items().filter(public_id=public_id).select_related("entry").first()
+        if item is None or collection.period_info != PeriodInfo.CALENDAR or not accepts_requests(collection):
+            raise Http404
+        return Response(busy_days(item.entry))
 
 
 class PublicRequestStatusView(PublicView):

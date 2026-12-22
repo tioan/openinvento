@@ -93,6 +93,7 @@ from modules import lending
 
 if lending.can_book():
     lending.free_pieces(entry, starts_on, ends_on)  # pieces free on every day
+    lending.busy_periods(entry, starts_on, ends_on)  # [(first day, last day)]
     reference = lending.book(entry, user, starts_on, ends_on, quantity=2)
     lending.booking_states([reference])  # {reference: "reserved"}
 ```

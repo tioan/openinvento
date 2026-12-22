@@ -1,5 +1,7 @@
 """Lets other modules reserve entries, see modules/lending.py."""
 
+from datetime import timedelta
+
 from modules.lending import BookingState
 from openinvento.api_errors import ApiError, api_error
 
@@ -21,6 +23,24 @@ def _from_today(starts_on, ends_on):
 
 def free_pieces(entry, starts_on, ends_on):
     return available(entry, *_from_today(starts_on, ends_on), usages(entry))
+
+
+def busy_periods(entry, starts_on, ends_on):
+    items = usages(entry)
+    # The number of free pieces only changes on the first day of a usage and on the day after its last one.
+    changes = {starts_on} | {item.start for item in items}
+    changes |= {item.end + timedelta(days=1) for item in items if item.end is not None}
+    days = sorted(day for day in changes if starts_on <= day <= ends_on)
+    periods = []
+    for day, next_day in zip(days, [*days[1:], ends_on + timedelta(days=1)], strict=True):
+        if available(entry, day, day, items) > 0:
+            continue
+        last_day = next_day - timedelta(days=1)
+        if periods and periods[-1][1] == day - timedelta(days=1):
+            periods[-1] = (periods[-1][0], last_day)
+        else:
+            periods.append((day, last_day))
+    return periods
 
 
 def book(entry, user, starts_on, ends_on, quantity, notes):

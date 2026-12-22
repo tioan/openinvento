@@ -46,6 +46,17 @@ class RequestRetention(models.IntegerChoices):
     QUARTER = 90, "90 days"
 
 
+class PeriodInfo(models.TextChoices):
+    """What visitors learn about the days on which an entry is taken. Everything but NONE tells until when."""
+
+    # Only the people who decide see it.
+    NONE = "none", "Nothing"
+    # A request for taken days is refused.
+    CHECK = "check", "Not free when asking"
+    # The form also shows the days on which no piece is free.
+    CALENDAR = "calendar", "Calendar of taken days"
+
+
 class Collection(models.Model):
     """A group of articles and boxes of one inventory, wherever they are stored.
 
@@ -76,6 +87,7 @@ class Collection(models.Model):
     requests_enabled = models.BooleanField(default=False)
     # Every member of the inventory decides on requests, not only the owner.
     members_decide = models.BooleanField(default=False)
+    period_info = models.CharField(max_length=10, choices=PeriodInfo.choices, default=PeriodInfo.NONE)
     request_retention_days = models.PositiveSmallIntegerField(
         choices=RequestRetention.choices, default=RequestRetention.MONTH,
     )

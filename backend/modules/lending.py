@@ -35,7 +35,7 @@ _registered = None
 def register_lending_provider(module_name, provider):
     """Let a module answer the functions below. There can be only one such module.
 
-    provider has the methods free_pieces, book and booking_states, with the arguments and answers of the
+    provider has the methods free_pieces, busy_periods, book and booking_states, with the arguments and answers of the
     functions here. They are only called while the module is enabled.
     """
     global _registered
@@ -58,6 +58,11 @@ def _provider():
 def free_pieces(entry, starts_on, ends_on):
     """How many pieces of the entry are free on every day of the period."""
     return _provider().free_pieces(entry, starts_on, ends_on)
+
+
+def busy_periods(entry, starts_on, ends_on):
+    """The days of the period on which no piece of the entry is free, as a sorted list of (first day, last day)."""
+    return _provider().busy_periods(entry, starts_on, ends_on)
 
 
 def book(entry, user, starts_on, ends_on, quantity=1, notes=""):
