@@ -209,7 +209,21 @@
       "noShelf": "No shelf",
       "saveChanges": "Save changes",
       "saving": "Saving...",
-      "stockFields": "Stock thresholds"
+      "stockFields": "Stock thresholds",
+      "photos": {
+        "title": "Further photos",
+        "add": "Add photos",
+        "hint": "They come after the image above. Changes here are saved at once.",
+        "adding": "Adding photo {{number}} of {{count}}…",
+        "addError": "Could not add the photo.",
+        "changeError": "Could not change the photos.",
+        "confirmRemove": "Remove this photo? It will be deleted.",
+        "open": "Open photo {{number}}",
+        "alt": "{{name}}, photo {{number}}",
+        "moveForward": "Move photo {{number}} forward",
+        "moveBack": "Move photo {{number}} back",
+        "remove": "Remove photo {{number}}"
+      }
     }
   },
   "auth": {
@@ -1421,6 +1435,14 @@
     "sales": {
       "name": "Sales",
       "description": "Marks articles as for sale, with a price and how many pieces to keep, and records what was sold. On a public page, people without an account can see the offers and ask for them."
+    },
+    "ai_assistant": {
+      "description": "Provides an inventory assistant chat powered by a configured LLM.",
+      "name": "AI assistant"
+    },
+    "mcp": {
+      "description": "Enables Model Context Protocol integrations for this inventory.",
+      "name": "MCP"
     }
   },
   "navActions": {
@@ -1579,7 +1601,8 @@
         "uses": {
           "entry-card": "Shows a card on the pages of entries.",
           "page": "Adds its own page to the sidebar.",
-          "public-page": "Makes pages or data available to people who are not signed in."
+          "public-page": "Makes pages or data available to people who are not signed in.",
+          "setting-page": "Adds a settings page for each inventory."
         },
         "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?"
       },
@@ -1738,7 +1761,23 @@
       "removeMemberConfirm": "Remove {{name}} from this inventory?",
       "saveError": "Could not update inventory members.",
       "selectPerson": "Select a person",
-      "title": "Inventory Settings"
+      "title": "Inventory Settings",
+      "ai": {
+        "addProvider": "Add an LLM provider in Third-party providers to enable chat.",
+        "chooseProvider": "Choose a configured LLM",
+        "description": "Configure an LLM for an inventory assistant chat.",
+        "enable": "Enable AI Chat",
+        "enableDescription": "Show AI Chat in the inventory sidebar.",
+        "menuDescription": "Enable and configure AI chat.",
+        "provider": "LLM provider",
+        "title": "AI assistant"
+      },
+      "mcp": {
+        "description": "Configure Model Context Protocol access for this inventory.",
+        "enable": "Enable MCP",
+        "enableDescription": "Allow MCP integrations to work with this inventory.",
+        "title": "MCP"
+      }
     },
     "language": {
       "description": "Select which language do you prefer"
@@ -1774,7 +1813,8 @@
     "noFavorites": "No favorites yet.",
     "removeFavorite": "Remove from Favorites",
     "search": "Search",
-    "settings": "Settings"
+    "settings": "Settings",
+    "aiChat": "AI Chat"
   },
   "inventorySwitcher": {
     "create": "Create inventory",
@@ -1783,5 +1823,24 @@
     "name": "Inventory name",
     "creating": "Creating…",
     "createError": "Could not create inventory."
+  },
+  "aiChat": {
+    "clear": "Clear chat",
+    "description": "Ask questions about your inventory and get help finding items.",
+    "disclaimer": "AI responses can be inaccurate. Review item details before making changes.",
+    "error": "Could not get a reply.",
+    "notConfigured": "AI Chat is not configured for this inventory. Choose an LLM provider in inventory settings.",
+    "placeholder": "Send message...",
+    "send": "Send message",
+    "thinking": "Thinking...",
+    "title": "AI Chat",
+    "welcome": "How can I help?"
+  },
+  "photoViewer": {
+    "open": "Open {{name}}",
+    "close": "Close",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "position": "{{number}} of {{count}}"
   }
 }

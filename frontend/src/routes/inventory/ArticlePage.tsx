@@ -14,6 +14,7 @@ import { CategoryFields } from "@/components/inventory/category-fields"
 import { barcodesPayload, toBarcodeDrafts, type BarcodeDraft } from "@/utils/barcodes"
 import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
 import { ArticleImageGallery } from "@/components/inventory/article-image-gallery"
+import { ArticlePhotos } from "@/components/inventory/article-photos"
 import { inventoryApi, type Area, type Article, type ArticleAttachment, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 import { useTranslation } from "react-i18next"
@@ -561,6 +562,8 @@ export default function ArticlePage() {
           </div>
 
         </form>
+
+        <ArticlePhotos key={article.uuid} entry={article.uuid} name={article.name} />
 
         <section className="mt-8 grid gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby="article-attachments-heading">
           <div className="flex items-center justify-between gap-3 border-t pt-4">

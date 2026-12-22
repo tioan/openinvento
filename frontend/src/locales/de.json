@@ -209,7 +209,21 @@
       "noShelf": "Kein Regal",
       "saveChanges": "Änderungen speichern",
       "saving": "Wird gespeichert...",
-      "stockFields": "Bestandsschwellenwerte"
+      "stockFields": "Bestandsschwellenwerte",
+      "photos": {
+        "title": "Weitere Fotos",
+        "add": "Fotos hinzufügen",
+        "hint": "Sie kommen nach dem Bild oben. Änderungen hier werden sofort gespeichert.",
+        "adding": "Foto {{number}} von {{count}} wird hinzugefügt …",
+        "addError": "Das Foto konnte nicht hinzugefügt werden.",
+        "changeError": "Die Fotos konnten nicht geändert werden.",
+        "confirmRemove": "Dieses Foto entfernen? Es wird gelöscht.",
+        "open": "Foto {{number}} öffnen",
+        "alt": "{{name}}, Foto {{number}}",
+        "moveForward": "Foto {{number}} nach vorne",
+        "moveBack": "Foto {{number}} nach hinten",
+        "remove": "Foto {{number}} entfernen"
+      }
     }
   },
   "auth": {
@@ -1421,6 +1435,14 @@
     "sales": {
       "name": "Verkauf",
       "description": "Markiert Artikel als zu verkaufen, mit Preis und der Zahl der Stücke, die bleiben, und hält fest, was verkauft wurde. Auf einer öffentlichen Seite können Leute ohne Konto die Angebote sehen und anfragen."
+    },
+    "ai_assistant": {
+      "description": "Stellt einen Inventar-Chat mit einem konfigurierten LLM bereit.",
+      "name": "KI-Assistent"
+    },
+    "mcp": {
+      "description": "Aktiviert Model-Context-Protocol-Integrationen für dieses Inventar.",
+      "name": "MCP"
     }
   },
   "navActions": {
@@ -1579,7 +1601,8 @@
         "uses": {
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
-          "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich."
+          "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich.",
+          "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu."
         },
         "publicPageConfirm": "{{name}} macht Seiten oder Daten für Personen ohne Anmeldung zugänglich. Einschalten?"
       },
@@ -1738,7 +1761,23 @@
       "removeMemberConfirm": "{{name}} aus diesem Inventar entfernen?",
       "saveError": "Inventarmitglieder konnten nicht aktualisiert werden.",
       "selectPerson": "Person auswählen",
-      "title": "Inventareinstellungen"
+      "title": "Inventareinstellungen",
+      "ai": {
+        "addProvider": "Füge unter Drittanbieter einen LLM hinzu, um den Chat zu aktivieren.",
+        "chooseProvider": "Konfigurierten LLM auswählen",
+        "description": "Konfiguriere einen LLM-Chat für dieses Inventar.",
+        "enable": "KI-Chat aktivieren",
+        "enableDescription": "KI-Chat in der Inventar-Seitenleiste anzeigen.",
+        "menuDescription": "KI-Chat aktivieren und konfigurieren.",
+        "provider": "LLM-Anbieter",
+        "title": "KI-Assistent"
+      },
+      "mcp": {
+        "description": "Konfiguriere den Model Context Protocol-Zugriff für dieses Inventar.",
+        "enable": "MCP aktivieren",
+        "enableDescription": "Erlaube MCP-Integrationen den Zugriff auf dieses Inventar.",
+        "title": "MCP"
+      }
     },
     "language": {
       "description": "Wähle deine bevorzugte Sprache aus."
@@ -1774,7 +1813,8 @@
     "noFavorites": "Noch keine Favoriten.",
     "removeFavorite": "Aus Favoriten entfernen",
     "search": "Suche",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "aiChat": "KI-Chat"
   },
   "inventorySwitcher": {
     "create": "Inventar erstellen",
@@ -1783,5 +1823,24 @@
     "name": "Inventarname",
     "creating": "Wird erstellt…",
     "createError": "Inventar konnte nicht erstellt werden."
+  },
+  "aiChat": {
+    "clear": "Chat leeren",
+    "description": "Stelle Fragen zu deinem Inventar und lass dir beim Finden von Einträgen helfen.",
+    "disclaimer": "KI-Antworten können ungenau sein. Prüfe Einträge, bevor du Änderungen vornimmst.",
+    "error": "Keine Antwort erhalten.",
+    "notConfigured": "Der KI-Chat ist für dieses Inventar nicht konfiguriert.",
+    "placeholder": "Nachricht senden...",
+    "send": "Nachricht senden",
+    "thinking": "Denke nach...",
+    "title": "KI-Chat",
+    "welcome": "Wie kann ich helfen?"
+  },
+  "photoViewer": {
+    "open": "{{name}} öffnen",
+    "close": "Schließen",
+    "previous": "Vorheriges Foto",
+    "next": "Nächstes Foto",
+    "position": "{{number}} von {{count}}"
   }
 }

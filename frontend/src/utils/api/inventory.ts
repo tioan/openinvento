@@ -38,6 +38,9 @@ export type ThirdPartyProvider = {
   updated_at: string
 }
 
+export type MCPSettingsData = { enabled: boolean }
+export type MCPToken = { id: number; name: string; prefix: string; created_at?: string; last_used_at?: string | null; token?: string }
+
 export type BarcodeProduct = {
   barcode: string
   name: string
@@ -96,6 +99,16 @@ export type ArticleAttachment = {
   size: number
   is_image: boolean
   created_at: string
+}
+
+/** A further photo of an article. The first one is the image of the entry. */
+export type EntryPhoto = {
+  uuid: string
+  image: string
+  image_small: string
+  position: number
+  // Whether pages that open without signing in may show it.
+  is_public: boolean
 }
 
 export type ArticleFieldValue = {
@@ -429,6 +442,11 @@ export const inventoryApi = {
     api_key?: string
     model_name?: string
   }) => postData<ThirdPartyProvider>("/api/third-party-providers/", payload),
+  getMCPSettings: (inventory: string) => fetchData<MCPSettingsData>(`/api/mcp/inventories/${inventory}/settings/`),
+  updateMCPSettings: (inventory: string, changes: Partial<MCPSettingsData>) => patchData<MCPSettingsData>(`/api/mcp/inventories/${inventory}/settings/`, changes),
+  getMCPTokens: (inventory: string) => fetchData<MCPToken[]>(`/api/mcp/inventories/${inventory}/tokens/`),
+  createMCPToken: (inventory: string, name: string) => postData<MCPToken>(`/api/mcp/inventories/${inventory}/tokens/`, { name }),
+  deleteMCPToken: (inventory: string, token: number) => deleteData<void>(`/api/mcp/inventories/${inventory}/tokens/${token}/`),
   deleteInventory: (inventory: string) =>
     deleteData<void>(`/api/inventories/${inventory}/`),
   deleteThirdPartyProvider: (uuid: string) =>
@@ -461,6 +479,19 @@ export const inventoryApi = {
     fetchData<InventoryMembership>(`/api/inventories/${inventory}/members/`),
   listArticleAttachments: (entry: string) =>
     fetchData<ArticleAttachment[]>(`/api/article-attachments/?entry=${encodeURIComponent(entry)}`),
+  listEntryPhotos: (entry: string) => fetchData<EntryPhoto[]>(`/api/entries/${entry}/photos/`),
+  uploadEntryPhoto: (entry: string, file: File) => {
+    const payload = new FormData()
+    // Not the name of the file, which nobody needs.
+    payload.append("image", file, "photo.jpg")
+    return postData<EntryPhoto>(`/api/entries/${entry}/photos/`, payload)
+  },
+  // For all photos of the article at once. The order names every photo.
+  changeEntryPhotos: (entry: string, changes: { order?: string[]; is_public?: boolean }) =>
+    patchData<EntryPhoto[]>(`/api/entries/${entry}/photos/`, changes),
+  changeEntryPhoto: (entry: string, photo: string, changes: { is_public: boolean }) =>
+    patchData<EntryPhoto>(`/api/entries/${entry}/photos/${photo}/`, changes),
+  removeEntryPhoto: (entry: string, photo: string) => deleteData<void>(`/api/entries/${entry}/photos/${photo}/`),
   listArticles: (query?: Omit<EntryQuery, "type">) =>
     listEntryType<Article>("article", query),
   listAreas: (query?: Omit<EntryQuery, "type">) =>

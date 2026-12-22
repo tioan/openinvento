@@ -209,7 +209,21 @@
       "noShelf": "Sin estante",
       "saveChanges": "Guardar cambios",
       "saving": "Guardando...",
-      "stockFields": "Umbrales de existencias"
+      "stockFields": "Umbrales de existencias",
+      "photos": {
+        "title": "Más fotos",
+        "add": "Añadir fotos",
+        "hint": "Van después de la imagen de arriba. Los cambios se guardan al momento.",
+        "adding": "Añadiendo la foto {{number}} de {{count}}…",
+        "addError": "No se pudo añadir la foto.",
+        "changeError": "No se pudieron cambiar las fotos.",
+        "confirmRemove": "¿Quitar esta foto? Se eliminará.",
+        "open": "Abrir la foto {{number}}",
+        "alt": "{{name}}, foto {{number}}",
+        "moveForward": "Mover la foto {{number}} hacia delante",
+        "moveBack": "Mover la foto {{number}} hacia atrás",
+        "remove": "Quitar la foto {{number}}"
+      }
     }
   },
   "auth": {
@@ -1421,6 +1435,14 @@
     "sales": {
       "name": "Ventas",
       "description": "Marca artículos como en venta, con un precio y las unidades que se conservan, y registra lo que se ha vendido. En una página pública, las personas sin cuenta pueden ver las ofertas y solicitarlas."
+    },
+    "ai_assistant": {
+      "name": "Asistente de IA",
+      "description": "Ofrece un chat de inventario con un LLM configurado."
+    },
+    "mcp": {
+      "name": "MCP",
+      "description": "Activa integraciones de Model Context Protocol para este inventario."
     }
   },
   "navActions": {
@@ -1579,7 +1601,8 @@
         "uses": {
           "entry-card": "Muestra una tarjeta en las páginas de las entradas.",
           "page": "Añade su propia página a la barra lateral.",
-          "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión."
+          "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión.",
+          "setting-page": "Añade una página de ajustes a cada inventario."
         },
         "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?"
       },
@@ -1738,7 +1761,23 @@
       "removeMemberConfirm": "¿Quitar a {{name}} de este inventario?",
       "saveError": "No se pudieron actualizar los miembros del inventario.",
       "selectPerson": "Selecciona una persona",
-      "title": "Configuración del inventario"
+      "title": "Configuración del inventario",
+      "ai": {
+        "title": "Asistente de IA",
+        "description": "Configura un chat LLM para este inventario.",
+        "menuDescription": "Activa y configura el chat de IA.",
+        "enable": "Activar chat de IA",
+        "enableDescription": "Mostrar el chat de IA en la barra lateral.",
+        "provider": "Proveedor LLM",
+        "chooseProvider": "Elige un LLM configurado",
+        "addProvider": "Añade un LLM en proveedores externos para activar el chat."
+      },
+      "mcp": {
+        "title": "MCP",
+        "description": "Configura el acceso de Model Context Protocol para este inventario.",
+        "enable": "Activar MCP",
+        "enableDescription": "Permitir que las integraciones MCP accedan a este inventario."
+      }
     },
     "language": {
       "description": "Selecciona el idioma que prefieres"
@@ -1774,7 +1813,8 @@
     "noFavorites": "Todavía no hay favoritos.",
     "removeFavorite": "Quitar de favoritos",
     "search": "Buscar",
-    "settings": "Configuración"
+    "settings": "Configuración",
+    "aiChat": "Chat de IA"
   },
   "inventorySwitcher": {
     "create": "Crear inventario",
@@ -1783,5 +1823,24 @@
     "name": "Nombre del inventario",
     "creating": "Creando…",
     "createError": "No se pudo crear el inventario."
+  },
+  "aiChat": {
+    "title": "Chat de IA",
+    "description": "Pregunta sobre tu inventario y encuentra artículos.",
+    "welcome": "¿Cómo puedo ayudarte?",
+    "placeholder": "Mensaje para el chat de IA...",
+    "send": "Enviar",
+    "clear": "Borrar chat",
+    "thinking": "Pensando...",
+    "error": "No se pudo obtener una respuesta.",
+    "notConfigured": "El chat de IA no está configurado para este inventario.",
+    "disclaimer": "Las respuestas de la IA pueden ser inexactas. Revisa los detalles antes de realizar cambios."
+  },
+  "photoViewer": {
+    "open": "Abrir {{name}}",
+    "close": "Cerrar",
+    "previous": "Foto anterior",
+    "next": "Foto siguiente",
+    "position": "{{number}} de {{count}}"
   }
 }

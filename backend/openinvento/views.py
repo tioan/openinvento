@@ -10,6 +10,7 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
 from django.db import connection
+from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.utils import timezone
 from rest_framework import status
@@ -25,7 +26,7 @@ from account_auth.permissions import (
     is_instance_admin,
 )
 from account_auth.serializers import InstanceSettingsSerializer
-from inventory.models import ArticleAttachment, InventoryEntry
+from inventory.models import ArticleAttachment, EntryPhoto, InventoryEntry
 from modules.registry import get_available_modules
 
 from .api_errors import ApiError, api_error, field_error
@@ -205,10 +206,12 @@ def protected_media_view(request, path):
         raise Http404("File not found")
 
     accessible_inventories = InventoryEntry.objects.filter(inventory__users=request.user)
-    # Check if the file is either an inventory image or an article attachment related to accessible inventories
-    if not accessible_inventories.filter(image=path).exists() and not ArticleAttachment.objects.filter(
-        file=path, entry__in=accessible_inventories
-    ).exists():
+    # Check if the file is an inventory image, a further photo or an article attachment related to accessible inventories
+    if (
+        not accessible_inventories.filter(image=path).exists()
+        and not EntryPhoto.objects.filter(Q(image=path) | Q(image_small=path), entry__in=accessible_inventories).exists()
+        and not ArticleAttachment.objects.filter(file=path, entry__in=accessible_inventories).exists()
+    ):
         raise Http404("File not found")
 
     attachment = ArticleAttachment.objects.filter(file=path, entry__in=accessible_inventories).first()
