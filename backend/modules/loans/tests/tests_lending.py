@@ -1,0 +1,128 @@
+from unittest.mock import patch
+
+from django.db import transaction
+from django.utils import timezone
+
+from account_auth.models import InstanceSettings
+from modules import lending
+from modules.lending import BookingState
+from openinvento.api_errors import ApiException
+
+from ..models import Reservation
+from .tests_reservations import ReservationTestCase
+
+
+class LendingTests(ReservationTestCase):
+    def book(self, entry, start, end, quantity=1, **extra):
+        return lending.book(entry, self.user, self.day(start), self.day(end), quantity, **extra)
+
+    def free(self, entry, start, end):
+        return lending.free_pieces(entry, self.day(start), self.day(end))
+
+    def state(self, reference):
+        return lending.booking_states([reference])[reference]
+
+    def disable_loans(self):
+        settings = InstanceSettings.get_solo()
+        settings.enabled_modules = []
+        settings.save()
+
+    def test_booking_creates_a_reservation_of_the_user(self):
+        reference = self.book(self.chairs, 2, 4, quantity=3, notes="For the party")
+
+        reservation = Reservation.objects.get()
+        self.assertEqual(reference, str(reservation.pk))
+        self.assertEqual(reservation.entry, self.chairs)
+        self.assertEqual(reservation.reserved_by, self.user)
+        self.assertEqual((reservation.starts_on, reservation.ends_on), (self.day(2), self.day(4)))
+        self.assertEqual((reservation.quantity, reservation.notes), (3, "For the party"))
+
+    def test_free_pieces_count_loans_and_reservations(self):
+        self.lend(self.chairs, due=3, quantity=2)
+        self.make(self.chairs, 3, 5, quantity=4)
+
+        self.assertEqual(self.free(self.chairs, 0, 2), 8)
+        self.assertEqual(self.free(self.chairs, 2, 6), 4)
+        self.assertEqual(self.free(self.chairs, 6, 7), 10)
+
+    def test_too_many_pieces_are_refused(self):
+        self.make(self.chairs, 3, 5, quantity=8)
+
+        with self.assertRaises(ApiException) as caught:
+            self.book(self.chairs, 5, 6, quantity=3)
+
+        self.assertEqual(caught.exception.get_codes(), "entry_not_available")
+        self.assertEqual(caught.exception.params, {"available": 2})
+        self.assertEqual(Reservation.objects.count(), 1)
+
+    def test_a_deleted_entry_is_refused(self):
+        entry = self.projector
+        type(entry).objects.filter(pk=entry.pk).delete()
+
+        with self.assertRaises(ApiException):
+            self.book(entry, 1, 2)
+
+    def test_a_period_that_has_begun_is_booked_from_today(self):
+        self.book(self.projector, -3, 2)
+
+        self.assertEqual(Reservation.objects.get().starts_on, self.today)
+
+    def test_a_transaction_around_it_undoes_the_booking(self):
+        with self.assertRaises(RuntimeError), transaction.atomic():
+            self.book(self.projector, 1, 2)
+            raise RuntimeError
+
+        self.assertFalse(Reservation.objects.exists())
+
+    def test_states_follow_the_reservation(self):
+        reference = self.book(self.projector, 0, 2)
+        self.assertEqual(self.state(reference), BookingState.RESERVED)
+
+        response = self.client.post(f"/api/loans/reservations/{reference}/lend/")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(self.state(reference), BookingState.LENT)
+
+        self.client.post(f"/api/loans/{response.data['id']}/return/")
+        self.assertEqual(self.state(reference), BookingState.RETURNED)
+
+    def test_cancelled_expired_and_deleted_bookings(self):
+        cancelled = self.make(self.projector, 1, 2, cancelled_at=timezone.now())
+        yesterday = self.make(self.projector, -3, -1)
+        expired = self.make(self.projector, -4, -2)
+
+        self.assertEqual(lending.booking_states([str(cancelled.pk), str(yesterday.pk), str(expired.pk), "0"]), {
+            str(cancelled.pk): BookingState.CANCELLED,
+            # May still be today for the user.
+            str(yesterday.pk): BookingState.RESERVED,
+            str(expired.pk): BookingState.EXPIRED,
+            "0": BookingState.GONE,
+        })
+
+    def test_states_of_many_bookings_take_two_queries(self):
+        references = [self.book(self.chairs, 1, 2) for _ in range(5)]
+
+        with self.assertNumQueries(2):  # Instance settings and reservations.
+            lending.booking_states(references)
+        with self.assertNumQueries(0):
+            self.assertEqual(lending.booking_states([]), {})
+
+    def test_nothing_works_while_loans_is_disabled(self):
+        reference = self.book(self.projector, 1, 2)
+        self.assertTrue(lending.can_book())
+        self.disable_loans()
+
+        self.assertFalse(lending.can_book())
+        self.assertEqual(lending.booking_states([reference]), {})
+        with self.assertRaises(lending.LendingDisabled):
+            self.free(self.projector, 1, 2)
+        with self.assertRaises(lending.LendingDisabled):
+            self.book(self.projector, 5, 6)
+
+    def test_only_one_module_can_lend(self):
+        with self.assertRaisesMessage(ValueError, "Module 'other' can't lend, module 'loans' already does."):
+            lending.register_lending_provider("other", object())
+
+    def test_without_a_provider(self):
+        with patch.object(lending, "_registered", None):
+            self.assertFalse(lending.can_book())
+            self.assertEqual(lending.booking_states(["1"]), {})
