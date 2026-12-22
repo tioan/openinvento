@@ -4,10 +4,8 @@ from django.db.models import Sum
 
 from modules.availability import Availability
 
-from .models import Loan
-
-# The types Loan.clean() accepts.
-LENDABLE_TYPES = frozenset({"article", "box"})
+from .availability import capacity
+from .models import LENDABLE_TYPES, Loan
 
 
 def loan_availability(entries):
@@ -17,10 +15,7 @@ def loan_availability(entries):
     the loans that aren't returned, no matter who recorded them, take all of its pieces. As long as
     one piece is left, it is available.
     """
-    pieces = {
-        entry.pk: entry.quantity if entry.type == "article" else 1
-        for entry in entries if entry.type in LENDABLE_TYPES
-    }
+    pieces = {entry.pk: capacity(entry) for entry in entries if entry.type in LENDABLE_TYPES}
     if not pieces:
         return {}
     lent = dict(
