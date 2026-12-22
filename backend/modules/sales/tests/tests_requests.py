@@ -261,6 +261,17 @@ class DecideTests(RequestTestCase):
                 self.assertEqual(next(each for each in responses if each.status_code == 409).data["code"], code)
                 self.assertEqual(count, 1)
 
+    def test_a_request_is_either_withdrawn_or_accepted(self):
+        found, token = self.asked()
+        client = self.as_user(self.user)
+        responses, left = run_simultaneously(
+            lambda: self.visitor.delete(f"/api/sales/public-requests/{token}/"),
+            lambda: client.post(f"/api/sales/requests/{found.pk}/accept/"),
+            afterwards=lambda: (PurchaseRequest.objects.count(), Hold.objects.count()),
+        )
+        withdrawn, accepted = (getattr(each, "status_code", 0) for each in responses)
+        self.assertIn((withdrawn, accepted, left), [(204, 404, (0, 0)), (409, 200, (1, 1))], responses)
+
     def test_the_list_says_what_can_be_held(self):
         self.asked(self.clamp(2), self.bench())
         self.client.post(f"/api/sales/entries/{self.article.pk}/holds/", {"quantity": 5}, format="json")

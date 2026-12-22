@@ -39,6 +39,7 @@ from .models import (
     Offer,
     PurchaseRequest,
     PurchaseRequestItem,
+    SalesSettings,
 )
 from .pieces import held_for_buyers, holdable
 from .public import (
@@ -188,6 +189,8 @@ def create_request(sales, data):
     items = [_new_item(target, item, sales.currency) for _, (target, item) in pairs]
     token = generate_request_token()
     with transaction.atomic():
+        # Changes nothing, but simultaneous requests for the same page then wait for each other, so the limit holds.
+        SalesSettings.objects.filter(pk=sales.pk).update(currency=F("currency"))
         purchase_request = PurchaseRequest.objects.create(
             inventory_id=sales.inventory_id, token_hash=PurchaseRequest.hash_token(token),
             members_told=sales.members_decide, retention_days=sales.request_retention_days, **fields,
@@ -195,7 +198,7 @@ def create_request(sales, data):
         for item in items:
             item.request = purchase_request
         PurchaseRequestItem.objects.bulk_create(items)
-        # Counted after saving: the write makes simultaneous requests wait for each other. The error undoes it.
+        # Counted after saving, the error undoes it.
         if PurchaseRequest.objects.waiting().filter(inventory=sales.inventory_id).count() > MAX_OPEN_REQUESTS:
             raise api_error(ApiError.SALES_REQUESTS_FULL)
         what = items[0].entry_name if len(items) == 1 else f"{len(items)} items"

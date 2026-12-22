@@ -135,10 +135,13 @@ def get_request_by_token(model, token):
 def withdraw_request(visitor_request, closed_error):
     """Delete an open request on the visitor's behalf; one that was just decided stays."""
     model = type(visitor_request)
-    if visitor_request.is_over() or not model.objects.filter(
-        pk=visitor_request.pk, status=model.Status.OPEN,
-    ).delete()[0]:
-        raise api_error(closed_error)
+    with transaction.atomic():
+        # Changes nothing, but a decision made at the same time then waits. delete() alone looks for the request first
+        # and deletes it by its id, even if it was decided in between.
+        is_open = model.objects.filter(pk=visitor_request.pk, status=model.Status.OPEN).update(status=model.Status.OPEN)
+        if not is_open or visitor_request.is_over():
+            raise api_error(closed_error)
+        model.objects.filter(pk=visitor_request.pk).delete()
 
 
 @contextmanager

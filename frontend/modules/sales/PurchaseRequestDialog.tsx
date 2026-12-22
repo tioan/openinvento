@@ -104,7 +104,7 @@ export default function PurchaseRequestDialog({ token, currency, info, draft, ca
                     <li key={line.item.id} className="grid gap-2 p-3">
                       <div className="flex items-center gap-2">
                         <span className="min-w-0 flex-1 font-medium break-words">{line.item.name}</span>
-                        <Button type="button" variant="ghost" size="icon" aria-label={t("visitorRequests.removeItem", { name: line.item.name })} onClick={() => onChange(withoutItem(draft, line.item.id))}>
+                        <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("visitorRequests.removeItem", { name: line.item.name })} onClick={() => onChange(withoutItem(draft, line.item.id))}>
                           <XIcon />
                         </Button>
                       </div>
@@ -114,7 +114,7 @@ export default function PurchaseRequestDialog({ token, currency, info, draft, ca
                 </ul>
               )}
               {canChooseMore && lines.length < MAX_ITEMS && (
-                <Button type="button" variant="outline" className="justify-self-start" onClick={onChooseMore}><PlusIcon />{t("sales.requests.chooseMore")}</Button>
+                <Button type="button" variant="outline" className="justify-self-start" disabled={busy} onClick={onChooseMore}><PlusIcon />{t("sales.requests.chooseMore")}</Button>
               )}
               {total > 0 && <p className="font-medium">{t("sales.requests.total", { total: formatMoney(total, currency, i18n.language) })}</p>}
               {!isSingle && (
