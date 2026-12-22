@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 
 import { collectionsApi, publicCollectionUrl, type CollectionDetail } from "./api"
+import RequestSettingsFields from "./RequestSettingsFields"
 
 type PublicViewSectionProps = {
   collection: CollectionDetail
@@ -87,6 +88,7 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
           </div>
         </div>
       )}
+      {isOwner && collection.is_public && <RequestSettingsFields collection={collection} busy={busy} run={run} />}
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>

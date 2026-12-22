@@ -89,6 +89,7 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
                       <p className="flex items-center gap-2 text-xs text-muted-foreground">
                         {t("collections.entryCount", { count: collection.entry_count })}
                         {collection.is_public && <span className="inline-flex items-center gap-1"><GlobeIcon className="size-3.5" />{t("collections.public.badge")}</span>}
+                        {collection.open_request_count > 0 && <span className="font-medium text-primary">{t("collections.requests.openCount", { count: collection.open_request_count })}</span>}
                       </p>
                     </div>
                   </Link>

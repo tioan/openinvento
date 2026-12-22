@@ -1,15 +1,22 @@
 import { useTranslation } from "react-i18next"
 import { CircleCheckIcon, ClockIcon, ImageIcon } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { getApiUrl } from "@/utils/api/base"
 
 import type { PublicCollectionEntry } from "./api"
 
+type PublicEntryCardProps = {
+  entry: PublicCollectionEntry
+  // Opens the form to borrow it; missing while visitors can't ask.
+  onAsk?: () => void
+}
+
 /** One entry on the public page of a collection. */
-export default function PublicEntryCard({ entry }: { entry: PublicCollectionEntry }) {
+export default function PublicEntryCard({ entry, onAsk }: PublicEntryCardProps) {
   const { t } = useTranslation()
   return (
-    <li className="overflow-hidden rounded-xl border bg-card text-card-foreground">
+    <li className="flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground">
       {entry.image ? (
         <img src={getApiUrl(entry.image)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
       ) : (
@@ -24,6 +31,13 @@ export default function PublicEntryCard({ entry }: { entry: PublicCollectionEntr
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><ClockIcon className="size-4 shrink-0" />{t("collections.public.lentOut")}</p>
         )}
       </div>
+      {onAsk && (
+        <div className="mt-auto p-3 pt-0">
+          <Button type="button" variant="outline" size="sm" className="w-full" aria-label={t("collections.requests.askFor", { name: entry.name })} onClick={onAsk}>
+            {t("collections.requests.ask")}
+          </Button>
+        </div>
+      )}
     </li>
   )
 }

@@ -5,7 +5,8 @@ import { useParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { ApiError, getApiUrl } from "@/utils/api/base"
 
-import { collectionsApi, type PublicCollection } from "./api"
+import { collectionsApi, type PublicCollection, type PublicCollectionEntry } from "./api"
+import LoanRequestDialog from "./LoanRequestDialog"
 import PublicEntryCard from "./PublicEntryCard"
 
 /** The public view of a collection at /public/collections/<token>, the same for everyone, signed in or not. */
@@ -20,6 +21,7 @@ function PublicCollectionView({ token }: { token: string }) {
   const [collection, setCollection] = useState<PublicCollection | null>(null)
   const [failure, setFailure] = useState<"notFound" | "error" | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [asking, setAsking] = useState<PublicCollectionEntry | null>(null)
 
   useEffect(() => {
     let active = true
@@ -65,8 +67,13 @@ function PublicCollectionView({ token }: { token: string }) {
             <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.public.empty")}</p>
           ) : (
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {collection.entries.map((entry) => <PublicEntryCard key={entry.id} entry={entry} />)}
+              {collection.entries.map((entry) => (
+                <PublicEntryCard key={entry.id} entry={entry} onAsk={collection.requests ? () => setAsking(entry) : undefined} />
+              ))}
             </ul>
+          )}
+          {collection.requests && asking && (
+            <LoanRequestDialog token={token} entry={asking} info={collection.requests} onClose={() => setAsking(null)} />
           )}
         </>
       )}

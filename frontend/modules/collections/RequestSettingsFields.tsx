@@ -1,0 +1,56 @@
+import { useTranslation } from "react-i18next"
+
+import { Switch } from "@/components/ui/switch"
+
+import { collectionsApi, RETENTION_DAYS, type CollectionDetail, type RequestSettings } from "./api"
+
+type RequestSettingsFieldsProps = {
+  collection: CollectionDetail
+  busy: boolean
+  run: (action: () => Promise<CollectionDetail | void>, fallbackKey: string) => Promise<boolean>
+}
+
+/** The owner's settings for the loan requests of visitors. */
+export default function RequestSettingsFields({ collection, busy, run }: RequestSettingsFieldsProps) {
+  const { t } = useTranslation()
+  const settings = collection.request_settings
+  const id = `collection-requests-${collection.uuid}`
+
+  function change(changes: Partial<RequestSettings>) {
+    void run(() => collectionsApi.updateRequestSettings(collection.uuid, changes), "collections.errors.requestSettings")
+  }
+
+  return (
+    <div className="grid gap-4 border-t pt-4">
+      <div className="flex items-start justify-between gap-4">
+        <label htmlFor={id}>
+          <span className="block font-medium">{t("collections.requests.enable")}</span>
+          <span className="block text-muted-foreground">{t(settings.can_lend ? "collections.requests.enableHint" : "collections.requests.needsLoans")}</span>
+        </label>
+        <Switch id={id} checked={settings.requests_enabled} disabled={busy || (!settings.can_lend && !settings.requests_enabled)} onCheckedChange={(checked) => change({ requests_enabled: checked })} />
+      </div>
+      {settings.requests_enabled && (
+        <>
+          <div className="flex items-start justify-between gap-4">
+            <label htmlFor={`${id}-members`}>
+              <span className="block font-medium">{t("collections.requests.membersDecide")}</span>
+              <span className="block text-muted-foreground">{t("collections.requests.membersDecideHint")}</span>
+            </label>
+            <Switch id={`${id}-members`} checked={settings.members_decide} disabled={busy} onCheckedChange={(checked) => change({ members_decide: checked })} />
+          </div>
+          <label className="grid gap-1.5">
+            <span className="font-medium">{t("collections.requests.retention")}</span>
+            <select
+              className="h-9 justify-self-start rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+              value={settings.request_retention_days} disabled={busy}
+              onChange={(event) => change({ request_retention_days: Number(event.target.value) })}
+            >
+              {RETENTION_DAYS.map((count) => <option key={count} value={count}>{t("collections.requests.days", { count })}</option>)}
+            </select>
+            <span className="text-muted-foreground">{t("collections.requests.retentionHint")}</span>
+          </label>
+        </>
+      )}
+    </div>
+  )
+}

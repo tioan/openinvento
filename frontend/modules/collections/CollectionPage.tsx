@@ -13,6 +13,7 @@ import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 import { collectionErrorMessage, collectionsApi, type Candidate, type CollectionDetail, type EditMode } from "./api"
 import EntryPicker from "./EntryPicker"
 import PublicViewSection from "./PublicViewSection"
+import RequestsSection from "./RequestsSection"
 import TakeOverButton from "./TakeOverButton"
 
 const selectClass = "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
@@ -159,13 +160,18 @@ function CollectionView({ uuid }: { uuid: string }) {
     const member = members.find((candidate) => candidate.uuid === newOwner)
     if (!member) return
     const question = t("collections.transferConfirm", { name: member.name || member.username })
-    if (!window.confirm(current.is_public ? `${question} ${t("collections.public.transferHint")}` : question)) return
+    if (!window.confirm([
+      question,
+      current.is_public && t("collections.public.transferHint"),
+      current.open_request_count > 0 && t("collections.requests.transferHint"),
+    ].filter(Boolean).join(" "))) return
     const done = await run(() => collectionsApi.transfer(current.uuid, member.uuid), "collections.errors.transfer")
     if (done) setNewOwner("")
   }
 
   async function remove() {
-    if (!window.confirm(t("collections.deleteConfirm", { name: current.name }))) return
+    const question = t("collections.deleteConfirm", { name: current.name })
+    if (!window.confirm(current.open_request_count > 0 ? `${question} ${t("collections.requests.deleteCollectionHint", { count: current.open_request_count })}` : question)) return
     const done = await run(() => collectionsApi.remove(current.uuid), "collections.errors.delete")
     if (done) navigate("/app/collections")
   }
@@ -266,6 +272,8 @@ function CollectionView({ uuid }: { uuid: string }) {
             </div>
           )}
         </section>
+
+        {current.permissions.can_decide && <RequestsSection collection={current} onDecided={() => collectionsApi.get(current.uuid).then(setCollection).catch(() => undefined)} />}
 
         <PublicViewSection collection={current} busy={busy} run={run} />
 

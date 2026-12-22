@@ -6,6 +6,7 @@ import CollectionPage from "./CollectionPage"
 import CollectionsCard from "./CollectionsCard"
 import CollectionsPage from "./CollectionsPage"
 import PublicCollectionPage from "./PublicCollectionPage"
+import PublicRequestPage from "./PublicRequestPage"
 
 registerPage({
   module: "collections",
@@ -21,4 +22,5 @@ registerPage({
   titleKey: "modules.collections.name",
 })
 registerPublicPage({ module: "collections", path: ":token", component: PublicCollectionPage })
+registerPublicPage({ module: "collections", path: "requests/:token", component: PublicRequestPage })
 registerSlot("entry-details", "collections", CollectionsCard)
