@@ -521,7 +521,10 @@
       "loading": "Chargement…",
       "notFound": "Cette collection n’est pas disponible",
       "notFoundHint": "Le lien est incorrect ou la collection n’est plus publique.",
-      "empty": "Il n’y a rien dans cette collection pour le moment."
+      "empty": "Il n’y a rien dans cette collection pour le moment.",
+      "available": "Disponible",
+      "lentOut": "Prêté",
+      "loanHint": "Si le module de prêts est activé, les visiteurs voient aussi si une entrée est disponible ou prêtée, mais pas qui l’a ni jusqu’à quand."
     },
     "errors": {
       "load": "Impossible de charger les collections.",

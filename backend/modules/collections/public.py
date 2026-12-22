@@ -15,6 +15,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from modules.availability import get_availability
 from openinvento.throttling import AnonRateThrottle
 
 from .models import Collection, CollectionEntry
@@ -29,16 +30,21 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     id = serializers.UUIDField(source="public_id", read_only=True)
     name = serializers.CharField(source="entry.name", read_only=True)
     image = serializers.SerializerMethodField()
+    # "available" or "lent_out", or null while the loans module is disabled.
+    availability = serializers.SerializerMethodField()
 
     class Meta:
         model = CollectionEntry
-        fields = ("id", "name", "image")
+        fields = ("id", "name", "image", "availability")
         read_only_fields = fields
 
     def get_image(self, item):
         if not item.entry.image:
             return None
         return reverse("collection-public-entry-image", args=(item.collection.public_token, item.public_id))
+
+    def get_availability(self, item):
+        return self.context["availability"].get(item.entry_id)
 
 
 class PublicCollectionSerializer(serializers.ModelSerializer):
@@ -56,8 +62,9 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
         return reverse("collection-public-cover", args=(collection.public_token,)) if collection.cover else None
 
     def get_entries(self, collection):
-        items = collection.public_items().select_related("entry", "collection")
-        return PublicEntrySerializer(items, many=True, context=self.context).data
+        items = list(collection.public_items().select_related("entry", "collection"))
+        availability = get_availability(item.entry for item in items)
+        return PublicEntrySerializer(items, many=True, context={**self.context, "availability": availability}).data
 
 
 def image_response(image_file):

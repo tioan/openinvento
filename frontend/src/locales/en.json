@@ -521,7 +521,10 @@
       "loading": "Loading…",
       "notFound": "This collection isn't available",
       "notFoundHint": "The link is wrong, or the collection is no longer public.",
-      "empty": "There is nothing in this collection right now."
+      "empty": "There is nothing in this collection right now.",
+      "available": "Available",
+      "lentOut": "Lent out",
+      "loanHint": "If the loans module is on, visitors also see whether an entry is available or lent out, but not who has it or until when."
     },
     "errors": {
       "load": "The collections could not be loaded.",

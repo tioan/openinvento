@@ -521,7 +521,10 @@
       "loading": "Cargando…",
       "notFound": "Esta colección no está disponible",
       "notFoundHint": "El enlace es incorrecto o la colección ya no es pública.",
-      "empty": "Ahora mismo no hay nada en esta colección."
+      "empty": "Ahora mismo no hay nada en esta colección.",
+      "available": "Disponible",
+      "lentOut": "Prestado",
+      "loanHint": "Si el módulo de préstamos está activado, los visitantes también ven si una entrada está disponible o prestada, pero no quién la tiene ni hasta cuándo."
     },
     "errors": {
       "load": "No se pudieron cargar las colecciones.",

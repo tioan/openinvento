@@ -94,9 +94,10 @@ class PublicViewTests(PublicTestCase):
             "description": "Ask me",
             "cover": f"/api/collections/public/{token}/cover/",
             "entries": [
-                {"id": ids["Bits"], "name": "Bits", "image": None},
+                {"id": ids["Bits"], "name": "Bits", "image": None, "availability": None},
                 {"id": ids["Drill"], "name": "Drill",
-                 "image": f"/api/collections/public/{token}/entries/{ids['Drill']}/image/"},
+                 "image": f"/api/collections/public/{token}/entries/{ids['Drill']}/image/",
+                 "availability": None},
             ],
         })
         body = response.content.decode()

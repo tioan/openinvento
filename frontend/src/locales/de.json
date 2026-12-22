@@ -521,7 +521,10 @@
       "loading": "Wird geladen …",
       "notFound": "Diese Kollektion ist nicht verfügbar",
       "notFoundHint": "Der Link ist falsch, oder die Kollektion ist nicht mehr öffentlich.",
-      "empty": "In dieser Kollektion ist gerade nichts."
+      "empty": "In dieser Kollektion ist gerade nichts.",
+      "available": "Verfügbar",
+      "lentOut": "Ausgeliehen",
+      "loanHint": "Ist das Modul „Ausleihen“ eingeschaltet, sehen Besucher auch, ob ein Eintrag verfügbar oder ausgeliehen ist, aber nicht, wer ihn hat oder bis wann."
     },
     "errors": {
       "load": "Die Kollektionen konnten nicht geladen werden.",

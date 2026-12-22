@@ -1,4 +1,5 @@
-import { ImageIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
+import { CircleCheckIcon, ClockIcon, ImageIcon } from "lucide-react"
 
 import { getApiUrl } from "@/utils/api/base"
 
@@ -6,6 +7,7 @@ import type { PublicCollectionEntry } from "./api"
 
 /** One entry on the public page of a collection. */
 export default function PublicEntryCard({ entry }: { entry: PublicCollectionEntry }) {
+  const { t } = useTranslation()
   return (
     <li className="overflow-hidden rounded-xl border bg-card text-card-foreground">
       {entry.image ? (
@@ -15,6 +17,12 @@ export default function PublicEntryCard({ entry }: { entry: PublicCollectionEntr
       )}
       <div className="grid gap-1 p-3">
         <p className="font-medium break-words">{entry.name}</p>
+        {entry.availability === "available" && (
+          <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400"><CircleCheckIcon className="size-4 shrink-0" />{t("collections.public.available")}</p>
+        )}
+        {entry.availability === "lent_out" && (
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><ClockIcon className="size-4 shrink-0" />{t("collections.public.lentOut")}</p>
+        )}
       </div>
     </li>
   )

@@ -67,6 +67,7 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
       ) : (
         <p className="text-muted-foreground">{t("collections.public.memberHint")}</p>
       )}
+      <p className="text-muted-foreground">{t("collections.public.loanHint")}</p>
       {link && (
         <div className="grid gap-2">
           <div className="flex gap-2">
@@ -92,6 +93,7 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
             <DialogTitle>{t("collections.public.confirmTitle")}</DialogTitle>
             <DialogDescription>{t("collections.public.confirmText")}</DialogDescription>
           </DialogHeader>
+          <p className="text-muted-foreground">{t("collections.public.loanHint")}</p>
           {collection.edit_mode === "shared" && (
             <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">{t("collections.public.sharedWarning")}</p>
           )}

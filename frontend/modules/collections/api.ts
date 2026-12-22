@@ -55,6 +55,8 @@ export type PublicCollectionEntry = {
   name: string
   // API path of the photo, or null.
   image: string | null
+  // null while the loans module is disabled.
+  availability: "available" | "lent_out" | null
 }
 
 export type PublicCollection = {
