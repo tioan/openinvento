@@ -83,6 +83,29 @@ when or until when.
 Loans answers through `register_availability_provider()`, called in the
 `ready()` of its app config. Only one module can do that.
 
+## Lending out entries
+
+A module can reserve an entry without importing the module that lends, so it
+also works while that module is disabled:
+
+```python
+from modules import lending
+
+if lending.can_book():
+    lending.free_pieces(entry, starts_on, ends_on)  # pieces free on every day
+    reference = lending.book(entry, user, starts_on, ends_on, quantity=2)
+    lending.booking_states([reference])  # {reference: "reserved"}
+```
+
+`book()` raises the API error `entry_not_available` if there aren't enough free
+pieces. Keep the reference: `booking_states()` tells later whether the booking
+is `reserved`, `lent`, `returned`, `cancelled`, `expired` or `gone`. Access
+isn't checked, and the answers tell until when something is lent out, so think
+about who may see them.
+
+Loans answers through `register_lending_provider()`, called in the `ready()` of
+its app config. Only one module can do that.
+
 ## Frontend
 
 A module's frontend lives in `frontend/modules/<module-name>/`. To show a

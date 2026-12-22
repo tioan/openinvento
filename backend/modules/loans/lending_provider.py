@@ -1,0 +1,54 @@
+"""Lets other modules reserve entries, see modules/lending.py."""
+
+from modules.lending import BookingState
+from openinvento.api_errors import ApiError, api_error
+
+from .availability import (
+    DAY_TOLERANCE,
+    available,
+    locked_entries,
+    require_available,
+    today,
+    usages,
+)
+from .models import Reservation
+
+
+def _from_today(starts_on, ends_on):
+    """The part of the period that is left. The last day can be yesterday here while it is still today for the user."""
+    return min(max(starts_on, today()), ends_on), ends_on
+
+
+def free_pieces(entry, starts_on, ends_on):
+    return available(entry, *_from_today(starts_on, ends_on), usages(entry))
+
+
+def book(entry, user, starts_on, ends_on, quantity, notes):
+    with locked_entries([entry.pk]) as entries:
+        if entry.pk not in entries:
+            raise api_error(ApiError.ENTRY_NOT_AVAILABLE, params={"available": 0})
+        starts_on, ends_on = _from_today(starts_on, ends_on)
+        require_available(entries[entry.pk], starts_on, ends_on, quantity)
+        reservation = Reservation.objects.create(
+            entry=entries[entry.pk], reserved_by=user, quantity=quantity, starts_on=starts_on, ends_on=ends_on,
+            notes=notes,
+        )
+    return str(reservation.pk)
+
+
+def booking_states(references):
+    found = {
+        str(reservation.pk): _state(reservation)
+        for reservation in Reservation.objects.filter(pk__in=references).select_related("loan")
+    }
+    return {reference: found.get(reference, BookingState.GONE) for reference in references}
+
+
+def _state(reservation):
+    if reservation.loan is not None:
+        return BookingState.RETURNED if reservation.loan.is_returned else BookingState.LENT
+    if reservation.cancelled_at is not None:
+        return BookingState.CANCELLED
+    if reservation.ends_on < today() - DAY_TOLERANCE:
+        return BookingState.EXPIRED
+    return BookingState.RESERVED
