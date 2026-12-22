@@ -10,11 +10,13 @@ something is lent out.
 
 from dataclasses import dataclass
 from datetime import date
+from uuid import UUID
 
 from django.db import models
 
 from account_auth.models import InstanceSettings
 from inventory.models import InventoryEntry
+from modules.availability import Availability
 
 
 class BookingState(models.TextChoices):
@@ -38,6 +40,27 @@ class BookingLine:
     quantity: int = 1
 
 
+@dataclass(frozen=True)
+class BookableKit:
+    """Entries that can only be booked together, with the pieces needed of each."""
+
+    pk: int
+    inventory_id: UUID
+    name: str
+    items: tuple[tuple[InventoryEntry, int], ...]
+    # AVAILABLE as long as there are enough pieces of all its entries.
+    availability: Availability
+
+
+@dataclass(frozen=True)
+class KitLine:
+    """A whole kit for a period, next to other lines."""
+
+    kit: BookableKit
+    starts_on: date
+    ends_on: date
+
+
 class LendingDisabled(RuntimeError):
     """No enabled module can lend. Ask can_book() first."""
 
@@ -49,8 +72,8 @@ _registered = None
 def register_lending_provider(module_name, provider):
     """Let a module answer the functions below. There can be only one such module.
 
-    provider has the methods free_pieces, busy_periods, unavailable_lines, book, book_several and booking_states, with
-    the arguments and answers of the functions here. They are only called while the module is enabled.
+    provider has the methods free_pieces, busy_periods, kits, kit_busy_periods, unavailable_lines, book, book_several and
+    booking_states, with the arguments and answers of the functions here. They are only called while the module is enabled.
     """
     global _registered
     if _registered is not None and _registered[0] != module_name:
@@ -79,9 +102,23 @@ def busy_periods(entry, starts_on, ends_on):
     return _provider().busy_periods(entry, starts_on, ends_on)
 
 
+def kits(*, pks=None, inventory=None):
+    """The kits with these ids, or all of an inventory, sorted by name. Empty kits are left out.
+
+    Empty while the module is disabled. The number of queries doesn't depend on the number of kits.
+    """
+    return _registered[1].kits(pks=pks, inventory=inventory) if can_book() else []
+
+
+def kit_busy_periods(kit, starts_on, ends_on):
+    """The days of the period on which the kit isn't complete, like busy_periods()."""
+    return _provider().kit_busy_periods(kit, starts_on, ends_on)
+
+
 def unavailable_lines(lines):
     """Which of the lines can't be booked together, as pairs of their index and the pieces that are free for them.
 
+    Lines are BookingLine or KitLine. A kit is free as a whole or not at all, so its number of free pieces is 0.
     Lines of the same entry are counted together on the days they share. They are taken in their order, and one that
     doesn't fit takes nothing from the later ones: all the others can be booked without it.
     """
@@ -101,6 +138,8 @@ def book(entry, user, starts_on, ends_on, quantity=1, notes=""):
 
 def book_several(user, lines, notes=""):
     """Book all lines like book() does, or none of them, and return their references in the same order.
+
+    A kit has one reference. It counts as reserved or lent out as long as one of its entries is.
 
     Raises ApiError.ENTRIES_NOT_AVAILABLE, which names every line that unavailable_lines() finds.
     """

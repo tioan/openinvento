@@ -5,28 +5,33 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { Article, Box } from "@/utils/api/inventory"
 
-import type { ItemLine } from "./api"
+import { quantityName, type ItemLine, type Kit } from "./api"
 import LoanItemSelector from "./LoanItemSelector"
-
-// The limit of the backend, see serializers.py.
-const MAX_LINES = 20
 
 type ItemLinesProps = {
   lines: ItemLine[]
   articles: Article[]
   boxes: Box[]
+  // Missing where kits can't be chosen.
+  kits?: Kit[]
+  // The most lines there can be.
+  limit?: number
   onChange: (lines: ItemLine[]) => void
 }
 
-/** The chosen items with their quantities, and the field to add another one. */
-export default function ItemLines({ lines, articles, boxes, onChange }: ItemLinesProps) {
-  const { t } = useTranslation()
+/** The chosen items and kits with their quantities, and the field to add another one. */
+export default function ItemLines({ lines, articles, boxes, kits, limit = Infinity, onChange }: ItemLinesProps) {
+  const { t, i18n } = useTranslation()
   const isFree = (entry: { uuid: string }) => !lines.some((line) => line.entry === entry.uuid)
+  const isFreeKit = (kit: Kit) => kit.items.length > 0 && !lines.some((line) => line.entry_type === "kit" && line.entry === String(kit.id))
+  const contentsOf = (id: string) => kits?.find((kit) => String(kit.id) === id)?.items ?? []
 
   function add(value: string) {
-    const [type, uuid] = value.split(":")
-    const entry = [...articles, ...boxes].find((candidate) => candidate.uuid === uuid)
-    if (entry) onChange([...lines, { entry: uuid, entry_name: entry.name, entry_type: type as ItemLine["entry_type"], quantity: 1 }])
+    const [type, id] = value.split(":")
+    const chosen = type === "kit"
+      ? kits?.find((kit) => String(kit.id) === id)
+      : [...articles, ...boxes].find((candidate) => candidate.uuid === id)
+    if (chosen) onChange([...lines, { entry: id, entry_name: chosen.name, entry_type: type as ItemLine["entry_type"], quantity: 1 }])
   }
 
   return (
@@ -35,7 +40,10 @@ export default function ItemLines({ lines, articles, boxes, onChange }: ItemLine
         <ul className="divide-y rounded-lg border">
           {lines.map((line) => (
             <li key={line.entry} className="flex min-h-11 items-center gap-2 py-1 pr-1 pl-3">
-              <span className="min-w-0 flex-1 break-words">{line.entry_name}</span>
+              <span className="min-w-0 flex-1 break-words">
+                {line.entry_name}
+                {line.entry_type === "kit" && <span className="block text-muted-foreground">{new Intl.ListFormat(i18n.language).format(contentsOf(line.entry).map(quantityName))}</span>}
+              </span>
               {line.entry_type === "article" && (
                 <Input
                   type="number"
@@ -57,13 +65,14 @@ export default function ItemLines({ lines, articles, boxes, onChange }: ItemLine
           ))}
         </ul>
       )}
-      {lines.length < MAX_LINES && (
+      {lines.length < limit && (
         // A new selector after every choice, so it is empty for the next item.
         <LoanItemSelector
           key={lines.map((line) => line.entry).join()}
-          label={t(lines.length > 0 ? "loans.addItem" : "loans.item")}
+          label={t(kits ? (lines.length > 0 ? "loans.addItem" : "loans.itemOrKit") : lines.length > 0 ? "loans.kits.addItem" : "loans.item")}
           articles={articles.filter(isFree)}
           boxes={boxes.filter(isFree)}
+          kits={kits?.filter(isFreeKit)}
           value=""
           onValueChange={add}
         />

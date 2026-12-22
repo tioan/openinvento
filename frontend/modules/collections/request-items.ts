@@ -1,10 +1,14 @@
-import type { LoanRequestItem, RequestState } from "./api"
+import type { KitContent, LoanRequestItem, RequestState } from "./api"
 import { formatDays } from "./dates"
 
 type Item = Pick<LoanRequestItem, "entry_name" | "quantity" | "starts_on" | "ends_on">
 
 export const itemName = ({ entry_name, quantity }: Pick<Item, "entry_name" | "quantity">) =>
   quantity > 1 ? `${entry_name} × ${quantity}` : entry_name
+
+/** What is in a kit, like "Camera, Battery × 2". */
+export const kitContents = (language: string, items: KitContent[]) =>
+  new Intl.ListFormat(language, { type: "unit" }).format(items.map(({ name, quantity }) => itemName({ entry_name: name, quantity })))
 
 export const itemNames = (language: string, items: Item[]) => new Intl.ListFormat(language).format(items.map(itemName))
 

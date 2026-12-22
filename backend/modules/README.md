@@ -108,6 +108,10 @@ about who may see them.
 period, or none of them: then the error `entries_not_available` names every line
 that is missing. `unavailable_lines(lines)` finds these without booking anything.
 
+`kits(inventory=...)` lists what can only be booked as a whole. In a `KitLine`, a
+kit goes into `book_several()` and `unavailable_lines()` next to single entries,
+and has one reference. `kit_busy_periods()` is `busy_periods()` for a kit.
+
 Loans answers through `register_lending_provider()`, called in the `ready()` of
 its app config. Only one module can do that.
 

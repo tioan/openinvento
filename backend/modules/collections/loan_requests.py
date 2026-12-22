@@ -29,6 +29,7 @@ from modules import lending
 from modules.lending import BookingState
 from openinvento.api_errors import ApiError, api_error
 
+from .kits import collection_kits
 from .models import DAY_TOLERANCE, LoanRequest, LoanRequestItem, PeriodInfo
 from .serializers import RequestSettingsSerializer, collection_permissions
 
@@ -75,6 +76,7 @@ def load_states(loan_requests):
     """Set ``state`` on the requests and on their items, and return the requests as a list."""
     loan_requests = list(loan_requests)
     prefetch_related_objects(loan_requests, "items__entry")
+    load_kits(item for loan_request in loan_requests for item in loan_request.items.all())
     bookings = lending.booking_states(
         item.booking_reference for loan_request in loan_requests for item in loan_request.items.all()
         if item.booking_reference
@@ -86,6 +88,14 @@ def load_states(loan_requests):
             states.add(item.state)
         loan_request.state = next(state for state in RequestState.BY_PRIORITY if state in states)
     return loan_requests
+
+
+def load_kits(items):
+    """Set ``kit`` on items that ask for one: a lending.BookableKit, or None if it is gone."""
+    items = [item for item in items if item.kit_id is not None]
+    kits = {kit.pk: kit for kit in lending.kits(pks={item.kit_id for item in items})} if items else {}
+    for item in items:
+        item.kit = kits.get(item.kit_id)
 
 
 def _item_state(status, item, bookings):
@@ -168,11 +178,17 @@ class NewItemSerializer(serializers.ModelSerializer):
 
 
 class NewItemOfSeveralSerializer(NewItemSerializer):
-    # The public id of an entry in the collection.
-    entry = serializers.UUIDField()
+    # The public id of an entry or of a kit in the collection.
+    entry = serializers.UUIDField(required=False)
+    kit = serializers.UUIDField(required=False)
 
     class Meta(NewItemSerializer.Meta):
-        fields = ("entry", *NewItemSerializer.Meta.fields)
+        fields = ("entry", "kit", *NewItemSerializer.Meta.fields)
+
+    def validate(self, attrs):
+        if ("entry" in attrs) == ("kit" in attrs):
+            raise serializers.ValidationError("Send either an entry or a kit.")
+        return super().validate(attrs)
 
 
 class NewRequestForSeveralSerializer(NewRequestSerializer):
@@ -188,34 +204,50 @@ def create_request(collection, entry, data):
     item.is_valid(raise_exception=True)
     serializer = NewRequestSerializer(data=data)
     serializer.is_valid(raise_exception=True)
-    items = [LoanRequestItem(entry=entry, **item.validated_data)]
+    items = [_new_item(entry, item.validated_data)]
     if _taken(collection, items):
         raise api_error(ApiError.COLLECTION_REQUEST_PERIOD_TAKEN)
     return _save_request(collection, serializer.validated_data, items)
 
 
 def create_request_for_several(collection, data):
-    """The same for several entries, each with its own period. The errors name the entries by their place in ``items``."""
+    """The same for several entries and kits, each with its own period. The errors name them by their place in ``items``."""
     serializer = NewRequestForSeveralSerializer(data=data)
     serializer.is_valid(raise_exception=True)
     fields = serializer.validated_data
     wanted = fields.pop("items")
     entries = {
         item.public_id: item.entry for item in collection.public_items().filter(
-            public_id__in=[item["entry"] for item in wanted],
+            public_id__in=[item["entry"] for item in wanted if "entry" in item],
         ).select_related("entry")
     }
+    asks_for_kits = any("kit" in item for item in wanted)
+    kits = {row.public_id: kit for row, kit in collection_kits(collection, public=True)} if asks_for_kits else {}
+    found = [entries.get(item.pop("entry")) if "entry" in item else kits.get(item.pop("kit")) for item in wanted]
     # Hidden or removed since the visitor opened the page.
-    unknown = [{"index": index} for index, item in enumerate(wanted) if item["entry"] not in entries]
+    unknown = [{"index": index} for index, target in enumerate(found) if target is None]
     if unknown:
         raise api_error(ApiError.COLLECTION_ENTRY_NOT_FOUND, params={"items": unknown})
-    items = [LoanRequestItem(**{**item, "entry": entries[item["entry"]]}) for item in wanted]
+    items = [_new_item(target, fields) for target, fields in zip(found, wanted, strict=True)]
     taken = _taken(collection, items)
     if taken:
         raise api_error(ApiError.COLLECTION_REQUEST_PERIOD_TAKEN, params={
-            "items": [{"index": index, "name": items[index].entry.name} for index in taken],
+            "items": [{"index": index, "name": items[index].entry_name} for index in taken],
         })
     return _save_request(collection, fields, items)
+
+
+def _new_item(target, fields):
+    """target is an entry or a lending.BookableKit."""
+    item = LoanRequestItem(entry_name=target.name, **fields)
+    if isinstance(target, lending.BookableKit):
+        item.kit_id, item.kit = target.pk, target
+    else:
+        item.entry = target
+    # A box is one piece, and so is a kit.
+    if item.entry is None or item.entry.type != "article":
+        item.quantity = 1
+    return item
 
 
 def _taken(collection, items):
@@ -223,16 +255,15 @@ def _taken(collection, items):
 
     Without a reason or a number: the owner only allowed to tell that much.
     """
-    for item in items:
-        # A box is one piece.
-        if item.entry.type != "article":
-            item.quantity = 1
     if collection.period_info == PeriodInfo.NONE:
         return []
     return [index for index, _ in lending.unavailable_lines([booking_line(item) for item in items])]
 
 
 def booking_line(item):
+    """What to book for an item. Its kit has to be loaded, see load_kits()."""
+    if item.kit_id is not None:
+        return lending.KitLine(item.kit, item.starts_on, item.ends_on)
     return lending.BookingLine(item.entry, item.starts_on, item.ends_on, item.quantity)
 
 
@@ -249,7 +280,6 @@ def _save_request(collection, fields, items):
         )
         for item in items:
             item.request = loan_request
-            item.entry_name = item.entry.name
         LoanRequestItem.objects.bulk_create(items)
         # Counted after saving: the write makes simultaneous requests wait for each other. The error undoes it.
         if open_requests().filter(collection=collection).count() > MAX_OPEN_REQUESTS:
@@ -270,8 +300,16 @@ def _save_request(collection, fields, items):
 
 def busy_days(entry):
     """The periods in which no piece is free, for the days a visitor can ask for."""
+    return _busy_days(lending.busy_periods, entry)
+
+
+def kit_busy_days(kit):
+    return _busy_days(lending.kit_busy_periods, kit)
+
+
+def _busy_days(busy_periods, target):
     today = timezone.localdate()
-    periods = lending.busy_periods(entry, today, today + timedelta(days=MAX_DAYS_AHEAD + MAX_DAYS))
+    periods = busy_periods(target, today, today + timedelta(days=MAX_DAYS_AHEAD + MAX_DAYS))
     return [{"starts_on": first, "ends_on": last} for first, last in periods]
 
 
@@ -348,7 +386,7 @@ class LoanRequestItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = LoanRequestItem
-        fields = ("id", "entry", "entry_name", "quantity", "starts_on", "ends_on", "state", "can_accept", "free_pieces")
+        fields = ("id", "entry", "kit_id", "entry_name", "quantity", "starts_on", "ends_on", "state", "can_accept", "free_pieces")
         read_only_fields = fields
 
 
@@ -385,16 +423,23 @@ class LoanRequestSerializer(SingleItemMixin, serializers.ModelSerializer):
         items = loan_request.items.all()
         for item in items:
             item.can_accept = item.state == RequestState.OPEN and is_bookable(loan_request, item)
-            item.free_pieces = lending.free_pieces(item.entry, item.starts_on, item.ends_on) if item.can_accept else None
+            if not item.can_accept:
+                item.free_pieces = None
+            elif item.kit_id is None:
+                item.free_pieces = lending.free_pieces(item.entry, item.starts_on, item.ends_on)
+            else:
+                # A kit is one piece. Whether it is free is asked below.
+                item.free_pieces = 1
         bookable = [item for item in items if item.can_accept]
-        if len(bookable) > 1:
+        if len(bookable) > 1 or any(item.kit_id is not None for item in bookable):
             for index, free in lending.unavailable_lines([booking_line(item) for item in bookable]):
                 bookable[index].free_pieces = free
 
 
 def is_bookable(loan_request, item):
-    """Whether the entry is still in the collection's inventory, its period not over, and a module there that lends."""
-    in_inventory = item.entry is not None and item.entry.inventory_id == loan_request.collection.inventory_id
+    """Whether the entry or kit is still in the collection's inventory, its period not over, and a module there that lends."""
+    target = item.entry if item.kit_id is None else item.kit
+    in_inventory = target is not None and target.inventory_id == loan_request.collection.inventory_id
     return in_inventory and not item.is_over() and lending.can_book()
 
 
@@ -480,10 +525,11 @@ class LoanRequestActions:
             if loan_request.needs_everything and len(ids) < len(items):
                 raise api_error(ApiError.COLLECTION_REQUEST_ALL_OR_NOTHING)
             chosen = [items[pk] for pk in ids]
+            load_kits(chosen)
             if not all(is_bookable(loan_request, item) for item in chosen):
                 raise api_error(ApiError.COLLECTION_REQUEST_NOT_BOOKABLE)
             notes = f"Requested by {loan_request.name}"
-            if len(chosen) == 1:
+            if len(chosen) == 1 and chosen[0].kit_id is None:
                 [item] = chosen
                 references = [
                     lending.book(item.entry, request.user, item.starts_on, item.ends_on, item.quantity, notes=notes),

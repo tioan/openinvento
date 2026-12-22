@@ -14,7 +14,7 @@ type MissingItemsDialogProps = {
   onCancel: () => void
 }
 
-/** Some of the chosen items aren't free, and nothing is booked yet: book the others, or cancel. */
+/** Some of the chosen items or kits aren't free, and nothing is booked yet: book the others, or cancel. */
 export default function MissingItemsDialog({ missing, rest, busy, onBookRest, onCancel }: MissingItemsDialogProps) {
   const { t, i18n } = useTranslation()
   return (
@@ -25,8 +25,8 @@ export default function MissingItemsDialog({ missing, rest, busy, onBookRest, on
           <DialogDescription>{t("loans.missing.description")}</DialogDescription>
         </DialogHeader>
         <ul className="grid gap-1 rounded-lg border p-3">
-          {missing.map((item) => (
-            <li key={item.index} className="break-words">
+          {missing.map((item, index) => (
+            <li key={index} className="break-words">
               <span className="font-medium">{item.name}</span>
               {item.available > 0 && <span className="text-muted-foreground"> ({t("loans.missing.some", { available: item.available })})</span>}
             </li>

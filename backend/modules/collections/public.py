@@ -18,6 +18,7 @@ from rest_framework.views import APIView
 from modules.availability import get_availability
 from openinvento.throttling import AnonRateThrottle
 
+from .kits import collection_kits, kit_contents
 from .loan_requests import (
     RequestStatusSerializer,
     accepts_requests,
@@ -25,6 +26,7 @@ from .loan_requests import (
     create_request,
     create_request_for_several,
     get_request_by_token,
+    kit_busy_days,
     load_states,
     withdraw_request,
 )
@@ -67,12 +69,14 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
 
     cover = serializers.SerializerMethodField()
     entries = serializers.SerializerMethodField()
+    # With the names of what is in them. Empty while the loans module is disabled.
+    kits = serializers.SerializerMethodField()
     # What the request form needs to know, or null while visitors can't ask to borrow entries.
     requests = serializers.SerializerMethodField()
 
     class Meta:
         model = Collection
-        fields = ("name", "description", "cover", "entries", "requests")
+        fields = ("name", "description", "cover", "entries", "kits", "requests")
         read_only_fields = fields
 
     def get_cover(self, collection):
@@ -85,6 +89,17 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
             **self.context, "availability": availability, "accepts_requests": accepts_requests(collection),
         }
         return PublicEntrySerializer(items, many=True, context=context).data
+
+    def get_kits(self, collection):
+        return [
+            {
+                "id": str(row.public_id),
+                "name": kit.name,
+                "items": kit_contents(kit),
+                "availability": kit.availability,
+            }
+            for row, kit in collection_kits(collection, public=True)
+        ]
 
     def get_requests(self, collection):
         if not accepts_requests(collection):
@@ -192,7 +207,7 @@ class PublicEntryRequestView(PublicView):
 
 
 class PublicRequestsView(PublicView):
-    """The same for several entries at once: contact data once, and in ``items`` the entries with their periods."""
+    """The same for several entries and kits at once: contact data once, and in ``items`` each with its period."""
 
     throttle_classes = (RequestThrottle,)
 
@@ -212,6 +227,19 @@ class PublicEntryBusyView(PublicView):
         if item is None or collection.period_info != PeriodInfo.CALENDAR or not accepts_requests(collection):
             raise Http404
         return Response(busy_days(item.entry))
+
+
+class PublicKitBusyView(PublicView):
+    """The same for a kit: the days on which it isn't complete."""
+
+    def get(self, request, token, public_id):
+        collection = self.get_collection(token)
+        if collection.period_info != PeriodInfo.CALENDAR or not accepts_requests(collection):
+            raise Http404
+        for row, kit in collection_kits(collection, public=True):
+            if row.public_id == public_id:
+                return Response(kit_busy_days(kit))
+        raise Http404
 
 
 class PublicRequestStatusView(PublicView):

@@ -5,7 +5,7 @@ import { useParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { ApiError, getApiUrl } from "@/utils/api/base"
 
-import { collectionsApi, type PublicCollection } from "./api"
+import { collectionsApi, type PublicCollection, type PublicOffer } from "./api"
 import LoanRequestDialog from "./LoanRequestDialog"
 import PublicEntryCard from "./PublicEntryCard"
 import RememberedRequests from "./RememberedRequests"
@@ -26,7 +26,10 @@ function PublicCollectionView({ token }: { token: string }) {
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   const [formOpen, setFormOpen] = useState(false)
   const chosen = draft.lines.map((line) => line.entry.id)
-  const busyPeriods = useBusyPeriods(token, collection?.requests?.period_info === "calendar" ? chosen : [])
+  const busyPeriods = useBusyPeriods(token, collection?.requests?.period_info === "calendar" ? draft.lines.map((line) => line.entry) : [])
+  const offers: PublicOffer[] = collection
+    ? [...collection.entries, ...collection.kits.map((kit) => ({ ...kit, image: null, can_choose_quantity: false }))]
+    : []
 
   useEffect(() => {
     let active = true
@@ -74,11 +77,11 @@ function PublicCollectionView({ token }: { token: string }) {
             {collection.description && <p className="max-w-prose whitespace-pre-line break-words text-muted-foreground">{collection.description}</p>}
           </header>
           <RememberedRequests />
-          {collection.entries.length === 0 ? (
+          {offers.length === 0 ? (
             <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.public.empty")}</p>
           ) : (
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {collection.entries.map((entry) => (
+              {offers.map((entry) => (
                 <PublicEntryCard
                   key={entry.id}
                   entry={entry}
@@ -109,7 +112,7 @@ function PublicCollectionView({ token }: { token: string }) {
               draft={draft}
               busyPeriods={busyPeriods}
               info={collection.requests}
-              canChooseMore={collection.entries.length > 1}
+              canChooseMore={offers.length > 1}
               onChange={setDraft}
               onChooseMore={() => setFormOpen(false)}
               onClose={discard}

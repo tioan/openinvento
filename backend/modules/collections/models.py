@@ -159,6 +159,28 @@ class CollectionEntry(models.Model):
         return f"{self.entry} in {self.collection}"
 
 
+class CollectionKit(models.Model):
+    """A kit in a collection. Like the entries, visitors see it by name, together with what is in it."""
+
+    collection = models.ForeignKey(Collection, on_delete=models.CASCADE, related_name="kit_items")
+    # From modules.lending.kits(). Not a foreign key, because kits belong to another module. Rows of deleted kits are ignored.
+    kit_id = models.PositiveBigIntegerField()
+    added_at = models.DateTimeField(auto_now_add=True)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    hidden = models.BooleanField(default=False)
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(fields=("collection", "kit_id"), name="unique_collection_kit"),
+        )
+
+    def __str__(self):
+        return f"Kit {self.kit_id} in {self.collection}"
+
+
 class LoanRequest(models.Model):
     """A visitor of the public view asks to borrow entries, see LoanRequestItem.
 
@@ -214,13 +236,15 @@ class LoanRequest(models.Model):
 
 
 class LoanRequestItem(models.Model):
-    """One entry a visitor asks for, with its own period."""
+    """One entry or kit a visitor asks for, with its own period."""
 
     request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name="items")
     entry = models.ForeignKey(
         "inventory.InventoryEntry", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
     )
-    # Still there for the visitor when the entry is deleted.
+    # Set for a kit instead of the entry, see CollectionKit.
+    kit_id = models.PositiveBigIntegerField(null=True, blank=True)
+    # Of the entry or kit. Still there for the visitor when it is deleted.
     entry_name = models.CharField(max_length=255)
     quantity = models.PositiveIntegerField(default=1)
     # Whole days, both included.

@@ -1,11 +1,12 @@
-from datetime import UTC, datetime, time
+from datetime import UTC, datetime, time, timedelta
 
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -23,9 +24,15 @@ from .availability import (
     require_available,
     require_unreserved,
     today,
+    unavailable_groups,
 )
-from .models import Loan, LoanSettings, Reservation
+from .calendar import calendar_items, render_ical
+from .models import CalendarFeed, Kit, KitLoan, Loan, LoanSettings, Reservation
 from .serializers import (
+    CalendarItemSerializer,
+    CalendarRangeSerializer,
+    KitSerializer,
+    LendKitSerializer,
     LendSeveralSerializer,
     LoanSerializer,
     LoanSettingsSerializer,
@@ -36,15 +43,50 @@ from .serializers import (
 )
 
 
+def entry_ids(items, kits):
+    """The entries of a step with several items and kits, to lock them."""
+    return [item["entry"].pk for item in items] + [item.entry_id for kit in kits for item in kit.current_items()]
+
+
+def kit_lines(kit, entries, start, end):
+    """The items of a kit as lines. The entries are the locked ones."""
+    items = kit.current_items()
+    if not items:
+        raise api_error(ApiError.KIT_EMPTY)
+    for item in items:
+        # Deleted a moment ago.
+        if item.entry_id not in entries:
+            raise api_error(ApiError.KIT_ITEM_NOT_AVAILABLE, params={"item": item.entry.name, "available": 0})
+    return [Line(entries[item.entry_id], start, end, item.quantity) for item in items]
+
+
+def all_lines(items, kits, entries, start, end):
+    """The lines of a step with several items and kits, and the kits as pairs with theirs. Refused if one isn't free."""
+    lines = [Line(entries[item["entry"].pk], start, end, item["quantity"]) for item in items]
+    kits = [(kit, kit_lines(kit, entries, start, end)) for kit in kits]
+    require_all_available(lines, kits)
+    return lines, kits
+
+
+def create_loans(lines, kits, **common):
+    """Lend out checked lines. The loans of a kit are tied together."""
+    common.setdefault("lent_at", timezone.now())
+    loans = [Loan.objects.create(entry=line.entry, quantity=line.quantity, **common) for line in lines]
+    for kit, its_lines in kits:
+        loans += create_loans(its_lines, (), kit_loan=KitLoan.objects.create(kit=kit, name=kit.name), **common)
+    return loans
+
+
 class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     serializer_class = LoanSerializer
     permission_classes = (IsAuthenticated,)
+    lookup_value_regex = r"\d+"
 
     def get_queryset(self):
         return Loan.objects.filter(
             lent_by=self.request.user,
             entry__inventory__users=self.request.user,
-        ).select_related("entry", "lent_by")
+        ).select_related("entry", "lent_by", "kit_loan")
 
     def perform_create(self, serializer):
         entry = serializer.validated_data["entry"]
@@ -75,34 +117,33 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
 
     @action(detail=True, methods=("post",), url_path="return")
     def return_loan(self, request, pk=None):
-        loan = self.get_object()
+        """Members can also return the loans of someone who left, or they would block their entries for good."""
+        loan = get_object_or_404(
+            Loan.objects.filter(entry__inventory__users=request.user).select_related("entry__inventory"), pk=pk,
+        )
+        if not LoanAccess(request.user).can_change(loan.entry, loan.lent_by_id):
+            raise Http404
         if loan.returned_at is None:
             loan.returned_at = timezone.now()
             loan.save(update_fields=("returned_at",))
-        return Response(LoanSerializer(loan, context={"request": request}).data)
+        data = LoanSerializer(loan, context={"request": request}).data
+        return Response(data if loan.lent_by_id == request.user.pk else {**data, "notes": ""})
 
     @action(detail=False, methods=("post",))
     def lend(self, request):
-        """Lend out several entries from today on, or none of them if one isn't free.
+        """Lend out several entries and kits from today on, or none of them if one isn't free.
 
         Unlike a single loan, this also refuses entries that are only taken by other loans.
         """
         serializer = LendSeveralSerializer(data=request.data, context=self.get_serializer_context())
         serializer.is_valid(raise_exception=True)
         common = serializer.validated_data
-        items = common.pop("items")
+        items, kits = common.pop("items"), common.pop("kits")
         due = due_day(Loan(**common))
         end = max(due, today()) if due else None
-        with locked_entries([item["entry"].pk for item in items]) as entries:
-            lines = [Line(entries[item["entry"].pk], today(), end, item["quantity"]) for item in items]
-            require_all_available(lines)
-            lent_at = timezone.now()
-            loans = [
-                Loan.objects.create(
-                    entry=line.entry, quantity=line.quantity, lent_by=request.user, lent_at=lent_at, **common,
-                )
-                for line in lines
-            ]
+        with locked_entries(entry_ids(items, kits)) as entries:
+            lines, kits = all_lines(items, kits, entries, today(), end)
+            loans = create_loans(lines, kits, lent_by=request.user, **common)
         return Response(self.get_serializer(loans, many=True).data, status=201)
 
     @action(detail=False, methods=("post",), url_path="return")
@@ -138,7 +179,7 @@ class ReservationViewSet(
         inventory = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
         if inventory:
             reservations = reservations.filter(entry__inventory=inventory)
-        return reservations.select_related("entry__inventory", "reserved_by")
+        return reservations.select_related("entry__inventory", "reserved_by", "kit_loan")
 
     def get_serializer_context(self):
         return {**super().get_serializer_context(), "access": LoanAccess(self.request.user)}
@@ -153,21 +194,21 @@ class ReservationViewSet(
 
     @action(detail=False, methods=("post",))
     def reserve(self, request):
-        """Reserve several entries for the same days, or none of them if one isn't free."""
+        """Reserve several entries and kits for the same days, or none of them if one isn't free."""
         serializer = ReserveSeveralSerializer(data=request.data, context=self.get_serializer_context())
         serializer.is_valid(raise_exception=True)
         common = serializer.validated_data
-        items = common.pop("items")
-        with locked_entries([item["entry"].pk for item in items]) as entries:
-            lines = [
-                Line(entries[item["entry"].pk], common["starts_on"], common["ends_on"], item["quantity"]) for item in items
+        items, kits = common.pop("items"), common.pop("kits")
+        with locked_entries(entry_ids(items, kits)) as entries:
+            lines, kits = all_lines(items, kits, entries, common["starts_on"], common["ends_on"])
+            groups = [(None, lines)] + [
+                (KitLoan.objects.create(kit=kit, name=kit.name), its_lines) for kit, its_lines in kits
             ]
-            require_all_available(lines)
             reservations = [
                 Reservation.objects.create(
-                    entry=line.entry, quantity=line.quantity, reserved_by=request.user, **common,
+                    entry=line.entry, quantity=line.quantity, reserved_by=request.user, kit_loan=kit_loan, **common,
                 )
-                for line in lines
+                for kit_loan, its_lines in groups for line in its_lines
             ]
         return Response(self.get_serializer(reservations, many=True).data, status=201)
 
@@ -200,6 +241,7 @@ class ReservationViewSet(
             lent_by=self.request.user,
             quantity=reservation.quantity,
             lent_at=lent_at,
+            kit_loan_id=reservation.kit_loan_id,
             due_at=datetime.combine(reservation.ends_on, time.min, tzinfo=UTC),
             notes=reservation.notes if reservation.reserved_by_id == self.request.user.pk else "",
         )
@@ -279,3 +321,112 @@ class LoanSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+
+class KitViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
+    """The kits in the inventories of the user. Every member can change them, like the entries themselves."""
+
+    serializer_class = KitSerializer
+    permission_classes = (IsAuthenticated,)
+    lookup_value_regex = r"\d+"
+
+    def get_queryset(self):
+        kits = Kit.objects.filter(inventory__users=self.request.user)
+        inventory = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
+        if inventory:
+            kits = kits.filter(inventory=inventory)
+        return kits.select_related("inventory").prefetch_related("items__entry")
+
+    @action(detail=True, methods=("post",))
+    def lend(self, request, pk=None):
+        """Lend out all items from today on, or none of them if one isn't free."""
+        kit = self.get_object()
+        serializer = LendKitSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        planned = Loan(**serializer.validated_data)
+        due = due_day(planned)
+        with locked_entries(entry_ids([], [kit])) as entries:
+            lines = kit_lines(kit, entries, today(), max(due, today()) if due else None)
+            for _, missing in unavailable_groups([lines]):
+                index, free = missing[0]
+                raise api_error(
+                    ApiError.KIT_ITEM_NOT_AVAILABLE, params={"item": lines[index].entry.name, "available": free},
+                )
+            loans = create_loans([], [(kit, lines)], lent_by=request.user, **serializer.validated_data)
+        return Response(LoanSerializer(loans, many=True, context={"request": request}).data, status=201)
+
+
+class ReturnKitView(StandardOrAPIKeyAuthMixin, APIView):
+    """Mark everything of a lent kit that is still out as returned. Single items are returned as single loans."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request, kit_loan_id):
+        own = Loan.objects.filter(
+            kit_loan=kit_loan_id, lent_by=request.user, entry__inventory__users=request.user,
+        ).select_related("entry", "kit_loan")
+        if not own:
+            raise Http404
+        own.filter(returned_at__isnull=True).update(returned_at=timezone.now())
+        return Response(LoanSerializer(own.all(), many=True, context={"request": request}).data)
+
+
+class CalendarView(StandardOrAPIKeyAuthMixin, APIView):
+    """The loans and reservations of an inventory from one day to another, for all its members."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request, inventory_uuid):
+        inventory = get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+        days = CalendarRangeSerializer(data=request.query_params)
+        days.is_valid(raise_exception=True)
+        items = calendar_items(inventory, days.validated_data["from"], days.validated_data["to"])
+        return Response(CalendarItemSerializer(items, many=True, context={"access": LoanAccess(request.user)}).data)
+
+
+class CalendarFeedView(APIView):
+    """The member's own feed link of one inventory: GET tells whether there is one, POST makes a new one, DELETE revokes it.
+
+    Not with an API key: the link would keep working after the key was revoked.
+    """
+
+    permission_classes = (IsAuthenticated,)
+
+    def get_inventory(self, request, inventory_uuid):
+        return get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+
+    def get(self, request, inventory_uuid):
+        feed = CalendarFeed.objects.filter(user=request.user, inventory=self.get_inventory(request, inventory_uuid)).first()
+        return Response({"created_at": feed.created_at if feed else None})
+
+    def post(self, request, inventory_uuid):
+        token = CalendarFeed.issue(request.user, self.get_inventory(request, inventory_uuid))
+        return Response({"path": reverse("loan-ical", args=(token,))}, status=201)
+
+    def delete(self, request, inventory_uuid):
+        CalendarFeed.objects.filter(user=request.user, inventory=self.get_inventory(request, inventory_uuid)).delete()
+        return Response(status=204)
+
+
+class ICalFeedView(APIView):
+    """The iCal feed behind a secret link. Unknown, revoked and no longer valid links all get the same 404."""
+
+    authentication_classes = ()
+    permission_classes = (AllowAny,)
+    # How long returned loans stay in the feed.
+    PAST_DAYS = timedelta(days=90)
+
+    def perform_content_negotiation(self, request, force=False):
+        # Calendar apps ask for text/calendar, which no renderer of the API offers; they must not get a 406.
+        return super().perform_content_negotiation(request, force=True)
+
+    def get(self, request, token):
+        feed = CalendarFeed.for_token(token)
+        if feed is None:
+            raise Http404
+        items = calendar_items(feed.inventory, today() - self.PAST_DAYS)
+        response = HttpResponse(render_ical(feed.inventory, items), content_type="text/calendar; charset=utf-8")
+        response["Cache-Control"] = "private, no-store"
+        response["Referrer-Policy"] = "no-referrer"
+        response["X-Robots-Tag"] = "noindex"
+        return response

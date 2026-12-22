@@ -434,8 +434,16 @@
         "entry_reserved": "Dieses Objekt ist ab {{date}} reserviert. Wähle ein früheres Fälligkeitsdatum oder eine kleinere Anzahl.",
         "reservation_closed": "Diese Reservierung wurde storniert, schon verliehen oder ist vorbei.",
         "reservation_not_due": "Diese Reservierung hat noch nicht begonnen.",
+        "kit_item_not_available": "Es wurde nichts verliehen: Von {{item}} sind in diesem Zeitraum nur {{available}} frei.",
+        "kit_empty": "Dieses Kit hat keine Objekte.",
         "entries_not_available": "In diesem Zeitraum nicht frei: {{items}}."
-      }
+      },
+      "calendar": "Fehler beim Laden des Kalenders.",
+      "feed": "Fehler beim Laden oder Ändern des Kalender-Links.",
+      "kitLoad": "Fehler beim Laden der Kits.",
+      "kitSave": "Fehler beim Speichern des Kits.",
+      "kitDelete": "Fehler beim Löschen des Kits.",
+      "kitLend": "Fehler beim Verleihen des Kits."
     },
     "history": "Deine Ausleihen",
     "item": "Objekt",
@@ -475,7 +483,65 @@
       "showNames": "Zeigen, wer verleiht und reserviert",
       "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen und Reservierungen anderer. Notizen bleiben immer privat."
     },
-    "addItem": "Weiteres Objekt hinzufügen",
+    "calendar": {
+      "title": "Kalender",
+      "description": "Ausleihen und Reservierungen dieses Inventars.",
+      "today": "Heute",
+      "month": "Monat",
+      "week": "Woche",
+      "view": "Ansicht",
+      "previous": {
+        "month": "Voriger Monat",
+        "week": "Vorige Woche"
+      },
+      "next": {
+        "month": "Nächster Monat",
+        "week": "Nächste Woche"
+      },
+      "count_one": "{{count}} Eintrag",
+      "count_other": "{{count}} Einträge",
+      "more": "+{{count}} weitere",
+      "empty": "An diesem Tag ist nichts verliehen oder reserviert.",
+      "openEnd": "seit {{date}}, ohne Fälligkeitsdatum",
+      "byYou": "du",
+      "status": {
+        "reserved": "Reserviert",
+        "lentOut": "Verliehen",
+        "overdue": "Überfällig",
+        "returned": "Zurückgegeben"
+      }
+    },
+    "feed": {
+      "title": "In deiner Kalender-App abonnieren",
+      "description": "Ein geheimer Link zeigt die Ausleihen und Reservierungen dieses Inventars in deiner Kalender-App, ohne Namen und Notizen. Wer den Link hat, kann sie sehen.",
+      "create": "Link erstellen",
+      "replace": "Neuen Link erstellen",
+      "revoke": "Link widerrufen",
+      "link": "Dein Link",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "once": "Kopiere den Link jetzt, er wird nicht noch einmal angezeigt. Ein neuer Link ersetzt den alten.",
+      "active": "Dein Link ist seit {{date}} aktiv. Er wurde nur beim Erstellen angezeigt."
+    },
+    "kits": {
+      "title": "Kits",
+      "description": "Objekte, die zusammen verliehen werden, zum Beispiel eine Kamera mit Akkus und Objektiven.",
+      "empty": "Noch keine Kits.",
+      "new": "Neues Kit",
+      "edit": "Bearbeiten",
+      "name": "Name",
+      "items": "Objekte",
+      "noItems": "Füge mindestens ein Objekt hinzu.",
+      "save": "Kit speichern",
+      "lend": "Verleihen",
+      "confirmLend": "Alle Objekte verleihen",
+      "confirmDelete": "Kit {{name}} löschen? Die Objekte und Ausleihen bleiben erhalten.",
+      "complete": "Alle {{count}} Objekte sind zurück.",
+      "missing": "Es fehlt noch: {{items}}",
+      "returnAll": "Alles zurückgeben",
+      "addItem": "Weiteres Objekt hinzufügen"
+    },
+    "addItem": "Weiteres Objekt oder Kit hinzufügen",
     "lines": {
       "quantityOf": "Anzahl von {{name}}",
       "remove": "{{name}} entfernen"
@@ -494,7 +560,8 @@
       "returnSelected": "Auswahl zurückgeben",
       "lendSelected": "Auswahl verleihen",
       "cancelSelected": "Auswahl stornieren"
-    }
+    },
+    "itemOrKit": "Objekt oder Kit"
   },
   "collections": {
     "pageDescription": "Artikel und Kisten, über Orte hinweg zusammengestellt, z. B. „Elektrowerkzeug“ oder „Campingausrüstung“.",
@@ -768,7 +835,16 @@
       "entry_not_available": "An diesen Tagen sind nicht genug Stück frei (noch verfügbar: {{available}}).",
       "too_many_requests": "Zu viele Anfragen von deinem Anschluss. Versuche es in einer Stunde noch einmal.",
       "collection_request_period_taken": "An diesen Tagen ist es nicht oder nicht in dieser Anzahl frei. Versuche es mit anderen Tagen.",
-      "collection_request_all_or_nothing": "Die anfragende Person braucht alles zusammen."
+      "collection_request_all_or_nothing": "Die anfragende Person braucht alles zusammen.",
+      "addKit": "Das Kit konnte nicht hinzugefügt werden.",
+      "collection_kit_not_found": "Eines der Kits gibt es nicht mehr, es ist leer oder gehört zu einem anderen Inventar."
+    },
+    "kits": {
+      "title": "Kits",
+      "pick": "Kit wählen",
+      "add": "Kit hinzufügen",
+      "contents": "Enthält: {{items}}",
+      "publicHint": "Besucher sehen den Namen eines Kits sowie Namen und Anzahl der Objekte darin, auch von Objekten, die selbst nicht in dieser Kollektion sind."
     }
   },
   "publicpage": {

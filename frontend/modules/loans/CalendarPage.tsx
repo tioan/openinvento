@@ -1,0 +1,184 @@
+import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Link } from "react-router"
+import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, RotateCcwIcon } from "lucide-react"
+import { cn } from "cn"
+
+import { Button, buttonVariants } from "@/components/ui/button"
+import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import BaseScreen from "@/layouts/BaseScreen"
+
+import { loansApi, type CalendarItem } from "./api"
+import CalendarFeedSection from "./CalendarFeedSection"
+import { addDays, addMonths, firstWeekday, formatDays, today, visibleDays } from "./dates"
+
+type View = "month" | "week"
+
+// How many items a day of the month view names before it only counts the rest.
+const MONTH_ITEMS = 3
+
+/** Loans and reservations of the selected inventory by month or week. */
+export default function CalendarPage() {
+  const { selectedInventoryUuid } = useSelectedInventory()
+  const { t } = useTranslation()
+  return (
+    <BaseScreen
+      title={t("loans.calendar.title")}
+      description={t("loans.calendar.description")}
+      actions={<Link to="/app/loans" className={buttonVariants({ variant: "outline" })}><ArrowLeftIcon />{t("loans.title")}</Link>}
+    >
+      {selectedInventoryUuid && <InventoryCalendar key={selectedInventoryUuid} inventory={selectedInventoryUuid} />}
+    </BaseScreen>
+  )
+}
+
+function itemClass(item: CalendarItem) {
+  if (item.kind === "reservation") return "border-dashed border-primary/60 bg-background"
+  if (item.returned) return "border-transparent bg-muted text-muted-foreground"
+  if (item.overdue) return "border-transparent bg-destructive/15 text-destructive"
+  return "border-transparent bg-primary/15"
+}
+
+function itemName(item: CalendarItem) {
+  return item.quantity > 1 ? `${item.entry_name} × ${item.quantity}` : item.entry_name
+}
+
+function InventoryCalendar({ inventory }: { inventory: string }) {
+  const { t, i18n } = useTranslation()
+  const [view, setView] = useState<View>("month")
+  const [selected, setSelected] = useState(today)
+  const [items, setItems] = useState<CalendarItem[]>([])
+  // Translated when shown, so a language change doesn't load the calendar again.
+  const [errorKey, setErrorKey] = useState<string | null>(null)
+  // Counts up to load the shown days again.
+  const [reloads, setReloads] = useState(0)
+  const [returning, setReturning] = useState(false)
+
+  const days = visibleDays(selected, view, firstWeekday(i18n.language))
+  const first = days[0]
+  const last = days[days.length - 1]
+
+  useEffect(() => {
+    // A slow answer for days the user has already left is dropped.
+    let active = true
+    loansApi.calendar(inventory, first, last)
+      .then((loaded) => { if (active) { setItems(loaded); setErrorKey(null) } })
+      .catch(() => { if (active) setErrorKey("loans.errors.calendar") })
+    return () => { active = false }
+  }, [inventory, first, last, reloads])
+
+  async function handleReturn(id: number) {
+    setReturning(true)
+    try {
+      await loansApi.return(id)
+      setReloads((count) => count + 1)
+    } catch {
+      setErrorKey("loans.errors.return")
+    } finally {
+      setReturning(false)
+    }
+  }
+
+  const step = (direction: 1 | -1) => setSelected(view === "month" ? addMonths(selected, direction) : addDays(selected, 7 * direction))
+  const itemsOn = (day: string) => items.filter((item) => item.starts_on <= day && day <= item.last_day)
+  const format = (day: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(i18n.language, { ...options, timeZone: "UTC" }).format(new Date(day))
+  const selectedItems = itemsOn(selected)
+
+  return (
+    <div className="flex w-full flex-col gap-6">
+      {errorKey && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{t(errorKey)}</p>}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" size="icon" aria-label={t(`loans.calendar.previous.${view}`)} onClick={() => step(-1)}><ChevronLeftIcon /></Button>
+          <Button type="button" variant="outline" size="icon" aria-label={t(`loans.calendar.next.${view}`)} onClick={() => step(1)}><ChevronRightIcon /></Button>
+          <Button type="button" variant="outline" onClick={() => setSelected(today())}>{t("loans.calendar.today")}</Button>
+        </div>
+        <h2 className="order-first w-full text-lg font-semibold sm:order-none sm:w-auto" aria-live="polite">
+          {view === "month" ? format(selected, { month: "long", year: "numeric" }) : formatDays(i18n.language, first, last)}
+        </h2>
+        <div className="flex gap-2" role="group" aria-label={t("loans.calendar.view")}>
+          {(["month", "week"] as const).map((value) => (
+            <Button key={value} type="button" variant={view === value ? "default" : "outline"} aria-pressed={view === value} onClick={() => setView(value)}>
+              {t(`loans.calendar.${value}`)}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div className="grid grid-cols-7 text-center text-xs text-muted-foreground" aria-hidden="true">
+          {days.slice(0, 7).map((day) => <span key={day} className="pb-2">{format(day, { weekday: "short" })}</span>)}
+        </div>
+        <div className="overflow-hidden rounded-xl border">
+          {/* The frame draws the outer edges, so the last borders of the days move out of sight. */}
+          <div className="-mr-px -mb-px grid grid-cols-7">
+            {days.map((day) => {
+              const dayItems = itemsOn(day)
+              const shown = view === "month" ? dayItems.slice(0, MONTH_ITEMS) : dayItems
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  aria-pressed={day === selected}
+                  aria-label={`${format(day, { dateStyle: "full" })}, ${t("loans.calendar.count", { count: dayItems.length })}`}
+                  onClick={() => setSelected(day)}
+                  className={cn(
+                    "flex min-w-0 flex-col items-stretch gap-1 border-r border-b p-1 text-left outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:p-1.5",
+                    view === "month" ? "min-h-14 sm:min-h-28" : "min-h-20 sm:min-h-56",
+                    day === selected && "bg-muted",
+                    view === "month" && day.slice(0, 7) !== selected.slice(0, 7) && "text-muted-foreground/60",
+                  )}
+                >
+                  <span className={cn("self-center text-xs sm:self-start", day === today() && "rounded-full bg-primary px-1.5 font-semibold text-primary-foreground")}>{format(day, { day: "numeric" })}</span>
+                  {/* A phone has no room for names: dots there, the names are in the list of the chosen day. */}
+                  <span className="flex flex-wrap justify-center gap-0.5 sm:hidden">
+                    {dayItems.slice(0, 4).map((item) => <span key={`${item.kind}-${item.id}`} className={cn("size-2 rounded-full border", item.kind === "reservation" ? "border-primary" : item.overdue ? "border-destructive bg-destructive" : item.returned ? "border-muted-foreground/40 bg-muted-foreground/40" : "border-primary bg-primary")} />)}
+                    {dayItems.length > 4 && <span className="text-[0.625rem] leading-none">+</span>}
+                  </span>
+                  {shown.map((item) => (
+                    <span key={`${item.kind}-${item.id}`} className={cn("hidden truncate rounded border px-1 py-0.5 text-xs sm:block", itemClass(item))}>{itemName(item)}</span>
+                  ))}
+                  {dayItems.length > shown.length && <span className="hidden text-xs text-muted-foreground sm:block">{t("loans.calendar.more", { count: dayItems.length - shown.length })}</span>}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">{format(selected, { dateStyle: "full" })}</h2>
+        {selectedItems.length === 0 ? (
+          <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("loans.calendar.empty")}</div>
+        ) : (
+          <div className="overflow-hidden rounded-xl border">
+            {selectedItems.map((item) => {
+              const status = item.kind === "reservation" ? "reserved" : item.returned ? "returned" : item.overdue ? "overdue" : "lentOut"
+              return (
+                <div key={`${item.kind}-${item.id}`} className="flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0">
+                  <div className="min-w-0">
+                    <p className="font-medium break-words">{itemName(item)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      <span className={cn("mr-2 inline-block rounded border px-1.5 text-xs", itemClass(item))}>{t(`loans.calendar.status.${status}`)}</span>
+                      {item.ends_on ? formatDays(i18n.language, item.starts_on, item.ends_on) : t("loans.calendar.openEnd", { date: formatDays(i18n.language, item.starts_on, item.starts_on) })}
+                      {item.is_own ? ` · ${t("loans.calendar.byYou")}` : item.user_name ? ` · ${item.user_name}` : ""}
+                    </p>
+                    {item.notes && <p className="text-sm break-words text-muted-foreground">{t("loans.notesLabel")}: {item.notes}</p>}
+                  </div>
+                  {item.kind === "loan" && item.can_change && (
+                    <Button type="button" variant="outline" size="sm" disabled={returning} onClick={() => void handleReturn(item.id)}>
+                      <RotateCcwIcon />{t("loans.markReturned")}
+                    </Button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
+      <CalendarFeedSection inventory={inventory} />
+    </div>
+  )
+}

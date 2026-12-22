@@ -14,13 +14,16 @@ from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.models import CustomUser
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
+from modules import lending
 from openinvento.api_errors import ApiError, api_error
 
+from .kits import kit_contents
 from .loan_requests import LoanRequestActions, open_request_count
 from .models import (
     COLLECTABLE_TYPES,
     Collection,
     CollectionEntry,
+    CollectionKit,
     generate_public_token,
 )
 from .serializers import (
@@ -34,6 +37,10 @@ from .serializers import (
 
 class EntryListSerializer(serializers.Serializer):
     entries = serializers.ListField(child=serializers.UUIDField(), allow_empty=False, max_length=500)
+
+
+class KitListSerializer(serializers.Serializer):
+    kits = serializers.ListField(child=serializers.IntegerField(min_value=1), allow_empty=False, max_length=100)
 
 
 class TransferSerializer(serializers.Serializer):
@@ -185,6 +192,51 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
             hidden=serializer.validated_data["hidden"],
         )
         if not updated:
+            raise NotFound()
+        return self.respond_with(collection)
+
+    @action(detail=True, methods=("post",))
+    def kits(self, request, pk=None):
+        """Adds the kits in {"kits": [<id>, ...]}, like entries()."""
+        collection = self.get_object()
+        self.check_can_edit(collection)
+        serializer = KitListSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        wanted = set(serializer.validated_data["kits"])
+        found = lending.kits(pks=wanted, inventory=collection.inventory_id)
+        if len(found) != len(wanted):
+            raise api_error(ApiError.COLLECTION_KIT_NOT_FOUND)
+        CollectionKit.objects.bulk_create(
+            [CollectionKit(collection=collection, kit_id=kit.pk, added_by=request.user) for kit in found],
+            ignore_conflicts=True,
+        )
+        collection.save(update_fields=("updated_at",))
+        return self.respond_with(collection)
+
+    @action(detail=True, methods=("get",), url_path="kits/candidates")
+    def kit_candidates(self, request, pk=None):
+        """The kits of the inventory that can be added. Empty while no enabled module lends."""
+        kits = lending.kits(inventory=self.get_object().inventory_id)
+        return Response([{"id": kit.pk, "name": kit.name, "items": kit_contents(kit)} for kit in kits])
+
+    @action(detail=True, methods=("delete",), url_path=r"kits/(?P<kit_id>\d+)")
+    def remove_kit(self, request, pk=None, kit_id=None):
+        collection = self.get_object()
+        self.check_can_edit(collection)
+        deleted, _ = collection.kit_items.filter(kit_id=kit_id).delete()
+        if not deleted:
+            raise NotFound()
+        collection.save(update_fields=("updated_at",))
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @remove_kit.mapping.patch
+    def update_kit(self, request, pk=None, kit_id=None):
+        """Leaves a kit out of the public view, or shows it again: {"hidden": true}."""
+        collection = self.get_object()
+        self.check_is_owner(collection)
+        serializer = HiddenSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not collection.kit_items.filter(kit_id=kit_id).update(hidden=serializer.validated_data["hidden"]):
             raise NotFound()
         return self.respond_with(collection)
 

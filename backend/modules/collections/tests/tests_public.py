@@ -102,6 +102,7 @@ class PublicViewTests(PublicTestCase):
                  "image": f"/api/collections/public/{token}/entries/{ids['Drill']}/image/",
                  "availability": None, "can_choose_quantity": False},
             ],
+            "kits": [],
             "requests": None,
         })
         body = response.content.decode()

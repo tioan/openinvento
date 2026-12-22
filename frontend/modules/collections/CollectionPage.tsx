@@ -12,6 +12,7 @@ import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
 import { collectionErrorMessage, collectionsApi, type Candidate, type CollectionDetail, type EditMode, type LoanRequest } from "./api"
 import EntryPicker from "./EntryPicker"
+import KitsSection from "./KitsSection"
 import PublicViewSection from "./PublicViewSection"
 import RequestsSection from "./RequestsSection"
 import TakeOverButton from "./TakeOverButton"
@@ -294,6 +295,8 @@ function CollectionView({ uuid }: { uuid: string }) {
             </div>
           )}
         </section>
+
+        <KitsSection collection={current} busy={busy} run={run} />
 
         {current.permissions.can_decide && <RequestsSection collection={current} onDecided={refresh} />}
 

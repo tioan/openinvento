@@ -99,6 +99,7 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
             <DialogDescription>{t("collections.public.confirmText")}</DialogDescription>
           </DialogHeader>
           <p className="text-muted-foreground">{t(`collections.public.${showsTakenDays ? "loanHintDays" : "loanHint"}`)}</p>
+          {collection.kits.some((kit) => !kit.hidden) && <p className="text-muted-foreground">{t("collections.kits.publicHint")}</p>}
           {collection.edit_mode === "shared" && (
             <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">{t("collections.public.sharedWarning")}</p>
           )}

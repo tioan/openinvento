@@ -7,6 +7,7 @@ from .public import (
     PublicEntryBusyView,
     PublicEntryImageView,
     PublicEntryRequestView,
+    PublicKitBusyView,
     PublicRequestStatusView,
     PublicRequestsView,
 )
@@ -26,6 +27,7 @@ urlpatterns = [
          name="collection-public-entry-request"),
     path("public/<str:token>/entries/<uuid:public_id>/busy/", PublicEntryBusyView.as_view(),
          name="collection-public-entry-busy"),
+    path("public/<str:token>/kits/<uuid:public_id>/busy/", PublicKitBusyView.as_view(), name="collection-public-kit-busy"),
     # The token of a visitor's private link to their request.
     path("public-requests/<str:token>/", PublicRequestStatusView.as_view(), name="collection-public-request"),
     *router.urls,

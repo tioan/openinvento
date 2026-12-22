@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Loan, LoanSettings, Reservation
+from .models import CalendarFeed, Kit, KitItem, Loan, LoanSettings, Reservation
 
 
 @admin.register(Loan)
@@ -25,3 +25,26 @@ class ReservationAdmin(admin.ModelAdmin):
 @admin.register(LoanSettings)
 class LoanSettingsAdmin(admin.ModelAdmin):
     list_display = ("inventory", "show_names")
+
+
+@admin.register(CalendarFeed)
+class CalendarFeedAdmin(admin.ModelAdmin):
+    list_display = ("user", "inventory", "created_at")
+    readonly_fields = ("user", "inventory", "created_at")
+
+    def has_add_permission(self, request):
+        return False  # The token is only known when the member creates the link.
+
+
+class KitItemInline(admin.TabularInline):
+    model = KitItem
+    raw_id_fields = ("entry",)
+    extra = 0
+
+
+@admin.register(Kit)
+class KitAdmin(admin.ModelAdmin):
+    list_display = ("name", "inventory")
+    list_filter = ("inventory",)
+    search_fields = ("name",)
+    inlines = (KitItemInline,)

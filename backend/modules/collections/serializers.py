@@ -4,6 +4,7 @@ from inventory.models import Inventory, InventoryEntry
 from inventory.serializers import ProtectedImageField
 from modules import lending
 
+from .kits import collection_kits, kit_contents
 from .models import Collection, EditMode
 
 
@@ -113,10 +114,17 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
 
 class CollectionDetailSerializer(CollectionSerializer):
     entries = serializers.SerializerMethodField()
+    kits = serializers.SerializerMethodField()
     request_settings = serializers.SerializerMethodField()
 
     class Meta(CollectionSerializer.Meta):
-        fields = CollectionSerializer.Meta.fields + ("entries", "request_settings")
+        fields = CollectionSerializer.Meta.fields + ("entries", "kits", "request_settings")
+
+    def get_kits(self, collection):
+        return [
+            {"id": kit.pk, "name": kit.name, "items": kit_contents(kit), "added_at": row.added_at, "hidden": row.hidden}
+            for row, kit in collection_kits(collection)
+        ]
 
     def get_request_settings(self, collection):
         return {

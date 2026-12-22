@@ -434,8 +434,16 @@
         "entry_reserved": "Este elemento está reservado a partir del {{date}}. Elige una fecha de vencimiento anterior o una cantidad menor.",
         "reservation_closed": "Esta reserva se canceló, ya se prestó o ha terminado.",
         "reservation_not_due": "Esta reserva todavía no ha empezado.",
+        "kit_item_not_available": "No se ha prestado nada: de {{item}} solo hay {{available}} libres en este período.",
+        "kit_empty": "Este kit no tiene elementos.",
         "entries_not_available": "No disponible en este período: {{items}}."
-      }
+      },
+      "calendar": "Error al cargar el calendario.",
+      "feed": "Error al cargar o cambiar el enlace del calendario.",
+      "kitLoad": "Error al cargar los kits.",
+      "kitSave": "Error al guardar el kit.",
+      "kitDelete": "Error al eliminar el kit.",
+      "kitLend": "Error al prestar el kit."
     },
     "history": "Tus préstamos",
     "item": "Elemento",
@@ -475,7 +483,65 @@
       "showNames": "Mostrar quién presta y reserva",
       "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos y las reservas de los demás. Las notas siempre son privadas."
     },
-    "addItem": "Añadir otro elemento",
+    "calendar": {
+      "title": "Calendario",
+      "description": "Préstamos y reservas de este inventario.",
+      "today": "Hoy",
+      "month": "Mes",
+      "week": "Semana",
+      "view": "Vista",
+      "previous": {
+        "month": "Mes anterior",
+        "week": "Semana anterior"
+      },
+      "next": {
+        "month": "Mes siguiente",
+        "week": "Semana siguiente"
+      },
+      "count_one": "{{count}} elemento",
+      "count_other": "{{count}} elementos",
+      "more": "+{{count}} más",
+      "empty": "No hay nada prestado ni reservado este día.",
+      "openEnd": "desde el {{date}}, sin fecha de vencimiento",
+      "byYou": "tú",
+      "status": {
+        "reserved": "Reservado",
+        "lentOut": "Prestado",
+        "overdue": "Vencido",
+        "returned": "Devuelto"
+      }
+    },
+    "feed": {
+      "title": "Suscribirse en tu aplicación de calendario",
+      "description": "Un enlace secreto muestra los préstamos y las reservas de este inventario en tu aplicación de calendario, sin nombres ni notas. Cualquiera que tenga el enlace puede verlos.",
+      "create": "Crear enlace",
+      "replace": "Crear un enlace nuevo",
+      "revoke": "Revocar enlace",
+      "link": "Tu enlace",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "once": "Copia el enlace ahora, no se volverá a mostrar. Un enlace nuevo sustituye al anterior.",
+      "active": "Tu enlace está activo desde el {{date}}. Solo se mostró al crearlo."
+    },
+    "kits": {
+      "title": "Kits",
+      "description": "Elementos que se prestan juntos, como una cámara con sus baterías y objetivos.",
+      "empty": "Todavía no hay kits.",
+      "new": "Nuevo kit",
+      "edit": "Editar",
+      "name": "Nombre",
+      "items": "Elementos",
+      "noItems": "Añade al menos un elemento.",
+      "save": "Guardar kit",
+      "lend": "Prestar",
+      "confirmLend": "Prestar todos los elementos",
+      "confirmDelete": "¿Eliminar el kit {{name}}? Sus elementos y préstamos se conservan.",
+      "complete": "Los {{count}} elementos se han devuelto.",
+      "missing": "Todavía falta: {{items}}",
+      "returnAll": "Devolver todo",
+      "addItem": "Añadir otro elemento"
+    },
+    "addItem": "Añadir otro elemento o kit",
     "lines": {
       "quantityOf": "Cantidad de {{name}}",
       "remove": "Quitar {{name}}"
@@ -494,7 +560,8 @@
       "returnSelected": "Devolver selección",
       "lendSelected": "Prestar selección",
       "cancelSelected": "Cancelar selección"
-    }
+    },
+    "itemOrKit": "Elemento o kit"
   },
   "collections": {
     "pageDescription": "Artículos y cajas agrupados entre ubicaciones, p. ej. «Herramientas eléctricas» o «Material de camping».",
@@ -768,7 +835,16 @@
       "entry_not_available": "No hay suficientes unidades libres en estos días (disponibles: {{available}}).",
       "too_many_requests": "Demasiadas solicitudes desde tu conexión. Inténtalo dentro de una hora.",
       "collection_request_period_taken": "No está libre en estos días, o no en esta cantidad. Prueba con otros días.",
-      "collection_request_all_or_nothing": "La persona lo necesita todo junto."
+      "collection_request_all_or_nothing": "La persona lo necesita todo junto.",
+      "addKit": "No se pudo añadir el kit.",
+      "collection_kit_not_found": "Uno de los kits ya no existe, está vacío o pertenece a otro inventario."
+    },
+    "kits": {
+      "title": "Kits",
+      "pick": "Elige un kit",
+      "add": "Añadir el kit",
+      "contents": "Contiene: {{items}}",
+      "publicHint": "Los visitantes ven el nombre del kit, y el nombre y la cantidad de los elementos que contiene, incluso de los que no están en esta colección."
     }
   },
   "publicpage": {

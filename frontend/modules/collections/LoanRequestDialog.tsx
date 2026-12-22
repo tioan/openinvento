@@ -73,7 +73,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
     try {
       const created = await collectionsApi.askToBorrow(token, {
         items: lines.map((line) => ({
-          entry: line.entry.id, quantity: Number(line.quantity), starts_on: daysOf(line).startsOn, ends_on: daysOf(line).endsOn,
+          ...(line.entry.items ? { kit: line.entry.id } : { entry: line.entry.id }), quantity: Number(line.quantity), starts_on: daysOf(line).startsOn, ends_on: daysOf(line).endsOn,
         })),
         needs_everything: draft.needsEverything && !isSingle,
         name: draft.name.trim(),

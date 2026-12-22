@@ -80,6 +80,8 @@ class ApiError(Enum):
     ENTRY_RESERVED = (409, "The item is reserved in this period.")
     RESERVATION_NOT_DUE = (409, "The reservation has not started yet.")
     RESERVATION_CLOSED = (409, "The reservation was cancelled, already lent out or is over.")
+    KIT_ITEM_NOT_AVAILABLE = (409, "An item of the kit is not available in this period.")
+    KIT_EMPTY = (409, "The kit has no items.")
 
     # Targets of outgoing requests
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")
@@ -92,6 +94,7 @@ class ApiError(Enum):
         "Only the owner can change this collection. Without an owner, a member has to take it over first.",
     )
     COLLECTION_ENTRY_NOT_FOUND = (400, "One of the entries doesn't exist or isn't accessible.")
+    COLLECTION_KIT_NOT_FOUND = (400, "One of the kits doesn't exist, is empty or belongs to another inventory.")
     COLLECTION_ENTRY_WRONG_INVENTORY = (400, "Entries must belong to the collection's inventory.")
     COLLECTION_ENTRY_TYPE = (400, "Only articles and boxes can be in a collection.")
     COLLECTION_OWNER_NOT_MEMBER = (400, "The new owner must be a member of the inventory.")

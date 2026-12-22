@@ -49,6 +49,14 @@ export type CollectionItem = {
   hidden: boolean
 }
 
+/** What is in a kit. */
+export type KitContent = { name: string; quantity: number }
+
+/** A kit of the loans module. */
+export type KitCandidate = { id: number; name: string; items: KitContent[] }
+
+export type CollectionKit = KitCandidate & { added_at: string; hidden: boolean }
+
 export const RETENTION_DAYS = [7, 30, 90] as const
 
 // What visitors learn about the days on which an entry is taken.
@@ -65,6 +73,8 @@ export type RequestSettings = {
 
 export type CollectionDetail = Collection & {
   entries: CollectionItem[]
+  // Empty while the loans module is off.
+  kits: CollectionKit[]
   // can_lend: whether the loans module is on, which requests need.
   request_settings: RequestSettings & { can_lend: boolean }
 }
@@ -72,11 +82,13 @@ export type CollectionDetail = Collection & {
 // "accepted" until it is lent out.
 export type RequestState = "open" | "accepted" | "declined" | "lent" | "returned" | "cancelled" | "expired"
 
-/** One entry of a request. */
+/** One entry or kit of a request. */
 export type LoanRequestItem = {
   id: number
-  // null once the entry was deleted.
+  // null for a kit, and once the entry was deleted.
   entry: string | null
+  kit_id: number | null
+  // Of the entry or kit.
   entry_name: string
   quantity: number
   // Whole days, both included.
@@ -120,12 +132,23 @@ export type PublicCollectionEntry = {
   can_choose_quantity: boolean
 }
 
+export type PublicCollectionKit = {
+  id: string
+  name: string
+  items: KitContent[]
+  availability: PublicCollectionEntry["availability"]
+}
+
+/** What visitors can ask for: an entry, or a kit if it has items. */
+export type PublicOffer = PublicCollectionEntry & { items?: KitContent[] }
+
 export type PublicCollection = {
   name: string
   description: string
   // API path of the cover image, or null.
   cover: string | null
   entries: PublicCollectionEntry[]
+  kits: PublicCollectionKit[]
   // null while visitors can't ask to borrow entries.
   requests: PublicRequestInfo | null
 }
@@ -136,8 +159,8 @@ export type PublicRequestInfo = { members_decide: boolean; period_info: PeriodIn
 export type BusyPeriod = { starts_on: string; ends_on: string }
 
 export type NewLoanRequest = Pick<LoanRequest, "needs_everything" | "name" | "email" | "contact" | "message"> & {
-  // The entries by their id in the public view.
-  items: (Pick<LoanRequestItem, "quantity" | "starts_on" | "ends_on"> & { entry: string })[]
+  // The entries and kits by their id in the public view.
+  items: (Pick<LoanRequestItem, "quantity" | "starts_on" | "ends_on"> & ({ entry: string } | { kit: string }))[]
   // Hidden from people; whoever fills it in is a bot.
   homepage: string
 }
@@ -163,6 +186,12 @@ export const collectionsApi = {
   remove: (uuid: string) => deleteData<void>(`${base}${uuid}/`),
   addEntries: (uuid: string, entries: string[]) => postData<CollectionDetail>(`${base}${uuid}/entries/`, { entries }),
   removeEntry: (uuid: string, entry: string) => deleteData<void>(`${base}${uuid}/entries/${entry}/`),
+  // The kits of the collection's inventory.
+  kitCandidates: (uuid: string) => fetchData<KitCandidate[]>(`${base}${uuid}/kits/candidates/`),
+  addKits: (uuid: string, kits: number[]) => postData<CollectionDetail>(`${base}${uuid}/kits/`, { kits }),
+  removeKit: (uuid: string, kit: number) => deleteData<void>(`${base}${uuid}/kits/${kit}/`),
+  setKitHidden: (uuid: string, kit: number, hidden: boolean) =>
+    patchData<CollectionDetail>(`${base}${uuid}/kits/${kit}/`, { hidden }),
   transfer: (uuid: string, owner: string) => postData<CollectionDetail>(`${base}${uuid}/transfer/`, { owner }),
   // keepLink: the old public link works again once the new owner makes the collection public.
   takeOver: (uuid: string, keepLink: boolean) =>
@@ -199,8 +228,8 @@ export const collectionsApi = {
   publicView: (token: string) => fetchData<PublicCollection>(`${base}public/${encodeURIComponent(token)}/`),
   askToBorrow: (token: string, request: NewLoanRequest) =>
     postData<{ token: string }>(`${base}public/${encodeURIComponent(token)}/requests/`, request),
-  busyPeriods: (token: string, entry: string) =>
-    fetchData<BusyPeriod[]>(`${base}public/${encodeURIComponent(token)}/entries/${entry}/busy/`),
+  busyPeriods: (token: string, kind: "entries" | "kits", id: string) =>
+    fetchData<BusyPeriod[]>(`${base}public/${encodeURIComponent(token)}/${kind}/${id}/busy/`),
   requestStatus: (token: string) => fetchData<LoanRequestStatus>(`${base}public-requests/${encodeURIComponent(token)}/`),
   withdrawRequest: (token: string) => deleteData<void>(`${base}public-requests/${encodeURIComponent(token)}/`),
 }
