@@ -185,8 +185,9 @@ export default function AreaDetailScreen() {
   if (!area && !error) {
     return <p className="text-muted-foreground">{t("areas.detail.loading")}</p>
   }
+  // The room at the end keeps the floating quick actions from covering the last control.
   return (
-  <section className="w-full">
+  <section className="w-full pb-20">
     {/* Area navigation */}
     <Link to="/app/areas" className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
       <ArrowLeft className="size-4" />

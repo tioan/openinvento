@@ -136,8 +136,9 @@ export default function BoxPage() {
 
   if (!box && !error) return <p className="text-muted-foreground">{t("boxes.loading")}</p>
 
+  // The room at the end keeps the floating quick actions from covering the last control.
   return (
-    <section className="w-full">
+    <section className="w-full pb-20">
       <Link to={box?.area ? `/app/areas/${box.area}` : "/app/areas"} className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" />
         {t("boxes.backToArea")}
