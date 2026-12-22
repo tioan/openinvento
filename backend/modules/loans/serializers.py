@@ -1,9 +1,10 @@
+from django.db import transaction
 from rest_framework import serializers
 
-from inventory.models import InventoryEntry
+from inventory.models import Inventory, InventoryEntry
 
 from .availability import DAY_TOLERANCE, today
-from .models import LENDABLE_TYPES, Loan, LoanSettings, Reservation
+from .models import LENDABLE_TYPES, Kit, KitItem, Loan, LoanSettings, Reservation
 
 
 class LendableEntrySerializer(serializers.ModelSerializer):
@@ -13,11 +14,13 @@ class LendableEntrySerializer(serializers.ModelSerializer):
     entry_name = serializers.CharField(source="entry.name", read_only=True)
     entry_type = serializers.CharField(source="entry.type", read_only=True)
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def get_fields(self):
+        # Not in __init__: as part of another serializer the context is only there later.
+        fields = super().get_fields()
         request = self.context.get("request")
         if request is not None and request.user.is_authenticated:
-            self.fields["entry"].queryset = InventoryEntry.objects.filter(inventory__users=request.user)
+            fields["entry"].queryset = InventoryEntry.objects.filter(inventory__users=request.user)
+        return fields
 
     def validate_entry(self, entry):
         if entry.type not in LENDABLE_TYPES:
@@ -26,10 +29,85 @@ class LendableEntrySerializer(serializers.ModelSerializer):
 
 
 class LoanSerializer(LendableEntrySerializer):
+    # The loans of one kit share its kit_loan.
+    kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
+
     class Meta:
         model = Loan
-        fields = ("id", "entry", "entry_name", "entry_type", "lent_by", "quantity", "lent_at", "due_at", "returned_at", "notes")
-        read_only_fields = ("id", "lent_by", "lent_at", "returned_at", "entry_name", "entry_type")
+        fields = (
+            "id", "entry", "entry_name", "entry_type", "lent_by", "quantity", "lent_at", "due_at", "returned_at", "notes",
+            "kit_loan", "kit_name",
+        )
+        read_only_fields = ("id", "lent_by", "lent_at", "returned_at", "entry_name", "entry_type", "kit_loan")
+
+
+class KitItemSerializer(LendableEntrySerializer):
+    class Meta:
+        model = KitItem
+        fields = ("entry", "entry_name", "entry_type", "quantity")
+
+
+class KitSerializer(serializers.ModelSerializer):
+    inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
+    items = KitItemSerializer(many=True, allow_empty=False)
+
+    class Meta:
+        model = Kit
+        fields = ("id", "inventory", "name", "items")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["inventory"].queryset = self.context["request"].user.inventories.all()
+
+    def validate_inventory(self, inventory):
+        if self.instance and inventory != self.instance.inventory:
+            raise serializers.ValidationError("A kit can't move to another inventory.")
+        return inventory
+
+    def validate(self, attrs):
+        inventory = attrs.get("inventory") or self.instance.inventory
+        entries = [item["entry"] for item in attrs.get("items", ())]
+        if any(entry.inventory_id != inventory.pk for entry in entries):
+            raise serializers.ValidationError({"items": "Every item must belong to the inventory of the kit."})
+        if len({entry.pk for entry in entries}) != len(entries):
+            raise serializers.ValidationError({"items": "An item can be in the kit only once. Use its quantity."})
+        return attrs
+
+    @transaction.atomic
+    def create(self, validated_data):
+        items = validated_data.pop("items")
+        kit = super().create(validated_data)
+        self.save_items(kit, items)
+        return kit
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        """The items are always sent as a whole and replace the old ones."""
+        items = validated_data.pop("items", None)
+        kit = super().update(instance, validated_data)
+        if items is not None:
+            kit.items.all().delete()
+            self.save_items(kit, items)
+        return kit
+
+    @staticmethod
+    def save_items(kit, items):
+        KitItem.objects.bulk_create(KitItem(kit=kit, **item) for item in items)
+        # The kit may still hold the items it was loaded with.
+        getattr(kit, "_prefetched_objects_cache", {}).clear()
+
+    def to_representation(self, kit):
+        data = super().to_representation(kit)
+        data["items"] = KitItemSerializer(kit.current_items(), many=True, context=self.context).data
+        return data
+
+
+class LendKitSerializer(serializers.ModelSerializer):
+    """What the loans of all items of a kit have in common."""
+
+    class Meta:
+        model = Loan
+        fields = ("due_at", "notes")
 
 
 class ReservationSerializer(LendableEntrySerializer):

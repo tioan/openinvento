@@ -15,7 +15,17 @@ export type Loan = {
   due_at: string | null
   returned_at: string | null
   notes: string
+  // The loans of a kit that was lent out share this id and name.
+  kit_loan: number | null
+  kit_name: string | null
 }
+
+export type KitItem = { entry: string; entry_name: string; entry_type: "article" | "box"; quantity: number }
+
+/** Entries that are lent out together. */
+export type Kit = { id: number; inventory: string; name: string; items: KitItem[] }
+
+export type KitPayload = { name: string; items: Pick<KitItem, "entry" | "quantity">[] }
 
 export type Reservation = {
   id: number
@@ -67,6 +77,12 @@ export const loansApi = {
     notes: string
   }) => postData<Loan>("/api/loans/", payload),
   return: (id: number) => postData<Loan>(`/api/loans/${id}/return/`),
+  returnKit: (kitLoan: number) => postData<Loan[]>(`/api/loans/kit-loans/${kitLoan}/return/`),
+  listKits: (inventory: string) => fetchData<Kit[]>(`/api/loans/kits/?inventory=${encodeURIComponent(inventory)}`),
+  createKit: (inventory: string, kit: KitPayload) => postData<Kit>("/api/loans/kits/", { inventory, ...kit }),
+  updateKit: (id: number, kit: KitPayload) => patchData<Kit>(`/api/loans/kits/${id}/`, kit),
+  deleteKit: (id: number) => deleteData<void>(`/api/loans/kits/${id}/`),
+  lendKit: (id: number, payload: { due_at: string | null; notes: string }) => postData<Loan[]>(`/api/loans/kits/${id}/lend/`, payload),
   listReservations: (inventory: string) =>
     fetchData<Reservation[]>(`/api/loans/reservations/?inventory=${encodeURIComponent(inventory)}`),
   reserve: (payload: Pick<Reservation, "entry" | "quantity" | "starts_on" | "ends_on" | "notes">) =>
@@ -86,15 +102,17 @@ export const loansApi = {
 }
 
 // The server answers in English with a code; these are translated, everything else gets the fallback text.
-const ERROR_CODES = ["entry_not_available", "entry_reserved", "reservation_closed", "reservation_not_due"]
+const ERROR_CODES = ["entry_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty"]
 
 export function loanErrorMessage(t: TFunction, language: string, reason: unknown, fallbackKey: string) {
-  const payload = reason instanceof ApiError ? reason.payload as { code?: string; params?: { available?: number; from?: string } } : null
+  const payload = reason instanceof ApiError ? reason.payload as { code?: string; params?: { available?: number; from?: string; item?: string } } : null
   if (!payload?.code || !ERROR_CODES.includes(payload.code)) return t(fallbackKey)
   if (payload.code === "entry_not_available" && payload.params?.available) {
     return t("loans.errors.codes.entry_not_available_quantity", { available: payload.params.available })
   }
   return t(`loans.errors.codes.${payload.code}`, {
+    item: payload.params?.item ?? "",
+    available: payload.params?.available ?? 0,
     date: payload.params?.from ? formatDays(language, payload.params.from, payload.params.from) : "",
   })
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import { ArchiveIcon, CalendarDaysIcon, HandCoinsIcon, RotateCcwIcon } from "lucide-react"
+import { ArchiveIcon, CalendarDaysIcon, PackageIcon, HandCoinsIcon, RotateCcwIcon } from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,6 +10,7 @@ import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
 import { loanErrorMessage, loansApi, type Loan, type Reservation } from "./api"
 import { today } from "./dates"
+import KitLoanGroup from "./KitLoanGroup"
 import LoanItemSelector from "./LoanItemSelector"
 import LoanSettingsSection from "./LoanSettingsSection"
 import ReservationList from "./ReservationList"
@@ -124,6 +125,20 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     }
   }
 
+  async function handleReturnKit({ id, kit_loan }: Loan) {
+    if (kit_loan === null) return
+    setReturningId(id)
+    setError(null)
+    try {
+      const returned = await loansApi.returnKit(kit_loan)
+      setLoans((current) => current.map((loan) => returned.find((other) => other.id === loan.id) ?? loan))
+    } catch {
+      setError(t("loans.errors.return"))
+    } finally {
+      setReturningId(null)
+    }
+  }
+
   function formatDate(value: string | null) {
     return value
       ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(value))
@@ -131,7 +146,12 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   }
 
   return (
-    <BaseScreen title={t("loans.title")} actions={<Link to="/app/loans/calendar" className={buttonVariants({ variant: "outline" })}><CalendarDaysIcon />{t("loans.calendar.title")}</Link>}>
+    <BaseScreen title={t("loans.title")} actions={
+      <div className="flex flex-wrap gap-2">
+        <Link to="/app/loans/kits" className={buttonVariants({ variant: "outline" })}><PackageIcon />{t("loans.kits.title")}</Link>
+        <Link to="/app/loans/calendar" className={buttonVariants({ variant: "outline" })}><CalendarDaysIcon />{t("loans.calendar.title")}</Link>
+      </div>
+    }>
       <div className="mx-auto flex w-full flex-col gap-8">
         {error && <p ref={errorRef} className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
         <section className="rounded-xl border bg-card p-5">
@@ -202,7 +222,14 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
             <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("loans.empty")}</div>
           ) : (
             <div className="overflow-hidden rounded-xl border">
-              {loans.map((loan) => {
+              {loans.map((loan, index) => {
+                if (loan.kit_loan !== null) {
+                  // The whole kit is shown in the place of its first loan.
+                  const kitLoans = loans.filter((other) => other.kit_loan === loan.kit_loan)
+                  return loans.findIndex((other) => other.kit_loan === loan.kit_loan) === index
+                    ? <KitLoanGroup key={`kit-${loan.kit_loan}`} loans={kitLoans} busy={returningId !== null} onReturn={(id) => void handleReturn(id)} onReturnAll={() => void handleReturnKit(loan)} />
+                    : null
+                }
                 const itemLabel = loan.entry_name || itemNames.get(`${loan.entry_type}:${loan.entry}`) || t("loans.unknownItem")
                 return (
                   <div key={loan.id} className="flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0">

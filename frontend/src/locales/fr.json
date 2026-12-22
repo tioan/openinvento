@@ -433,10 +433,16 @@
         "entry_not_available_quantity": "Seulement {{available}} disponibles pendant cette période.",
         "entry_reserved": "Cet élément est réservé à partir du {{date}}. Choisissez une échéance plus proche ou une quantité plus petite.",
         "reservation_closed": "Cette réservation a été annulée, déjà prêtée ou est terminée.",
-        "reservation_not_due": "Cette réservation n’a pas encore commencé."
+        "reservation_not_due": "Cette réservation n’a pas encore commencé.",
+        "kit_item_not_available": "Rien n’a été prêté : pour {{item}}, seulement {{available}} disponibles pendant cette période.",
+        "kit_empty": "Ce kit ne contient aucun élément."
       },
       "calendar": "Erreur lors du chargement du calendrier.",
-      "feed": "Erreur lors du chargement ou de la modification du lien du calendrier."
+      "feed": "Erreur lors du chargement ou de la modification du lien du calendrier.",
+      "kitLoad": "Erreur lors du chargement des kits.",
+      "kitSave": "Erreur lors de l’enregistrement du kit.",
+      "kitDelete": "Erreur lors de la suppression du kit.",
+      "kitLend": "Erreur lors du prêt du kit."
     },
     "history": "Vos prêts",
     "item": "Article",
@@ -515,6 +521,25 @@
       "copied": "Copié",
       "once": "Copiez le lien maintenant, il ne sera plus affiché. Un nouveau lien remplace l’ancien.",
       "active": "Votre lien est actif depuis le {{date}}. Il n’a été affiché qu’à sa création."
+    },
+    "kits": {
+      "title": "Kits",
+      "description": "Des éléments prêtés ensemble, comme un appareil photo avec ses batteries et objectifs.",
+      "empty": "Aucun kit pour le moment.",
+      "new": "Nouveau kit",
+      "edit": "Modifier",
+      "name": "Nom",
+      "items": "Éléments",
+      "noItems": "Ajoutez au moins un élément.",
+      "remove": "Retirer {{name}}",
+      "quantityOf": "Quantité de {{name}}",
+      "save": "Enregistrer le kit",
+      "lend": "Prêter",
+      "confirmLend": "Prêter tous les éléments",
+      "confirmDelete": "Supprimer le kit {{name}} ? Ses éléments et ses prêts sont conservés.",
+      "complete": "Les {{count}} éléments ont été rendus.",
+      "missing": "Il manque encore : {{items}}",
+      "returnAll": "Tout rendre"
     }
   },
   "publicpage": {

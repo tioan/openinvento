@@ -12,6 +12,51 @@ from django.utils import timezone
 LENDABLE_TYPES = ("article", "box")
 
 
+class Kit(models.Model):
+    """Entries of one inventory that are lent out together, like a camera with its batteries."""
+
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="kits")
+    name = models.CharField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("name", "pk")
+
+    def current_items(self):
+        """Its items that are still in its inventory; an entry moved to another inventory drops out."""
+        return [item for item in self.items.all() if item.entry.inventory_id == self.inventory_id]
+
+    def __str__(self):
+        return self.name
+
+
+class KitItem(models.Model):
+    kit = models.ForeignKey(Kit, on_delete=models.CASCADE, related_name="items")
+    entry = models.ForeignKey("inventory.InventoryEntry", on_delete=models.CASCADE, related_name="kit_items")
+    quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+
+    class Meta:
+        ordering = ("entry__name", "pk")
+        constraints = (models.UniqueConstraint(fields=("kit", "entry"), name="unique_kit_entry"),)
+
+    def __str__(self):
+        return f"{self.entry} in {self.kit}"
+
+
+class KitLoan(models.Model):
+    """One time a kit was lent out. It ties the loans of its items together.
+
+    The items are the loans themselves, so changing or deleting the kit later changes nothing here.
+    """
+
+    kit = models.ForeignKey(Kit, on_delete=models.SET_NULL, null=True, blank=True, related_name="kit_loans")
+    # The name at that time.
+    name = models.CharField(max_length=100)
+
+    def __str__(self):
+        return self.name
+
+
 class Loan(models.Model):
     """A record of an inventory article or box being borrowed by a user."""
 
@@ -32,6 +77,8 @@ class Loan(models.Model):
     due_at = models.DateTimeField(null=True, blank=True)
     returned_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True)
+    # Set when the entry was lent out as part of a kit.
+    kit_loan = models.ForeignKey(KitLoan, on_delete=models.SET_NULL, null=True, blank=True, related_name="loans")
 
     class Meta:
         ordering = ("-lent_at",)

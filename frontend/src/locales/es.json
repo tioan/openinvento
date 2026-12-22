@@ -433,10 +433,16 @@
         "entry_not_available_quantity": "Solo hay {{available}} libres en este período.",
         "entry_reserved": "Este elemento está reservado a partir del {{date}}. Elige una fecha de vencimiento anterior o una cantidad menor.",
         "reservation_closed": "Esta reserva se canceló, ya se prestó o ha terminado.",
-        "reservation_not_due": "Esta reserva todavía no ha empezado."
+        "reservation_not_due": "Esta reserva todavía no ha empezado.",
+        "kit_item_not_available": "No se ha prestado nada: de {{item}} solo hay {{available}} libres en este período.",
+        "kit_empty": "Este kit no tiene elementos."
       },
       "calendar": "Error al cargar el calendario.",
-      "feed": "Error al cargar o cambiar el enlace del calendario."
+      "feed": "Error al cargar o cambiar el enlace del calendario.",
+      "kitLoad": "Error al cargar los kits.",
+      "kitSave": "Error al guardar el kit.",
+      "kitDelete": "Error al eliminar el kit.",
+      "kitLend": "Error al prestar el kit."
     },
     "history": "Tus préstamos",
     "item": "Elemento",
@@ -515,6 +521,25 @@
       "copied": "Copiado",
       "once": "Copia el enlace ahora, no se volverá a mostrar. Un enlace nuevo sustituye al anterior.",
       "active": "Tu enlace está activo desde el {{date}}. Solo se mostró al crearlo."
+    },
+    "kits": {
+      "title": "Kits",
+      "description": "Elementos que se prestan juntos, como una cámara con sus baterías y objetivos.",
+      "empty": "Todavía no hay kits.",
+      "new": "Nuevo kit",
+      "edit": "Editar",
+      "name": "Nombre",
+      "items": "Elementos",
+      "noItems": "Añade al menos un elemento.",
+      "remove": "Quitar {{name}}",
+      "quantityOf": "Cantidad de {{name}}",
+      "save": "Guardar kit",
+      "lend": "Prestar",
+      "confirmLend": "Prestar todos los elementos",
+      "confirmDelete": "¿Eliminar el kit {{name}}? Sus elementos y préstamos se conservan.",
+      "complete": "Los {{count}} elementos se han devuelto.",
+      "missing": "Todavía falta: {{items}}",
+      "returnAll": "Devolver todo"
     }
   },
   "publicpage": {

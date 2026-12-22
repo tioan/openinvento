@@ -17,17 +17,21 @@ from openinvento.api_errors import ApiError, api_error
 from .access import LoanAccess
 from .availability import (
     DAY_TOLERANCE,
+    available,
     due_day,
     locked_entries,
     require_available,
     require_unreserved,
     today,
+    usages,
 )
 from .calendar import calendar_items, render_ical
-from .models import CalendarFeed, Loan, LoanSettings, Reservation
+from .models import CalendarFeed, Kit, KitLoan, Loan, LoanSettings, Reservation
 from .serializers import (
     CalendarItemSerializer,
     CalendarRangeSerializer,
+    KitSerializer,
+    LendKitSerializer,
     LoanSerializer,
     LoanSettingsSerializer,
     ReservationSerializer,
@@ -43,7 +47,7 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         return Loan.objects.filter(
             lent_by=self.request.user,
             entry__inventory__users=self.request.user,
-        ).select_related("entry", "lent_by")
+        ).select_related("entry", "lent_by", "kit_loan")
 
     def perform_create(self, serializer):
         entry = serializer.validated_data["entry"]
@@ -189,6 +193,67 @@ class LoanSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+
+class KitViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
+    """The kits in the inventories of the user. Every member can change them, like the entries themselves."""
+
+    serializer_class = KitSerializer
+    permission_classes = (IsAuthenticated,)
+    lookup_value_regex = r"\d+"
+
+    def get_queryset(self):
+        kits = Kit.objects.filter(inventory__users=self.request.user)
+        inventory = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
+        if inventory:
+            kits = kits.filter(inventory=inventory)
+        return kits.select_related("inventory").prefetch_related("items__entry")
+
+    @action(detail=True, methods=("post",))
+    def lend(self, request, pk=None):
+        """Lend out all items from today on, or none of them if one isn't free."""
+        kit = self.get_object()
+        serializer = LendKitSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        planned = Loan(**serializer.validated_data)
+        due = due_day(planned)
+        items = kit.current_items()
+        if not items:
+            raise api_error(ApiError.KIT_EMPTY)
+        with locked_entries([item.entry_id for item in items]) as entries:
+            for item in items:
+                # An item deleted a moment ago isn't free either.
+                entry = entries.get(item.entry_id)
+                free = available(entry, today(), max(due, today()) if due else None, usages(entry)) if entry else 0
+                if item.quantity > free:
+                    raise api_error(
+                        ApiError.KIT_ITEM_NOT_AVAILABLE, params={"item": item.entry.name, "available": free},
+                    )
+            kit_loan = KitLoan.objects.create(kit=kit, name=kit.name)
+            lent_at = timezone.now()
+            loans = [
+                Loan.objects.create(
+                    entry=entries[item.entry_id], lent_by=request.user, quantity=item.quantity, lent_at=lent_at,
+                    kit_loan=kit_loan, **serializer.validated_data,
+                )
+                for item in items
+            ]
+        return Response(LoanSerializer(loans, many=True, context={"request": request}).data, status=201)
+
+
+class ReturnKitView(StandardOrAPIKeyAuthMixin, APIView):
+    """Mark everything of a lent kit that is still out as returned. Single items are returned as single loans."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def post(self, request, kit_loan_id):
+        own = Loan.objects.filter(
+            kit_loan=kit_loan_id, lent_by=request.user, entry__inventory__users=request.user,
+        ).select_related("entry", "kit_loan")
+        if not own:
+            raise Http404
+        own.filter(returned_at__isnull=True).update(returned_at=timezone.now())
+        return Response(LoanSerializer(own.all(), many=True, context={"request": request}).data)
 
 
 class CalendarView(StandardOrAPIKeyAuthMixin, APIView):

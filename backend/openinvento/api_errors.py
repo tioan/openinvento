@@ -79,6 +79,8 @@ class ApiError(Enum):
     ENTRY_RESERVED = (409, "The item is reserved in this period.")
     RESERVATION_NOT_DUE = (409, "The reservation has not started yet.")
     RESERVATION_CLOSED = (409, "The reservation was cancelled, already lent out or is over.")
+    KIT_ITEM_NOT_AVAILABLE = (409, "An item of the kit is not available in this period.")
+    KIT_EMPTY = (409, "The kit has no items.")
 
     # Targets of outgoing requests
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")

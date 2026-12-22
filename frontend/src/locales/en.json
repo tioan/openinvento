@@ -433,10 +433,16 @@
         "entry_not_available_quantity": "Only {{available}} of these are free in this period.",
         "entry_reserved": "This item is reserved from {{date}}. Choose an earlier due date or a smaller quantity.",
         "reservation_closed": "This reservation was cancelled, already lent out or is over.",
-        "reservation_not_due": "This reservation has not started yet."
+        "reservation_not_due": "This reservation has not started yet.",
+        "kit_item_not_available": "Nothing was lent out: of {{item}}, only {{available}} are free in this period.",
+        "kit_empty": "This kit has no items."
       },
       "calendar": "Error during loading the calendar.",
-      "feed": "Error during loading or changing the calendar link."
+      "feed": "Error during loading or changing the calendar link.",
+      "kitLoad": "Error during loading the kits.",
+      "kitSave": "Error during saving the kit.",
+      "kitDelete": "Error during deleting the kit.",
+      "kitLend": "Error during lending out the kit."
     },
     "history": "Your loans",
     "item": "Item",
@@ -515,6 +521,25 @@
       "copied": "Copied",
       "once": "Copy the link now, it is not shown again. A new link replaces the old one.",
       "active": "Your link has been active since {{date}}. It was only shown when you created it."
+    },
+    "kits": {
+      "title": "Kits",
+      "description": "Items that are lent out together, like a camera with its batteries and lenses.",
+      "empty": "No kits yet.",
+      "new": "New kit",
+      "edit": "Edit",
+      "name": "Name",
+      "items": "Items",
+      "noItems": "Add at least one item.",
+      "remove": "Remove {{name}}",
+      "quantityOf": "Quantity of {{name}}",
+      "save": "Save kit",
+      "lend": "Lend out",
+      "confirmLend": "Lend out all items",
+      "confirmDelete": "Delete the kit {{name}}? Its items and loans are kept.",
+      "complete": "All {{count}} items are back.",
+      "missing": "Still missing: {{items}}",
+      "returnAll": "Return everything"
     }
   },
   "publicpage": {
