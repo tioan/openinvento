@@ -89,7 +89,7 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
       request.answer,
     ].filter(Boolean).join("\n\n").replaceAll("\n", "\r\n")
     const subject = t("collections.requests.mail.subject", values)
-    return `mailto:${encodeURIComponent(request.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    return `mailto:${encodeURIComponent(request.email).replace("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
   }
 
   if (loadError !== null) {

@@ -57,8 +57,8 @@ export default function LoanRequestDialog({ token, entry, info, onClose }: LoanR
   }
 
   return (
-    // A click next to the dialog must not throw away the form or the link, which is shown only once.
-    <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open) onClose() }}>
+    // A click next to the dialog must not throw away the form. The link is shown only once, so only "Done" closes it.
+    <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open && !link) onClose() }}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" showCloseButton={false}>
         {link ? <RequestSent link={link} onClose={onClose} /> : (
           <>
