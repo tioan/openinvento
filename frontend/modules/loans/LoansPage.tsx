@@ -56,37 +56,43 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
 
   // State is set only when the requests settle, never synchronously in the effect. The page starts in the
   // loading state, and later reloads keep showing the current list until the new one arrives.
-  const load = useCallback(() => Promise.allSettled([
-    loansApi.list(),
-    Promise.all([inventoryApi.listArticles(), inventoryApi.listBoxes()]),
-    inventory ? loansApi.listReservations(inventory) : [],
-    inventory ? loansApi.listProblems({ inventory }) : [],
-  ]).then(([loanResult, inventoryResult, reservationResult, problemResult]) => {
-    let nextError: string | null = null
-    if (loanResult.status === "fulfilled") {
-      setLoans(loanResult.value)
-    } else {
-      nextError = t("loans.errors.load")
-    }
-    if (inventoryResult.status === "fulfilled") {
-      setArticles(inventoryResult.value[0])
-      setBoxes(inventoryResult.value[1])
-    } else if (loanResult.status === "fulfilled") {
-      nextError = t("loans.errors.inventoryLoad")
-    }
-    if (reservationResult.status === "fulfilled") {
-      setReservations(reservationResult.value)
-    } else {
-      nextError ??= t("loans.errors.loadReservations")
-    }
-    if (problemResult.status === "fulfilled") {
-      setProblems(problemResult.value)
-    } else {
-      nextError ??= t("loans.errors.problemLoad")
-    }
-    setError(nextError)
-    setLoading(false)
-  }), [t, inventory])
+  const latestLoad = useRef(0)
+  const load = useCallback(() => {
+    const thisLoad = ++latestLoad.current
+    return Promise.allSettled([
+      loansApi.list(),
+      Promise.all([inventoryApi.listArticles(), inventoryApi.listBoxes()]),
+      inventory ? loansApi.listReservations(inventory) : [],
+      inventory ? loansApi.listProblems({ inventory }) : [],
+    ]).then(([loanResult, inventoryResult, reservationResult, problemResult]) => {
+      // A newer load has started, for example after the next problem was resolved.
+      if (thisLoad !== latestLoad.current) return
+      let nextError: string | null = null
+      if (loanResult.status === "fulfilled") {
+        setLoans(loanResult.value)
+      } else {
+        nextError = t("loans.errors.load")
+      }
+      if (inventoryResult.status === "fulfilled") {
+        setArticles(inventoryResult.value[0])
+        setBoxes(inventoryResult.value[1])
+      } else if (loanResult.status === "fulfilled") {
+        nextError = t("loans.errors.inventoryLoad")
+      }
+      if (reservationResult.status === "fulfilled") {
+        setReservations(reservationResult.value)
+      } else {
+        nextError ??= t("loans.errors.loadReservations")
+      }
+      if (problemResult.status === "fulfilled") {
+        setProblems(problemResult.value)
+      } else {
+        nextError ??= t("loans.errors.problemLoad")
+      }
+      setError(nextError)
+      setLoading(false)
+    })
+  }, [t, inventory])
 
   useEffect(() => { void load() }, [load])
 

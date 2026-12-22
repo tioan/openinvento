@@ -6,6 +6,11 @@ import ProblemList from "./ProblemList"
 
 /** On the entry page: what was wrong when it came back. Only shown if there is something. */
 export default function EntryProblemsCard({ entryUuid }: { entryUuid: string }) {
+  // The page stays mounted when it changes to another entry. The problems of the old one must not stay.
+  return <EntryProblems key={entryUuid} entryUuid={entryUuid} />
+}
+
+function EntryProblems({ entryUuid }: { entryUuid: string }) {
   const { t } = useTranslation()
   const [problems, setProblems] = useState<Problem[]>([])
   const [failed, setFailed] = useState(false)
