@@ -1,0 +1,248 @@
+from rest_framework.test import APIClient
+
+from account_auth.models import UserAPIKey
+from inventory.models import ArticleCategory, Inventory, InventoryEntry
+
+from ..checklists import checklist_items
+from ..models import Checklist, ChecklistItem, KitLoan, Loan, LoanCheck, LoanSettings
+from .tests_kits import KitTestCase
+
+URL = "/api/loans/checklists/"
+
+
+class ChecklistTestCase(KitTestCase):
+    def setUp(self):
+        super().setUp()
+        self.category = ArticleCategory.objects.create(inventory=self.inventory, name="Machines")
+        self.settings = LoanSettings.objects.create(inventory=self.inventory, lending_checklists=True)
+
+    def make_list(self, *texts, kind="lend", required=(), add_general=False, **place):
+        checklist = Checklist.objects.create(kind=kind, add_general=add_general, **place)
+        ChecklistItem.objects.bulk_create(
+            ChecklistItem(checklist=checklist, position=position, text=text, required=text in required)
+            for position, text in enumerate(texts)
+        )
+        return checklist
+
+    def answers(self, checklist, state="done", **extra):
+        return [{"item": item.pk, "state": state, **extra} for item in checklist.items.all()]
+
+    def lend_entry(self, entry, checklist=None, client=None):
+        body = {"entry": str(entry.pk)}
+        if checklist is not None:
+            body["checklist"] = checklist
+        return (client or self.client).post("/api/loans/", body, format="json")
+
+    def texts(self, entry, kind="lend"):
+        entry.refresh_from_db()
+        return [item.text for item in checklist_items([entry], kind)[entry.pk]]
+
+
+class WhichChecklistTests(ChecklistTestCase):
+    def setUp(self):
+        super().setUp()
+        self.projector.category = self.category
+        self.projector.save()
+
+    def test_the_most_specific_list_applies(self):
+        self.make_list("inventory", inventory=self.inventory)
+        self.assertEqual(self.texts(self.projector), ["inventory"])
+        self.make_list("category", category=self.category)
+        self.assertEqual(self.texts(self.projector), ["category"])
+        self.make_list("entry", entry=self.projector)
+        self.assertEqual(self.texts(self.projector), ["entry"])
+        for other in (self.chairs, self.box):
+            self.assertEqual(self.texts(other), ["inventory"])
+
+    def test_a_list_can_add_the_more_general_ones(self):
+        self.make_list("inventory", inventory=self.inventory)
+        category = self.make_list("category", category=self.category)
+        self.make_list("entry", entry=self.projector, add_general=True)
+        self.assertEqual(self.texts(self.projector), ["category", "entry"])
+        category.add_general = True
+        category.save()
+        self.assertEqual(self.texts(self.projector), ["inventory", "category", "entry"])
+        category.delete()
+        self.assertEqual(self.texts(self.projector), ["inventory", "entry"])
+
+    def test_an_empty_list_turns_it_off_for_an_entry(self):
+        self.make_list("inventory", inventory=self.inventory)
+        self.make_list(entry=self.projector)
+        self.assertEqual(self.texts(self.projector), [])
+
+    def test_only_with_the_switch(self):
+        self.make_list("inventory", inventory=self.inventory)
+        LoanSettings.objects.update(lending_checklists=False)
+        self.assertEqual(self.texts(self.projector), [])
+        LoanSettings.objects.all().delete()
+        self.assertEqual(self.texts(self.projector), [])
+
+    def test_a_moved_entry_takes_its_own_list_along(self):
+        self.make_list("inventory", inventory=self.inventory)
+        self.make_list("entry", entry=self.projector, add_general=True)
+        second = Inventory.objects.create(name="Second")
+        LoanSettings.objects.create(inventory=second, lending_checklists=True)
+        self.make_list("second", inventory=second)
+        InventoryEntry.objects.filter(pk=self.projector.pk).update(inventory=second, category=None)
+        self.assertEqual(self.texts(self.projector), ["second", "entry"])
+
+
+class ManageChecklistTests(ChecklistTestCase):
+    def payload(self, **extra):
+        return {"kind": "lend", "items": [{"text": "Manual", "required": True}, {"text": "Bag"}], **extra}
+
+    def create(self, client=None, **extra):
+        return (client or self.client).post(URL, self.payload(**extra), format="json")
+
+    def test_create_list_change_and_delete(self):
+        created = self.create(category=self.category.pk)
+        self.assertEqual(created.status_code, 201, created.data)
+        self.assertEqual(created.data["category_name"], "Machines")
+        self.assertEqual([(item["text"], item["required"]) for item in created.data["items"]], [("Manual", True), ("Bag", False)])
+
+        member = self.client_of(self.other)
+        self.assertEqual([row["id"] for row in member.get(URL, {"inventory": str(self.inventory.pk)}).data], [created.data["id"]])
+        url = f"{URL}{created.data['id']}/"
+        changed = member.patch(url, {"add_general": True, "items": [{"text": "Bag"}, {"text": "Manual"}]}, format="json")
+        self.assertEqual([item["text"] for item in changed.data["items"]], ["Bag", "Manual"])
+        self.assertTrue(changed.data["add_general"])
+        self.assertTrue({item["id"] for item in changed.data["items"]}.isdisjoint(item["id"] for item in created.data["items"]))
+        self.assertEqual(member.delete(url).status_code, 204)
+
+    def test_one_list_per_place(self):
+        self.assertEqual(self.create(entry=str(self.box.pk)).status_code, 201)
+        self.assert_error(self.create(entry=str(self.box.pk)), 409, "checklist_exists")
+        self.assertEqual(ChecklistItem.objects.count(), 2)
+
+    def test_exactly_one_place(self):
+        self.assert_error(self.create(), 400, "validation_error")
+        self.assert_error(self.create(inventory=str(self.inventory.pk), entry=str(self.box.pk)), 400, "validation_error")
+        self.assert_error(self.create(entry=str(self.area.pk)), 400, "validation_error")
+
+    def test_the_place_is_fixed(self):
+        checklist = self.make_list("Manual", inventory=self.inventory)
+        for change in ({"inventory": None}, {"entry": str(self.box.pk)}):
+            self.assert_error(self.client.patch(f"{URL}{checklist.pk}/", change, format="json"), 400, "validation_error")
+
+    def test_limits(self):
+        for items in ([{"text": "x"}] * 31, [{"text": "x" * 201}], [{"text": " "}]):
+            self.assert_error(self.create(entry=str(self.box.pk), items=items), 400, "validation_error")
+
+    def test_outsiders(self):
+        checklist = self.make_list("Manual", category=self.category)
+        client = self.client_of(self.outsider)
+        self.assertEqual(client.get(URL).data, [])
+        for place in ({"inventory": str(self.inventory.pk)}, {"category": self.category.pk}, {"entry": str(self.box.pk)}):
+            self.assert_error(self.create(client, **place), 400, "validation_error")
+        self.assertEqual(client.patch(f"{URL}{checklist.pk}/", {}, format="json").status_code, 404)
+        self.assertEqual(client.delete(f"{URL}{checklist.pk}/").status_code, 404)
+        for target in ({"entry": str(self.box.pk)}, {"kit": self.kit.pk}):
+            self.assertEqual(client.get(f"{URL}applicable/", {"kind": "lend", **target}).status_code, 404)
+        self.assertEqual(APIClient().get(URL).status_code, 401)
+
+    def test_applicable(self):
+        self.make_list("Lamp works", entry=self.projector)
+        for target in ({"entry": str(self.projector.pk)}, {"kit": self.kit.pk}):
+            data = self.client.get(f"{URL}applicable/", {"kind": "lend", **target}).data
+            self.assertEqual([(row["entry_name"], [item["text"] for item in row["items"]]) for row in data],
+                             [("Projector", ["Lamp works"])])
+        self.assertEqual(self.client.get(f"{URL}applicable/", {"kind": "lend", "entry": str(self.box.pk)}).data, [])
+        for params in ({"kind": "lend"}, {"kind": "x", "kit": 1}, {"kind": "lend", "kit": 1, "entry": str(self.box.pk)}):
+            self.assert_error(self.client.get(f"{URL}applicable/", params), 400, "validation_error")
+
+    def test_the_switch(self):
+        url = f"/api/loans/settings/{self.inventory.pk}/"
+        self.assertEqual(self.client.patch(url, {"lending_checklists": False}, format="json").data,
+                         {**self.client.get(url).data, "lending_checklists": False})
+
+
+class LendWithChecklistTests(ChecklistTestCase):
+    def setUp(self):
+        super().setUp()
+        self.checklist = self.make_list("Introduction", "Manual", required=("Introduction",), entry=self.projector)
+
+    def stored(self):
+        return list(LoanCheck.objects.values_list("text", "required", "state", "note"))
+
+    def test_answers_are_stored_with_the_loan(self):
+        first, _ = self.checklist.items.all()
+        response = self.lend_entry(self.projector, [{"item": first.pk, "state": "done", "note": "by Otto"}])
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(self.stored(), [("Introduction", True, "done", "by Otto"), ("Manual", False, "open", "")])
+        self.assertEqual([check["text"] for check in response.data["checks"]], ["Introduction", "Manual"])
+        self.assertEqual(LoanCheck.objects.first().recorded_by, self.user)
+
+    def test_open_required_items_refuse_the_loan(self):
+        for answers in (None, [], self.answers(self.checklist, state="open")):
+            response = self.lend_entry(self.projector, answers)
+            self.assert_error(response, 409, "checklist_incomplete")
+            self.assertEqual(response.data["params"], {"item": "Projector", "open": ["Introduction"]})
+        self.assertFalse(Loan.objects.exists())
+
+    def test_clients_without_answers_can_lend_if_nothing_is_required(self):
+        ChecklistItem.objects.update(required=False)
+        self.assertEqual(self.lend_entry(self.projector).status_code, 201)
+        self.assertEqual({state for _, _, state, _ in self.stored()}, {"open"})
+
+    def test_an_outdated_list_is_refused(self):
+        answers = self.answers(self.checklist)
+        self.client.patch(f"{URL}{self.checklist.pk}/", {"items": [{"text": "New"}]}, format="json")
+        self.assert_error(self.lend_entry(self.projector, answers), 409, "checklist_changed")
+        self.assertFalse(Loan.objects.exists())
+
+    def test_invalid_answers(self):
+        item = self.checklist.items.first().pk
+        for answers in ("x", [{"item": item}], [{"item": item, "state": "maybe"}], [{"item": item, "state": "done", "note": "x" * 501}]):
+            self.assert_error(self.lend_entry(self.projector, answers), 400, "validation_error")
+
+    def test_later_changes_keep_the_answers(self):
+        self.lend_entry(self.projector, self.answers(self.checklist))
+        before = self.stored()
+        self.client.delete(f"{URL}{self.checklist.pk}/")
+        LoanSettings.objects.update(lending_checklists=False)
+        self.assertEqual(self.stored(), before)
+        self.assertEqual(len(self.client.get("/api/loans/").data[0]["checks"]), 2)
+
+    def test_switched_off_nothing_changes(self):
+        LoanSettings.objects.update(lending_checklists=False)
+        response = self.lend_entry(self.projector)
+        self.assertEqual((response.status_code, response.data["checks"]), (201, []))
+
+    def test_a_reservation_asks_when_it_is_lent_out(self):
+        self.assertEqual(self.reserve(self.projector, 0, 2).status_code, 201)
+        url = f"/api/loans/reservations/{self.client.get('/api/loans/reservations/').data[0]['id']}/lend/"
+        self.assert_error(self.client.post(url), 409, "checklist_incomplete")
+        self.assertEqual(len(self.client.get("/api/loans/reservations/").data), 1)
+        response = self.client.post(url, {"checklist": self.answers(self.checklist)}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(len(response.data["checks"]), 2)
+
+    def test_the_entry_of_a_loan_is_fixed(self):
+        loan = self.lend_entry(self.projector, self.answers(self.checklist)).data["id"]
+        plain = self.lend_entry(self.chairs).data["id"]
+        for pk, entry in ((loan, self.box), (plain, self.projector)):
+            response = self.client.patch(f"/api/loans/{pk}/", {"entry": str(entry.pk)}, format="json")
+            self.assert_error(response, 409, "loan_entry_fixed")
+        self.assertEqual(self.client.patch(f"/api/loans/{loan}/", {"notes": "x"}, format="json").status_code, 200)
+        self.assertEqual(self.client.patch(f"/api/loans/{plain}/", {"entry": str(self.box.pk)}, format="json").status_code, 200)
+
+    def test_with_an_api_key(self):
+        _, key = UserAPIKey.objects.create_key(name="automation", user=self.user)
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Api-Key {key}")
+        self.assert_error(self.lend_entry(self.projector, client=client), 409, "checklist_incomplete")
+        self.assertEqual(self.lend_entry(self.projector, self.answers(self.checklist), client).status_code, 201)
+
+    def test_a_kit_asks_for_every_item(self):
+        chairs = self.make_list("Counted", required=("Counted",), entry=self.chairs)
+        projector = self.answers(self.checklist, entry=str(self.projector.pk))
+        response = self.lend_kit(checklist=projector)
+        self.assert_error(response, 409, "checklist_incomplete")
+        self.assertEqual(response.data["params"]["item"], "Chair")
+        # An item of another entry's list is not an answer.
+        self.assert_error(self.lend_kit(checklist=self.answers(chairs, entry=str(self.projector.pk))), 409, "checklist_changed")
+        self.assert_error(self.lend_kit(checklist=self.answers(chairs, entry=str(self.box.pk))), 409, "checklist_changed")
+        self.assertFalse(Loan.objects.exists() or KitLoan.objects.exists())
+        response = self.lend_kit(checklist=projector + self.answers(chairs, entry=str(self.chairs.pk)))
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual({loan["entry_name"]: len(loan["checks"]) for loan in response.data}, {"Chair": 1, "Projector": 2})

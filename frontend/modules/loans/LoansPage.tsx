@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import { ArchiveIcon, CalendarDaysIcon, PackageIcon, HandCoinsIcon, RotateCcwIcon } from "lucide-react"
+import { ArchiveIcon, CalendarDaysIcon, PackageIcon, HandCoinsIcon, ListChecksIcon, RotateCcwIcon } from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,9 +11,11 @@ import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
 import { loanErrorMessage, loansApi, type Loan, type Reservation } from "./api"
 import { today } from "./dates"
 import KitLoanGroup from "./KitLoanGroup"
+import LoanChecks from "./LoanChecks"
 import LoanItemSelector from "./LoanItemSelector"
 import LoanSettingsSection from "./LoanSettingsSection"
 import ReservationList from "./ReservationList"
+import { useChecklist } from "./use-checklist"
 
 export default function LoansPage() {
   const { selectedInventoryUuid } = useSelectedInventory()
@@ -38,6 +40,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const [saving, setSaving] = useState(false)
   const [returningId, setReturningId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const { withChecklist, dialog } = useChecklist()
 
   const selectedArticle = articles.find((article) => `article:${article.uuid}` === itemId)
   const selectedBox = boxes.find((box) => `box:${box.uuid}` === itemId)
@@ -97,7 +100,9 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
         await loansApi.reserve({ ...item, starts_on: startsOn, ends_on: endsOn })
         if (inventory) setReservations(await loansApi.listReservations(inventory))
       } else {
-        const loan = await loansApi.create({ ...item, due_at: dueAt ? new Date(dueAt).toISOString() : null })
+        const due_at = dueAt ? new Date(dueAt).toISOString() : null
+        const loan = await withChecklist("lend", { entry: item.entry }, "loans.errors.create", (checklist) => loansApi.create({ ...item, due_at, checklist }))
+        if (!loan) return
         setLoans((current) => [loan, ...current])
       }
       setDueAt("")
@@ -149,6 +154,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     <BaseScreen title={t("loans.title")} actions={
       <div className="flex flex-wrap gap-2">
         <Link to="/app/loans/kits" className={buttonVariants({ variant: "outline" })}><PackageIcon />{t("loans.kits.title")}</Link>
+        <Link to="/app/loans/checklists" className={buttonVariants({ variant: "outline" })}><ListChecksIcon />{t("loans.checklists.title")}</Link>
         <Link to="/app/loans/calendar" className={buttonVariants({ variant: "outline" })}><CalendarDaysIcon />{t("loans.calendar.title")}</Link>
       </div>
     }>
@@ -239,6 +245,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                         <p className="truncate font-medium">{itemLabel}{loan.entry_type === "article" && loan.quantity > 1 ? ` × ${loan.quantity}` : ""}</p>
                         <p className="text-sm text-muted-foreground">{t("loans.due")}: {formatDate(loan.due_at)}</p>
                         {loan.notes && <p className="text-sm text-muted-foreground">{t("loans.notesLabel")}: {loan.notes}</p>}
+                        <LoanChecks checks={loan.checks} />
                       </div>
                     </div>
                     {loan.returned_at ? (
@@ -255,6 +262,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
           )}
         </section>
       </div>
+      {dialog}
     </BaseScreen>
   )
 }

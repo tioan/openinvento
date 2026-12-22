@@ -435,14 +435,20 @@
         "reservation_closed": "This reservation was cancelled, already lent out or is over.",
         "reservation_not_due": "This reservation has not started yet.",
         "kit_item_not_available": "Nothing was lent out: of {{item}}, only {{available}} are free in this period.",
-        "kit_empty": "This kit has no items."
+        "kit_empty": "This kit has no items.",
+        "checklist_incomplete": "Required items of the checklist for {{item}} are open.",
+        "checklist_changed": "The checklist was changed in the meantime. Please check the items again.",
+        "checklist_exists": "There already is a checklist for this."
       },
       "calendar": "Error during loading the calendar.",
       "feed": "Error during loading or changing the calendar link.",
       "kitLoad": "Error during loading the kits.",
       "kitSave": "Error during saving the kit.",
       "kitDelete": "Error during deleting the kit.",
-      "kitLend": "Error during lending out the kit."
+      "kitLend": "Error during lending out the kit.",
+      "checklistLoad": "Error during loading the checklists.",
+      "checklistSave": "Error during saving the checklist.",
+      "checklistDelete": "Error during deleting the checklist."
     },
     "history": "Your loans",
     "item": "Item",
@@ -540,6 +546,61 @@
       "complete": "All {{count}} items are back.",
       "missing": "Still missing: {{items}}",
       "returnAll": "Return everything"
+    },
+    "checklists": {
+      "title": "Checklists",
+      "description": "Things to do when something is lent out, like handing over the manual or giving a short introduction.",
+      "new": "New checklist",
+      "save": "Save checklist",
+      "items": "Items",
+      "noItems": "No items: the checklist is turned off here.",
+      "addItem": "Add item",
+      "itemText": "Text of item {{number}}",
+      "moveUp": "Move item {{number}} up",
+      "moveDown": "Move item {{number}} down",
+      "removeItem": "Remove item {{number}}",
+      "required": "Required",
+      "requiredHint": {
+        "lend": "Nothing is lent out while a required item is open. This also applies to loans created through the API."
+      },
+      "emptyTurnsOff": "Without items, the checklist is turned off here.",
+      "addGeneral": "Also use the more general checklist",
+      "addGeneralHint": "Its items come first. Otherwise only this checklist applies.",
+      "addsGeneral": "The items of the more general checklist are added.",
+      "added": "Added: {{items}}",
+      "nothingAdded": "There is no more general checklist yet.",
+      "confirmDelete": "Delete the checklist \"{{name}}\"? Answers stored with loans are kept.",
+      "results": "Checklist: {{done}} of {{count}}",
+      "states": {
+        "open": "open",
+        "done": "done"
+      },
+      "place": {
+        "label": "Applies to",
+        "inventory": "Whole inventory",
+        "category": "Category",
+        "entry": "Single item",
+        "chooseCategory": "Choose a category",
+        "ofCategory": "Category {{name}}"
+      },
+      "kinds": {
+        "lend": {
+          "title": "When lending",
+          "hint": "Shown before something is lent out. The most specific checklist applies: single item, category, inventory."
+        }
+      },
+      "dialog": {
+        "open": "{{count}} open",
+        "note": "Note",
+        "addNote": "Add a note to \"{{text}}\"",
+        "noteFor": "Note on \"{{text}}\"",
+        "missing": "Required, still open",
+        "lend": {
+          "title": "Checklist for lending",
+          "description": "Tick what is done.",
+          "confirm": "Lend out"
+        }
+      }
     }
   },
   "publicpage": {

@@ -1,10 +1,22 @@
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import ArticleCategory, Inventory, InventoryEntry
+from openinvento.api_errors import ApiError, api_error
 
 from .availability import DAY_TOLERANCE, today
-from .models import LENDABLE_TYPES, Kit, KitItem, Loan, LoanSettings, Reservation
+from .models import (
+    LENDABLE_TYPES,
+    Checklist,
+    ChecklistItem,
+    ChecklistKind,
+    Kit,
+    KitItem,
+    Loan,
+    LoanCheck,
+    LoanSettings,
+    Reservation,
+)
 
 
 class LendableEntrySerializer(serializers.ModelSerializer):
@@ -28,15 +40,22 @@ class LendableEntrySerializer(serializers.ModelSerializer):
         return entry
 
 
+class LoanCheckSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LoanCheck
+        fields = ("id", "kind", "text", "required", "state", "note", "recorded_at")
+
+
 class LoanSerializer(LendableEntrySerializer):
     # The loans of one kit share its kit_loan.
     kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
+    checks = LoanCheckSerializer(many=True, read_only=True)
 
     class Meta:
         model = Loan
         fields = (
             "id", "entry", "entry_name", "entry_type", "lent_by", "quantity", "lent_at", "due_at", "returned_at", "notes",
-            "kit_loan", "kit_name",
+            "kit_loan", "kit_name", "checks",
         )
         read_only_fields = ("id", "lent_by", "lent_at", "returned_at", "entry_name", "entry_type", "kit_loan")
 
@@ -202,4 +221,116 @@ class CalendarItemSerializer(serializers.Serializer):
 class LoanSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoanSettings
-        fields = ("show_names",)
+        fields = ("show_names", "lending_checklists")
+
+
+class ChecklistItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ChecklistItem
+        fields = ("id", "text", "required")
+
+
+class ChecklistSerializer(serializers.ModelSerializer):
+    """A checklist with its items. Where it applies is chosen once; the items are always sent as a whole."""
+
+    MAX_ITEMS = 30
+    PLACES = ("inventory", "category", "entry")
+
+    inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none(), required=False, allow_null=True)
+    category = serializers.PrimaryKeyRelatedField(
+        queryset=ArticleCategory.objects.none(), required=False, allow_null=True,
+    )
+    entry = serializers.PrimaryKeyRelatedField(
+        queryset=InventoryEntry.objects.none(), required=False, allow_null=True,
+    )
+    category_name = serializers.CharField(source="category.name", read_only=True, default=None)
+    entry_name = serializers.CharField(source="entry.name", read_only=True, default=None)
+    items = ChecklistItemSerializer(many=True, max_length=MAX_ITEMS)
+
+    class Meta:
+        model = Checklist
+        fields = ("id", "kind", "inventory", "category", "category_name", "entry", "entry_name", "add_general", "items")
+        # The generated ones would make all three places required. The database refuses a second list.
+        validators = ()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        user = self.context["request"].user
+        self.fields["inventory"].queryset = user.inventories.all()
+        self.fields["category"].queryset = ArticleCategory.objects.filter(inventory__users=user)
+        self.fields["entry"].queryset = InventoryEntry.objects.filter(inventory__users=user, type__in=LENDABLE_TYPES)
+
+    def validate(self, attrs):
+        if self.instance:
+            if any(name in attrs and attrs[name] != getattr(self.instance, name) for name in ("kind", *self.PLACES)):
+                raise serializers.ValidationError("A checklist can't move. Delete it and create another one.")
+        elif sum(attrs.get(name) is not None for name in self.PLACES) != 1:
+            raise serializers.ValidationError("Choose either an inventory, a category or an item.")
+        return attrs
+
+    def create(self, validated_data):
+        items = validated_data.pop("items")
+        try:
+            with transaction.atomic():
+                checklist = super().create(validated_data)
+                self.save_items(checklist, items)
+        except IntegrityError:
+            raise api_error(ApiError.CHECKLIST_EXISTS) from None
+        return checklist
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        items = validated_data.pop("items", None)
+        checklist = super().update(instance, validated_data)
+        if items is not None:
+            checklist.items.all().delete()
+            self.save_items(checklist, items)
+        return checklist
+
+    @staticmethod
+    def save_items(checklist, items):
+        """New rows every time: their new ids tell clients that show the old list."""
+        ChecklistItem.objects.bulk_create(
+            ChecklistItem(checklist=checklist, position=position, **item) for position, item in enumerate(items)
+        )
+        getattr(checklist, "_prefetched_objects_cache", {}).clear()
+
+
+class ApplicableParamsSerializer(serializers.Serializer):
+    """What a client is about to lend out: an entry or a kit."""
+
+    kind = serializers.ChoiceField(choices=ChecklistKind.choices)
+    entry = serializers.UUIDField(required=False)
+    kit = serializers.IntegerField(required=False)
+
+    def validate(self, attrs):
+        if len(attrs) != 2:
+            raise serializers.ValidationError("Send either an entry or a kit.")
+        return attrs
+
+
+class AnswerSerializer(serializers.Serializer):
+    item = serializers.IntegerField()
+    state = serializers.ChoiceField(choices=LoanCheck.State.choices)
+    note = serializers.CharField(max_length=500, allow_blank=True, default="")
+
+
+class AnswersSerializer(serializers.Serializer):
+    """The answers to a checklist in the body of a request that lends something out. They can be left out."""
+
+    checklist = AnswerSerializer(many=True, required=False)
+
+    @classmethod
+    def read(cls, request, **common):
+        """The answers, each with the values in ``common``, like the entry when only one is lent out."""
+        serializer = cls(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return [{**answer, **common} for answer in serializer.validated_data.get("checklist", [])]
+
+
+class EntryAnswerSerializer(AnswerSerializer):
+    entry = serializers.UUIDField()
+
+
+class KitAnswersSerializer(AnswersSerializer):
+    checklist = EntryAnswerSerializer(many=True, required=False)

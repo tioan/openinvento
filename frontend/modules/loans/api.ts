@@ -18,7 +18,50 @@ export type Loan = {
   // The loans of a kit that was lent out share this id and name.
   kit_loan: number | null
   kit_name: string | null
+  checks: LoanCheck[]
 }
+
+export type ChecklistKind = "lend"
+
+export type LoanCheckState = "open" | "done"
+
+/** The answer to one item of a checklist, stored with the loan. */
+export type LoanCheck = {
+  id: number
+  kind: ChecklistKind
+  text: string
+  required: boolean
+  state: LoanCheckState
+  note: string
+  recorded_at: string
+}
+
+export type ChecklistItem = { id: number; text: string; required: boolean }
+
+/** Where a checklist applies: exactly one of the three. */
+export type ChecklistPlace = { inventory: string } | { category: string } | { entry: string }
+
+export type Checklist = {
+  id: number
+  kind: ChecklistKind
+  inventory: string | null
+  category: string | null
+  category_name: string | null
+  entry: string | null
+  entry_name: string | null
+  // Whether the list that would apply without this one is used too.
+  add_general: boolean
+  items: ChecklistItem[]
+}
+
+export type ChecklistPayload = { add_general: boolean; items: Omit<ChecklistItem, "id">[] }
+
+/** What is about to be lent out. */
+export type ChecklistTarget = { entry: string } | { kit: number }
+
+export type ApplicableChecklist = { entry: string; entry_name: string; items: ChecklistItem[] }
+
+export type ChecklistAnswer = { entry: string; item: number; state: LoanCheckState; note: string }
 
 export type KitItem = { entry: string; entry_name: string; entry_type: "article" | "box"; quantity: number }
 
@@ -66,7 +109,10 @@ export type CalendarItem = {
   user_name: string | null
 }
 
-export type LoanSettings = { show_names: boolean }
+export type LoanSettings = { show_names: boolean; lending_checklists: boolean }
+
+/** The switch for each kind of checklist. */
+export const CHECKLIST_SETTINGS = { lend: "lending_checklists" } as const satisfies Record<ChecklistKind, keyof LoanSettings>
 
 export const loansApi = {
   list: () => fetchData<Loan[]>("/api/loans/"),
@@ -75,6 +121,7 @@ export const loansApi = {
     quantity: number
     due_at: string | null
     notes: string
+    checklist: ChecklistAnswer[]
   }) => postData<Loan>("/api/loans/", payload),
   return: (id: number) => postData<Loan>(`/api/loans/${id}/return/`),
   returnKit: (kitLoan: number) => postData<Loan[]>(`/api/loans/kit-loans/${kitLoan}/return/`),
@@ -82,13 +129,21 @@ export const loansApi = {
   createKit: (inventory: string, kit: KitPayload) => postData<Kit>("/api/loans/kits/", { inventory, ...kit }),
   updateKit: (id: number, kit: KitPayload) => patchData<Kit>(`/api/loans/kits/${id}/`, kit),
   deleteKit: (id: number) => deleteData<void>(`/api/loans/kits/${id}/`),
-  lendKit: (id: number, payload: { due_at: string | null; notes: string }) => postData<Loan[]>(`/api/loans/kits/${id}/lend/`, payload),
+  lendKit: (id: number, payload: { due_at: string | null; notes: string; checklist: ChecklistAnswer[] }) => postData<Loan[]>(`/api/loans/kits/${id}/lend/`, payload),
   listReservations: (inventory: string) =>
     fetchData<Reservation[]>(`/api/loans/reservations/?inventory=${encodeURIComponent(inventory)}`),
   reserve: (payload: Pick<Reservation, "entry" | "quantity" | "starts_on" | "ends_on" | "notes">) =>
     postData<Reservation>("/api/loans/reservations/", payload),
   cancelReservation: (id: number) => postData<void>(`/api/loans/reservations/${id}/cancel/`),
-  lendReservation: (id: number) => postData<Loan>(`/api/loans/reservations/${id}/lend/`),
+  lendReservation: (id: number, checklist: ChecklistAnswer[]) => postData<Loan>(`/api/loans/reservations/${id}/lend/`, { checklist }),
+  listChecklists: (inventory: string) => fetchData<Checklist[]>(`/api/loans/checklists/?inventory=${encodeURIComponent(inventory)}`),
+  createChecklist: (checklist: ChecklistPayload & { kind: ChecklistKind } & Partial<ChecklistPlace>) => postData<Checklist>("/api/loans/checklists/", checklist),
+  updateChecklist: (id: number, checklist: ChecklistPayload) => patchData<Checklist>(`/api/loans/checklists/${id}/`, checklist),
+  deleteChecklist: (id: number) => deleteData<void>(`/api/loans/checklists/${id}/`),
+  applicableChecklists: (kind: ChecklistKind, target: ChecklistTarget) => {
+    const [[name, value]] = Object.entries(target)
+    return fetchData<ApplicableChecklist[]>(`/api/loans/checklists/applicable/?kind=${kind}&${name}=${value}`)
+  },
   getSettings: (inventory: string) => fetchData<LoanSettings>(`/api/loans/settings/${inventory}/`),
   updateSettings: (inventory: string, settings: Partial<LoanSettings>) =>
     patchData<LoanSettings>(`/api/loans/settings/${inventory}/`, settings),
@@ -102,7 +157,7 @@ export const loansApi = {
 }
 
 // The server answers in English with a code; these are translated, everything else gets the fallback text.
-const ERROR_CODES = ["entry_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty"]
+const ERROR_CODES = ["entry_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty", "checklist_incomplete", "checklist_changed", "checklist_exists"]
 
 export function loanErrorMessage(t: TFunction, language: string, reason: unknown, fallbackKey: string) {
   const payload = reason instanceof ApiError ? reason.payload as { code?: string; params?: { available?: number; from?: string; item?: string } } : null

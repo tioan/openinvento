@@ -161,12 +161,103 @@ class LoanSettings(models.Model):
     )
     # Whether members see who made the loans and reservations of others.
     show_names = models.BooleanField(default=False)
+    # Whether the checklists for lending are used. Switching them off keeps the lists.
+    lending_checklists = models.BooleanField(default=False)
 
     class Meta:
         verbose_name_plural = "Loan settings"
 
     def __str__(self):
         return f"Loan settings: {self.inventory}"
+
+
+class ChecklistKind(models.TextChoices):
+    LEND = "lend", "Lending"
+
+
+class Checklist(models.Model):
+    """What to do when something is lent out, for a whole inventory, a category or a single entry.
+
+    checklists.py decides which list applies to an entry.
+    """
+
+    kind = models.CharField(max_length=10, choices=ChecklistKind.choices)
+    # Exactly one of the three is set.
+    inventory = models.ForeignKey(
+        "inventory.Inventory", on_delete=models.CASCADE, null=True, blank=True, related_name="loan_checklists",
+    )
+    category = models.ForeignKey(
+        "inventory.ArticleCategory", on_delete=models.CASCADE, null=True, blank=True, related_name="loan_checklists",
+    )
+    entry = models.ForeignKey(
+        "inventory.InventoryEntry", on_delete=models.CASCADE, null=True, blank=True, related_name="loan_checklists",
+    )
+    # Whether the list that would apply without this one is used too. Means nothing for an inventory.
+    add_general = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ("pk",)
+        constraints = (
+            models.CheckConstraint(
+                condition=(
+                    Q(inventory__isnull=False, category__isnull=True, entry__isnull=True)
+                    | Q(inventory__isnull=True, category__isnull=False, entry__isnull=True)
+                    | Q(inventory__isnull=True, category__isnull=True, entry__isnull=False)
+                ),
+                name="checklist_has_one_place",
+            ),
+            models.UniqueConstraint(fields=("inventory", "kind"), name="unique_inventory_checklist"),
+            models.UniqueConstraint(fields=("category", "kind"), name="unique_category_checklist"),
+            models.UniqueConstraint(fields=("entry", "kind"), name="unique_entry_checklist"),
+        )
+
+    def __str__(self):
+        return f"{self.get_kind_display()} checklist of {self.entry or self.category or self.inventory}"
+
+
+class ChecklistItem(models.Model):
+    checklist = models.ForeignKey(Checklist, on_delete=models.CASCADE, related_name="items")
+    position = models.PositiveSmallIntegerField()
+    text = models.CharField(max_length=200)
+    # An open required item stops the lending.
+    required = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ("position",)
+        constraints = (models.UniqueConstraint(fields=("checklist", "position"), name="unique_checklist_position"),)
+
+    def __str__(self):
+        return self.text
+
+
+class LoanCheck(models.Model):
+    """What was answered to one item of a checklist when an entry was lent out.
+
+    It copies the item, so changing or deleting the checklist later changes nothing here.
+    """
+
+    class State(models.TextChoices):
+        OPEN = "open", "Open"
+        DONE = "done", "Done"
+
+    loan = models.ForeignKey(Loan, on_delete=models.CASCADE, related_name="checks")
+    kind = models.CharField(max_length=10, choices=ChecklistKind.choices)
+    position = models.PositiveSmallIntegerField()
+    text = models.CharField(max_length=200)
+    required = models.BooleanField()
+    state = models.CharField(max_length=10, choices=State.choices)
+    note = models.CharField(max_length=500, blank=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="loan_checks",
+    )
+    recorded_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ("kind", "position")
+        constraints = (models.UniqueConstraint(fields=("loan", "kind", "position"), name="unique_loan_check"),)
+
+    def __str__(self):
+        return f"{self.text}: {self.get_state_display()}"
 
 
 class CalendarFeed(models.Model):

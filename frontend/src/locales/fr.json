@@ -435,14 +435,20 @@
         "reservation_closed": "Cette réservation a été annulée, déjà prêtée ou est terminée.",
         "reservation_not_due": "Cette réservation n’a pas encore commencé.",
         "kit_item_not_available": "Rien n’a été prêté : pour {{item}}, seulement {{available}} disponibles pendant cette période.",
-        "kit_empty": "Ce kit ne contient aucun élément."
+        "kit_empty": "Ce kit ne contient aucun élément.",
+        "checklist_incomplete": "Des points obligatoires de la liste pour {{item}} sont encore ouverts.",
+        "checklist_changed": "La liste a été modifiée entre-temps. Veuillez vérifier les points à nouveau.",
+        "checklist_exists": "Il existe déjà une liste pour cela."
       },
       "calendar": "Erreur lors du chargement du calendrier.",
       "feed": "Erreur lors du chargement ou de la modification du lien du calendrier.",
       "kitLoad": "Erreur lors du chargement des kits.",
       "kitSave": "Erreur lors de l’enregistrement du kit.",
       "kitDelete": "Erreur lors de la suppression du kit.",
-      "kitLend": "Erreur lors du prêt du kit."
+      "kitLend": "Erreur lors du prêt du kit.",
+      "checklistLoad": "Erreur lors du chargement des listes de contrôle.",
+      "checklistSave": "Erreur lors de l’enregistrement de la liste de contrôle.",
+      "checklistDelete": "Erreur lors de la suppression de la liste de contrôle."
     },
     "history": "Vos prêts",
     "item": "Article",
@@ -540,6 +546,61 @@
       "complete": "Les {{count}} éléments ont été rendus.",
       "missing": "Il manque encore : {{items}}",
       "returnAll": "Tout rendre"
+    },
+    "checklists": {
+      "title": "Listes de contrôle",
+      "description": "Ce qu’il faut faire au moment d’un prêt, comme remettre le manuel ou donner une courte explication.",
+      "new": "Nouvelle liste",
+      "save": "Enregistrer la liste",
+      "items": "Points",
+      "noItems": "Aucun point : la liste est désactivée ici.",
+      "addItem": "Ajouter un point",
+      "itemText": "Texte du point {{number}}",
+      "moveUp": "Monter le point {{number}}",
+      "moveDown": "Descendre le point {{number}}",
+      "removeItem": "Retirer le point {{number}}",
+      "required": "Obligatoire",
+      "requiredHint": {
+        "lend": "Rien n’est prêté tant qu’un point obligatoire reste ouvert. Cela vaut aussi pour les prêts créés via l’API."
+      },
+      "emptyTurnsOff": "Sans points, la liste est désactivée ici.",
+      "addGeneral": "Utiliser aussi la liste plus générale",
+      "addGeneralHint": "Ses points viennent en premier. Sinon, seule cette liste s’applique.",
+      "addsGeneral": "Les points de la liste plus générale sont ajoutés.",
+      "added": "Ajouté : {{items}}",
+      "nothingAdded": "Il n’y a pas encore de liste plus générale.",
+      "confirmDelete": "Supprimer la liste « {{name}} » ? Les réponses enregistrées avec les prêts sont conservées.",
+      "results": "Liste de contrôle : {{done}} sur {{count}}",
+      "states": {
+        "open": "ouvert",
+        "done": "fait"
+      },
+      "place": {
+        "label": "S’applique à",
+        "inventory": "Tout l’inventaire",
+        "category": "Catégorie",
+        "entry": "Un seul article",
+        "chooseCategory": "Choisir une catégorie",
+        "ofCategory": "Catégorie {{name}}"
+      },
+      "kinds": {
+        "lend": {
+          "title": "Au moment du prêt",
+          "hint": "Affichée avant de prêter quelque chose. La liste la plus précise s’applique : article, catégorie, inventaire."
+        }
+      },
+      "dialog": {
+        "open": "{{count}} à faire",
+        "note": "Note",
+        "addNote": "Ajouter une note à « {{text}} »",
+        "noteFor": "Note sur « {{text}} »",
+        "missing": "Obligatoire, encore ouvert",
+        "lend": {
+          "title": "Liste de contrôle du prêt",
+          "description": "Cochez ce qui est fait.",
+          "confirm": "Prêter"
+        }
+      }
     }
   },
   "publicpage": {

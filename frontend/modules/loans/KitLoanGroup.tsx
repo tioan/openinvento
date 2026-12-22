@@ -4,6 +4,7 @@ import { CheckIcon, PackageIcon, RotateCcwIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 import type { Loan } from "./api"
+import LoanChecks from "./LoanChecks"
 
 type KitLoanGroupProps = {
   // All loans of one kit that was lent out.
@@ -62,6 +63,12 @@ export default function KitLoanGroup({ loans, busy, onReturn, onReturnAll }: Kit
           ))}
         </ul>
       )}
+      {loans.filter((loan) => loan.checks.length > 0).map((loan) => (
+        <div key={loan.id} className="mt-2 text-sm sm:pl-7">
+          <p className="break-words">{loanName(loan)}</p>
+          <LoanChecks checks={loan.checks} />
+        </div>
+      ))}
     </div>
   )
 }

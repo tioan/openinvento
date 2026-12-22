@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 
 import { loanErrorMessage, loansApi, type Reservation } from "./api"
 import { formatDays, today } from "./dates"
+import { useChecklist } from "./use-checklist"
 
 type ReservationListProps = {
   reservations: Reservation[]
@@ -18,6 +19,7 @@ type ReservationListProps = {
 export default function ReservationList({ reservations, onError, onChange }: ReservationListProps) {
   const { t, i18n } = useTranslation()
   const [busyId, setBusyId] = useState<number | null>(null)
+  const { withChecklist, dialog } = useChecklist()
 
   async function run(id: number, action: () => Promise<unknown>, fallbackKey: string) {
     setBusyId(id)
@@ -31,6 +33,8 @@ export default function ReservationList({ reservations, onError, onChange }: Res
       setBusyId(null)
     }
   }
+
+  const lend = ({ id, entry }: Reservation) => withChecklist("lend", { entry }, "loans.errors.lend", (checklist) => loansApi.lendReservation(id, checklist))
 
   if (reservations.length === 0) {
     return <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("loans.reservations.empty")}</div>
@@ -58,7 +62,7 @@ export default function ReservationList({ reservations, onError, onChange }: Res
             {reservation.can_change && (
               <div className="flex flex-wrap gap-2">
                 {isDue && (
-                  <Button type="button" size="sm" disabled={busyId !== null} onClick={() => void run(reservation.id, () => loansApi.lendReservation(reservation.id), "loans.errors.lend")}>
+                  <Button type="button" size="sm" disabled={busyId !== null} onClick={() => void run(reservation.id, () => lend(reservation), "loans.errors.lend")}>
                     <HandCoinsIcon />{t("loans.reservations.lend")}
                   </Button>
                 )}
@@ -70,6 +74,7 @@ export default function ReservationList({ reservations, onError, onChange }: Res
           </div>
         )
       })}
+      {dialog}
     </div>
   )
 }

@@ -1,10 +1,27 @@
 from django.contrib import admin
 
-from .models import CalendarFeed, Kit, KitItem, Loan, LoanSettings, Reservation
+from .models import (
+    CalendarFeed,
+    Checklist,
+    ChecklistItem,
+    Kit,
+    KitItem,
+    Loan,
+    LoanCheck,
+    LoanSettings,
+    Reservation,
+)
+
+
+class LoanCheckInline(admin.TabularInline):
+    model = LoanCheck
+    raw_id_fields = ("recorded_by",)
+    extra = 0
 
 
 @admin.register(Loan)
 class LoanAdmin(admin.ModelAdmin):
+    inlines = (LoanCheckInline,)
     list_display = ("entry", "entry_type", "quantity", "lent_at", "due_at", "returned_at")
     list_filter = ("lent_at", "due_at", "returned_at")
     search_fields = ("entry__name", "lent_by__username", "lent_by__email")
@@ -24,7 +41,7 @@ class ReservationAdmin(admin.ModelAdmin):
 
 @admin.register(LoanSettings)
 class LoanSettingsAdmin(admin.ModelAdmin):
-    list_display = ("inventory", "show_names")
+    list_display = ("inventory", "show_names", "lending_checklists")
 
 
 @admin.register(CalendarFeed)
@@ -48,3 +65,16 @@ class KitAdmin(admin.ModelAdmin):
     list_filter = ("inventory",)
     search_fields = ("name",)
     inlines = (KitItemInline,)
+
+
+class ChecklistItemInline(admin.TabularInline):
+    model = ChecklistItem
+    extra = 0
+
+
+@admin.register(Checklist)
+class ChecklistAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "kind", "add_general")
+    list_filter = ("kind",)
+    raw_id_fields = ("entry", "category")
+    inlines = (ChecklistItemInline,)

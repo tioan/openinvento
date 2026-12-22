@@ -1,0 +1,140 @@
+import { useState, type FormEvent } from "react"
+import { useTranslation } from "react-i18next"
+import { MessageSquarePlusIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+
+import type { ApplicableChecklist, ChecklistAnswer, ChecklistKind } from "./api"
+import { answersOf, questionsOf, type Draft, type Question } from "./checklists"
+
+type ChecklistDialogProps = {
+  kind: ChecklistKind
+  groups: ApplicableChecklist[]
+  busy: boolean
+  error: string | null
+  onSubmit: (answers: ChecklistAnswer[]) => void
+  onCancel: () => void
+}
+
+/** Asks what is on the checklists before something is lent out. On a phone it fills the screen. */
+export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, onCancel }: ChecklistDialogProps) {
+  const { t } = useTranslation()
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({})
+  const [showMissing, setShowMissing] = useState(false)
+  const questions = questionsOf(groups)
+  const isMissing = ({ key, item }: Question) => item.required && (drafts[key]?.state ?? "open") === "open"
+  const openCount = questions.filter((question) => (drafts[question.key]?.state ?? "open") === "open").length
+
+  function update(key: string, change: Partial<Draft>) {
+    setDrafts((current) => ({ ...current, [key]: { ...(current[key] ?? { state: "open", note: "" }), ...change } }))
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const missing = questions.findIndex(isMissing)
+    if (missing >= 0) {
+      setShowMissing(true)
+      event.currentTarget.querySelectorAll<HTMLElement>("[data-question]")[missing]?.querySelector<HTMLElement>("input, button")?.focus()
+      return
+    }
+    onSubmit(answersOf(questions, drafts))
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open && !busy) onCancel() }}>
+      <DialogContent showCloseButton={false} className="flex max-h-[85dvh] flex-col max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-0 max-sm:rounded-none sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t(`loans.checklists.dialog.${kind}.title`)}</DialogTitle>
+          <DialogDescription>{t(`loans.checklists.dialog.${kind}.description`)}</DialogDescription>
+        </DialogHeader>
+        <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={handleSubmit}>
+          {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive" role="alert">{error}</p>}
+          <div className="-mx-4 min-h-0 flex-1 overflow-y-auto px-4">
+            {groups.map((group) => (
+              <section key={group.entry} className="mb-4 last:mb-0">
+                <h3 className="mb-1 font-medium break-words">{group.entry_name}</h3>
+                <ul className="divide-y rounded-lg border">
+                  {questions.filter((question) => question.group === group).map((question) => (
+                    <QuestionRow
+                      key={question.key}
+                      question={question}
+                      draft={drafts[question.key]}
+                      missing={showMissing && isMissing(question)}
+                      onChange={(change) => update(question.key, change)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+          <DialogFooter className="max-sm:rounded-none">
+            {openCount > 0 && <p className="mr-auto self-center text-muted-foreground" role="status">{t("loans.checklists.dialog.open", { count: openCount })}</p>}
+            <Button type="button" variant="outline" className="max-sm:min-h-11" disabled={busy} onClick={onCancel}>{t("actions.cancel")}</Button>
+            <Button type="submit" className="max-sm:min-h-11" disabled={busy}>{t(busy ? "loans.saving" : `loans.checklists.dialog.${kind}.confirm`)}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+type QuestionRowProps = {
+  question: Question
+  draft: Draft | undefined
+  missing: boolean
+  onChange: (change: Partial<Draft>) => void
+}
+
+function QuestionRow({ question: { item }, draft, missing, onChange }: QuestionRowProps) {
+  const { t } = useTranslation()
+  const [showNote, setShowNote] = useState(false)
+
+  return (
+    <li data-question className="grid gap-1 px-3 py-1">
+      <div className="flex items-center gap-2">
+        <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5 shrink-0"
+            checked={draft?.state === "done"}
+            aria-invalid={missing}
+            onChange={(event) => onChange({ state: event.target.checked ? "done" : "open" })}
+          />
+          <QuestionText text={item.text} required={item.required} missing={missing} />
+        </label>
+        {!showNote && (
+          <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0" aria-label={t("loans.checklists.dialog.addNote", { text: item.text })} onClick={() => setShowNote(true)}>
+            <MessageSquarePlusIcon />
+          </Button>
+        )}
+      </div>
+      {showNote && (
+        <Input
+          className="mb-2"
+          autoFocus
+          maxLength={500}
+          value={draft?.note ?? ""}
+          placeholder={t("loans.checklists.dialog.note")}
+          aria-label={t("loans.checklists.dialog.noteFor", { text: item.text })}
+          onChange={(event) => onChange({ note: event.target.value })}
+        />
+      )}
+    </li>
+  )
+}
+
+function QuestionText({ text, required, missing }: { text: string; required: boolean; missing: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <span className="min-w-0 break-words">
+      {text}
+      {required && (
+        <span className={missing ? "block text-xs font-medium text-destructive" : "block text-xs text-muted-foreground"}>
+          {t(missing ? "loans.checklists.dialog.missing" : "loans.checklists.required")}
+        </span>
+      )}
+    </span>
+  )
+}

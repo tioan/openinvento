@@ -1,0 +1,132 @@
+import { useEffect, useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Link } from "react-router"
+import { ArrowLeftIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
+
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
+import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import BaseScreen from "@/layouts/BaseScreen"
+import { inventoryApi, type Article, type ArticleCategory, type Box } from "@/utils/api/inventory"
+
+import { CHECKLIST_SETTINGS, loanErrorMessage, loansApi, type Checklist, type ChecklistKind, type LoanSettings } from "./api"
+import ChecklistForm from "./ChecklistForm"
+
+type Data = { settings: LoanSettings; lists: Checklist[]; categories: ArticleCategory[]; articles: Article[]; boxes: Box[] }
+
+/** The checklists of the selected inventory. */
+export default function ChecklistsPage() {
+  const { selectedInventoryUuid } = useSelectedInventory()
+  const { t } = useTranslation()
+  return (
+    <BaseScreen
+      title={t("loans.checklists.title")}
+      description={t("loans.checklists.description")}
+      actions={<Link to="/app/loans" className={buttonVariants({ variant: "outline" })}><ArrowLeftIcon />{t("loans.title")}</Link>}
+    >
+      {selectedInventoryUuid && <InventoryChecklists key={selectedInventoryUuid} inventory={selectedInventoryUuid} />}
+    </BaseScreen>
+  )
+}
+
+function InventoryChecklists({ inventory }: { inventory: string }) {
+  const { t, i18n } = useTranslation()
+  // Null until the server answered.
+  const [data, setData] = useState<Data | null>(null)
+  const [editing, setEditing] = useState<{ kind: ChecklistKind; id: number | null } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<{ reason: unknown; fallbackKey: string } | null>(null)
+
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      loansApi.getSettings(inventory), loansApi.listChecklists(inventory), inventoryApi.listCategories(), inventoryApi.listArticles(), inventoryApi.listBoxes(),
+    ])
+      .then(([settings, lists, categories, articles, boxes]) => { if (active) setData({ settings, lists, categories, articles, boxes }) })
+      .catch((reason: unknown) => { if (active) setError({ reason, fallbackKey: "loans.errors.checklistLoad" }) })
+    return () => { active = false }
+  }, [inventory])
+
+  // The message is at the top, the button that caused it may be far down the list.
+  const errorRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { if (error) errorRef.current?.scrollIntoView({ block: "center" }) }, [error])
+
+  async function run(action: () => Promise<Partial<Data>>, fallbackKey: string) {
+    setSaving(true)
+    setError(null)
+    try {
+      const changed = await action()
+      setData((current) => current && { ...current, ...changed })
+    } catch (reason) {
+      setError({ reason, fallbackKey })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const nameOf = (list: Checklist) => list.entry_name ?? (list.category_name ? t("loans.checklists.place.ofCategory", { name: list.category_name }) : t("loans.checklists.place.inventory"))
+  // The general lists first, like the order in which they are used together.
+  const rank = (list: Checklist) => list.inventory ? 0 : list.category ? 1 : 2
+
+  function remove(list: Checklist) {
+    if (!window.confirm(t("loans.checklists.confirmDelete", { name: nameOf(list) }))) return
+    void run(async () => {
+      await loansApi.deleteChecklist(list.id)
+      return { lists: await loansApi.listChecklists(inventory) }
+    }, "loans.errors.checklistDelete")
+  }
+
+  const form = (kind: ChecklistKind, checklist: Checklist | null) => data && (
+    <ChecklistForm
+      key={checklist?.id ?? "new"} kind={kind} checklist={checklist} lists={data.lists} inventory={inventory}
+      categories={data.categories} articles={data.articles} boxes={data.boxes} saving={saving}
+      onCancel={() => setEditing(null)}
+      onSave={(payload, place) => void run(async () => {
+        await (checklist ? loansApi.updateChecklist(checklist.id, payload) : loansApi.createChecklist({ kind, ...place, ...payload }))
+        const lists = await loansApi.listChecklists(inventory)
+        setEditing(null)
+        return { lists }
+      }, "loans.errors.checklistSave")}
+    />
+  )
+
+  return (
+    <div className="flex w-full flex-col gap-8">
+      {error && <p ref={errorRef} className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{loanErrorMessage(t, i18n.language, error.reason, error.fallbackKey)}</p>}
+      {data && (Object.keys(CHECKLIST_SETTINGS) as ChecklistKind[]).map((kind) => {
+        const setting = CHECKLIST_SETTINGS[kind]
+        const lists = data.lists.filter((list) => list.kind === kind).sort((a, b) => rank(a) - rank(b) || nameOf(a).localeCompare(nameOf(b), i18n.language))
+        return (
+          <section key={kind} className="flex flex-col gap-4">
+            <label className="flex items-start justify-between gap-4 text-sm">
+              <span>
+                <span className="block text-lg font-semibold">{t(`loans.checklists.kinds.${kind}.title`)}</span>
+                <span className="block text-muted-foreground">{t(`loans.checklists.kinds.${kind}.hint`)}</span>
+              </span>
+              <Switch checked={data.settings[setting]} disabled={saving} onCheckedChange={(checked: boolean) => void run(async () => ({ settings: await loansApi.updateSettings(inventory, { [setting]: checked }) }), "loans.errors.settings")} />
+            </label>
+            {lists.map((list) => editing?.id === list.id ? form(kind, list) : (
+              <div key={list.id} className="grid gap-3 rounded-xl border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <h3 className="min-w-0 font-medium break-words">{nameOf(list)}</h3>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => setEditing({ kind, id: list.id })}><PencilIcon />{t("loans.kits.edit")}</Button>
+                    <Button type="button" variant="destructive" size="sm" disabled={saving} onClick={() => remove(list)}><Trash2Icon />{t("actions.delete")}</Button>
+                  </div>
+                </div>
+                {list.items.length === 0 && !list.add_general && <p className="text-sm text-muted-foreground">{t("loans.checklists.noItems")}</p>}
+                <ol className="grid list-inside list-decimal gap-1 text-sm break-words">
+                  {list.items.map((item) => <li key={item.id}>{item.text}{item.required && <span className="text-muted-foreground"> · {t("loans.checklists.required")}</span>}</li>)}
+                </ol>
+                {list.add_general && <p className="text-sm text-muted-foreground">{t("loans.checklists.addsGeneral")}</p>}
+              </div>
+            ))}
+            {editing?.kind === kind && editing.id === null
+              ? form(kind, null)
+              : <div><Button type="button" variant="outline" onClick={() => setEditing({ kind, id: null })}><PlusIcon />{t("loans.checklists.new")}</Button></div>}
+          </section>
+        )
+      })}
+    </div>
+  )
+}

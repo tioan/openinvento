@@ -1,0 +1,75 @@
+import { useState } from "react"
+import { useTranslation } from "react-i18next"
+
+import { ApiError } from "@/utils/api/base"
+
+import { loanErrorMessage, loansApi, type ApplicableChecklist, type ChecklistAnswer, type ChecklistKind, type ChecklistTarget } from "./api"
+import ChecklistDialog from "./ChecklistDialog"
+
+type Pending = {
+  kind: ChecklistKind
+  target: ChecklistTarget
+  groups: ApplicableChecklist[]
+  // Sends the answers and finishes withChecklist().
+  submit: (answers: ChecklistAnswer[]) => Promise<void>
+  cancel: () => void
+}
+
+const OUTDATED = ["checklist_changed", "checklist_incomplete"]
+
+function isOutdated(reason: unknown) {
+  return reason instanceof ApiError && OUTDATED.includes((reason.payload as { code?: string } | null)?.code ?? "")
+}
+
+/**
+ * Runs an action after asking what is on the checklists for it. The dialog has to be rendered by the caller.
+ * Without a checklist the action runs at once. The result is null if the user cancelled.
+ */
+export function useChecklist() {
+  const { t, i18n } = useTranslation()
+  const [pending, setPending] = useState<Pending | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function withChecklist<T>(
+    kind: ChecklistKind, target: ChecklistTarget, fallbackKey: string, action: (answers: ChecklistAnswer[]) => Promise<T>,
+  ): Promise<T | null> {
+    const groups = await loansApi.applicableChecklists(kind, target)
+    if (groups.length === 0) return action([])
+    setError(null)
+    return new Promise<T | null>((resolve) => {
+      setPending({
+        kind,
+        target,
+        groups,
+        cancel: () => {
+          setPending(null)
+          resolve(null)
+        },
+        // An error keeps the dialog open, so nothing that was answered gets lost.
+        submit: async (answers) => {
+          setBusy(true)
+          setError(null)
+          try {
+            const result = await action(answers)
+            setPending(null)
+            resolve(result)
+          } catch (reason) {
+            setError(loanErrorMessage(t, i18n.language, reason, fallbackKey))
+            if (isOutdated(reason)) {
+              const current = await loansApi.applicableChecklists(kind, target).catch(() => null)
+              if (current) setPending((dialog) => dialog && { ...dialog, groups: current })
+            }
+          } finally {
+            setBusy(false)
+          }
+        },
+      })
+    })
+  }
+
+  const dialog = pending && (
+    <ChecklistDialog kind={pending.kind} groups={pending.groups} busy={busy} error={error} onSubmit={(answers) => void pending.submit(answers)} onCancel={pending.cancel} />
+  )
+  return { withChecklist, dialog }
+}

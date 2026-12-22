@@ -1,0 +1,81 @@
+"""Which checklist applies to an entry, and what is stored of the answers.
+
+An entry uses the list of its own, else the one of its category, else the one of its inventory. A list with
+``add_general`` adds the list that would apply without it. A list of its own without items therefore turns the
+checklist off for an entry.
+"""
+
+from django.db.models import Q
+from django.utils import timezone
+
+from openinvento.api_errors import ApiError, api_error
+
+from .models import Checklist, ChecklistKind, LoanCheck, LoanSettings
+
+# The switch in the loan settings of an inventory for each kind of list.
+SETTINGS = {ChecklistKind.LEND: "lending_checklists"}
+
+
+def checklist_items(entries, kind):
+    """The items that apply to each entry, by the entry's id. Empty for inventories that don't use this kind."""
+    entries = list(entries)
+    enabled = set(LoanSettings.objects.filter(
+        **{SETTINGS[kind]: True}, inventory__in={entry.inventory_id for entry in entries},
+    ).values_list("inventory_id", flat=True))
+    active = [entry for entry in entries if entry.inventory_id in enabled]
+    lists = {}
+    if active:
+        for checklist in Checklist.objects.filter(
+            Q(entry__in=[entry.pk for entry in active])
+            | Q(category__in={entry.category_id for entry in active if entry.category_id})
+            | Q(inventory__in={entry.inventory_id for entry in active}),
+            kind=kind,
+        ).prefetch_related("items"):
+            lists[checklist.entry_id, checklist.category_id, checklist.inventory_id] = checklist
+    return {entry.pk: _merged(entry, lists) for entry in entries}
+
+
+def _merged(entry, lists):
+    items = []
+    for place in ((entry.pk, None, None), (None, entry.category_id, None), (None, None, entry.inventory_id)):
+        checklist = lists.get(place)
+        if checklist is None:
+            continue
+        items = [*checklist.items.all(), *items]
+        if not checklist.add_general:
+            break
+    return items
+
+
+def check_answers(entries, kind, answers):
+    """Compare the answers with the items that apply now. Returns pairs of item and answer by the entry's id.
+
+    One refused entry refuses all. The ids of the items change whenever a list is saved, so an unknown one
+    means that the client showed an older list.
+    """
+    applicable = checklist_items(entries, kind)
+    given = {(answer["entry"], answer["item"]): answer for answer in answers}
+    if given.keys() - {(pk, item.pk) for pk, items in applicable.items() for item in items}:
+        raise api_error(ApiError.CHECKLIST_CHANGED)
+    pairs = {pk: [(item, given.get((pk, item.pk), {})) for item in items] for pk, items in applicable.items()}
+    for entry in entries:
+        missing = [
+            item.text for item, answer in pairs[entry.pk]
+            if item.required and answer.get("state", LoanCheck.State.OPEN) == LoanCheck.State.OPEN
+        ]
+        if missing:
+            raise api_error(ApiError.CHECKLIST_INCOMPLETE, params={"item": entry.name, "open": missing})
+    return pairs
+
+
+def store_answers(loan, kind, pairs, user):
+    """Copy the items with their answers to the loan. Items without an answer are stored as open."""
+    now = timezone.now()
+    LoanCheck.objects.bulk_create(
+        LoanCheck(
+            loan=loan, kind=kind, position=position, text=item.text, required=item.required,
+            state=answer.get("state", LoanCheck.State.OPEN), note=answer.get("note", ""),
+            recorded_by=user, recorded_at=now,
+        )
+        for position, (item, answer) in enumerate(pairs)
+    )

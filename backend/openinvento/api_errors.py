@@ -81,6 +81,10 @@ class ApiError(Enum):
     RESERVATION_CLOSED = (409, "The reservation was cancelled, already lent out or is over.")
     KIT_ITEM_NOT_AVAILABLE = (409, "An item of the kit is not available in this period.")
     KIT_EMPTY = (409, "The kit has no items.")
+    CHECKLIST_INCOMPLETE = (409, "Required items of the checklist are open.")
+    CHECKLIST_CHANGED = (409, "The checklist was changed in the meantime.")
+    CHECKLIST_EXISTS = (409, "There already is a checklist for this.")
+    LOAN_ENTRY_FIXED = (409, "The item of this loan can't be changed because of a checklist.")
 
     # Targets of outgoing requests
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")

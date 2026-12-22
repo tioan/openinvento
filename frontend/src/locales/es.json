@@ -435,14 +435,20 @@
         "reservation_closed": "Esta reserva se canceló, ya se prestó o ha terminado.",
         "reservation_not_due": "Esta reserva todavía no ha empezado.",
         "kit_item_not_available": "No se ha prestado nada: de {{item}} solo hay {{available}} libres en este período.",
-        "kit_empty": "Este kit no tiene elementos."
+        "kit_empty": "Este kit no tiene elementos.",
+        "checklist_incomplete": "Hay puntos obligatorios pendientes en la lista de {{item}}.",
+        "checklist_changed": "La lista se ha modificado mientras tanto. Vuelve a comprobar los puntos.",
+        "checklist_exists": "Ya existe una lista para esto."
       },
       "calendar": "Error al cargar el calendario.",
       "feed": "Error al cargar o cambiar el enlace del calendario.",
       "kitLoad": "Error al cargar los kits.",
       "kitSave": "Error al guardar el kit.",
       "kitDelete": "Error al eliminar el kit.",
-      "kitLend": "Error al prestar el kit."
+      "kitLend": "Error al prestar el kit.",
+      "checklistLoad": "Error al cargar las listas de comprobación.",
+      "checklistSave": "Error al guardar la lista de comprobación.",
+      "checklistDelete": "Error al eliminar la lista de comprobación."
     },
     "history": "Tus préstamos",
     "item": "Elemento",
@@ -540,6 +546,61 @@
       "complete": "Los {{count}} elementos se han devuelto.",
       "missing": "Todavía falta: {{items}}",
       "returnAll": "Devolver todo"
+    },
+    "checklists": {
+      "title": "Listas de comprobación",
+      "description": "Lo que hay que hacer al prestar algo, como entregar el manual o dar una breve introducción.",
+      "new": "Nueva lista",
+      "save": "Guardar lista",
+      "items": "Puntos",
+      "noItems": "Sin puntos: la lista está desactivada aquí.",
+      "addItem": "Añadir punto",
+      "itemText": "Texto del punto {{number}}",
+      "moveUp": "Subir el punto {{number}}",
+      "moveDown": "Bajar el punto {{number}}",
+      "removeItem": "Quitar el punto {{number}}",
+      "required": "Obligatorio",
+      "requiredHint": {
+        "lend": "No se presta nada mientras un punto obligatorio esté pendiente. Esto también se aplica a los préstamos creados con la API."
+      },
+      "emptyTurnsOff": "Sin puntos, la lista está desactivada aquí.",
+      "addGeneral": "Usar también la lista más general",
+      "addGeneralHint": "Sus puntos van primero. Si no, solo se aplica esta lista.",
+      "addsGeneral": "Se añaden los puntos de la lista más general.",
+      "added": "Se añade: {{items}}",
+      "nothingAdded": "Todavía no hay una lista más general.",
+      "confirmDelete": "¿Eliminar la lista «{{name}}»? Las respuestas guardadas con los préstamos se conservan.",
+      "results": "Lista de comprobación: {{done}} de {{count}}",
+      "states": {
+        "open": "pendiente",
+        "done": "hecho"
+      },
+      "place": {
+        "label": "Se aplica a",
+        "inventory": "Todo el inventario",
+        "category": "Categoría",
+        "entry": "Un solo elemento",
+        "chooseCategory": "Elige una categoría",
+        "ofCategory": "Categoría {{name}}"
+      },
+      "kinds": {
+        "lend": {
+          "title": "Al prestar",
+          "hint": "Se muestra antes de prestar algo. Se aplica la lista más específica: elemento, categoría, inventario."
+        }
+      },
+      "dialog": {
+        "open": "{{count}} pendientes",
+        "note": "Nota",
+        "addNote": "Añadir una nota a «{{text}}»",
+        "noteFor": "Nota sobre «{{text}}»",
+        "missing": "Obligatorio, aún pendiente",
+        "lend": {
+          "title": "Lista para prestar",
+          "description": "Marca lo que está hecho.",
+          "confirm": "Prestar"
+        }
+      }
     }
   },
   "publicpage": {
