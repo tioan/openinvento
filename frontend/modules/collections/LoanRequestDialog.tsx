@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { collectionErrorMessage, collectionsApi, publicRequestUrl, type BusyPeriod, type PublicCollectionEntry, type PublicRequestInfo } from "./api"
 import BusyCalendar from "./BusyCalendar"
 import { addDays, today } from "./dates"
+import RememberRequest from "./RememberRequest"
 
 // The limits of the backend, see loan_requests.py.
 const MAX_DAYS = 90
@@ -30,7 +31,8 @@ export default function LoanRequestDialog({ token, entry, info, onClose }: LoanR
   const [endsOn, setEndsOn] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  const [link, setLink] = useState<string | null>(null)
+  // Of the request, once it is sent.
+  const [requestToken, setRequestToken] = useState<string | null>(null)
 
   const [busyPeriods, setBusyPeriods] = useState<BusyPeriod[] | null>(null)
   const showsCalendar = info.period_info === "calendar"
@@ -62,7 +64,7 @@ export default function LoanRequestDialog({ token, entry, info, onClose }: LoanR
         message: text("message"),
         homepage: text("homepage"),
       })
-      setLink(publicRequestUrl(created.token))
+      setRequestToken(created.token)
     } catch (err) {
       setError(collectionErrorMessage(err, t, "collections.errors.request"))
     } finally {
@@ -72,9 +74,9 @@ export default function LoanRequestDialog({ token, entry, info, onClose }: LoanR
 
   return (
     // A click next to the dialog must not throw away the form. The link is shown only once, so only "Done" closes it.
-    <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open && !link) onClose() }}>
+    <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open && !requestToken) onClose() }}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" showCloseButton={false}>
-        {link ? <RequestSent link={link} onClose={onClose} /> : (
+        {requestToken ? <RequestSent token={requestToken} onClose={onClose} /> : (
           <>
             <DialogHeader>
               <DialogTitle>{t("collections.requests.askFor", { name: entry.name })}</DialogTitle>
@@ -143,8 +145,9 @@ export default function LoanRequestDialog({ token, entry, info, onClose }: LoanR
   )
 }
 
-function RequestSent({ link, onClose }: { link: string; onClose: () => void }) {
+function RequestSent({ token, onClose }: { token: string; onClose: () => void }) {
   const { t } = useTranslation()
+  const link = publicRequestUrl(token)
   const [copied, setCopied] = useState(false)
 
   async function copy() {
@@ -171,6 +174,7 @@ function RequestSent({ link, onClose }: { link: string; onClose: () => void }) {
       </div>
       <p role="status" className="sr-only">{copied ? t("collections.public.copied") : ""}</p>
       <a href={link} target="_blank" rel="noreferrer" className="justify-self-start text-sm text-primary underline-offset-4 hover:underline">{t("collections.requests.openLink")}</a>
+      <RememberRequest token={token} />
       <DialogFooter>
         <Button type="button" onClick={onClose}>{t("collections.requests.done")}</Button>
       </DialogFooter>

@@ -8,6 +8,7 @@ import { ApiError, getApiUrl } from "@/utils/api/base"
 import { collectionsApi, type PublicCollection, type PublicCollectionEntry } from "./api"
 import LoanRequestDialog from "./LoanRequestDialog"
 import PublicEntryCard from "./PublicEntryCard"
+import RememberedRequests from "./RememberedRequests"
 
 /** The public view of a collection at /public/collections/<token>, the same for everyone, signed in or not. */
 export default function PublicCollectionPage() {
@@ -63,6 +64,7 @@ function PublicCollectionView({ token }: { token: string }) {
             <h1 className="text-3xl font-bold break-words">{collection.name}</h1>
             {collection.description && <p className="max-w-prose whitespace-pre-line break-words text-muted-foreground">{collection.description}</p>}
           </header>
+          <RememberedRequests />
           {collection.entries.length === 0 ? (
             <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.public.empty")}</p>
           ) : (

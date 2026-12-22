@@ -7,6 +7,8 @@ import { ApiError } from "@/utils/api/base"
 
 import { collectionErrorMessage, collectionsApi, type LoanRequestStatus } from "./api"
 import { formatDays } from "./dates"
+import { forgetRequest } from "./remembered-requests"
+import RememberRequest from "./RememberRequest"
 
 /** The private link of a visitor who asked to borrow an entry, at /public/collections/requests/<token>. */
 export default function PublicRequestPage() {
@@ -38,6 +40,7 @@ function RequestStatusView({ token }: { token: string }) {
     setError("")
     try {
       await collectionsApi.withdrawRequest(token)
+      forgetRequest(token)
       setFailure("withdrawn")
     } catch (err) {
       setError(collectionErrorMessage(err, t, "collections.errors.withdraw"))
@@ -83,6 +86,7 @@ function RequestStatusView({ token }: { token: string }) {
           {request.state === "open" && (
             <Button type="button" variant="outline" className="justify-self-start self-start" disabled={busy} onClick={() => void withdraw()}>{t("collections.requests.withdraw")}</Button>
           )}
+          <RememberRequest token={token} />
           <p className="text-sm text-muted-foreground">{t("collections.requests.privacyRetention", { count: request.retention_days })}</p>
         </>
       )}
