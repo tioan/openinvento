@@ -129,3 +129,28 @@ export async function offerKit(page: Page, name: string) {
   await expect(dialog).toHaveCount(0)
   return page.locator('section[aria-labelledby=sales-kits] > ul > li').filter({ hasText: name })
 }
+
+/** A picture in one color for a file field. */
+export async function picture(page: Page, name: string, color: string, width = 1200, height = 900) {
+  const base64 = await page.evaluate(([fill, w, h]) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h })
+    const context = canvas.getContext('2d')!
+    context.fillStyle = fill
+    context.fillRect(0, 0, w, h)
+    return canvas.toDataURL('image/jpeg').split(',')[1]
+  }, [color, width, height] as const)
+  return { name, mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') }
+}
+
+/** The section with the further photos of an article, on its page. */
+export const photoSection = (page: Page) => page.locator('section').filter({ has: page.getByRole('heading', { name: t('articles.page.photos.title'), exact: true }) }).last()
+
+/** Add further photos to the open article, one for each color. */
+export async function addPhotos(page: Page, colors: string[]) {
+  const files = []
+  for (const color of colors) files.push(await picture(page, `IMG_${color}.jpg`, color))
+  const items = photoSection(page).getByRole('listitem')
+  const before = await items.count()
+  await photoSection(page).locator('input[type=file]').setInputFiles(files)
+  await expect(items).toHaveCount(before + colors.length)
+}
