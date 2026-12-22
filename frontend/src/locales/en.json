@@ -1219,7 +1219,12 @@
       "collectionLinkHint": "Opens the sales page with only the offers of this collection. Visitors can still switch to the others. The link stays the same when the collection is renamed.",
       "pickCollection": "Choose a collection",
       "collectionLinkTo": "Link to the collection “{{name}}”",
-      "forSale": "For sale: {{price}}"
+      "forSale": "For sale: {{price}}",
+      "openPhotos_one": "Open the photo of {{name}}",
+      "openPhotos_other": "Open {{count}} photos of {{name}}",
+      "keepPhotos": "Keep photos in this browser",
+      "keepPhotosHint_one": "Off: every visit loads the photos again. On: this browser keeps them for {{count}} day, so the page loads faster and uses less data.",
+      "keepPhotosHint_other": "Off: every visit loads the photos again. On: this browser keeps them for {{count}} days, so the page loads faster and uses less data."
     },
     "requestedHold": "requested by a buyer",
     "requestedHoldHint": "You find it under the requests on the Sales page.",
@@ -1306,7 +1311,15 @@
     "search": "Search what is for sale",
     "found_one": "{{count}} found",
     "found_other": "{{count}} found",
-    "showMore": "Show more"
+    "showMore": "Show more",
+    "photos": {
+      "title": "Further photos for buyers",
+      "showAll": "Show all",
+      "hideAll": "Hide all",
+      "hint": "Buyers always see the image of the article. Tap a photo to show or hide it.",
+      "visible": "Buyers see {{visible}} of {{count}} further photos.",
+      "toggle": "Show photo {{number}} to buyers"
+    }
   },
   "manageCodes": {
     "urlHint": "These QR codes link to {{url}}. If the instance moves to another address, printed labels stop opening their entries. Administrators can turn the links off in the instance settings.",

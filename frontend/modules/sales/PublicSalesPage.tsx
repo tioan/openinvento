@@ -5,10 +5,12 @@ import { useParams, useSearchParams } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
+import SwitchField from "@/components/visitor-requests/SwitchField"
 import { ApiError } from "@/utils/api/base"
 
 import { ASK_PARAM, COLLECTION_PARAM, salesApi, type PublicArticle, type PublicKit, type PublicSales } from "./api"
 import CollectionFilter from "./CollectionFilter"
+import { useKeepPhotos } from "./photos"
 import PublicOfferCard from "./PublicOfferCard"
 import { EMPTY_DRAFT, MAX_ITEMS, withItem, withoutItem } from "./purchase-draft"
 import { itemName, listNames, requestState } from "./purchase-items"
@@ -40,6 +42,7 @@ function PublicSalesView({ token }: { token: string }) {
   const [search, setSearch] = useState("")
   // How many kits and articles are on the page. The rest is added as the visitor scrolls.
   const [shown, setShown] = useState(FIRST_STEP)
+  const [keepPhotos, setKeepPhotos] = useKeepPhotos()
   const [searchParams, setSearchParams] = useSearchParams()
   // Read once, when the offers are there.
   const [asked] = useState(() => searchParams.get(ASK_PARAM))
@@ -132,6 +135,13 @@ function PublicSalesView({ token }: { token: string }) {
           <header className="grid gap-4">
             <h1 className="text-3xl font-bold">{title}</h1>
             {sales.description && <p className="max-w-prose whitespace-pre-line break-words text-muted-foreground">{sales.description}</p>}
+            {sales.offers.some(({ photos }) => photos.length > 0) && (
+              <div className="max-w-prose text-sm">
+                <SwitchField label={t("sales.public.keepPhotos")} checked={keepPhotos} onChange={setKeepPhotos}>
+                  {t("sales.public.keepPhotosHint", { count: sales.photo_cache_days })}
+                </SwitchField>
+              </div>
+            )}
           </header>
           <RememberedRequests
             store={purchaseRequestStore} path="/public/sales/requests" load={salesApi.requestStatus}
@@ -153,7 +163,7 @@ function PublicSalesView({ token }: { token: string }) {
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {found[key].slice(0, shown[key]).map((item) => (
                   <PublicOfferCard
-                    key={item.id} item={item} sales={sales} onLink={showCard}
+                    key={item.id} item={item} sales={sales} keepPhotos={keepPhotos} onLink={showCard}
                     requesting={!sales.requests ? undefined : {
                       collecting: chosen.length > 0,
                       chosen: chosen.includes(item.id),

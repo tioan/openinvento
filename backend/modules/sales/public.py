@@ -5,12 +5,15 @@ shared with them. Every request, also for a photo, looks the page up by its link
 an article off sale takes effect at once.
 """
 
+from django.db.models import Prefetch
 from django.http import Http404
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from rest_framework import serializers
 from rest_framework.response import Response
 
-from inventory.public_images import public_image_response
+from inventory.models import EntryPhoto
+from inventory.public_images import public_entry_image_response, public_photo_response
 from modules.availability import Availability, get_availability
 from modules.public_groups import public_groups
 from modules.public_links import PublicView
@@ -20,6 +23,9 @@ from openinvento.throttling import AnonRateThrottle
 from .kits import kits_by_entry, listed_kits
 from .models import KitOffer, Offer, SalesSettings
 from .pieces import held_for_buyers
+
+# For visitors who let their browser keep photos.
+PHOTO_CACHE_DAYS = 7
 
 
 class PublicState:
@@ -50,7 +56,10 @@ def visible_offer(inventory_id, public_id):
 
 def visible_offers(inventory_id, kits):
     """The articles visitors see. One that is only sold as part of a kit shows up as long as they see such a kit."""
-    offers = Offer.objects.current().filter(inventory=inventory_id, ended_at__isnull=True).select_related("entry")
+    photos = Prefetch("entry__photos", EntryPhoto.objects.filter(is_public=True), to_attr="public_photos")
+    offers = Offer.objects.current().filter(
+        inventory=inventory_id, ended_at__isnull=True,
+    ).select_related("entry").prefetch_related(photos)
     in_kits = kits_by_entry(kits)
     return [offer for offer in offers if offer.pieces_for_sale() and (not offer.only_in_kits or offer.pk in in_kits)]
 
@@ -73,7 +82,8 @@ class PublicOfferSerializer(serializers.ModelSerializer):
 
     id = serializers.UUIDField(source="public_id")
     name = serializers.CharField(source="entry.name")
-    image = serializers.SerializerMethodField()
+    # Addresses, the image of the article first. The further ones only if members made them public.
+    photos = serializers.SerializerMethodField()
     # Null for an article that is only sold as part of a kit, like the other fields about its price.
     price = serializers.SerializerMethodField()
     pieces = serializers.SerializerMethodField()
@@ -82,16 +92,16 @@ class PublicOfferSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Offer
-        fields = ("id", "name", "image", "price", "negotiable", "note", "only_in_kits", "pieces", "state", "kits")
+        fields = ("id", "name", "photos", "price", "negotiable", "note", "only_in_kits", "pieces", "state", "kits")
         read_only_fields = fields
 
     def _unheld(self, offer):
         return offer.pieces_for_sale() - self.context["held"].get(offer.pk, 0)
 
-    def get_image(self, offer):
-        if not offer.entry.image:
-            return None
-        return reverse("sales-public-image", args=(self.context["token"], offer.public_id))
+    def get_photos(self, offer):
+        address = (self.context["token"], offer.public_id)
+        first = [reverse("sales-public-image", args=address)] if offer.entry.image else []
+        return first + [reverse("sales-public-photo", args=(*address, photo.pk)) for photo in offer.entry.public_photos]
 
     def get_price(self, offer):
         return None if offer.only_in_kits or offer.price is None else str(offer.price)
@@ -204,6 +214,8 @@ def public_page(sales):
     return {
         "description": sales.description,
         "currency": sales.currency,
+        # How long a browser keeps photos once the visitor switches that on.
+        "photo_cache_days": PHOTO_CACHE_DAYS,
         "offers": PublicOfferSerializer(offers, many=True, context=context).data,
         "kits": PublicKitSerializer([kit.offer for kit in kits], many=True, context=context).data,
         # To show only what is in one of them. The page treats any other id in its address like none.
@@ -234,11 +246,24 @@ class PublicSalesView(PublicView):
 
 
 class PublicImageView(PublicSalesView):
+    """The image of an article, or one of its further photos. ?small=1 gets the version for cards."""
+
     throttle_classes = (PublicImageThrottle,)
 
-    def get(self, request, token, public_id):
-        sales = self.get_sales(token)
-        offer = visible_offer(sales.inventory_id, public_id)
-        if offer is None or not offer.entry.image:
+    def get(self, request, token, public_id, photo_id=None):
+        offer = visible_offer(self.get_sales(token).inventory_id, public_id)
+        if offer is None:
             raise Http404
-        return public_image_response(offer.entry.image)
+        small = request.query_params.get("small") == "1"
+        if photo_id is not None:
+            return public_photo_response(get_object_or_404(offer.entry.photos, pk=photo_id), small=small)
+        if not offer.entry.image:
+            raise Http404
+        return public_entry_image_response(offer.entry, small=small)
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        # Only for visitors who switched it on. Everybody else's browser keeps no copy.
+        if response.status_code == 200 and request.GET.get("keep") == "1":
+            response["Cache-Control"] = f"private, max-age={PHOTO_CACHE_DAYS * 24 * 60 * 60}"
+        return response

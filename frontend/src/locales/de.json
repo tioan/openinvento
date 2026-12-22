@@ -1219,7 +1219,12 @@
       "collectionLinkHint": "Öffnet die Verkaufsseite nur mit den Angeboten dieser Kollektion. Besucher können trotzdem zu den anderen wechseln. Der Link bleibt gleich, wenn die Kollektion umbenannt wird.",
       "pickCollection": "Kollektion wählen",
       "collectionLinkTo": "Link zur Kollektion „{{name}}“",
-      "forSale": "Zu verkaufen: {{price}}"
+      "forSale": "Zu verkaufen: {{price}}",
+      "openPhotos_one": "Foto von {{name}} öffnen",
+      "openPhotos_other": "{{count}} Fotos von {{name}} öffnen",
+      "keepPhotos": "Fotos in diesem Browser behalten",
+      "keepPhotosHint_one": "Aus: Die Fotos werden bei jedem Besuch neu geladen. An: Dieser Browser behält sie {{count}} Tag lang. Die Seite lädt dann schneller und braucht weniger Daten.",
+      "keepPhotosHint_other": "Aus: Die Fotos werden bei jedem Besuch neu geladen. An: Dieser Browser behält sie {{count}} Tage lang. Die Seite lädt dann schneller und braucht weniger Daten."
     },
     "requestedHold": "von einem Käufer angefragt",
     "requestedHoldHint": "Du findest das bei den Anfragen auf der Seite „Verkauf“.",
@@ -1306,7 +1311,15 @@
     "search": "Angebote durchsuchen",
     "found_one": "{{count}} Treffer",
     "found_other": "{{count}} Treffer",
-    "showMore": "Mehr anzeigen"
+    "showMore": "Mehr anzeigen",
+    "photos": {
+      "title": "Weitere Fotos für Käufer",
+      "showAll": "Alle zeigen",
+      "hideAll": "Alle verbergen",
+      "hint": "Das Bild des Artikels ist immer zu sehen. Tippe auf ein Foto, um es zu zeigen oder zu verbergen.",
+      "visible": "{{visible}} von {{count}} weiteren Fotos sind zu sehen.",
+      "toggle": "Foto {{number}} für Käufer zeigen"
+    }
   },
   "manageCodes": {
     "urlHint": "Diese QR-Codes verlinken auf {{url}}. Zieht die Instanz auf eine andere Adresse um, öffnen gedruckte Etiketten ihre Einträge nicht mehr. Administratoren können die Links in den Instanzeinstellungen abschalten.",

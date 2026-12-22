@@ -12,6 +12,7 @@ import { announceArticleQuantity } from "@/utils/article-quantity"
 import { salesApi, salesErrorMessage, type EntrySales, type Hold, type StockMode } from "./api"
 import HoldDialog from "./HoldDialog"
 import HoldList from "./HoldList"
+import OfferPhotos from "./OfferPhotos"
 import PriceFields from "./PriceFields"
 import { paidLabel, priceLabel, toPriceDraft, toPriceInput, type PriceDraft } from "./prices"
 import SellDialog from "./SellDialog"
@@ -229,6 +230,7 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
           {offer && !unsaved && <p className="text-muted-foreground">{t("sales.offeredFor", { price: priceLabel(offer, current.currency, t, i18n.language) })}</p>}
         </form>
       )}
+      {draft && current.can_offer && <OfferPhotos entryUuid={entryUuid} />}
       {offer && <HoldList offer={offer} busy={busy || unsaved} readOnly={!current.can_offer} onSell={setSelling} onRelease={release} />}
 
       {sale && (

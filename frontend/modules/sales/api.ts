@@ -125,7 +125,8 @@ export type PublicItem = PriceInput & {
 }
 
 export type PublicArticle = PublicItem & {
-  image: string | null
+  // Addresses for photoUrl(), the image of the article first.
+  photos: string[]
   // Then there is no price.
   only_in_kits: boolean
   kits: { id: string; name: string }[]
@@ -142,6 +143,7 @@ export type PublicRequestInfo = { members_decide: boolean; retention_days: numbe
 export type PublicSales = {
   description: string
   currency: string
+  photo_cache_days: number
   offers: PublicArticle[]
   kits: PublicKit[]
   // Public collections with something of the above; items are ids of offers and kits.

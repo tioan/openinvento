@@ -1219,7 +1219,12 @@
       "collectionLinkHint": "Abre la página de ventas solo con las ofertas de esta colección. Los visitantes pueden cambiar a las demás. El enlace no cambia si se cambia el nombre de la colección.",
       "pickCollection": "Elige una colección",
       "collectionLinkTo": "Enlace a la colección «{{name}}»",
-      "forSale": "En venta: {{price}}"
+      "forSale": "En venta: {{price}}",
+      "openPhotos_one": "Abrir la foto de {{name}}",
+      "openPhotos_other": "Abrir {{count}} fotos de {{name}}",
+      "keepPhotos": "Guardar las fotos en este navegador",
+      "keepPhotosHint_one": "Desactivado: las fotos se cargan de nuevo en cada visita. Activado: este navegador las guarda durante {{count}} día, así que la página carga más rápido y usa menos datos.",
+      "keepPhotosHint_other": "Desactivado: las fotos se cargan de nuevo en cada visita. Activado: este navegador las guarda durante {{count}} días, así que la página carga más rápido y usa menos datos."
     },
     "requestedHold": "solicitado por un comprador",
     "requestedHoldHint": "Lo encuentras entre las solicitudes en la página «Ventas».",
@@ -1306,7 +1311,15 @@
     "search": "Buscar en las ofertas",
     "found_one": "{{count}} resultado",
     "found_other": "{{count}} resultados",
-    "showMore": "Mostrar más"
+    "showMore": "Mostrar más",
+    "photos": {
+      "title": "Más fotos para compradores",
+      "showAll": "Mostrar todas",
+      "hideAll": "Ocultar todas",
+      "hint": "La imagen del artículo siempre se ve. Toca una foto para mostrarla u ocultarla.",
+      "visible": "Se ven {{visible}} de {{count}} fotos adicionales.",
+      "toggle": "Mostrar la foto {{number}} a los compradores"
+    }
   },
   "manageCodes": {
     "urlHint": "Estos códigos QR enlazan a {{url}}. Si la instancia se muda a otra dirección, las etiquetas impresas dejan de abrir sus entradas. Los administradores pueden desactivar los enlaces en la configuración de la instancia.",

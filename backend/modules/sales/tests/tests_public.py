@@ -1,4 +1,5 @@
 import tempfile
+from io import BytesIO
 from unittest import mock
 
 from django.core.cache import cache
@@ -6,10 +7,12 @@ from django.db import connection
 from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
+from PIL import Image
 from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser, InstanceSettings
-from inventory.models import InventoryEntry
+from inventory.models import EntryPhoto, InventoryEntry
+from inventory.public_images import MAX_PUBLIC_IMAGE_SIZE, SMALL_IMAGE_SIZE
 from modules.collections.tests.tests_public import photo_with_location
 from modules.loans.models import Loan
 from test_support import CREDENTIAL
@@ -64,8 +67,9 @@ class PublicPageTests(PublicTestCase):
         self.assertEqual(self.seen(), {
             "description": "Pick up in the yard",
             "currency": "EUR",
+            "photo_cache_days": 7,
             "offers": [{
-                "id": str(offer.public_id), "name": "Clamp", "image": None, "price": "5.00", "negotiable": False,
+                "id": str(offer.public_id), "name": "Clamp", "photos": [], "price": "5.00", "negotiable": False,
                 "note": "Hardly used", "only_in_kits": False, "pieces": 7, "state": "available",
                 "kits": [{"id": str(kit.public_id), "name": "Bench"}],
             }],
@@ -181,21 +185,86 @@ class PhotoTests(PublicTestCase):
     def test_photos_of_what_is_only_sold_in_a_kit(self):
         self.offer(price="5", only_in_kits=True)
         self.publish()
-        url = self.seen()["offers"][0]["image"]
+        url = self.seen()["offers"][0]["photos"][0]
         self.assertEqual(self.visitor.get(url).status_code, 200)
         # Visitors don't see the article any more without the kit.
         self.client.delete(self.kit_url())
         self.assertEqual(self.visitor.get(url).status_code, 404)
 
+    def add_photo(self, **fields):
+        return EntryPhoto.objects.create(entry=self.article, image=photo_with_location(), **fields)
+
+    def test_further_photos_only_while_members_show_them(self):
+        hidden, shown = self.add_photo(position=0), self.add_photo(position=1, is_public=True)
+        self.publish()
+        main, url = self.seen()["offers"][0]["photos"]
+
+        self.assertTrue(url.endswith(f"/photos/{shown.pk}/"))
+        # Neither the article nor the stored file can be found with it.
+        for private in (self.article.pk, *(part for photo in (hidden, shown) for part in (photo.image.name, photo.image_small.name))):
+            self.assertNotIn(str(private), str(self.seen()))
+        response = self.visitor.get(url)
+        self.assertEqual((response.status_code, response["Cache-Control"]), (200, "private, no-store"))
+        self.assertNotIn("Content-Disposition", response)
+        self.assertNotIn(b"SECRET", response.content)
+        self.assertEqual(self.visitor.get(url.replace(str(shown.pk), str(hidden.pk))).status_code, 404)
+
+        self.article.photos.update(is_public=False)
+        self.assertEqual(self.seen()["offers"][0]["photos"], [main])
+        self.assertEqual(self.visitor.get(url).status_code, 404)
+
+    def test_photo_of_another_article_is_not_found(self):
+        other = InventoryEntry.objects.create(name="Lamp", inventory=self.inventory, type="article")
+        photo = EntryPhoto.objects.create(entry=other, image=photo_with_location(), is_public=True)
+        shown = self.add_photo(is_public=True)
+        self.publish()
+        url = self.seen()["offers"][0]["photos"][1]
+
+        self.assertEqual(self.visitor.get(url.replace(str(shown.pk), str(photo.pk))).status_code, 404)
+
+    def test_further_photos_go_with_the_offer(self):
+        self.add_photo(is_public=True)
+        self.publish()
+        url = self.seen()["offers"][0]["photos"][1]
+        self.client.delete(f"/api/sales/entries/{self.article.pk}/")
+
+        self.assertEqual(self.visitor.get(url).status_code, 404)
+        self.assertEqual(self.article.photos.count(), 1)
+
+    def test_cards_get_a_small_version(self):
+        self.article.image = photo_with_location()
+        self.article.save()
+        self.add_photo(is_public=True)
+        self.publish()
+
+        for url in self.seen()["offers"][0]["photos"]:
+            sizes = []
+            for query in ({}, {"small": "1"}):
+                with Image.open(BytesIO(self.visitor.get(url, query).content)) as image:
+                    sizes.append(max(image.size))
+            self.assertLessEqual(sizes[0], MAX_PUBLIC_IMAGE_SIZE)
+            self.assertLessEqual(sizes[1], SMALL_IMAGE_SIZE)
+
+    def test_browser_keeps_photos_only_if_the_visitor_wants_it(self):
+        self.add_photo(is_public=True)
+        self.publish()
+
+        urls = self.seen()["offers"][0]["photos"]
+        for url in urls:
+            self.assertEqual(self.visitor.get(url, {"keep": "1"})["Cache-Control"], "private, max-age=604800")
+            self.assertEqual(self.visitor.get(url, {"keep": "0"})["Cache-Control"], "private, no-store")
+        self.client.delete(self.url("public/"))
+        self.assertEqual(self.visitor.get(urls[0], {"keep": "1"})["Cache-Control"], "private, no-store")
+
     def test_no_photo_once_everything_is_kept(self):
         self.publish()
-        url = self.seen()["offers"][0]["image"]
+        url = self.seen()["offers"][0]["photos"][0]
         self.offer(price="5", stock_number=self.article.quantity)
         self.assertEqual(self.visitor.get(url).status_code, 404)
 
     def test_photos_lose_their_metadata_and_go_with_the_offer(self):
         self.publish()
-        url = self.seen()["offers"][0]["image"]
+        url = self.seen()["offers"][0]["photos"][0]
         response = self.visitor.get(url)
         self.assertEqual((response.status_code, response["Content-Type"]), (200, "image/jpeg"))
         self.assertNotIn(b"SECRET", response.content)

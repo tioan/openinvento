@@ -12,7 +12,7 @@ from PIL.PngImagePlugin import PngInfo
 from rest_framework.test import APIClient
 
 from account_auth.models import InstanceSettings
-from inventory.models import InventoryEntry
+from inventory.models import Inventory, InventoryEntry
 
 from ..models import Collection, CollectionEntry, EditMode
 from ..serializers import CollectionSerializer
@@ -372,12 +372,12 @@ class PublicIdMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         executor.migrate([("collections", "0001_initial")])
         apps = executor.loader.project_state([("collections", "0001_initial")]).apps
-        inventory = apps.get_model("inventory", "Inventory").objects.create(name="Old", identifier="OLD01")
-        collection = apps.get_model("collections", "Collection").objects.create(inventory=inventory, name="Old")
+        # The tables of the inventory stay as they are now, so its rows come from the current models.
+        inventory = Inventory.objects.create(name="Old")
+        collection = apps.get_model("collections", "Collection").objects.create(inventory_id=inventory.pk, name="Old")
         for number in range(3):
-            entry = apps.get_model("inventory", "InventoryEntry").objects.create(
-                name=f"Entry {number}", inventory=inventory, type="article", identifier=f"OLD{number}")
-            apps.get_model("collections", "CollectionEntry").objects.create(collection=collection, entry=entry)
+            entry = InventoryEntry.objects.create(name=f"Entry {number}", inventory=inventory, type="article")
+            apps.get_model("collections", "CollectionEntry").objects.create(collection=collection, entry_id=entry.pk)
 
         executor = MigrationExecutor(connection)
         executor.migrate([("collections", "0002_public_view")])

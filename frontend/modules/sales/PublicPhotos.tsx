@@ -1,0 +1,46 @@
+import { useState, type ReactNode } from "react"
+import { ImagesIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
+
+import { PhotoViewer } from "@/components/inventory/photo-viewer"
+
+import type { PublicArticle } from "./api"
+import { photoUrl } from "./photos"
+
+type PublicPhotosProps = {
+  // Of the article or kit.
+  name: string
+  // The article itself, or the ones of a kit that are on the page.
+  articles: PublicArticle[]
+  keep: boolean
+  // Without any photo.
+  placeholder: ReactNode
+}
+
+/** The photo of an article on its card, or one of each article of a kit. A click shows all of them in full size. */
+export default function PublicPhotos({ name, articles, keep, placeholder }: PublicPhotosProps) {
+  const { t } = useTranslation()
+  const [openIndex, setOpenIndex] = useState<number | null>(null)
+  const photos = articles.flatMap((article) => article.photos.map((path) => ({ src: photoUrl(path, { keep }), alt: article.name })))
+  const shown = articles.flatMap((article) => article.photos.slice(0, 1)).slice(0, 4)
+  if (shown.length === 0) return placeholder
+  return (
+    <>
+      <button
+        type="button" aria-label={t("sales.public.openPhotos", { name, count: photos.length })}
+        className="relative block w-full cursor-zoom-in focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
+        onClick={() => setOpenIndex(0)}
+      >
+        <span className={`grid aspect-[4/3] w-full gap-px ${shown.length > 1 ? "grid-cols-2" : ""}`}>
+          {shown.map((path) => <img key={path} src={photoUrl(path, { small: true, keep })} alt="" loading="lazy" className="size-full min-h-0 min-w-0 object-cover" />)}
+        </span>
+        {photos.length > shown.length && (
+          <span aria-hidden="true" className="absolute right-2 bottom-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
+            <ImagesIcon className="size-3.5" />{photos.length}
+          </span>
+        )}
+      </button>
+      <PhotoViewer photos={photos} index={openIndex} onIndexChange={setOpenIndex} />
+    </>
+  )
+}

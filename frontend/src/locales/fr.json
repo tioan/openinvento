@@ -1219,7 +1219,12 @@
       "collectionLinkHint": "Ouvre la page de vente avec les seules offres de cette collection. Les visiteurs peuvent toujours passer aux autres. Le lien reste le même si la collection est renommée.",
       "pickCollection": "Choisir une collection",
       "collectionLinkTo": "Lien vers la collection « {{name}} »",
-      "forSale": "À vendre : {{price}}"
+      "forSale": "À vendre : {{price}}",
+      "openPhotos_one": "Ouvrir la photo de {{name}}",
+      "openPhotos_other": "Ouvrir {{count}} photos de {{name}}",
+      "keepPhotos": "Garder les photos dans ce navigateur",
+      "keepPhotosHint_one": "Désactivé : les photos sont rechargées à chaque visite. Activé : ce navigateur les garde {{count}} jour, la page se charge donc plus vite et consomme moins de données.",
+      "keepPhotosHint_other": "Désactivé : les photos sont rechargées à chaque visite. Activé : ce navigateur les garde {{count}} jours, la page se charge donc plus vite et consomme moins de données."
     },
     "requestedHold": "demandé par un acheteur",
     "requestedHoldHint": "Vous le trouvez parmi les demandes sur la page « Ventes ».",
@@ -1306,7 +1311,15 @@
     "search": "Rechercher dans les offres",
     "found_one": "{{count}} résultat",
     "found_other": "{{count}} résultats",
-    "showMore": "Afficher plus"
+    "showMore": "Afficher plus",
+    "photos": {
+      "title": "Autres photos pour les acheteurs",
+      "showAll": "Tout afficher",
+      "hideAll": "Tout masquer",
+      "hint": "L’image de l’article est toujours visible. Touchez une photo pour l’afficher ou la masquer.",
+      "visible": "{{visible}} autres photos sur {{count}} sont visibles.",
+      "toggle": "Montrer la photo {{number}} aux acheteurs"
+    }
   },
   "manageCodes": {
     "urlHint": "Ces codes QR renvoient vers {{url}}. Si l’instance change d’adresse, les étiquettes imprimées n’ouvrent plus leurs entrées. Les administrateurs peuvent désactiver les liens dans les paramètres de l’instance.",

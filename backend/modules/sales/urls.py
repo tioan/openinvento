@@ -56,6 +56,7 @@ urlpatterns = [
     # Public: the token of the link to an inventory's sales page.
     path("public/<str:token>/", PublicSalesView.as_view(), name="sales-public-page"),
     path("public/<str:token>/offers/<uuid:public_id>/image/", PublicImageView.as_view(), name="sales-public-image"),
+    path("public/<str:token>/offers/<uuid:public_id>/photos/<uuid:photo_id>/", PublicImageView.as_view(), name="sales-public-photo"),
     path("public/<str:token>/requests/", AskView.as_view(), name="sales-public-requests"),
     # The token of a visitor's private link to a request.
     path("public-requests/<str:token>/", RequestStatusView.as_view(), name="sales-public-request"),
