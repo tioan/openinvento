@@ -1,5 +1,6 @@
 import io
 import tempfile
+from unittest.mock import patch
 
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -15,6 +16,7 @@ from inventory.models import InventoryEntry
 
 from ..models import Collection, CollectionEntry, EditMode
 from ..serializers import CollectionSerializer
+from ..views import CollectionViewSet
 from .tests import CollectionTestCase
 
 NOT_FOUND_BODY = {"detail": "Not found.", "code": "not_found", "error": "Not found."}
@@ -272,6 +274,19 @@ class PublicPermissionTests(PublicTestCase):
         self.assertNotEqual(new, old)
         self.assert_not_found(*urls)
         self.assertEqual(self.view(new).status_code, 200)
+
+    def test_publishing_does_not_bring_back_a_link_replaced_meanwhile(self):
+        old = self.publish()
+        check_is_owner = CollectionViewSet.check_is_owner
+
+        def replace_link_first(view, collection):
+            check_is_owner(view, collection)
+            Collection.objects.filter(pk=collection.pk).update(public_token="replaced")
+
+        with patch.object(CollectionViewSet, "check_is_owner", replace_link_first):
+            response = self.as_user(self.owner).put(self.url(self.collection, "public/"))
+        self.assertEqual(response.data["public_token"], "replaced")
+        self.assert_not_found(f"/api/collections/public/{old}/")
 
     def test_members_see_the_link_only_while_it_works(self):
         token = self.publish()
