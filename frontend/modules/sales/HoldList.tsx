@@ -30,8 +30,10 @@ export default function HoldList({ offer, busy, onSell, onRelease }: Props) {
                   : t("sales.heldSince", { date: date.format(new Date(hold.created_at)) })}
               </p>
             </div>
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onSell(hold)}>{t("sales.holdSold")}</Button>
-            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => onRelease(hold)}>{t("sales.release")}</Button>
+            <div className="flex gap-2">
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onSell(hold)}>{t("sales.holdSold")}</Button>
+              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => onRelease(hold)}>{t("sales.release")}</Button>
+            </div>
           </li>
         ))}
       </ul>
