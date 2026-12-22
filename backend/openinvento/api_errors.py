@@ -89,6 +89,7 @@ class ApiError(Enum):
     SALES_CURRENCY_REQUIRED = (400, "Choose a currency for the prices of this inventory first.")
     SALES_NOT_OFFERED = (409, "This article is not for sale.")
     SALES_NOT_ENOUGH_PIECES = (409, "Not that many pieces are for sale.")
+    SALES_PIECES_LENT_OUT = (409, "Some of these pieces are lent out or reserved.")
 
     def __init__(self, status, detail):
         self.status = status

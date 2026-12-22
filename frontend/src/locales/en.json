@@ -547,6 +547,7 @@
     "countForSale_one": "{{count}} of {{quantity}} for sale",
     "countForSale_other": "{{count}} of {{quantity}} for sale",
     "nothingLeft": "Nothing for sale at the moment",
+    "lentOut": "Some pieces are lent out or reserved. Can be sold now: {{count}}",
     "sold": "Sold",
     "noSales": "Nothing was sold yet.",
     "saleLine_one": "{{count}} piece, {{price}}, {{date}}",
@@ -568,7 +569,8 @@
       "sales_articles_only": "Only articles can be for sale.",
       "sales_currency_required": "Choose a currency for the prices of this inventory first.",
       "sales_not_offered": "This article is not for sale any more.",
-      "sales_not_enough_pieces": "Not that many pieces are for sale. Available: {{available}}"
+      "sales_not_enough_pieces": "Not that many pieces are for sale. Available: {{available}}",
+      "sales_pieces_lent_out": "Some pieces are lent out or reserved. Can be sold now: {{available}}"
     }
   },
   "manageCodes": {

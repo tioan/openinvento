@@ -16,6 +16,8 @@ export type OfferInput = {
 
 export type Offer = OfferInput & {
   pieces_for_sale: number
+  // Fewer than for sale while pieces are lent out or reserved.
+  sellable_pieces: number
   // Set when a sale took the last piece.
   ended_at: string | null
   created_at: string

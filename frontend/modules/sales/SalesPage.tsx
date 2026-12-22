@@ -112,8 +112,9 @@ function InventorySales({ inventory }: { inventory: string }) {
                     <p className="text-muted-foreground">
                       {offer.pieces_for_sale === 0 ? t("sales.nothingLeft") : t("sales.countForSale", { count: offer.pieces_for_sale, quantity: offer.quantity })}
                     </p>
+                    {offer.sellable_pieces < offer.pieces_for_sale && <p className="text-muted-foreground">{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
                   </div>
-                  <Button type="button" variant="outline" disabled={busy || offer.pieces_for_sale === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling(offer)}>{t("sales.sell")}</Button>
+                  <Button type="button" variant="outline" disabled={busy || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling(offer)}>{t("sales.sell")}</Button>
                 </li>
               )
             })}

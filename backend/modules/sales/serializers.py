@@ -3,6 +3,7 @@ from rest_framework import serializers
 from inventory.serializers import ProtectedImageField
 
 from .models import CURRENCY_PATTERN, Offer, Sale, StockMode
+from .stock import sellable_pieces
 
 
 class SalesSettingsSerializer(serializers.Serializer):
@@ -12,13 +13,19 @@ class SalesSettingsSerializer(serializers.Serializer):
 
 class OfferSerializer(serializers.ModelSerializer):
     pieces_for_sale = serializers.IntegerField(read_only=True)
+    # Fewer than for sale while pieces are lent out or reserved.
+    sellable_pieces = serializers.SerializerMethodField()
 
     class Meta:
         model = Offer
         fields = (
-            "price", "negotiable", "note", "stock_mode", "stock_number", "pieces_for_sale", "ended_at", "created_at",
+            "price", "negotiable", "note", "stock_mode", "stock_number", "pieces_for_sale", "sellable_pieces", "ended_at",
+            "created_at",
         )
         read_only_fields = ("ended_at", "created_at")
+
+    def get_sellable_pieces(self, offer):
+        return sellable_pieces(offer)
 
     def validate(self, attrs):
         # PUT replaces the offer, so what is missing gets its default.

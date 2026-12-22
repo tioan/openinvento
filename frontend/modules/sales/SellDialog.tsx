@@ -10,7 +10,7 @@ import { formatMoney } from "./prices"
 
 type Props = {
   entryUuid: string
-  offer: Pick<Offer, "price" | "pieces_for_sale">
+  offer: Pick<Offer, "price" | "pieces_for_sale" | "sellable_pieces">
   currency: string
   // Shown where it isn't clear which article it is.
   name?: string
@@ -50,7 +50,7 @@ export default function SellDialog({ entryUuid, offer, currency, name, onSold, o
           <div className="grid grid-cols-2 gap-3">
             <label className="grid content-start gap-1.5">
               {t("sales.pieces")}
-              <Input type="number" min={1} max={offer.pieces_for_sale} step={1} required value={quantity} disabled={saving} onChange={(event) => setQuantity(event.target.value)} />
+              <Input type="number" min={1} max={offer.sellable_pieces} step={1} required value={quantity} disabled={saving} onChange={(event) => setQuantity(event.target.value)} />
             </label>
             <label className="grid content-start gap-1.5">
               {currency ? t("sales.pricePerPieceIn", { currency }) : t("sales.pricePerPiece")}
@@ -61,6 +61,7 @@ export default function SellDialog({ entryUuid, offer, currency, name, onSold, o
             {t("sales.ofForSale", { count: offer.pieces_for_sale })}
             {Number(quantity) > 1 && total > 0 && <> · {t("sales.total", { total: formatMoney(total, currency, i18n.language) })}</>}
           </p>
+          {offer.sellable_pieces < offer.pieces_for_sale && <p>{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
           {error && <p role="alert" className="text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={onClose}>{t("sales.cancel")}</Button>

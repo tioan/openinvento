@@ -547,6 +547,7 @@
     "countForSale_one": "{{count}} de {{quantity}} en venta",
     "countForSale_other": "{{count}} de {{quantity}} en venta",
     "nothingLeft": "Nada en venta por el momento",
+    "lentOut": "Hay unidades prestadas o reservadas. Se pueden vender ahora: {{count}}",
     "sold": "Vendido",
     "noSales": "Todavía no se ha vendido nada.",
     "saleLine_one": "{{count}} unidad, {{price}}, {{date}}",
@@ -568,7 +569,8 @@
       "sales_articles_only": "Solo se pueden vender artículos.",
       "sales_currency_required": "Elige primero una moneda para los precios de este inventario.",
       "sales_not_offered": "Este artículo ya no está en venta.",
-      "sales_not_enough_pieces": "No hay tantas unidades en venta. Disponibles: {{available}}"
+      "sales_not_enough_pieces": "No hay tantas unidades en venta. Disponibles: {{available}}",
+      "sales_pieces_lent_out": "Hay unidades prestadas o reservadas. Se pueden vender ahora: {{available}}"
     }
   },
   "manageCodes": {

@@ -1,6 +1,7 @@
 """Selling pieces and undoing it. Both change the quantity of the article together with the offer and the sale."""
 
 from contextlib import contextmanager
+from datetime import date
 
 from django.db import transaction
 from django.db.models import F
@@ -8,6 +9,7 @@ from django.http import Http404
 from django.utils import timezone
 
 from inventory.models import InventoryEntry
+from modules import lending
 from openinvento.api_errors import ApiError, api_error
 
 from .models import Offer, Sale, SalesSettings, StockMode
@@ -23,6 +25,15 @@ def require_currency(inventory_id, price):
     if price and not currency:
         raise api_error(ApiError.SALES_CURRENCY_REQUIRED)
     return currency if price else ""
+
+
+def sellable_pieces(offer):
+    """The pieces for sale that can be handed over now and that nobody has reserved for a loan, on any later day."""
+    pieces = offer.pieces_for_sale()
+    if not pieces or not lending.can_book():
+        return pieces
+    # The kept pieces can be the ones that are lent out.
+    return min(pieces, lending.free_pieces(offer.entry, timezone.localdate(), date.max))
 
 
 @contextmanager
@@ -52,6 +63,9 @@ def sell(entry_id, inventory_id, user, quantity, price):
         available = offer.pieces_for_sale()
         if quantity > available:
             raise api_error(ApiError.SALES_NOT_ENOUGH_PIECES, params={"available": available})
+        sellable = sellable_pieces(offer)
+        if quantity > sellable:
+            raise api_error(ApiError.SALES_PIECES_LENT_OUT, params={"available": sellable})
         currency = require_currency(inventory_id, price)
         _change_quantity(entry, -quantity)
         fixed = offer.stock_mode == StockMode.FIXED

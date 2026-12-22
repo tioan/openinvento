@@ -206,8 +206,9 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy || !unsaved}>{busy ? t("sales.saving") : t("sales.save")}</Button>
-            {offer && <Button type="button" variant="outline" disabled={busy || unsaved || offer.pieces_for_sale === 0} onClick={() => setSelling(true)}>{t("sales.sell")}</Button>}
+            {offer && <Button type="button" variant="outline" disabled={busy || unsaved || offer.sellable_pieces === 0} onClick={() => setSelling(true)}>{t("sales.sell")}</Button>}
           </div>
+          {offer && !unsaved && offer.sellable_pieces < offer.pieces_for_sale && <p>{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
           {!offer && <p className="text-muted-foreground">{t("sales.notSavedYet")}</p>}
           {offer && !unsaved && <p className="text-muted-foreground">{t("sales.offeredFor", { price: priceLabel(offer, current.currency, t, i18n.language) })}</p>}
         </form>

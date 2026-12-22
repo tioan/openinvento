@@ -547,6 +547,7 @@
     "countForSale_one": "{{count}} sur {{quantity}} à vendre",
     "countForSale_other": "{{count}} sur {{quantity}} à vendre",
     "nothingLeft": "Rien à vendre pour le moment",
+    "lentOut": "Des pièces sont prêtées ou réservées. Vendables maintenant : {{count}}",
     "sold": "Vendu",
     "noSales": "Rien n’a encore été vendu.",
     "saleLine_one": "{{count}} pièce, {{price}}, {{date}}",
@@ -568,7 +569,8 @@
       "sales_articles_only": "Seuls les articles peuvent être vendus.",
       "sales_currency_required": "Choisissez d’abord une devise pour les prix de cet inventaire.",
       "sales_not_offered": "Cet article n’est plus à vendre.",
-      "sales_not_enough_pieces": "Il n’y a pas autant de pièces à vendre. Disponibles : {{available}}"
+      "sales_not_enough_pieces": "Il n’y a pas autant de pièces à vendre. Disponibles : {{available}}",
+      "sales_pieces_lent_out": "Des pièces sont prêtées ou réservées. Vendables maintenant : {{available}}"
     }
   },
   "manageCodes": {
