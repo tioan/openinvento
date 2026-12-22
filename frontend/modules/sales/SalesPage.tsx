@@ -128,7 +128,7 @@ function InventorySales({ inventory }: { inventory: string }) {
 
       <section className="grid gap-3" aria-labelledby="sales-offers">
         <h2 id="sales-offers" className="text-base font-semibold">{t("sales.offers")}</h2>
-        {loaded.offers.length >= SEARCH_FROM && (
+        {(search || loaded.offers.length >= SEARCH_FROM) && (
           <SearchField value={search} count={offers.length} onChange={(value) => { setSearch(value); setShownOffers(STEP) }} />
         )}
         {loaded.offers.length === 0 ? (
