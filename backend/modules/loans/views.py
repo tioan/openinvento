@@ -15,14 +15,22 @@ from openinvento.api_errors import ApiError, api_error
 from .access import LoanAccess
 from .availability import (
     DAY_TOLERANCE,
+    Line,
     due_day,
     locked_entries,
+    require_all_available,
     require_available,
     require_unreserved,
     today,
 )
 from .models import Loan, LoanSettings, Reservation
-from .serializers import LoanSerializer, LoanSettingsSerializer, ReservationSerializer
+from .serializers import (
+    LendSeveralSerializer,
+    LoanSerializer,
+    LoanSettingsSerializer,
+    ReservationSerializer,
+    ReserveSeveralSerializer,
+)
 
 
 class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
@@ -70,6 +78,30 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             loan.save(update_fields=("returned_at",))
         return Response(LoanSerializer(loan, context={"request": request}).data)
 
+    @action(detail=False, methods=("post",))
+    def lend(self, request):
+        """Lend out several entries from today on, or none of them if one isn't free.
+
+        Unlike a single loan, this also refuses entries that are only taken by other loans.
+        """
+        serializer = LendSeveralSerializer(data=request.data, context=self.get_serializer_context())
+        serializer.is_valid(raise_exception=True)
+        common = serializer.validated_data
+        items = common.pop("items")
+        due = due_day(Loan(**common))
+        end = max(due, today()) if due else None
+        with locked_entries([item["entry"].pk for item in items]) as entries:
+            lines = [Line(entries[item["entry"].pk], today(), end, item["quantity"]) for item in items]
+            require_all_available(lines)
+            lent_at = timezone.now()
+            loans = [
+                Loan.objects.create(
+                    entry=line.entry, quantity=line.quantity, lent_by=request.user, lent_at=lent_at, **common,
+                )
+                for line in lines
+            ]
+        return Response(self.get_serializer(loans, many=True).data, status=201)
+
 
 class ReservationViewSet(
     StandardOrAPIKeyAuthMixin, mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet,
@@ -103,6 +135,26 @@ class ReservationViewSet(
                 entries[data["entry"].pk], data["starts_on"], data["ends_on"], data.get("quantity", 1),
             )
             serializer.save(reserved_by=self.request.user)
+
+    @action(detail=False, methods=("post",))
+    def reserve(self, request):
+        """Reserve several entries for the same days, or none of them if one isn't free."""
+        serializer = ReserveSeveralSerializer(data=request.data, context=self.get_serializer_context())
+        serializer.is_valid(raise_exception=True)
+        common = serializer.validated_data
+        items = common.pop("items")
+        with locked_entries([item["entry"].pk for item in items]) as entries:
+            lines = [
+                Line(entries[item["entry"].pk], common["starts_on"], common["ends_on"], item["quantity"]) for item in items
+            ]
+            require_all_available(lines)
+            reservations = [
+                Reservation.objects.create(
+                    entry=line.entry, quantity=line.quantity, reserved_by=request.user, **common,
+                )
+                for line in lines
+            ]
+        return Response(self.get_serializer(reservations, many=True).data, status=201)
 
     def get_changeable(self, pk):
         """The reservation, read again under the lock. Closed ones get their own error, foreign ones a 403."""

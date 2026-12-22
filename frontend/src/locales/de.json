@@ -433,7 +433,8 @@
         "entry_not_available_quantity": "Davon sind in diesem Zeitraum nur {{available}} frei.",
         "entry_reserved": "Dieses Objekt ist ab {{date}} reserviert. Wähle ein früheres Fälligkeitsdatum oder eine kleinere Anzahl.",
         "reservation_closed": "Diese Reservierung wurde storniert, schon verliehen oder ist vorbei.",
-        "reservation_not_due": "Diese Reservierung hat noch nicht begonnen."
+        "reservation_not_due": "Diese Reservierung hat noch nicht begonnen.",
+        "entries_not_available": "In diesem Zeitraum nicht frei: {{items}}."
       }
     },
     "history": "Deine Ausleihen",
@@ -473,6 +474,18 @@
     "settings": {
       "showNames": "Zeigen, wer verleiht und reserviert",
       "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen und Reservierungen anderer. Notizen bleiben immer privat."
+    },
+    "addItem": "Weiteres Objekt hinzufügen",
+    "lines": {
+      "quantityOf": "Anzahl von {{name}}",
+      "remove": "{{name}} entfernen"
+    },
+    "missing": {
+      "title": "Nicht alles ist frei",
+      "description": "Es wurde noch nichts gebucht. Diese Objekte sind in diesem Zeitraum nicht frei:",
+      "some": "nur {{available}} frei",
+      "rest": "Du kannst den Rest ohne sie buchen: {{items}}.",
+      "bookRest": "Teilbuchung"
     }
   },
   "publicpage": {

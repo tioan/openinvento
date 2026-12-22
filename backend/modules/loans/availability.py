@@ -39,6 +39,16 @@ class Usage:
         return self.start <= day and (self.end is None or day <= self.end)
 
 
+@dataclass(frozen=True)
+class Line:
+    """Pieces of an entry that are lent out or reserved together with other lines. Without an end there is no due date."""
+
+    entry: InventoryEntry
+    start: date
+    end: date | None
+    quantity: int
+
+
 def today():
     return timezone.localdate()
 
@@ -101,6 +111,35 @@ def require_available(entry, start, end, quantity, **without):
     free = available(entry, start, end, usages(entry, **without))
     if quantity > free:
         raise api_error(ApiError.ENTRY_NOT_AVAILABLE, params={"available": free})
+
+
+def unavailable_lines(lines):
+    """The lines that can't be booked together, as pairs of their index and the pieces that are free for them.
+
+    Lines of the same entry are counted together on the days they share. The lines are taken in their order, and one that
+    doesn't fit takes nothing from the later ones, so all the others can be booked without it.
+    """
+    taken = {}
+    result = []
+    for index, line in enumerate(lines):
+        if line.entry.pk not in taken:
+            taken[line.entry.pk] = usages(line.entry)
+        items = taken[line.entry.pk]
+        free = available(line.entry, line.start, line.end, items)
+        if line.quantity > free:
+            result.append((index, free))
+        else:
+            items.append(Usage(start=line.start, end=line.end, quantity=line.quantity, reserved=False))
+    return result
+
+
+def require_all_available(lines):
+    """Refuse all lines if one of them doesn't have enough free pieces, and name each that doesn't."""
+    missing = unavailable_lines(lines)
+    if missing:
+        raise api_error(ApiError.ENTRIES_NOT_AVAILABLE, params={"items": [
+            {"index": index, "name": lines[index].entry.name, "available": free} for index, free in missing
+        ]})
 
 
 def require_unreserved(entry, end, quantity, *, without_loan=None):

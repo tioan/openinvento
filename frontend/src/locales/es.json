@@ -433,7 +433,8 @@
         "entry_not_available_quantity": "Solo hay {{available}} libres en este período.",
         "entry_reserved": "Este elemento está reservado a partir del {{date}}. Elige una fecha de vencimiento anterior o una cantidad menor.",
         "reservation_closed": "Esta reserva se canceló, ya se prestó o ha terminado.",
-        "reservation_not_due": "Esta reserva todavía no ha empezado."
+        "reservation_not_due": "Esta reserva todavía no ha empezado.",
+        "entries_not_available": "No disponible en este período: {{items}}."
       }
     },
     "history": "Tus préstamos",
@@ -473,6 +474,18 @@
     "settings": {
       "showNames": "Mostrar quién presta y reserva",
       "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos y las reservas de los demás. Las notas siempre son privadas."
+    },
+    "addItem": "Añadir otro elemento",
+    "lines": {
+      "quantityOf": "Cantidad de {{name}}",
+      "remove": "Quitar {{name}}"
+    },
+    "missing": {
+      "title": "No todo está libre",
+      "description": "Todavía no se ha registrado nada. Estos elementos no están libres en este período:",
+      "some": "solo {{available}} libres",
+      "rest": "Puedes registrar el resto sin ellos: {{items}}.",
+      "bookRest": "Registrar el resto"
     }
   },
   "publicpage": {

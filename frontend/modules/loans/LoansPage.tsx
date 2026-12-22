@@ -7,10 +7,11 @@ import { Input } from "@/components/ui/input"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
-import { loanErrorMessage, loansApi, type Loan, type Reservation } from "./api"
+import { loanErrorMessage, loansApi, missingItems, type ItemLine, type Loan, type MissingItem, type Reservation } from "./api"
 import { today } from "./dates"
-import LoanItemSelector from "./LoanItemSelector"
+import ItemLines from "./ItemLines"
 import LoanSettingsSection from "./LoanSettingsSection"
+import MissingItemsDialog from "./MissingItemsDialog"
 import ReservationList from "./ReservationList"
 
 export default function LoansPage() {
@@ -28,18 +29,15 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const [articles, setArticles] = useState<Article[]>([])
   const [boxes, setBoxes] = useState<Box[]>([])
   const [loans, setLoans] = useState<Loan[]>([])
-  const [itemId, setItemId] = useState("")
-  const [quantity, setQuantity] = useState(1)
+  const [lines, setLines] = useState<ItemLine[]>([])
+  // Set while the user is asked whether to go on without the items that aren't free.
+  const [partial, setPartial] = useState<{ missing: MissingItem[]; rest: ItemLine[] } | null>(null)
   const [dueAt, setDueAt] = useState("")
   const [notes, setNotes] = useState("")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [returningId, setReturningId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
-
-  const selectedArticle = articles.find((article) => `article:${article.uuid}` === itemId)
-  const selectedBox = boxes.find((box) => `box:${box.uuid}` === itemId)
-  const selectedKind = selectedArticle ? "article" : selectedBox ? "box" : null
 
   const itemNames = useMemo(() => new Map([
     ...articles.map((article) => [`article:${article.uuid}`, article.name] as const),
@@ -80,30 +78,39 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const errorRef = useRef<HTMLParagraphElement>(null)
   useEffect(() => { if (error) errorRef.current?.scrollIntoView({ block: "center" }) }, [error])
 
-  async function handleCreate(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!selectedKind) return
+    if (lines.length > 0) void book(lines)
+  }
+
+  async function book(chosen: ItemLine[]) {
     setSaving(true)
     setError(null)
     try {
-      const item = {
-        entry: selectedArticle?.uuid ?? selectedBox?.uuid ?? "",
-        quantity: selectedKind === "article" ? quantity : 1,
-        notes,
-      }
+      const items = chosen.map(({ entry, quantity }) => ({ entry, quantity }))
       if (mode === "reserve") {
-        await loansApi.reserve({ ...item, starts_on: startsOn, ends_on: endsOn })
+        const common = { starts_on: startsOn, ends_on: endsOn, notes }
+        await (items.length === 1 ? loansApi.reserve({ ...items[0], ...common }) : loansApi.reserveSeveral({ items, ...common }))
         if (inventory) setReservations(await loansApi.listReservations(inventory))
       } else {
-        const loan = await loansApi.create({ ...item, due_at: dueAt ? new Date(dueAt).toISOString() : null })
-        setLoans((current) => [loan, ...current])
+        const common = { due_at: dueAt ? new Date(dueAt).toISOString() : null, notes }
+        const created = items.length === 1 ? [await loansApi.create({ ...items[0], ...common })] : await loansApi.lendSeveral({ items, ...common })
+        setLoans((current) => [...created, ...current])
       }
+      setPartial(null)
+      setLines([])
       setDueAt("")
       setStartsOn("")
       setEndsOn("")
       setNotes("")
-      setQuantity(1)
     } catch (reason) {
+      const missing = missingItems(reason)
+      const rest = chosen.filter((_, index) => !missing.some((item) => item.index === index))
+      if (missing.length > 0 && rest.length > 0) {
+        setPartial({ missing, rest })
+        return
+      }
+      setPartial(null)
       setError(loanErrorMessage(t, i18n.language, reason, mode === "reserve" ? "loans.errors.reserve" : "loans.errors.create"))
     } finally {
       setSaving(false)
@@ -148,14 +155,10 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
               </Button>
             ))}
           </div>
-          <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleCreate}>
-            <LoanItemSelector articles={articles} boxes={boxes} value={itemId} onValueChange={setItemId} />
-            {selectedKind === "article" && (
-              <label className="grid gap-1.5 text-sm">
-                {t("loans.quantity")}
-                <Input type="number" min={1} value={quantity} onChange={(event) => setQuantity(Math.max(1, Number(event.target.value)))} required />
-              </label>
-            )}
+          <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+            <div className="sm:col-span-2">
+              <ItemLines lines={lines} articles={articles} boxes={boxes} onChange={setLines} />
+            </div>
             {mode === "reserve" ? (
               <>
                 <label className="grid gap-1.5 text-sm sm:col-start-1">
@@ -178,7 +181,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
               <Input value={notes} onChange={(event) => setNotes(event.target.value)} />
             </label>
             <div className="sm:col-span-2">
-              <Button type="submit" className="px-4 py-3" disabled={saving || !selectedKind}>
+              <Button type="submit" className="px-4 py-3" disabled={saving || lines.length === 0}>
                 {saving ? t("loans.saving") : t(mode === "reserve" ? "loans.reservations.create" : "loans.create")}
               </Button>
             </div>
@@ -227,6 +230,9 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
           )}
         </section>
       </div>
+      {partial && (
+        <MissingItemsDialog missing={partial.missing} rest={partial.rest} busy={saving} onBookRest={() => void book(partial.rest)} onCancel={() => setPartial(null)} />
+      )}
     </BaseScreen>
   )
 }
