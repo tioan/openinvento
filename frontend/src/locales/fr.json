@@ -1320,6 +1320,24 @@
       "hint": "L’image de l’article est toujours visible. Touchez une photo pour l’afficher ou la masquer.",
       "visible": "Autres photos visibles : {{visible}} sur {{count}}.",
       "toggle": "Montrer la photo {{number}} aux acheteurs"
+    },
+    "views": {
+      "enable": "Compter les vues",
+      "enableHint": "Compte par jour combien de fois la page et les photos de chaque offre sont ouvertes, et par combien de visiteurs. Pour ne compter chacun qu’une fois par jour, le serveur garde jusqu’à minuit une clé calculée à partir de l’adresse et du navigateur. Les chiffres sont supprimés après 365 jours.",
+      "title": "Vues",
+      "month": "30 derniers jours : {{views}}, {{visitors}}",
+      "year": "365 derniers jours : {{views}}, {{visitors}}",
+      "views_one": "{{count}} vue",
+      "views_other": "{{count}} vues",
+      "visitors_one": "{{count}} visiteur",
+      "visitors_other": "{{count}} visiteurs",
+      "hint": "Une personne qui vient plusieurs jours compte une fois pour chacun d’eux. Les membres connectés ne comptent pas.",
+      "delete": "Supprimer les chiffres",
+      "deleteConfirm": "Supprimer tous les chiffres de la page et de ses offres ? Cette action est irréversible.",
+      "sort": "Trier par",
+      "byName": "Nom",
+      "byViews": "Vues des 30 derniers jours",
+      "notice": "Cette page compte ses visiteurs. Pour ne vous compter qu’une fois par jour, le serveur garde jusqu’à minuit une clé calculée à partir de votre adresse et de votre navigateur. Aucun cookie n’est utilisé pour cela."
     }
   },
   "manageCodes": {

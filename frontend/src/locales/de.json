@@ -1320,6 +1320,24 @@
       "hint": "Das Bild des Artikels ist immer zu sehen. Tippe auf ein Foto, um es zu zeigen oder zu verbergen.",
       "visible": "Zu sehen: {{visible}} von {{count}} weiteren Fotos.",
       "toggle": "Foto {{number}} für Käufer zeigen"
+    },
+    "views": {
+      "enable": "Aufrufe zählen",
+      "enableHint": "Zählt pro Tag, wie oft die Seite und die Fotos jedes Angebots geöffnet werden und von wie vielen Besuchern. Damit jemand nur einmal am Tag zählt, behält der Server bis Mitternacht einen Schlüssel aus Adresse und Browser. Die Zahlen werden nach 365 Tagen gelöscht.",
+      "title": "Aufrufe",
+      "month": "Letzte 30 Tage: {{views}}, {{visitors}}",
+      "year": "Letzte 365 Tage: {{views}}, {{visitors}}",
+      "views_one": "{{count}} Aufruf",
+      "views_other": "{{count}} Aufrufe",
+      "visitors_one": "{{count}} Besucher",
+      "visitors_other": "{{count}} Besucher",
+      "hint": "Wer an mehreren Tagen kommt, zählt an jedem davon einmal. Angemeldete Mitglieder zählen nicht.",
+      "delete": "Zahlen löschen",
+      "deleteConfirm": "Alle Zahlen der Seite und ihrer Angebote löschen? Das lässt sich nicht rückgängig machen.",
+      "sort": "Sortieren nach",
+      "byName": "Name",
+      "byViews": "Aufrufe der letzten 30 Tage",
+      "notice": "Diese Seite zählt ihre Besucher. Damit du nur einmal am Tag zählst, behält der Server bis Mitternacht einen Schlüssel aus deiner Adresse und deinem Browser. Cookies werden dafür nicht verwendet."
     }
   },
   "manageCodes": {

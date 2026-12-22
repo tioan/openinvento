@@ -104,6 +104,8 @@ export type SalesSettings = {
   // Every member answers requests, not only the owner.
   members_decide: boolean
   request_retention_days: number
+  // Whether views of the public page are counted.
+  count_views: boolean
   owner: { uuid: string; name: string } | null
   is_public: boolean
   // For every member while the page is public, otherwise only for its owner.
@@ -113,6 +115,12 @@ export type SalesSettings = {
   collections: { id: string; name: string }[]
   permissions: { is_owner: boolean; can_manage: boolean; can_offer: boolean; can_take_over: boolean; can_decide: boolean }
 }
+
+/** Everyone counts as a visitor once a day, so over several days they are added up. */
+export type ViewNumbers = Record<"month" | "year", { views: number; visitors: number }>
+
+/** How often the public page, and the photos of its articles (by uuid) and kits (by id), were opened. */
+export type ViewTotals = { page: ViewNumbers; offers: Record<string, ViewNumbers>; kits: Record<string, ViewNumbers> }
 
 type PublicState = "available" | "reserved" | "lent_out" | "unavailable"
 
@@ -144,6 +152,8 @@ export type PublicSales = {
   description: string
   currency: string
   photo_cache_days: number
+  // Then opening the page and photos is reported to countView().
+  counts_views: boolean
   offers: PublicArticle[]
   kits: PublicKit[]
   // Public collections with something of the above; items are ids of offers and kits.
@@ -216,7 +226,7 @@ export type NewPurchaseRequest = Pick<PurchaseRequest, "needs_everything" | "nam
   homepage: string
 }
 
-type ChangedSettings = Partial<Pick<SalesSettings, "currency" | "description" | "members_offer" | "requests_enabled" | "members_decide" | "request_retention_days">>
+type ChangedSettings = Partial<Pick<SalesSettings, "currency" | "description" | "members_offer" | "count_views" | "requests_enabled" | "members_decide" | "request_retention_days">>
 
 const base = "/api/sales/"
 
@@ -244,6 +254,8 @@ export const salesApi = {
   // keepLink: the old link works again once the new owner makes the page public.
   takeOver: (inventory: string, keepLink: boolean) => postData<SalesSettings>(`${base}inventories/${inventory}/take-over/`, { keep_link: keepLink }),
   publicPage: (token: string) => fetchData<PublicSales>(`${base}public/${encodeURIComponent(token)}/`),
+  // offer: its id on the public page, if its photos were opened.
+  countView: (token: string, offer?: string) => postData<void>(`${base}public/${encodeURIComponent(token)}/views/`, { offer }),
   askToBuy: (token: string, request: NewPurchaseRequest) => postData<{ token: string }>(`${base}public/${encodeURIComponent(token)}/requests/`, request),
   requestStatus: (token: string) => fetchData<PurchaseRequestStatus>(`${base}public-requests/${encodeURIComponent(token)}/`),
   withdrawRequest: (token: string) => deleteData<void>(`${base}public-requests/${encodeURIComponent(token)}/`),
@@ -255,6 +267,8 @@ export const salesApi = {
   // In all requests that wait for an answer.
   declineItem: (inventory: string, item: { entry: string } | { kit_id: number }) => postData<void>(`${base}inventories/${inventory}/requests/decline-item/`, item),
   offers: (inventory: string) => fetchData<ListedOffer[]>(`${base}inventories/${inventory}/offers/`),
+  views: (inventory: string) => fetchData<ViewTotals>(`${base}inventories/${inventory}/views/`),
+  deleteViews: (inventory: string) => deleteData<void>(`${base}inventories/${inventory}/views/`),
   sales: (inventory: string) => fetchData<Sale[]>(`${base}inventories/${inventory}/sales/`),
 }
 

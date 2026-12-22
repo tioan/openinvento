@@ -10,16 +10,17 @@ import { Textarea } from "@/components/ui/textarea"
 import SwitchField from "@/components/visitor-requests/SwitchField"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
-import { publicSalesUrl, salesApi, type ListedKit, type ListedOffer, type SalesSettings } from "./api"
+import { publicSalesUrl, salesApi, type ListedKit, type ListedOffer, type SalesSettings, type ViewTotals } from "./api"
 import CollectionLink from "./CollectionLink"
 import { selectClass } from "./styles"
+import ViewCount from "./ViewCount"
 
 // The choices of the backend, see RequestRetention.
 const RETENTION_DAYS = [7, 30, 90]
 
 type Props = {
   inventory: string
-  loaded: { settings: SalesSettings; offers: ListedOffer[]; kits: ListedKit[] }
+  loaded: { settings: SalesSettings; offers: ListedOffer[]; kits: ListedKit[]; views: ViewTotals }
   busy: boolean
   // Do something and load everything again.
   run: (action: () => Promise<unknown>) => void
@@ -53,6 +54,8 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
     ...kits.map((kit) => kit.name),
     ...loaded.offers.filter((offer) => offer.pieces_for_sale > 0 && (!offer.only_in_kits || offer.kits.some(({ id }) => kits.some((kit) => kit.id === id)))).map((offer) => offer.entry_name),
   ]
+
+  const hasViews = [loaded.views.page, ...Object.values(loaded.views.offers), ...Object.values(loaded.views.kits)].some(({ year }) => year.views > 0)
 
   const change = (changes: Parameters<typeof salesApi.changeSettings>[1]) => run(() => salesApi.changeSettings(inventory, changes))
 
@@ -121,6 +124,9 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
               </label>
             </>
           )}
+          <SwitchField label={t("sales.views.enable")} checked={settings.count_views} disabled={busy} onChange={(checked) => change({ count_views: checked })}>
+            {t("sales.views.enableHint")}
+          </SwitchField>
           <div className="grid gap-1.5">
             <label htmlFor="sales-new-owner" className="font-medium">{t("sales.public.transfer")}</label>
             <div className="flex flex-wrap gap-2">
@@ -132,6 +138,17 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
             </div>
           </div>
         </>
+      )}
+      {(settings.count_views || hasViews) && (
+        <div className="grid justify-items-start gap-1">
+          <h3 className="font-medium">{t("sales.views.title")}</h3>
+          <ViewCount numbers={loaded.views.page} />
+          <ViewCount numbers={loaded.views.page} period="year" />
+          <p className="text-muted-foreground">{t("sales.views.hint")}</p>
+          {isOwner && hasViews && (
+            <Button type="button" variant="outline" className="mt-1" disabled={busy} onClick={() => { if (window.confirm(t("sales.views.deleteConfirm"))) run(() => salesApi.deleteViews(inventory)) }}>{t("sales.views.delete")}</Button>
+          )}
+        </div>
       )}
       {!isOwner && settings.owner && <p>{t("sales.public.ownedBy", { name: settings.owner.name })}</p>}
       {canTakeOver && (

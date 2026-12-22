@@ -24,6 +24,7 @@ class SalesSettingsSerializer(serializers.ModelSerializer):
         model = SalesSettings
         fields = (
             "currency", "description", "members_offer", "requests_enabled", "members_decide", "request_retention_days",
+            "count_views",
         )
 
     def to_representation(self, sales):

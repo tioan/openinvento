@@ -7,6 +7,7 @@ from .models import (
     Offer,
     Sale,
     SaleItem,
+    ViewCount,
 )
 
 
@@ -52,3 +53,10 @@ class SaleAdmin(admin.ModelAdmin):
     search_fields = ("entry_name",)
     raw_id_fields = ("entry", "sold_by")
     inlines = (SaleItemInline,)
+
+
+@admin.register(ViewCount)
+class ViewCountAdmin(admin.ModelAdmin):
+    list_display = ("day", "inventory", "offer", "kit_offer", "views", "visitors")
+    list_filter = ("day",)
+    raw_id_fields = ("offer", "kit_offer")

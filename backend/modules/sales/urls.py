@@ -10,6 +10,7 @@ from .purchase_requests import (
     RequestStatusView,
     RequestView,
 )
+from .view_counts import CountView
 from .views import (
     EntryView,
     HoldsView,
@@ -28,6 +29,7 @@ from .views import (
     TakeOverView,
     TransferView,
     UndoSaleView,
+    ViewCountsView,
 )
 
 urlpatterns = [
@@ -41,6 +43,7 @@ urlpatterns = [
     path("inventories/<uuid:inventory_uuid>/kits/", KitListView.as_view(), name="sales-kits"),
     path("inventories/<uuid:inventory_uuid>/requests/", RequestListView.as_view(), name="sales-requests"),
     path("inventories/<uuid:inventory_uuid>/requests/decline-item/", DeclineItemView.as_view(), name="sales-decline-item"),
+    path("inventories/<uuid:inventory_uuid>/views/", ViewCountsView.as_view(), name="sales-views"),
     path("requests/<uuid:request_uuid>/", RequestView.as_view(), name="sales-request"),
     path("requests/<uuid:request_uuid>/accept/", AcceptView.as_view(), name="sales-request-accept"),
     path("requests/<uuid:request_uuid>/decline/", DeclineView.as_view(), name="sales-request-decline"),
@@ -57,6 +60,7 @@ urlpatterns = [
     path("public/<str:token>/", PublicSalesView.as_view(), name="sales-public-page"),
     path("public/<str:token>/offers/<uuid:public_id>/image/", PublicImageView.as_view(), name="sales-public-image"),
     path("public/<str:token>/offers/<uuid:public_id>/photos/<uuid:photo_id>/", PublicImageView.as_view(), name="sales-public-photo"),
+    path("public/<str:token>/views/", CountView.as_view(), name="sales-public-views"),
     path("public/<str:token>/requests/", AskView.as_view(), name="sales-public-requests"),
     # The token of a visitor's private link to a request.
     path("public-requests/<str:token>/", RequestStatusView.as_view(), name="sales-public-request"),

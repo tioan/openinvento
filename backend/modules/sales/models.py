@@ -47,6 +47,8 @@ class SalesSettings(OwnedPublicLink, models.Model):
     request_retention_days = models.PositiveSmallIntegerField(
         choices=RequestRetention.choices, default=RequestRetention.MONTH,
     )
+    # Whether the page counts how often it is looked at, see view_counts.py.
+    count_views = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -162,6 +164,39 @@ class KitOffer(models.Model):
 
     def __str__(self):
         return f"{self.name} for sale"
+
+
+class ViewCount(models.Model):
+    """How often the public page, or the photos of one offer, were opened on one day. Nothing about who did it."""
+
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="+")
+    # In the time zone of the server.
+    day = models.DateField(db_index=True)
+    # Both null for the page itself.
+    offer = models.ForeignKey(Offer, on_delete=models.CASCADE, null=True, blank=True, related_name="+")
+    kit_offer = models.ForeignKey(KitOffer, on_delete=models.CASCADE, null=True, blank=True, related_name="+")
+    views = models.PositiveIntegerField(default=0)
+    # Everyone counts once a day.
+    visitors = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = (
+            # Two nulls are never equal, so each kind needs its own.
+            models.UniqueConstraint(
+                fields=("inventory", "day"), condition=Q(offer=None, kit_offer=None), name="sales_views_page_once_a_day",
+            ),
+            models.UniqueConstraint(
+                fields=("inventory", "offer", "day"), condition=Q(offer__isnull=False), name="sales_views_offer_once_a_day",
+            ),
+            models.UniqueConstraint(
+                fields=("inventory", "kit_offer", "day"), condition=Q(kit_offer__isnull=False),
+                name="sales_views_kit_once_a_day",
+            ),
+            models.CheckConstraint(condition=Q(offer=None) | Q(kit_offer=None), name="sales_views_offer_or_kit"),
+        )
+
+    def __str__(self):
+        return f"{self.day}: {self.views}"
 
 
 class Hold(models.Model):

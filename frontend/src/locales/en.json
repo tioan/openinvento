@@ -1320,6 +1320,24 @@
       "hint": "Buyers always see the image of the article. Tap a photo to show or hide it.",
       "visible": "Buyers see {{visible}} of {{count}} further photos.",
       "toggle": "Show photo {{number}} to buyers"
+    },
+    "views": {
+      "enable": "Count views",
+      "enableHint": "Counts per day how often the page and the photos of each offer are opened, and by how many visitors. To count someone only once a day, the server keeps a key made from their address and browser until midnight. The numbers are deleted after 365 days.",
+      "title": "Views",
+      "month": "Last 30 days: {{views}}, {{visitors}}",
+      "year": "Last 365 days: {{views}}, {{visitors}}",
+      "views_one": "{{count}} view",
+      "views_other": "{{count}} views",
+      "visitors_one": "{{count}} visitor",
+      "visitors_other": "{{count}} visitors",
+      "hint": "Someone who comes on several days counts once on each of them. Members who are signed in don’t count.",
+      "delete": "Delete numbers",
+      "deleteConfirm": "Delete all numbers of the page and its offers? This can’t be undone.",
+      "sort": "Sort by",
+      "byName": "Name",
+      "byViews": "Views in the last 30 days",
+      "notice": "This page counts its visitors. So that you count only once a day, the server keeps a key made from your address and browser until midnight. No cookies are used for it."
     }
   },
   "manageCodes": {

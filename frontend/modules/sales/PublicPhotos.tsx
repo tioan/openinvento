@@ -13,12 +13,13 @@ type PublicPhotosProps = {
   // The article itself, or the ones of a kit that are on the page.
   articles: PublicArticle[]
   keep: boolean
+  onOpen: () => void
   // Without any photo.
   placeholder: ReactNode
 }
 
 /** The photo of an article on its card, or one of each article of a kit. A click shows all of them in full size. */
-export default function PublicPhotos({ name, articles, keep, placeholder }: PublicPhotosProps) {
+export default function PublicPhotos({ name, articles, keep, onOpen, placeholder }: PublicPhotosProps) {
   const { t } = useTranslation()
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const photos = articles.flatMap((article) => article.photos.map((path) => ({ src: photoUrl(path, { keep }), alt: article.name })))
@@ -29,7 +30,7 @@ export default function PublicPhotos({ name, articles, keep, placeholder }: Publ
       <button
         type="button" aria-label={t("sales.public.openPhotos", { name, count: photos.length })}
         className="relative block w-full cursor-zoom-in focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
-        onClick={() => setOpenIndex(0)}
+        onClick={() => { setOpenIndex(0); onOpen() }}
       >
         <span className={`grid aspect-[4/3] w-full gap-px ${shown.length > 1 ? "grid-cols-2" : ""}`}>
           {shown.map((path) => <img key={path} src={photoUrl(path, { small: true, keep })} alt="" loading="lazy" className="size-full min-h-0 min-w-0 object-cover" />)}

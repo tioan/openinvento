@@ -15,6 +15,7 @@ type PublicOfferCardProps = {
   keepPhotos: boolean
   // A link to another card was clicked. The card may not be there yet.
   onLink: (id: string) => void
+  onOpenPhotos: () => void
   // Missing while visitors can't ask for anything.
   requesting?: {
     // Whether the visitor already chose something and picks more.
@@ -27,7 +28,7 @@ type PublicOfferCardProps = {
 }
 
 /** One article or kit on the public sales page. A kit and its articles link to each other. */
-export default function PublicOfferCard({ item, sales, keepPhotos, onLink, requesting }: PublicOfferCardProps) {
+export default function PublicOfferCard({ item, sales, keepPhotos, onLink, onOpenPhotos, requesting }: PublicOfferCardProps) {
   const { t, i18n } = useTranslation()
   const kit = "items" in item ? item : null
   const article = "items" in item ? null : item
@@ -38,7 +39,7 @@ export default function PublicOfferCard({ item, sales, keepPhotos, onLink, reque
   return (
     <li id={`offer-${item.id}`} className="flex scroll-mt-4 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground target:border-primary target:ring-2 target:ring-primary/40">
       <PublicPhotos
-        name={item.name} articles={articles} keep={keepPhotos}
+        name={item.name} articles={articles} keep={keepPhotos} onOpen={onOpenPhotos}
         placeholder={<div className="flex aspect-[4/3] w-full items-center justify-center bg-muted/40"><PlaceholderIcon className="size-8 text-muted-foreground" /></div>}
       />
       <div className="grid gap-1.5 p-3 text-sm">
