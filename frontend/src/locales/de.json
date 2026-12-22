@@ -422,7 +422,19 @@
       "create": "Fehler beim Erfassen der Ausleihe.",
       "inventoryLoad": "Fehler beim Laden der Inventarobjekte.",
       "load": "Fehler beim Laden der Ausleihen.",
-      "return": "Fehler beim Markieren der Rückgabe."
+      "return": "Fehler beim Markieren der Rückgabe.",
+      "loadReservations": "Fehler beim Laden der Reservierungen.",
+      "reserve": "Fehler beim Reservieren.",
+      "lend": "Fehler beim Verleihen der Reservierung.",
+      "cancel": "Fehler beim Stornieren der Reservierung.",
+      "settings": "Fehler beim Speichern der Einstellung.",
+      "codes": {
+        "entry_not_available": "Dieses Objekt ist in diesem Zeitraum verliehen oder reserviert.",
+        "entry_not_available_quantity": "Davon sind in diesem Zeitraum nur {{available}} frei.",
+        "entry_reserved": "Dieses Objekt ist ab {{date}} reserviert. Wähle ein früheres Fälligkeitsdatum oder eine kleinere Anzahl.",
+        "reservation_closed": "Diese Reservierung wurde storniert, schon verliehen oder ist vorbei.",
+        "reservation_not_due": "Diese Reservierung hat noch nicht begonnen."
+      }
     },
     "history": "Deine Ausleihen",
     "item": "Objekt",
@@ -439,7 +451,29 @@
     "returning": "Wird zurückgebucht...",
     "saving": "Wird gespeichert...",
     "title": "Ausleihen",
-    "unknownItem": "Inventarobjekt"
+    "unknownItem": "Inventarobjekt",
+    "newReservation": "Objekt reservieren",
+    "mode": {
+      "label": "Was möchtest du tun?",
+      "lend": "Jetzt verleihen",
+      "reserve": "Reservieren"
+    },
+    "reservations": {
+      "title": "Reservierungen",
+      "empty": "Es ist nichts reserviert.",
+      "startsOn": "Erster Tag",
+      "endsOn": "Letzter Tag",
+      "create": "Reservieren",
+      "lend": "Verleihen",
+      "cancel": "Stornieren",
+      "byYou": "von dir reserviert",
+      "byName": "reserviert von {{name}}",
+      "bySomeone": "von einem anderen Mitglied reserviert"
+    },
+    "settings": {
+      "showNames": "Zeigen, wer verleiht und reserviert",
+      "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen und Reservierungen anderer. Notizen bleiben immer privat."
+    }
   },
   "publicpage": {
     "card": {

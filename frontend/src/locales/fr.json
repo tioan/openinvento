@@ -422,7 +422,19 @@
       "create": "Erreur lors de la création du prêt.",
       "inventoryLoad": "Erreur lors du chargement des éléments de l’inventaire.",
       "load": "Erreur lors du chargement des prêts.",
-      "return": "Erreur lors du marquage du prêt comme rendu."
+      "return": "Erreur lors du marquage du prêt comme rendu.",
+      "loadReservations": "Erreur lors du chargement des réservations.",
+      "reserve": "Erreur lors de la réservation.",
+      "lend": "Erreur lors du prêt de la réservation.",
+      "cancel": "Erreur lors de l’annulation de la réservation.",
+      "settings": "Erreur lors de l’enregistrement du paramètre.",
+      "codes": {
+        "entry_not_available": "Cet élément est prêté ou réservé pendant cette période.",
+        "entry_not_available_quantity": "Seulement {{available}} disponibles pendant cette période.",
+        "entry_reserved": "Cet élément est réservé à partir du {{date}}. Choisissez une échéance plus proche ou une quantité plus petite.",
+        "reservation_closed": "Cette réservation a été annulée, déjà prêtée ou est terminée.",
+        "reservation_not_due": "Cette réservation n’a pas encore commencé."
+      }
     },
     "history": "Vos prêts",
     "item": "Article",
@@ -439,7 +451,29 @@
     "returning": "Retour en cours...",
     "saving": "Enregistrement…",
     "title": "Prêts",
-    "unknownItem": "Élément de l’inventaire"
+    "unknownItem": "Élément de l’inventaire",
+    "newReservation": "Réserver un élément",
+    "mode": {
+      "label": "Que faire",
+      "lend": "Prêter maintenant",
+      "reserve": "Réserver"
+    },
+    "reservations": {
+      "title": "Réservations",
+      "empty": "Rien n’est réservé.",
+      "startsOn": "Premier jour",
+      "endsOn": "Dernier jour",
+      "create": "Réserver",
+      "lend": "Prêter",
+      "cancel": "Annuler la réservation",
+      "byYou": "réservé par vous",
+      "byName": "réservé par {{name}}",
+      "bySomeone": "réservé par un autre membre"
+    },
+    "settings": {
+      "showNames": "Afficher qui prête et réserve",
+      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts et réservations des autres. Les notes restent toujours privées."
+    }
   },
   "publicpage": {
     "card": {

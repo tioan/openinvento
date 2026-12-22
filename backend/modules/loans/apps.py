@@ -7,3 +7,10 @@ class LoansConfig(AppConfig):
     label = "loans"
     verbose_name = "Loans"
     url_prefix = "loans/"
+
+    def ready(self):
+        from modules.lending import register_lending_provider
+
+        from . import lending_provider
+
+        register_lending_provider("loans", lending_provider)

@@ -1,13 +1,28 @@
+from datetime import UTC, datetime, time
+
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import viewsets
+from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from inventory.params import validate_inventory_uuid_param
+from openinvento.api_errors import ApiError, api_error
 
-from .models import Loan
-from .serializers import LoanSerializer
+from .access import LoanAccess
+from .availability import (
+    DAY_TOLERANCE,
+    due_day,
+    locked_entries,
+    require_available,
+    require_unreserved,
+    today,
+)
+from .models import Loan, LoanSettings, Reservation
+from .serializers import LoanSerializer, LoanSettingsSerializer, ReservationSerializer
 
 
 class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
@@ -21,7 +36,31 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         ).select_related("entry", "lent_by")
 
     def perform_create(self, serializer):
-        serializer.save(lent_by=self.request.user)
+        entry = serializer.validated_data["entry"]
+        with locked_entries([entry.pk]) as entries:
+            self.require_unreserved(serializer.validated_data, entries[entry.pk])
+            serializer.save(lent_by=self.request.user)
+
+    def perform_update(self, serializer):
+        loan = serializer.instance
+        entry = serializer.validated_data.get("entry", loan.entry)
+        with locked_entries([entry.pk]) as entries:
+            # Notes can always be changed, also when a reservation came in after an overdue loan.
+            data = serializer.validated_data
+            takes_other_pieces = any(
+                name in data and data[name] != getattr(loan, name) for name in ("entry", "quantity", "due_at")
+            )
+            if loan.returned_at is None and takes_other_pieces:
+                self.require_unreserved(data, entries[entry.pk], loan)
+            serializer.save()
+
+    @staticmethod
+    def require_unreserved(data, entry, loan=None):
+        planned = Loan(
+            quantity=data.get("quantity", loan.quantity if loan else 1),
+            due_at=data.get("due_at", loan.due_at if loan else None),
+        )
+        require_unreserved(entry, due_day(planned), planned.quantity, without_loan=loan.pk if loan else None)
 
     @action(detail=True, methods=("post",), url_path="return")
     def return_loan(self, request, pk=None):
@@ -30,3 +69,107 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             loan.returned_at = timezone.now()
             loan.save(update_fields=("returned_at",))
         return Response(LoanSerializer(loan, context={"request": request}).data)
+
+
+class ReservationViewSet(
+    StandardOrAPIKeyAuthMixin, mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet,
+):
+    """The open reservations in the inventories of the user, from the running ones on.
+
+    Every member sees them, since they decide what is still free. ReservationSerializer limits what is
+    shown of the reservations of others, and only LoanAccess.can_change() allows to cancel or lend.
+    """
+
+    serializer_class = ReservationSerializer
+    permission_classes = (IsAuthenticated,)
+    lookup_value_regex = r"\d+"
+
+    def get_queryset(self):
+        reservations = Reservation.objects.open().filter(
+            entry__inventory__users=self.request.user, ends_on__gte=today() - DAY_TOLERANCE,
+        )
+        inventory = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
+        if inventory:
+            reservations = reservations.filter(entry__inventory=inventory)
+        return reservations.select_related("entry__inventory", "reserved_by")
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "access": LoanAccess(self.request.user)}
+
+    def perform_create(self, serializer):
+        data = serializer.validated_data
+        with locked_entries([data["entry"].pk]) as entries:
+            require_available(
+                entries[data["entry"].pk], data["starts_on"], data["ends_on"], data.get("quantity", 1),
+            )
+            serializer.save(reserved_by=self.request.user)
+
+    def get_changeable(self, pk):
+        """The reservation, read again under the lock. Closed ones get their own error, foreign ones a 403."""
+        reservation = get_object_or_404(
+            Reservation.objects.select_related("entry__inventory"), pk=pk, entry__inventory__users=self.request.user,
+        )
+        if not LoanAccess(self.request.user).can_change(reservation.entry, reservation.reserved_by_id):
+            self.permission_denied(self.request)
+        if reservation.cancelled_at or reservation.loan_id or reservation.ends_on < today() - DAY_TOLERANCE:
+            raise api_error(ApiError.RESERVATION_CLOSED)
+        return reservation
+
+    def lock_of(self, pk):
+        return locked_entries(Reservation.objects.filter(
+            pk=pk, entry__inventory__users=self.request.user,
+        ).values_list("entry_id", flat=True))
+
+    @action(detail=True, methods=("post",))
+    def cancel(self, request, pk=None):
+        with self.lock_of(pk):
+            reservation = self.get_changeable(pk)
+            reservation.cancelled_at = timezone.now()
+            reservation.save(update_fields=("cancelled_at",))
+        return Response(status=204)
+
+    @action(detail=True, methods=("post",))
+    def lend(self, request, pk=None):
+        """Turn a due reservation into a loan that is due on the last reserved day."""
+        with self.lock_of(pk):
+            reservation = self.get_changeable(pk)
+            if reservation.starts_on > today() + DAY_TOLERANCE:
+                raise api_error(ApiError.RESERVATION_NOT_DUE)
+            # The entry may still be out on an overdue loan, or have fewer pieces than when it was reserved.
+            require_available(
+                reservation.entry,
+                today(),
+                max(reservation.ends_on, today()),
+                reservation.quantity,
+                without_reservation=reservation.pk,
+            )
+            reservation.loan = Loan.objects.create(
+                entry=reservation.entry,
+                lent_by=request.user,
+                quantity=reservation.quantity,
+                due_at=datetime.combine(reservation.ends_on, time.min, tzinfo=UTC),
+                notes=reservation.notes if reservation.reserved_by_id == request.user.pk else "",
+            )
+            reservation.save(update_fields=("loan",))
+        return Response(LoanSerializer(reservation.loan, context={"request": request}).data, status=201)
+
+
+class LoanSettingsView(StandardOrAPIKeyAuthMixin, APIView):
+    """The loan settings of one inventory. Like its other settings, every member can change them."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def get_settings(self, request, inventory_uuid):
+        inventory = get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+        return LoanSettings.objects.filter(inventory=inventory).first() or LoanSettings(inventory=inventory)
+
+    def get(self, request, inventory_uuid):
+        return Response(LoanSettingsSerializer(self.get_settings(request, inventory_uuid)).data)
+
+    def patch(self, request, inventory_uuid):
+        serializer = LoanSettingsSerializer(
+            self.get_settings(request, inventory_uuid), data=request.data, partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)

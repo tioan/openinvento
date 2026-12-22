@@ -74,6 +74,12 @@ class ApiError(Enum):
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")
     FILE_TOO_LARGE = (400, "The file is too large.")
 
+    # Loans and reservations
+    ENTRY_NOT_AVAILABLE = (409, "The item is not available in this period.")
+    ENTRY_RESERVED = (409, "The item is reserved in this period.")
+    RESERVATION_NOT_DUE = (409, "The reservation has not started yet.")
+    RESERVATION_CLOSED = (409, "The reservation was cancelled, already lent out or is over.")
+
     # Targets of outgoing requests
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")
     TARGET_UNRESOLVABLE = (400, "The host name of the target cannot be resolved.")
