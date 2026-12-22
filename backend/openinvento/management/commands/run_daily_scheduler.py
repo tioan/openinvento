@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from inventory.jobs.date_field_sync import sync_all_date_field_notifications
 from inventory.jobs.low_stock_sync import sync_all_low_stock_notifications
+from modules.daily_jobs import get_module_daily_jobs
 from openinvento.daily_scheduler import DailyScheduler
 from openinvento.jobs.update_check import check_for_updates
 
@@ -49,6 +50,9 @@ class Command(BaseCommand):
                 check_for_updates,
                 update_check_time,
             )
+
+        for module_job in get_module_daily_jobs():
+            scheduler.register_daily_job(module_job.name, module_job.job, module_job.run_at)
 
         schedule = ", ".join(
             f"{job['name']} at {job['run_at'].strftime('%H:%M')}"
