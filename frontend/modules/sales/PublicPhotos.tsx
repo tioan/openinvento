@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react"
 import { ImagesIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import CardPhoto from "@/components/card-photo"
 import { PhotoViewer } from "@/components/inventory/photo-viewer"
 
 import type { PublicArticle } from "./api"
@@ -33,7 +34,7 @@ export default function PublicPhotos({ name, articles, keep, onOpen, placeholder
         onClick={() => { setOpenIndex(0); onOpen() }}
       >
         <span className={`grid aspect-[4/3] w-full gap-px ${shown.length > 1 ? "grid-cols-2" : ""}`}>
-          {shown.map((path) => <img key={path} src={photoUrl(path, { small: true, keep })} alt="" loading="lazy" className="size-full min-h-0 min-w-0 object-cover" />)}
+          {shown.map((path) => <CardPhoto key={path} src={photoUrl(path, { small: true, keep })} className="size-full min-h-0 min-w-0 object-cover" />)}
         </span>
         {photos.length > shown.length && (
           <span aria-hidden="true" className="absolute right-2 bottom-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
