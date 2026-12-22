@@ -138,9 +138,9 @@ function InventorySales({ inventory }: { inventory: string }) {
           <SearchField value={search} count={offers.length} onChange={(value) => { setSearch(value); setShownOffers(STEP) }} />
         )}
         {settings.count_views && loaded.offers.length > 1 && (
-          <label className="flex flex-wrap items-center gap-2">
-            {t("sales.views.sort")}
-            <select className={`${selectClass} w-auto`} value={byViews ? "views" : "name"} onChange={(event) => { setByViews(event.target.value === "views"); setShownOffers(STEP) }}>
+          <label className="grid max-w-sm gap-1.5">
+            <span className="font-medium">{t("sales.views.sort")}</span>
+            <select className={selectClass} value={byViews ? "views" : "name"} onChange={(event) => { setByViews(event.target.value === "views"); setShownOffers(STEP) }}>
               <option value="name">{t("sales.views.byName")}</option>
               <option value="views">{t("sales.views.byViews")}</option>
             </select>

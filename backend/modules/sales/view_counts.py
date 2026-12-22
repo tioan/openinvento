@@ -11,7 +11,7 @@ import os
 import secrets
 import shutil
 import tempfile
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
@@ -73,7 +73,7 @@ def _forget(before=None, inventory_id=None):
     for day in folder.iterdir():
         if inventory_id is not None:
             shutil.rmtree(day / str(inventory_id), ignore_errors=True)
-        elif date.fromisoformat(day.name) < before:
+        elif day.is_dir() and day.name < before.isoformat():
             shutil.rmtree(day)
 
 
@@ -118,8 +118,8 @@ def delete_views(inventory_id):
 def delete_old_views():
     """Runs once a day after midnight, also while the module is disabled."""
     today = timezone.localdate()
-    _forget(before=today)
     ViewCount.objects.filter(day__lte=today - timedelta(days=KEEP_DAYS)).delete()
+    _forget(before=today)
 
 
 class ViewThrottle(AnonRateThrottle):

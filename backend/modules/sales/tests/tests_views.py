@@ -60,9 +60,11 @@ class ViewCountTests(PublicTestCase):
     def test_the_next_day_starts_anew(self):
         self.open()
         tomorrow = timezone.localdate() + timedelta(days=1)
+        stray = self.directory / "sales-visitors" / ".DS_Store"
+        stray.touch()
         with mock.patch("modules.sales.view_counts.timezone.localdate", return_value=tomorrow):
             delete_old_views()
-            self.assertEqual(self.files(), [])
+            self.assertEqual(self.files(), [stray])
             self.open()
             self.assertEqual(self.page(), (2, 2))
 
