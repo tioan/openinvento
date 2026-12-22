@@ -3,9 +3,10 @@
     "logoutBtn": "Logout"
   },
   "actions": {
-    "cancel": "Cancel",
     "delete": "Delete",
-    "rename": "Rename"
+    "rename": "Rename",
+    "cancel": "Cancel",
+    "closeActions": "Close actions"
   },
   "aiChat": {
     "clear": "Clear chat",
@@ -108,30 +109,37 @@
     "title": "Areas"
   },
   "articleBarcodeImport": {
+    "existingCheckFailed": "Could not check whether this barcode is already stored.",
+    "manualTitle": "Barcode scanner or keyboard",
+    "manualHint": "A barcode scanner in keyboard mode types into this field; you can also type a code and press Enter.",
     "alreadyStored": "Already in this inventory:",
     "category": "Category",
     "categoryHint": "Applies to every article you add in this scan session.",
-    "description": "Scan a product barcode to look it up and add it here",
     "enterName": "Enter a name to add it anyway.",
-    "existingCheckFailed": "Could not check whether this barcode is already stored.",
-    "manualHint": "A barcode scanner in keyboard mode types into this field; you can also type a code and press Enter.",
-    "manualTitle": "Barcode scanner or keyboard",
     "name": "Article name",
     "namePlaceholder": "Name of the article",
     "noCategory": "No category",
     "noName": "The catalog has no name for this product.",
     "notFound": "No product was found for this barcode.",
     "options": {
+      "title": "Options",
+      "sharedCategory": "One category for all",
+      "sharedCategoryHint": "Off: pick a category for each scanned article.",
       "addWithoutCatalog": "Add unknown products",
       "addWithoutCatalogHint": "Products without a catalog entry or name can be added with a name you type in. Off: they only show an error.",
       "checkExisting": "Show existing articles",
       "checkExistingHint": "Shows which articles of this inventory already have the scanned barcode.",
-      "sharedCategory": "One category for all",
-      "sharedCategoryHint": "Off: pick a category for each scanned article.",
-      "storedInBrowser": "These options are saved in this browser.",
-      "title": "Options"
+      "storedInBrowser": "These options are saved in this browser."
     },
-    "scannedArticles": "Scanned Articles"
+    "description": "Scan a product barcode to look it up and add it here",
+    "scannedArticles": "Scanned Articles",
+    "added": "Added",
+    "add": "Add {{name}}",
+    "errors": {
+      "loadInventory": "Could not load inventory.",
+      "selectInventory": "Select an inventory before scanning.",
+      "addArticle": "Could not add article."
+    }
   },
   "articles": {
     "page": {
@@ -249,11 +257,37 @@
     "sso": {
       "button": "Sign in with single sign-on",
       "buttonWithProvider": "Sign in with {{provider}}",
-      "configError": "The sign-in options could not be loaded.",
       "divider": "or",
       "error": "Single sign-on failed. Please try again or contact your administrator.",
       "redirecting": "Redirecting to single sign-on...",
+      "configError": "The sign-in options could not be loaded.",
       "retry": "Try again"
+    },
+    "login": {
+      "welcome": "Welcome to OpenInvento",
+      "descriptionEmail": "Sign in with your email address or username.",
+      "descriptionUsername": "Sign in with your username.",
+      "identifierEmail": "Email or username",
+      "identifier": "Username",
+      "submit": "Login",
+      "submitting": "Signing in...",
+      "noAccount": "Need an account?",
+      "signUp": "Sign up"
+    },
+    "labels": {
+      "name": "Name",
+      "username": "Username",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm password"
+    },
+    "signup": {
+      "title": "Create your OpenInvento account",
+      "description": "Sign up to start managing your inventory.",
+      "submit": "Sign up",
+      "submitting": "Creating account...",
+      "haveAccount": "Already have an account?",
+      "logIn": "Log in"
     }
   },
   "barcodeInput": {
@@ -688,35 +722,40 @@
     "itemOrKit": "Item or kit"
   },
   "manageCodes": {
-    "advanced": "Advanced",
-    "changeDefaultGrouping": "Change default",
+    "urlHint": "These QR codes link to {{url}}. If the instance moves to another address, printed labels stop opening their entries. Administrators can turn the links off in the instance settings.",
     "clearSelection": "Clear selection",
-    "codeType": "Code type",
-    "codeTypes": {
-      "barcode": "Barcode",
-      "qr": "QR code"
-    },
-    "content": "Content",
-    "contents": {
-      "identifier": "Identifier",
-      "label_code": "Label code (recommended)"
-    },
-    "defaultGrouping": "Inventory default ({{grouping}})",
-    "description": "Select inventory items to print QR codes and barcodes.",
-    "downloadLabels": "Download labels",
     "errorCorrection": "Error correction",
     "errorCorrections": {
       "L": "Low (smaller code, less tolerant of damage)",
       "M": "Medium (recommended)"
     },
+    "identifierPrintedHint": "Labels printed with the identifier keep the old one and stop opening this entry until you print them again. Labels with a label code keep working.",
+    "content": "Content",
+    "contents": {
+      "label_code": "Label code (recommended)",
+      "identifier": "Identifier"
+    },
+    "labelCodeHint": "A fixed code that keeps working when the identifier changes or the entry moves. Printed as {{grouping}}.",
+    "identifierHint": "Labels with the identifier stop working when it changes.",
+    "advanced": "Advanced",
+    "grouping": "Grouping",
+    "defaultGrouping": "Inventory default ({{grouping}})",
+    "groupingHint": "Applies to this print only, for example to suit the label size. Scans are not affected.",
+    "changeDefaultGrouping": "Change default",
+    "codeType": "Code type",
+    "codeTypes": {
+      "barcode": "Barcode",
+      "qr": "QR code"
+    },
+    "description": "Select inventory items to print QR codes and barcodes.",
     "errors": {
       "generate": "Unable to generate the codes.",
-      "invalid_parameter": "The request has an invalid option.",
-      "label": "Unable to create the labels.",
-      "label_name_unprintable": "The name has characters the label font can't draw: {{characters}}",
       "load": "Unable to load inventory items.",
       "selectItem": "Select at least one item first.",
-      "tooManyLabels": "At most {{max}} labels at once. {{count}} items are selected."
+      "label": "Unable to create the labels.",
+      "tooManyLabels": "At most {{max}} labels at once. {{count}} items are selected.",
+      "label_name_unprintable": "The name has characters the label font can't draw: {{characters}}",
+      "invalid_parameter": "The request has an invalid option."
     },
     "externalScanner": {
       "close": "Close scanner",
@@ -726,34 +765,7 @@
       "ready": "Scan with a barcode scanner in keyboard mode, or type a code and press Enter.",
       "title": "External barcode scanner"
     },
-    "grouping": "Grouping",
-    "groupingHint": "Applies to this print only, for example to suit the label size. Scans are not affected.",
-    "identifierHint": "Labels with the identifier stop working when it changes.",
-    "identifierPrintedHint": "Labels printed with the identifier keep the old one and stop opening this entry until you print them again. Labels with a label code keep working.",
     "inventoryItems": "Inventory Items",
-    "labelCodeHint": "A fixed code that keeps working when the identifier changes or the entry moves. Printed as {{grouping}}.",
-    "labelDetails": "{{length}} mm long · error correction {{level}}",
-    "labelHint": "The image has the printer's {{dpi}} dpi. Print it at 100 % on {{width}} mm tape, for example with the printer's own software.",
-    "labelLayout": "Label layout",
-    "labelLayouts": {
-      "compact": {
-        "description": "Smaller QR code, code below it",
-        "name": "Compact"
-      },
-      "large": {
-        "description": "QR code across the full tape width, code turned beside it",
-        "name": "Large code"
-      },
-      "narrow": {
-        "description": "QR code across the tape, code upright beside it in two lines",
-        "name": "Side by side"
-      }
-    },
-    "labelMedia": "Tape",
-    "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
-    "labelPreview": "Preview of {{identifier}}",
-    "labelPreviewEmpty": "Select an item to see a preview.",
-    "labelPreviewSampleCode": "The label code is created on the first download; until then the preview shows a sample code.",
     "layout": "Layout",
     "loading": "Loading inventory items...",
     "matches": {
@@ -761,25 +773,10 @@
       "description": "The same product can be stored in several places. Pick the one you mean.",
       "title": "{{count}} items have this barcode"
     },
-    "nameWarningBody_one": "The label font can't draw all characters of {{count}} selected entry. Its name is left out of the sheet, the code is still printed.",
-    "nameWarningBody_other": "The label font can't draw all characters of {{count}} selected entries. Their names are left out of the sheet, the codes are still printed.",
-    "nameWarningCancel": "Cancel",
-    "nameWarningContinue": "Continue",
-    "nameWarningEntry": "{{name}}: {{characters}}",
-    "nameWarningMore": "and {{count}} more",
-    "nameWarningTitle": "Some names can't be printed",
     "noItems": "No inventory items found.",
     "options": "Code options",
-    "output": "Output",
-    "outputs": {
-      "sheet": "Sheet of labels (PDF)",
-      "tape": "Label for label printers (PNG)"
-    },
     "paperSize": "Paper size",
     "print": "Print codes",
-    "printName": "Print the entry's name",
-    "printNameHint": "The label gets longer for the name, up to two lines.",
-    "printNameSheetHint": "The name is printed above the code, in the label font, and shortened with … if it doesn't fit. A name with characters the font can't draw is left out.",
     "scan": "Scan a code",
     "searchPlaceholder": "Search items",
     "selectAll": "Select all",
@@ -791,8 +788,47 @@
       "box": "Box",
       "shelf": "Shelf"
     },
-    "urlHint": "These QR codes link to {{url}}. If the instance moves to another address, printed labels stop opening their entries. Administrators can turn the links off in the instance settings.",
-    "useExternalBarcodeScanner": "External Barcode Scanner"
+    "useExternalBarcodeScanner": "External Barcode Scanner",
+    "output": "Output",
+    "outputs": {
+      "sheet": "Sheet of labels (PDF)",
+      "tape": "Label for label printers (PNG)"
+    },
+    "labelMedia": "Tape",
+    "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
+    "labelLayout": "Label layout",
+    "labelLayouts": {
+      "large": {
+        "name": "Large code",
+        "description": "QR code across the full tape width, code turned beside it"
+      },
+      "compact": {
+        "name": "Compact",
+        "description": "Smaller QR code, code below it"
+      },
+      "narrow": {
+        "name": "Side by side",
+        "description": "QR code across the tape, code upright beside it in two lines"
+      }
+    },
+    "labelDetails": "{{length}} mm long · error correction {{level}}",
+    "labelPreview": "Preview of {{identifier}}",
+    "labelPreviewEmpty": "Select an item to see a preview.",
+    "labelPreviewSampleCode": "The label code is created on the first download; until then the preview shows a sample code.",
+    "printName": "Print the entry's name",
+    "printNameHint": "The label gets longer for the name, up to two lines.",
+    "printNameSheetHint": "The name is printed above the code, in the label font, and shortened with … if it doesn't fit. A name with characters the font can't draw is left out.",
+    "nameWarningTitle": "Some names can't be printed",
+    "nameWarningBody_one": "The label font can't draw all characters of {{count}} selected entry. Its name is left out of the sheet, the code is still printed.",
+    "nameWarningBody_other": "The label font can't draw all characters of {{count}} selected entries. Their names are left out of the sheet, the codes are still printed.",
+    "nameWarningEntry": "{{name}}: {{characters}}",
+    "nameWarningMore": "and {{count}} more",
+    "nameWarningContinue": "Continue",
+    "nameWarningCancel": "Cancel",
+    "labelHint": "The image has the printer's {{dpi}} dpi. Print it at 100 % on {{width}} mm tape, for example with the printer's own software.",
+    "downloadLabels": "Download labels",
+    "layoutVertical": "Vertical",
+    "layoutHorizontal": "Horizontal"
   },
   "modules": {
     "ai_assistant": {
@@ -1213,7 +1249,9 @@
     "noFavorites": "No favorites yet.",
     "removeFavorite": "Remove from Favorites",
     "search": "Search",
-    "settings": "Settings"
+    "settings": "Settings",
+    "areasRecent": "Areas - Recent",
+    "more": "More"
   },
   "collections": {
     "pageDescription": "Articles and boxes grouped across locations, e.g. \"Power tools\" or \"Camping gear\".",
@@ -1804,5 +1842,15 @@
         "declined": "Unfortunately this isn’t possible:"
       }
     }
+  },
+  "articleIconPicker": {
+    "choose": "Choose icon",
+    "search": "Search icons",
+    "hide": "Hide icons"
+  },
+  "imagePreview": {
+    "open": "Open {{alt}} in full screen",
+    "close": "Close the full-screen preview",
+    "title": "{{alt}} in full screen"
   }
 }

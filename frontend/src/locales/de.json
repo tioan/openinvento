@@ -3,9 +3,10 @@
     "logoutBtn": "Abmelden"
   },
   "actions": {
-    "cancel": "Abbrechen",
     "delete": "Löschen",
-    "rename": "Umbenennen"
+    "rename": "Umbenennen",
+    "cancel": "Abbrechen",
+    "closeActions": "Aktionen schließen"
   },
   "aiChat": {
     "clear": "Chat leeren",
@@ -108,30 +109,37 @@
     "title": "Bereiche"
   },
   "articleBarcodeImport": {
+    "existingCheckFailed": "Konnte nicht prüfen, ob dieser Barcode schon gespeichert ist.",
+    "manualTitle": "Barcode-Scanner oder Tastatur",
+    "manualHint": "Ein Barcode-Scanner im Tastaturmodus tippt in dieses Feld; du kannst auch einen Code eingeben und Enter drücken.",
     "alreadyStored": "Schon in diesem Inventar:",
     "category": "Kategorie",
     "categoryHint": "Gilt für jeden Artikel, den du in dieser Scan-Runde hinzufügst.",
-    "description": "Scanne ein Produkt-Barcode, um es hier hinzuzufügen",
     "enterName": "Gib einen Namen ein, um ihn trotzdem hinzuzufügen.",
-    "existingCheckFailed": "Konnte nicht prüfen, ob dieser Barcode schon gespeichert ist.",
-    "manualHint": "Ein Barcode-Scanner im Tastaturmodus tippt in dieses Feld; du kannst auch einen Code eingeben und Enter drücken.",
-    "manualTitle": "Barcode-Scanner oder Tastatur",
     "name": "Artikelname",
     "namePlaceholder": "Name des Artikels",
     "noCategory": "Keine Kategorie",
     "noName": "Der Katalog kennt keinen Namen für dieses Produkt.",
     "notFound": "Für diesen Barcode wurde kein Produkt gefunden.",
     "options": {
+      "title": "Optionen",
+      "sharedCategory": "Eine Kategorie für alle",
+      "sharedCategoryHint": "Aus: Für jeden gescannten Artikel eine eigene Kategorie wählen.",
       "addWithoutCatalog": "Unbekannte Produkte hinzufügen",
       "addWithoutCatalogHint": "Produkte ohne Katalogeintrag oder Namen lassen sich mit einem eingegebenen Namen hinzufügen. Aus: Sie zeigen nur einen Fehler.",
       "checkExisting": "Vorhandene Artikel anzeigen",
       "checkExistingHint": "Zeigt, welche Artikel dieses Inventars den gescannten Barcode schon haben.",
-      "sharedCategory": "Eine Kategorie für alle",
-      "sharedCategoryHint": "Aus: Für jeden gescannten Artikel eine eigene Kategorie wählen.",
-      "storedInBrowser": "Diese Optionen werden in diesem Browser gespeichert.",
-      "title": "Optionen"
+      "storedInBrowser": "Diese Optionen werden in diesem Browser gespeichert."
     },
-    "scannedArticles": "Gescannte Artikel"
+    "description": "Scanne ein Produkt-Barcode, um es hier hinzuzufügen",
+    "scannedArticles": "Gescannte Artikel",
+    "added": "Hinzugefügt",
+    "add": "{{name}} hinzufügen",
+    "errors": {
+      "loadInventory": "Das Inventar konnte nicht geladen werden.",
+      "selectInventory": "Wähle vor dem Scannen ein Inventar aus.",
+      "addArticle": "Der Artikel konnte nicht hinzugefügt werden."
+    }
   },
   "articles": {
     "page": {
@@ -249,11 +257,37 @@
     "sso": {
       "button": "Mit Single Sign-On anmelden",
       "buttonWithProvider": "Mit {{provider}} anmelden",
-      "configError": "Die Anmeldeoptionen konnten nicht geladen werden.",
       "divider": "oder",
       "error": "Die Anmeldung per Single Sign-On ist fehlgeschlagen. Bitte versuche es erneut oder wende dich an deine Administration.",
       "redirecting": "Weiterleitung zum Single Sign-On ...",
+      "configError": "Die Anmeldeoptionen konnten nicht geladen werden.",
       "retry": "Erneut versuchen"
+    },
+    "login": {
+      "welcome": "Willkommen bei OpenInvento",
+      "descriptionEmail": "Melde dich mit deiner E-Mail-Adresse oder deinem Benutzernamen an.",
+      "descriptionUsername": "Melde dich mit deinem Benutzernamen an.",
+      "identifierEmail": "E-Mail oder Benutzername",
+      "identifier": "Benutzername",
+      "submit": "Anmelden",
+      "submitting": "Anmeldung läuft...",
+      "noAccount": "Noch kein Konto?",
+      "signUp": "Registrieren"
+    },
+    "labels": {
+      "name": "Name",
+      "username": "Benutzername",
+      "email": "E-Mail",
+      "password": "Passwort",
+      "confirmPassword": "Passwort bestätigen"
+    },
+    "signup": {
+      "title": "Erstelle dein OpenInvento-Konto",
+      "description": "Registriere dich, um dein Inventar zu verwalten.",
+      "submit": "Registrieren",
+      "submitting": "Konto wird erstellt...",
+      "haveAccount": "Du hast schon ein Konto?",
+      "logIn": "Anmelden"
     }
   },
   "barcodeInput": {
@@ -688,35 +722,40 @@
     "itemOrKit": "Objekt oder Kit"
   },
   "manageCodes": {
-    "advanced": "Erweitert",
-    "changeDefaultGrouping": "Standard ändern",
+    "urlHint": "Diese QR-Codes verlinken auf {{url}}. Zieht die Instanz auf eine andere Adresse um, öffnen gedruckte Etiketten ihre Einträge nicht mehr. Administratoren können die Links in den Instanzeinstellungen abschalten.",
     "clearSelection": "Auswahl aufheben",
-    "codeType": "Codetyp",
-    "codeTypes": {
-      "barcode": "Barcode",
-      "qr": "QR-Code"
-    },
-    "content": "Inhalt",
-    "contents": {
-      "identifier": "Kennung",
-      "label_code": "Label-Code (empfohlen)"
-    },
-    "defaultGrouping": "Inventar-Standard ({{grouping}})",
-    "description": "Inventarelemente auswählen, um QR-Codes und Barcodes zu drucken.",
-    "downloadLabels": "Etiketten herunterladen",
     "errorCorrection": "Fehlerkorrektur",
     "errorCorrections": {
       "L": "Niedrig (kleinerer Code, weniger robust)",
       "M": "Mittel (empfohlen)"
     },
+    "identifierPrintedHint": "Mit der Kennung gedruckte Etiketten behalten die alte und öffnen diesen Eintrag erst nach einem Neudruck wieder. Etiketten mit Label-Code funktionieren weiter.",
+    "content": "Inhalt",
+    "contents": {
+      "label_code": "Label-Code (empfohlen)",
+      "identifier": "Kennung"
+    },
+    "labelCodeHint": "Ein fester Code, der auch nach einer Änderung der Kennung oder einem Umzug des Eintrags funktioniert. Gedruckt als {{grouping}}.",
+    "identifierHint": "Etiketten mit der Kennung funktionieren nicht mehr, wenn sie sich ändert.",
+    "advanced": "Erweitert",
+    "grouping": "Gruppierung",
+    "defaultGrouping": "Inventar-Standard ({{grouping}})",
+    "groupingHint": "Gilt nur für diesen Druck, zum Beispiel passend zur Etikettengröße. Das Scannen ist davon nicht betroffen.",
+    "changeDefaultGrouping": "Standard ändern",
+    "codeType": "Codetyp",
+    "codeTypes": {
+      "barcode": "Barcode",
+      "qr": "QR-Code"
+    },
+    "description": "Inventarelemente auswählen, um QR-Codes und Barcodes zu drucken.",
     "errors": {
       "generate": "Codes konnten nicht erstellt werden.",
-      "invalid_parameter": "Die Anfrage enthält eine ungültige Option.",
-      "label": "Etiketten konnten nicht erstellt werden.",
-      "label_name_unprintable": "Der Name enthält Zeichen, die die Etikettenschrift nicht darstellen kann: {{characters}}",
       "load": "Inventarelemente konnten nicht geladen werden.",
       "selectItem": "Wähle zuerst mindestens ein Element aus.",
-      "tooManyLabels": "Höchstens {{max}} Etiketten auf einmal. Ausgewählt sind {{count}} Einträge."
+      "label": "Etiketten konnten nicht erstellt werden.",
+      "tooManyLabels": "Höchstens {{max}} Etiketten auf einmal. Ausgewählt sind {{count}} Einträge.",
+      "label_name_unprintable": "Der Name enthält Zeichen, die die Etikettenschrift nicht darstellen kann: {{characters}}",
+      "invalid_parameter": "Die Anfrage enthält eine ungültige Option."
     },
     "externalScanner": {
       "close": "Scanner schließen",
@@ -726,34 +765,7 @@
       "ready": "Mit einem Barcode-Scanner im Tastaturmodus scannen oder einen Code eingeben und Enter drücken.",
       "title": "Externer Barcodescanner"
     },
-    "grouping": "Gruppierung",
-    "groupingHint": "Gilt nur für diesen Druck, zum Beispiel passend zur Etikettengröße. Das Scannen ist davon nicht betroffen.",
-    "identifierHint": "Etiketten mit der Kennung funktionieren nicht mehr, wenn sie sich ändert.",
-    "identifierPrintedHint": "Mit der Kennung gedruckte Etiketten behalten die alte und öffnen diesen Eintrag erst nach einem Neudruck wieder. Etiketten mit Label-Code funktionieren weiter.",
     "inventoryItems": "Inventarelemente",
-    "labelCodeHint": "Ein fester Code, der auch nach einer Änderung der Kennung oder einem Umzug des Eintrags funktioniert. Gedruckt als {{grouping}}.",
-    "labelDetails": "{{length}} mm lang · Fehlerkorrektur {{level}}",
-    "labelHint": "Das Bild hat die {{dpi}} dpi des Druckers. Drucke es mit 100 % auf {{width}}-mm-Band, zum Beispiel mit der Software des Druckers.",
-    "labelLayout": "Etikett-Layout",
-    "labelLayouts": {
-      "compact": {
-        "description": "Kleinerer QR-Code, Code darunter",
-        "name": "Kompakt"
-      },
-      "large": {
-        "description": "QR-Code über die ganze Bandbreite, Code gedreht daneben",
-        "name": "Großer Code"
-      },
-      "narrow": {
-        "description": "QR-Code über die Bandbreite, Code aufrecht daneben in zwei Zeilen",
-        "name": "Nebeneinander"
-      }
-    },
-    "labelMedia": "Band",
-    "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
-    "labelPreview": "Vorschau für {{identifier}}",
-    "labelPreviewEmpty": "Wähle einen Eintrag aus, um eine Vorschau zu sehen.",
-    "labelPreviewSampleCode": "Der Label-Code wird beim ersten Download angelegt, bis dahin zeigt die Vorschau einen Beispielcode.",
     "layout": "Anordnung",
     "loading": "Inventarelemente werden geladen...",
     "matches": {
@@ -761,25 +773,10 @@
       "description": "Dasselbe Produkt kann an mehreren Orten liegen. Wähle den gemeinten Eintrag.",
       "title": "{{count}} Einträge haben diesen Barcode"
     },
-    "nameWarningBody_one": "Die Etikettenschrift kann nicht alle Zeichen von {{count}} ausgewähltem Eintrag darstellen. Sein Name fehlt auf dem Bogen, der Code wird trotzdem gedruckt.",
-    "nameWarningBody_other": "Die Etikettenschrift kann nicht alle Zeichen von {{count}} ausgewählten Einträgen darstellen. Ihre Namen fehlen auf dem Bogen, die Codes werden trotzdem gedruckt.",
-    "nameWarningCancel": "Abbrechen",
-    "nameWarningContinue": "Weiter",
-    "nameWarningEntry": "{{name}}: {{characters}}",
-    "nameWarningMore": "und {{count}} weitere",
-    "nameWarningTitle": "Einige Namen lassen sich nicht drucken",
     "noItems": "Keine Inventarelemente gefunden.",
     "options": "Codeoptionen",
-    "output": "Ausgabe",
-    "outputs": {
-      "sheet": "Etikettenbogen (PDF)",
-      "tape": "Etikett für Etikettendrucker (PNG)"
-    },
     "paperSize": "Papierformat",
     "print": "Codes drucken",
-    "printName": "Namen des Eintrags drucken",
-    "printNameHint": "Das Etikett wird für den Namen länger, höchstens zwei Zeilen.",
-    "printNameSheetHint": "Der Name wird über dem Code in der Etikettenschrift gedruckt und mit … gekürzt, wenn er nicht passt. Ein Name mit Zeichen, die die Schrift nicht darstellen kann, wird weggelassen.",
     "scan": "Code scannen",
     "searchPlaceholder": "Elemente suchen",
     "selectAll": "Alle auswählen",
@@ -791,8 +788,47 @@
       "box": "Kiste",
       "shelf": "Regal"
     },
-    "urlHint": "Diese QR-Codes verlinken auf {{url}}. Zieht die Instanz auf eine andere Adresse um, öffnen gedruckte Etiketten ihre Einträge nicht mehr. Administratoren können die Links in den Instanzeinstellungen abschalten.",
-    "useExternalBarcodeScanner": "Externer Barcodescanner"
+    "useExternalBarcodeScanner": "Externer Barcodescanner",
+    "output": "Ausgabe",
+    "outputs": {
+      "sheet": "Etikettenbogen (PDF)",
+      "tape": "Etikett für Etikettendrucker (PNG)"
+    },
+    "labelMedia": "Band",
+    "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
+    "labelLayout": "Etikett-Layout",
+    "labelLayouts": {
+      "large": {
+        "name": "Großer Code",
+        "description": "QR-Code über die ganze Bandbreite, Code gedreht daneben"
+      },
+      "compact": {
+        "name": "Kompakt",
+        "description": "Kleinerer QR-Code, Code darunter"
+      },
+      "narrow": {
+        "name": "Nebeneinander",
+        "description": "QR-Code über die Bandbreite, Code aufrecht daneben in zwei Zeilen"
+      }
+    },
+    "labelDetails": "{{length}} mm lang · Fehlerkorrektur {{level}}",
+    "labelPreview": "Vorschau für {{identifier}}",
+    "labelPreviewEmpty": "Wähle einen Eintrag aus, um eine Vorschau zu sehen.",
+    "labelPreviewSampleCode": "Der Label-Code wird beim ersten Download angelegt, bis dahin zeigt die Vorschau einen Beispielcode.",
+    "printName": "Namen des Eintrags drucken",
+    "printNameHint": "Das Etikett wird für den Namen länger, höchstens zwei Zeilen.",
+    "printNameSheetHint": "Der Name wird über dem Code in der Etikettenschrift gedruckt und mit … gekürzt, wenn er nicht passt. Ein Name mit Zeichen, die die Schrift nicht darstellen kann, wird weggelassen.",
+    "nameWarningTitle": "Einige Namen lassen sich nicht drucken",
+    "nameWarningBody_one": "Die Etikettenschrift kann nicht alle Zeichen von {{count}} ausgewähltem Eintrag darstellen. Sein Name fehlt auf dem Bogen, der Code wird trotzdem gedruckt.",
+    "nameWarningBody_other": "Die Etikettenschrift kann nicht alle Zeichen von {{count}} ausgewählten Einträgen darstellen. Ihre Namen fehlen auf dem Bogen, die Codes werden trotzdem gedruckt.",
+    "nameWarningEntry": "{{name}}: {{characters}}",
+    "nameWarningMore": "und {{count}} weitere",
+    "nameWarningContinue": "Weiter",
+    "nameWarningCancel": "Abbrechen",
+    "labelHint": "Das Bild hat die {{dpi}} dpi des Druckers. Drucke es mit 100 % auf {{width}}-mm-Band, zum Beispiel mit der Software des Druckers.",
+    "downloadLabels": "Etiketten herunterladen",
+    "layoutVertical": "Hochformat",
+    "layoutHorizontal": "Querformat"
   },
   "modules": {
     "ai_assistant": {
@@ -1213,7 +1249,9 @@
     "noFavorites": "Noch keine Favoriten.",
     "removeFavorite": "Aus Favoriten entfernen",
     "search": "Suche",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "areasRecent": "Bereiche - Zuletzt",
+    "more": "Mehr"
   },
   "collections": {
     "pageDescription": "Artikel und Kisten, über Orte hinweg zusammengestellt, z. B. „Elektrowerkzeug“ oder „Campingausrüstung“.",
@@ -1804,5 +1842,15 @@
         "declined": "Das geht leider nicht:"
       }
     }
+  },
+  "articleIconPicker": {
+    "choose": "Symbol auswählen",
+    "search": "Symbole suchen",
+    "hide": "Symbole ausblenden"
+  },
+  "imagePreview": {
+    "open": "{{alt}} im Vollbild öffnen",
+    "close": "Vollbildansicht schließen",
+    "title": "{{alt}} in der Vollbildansicht"
   }
 }
