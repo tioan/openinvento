@@ -422,7 +422,19 @@
       "create": "Error al crear un préstamo.",
       "inventoryLoad": "Error al cargar los elementos del inventario.",
       "load": "Error al cargar los préstamos.",
-      "return": "Error al marcar el préstamo como devuelto."
+      "return": "Error al marcar el préstamo como devuelto.",
+      "loadReservations": "Error al cargar las reservas.",
+      "reserve": "Error al crear la reserva.",
+      "lend": "Error al prestar la reserva.",
+      "cancel": "Error al cancelar la reserva.",
+      "settings": "Error al guardar el ajuste.",
+      "codes": {
+        "entry_not_available": "Este elemento está prestado o reservado en este período.",
+        "entry_not_available_quantity": "Solo hay {{available}} libres en este período.",
+        "entry_reserved": "Este elemento está reservado a partir del {{date}}. Elige una fecha de vencimiento anterior o una cantidad menor.",
+        "reservation_closed": "Esta reserva se canceló, ya se prestó o ha terminado.",
+        "reservation_not_due": "Esta reserva todavía no ha empezado."
+      }
     },
     "history": "Tus préstamos",
     "item": "Elemento",
@@ -439,7 +451,29 @@
     "returning": "Devolviendo...",
     "saving": "Guardando...",
     "title": "Préstamos",
-    "unknownItem": "Elemento del inventario"
+    "unknownItem": "Elemento del inventario",
+    "newReservation": "Reservar un elemento",
+    "mode": {
+      "label": "Qué hacer",
+      "lend": "Prestar ahora",
+      "reserve": "Reservar"
+    },
+    "reservations": {
+      "title": "Reservas",
+      "empty": "No hay nada reservado.",
+      "startsOn": "Primer día",
+      "endsOn": "Último día",
+      "create": "Reservar",
+      "lend": "Prestar",
+      "cancel": "Cancelar reserva",
+      "byYou": "reservado por ti",
+      "byName": "reservado por {{name}}",
+      "bySomeone": "reservado por otro miembro"
+    },
+    "settings": {
+      "showNames": "Mostrar quién presta y reserva",
+      "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos y las reservas de los demás. Las notas siempre son privadas."
+    }
   },
   "collections": {
     "pageDescription": "Artículos y cajas agrupados entre ubicaciones, p. ej. «Herramientas eléctricas» o «Material de camping».",

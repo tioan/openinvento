@@ -422,7 +422,19 @@
       "create": "Error during creating a loan.",
       "inventoryLoad": "Error during loading inventory items.",
       "load": "Error during loading loans.",
-      "return": "Error during marking the loan as returned."
+      "return": "Error during marking the loan as returned.",
+      "loadReservations": "Error during loading reservations.",
+      "reserve": "Error during creating a reservation.",
+      "lend": "Error during lending out the reservation.",
+      "cancel": "Error during cancelling the reservation.",
+      "settings": "Error during saving the setting.",
+      "codes": {
+        "entry_not_available": "This item is lent out or reserved in this period.",
+        "entry_not_available_quantity": "Only {{available}} of these are free in this period.",
+        "entry_reserved": "This item is reserved from {{date}}. Choose an earlier due date or a smaller quantity.",
+        "reservation_closed": "This reservation was cancelled, already lent out or is over.",
+        "reservation_not_due": "This reservation has not started yet."
+      }
     },
     "history": "Your loans",
     "item": "Item",
@@ -439,7 +451,29 @@
     "returning": "Returning...",
     "saving": "Saving...",
     "title": "Loans",
-    "unknownItem": "Inventory item"
+    "unknownItem": "Inventory item",
+    "newReservation": "Reserve an item",
+    "mode": {
+      "label": "What to do",
+      "lend": "Lend now",
+      "reserve": "Reserve"
+    },
+    "reservations": {
+      "title": "Reservations",
+      "empty": "Nothing is reserved.",
+      "startsOn": "First day",
+      "endsOn": "Last day",
+      "create": "Reserve",
+      "lend": "Lend out",
+      "cancel": "Cancel reservation",
+      "byYou": "reserved by you",
+      "byName": "reserved by {{name}}",
+      "bySomeone": "reserved by another member"
+    },
+    "settings": {
+      "showNames": "Show who lends and reserves",
+      "showNamesHint": "Members of this inventory see the names behind the loans and reservations of others. Notes always stay private."
+    }
   },
   "collections": {
     "pageDescription": "Articles and boxes grouped across locations, e.g. \"Power tools\" or \"Camping gear\".",
