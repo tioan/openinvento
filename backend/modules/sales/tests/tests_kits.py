@@ -181,6 +181,14 @@ class SellKitTests(KitTestCase):
         self.assertEqual(response.json()["params"], {"available": 1})
         self.assertEqual(self.quantities(), (10, 3))
 
+    def test_an_article_that_disappears_at_the_same_moment(self):
+        items = stock.lending.kits(pks=[self.kit.pk])[0].items
+        InventoryEntry.objects.filter(pk=self.saw.pk).delete()
+        with mock.patch.object(stock, "_kit_items", return_value=items):
+            self.assertError(self.sell_kit(), 409, "sales_not_enough_pieces")
+            self.assertError(self.hold_kit(), 409, "sales_not_enough_pieces")
+        self.assertEqual(self.quantity(), 10)
+
     def test_nothing_is_changed_if_recording_fails(self):
         with mock.patch.object(stock.SaleItem.objects, "bulk_create", side_effect=RuntimeError), \
                 self.assertRaises(RuntimeError):

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from inventory.models import InventoryEntry
 from modules import lending
+from openinvento.api_errors import ApiError, api_error
 
 from .models import KitOffer, Offer
 from .pieces import held_for_buyers, sellable
@@ -34,15 +35,15 @@ class KitStock:
     sellable: int = 0
 
 
-def _all_kit_lines(kits, entries=None):
+def _all_kit_lines(kits):
     """Lists of KitLine for lists of (entry, pieces). The number of queries doesn't depend on their number."""
     pks = {entry.pk for items in kits for entry, _ in items}
     held = held_for_buyers(pks) if pks else {}
     offers = {offer.pk: offer for offer in Offer.objects.current().filter(entry__in=pks).select_related("entry")}
     return [
         [
-            KitLine(entries[entry.pk] if entries else entry, quantity, offers.get(entry.pk), held.get(entry.pk, 0))
-            for entry, quantity in items if not entries or entry.pk in entries
+            KitLine(entry, quantity, offers.get(entry.pk), held.get(entry.pk, 0))
+            for entry, quantity in items
         ]
         for items in kits
     ]
@@ -50,7 +51,10 @@ def _all_kit_lines(kits, entries=None):
 
 def kit_lines(items, entries):
     """The articles of one kit, as they are in entries, see locked_entries()."""
-    return _all_kit_lines([items], entries)[0]
+    if len(entries) < len(items):
+        # Someone deleted one since the kit was read. Without it, it isn't the kit any more.
+        raise api_error(ApiError.SALES_NOT_ENOUGH_PIECES, params={"available": 0})
+    return _all_kit_lines([[(entries[entry.pk], quantity) for entry, quantity in items]])[0]
 
 
 def kit_stock(offer, lines):

@@ -205,7 +205,7 @@ def sell_kit(kit_id, inventory_id, user, quantity, price, hold_id=None):
         if hold_id is None:
             items = _kit_items(kit_id, offer, inventory_id)
         else:
-            held = Hold.objects.filter(pk=hold_id, kit_offer=kit_id).first()
+            held = Hold.objects.filter(pk=hold_id, kit_offer=kit_id, kit_offer__inventory=inventory_id).first()
             items = [(item.entry, item.quantity) for item in held.items.select_related("entry")] if held else []
         with locked_entries([entry.pk for entry, _ in items]) as entries:
             stay_held = _open_hold(held, quantity) if hold_id is not None else 0

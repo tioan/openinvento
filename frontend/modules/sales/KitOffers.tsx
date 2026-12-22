@@ -28,13 +28,13 @@ type Props = {
 export default function KitOffers({ inventory, kits, currency, busy, run }: Props) {
   const { t, i18n } = useTranslation()
   const { hash } = useLocation()
-  const [picked, setPicked] = useState("")
+  // The page of an article links to its kits, also to those that aren't for sale yet.
+  const [picked, setPicked] = useState(() => kits.some((kit) => `#kit-${kit.id}` === hash && !kit.has_box) ? hash.slice("#kit-".length) : "")
   const [editing, setEditing] = useState<ListedKit | null>(null)
   const [selling, setSelling] = useState<{ kit: OfferedKit; hold?: Hold } | null>(null)
   const [holding, setHolding] = useState<OfferedKit | null>(null)
 
-  // The page of an article links to its kits.
-  const linked = useRef<HTMLLIElement>(null)
+  const linked = useRef<HTMLElement | null>(null)
   useEffect(() => { linked.current?.scrollIntoView({ block: "center" }) }, [hash])
 
   if (kits.length === 0) return null
@@ -67,7 +67,7 @@ export default function KitOffers({ inventory, kits, currency, busy, run }: Prop
       {offered.length > 0 && (
         <ul className="grid gap-2">
           {offered.map((kit) => (
-            <li key={kit.id} id={`kit-${kit.id}`} ref={hash === `#kit-${kit.id}` ? linked : undefined} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
+            <li key={kit.id} id={`kit-${kit.id}`} ref={(element) => { if (hash === `#kit-${kit.id}`) linked.current = element }} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
               <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-muted/40"><PackageOpenIcon className="size-5 text-muted-foreground" /></span>
               <div className="min-w-0 flex-1 basis-40">
                 <p className="break-words font-medium">{kit.name}</p>
@@ -105,7 +105,7 @@ export default function KitOffers({ inventory, kits, currency, busy, run }: Prop
         </ul>
       )}
       {others.length > 0 && (
-        <div className="grid gap-1.5">
+        <div ref={(element) => { if (others.some((kit) => hash === `#kit-${kit.id}`)) linked.current = element }} className="grid gap-1.5">
           <div className="flex flex-wrap gap-2">
             <select className={`${selectClass} max-w-sm flex-1 basis-48`} aria-label={t("sales.kits.choose")} value={picked} disabled={busy} onChange={(event) => setPicked(event.target.value)}>
               <option value="">{t("sales.kits.choose")}</option>
