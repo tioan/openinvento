@@ -15,7 +15,7 @@ from .models import (
 
 class LoanCheckInline(admin.TabularInline):
     model = LoanCheck
-    raw_id_fields = ("recorded_by",)
+    raw_id_fields = ("recorded_by", "resolved_by")
     extra = 0
 
 

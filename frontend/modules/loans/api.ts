@@ -35,9 +35,31 @@ export type LoanCheck = {
   state: LoanCheckState
   note: string
   recorded_at: string
+  resolved_at: string | null
 }
 
-export type ChecklistItem = { id: number; text: string; required: boolean }
+export type ChecklistItem = {
+  id: number
+  text: string
+  required: boolean
+  // Whether a problem keeps the returned pieces from being lent out. Only for returning.
+  blocks_lending: boolean
+}
+
+/** A problem found on return that nobody has resolved yet. */
+export type Problem = {
+  id: number
+  entry: string
+  entry_name: string
+  quantity: number
+  text: string
+  note: string
+  blocks_lending: boolean
+  recorded_at: string
+  is_own: boolean
+  // Null for other members, unless the inventory shows the names.
+  recorded_by_name: string | null
+}
 
 /** Where a checklist applies: exactly one of the three. */
 export type ChecklistPlace = { inventory: string } | { category: string } | { entry: string }
@@ -60,7 +82,7 @@ export type ChecklistPayload = { add_general: boolean; items: Omit<ChecklistItem
 /** What is about to be lent out or returned. */
 export type ChecklistTarget = { entry: string } | { kit: number } | { kit_loan: number }
 
-export type ApplicableChecklist = { entry: string; entry_name: string; items: ChecklistItem[] }
+export type ApplicableChecklist = { entry: string; entry_name: string; items: ChecklistItem[]; problems: Problem[] }
 
 export type ChecklistAnswer = { entry: string; item: number; state: LoanCheckState; note: string }
 
@@ -141,6 +163,9 @@ export const loansApi = {
   createChecklist: (checklist: ChecklistPayload & { kind: ChecklistKind } & Partial<ChecklistPlace>) => postData<Checklist>("/api/loans/checklists/", checklist),
   updateChecklist: (id: number, checklist: ChecklistPayload) => patchData<Checklist>(`/api/loans/checklists/${id}/`, checklist),
   deleteChecklist: (id: number) => deleteData<void>(`/api/loans/checklists/${id}/`),
+  listProblems: (filter: { inventory: string } | { entry: string }) =>
+    fetchData<Problem[]>(`/api/loans/problems/?${new URLSearchParams(filter)}`),
+  resolveProblem: (id: number) => postData<void>(`/api/loans/problems/${id}/resolve/`),
   applicableChecklists: (kind: ChecklistKind, target: ChecklistTarget) => {
     const [[name, value]] = Object.entries(target)
     return fetchData<ApplicableChecklist[]>(`/api/loans/checklists/applicable/?kind=${kind}&${name}=${value}`)
@@ -158,11 +183,14 @@ export const loansApi = {
 }
 
 // The server answers in English with a code; these are translated, everything else gets the fallback text.
-const ERROR_CODES = ["entry_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty", "checklist_incomplete", "checklist_changed", "checklist_exists"]
+const ERROR_CODES = ["entry_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty", "entry_held", "checklist_incomplete", "checklist_changed", "checklist_exists"]
 
 export function loanErrorMessage(t: TFunction, language: string, reason: unknown, fallbackKey: string) {
   const payload = reason instanceof ApiError ? reason.payload as { code?: string; params?: { available?: number; from?: string; item?: string } } : null
   if (!payload?.code || !ERROR_CODES.includes(payload.code)) return t(fallbackKey)
+  if (payload.code === "entry_held" && payload.params?.available) {
+    return t("loans.errors.codes.entry_held_quantity", { available: payload.params.available })
+  }
   if (payload.code === "entry_not_available" && payload.params?.available) {
     return t("loans.errors.codes.entry_not_available_quantity", { available: payload.params.available })
   }

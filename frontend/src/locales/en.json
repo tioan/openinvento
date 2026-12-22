@@ -438,7 +438,9 @@
         "kit_empty": "This kit has no items.",
         "checklist_incomplete": "Required items of the checklist for {{item}} are open.",
         "checklist_changed": "The checklist was changed in the meantime. Please check the items again.",
-        "checklist_exists": "There already is a checklist for this."
+        "checklist_exists": "There already is a checklist for this.",
+        "entry_held": "This item was returned with a problem. It can be lent out again once the problem is resolved.",
+        "entry_held_quantity": "Some of these were returned with a problem. Only {{available}} can be lent out until it is resolved."
       },
       "calendar": "Error during loading the calendar.",
       "feed": "Error during loading or changing the calendar link.",
@@ -448,7 +450,9 @@
       "kitLend": "Error during lending out the kit.",
       "checklistLoad": "Error during loading the checklists.",
       "checklistSave": "Error during saving the checklist.",
-      "checklistDelete": "Error during deleting the checklist."
+      "checklistDelete": "Error during deleting the checklist.",
+      "problemLoad": "Error during loading the open problems.",
+      "resolve": "Error during saving. Please try again."
     },
     "history": "Your loans",
     "item": "Item",
@@ -486,7 +490,7 @@
     },
     "settings": {
       "showNames": "Show who lends and reserves",
-      "showNamesHint": "Members of this inventory see the names behind the loans and reservations of others. Notes always stay private."
+      "showNamesHint": "Members of this inventory see the names behind the loans, reservations and problems of others. Notes on loans and reservations always stay private."
     },
     "calendar": {
       "title": "Calendar",
@@ -619,8 +623,20 @@
           "title": "Checklist for returning",
           "description": "Choose for each item whether it is OK.",
           "confirm": "Mark returned"
-        }
-      }
+        },
+        "problemNote": "What is wrong? All members can read this."
+      },
+      "blocksLending": "A problem blocks lending until it is resolved",
+      "blocks": "Blocks lending"
+    },
+    "problems": {
+      "title": "Open problems",
+      "resolve": "Mark as resolved",
+      "resolved": "resolved",
+      "blocked": "{{count}} blocked for lending",
+      "before": "Reported when it was returned:",
+      "lendAnyway": "This was reported when it was returned. You can still lend it out unless it is blocked.",
+      "byYou": "reported by you"
     }
   },
   "publicpage": {

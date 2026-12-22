@@ -28,7 +28,7 @@ function ChecksOfKind({ kind, checks }: { kind: ChecklistKind; checks: LoanCheck
             <li key={check.id} className="flex gap-2">
               <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span className="min-w-0 break-words">
-                {check.text} – {t(`loans.checklists.states.${kind}.${check.state}`)}
+                {check.text} – {t(`loans.checklists.states.${kind}.${check.state}`)}{check.resolved_at && ` (${t("loans.problems.resolved")})`}
                 {check.note && <span className="block">{check.note}</span>}
               </span>
             </li>

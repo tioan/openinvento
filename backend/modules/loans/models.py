@@ -223,6 +223,8 @@ class ChecklistItem(models.Model):
     text = models.CharField(max_length=200)
     # An open required item stops the lending or the return.
     required = models.BooleanField(default=False)
+    # Only on return: whether a problem keeps the returned pieces from being lent out until it is resolved.
+    blocks_lending = models.BooleanField(default=False)
 
     class Meta:
         ordering = ("position",)
@@ -230,6 +232,12 @@ class ChecklistItem(models.Model):
 
     def __str__(self):
         return self.text
+
+
+class LoanCheckQuerySet(models.QuerySet):
+    def open_problems(self):
+        """Problems found on return that nobody has resolved yet."""
+        return self.filter(state=LoanCheck.State.PROBLEM, resolved_at__isnull=True)
 
 
 class LoanCheck(models.Model):
@@ -249,12 +257,20 @@ class LoanCheck(models.Model):
     position = models.PositiveSmallIntegerField()
     text = models.CharField(max_length=200)
     required = models.BooleanField()
+    blocks_lending = models.BooleanField(default=False)
     state = models.CharField(max_length=10, choices=State.choices)
     note = models.CharField(max_length=500, blank=True)
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="loan_checks",
     )
     recorded_at = models.DateTimeField(default=timezone.now)
+    # Only for problems.
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="resolved_loan_checks",
+    )
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    objects = LoanCheckQuerySet.as_manager()
 
     class Meta:
         ordering = ("kind", "position")

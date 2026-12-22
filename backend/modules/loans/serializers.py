@@ -43,7 +43,7 @@ class LendableEntrySerializer(serializers.ModelSerializer):
 class LoanCheckSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoanCheck
-        fields = ("id", "kind", "text", "required", "state", "note", "recorded_at")
+        fields = ("id", "kind", "text", "required", "state", "note", "recorded_at", "resolved_at")
 
 
 class LoanSerializer(LendableEntrySerializer):
@@ -227,7 +227,7 @@ class LoanSettingsSerializer(serializers.ModelSerializer):
 class ChecklistItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = ChecklistItem
-        fields = ("id", "text", "required")
+        fields = ("id", "text", "required", "blocks_lending")
 
 
 class ChecklistSerializer(serializers.ModelSerializer):
@@ -266,6 +266,9 @@ class ChecklistSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError("A checklist can't move. Delete it and create another one.")
         elif sum(attrs.get(name) is not None for name in self.PLACES) != 1:
             raise serializers.ValidationError("Choose either an inventory, a category or an item.")
+        kind = self.instance.kind if self.instance else attrs["kind"]
+        if kind == ChecklistKind.LEND and any(item.get("blocks_lending") for item in attrs.get("items", ())):
+            raise serializers.ValidationError({"items": "Only items for returning can block lending."})
         return attrs
 
     def create(self, validated_data):
@@ -335,3 +338,26 @@ class EntryAnswerSerializer(AnswerSerializer):
 
 class KitAnswersSerializer(AnswersSerializer):
     checklist = EntryAnswerSerializer(many=True, required=False)
+
+
+class ProblemSerializer(serializers.ModelSerializer):
+    """A problem found on return, as every member of the inventory sees it. Needs ``access`` in the context."""
+
+    entry = serializers.UUIDField(source="loan.entry_id")
+    entry_name = serializers.CharField(source="loan.entry.name")
+    quantity = serializers.IntegerField(source="loan.quantity")
+    is_own = serializers.SerializerMethodField()
+    recorded_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LoanCheck
+        fields = (
+            "id", "entry", "entry_name", "quantity", "text", "note", "blocks_lending", "recorded_at", "is_own",
+            "recorded_by_name",
+        )
+
+    def get_is_own(self, check):
+        return self.context["access"].is_own(check.recorded_by_id)
+
+    def get_recorded_by_name(self, check):
+        return self.context["access"].visible_name(check.loan.entry, check.recorded_by)

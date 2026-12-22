@@ -10,6 +10,7 @@ from .views import (
     KitViewSet,
     LoanSettingsView,
     LoanViewSet,
+    ProblemViewSet,
     ReservationViewSet,
     ReturnKitView,
 )
@@ -18,6 +19,7 @@ router = DefaultRouter()
 # Before the loans: their detail route /<id>/ would match these paths too.
 router.register("reservations", ReservationViewSet, basename="reservation")
 router.register("checklists", ChecklistViewSet, basename="checklist")
+router.register("problems", ProblemViewSet, basename="problem")
 router.register("kits", KitViewSet, basename="kit")
 router.register("", LoanViewSet, basename="loan")
 urlpatterns = [

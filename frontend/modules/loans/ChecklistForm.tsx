@@ -55,7 +55,7 @@ export default function ChecklistForm({ kind, checklist, lists, inventory, categ
   const isChosen = checklist !== null || place === "inventory" || (place === "category" ? category !== "" : entry !== "")
 
   function addRow() {
-    setRows((current) => [...current, { key: nextKey, text: "", required: kind === "lend" }])
+    setRows((current) => [...current, { key: nextKey, text: "", required: kind === "lend", blocks_lending: false }])
     setNextKey((key) => key - 1)
   }
 
@@ -73,7 +73,7 @@ export default function ChecklistForm({ kind, checklist, lists, inventory, categ
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const items = rows.map(({ text, required }) => ({ text: text.trim(), required }))
+    const items = rows.map(({ text, required, blocks_lending }) => ({ text: text.trim(), required, blocks_lending }))
     const target: ChecklistPlace = place === "inventory" ? { inventory } : place === "category" ? { category } : { entry }
     onSave({ add_general: place !== "inventory" && addGeneral, items }, checklist ? null : target)
   }
@@ -140,6 +140,12 @@ export default function ChecklistForm({ kind, checklist, lists, inventory, categ
                 <Switch checked={row.required} onCheckedChange={(required: boolean) => change(row.key, { required })} />
                 {t("loans.checklists.required")}
               </label>
+              {kind === "return" && (
+                <label className="flex items-center gap-2">
+                  <Switch checked={row.blocks_lending} onCheckedChange={(blocks_lending: boolean) => change(row.key, { blocks_lending })} />
+                  {t("loans.checklists.blocksLending")}
+                </label>
+              )}
             </li>
           ))}
         </ol>

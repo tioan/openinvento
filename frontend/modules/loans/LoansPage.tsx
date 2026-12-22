@@ -8,12 +8,13 @@ import { Input } from "@/components/ui/input"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
-import { loanErrorMessage, loansApi, type Loan, type Reservation } from "./api"
+import { loanErrorMessage, loansApi, type Loan, type Problem, type Reservation } from "./api"
 import { today } from "./dates"
 import KitLoanGroup from "./KitLoanGroup"
 import LoanChecks from "./LoanChecks"
 import LoanItemSelector from "./LoanItemSelector"
 import LoanSettingsSection from "./LoanSettingsSection"
+import ProblemList from "./ProblemList"
 import ReservationList from "./ReservationList"
 import { useChecklist } from "./use-checklist"
 
@@ -27,6 +28,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const { t, i18n } = useTranslation()
   const [mode, setMode] = useState<"lend" | "reserve">("lend")
   const [reservations, setReservations] = useState<Reservation[]>([])
+  const [problems, setProblems] = useState<Problem[]>([])
   const [startsOn, setStartsOn] = useState("")
   const [endsOn, setEndsOn] = useState("")
   const [articles, setArticles] = useState<Article[]>([])
@@ -57,7 +59,8 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     loansApi.list(),
     Promise.all([inventoryApi.listArticles(), inventoryApi.listBoxes()]),
     inventory ? loansApi.listReservations(inventory) : [],
-  ]).then(([loanResult, inventoryResult, reservationResult]) => {
+    inventory ? loansApi.listProblems({ inventory }) : [],
+  ]).then(([loanResult, inventoryResult, reservationResult, problemResult]) => {
     let nextError: string | null = null
     if (loanResult.status === "fulfilled") {
       setLoans(loanResult.value)
@@ -74,6 +77,11 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
       setReservations(reservationResult.value)
     } else {
       nextError ??= t("loans.errors.loadReservations")
+    }
+    if (problemResult.status === "fulfilled") {
+      setProblems(problemResult.value)
+    } else {
+      nextError ??= t("loans.errors.problemLoad")
     }
     setError(nextError)
     setLoading(false)
@@ -122,7 +130,9 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     setError(null)
     try {
       const updated = await withChecklist("return", { entry }, "loans.errors.return", (checklist) => loansApi.return(id, checklist))
-      if (updated) setLoans((current) => current.map((loan) => loan.id === id ? updated : loan))
+      if (!updated) return
+      setLoans((current) => current.map((loan) => loan.id === id ? updated : loan))
+      if (updated.checks.some((check) => check.state === "problem")) await load()
     } catch {
       setError(t("loans.errors.return"))
     } finally {
@@ -136,7 +146,9 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     setError(null)
     try {
       const returned = await withChecklist("return", { kit_loan }, "loans.errors.return", (checklist) => loansApi.returnKit(kit_loan, checklist))
-      if (returned) setLoans((current) => current.map((loan) => returned.find((other) => other.id === loan.id) ?? loan))
+      if (!returned) return
+      setLoans((current) => current.map((loan) => returned.find((other) => other.id === loan.id) ?? loan))
+      if (returned.some((loan) => loan.checks.some((check) => check.state === "problem"))) await load()
     } catch {
       setError(t("loans.errors.return"))
     } finally {
@@ -211,6 +223,13 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
             </div>
           </form>
         </section>
+
+        {problems.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">{t("loans.problems.title")}</h2>
+            <ProblemList problems={problems} showEntry onResolved={() => void load()} />
+          </section>
+        )}
 
         {inventory && (
           <section className="flex flex-col gap-3">

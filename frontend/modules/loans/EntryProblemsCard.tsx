@@ -1,0 +1,30 @@
+import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
+
+import { loansApi, type Problem } from "./api"
+import ProblemList from "./ProblemList"
+
+/** On the entry page: what was wrong when it came back. Only shown if there is something. */
+export default function EntryProblemsCard({ entryUuid }: { entryUuid: string }) {
+  const { t } = useTranslation()
+  const [problems, setProblems] = useState<Problem[]>([])
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    loansApi.listProblems({ entry: entryUuid })
+      .then((loaded) => { if (active) { setProblems(loaded); setFailed(false) } })
+      .catch(() => { if (active) { setProblems([]); setFailed(true) } })
+    return () => { active = false }
+  }, [entryUuid])
+
+  if (failed) return <p role="alert" className="text-sm text-destructive">{t("loans.errors.problemLoad")}</p>
+  if (problems.length === 0) return null
+
+  return (
+    <section className="grid gap-3 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby={`loan-problems-${entryUuid}`}>
+      <h2 id={`loan-problems-${entryUuid}`} className="text-sm font-semibold">{t("loans.problems.title")}</h2>
+      <ProblemList problems={problems} onResolved={({ id }) => setProblems((current) => current.filter((problem) => problem.id !== id))} />
+    </section>
+  )
+}

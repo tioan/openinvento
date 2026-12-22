@@ -116,7 +116,7 @@ function InventoryChecklists({ inventory }: { inventory: string }) {
                 </div>
                 {list.items.length === 0 && !list.add_general && <p className="text-sm text-muted-foreground">{t("loans.checklists.noItems")}</p>}
                 <ol className="grid list-inside list-decimal gap-1 text-sm break-words">
-                  {list.items.map((item) => <li key={item.id}>{item.text}{item.required && <span className="text-muted-foreground"> · {t("loans.checklists.required")}</span>}</li>)}
+                  {list.items.map((item) => <li key={item.id}>{item.text}<span className="text-muted-foreground">{item.required && ` · ${t("loans.checklists.required")}`}{item.blocks_lending && ` · ${t("loans.checklists.blocks")}`}</span></li>)}
                 </ol>
                 {list.add_general && <p className="text-sm text-muted-foreground">{t("loans.checklists.addsGeneral")}</p>}
               </div>

@@ -16,10 +16,10 @@ class ChecklistTestCase(KitTestCase):
         self.category = ArticleCategory.objects.create(inventory=self.inventory, name="Machines")
         self.settings = LoanSettings.objects.create(inventory=self.inventory, lending_checklists=True)
 
-    def make_list(self, *texts, kind="lend", required=(), add_general=False, **place):
+    def make_list(self, *texts, kind="lend", required=(), add_general=False, blocks=False, **place):
         checklist = Checklist.objects.create(kind=kind, add_general=add_general, **place)
         ChecklistItem.objects.bulk_create(
-            ChecklistItem(checklist=checklist, position=position, text=text, required=text in required)
+            ChecklistItem(checklist=checklist, position=position, text=text, required=text in required, blocks_lending=blocks)
             for position, text in enumerate(texts)
         )
         return checklist
@@ -127,6 +127,12 @@ class ManageChecklistTests(ChecklistTestCase):
     def test_limits(self):
         for items in ([{"text": "x"}] * 31, [{"text": "x" * 201}], [{"text": " "}]):
             self.assert_error(self.create(entry=str(self.box.pk), items=items), 400, "validation_error")
+
+    def test_only_items_for_returning_block_lending(self):
+        items = [{"text": "Works", "blocks_lending": True}]
+        self.assert_error(self.create(entry=str(self.box.pk), items=items), 400, "validation_error")
+        response = self.create(entry=str(self.box.pk), items=items, kind="return")
+        self.assertIs(response.data["items"][0]["blocks_lending"], True)
 
     def test_outsiders(self):
         checklist = self.make_list("Manual", category=self.category)
@@ -325,3 +331,124 @@ class ReturnWithChecklistTests(ChecklistTestCase):
         url = f"/api/loans/kit-loans/{loans['Projector']['kit_loan']}/return/"
         self.assertEqual(self.client.post(url).status_code, 200)
         self.assertEqual(LoanCheck.objects.count(), 2)
+
+
+class ProblemTests(ChecklistTestCase):
+    URL = "/api/loans/problems/"
+
+    def setUp(self):
+        super().setUp()
+        LoanSettings.objects.update(return_checklists=True)
+
+    def broken(self, entry, quantity=1, blocks=True, note="Broken"):
+        """Lend out some pieces and take them back with a problem."""
+        checklist = Checklist.objects.filter(entry=entry, kind="return").first()
+        checklist = checklist or self.make_list("Works", kind="return", blocks=blocks, entry=entry)
+        loan = self.lend(entry, quantity=quantity)
+        response = self.client.post(
+            f"/api/loans/{loan.pk}/return/", {"checklist": self.answers(checklist, "problem", note=note)}, format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        return loan
+
+    def problems(self, client=None, **params):
+        return (client or self.client).get(self.URL, params).data
+
+    def resolve(self, client=None, pk=None):
+        return (client or self.client).post(f"{self.URL}{pk or LoanCheck.objects.first().pk}/resolve/")
+
+    def test_every_member_sees_and_resolves_it(self):
+        self.broken(self.projector)
+        member = self.client_of(self.other)
+        for params in ({}, {"inventory": str(self.inventory.pk)}, {"entry": str(self.projector.pk)}):
+            [problem] = self.problems(member, **params)
+            self.assertEqual((problem["entry_name"], problem["text"], problem["note"]), ("Projector", "Works", "Broken"))
+            self.assertEqual((problem["is_own"], problem["recorded_by_name"]), (False, None))
+        self.assertEqual(self.problems(entry=str(self.box.pk)), [])
+        LoanSettings.objects.update(show_names=True)
+        self.assertEqual(self.problems(member)[0]["recorded_by_name"], "Rea")
+
+        self.assertEqual(self.resolve(member).status_code, 204)
+        self.assertEqual(self.resolve().status_code, 204)
+        self.assertEqual(self.problems(), [])
+        self.assertEqual(LoanCheck.objects.get().resolved_by, self.other)
+        self.assertIsNotNone(self.client.get("/api/loans/").data[0]["checks"][0]["resolved_at"])
+
+    def test_outsiders(self):
+        self.broken(self.projector)
+        client = self.client_of(self.outsider)
+        self.assertEqual(self.problems(client), [])
+        self.assertEqual(self.resolve(client).status_code, 404)
+        self.assertEqual(APIClient().get(self.URL).status_code, 401)
+        self.assert_error(self.client.get(self.URL, {"entry": "x"}), 400, "validation_error")
+
+    def test_only_problems_can_be_resolved(self):
+        checklist = self.make_list("Works", kind="return", entry=self.projector)
+        loan = self.lend(self.projector)
+        self.client.post(f"/api/loans/{loan.pk}/return/", {"checklist": self.answers(checklist)}, format="json")
+        self.assertEqual(self.resolve().status_code, 404)
+
+    def test_a_warning_is_shown_before_lending_but_does_not_block(self):
+        self.broken(self.projector, blocks=False)
+        for target in ({"entry": str(self.projector.pk)}, {"kit": self.kit.pk}):
+            [row] = self.client.get(f"{URL}applicable/", {"kind": "lend", **target}).data
+            self.assertEqual((row["items"], [problem["note"] for problem in row["problems"]]), ([], ["Broken"]))
+        self.assertEqual(self.post_loan(self.projector).status_code, 201)
+
+    def test_it_blocks_only_the_returned_pieces(self):
+        self.broken(self.chairs, quantity=3)
+        response = self.post_loan(self.chairs, quantity=8)
+        self.assert_error(response, 409, "entry_held")
+        self.assertEqual(response.data["params"], {"available": 7})
+        self.assertEqual(self.post_loan(self.chairs, quantity=7).status_code, 201)
+        self.assert_error(self.post_loan(self.chairs), 409, "entry_held")
+        self.resolve()
+        self.assertEqual(self.post_loan(self.chairs, quantity=3).status_code, 201)
+
+    def test_several_problems_of_one_loan_hold_its_pieces_once(self):
+        checklist = self.make_list("Works", "Clean", kind="return", blocks=True, entry=self.chairs)
+        self.broken(self.chairs, quantity=6)
+        self.assertEqual(checklist.items.count(), LoanCheck.objects.count())
+        self.assert_error(self.post_loan(self.chairs, quantity=5), 409, "entry_held")
+        self.resolve(pk=LoanCheck.objects.first().pk)
+        self.assert_error(self.post_loan(self.chairs, quantity=5), 409, "entry_held")
+        self.resolve(pk=LoanCheck.objects.last().pk)
+        self.assertEqual(self.post_loan(self.chairs, quantity=5).status_code, 201)
+
+    def test_reservations_and_kits_respect_it(self):
+        self.make(self.projector, 0, 1)
+        self.broken(self.projector)
+        self.assert_error(self.reserve(self.projector, 5, 6), 409, "entry_held")
+        reservation = self.client.get("/api/loans/reservations/").data[0]["id"]
+        self.assert_error(self.client.post(f"/api/loans/reservations/{reservation}/lend/"), 409, "entry_held")
+        self.assert_error(self.lend_kit(), 409, "kit_item_not_available")
+        self.resolve()
+        self.assertEqual(self.client.post(f"/api/loans/reservations/{reservation}/lend/").status_code, 201)
+
+    def test_without_the_hold_the_other_reasons_stay(self):
+        self.broken(self.chairs)
+        self.make(self.chairs, 5, 6, quantity=9)
+        self.assert_error(self.reserve(self.chairs, 5, 6, quantity=2), 409, "entry_not_available")
+
+    def test_it_stays_when_the_list_or_the_switch_goes(self):
+        self.broken(self.projector)
+        Checklist.objects.all().delete()
+        LoanSettings.objects.update(return_checklists=False)
+        self.assertEqual(len(self.problems()), 1)
+        self.assert_error(self.post_loan(self.projector), 409, "entry_held")
+
+    def test_the_loan_can_not_be_deleted_or_change_its_quantity(self):
+        url = f"/api/loans/{self.broken(self.chairs, quantity=2).pk}/"
+        self.assert_error(self.client.delete(url), 409, "loan_has_problem")
+        self.assert_error(self.client.patch(url, {"quantity": 1}, format="json"), 409, "loan_has_problem")
+        self.assertEqual(self.client.patch(url, {"notes": "x"}, format="json").status_code, 200)
+        self.resolve()
+        self.assertEqual(self.client.delete(url).status_code, 204)
+
+    def test_it_follows_a_moved_entry(self):
+        second = Inventory.objects.create(name="Second")
+        second.users.add(self.outsider)
+        self.broken(self.projector)
+        InventoryEntry.objects.filter(pk=self.projector.pk).update(inventory=second)
+        self.assertEqual(self.problems(), [])
+        self.assertEqual(len(self.problems(self.client_of(self.outsider))), 1)

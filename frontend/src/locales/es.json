@@ -438,7 +438,9 @@
         "kit_empty": "Este kit no tiene elementos.",
         "checklist_incomplete": "Hay puntos obligatorios pendientes en la lista de {{item}}.",
         "checklist_changed": "La lista se ha modificado mientras tanto. Vuelve a comprobar los puntos.",
-        "checklist_exists": "Ya existe una lista para esto."
+        "checklist_exists": "Ya existe una lista para esto.",
+        "entry_held": "Este elemento se devolvió con un problema. Se podrá prestar de nuevo cuando se resuelva.",
+        "entry_held_quantity": "Algunos se devolvieron con un problema. Hasta que se resuelva, solo se pueden prestar {{available}}."
       },
       "calendar": "Error al cargar el calendario.",
       "feed": "Error al cargar o cambiar el enlace del calendario.",
@@ -448,7 +450,9 @@
       "kitLend": "Error al prestar el kit.",
       "checklistLoad": "Error al cargar las listas de comprobación.",
       "checklistSave": "Error al guardar la lista de comprobación.",
-      "checklistDelete": "Error al eliminar la lista de comprobación."
+      "checklistDelete": "Error al eliminar la lista de comprobación.",
+      "problemLoad": "Error al cargar los problemas pendientes.",
+      "resolve": "Error al guardar. Inténtalo de nuevo."
     },
     "history": "Tus préstamos",
     "item": "Elemento",
@@ -486,7 +490,7 @@
     },
     "settings": {
       "showNames": "Mostrar quién presta y reserva",
-      "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos y las reservas de los demás. Las notas siempre son privadas."
+      "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos, las reservas y los problemas de los demás. Las notas de los préstamos y las reservas siempre son privadas."
     },
     "calendar": {
       "title": "Calendario",
@@ -619,8 +623,20 @@
           "title": "Lista para devolver",
           "description": "Elige en cada punto si está bien.",
           "confirm": "Marcar como devuelto"
-        }
-      }
+        },
+        "problemNote": "¿Qué falla? Todos los miembros pueden leerlo."
+      },
+      "blocksLending": "Un problema impide prestar hasta que se resuelva",
+      "blocks": "Impide prestar"
+    },
+    "problems": {
+      "title": "Problemas pendientes",
+      "resolve": "Marcar como resuelto",
+      "resolved": "resuelto",
+      "blocked": "{{count}} sin poder prestarse",
+      "before": "Se informó al devolverlo:",
+      "lendAnyway": "Se informó de esto al devolverlo. Puedes prestarlo igualmente si no está bloqueado.",
+      "byYou": "informado por ti"
     }
   },
   "publicpage": {

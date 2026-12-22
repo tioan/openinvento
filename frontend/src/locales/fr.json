@@ -438,7 +438,9 @@
         "kit_empty": "Ce kit ne contient aucun élément.",
         "checklist_incomplete": "Des points obligatoires de la liste pour {{item}} sont encore ouverts.",
         "checklist_changed": "La liste a été modifiée entre-temps. Veuillez vérifier les points à nouveau.",
-        "checklist_exists": "Il existe déjà une liste pour cela."
+        "checklist_exists": "Il existe déjà une liste pour cela.",
+        "entry_held": "Cet article est revenu avec un problème. Il pourra être prêté à nouveau une fois le problème résolu.",
+        "entry_held_quantity": "Certains sont revenus avec un problème. En attendant, seuls {{available}} peuvent être prêtés."
       },
       "calendar": "Erreur lors du chargement du calendrier.",
       "feed": "Erreur lors du chargement ou de la modification du lien du calendrier.",
@@ -448,7 +450,9 @@
       "kitLend": "Erreur lors du prêt du kit.",
       "checklistLoad": "Erreur lors du chargement des listes de contrôle.",
       "checklistSave": "Erreur lors de l’enregistrement de la liste de contrôle.",
-      "checklistDelete": "Erreur lors de la suppression de la liste de contrôle."
+      "checklistDelete": "Erreur lors de la suppression de la liste de contrôle.",
+      "problemLoad": "Erreur lors du chargement des problèmes ouverts.",
+      "resolve": "Erreur lors de l’enregistrement. Veuillez réessayer."
     },
     "history": "Vos prêts",
     "item": "Article",
@@ -486,7 +490,7 @@
     },
     "settings": {
       "showNames": "Afficher qui prête et réserve",
-      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts et réservations des autres. Les notes restent toujours privées."
+      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts, réservations et problèmes des autres. Les notes des prêts et des réservations restent toujours privées."
     },
     "calendar": {
       "title": "Calendrier",
@@ -619,8 +623,20 @@
           "title": "Liste de contrôle du retour",
           "description": "Indiquez pour chaque point s’il est en ordre.",
           "confirm": "Marquer comme rendu"
-        }
-      }
+        },
+        "problemNote": "Quel est le problème ? Tous les membres peuvent le lire."
+      },
+      "blocksLending": "Un problème empêche le prêt jusqu’à sa résolution",
+      "blocks": "Empêche le prêt"
+    },
+    "problems": {
+      "title": "Problèmes ouverts",
+      "resolve": "Marquer comme résolu",
+      "resolved": "résolu",
+      "blocked": "{{count}} non disponible(s) au prêt",
+      "before": "Signalé lors du retour :",
+      "lendAnyway": "Cela a été signalé lors du retour. Vous pouvez quand même prêter, sauf en cas de blocage.",
+      "byYou": "signalé par vous"
     }
   },
   "publicpage": {

@@ -28,7 +28,7 @@ from .availability import (
     usages,
 )
 from .calendar import calendar_items, render_ical
-from .checklists import check_answers, checklist_items, store_answers
+from .checklists import check_answers, checklist_items, open_problems, store_answers
 from .models import (
     CalendarFeed,
     Checklist,
@@ -36,6 +36,7 @@ from .models import (
     Kit,
     KitLoan,
     Loan,
+    LoanCheck,
     LoanSettings,
     Reservation,
 )
@@ -51,6 +52,7 @@ from .serializers import (
     LendKitSerializer,
     LoanSerializer,
     LoanSettingsSerializer,
+    ProblemSerializer,
     ReservationSerializer,
 )
 
@@ -87,9 +89,21 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             takes_other_pieces = any(
                 name in data and data[name] != getattr(loan, name) for name in ("entry", "quantity", "due_at")
             )
+            if data.get("quantity", loan.quantity) != loan.quantity:
+                self.require_no_problem(loan)
             if loan.returned_at is None and takes_other_pieces:
                 self.require_unreserved(data, entries[entry.pk], loan)
             serializer.save()
+
+    def perform_destroy(self, instance):
+        self.require_no_problem(instance)
+        super().perform_destroy(instance)
+
+    @staticmethod
+    def require_no_problem(loan):
+        """An open problem may hold the pieces of the loan, and it would disappear with it."""
+        if loan.checks.open_problems().exists():
+            raise api_error(ApiError.LOAN_HAS_PROBLEM)
 
     @staticmethod
     def require_no_checklist(loan, entry):
@@ -324,7 +338,10 @@ class ChecklistViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
 
 
 class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, APIView):
-    """What has to be answered to lend out or return an entry or a kit. Entries without a checklist are left out."""
+    """What has to be answered to lend out or return an entry or a kit, and what was wrong with it before.
+
+    Entries without either are left out.
+    """
 
     permission_classes = (IsAuthenticated,)
 
@@ -345,14 +362,50 @@ class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, APIView):
             kits = Kit.objects.filter(inventory__users=request.user).prefetch_related("items__entry")
             entries = [item.entry for item in get_object_or_404(kits, pk=params["kit"]).current_items()]
         items = checklist_items(entries, params["kind"])
+        problems = open_problems(entries) if params["kind"] == ChecklistKind.LEND else {}
+        context = {"access": LoanAccess(request.user)}
         return Response([
             {
                 "entry": entry.pk,
                 "entry_name": entry.name,
                 "items": ChecklistItemSerializer(items[entry.pk], many=True).data,
+                "problems": ProblemSerializer(problems.get(entry.pk, ()), many=True, context=context).data,
             }
-            for entry in entries if items[entry.pk]
+            for entry in entries if items[entry.pk] or entry.pk in problems
         ])
+
+
+class ProblemViewSet(StandardOrAPIKeyAuthMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """The open problems in the inventories of the user. Every member sees and resolves them."""
+
+    serializer_class = ProblemSerializer
+    permission_classes = (IsAuthenticated,)
+    lookup_value_regex = r"\d+"
+
+    def get_queryset(self):
+        checks = LoanCheck.objects.filter(state=LoanCheck.State.PROBLEM, loan__entry__inventory__users=self.request.user)
+        return checks.select_related("loan__entry", "recorded_by").order_by("-recorded_at", "position")
+
+    def filter_queryset(self, queryset):
+        if self.action != "list":
+            return queryset
+        queryset = queryset.open_problems()
+        for parameter, field in (("inventory", "loan__entry__inventory"), ("entry", "loan__entry")):
+            value = validate_inventory_uuid_param(self.request.query_params.get(parameter), parameter)
+            if value:
+                queryset = queryset.filter(**{field: value})
+        return queryset
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "access": LoanAccess(self.request.user)}
+
+    @action(detail=True, methods=("post",))
+    def resolve(self, request, pk=None):
+        """Resolving it again keeps who did it first."""
+        self.get_queryset().open_problems().filter(pk=self.get_object().pk).update(
+            resolved_by=request.user, resolved_at=timezone.now(),
+        )
+        return Response(status=204)
 
 
 class CalendarView(StandardOrAPIKeyAuthMixin, APIView):

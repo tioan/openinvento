@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 
 import type { ApplicableChecklist, ChecklistAnswer, ChecklistKind } from "./api"
+import ProblemList from "./ProblemList"
 import { answersOf, questionsOf, type Draft, type Question } from "./checklists"
 
 type ChecklistDialogProps = {
@@ -18,7 +19,7 @@ type ChecklistDialogProps = {
   onCancel: () => void
 }
 
-/** Asks what is on the checklists before something is lent out or returned. On a phone it fills the screen. */
+/** Asks what is on the checklists before something is lent out or returned, and warns of open problems. On a phone it fills the screen. */
 export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, onCancel }: ChecklistDialogProps) {
   const { t } = useTranslation()
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
@@ -46,8 +47,8 @@ export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, o
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onCancel() }}>
       <DialogContent showCloseButton={false} className="flex max-h-[85dvh] flex-col max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-0 max-sm:rounded-none sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t(`loans.checklists.dialog.${kind}.title`)}</DialogTitle>
-          <DialogDescription>{t(`loans.checklists.dialog.${kind}.description`)}</DialogDescription>
+          <DialogTitle>{t(questions.length > 0 ? `loans.checklists.dialog.${kind}.title` : "loans.problems.title")}</DialogTitle>
+          <DialogDescription>{t(questions.length > 0 ? `loans.checklists.dialog.${kind}.description` : "loans.problems.lendAnyway")}</DialogDescription>
         </DialogHeader>
         <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={handleSubmit}>
           {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive" role="alert">{error}</p>}
@@ -55,7 +56,13 @@ export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, o
             {groups.map((group) => (
               <section key={group.entry} className="mb-4 last:mb-0">
                 <h3 className="mb-1 font-medium break-words">{group.entry_name}</h3>
-                <ul className="divide-y rounded-lg border">
+                {group.problems.length > 0 && (
+                  <div className="mb-2 grid gap-1">
+                    {questions.length > 0 && <p>{t("loans.problems.before")}</p>}
+                    <ProblemList problems={group.problems} />
+                  </div>
+                )}
+                {group.items.length > 0 && <ul className="divide-y rounded-lg border">
                   {questions.filter((question) => question.group === group).map((question) => (
                     <QuestionRow
                       key={question.key}
@@ -66,7 +73,7 @@ export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, o
                       onChange={(change) => update(question.key, change)}
                     />
                   ))}
-                </ul>
+                </ul>}
               </section>
             ))}
           </div>
@@ -140,7 +147,7 @@ function QuestionRow({ kind, question: { item }, draft, missing, onChange }: Que
           autoFocus
           maxLength={500}
           value={draft?.note ?? ""}
-          placeholder={t("loans.checklists.dialog.note")}
+          placeholder={t(draft?.state === "problem" ? "loans.checklists.dialog.problemNote" : "loans.checklists.dialog.note")}
           aria-label={t("loans.checklists.dialog.noteFor", { text: item.text })}
           onChange={(event) => onChange({ note: event.target.value })}
         />

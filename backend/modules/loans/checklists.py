@@ -48,6 +48,16 @@ def _merged(entry, lists):
     return items
 
 
+def open_problems(entries):
+    """The open problems of each entry, newest first, by the entry's id. Entries without one are missing."""
+    problems = {}
+    for check in LoanCheck.objects.open_problems().filter(
+        loan__entry__in=[entry.pk for entry in entries],
+    ).select_related("loan__entry", "recorded_by").order_by("-recorded_at", "position"):
+        problems.setdefault(check.loan.entry_id, []).append(check)
+    return problems
+
+
 def check_answers(entries, kind, answers):
     """Compare the answers with the items that apply now. Returns pairs of item and answer by the entry's id.
 
@@ -77,6 +87,7 @@ def store_answers(loan, kind, pairs, user):
     LoanCheck.objects.bulk_create(
         LoanCheck(
             loan=loan, kind=kind, position=position, text=item.text, required=item.required,
+            blocks_lending=item.blocks_lending,
             state=answer.get("state", LoanCheck.State.OPEN), note=answer.get("note", ""),
             recorded_by=user, recorded_at=now,
         )
