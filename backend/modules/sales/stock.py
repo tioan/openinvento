@@ -86,25 +86,32 @@ def hold(entry_id, inventory_id, user, quantity, note=""):
         return Hold.objects.create(offer=offer, quantity=quantity, note=note, created_by=user)
 
 
-def _use_hold(hold_id, quantity):
-    """Take the pieces out of their hold, so the checks of the sale see them as free again."""
-    held = Hold.objects.filter(pk=hold_id).first()
+def _open_hold(hold_id, entry_id, quantity):
+    """Free all pieces of a hold for the checks of its sale, and return how many stay held afterwards.
+
+    Those that stay can be the ones that are lent out, so they don't stand in the way of the others.
+    """
+    held = Hold.objects.filter(pk=hold_id, offer=entry_id).first()
     if held is None:
         raise Http404  # Someone else sold or released them.
     if quantity > held.quantity:
         raise api_error(ApiError.SALES_NOT_ENOUGH_PIECES, params={"available": held.quantity})
-    if quantity == held.quantity:
-        held.delete()
+    Hold.objects.filter(pk=hold_id).update(quantity=0)
+    return held.quantity - quantity
+
+
+def _close_hold(hold_id, rest):
+    if rest:
+        Hold.objects.filter(pk=hold_id).update(quantity=rest)
     else:
-        held.quantity -= quantity
-        held.save(update_fields=("quantity",))
+        Hold.objects.filter(pk=hold_id).delete()
 
 
 def sell(entry_id, inventory_id, user, quantity, price, hold_id=None):
     """Take sold pieces out of the stock and record the sale. With a hold, they are the ones held there."""
     with locked_entry(entry_id) as entry:
         if hold_id is not None:
-            _use_hold(hold_id, quantity)
+            stay_held = _open_hold(hold_id, entry_id, quantity)
         offer = Offer.objects.current().select_related("entry").filter(entry=entry_id, inventory=inventory_id).first()
         if entry is None or offer is None:
             raise api_error(ApiError.SALES_NOT_OFFERED)
@@ -113,6 +120,8 @@ def sell(entry_id, inventory_id, user, quantity, price, hold_id=None):
         if quantity > sellable:
             raise api_error(ApiError.SALES_PIECES_LENT_OUT, params={"available": sellable})
         currency = require_currency(inventory_id, price)
+        if hold_id is not None:
+            _close_hold(hold_id, stay_held)
         _change_quantity(entry, -quantity)
         fixed = offer.stock_mode == StockMode.FIXED
         if fixed:

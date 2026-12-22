@@ -195,10 +195,22 @@ class HeldPiecesAndLoansTests(HoldTestCase):
         hold = self.held(10)
         response = self.sell_hold(hold, 7)
         self.assertError(response, 409, "sales_pieces_lent_out")
-        self.assertEqual(response.json()["params"], {"available": 3})
+        self.assertEqual(response.json()["params"], {"available": 6})
         self.assertEqual(Hold.objects.get().quantity, 10)
+        # The four that stay held are the lent ones.
+        self.assertEqual(self.sell_hold(hold, 6).status_code, 201)
+        self.assertEqual((self.quantity(), Hold.objects.get().quantity), (4, 4))
+        self.assertError(self.sell_hold(hold, 1), 409, "sales_pieces_lent_out")
         Loan.objects.update(returned_at=timezone.now())
-        self.assertEqual(self.sell_hold(hold, 10).status_code, 201)
+        self.assertEqual(self.sell_hold(hold, 4).status_code, 201)
+
+    def test_pieces_of_other_holds_are_not_sold_instead_of_lent_ones(self):
+        self.lend(4)
+        first, second = self.held(5), self.held(5)
+        self.assertError(self.sell_hold(first, 2), 409, "sales_pieces_lent_out")
+        self.assertEqual(self.sell_hold(first, 1).status_code, 201)
+        self.release(second)
+        self.assertEqual(self.sell_hold(first, 4).status_code, 201)
 
     def test_lent_pieces_are_not_promised_to_a_buyer_and_a_reservation(self):
         self.lend(4)
