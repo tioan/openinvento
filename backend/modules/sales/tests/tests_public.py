@@ -221,6 +221,10 @@ class OwnerTests(PublicTestCase):
     def test_an_owner_action_needs_an_owner(self):
         self.assertError(self.client.post(self.url("public/new-link/")), 403, "sales_owner_only")
 
+    def test_a_page_that_was_never_public_cannot_be_taken_over(self):
+        self.assertError(self.client.post(self.url("take-over/"), {}, format="json"), 409, "sales_has_owner")
+        self.assertIsNone(SalesSettings.objects.get().owner)
+
     def test_members_offer_and_sell_only_if_the_owner_allows_it(self):
         hold = self.client.post(f"/api/sales/entries/{self.article.pk}/holds/", {"quantity": 1}, format="json").json()["id"]
         sale = self.sell().json()["id"]

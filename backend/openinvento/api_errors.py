@@ -126,7 +126,7 @@ class ApiError(Enum):
     SALES_ONLY_IN_KITS = (409, "This article is only for sale as part of a kit.")
     SALES_OWNER_ONLY = (403, "Only the owner of the sales page can do this.")
     SALES_MEMBERS_CANT_OFFER = (403, "Only the owner of the sales page offers and sells here.")
-    SALES_HAS_OWNER = (409, "The sales page already has an owner.")
+    SALES_HAS_OWNER = (409, "The sales page has an owner, or never had one.")
     SALES_OWNER_NOT_MEMBER = (400, "The new owner of the sales page must be a member of the inventory.")
     SALES_KIT_HAS_BOX = (400, "A kit with a box in it can't be for sale.")
 

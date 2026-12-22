@@ -27,7 +27,7 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
   const { is_owner: isOwner, can_manage: canManage, can_take_over: canTakeOver } = settings.permissions
   const [confirming, setConfirming] = useState(false)
   const [description, setDescription] = useState(settings.description)
-  const [members, setMembers] = useState<InventoryUser[]>([])
+  const [members, setMembers] = useState<InventoryUser[] | null>(null)
   const [newOwner, setNewOwner] = useState("")
   const ownerUuid = settings.owner?.uuid
 
@@ -50,7 +50,7 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
   ]
 
   function transfer() {
-    const member = members.find((candidate) => candidate.uuid === newOwner)
+    const member = members?.find((candidate) => candidate.uuid === newOwner)
     if (!member) return
     const question = t("sales.public.transferConfirm", { name: member.name || member.username })
     if (!window.confirm(settings.is_public ? `${question} ${t("sales.public.transferPublic")}` : question)) return
@@ -92,9 +92,9 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
           <div className="grid gap-1.5">
             <label htmlFor="sales-new-owner" className="font-medium">{t("sales.public.transfer")}</label>
             <div className="flex flex-wrap gap-2">
-              <select id="sales-new-owner" className={`${selectClass} max-w-sm flex-1 basis-48`} value={newOwner} disabled={busy || members.length === 0} onChange={(event) => setNewOwner(event.target.value)}>
-                <option value="">{t(members.length > 0 ? "sales.public.pickMember" : "sales.public.noOtherMembers")}</option>
-                {members.map((member) => <option key={member.uuid} value={member.uuid}>{member.name || member.username}</option>)}
+              <select id="sales-new-owner" className={`${selectClass} max-w-sm flex-1 basis-48`} value={newOwner} disabled={busy || !members?.length} onChange={(event) => setNewOwner(event.target.value)}>
+                <option value="">{t(members?.length === 0 ? "sales.public.noOtherMembers" : "sales.public.pickMember")}</option>
+                {members?.map((member) => <option key={member.uuid} value={member.uuid}>{member.name || member.username}</option>)}
               </select>
               <Button type="button" variant="outline" disabled={busy || !newOwner} onClick={transfer}>{t("sales.public.transferButton")}</Button>
             </div>

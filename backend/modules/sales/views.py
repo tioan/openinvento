@@ -152,7 +152,10 @@ class TakeOverView(SettingsView):
         inventory = self.get_inventory(inventory_uuid)
         serializer = TakeOverSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        if not settings_of(inventory).take_over(request.user, serializer.validated_data["keep_link"]):
+        sales = settings_of(inventory)
+        # Before the page was public for the first time, there is nothing to take over.
+        can_take_over = sales.permissions(request.user)["can_take_over"]
+        if not can_take_over or not sales.take_over(request.user, serializer.validated_data["keep_link"]):
             raise api_error(ApiError.SALES_HAS_OWNER)
         return self.respond_with(inventory)
 
