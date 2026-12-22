@@ -11,6 +11,7 @@ import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
 
 import { loanErrorMessage, loansApi, type Kit, type KitPayload } from "./api"
 import KitForm from "./KitForm"
+import { useChecklist } from "./use-checklist"
 
 /** The kits of the selected inventory: create, change, delete and lend them out. */
 export default function KitsPage() {
@@ -37,6 +38,7 @@ function InventoryKits({ inventory }: { inventory: string }) {
   const [editing, setEditing] = useState<number | "new" | null>(null)
   const [lending, setLending] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
+  const { withChecklist, dialog } = useChecklist()
   const [error, setError] = useState<{ reason: unknown; fallbackKey: string } | null>(null)
 
   useEffect(() => {
@@ -87,8 +89,9 @@ function InventoryKits({ inventory }: { inventory: string }) {
     const data = new FormData(event.currentTarget)
     const dueAt = String(data.get("due_at") ?? "")
     void run(async () => {
-      await loansApi.lendKit(kit.id, { due_at: dueAt ? new Date(dueAt).toISOString() : null, notes: String(data.get("notes") ?? "") })
-      navigate("/app/loans")
+      const payload = { due_at: dueAt ? new Date(dueAt).toISOString() : null, notes: String(data.get("notes") ?? "") }
+      const loans = await withChecklist("lend", { kit: kit.id }, "loans.errors.kitLend", (checklist) => loansApi.lendKit(kit.id, { ...payload, checklist }))
+      if (loans) navigate("/app/loans")
     }, "loans.errors.kitLend")
   }
 
@@ -138,6 +141,7 @@ function InventoryKits({ inventory }: { inventory: string }) {
           )}
         </section>
       ))}
+      {dialog}
     </div>
   )
 }

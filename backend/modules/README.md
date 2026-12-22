@@ -68,11 +68,13 @@ the module that knows, so it also works while that module is disabled:
 from modules.availability import get_availability
 
 availability = get_availability(entries)  # InventoryEntry objects
-availability.get(entry.pk)  # "available", "lent_out" or None
+availability.get(entry.pk)  # "available", "lent_out", "unavailable" or None
 ```
 
 An entry is `lent_out` once all its pieces are: an article with quantity 10 of
-which one is lent out is still `available`. A box is one piece.
+which one is lent out is still `available`. A box is one piece. It is
+`unavailable` if no piece can be lent out although not all of them are out,
+because some came back with a problem that isn't resolved yet.
 
 Entries without a status are missing from the result: their type can't be lent,
 or the loans module is disabled. Ask once for a whole list, the number of

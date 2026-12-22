@@ -1,10 +1,10 @@
 """Tells other modules whether entries are lent out, see modules/availability.py."""
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 
 from modules.availability import Availability
 
-from .availability import capacity
+from .availability import capacity, held_loans
 from .models import LENDABLE_TYPES, Loan
 
 
@@ -13,19 +13,27 @@ def loan_availability(entries):
 
     An article has as many pieces as its quantity says, a box is one piece. An entry is lent out once
     the loans that aren't returned, no matter who recorded them, take all of its pieces. As long as
-    one piece is left, it is available.
+    one piece is left that no open problem holds, it is available.
     """
     pieces = {entry.pk: capacity(entry) for entry in entries if entry.type in LENDABLE_TYPES}
     if not pieces:
         return {}
-    lent = dict(
-        Loan.objects.filter(entry__in=pieces, returned_at__isnull=True)
-        .order_by()
-        .values_list("entry_id")
-        .annotate(Sum("quantity"))
-    )
-    # Only entries with an open loan are in lent, so an article with quantity 0 isn't lent out by itself.
-    return {
-        pk: Availability.LENT_OUT if pk in lent and lent[pk] >= count else Availability.AVAILABLE
-        for pk, count in pieces.items()
+    # One query, so a loan that is returned meanwhile can't be counted as lent out and as held.
+    taken = {
+        pk: (lent, held)
+        for pk, lent, held in Loan.objects.filter(entry__in=pieces).order_by().values_list("entry_id").annotate(
+            lent=Sum("quantity", filter=Q(returned_at__isnull=True)),
+            held=Sum("quantity", filter=Q(pk__in=held_loans(list(pieces)).values("pk"))),
+        )
     }
+
+    def status(pk, count):
+        # Both are None without such a loan, so an article with quantity 0 isn't lent out by itself.
+        lent, held = taken.get(pk, (None, None))
+        if lent is not None and lent >= count:
+            return Availability.LENT_OUT
+        if held is not None and (lent or 0) + held >= count:
+            return Availability.UNAVAILABLE
+        return Availability.AVAILABLE
+
+    return {pk: status(pk, count) for pk, count in pieces.items()}

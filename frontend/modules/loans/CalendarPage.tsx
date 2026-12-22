@@ -11,6 +11,7 @@ import BaseScreen from "@/layouts/BaseScreen"
 import { loansApi, type CalendarItem } from "./api"
 import CalendarFeedSection from "./CalendarFeedSection"
 import { addDays, addMonths, firstWeekday, formatDays, today, visibleDays } from "./dates"
+import { useChecklist } from "./use-checklist"
 
 type View = "month" | "week"
 
@@ -53,6 +54,7 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
   // Counts up to load the shown days again.
   const [reloads, setReloads] = useState(0)
   const [returning, setReturning] = useState(false)
+  const { withChecklist, dialog } = useChecklist()
 
   const days = visibleDays(selected, view, firstWeekday(i18n.language))
   const first = days[0]
@@ -67,11 +69,11 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
     return () => { active = false }
   }, [inventory, first, last, reloads])
 
-  async function handleReturn(id: number) {
+  async function handleReturn({ id, entry }: CalendarItem) {
     setReturning(true)
     try {
-      await loansApi.return(id)
-      setReloads((count) => count + 1)
+      const returned = await withChecklist("return", { entry }, "loans.errors.return", (checklist) => loansApi.return(id, checklist))
+      if (returned) setReloads((count) => count + 1)
     } catch {
       setErrorKey("loans.errors.return")
     } finally {
@@ -167,7 +169,7 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
                     {item.notes && <p className="text-sm break-words text-muted-foreground">{t("loans.notesLabel")}: {item.notes}</p>}
                   </div>
                   {item.kind === "loan" && item.can_change && (
-                    <Button type="button" variant="outline" size="sm" disabled={returning} onClick={() => void handleReturn(item.id)}>
+                    <Button type="button" variant="outline" size="sm" disabled={returning} onClick={() => void handleReturn(item)}>
                       <RotateCcwIcon />{t("loans.markReturned")}
                     </Button>
                   )}
@@ -179,6 +181,7 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
       </section>
 
       <CalendarFeedSection inventory={inventory} />
+      {dialog}
     </div>
   )
 }

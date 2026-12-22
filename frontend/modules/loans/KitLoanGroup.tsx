@@ -4,6 +4,7 @@ import { CheckIcon, PackageIcon, RotateCcwIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 import { quantityName, type Loan } from "./api"
+import LoanChecks from "./LoanChecks"
 import { SelectBox } from "./Selection"
 import type { Selection } from "./use-selection"
 
@@ -12,7 +13,7 @@ type KitLoanGroupProps = {
   loans: Loan[]
   selection: Selection<Loan>
   busy: boolean
-  onReturn: (id: number) => void
+  onReturn: (loan: Loan) => void
   onReturnAll: () => void
 }
 
@@ -60,7 +61,7 @@ export default function KitLoanGroup({ loans, selection, busy, onReturn, onRetur
               {loan.returned_at ? (
                 <span className="flex shrink-0 items-center gap-1 text-muted-foreground"><CheckIcon className="size-4" />{t("loans.returned", { date: formatDate(loan.returned_at) })}</span>
               ) : (
-                <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={`${t("loans.markReturned")}: ${loan.entry_name}`} onClick={() => onReturn(loan.id)}>
+                <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={`${t("loans.markReturned")}: ${loan.entry_name}`} onClick={() => onReturn(loan)}>
                   {t("loans.markReturned")}
                 </Button>
               )}
@@ -68,6 +69,12 @@ export default function KitLoanGroup({ loans, selection, busy, onReturn, onRetur
           ))}
         </ul>
       )}
+      {loans.filter((loan) => loan.checks.length > 0).map((loan) => (
+        <div key={loan.id} className="mt-2 text-sm sm:pl-7">
+          <p className="break-words">{quantityName(loan)}</p>
+          <LoanChecks checks={loan.checks} />
+        </div>
+      ))}
     </div>
   )
 }

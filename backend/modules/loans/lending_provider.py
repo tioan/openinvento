@@ -15,6 +15,7 @@ from .availability import (
     Line,
     available,
     capacity,
+    held_loans,
     locked_entries,
     require_available,
     today,
@@ -69,18 +70,28 @@ def kits(pks, inventory):
     if inventory is not None:
         found = found.filter(inventory=inventory)
     contents = {kit: kit.current_items() for kit in found}
-    lent = dict(
-        Loan.objects.filter(
-            entry__in={item.entry_id for items in contents.values() for item in items}, returned_at__isnull=True,
-        ).order_by().values_list("entry").annotate(Sum("quantity"))
-    )
+    entries = {item.entry_id for items in contents.values() for item in items}
+
+    def pieces(loans):
+        return dict(loans.order_by().values_list("entry").annotate(Sum("quantity")))
+
+    lent = pieces(Loan.objects.filter(entry__in=entries, returned_at__isnull=True))
+    held = pieces(held_loans(entries))
+
+    def availability(items):
+        left = {item: capacity(item.entry) - lent.get(item.entry_id, 0) - item.quantity for item in items}
+        if any(item.entry_id in lent and pieces_left < 0 for item, pieces_left in left.items()):
+            return Availability.LENT_OUT
+        # Pieces with an open problem are back, but can't be lent out.
+        if any(item.entry_id in held and pieces_left < held[item.entry_id] for item, pieces_left in left.items()):
+            return Availability.UNAVAILABLE
+        return Availability.AVAILABLE
+
     return [
         BookableKit(
             pk=kit.pk, inventory_id=kit.inventory_id, name=kit.name,
             items=tuple((item.entry, item.quantity) for item in items),
-            availability=Availability.LENT_OUT if any(
-                item.entry_id in lent and capacity(item.entry) - lent[item.entry_id] < item.quantity for item in items
-            ) else Availability.AVAILABLE,
+            availability=availability(items),
         )
         for kit, items in contents.items() if items
     ]

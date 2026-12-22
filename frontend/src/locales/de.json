@@ -436,6 +436,11 @@
         "reservation_not_due": "Diese Reservierung hat noch nicht begonnen.",
         "kit_item_not_available": "Es wurde nichts verliehen: Von {{item}} sind in diesem Zeitraum nur {{available}} frei.",
         "kit_empty": "Dieses Kit hat keine Objekte.",
+        "checklist_incomplete": "In der Checkliste für {{item}} sind noch Pflichtpunkte offen.",
+        "checklist_changed": "Die Checkliste wurde inzwischen geändert. Bitte prüfe die Punkte noch einmal.",
+        "checklist_exists": "Dafür gibt es schon eine Checkliste.",
+        "entry_held": "Dieses Objekt kam mit einem Problem zurück. Es lässt sich wieder verleihen, sobald das Problem erledigt ist.",
+        "entry_held_quantity": "Einige davon kamen mit einem Problem zurück. Bis es erledigt ist, lassen sich nur {{available}} verleihen.",
         "entries_not_available": "In diesem Zeitraum nicht frei: {{items}}."
       },
       "calendar": "Fehler beim Laden des Kalenders.",
@@ -443,7 +448,12 @@
       "kitLoad": "Fehler beim Laden der Kits.",
       "kitSave": "Fehler beim Speichern des Kits.",
       "kitDelete": "Fehler beim Löschen des Kits.",
-      "kitLend": "Fehler beim Verleihen des Kits."
+      "kitLend": "Fehler beim Verleihen des Kits.",
+      "checklistLoad": "Fehler beim Laden der Checklisten.",
+      "checklistSave": "Fehler beim Speichern der Checkliste.",
+      "checklistDelete": "Fehler beim Löschen der Checkliste.",
+      "problemLoad": "Fehler beim Laden der offenen Probleme.",
+      "resolve": "Fehler beim Speichern. Bitte versuche es noch einmal."
     },
     "history": "Deine Ausleihen",
     "item": "Objekt",
@@ -481,7 +491,7 @@
     },
     "settings": {
       "showNames": "Zeigen, wer verleiht und reserviert",
-      "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen und Reservierungen anderer. Notizen bleiben immer privat."
+      "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat."
     },
     "calendar": {
       "title": "Kalender",
@@ -540,6 +550,93 @@
       "missing": "Es fehlt noch: {{items}}",
       "returnAll": "Alles zurückgeben",
       "addItem": "Weiteres Objekt hinzufügen"
+    },
+    "checklists": {
+      "title": "Checklisten",
+      "description": "Was beim Verleihen und bei der Rückgabe zu tun ist, zum Beispiel eine kurze Einweisung oder eine Funktionsprüfung.",
+      "new": "Neue Checkliste",
+      "save": "Checkliste speichern",
+      "items": "Punkte",
+      "noItems": "Keine Punkte: Die Checkliste ist hier abgeschaltet.",
+      "addItem": "Punkt hinzufügen",
+      "itemText": "Text von Punkt {{number}}",
+      "moveUp": "Punkt {{number}} nach oben",
+      "moveDown": "Punkt {{number}} nach unten",
+      "removeItem": "Punkt {{number}} entfernen",
+      "required": "Pflicht",
+      "requiredHint": {
+        "lend": "Solange ein Pflichtpunkt offen ist, wird nichts verliehen. Das gilt auch für Ausleihen über die API.",
+        "return": "Dinge bleiben verliehen, bis jeder Pflichtpunkt beantwortet ist. Auch „Problem“ ist eine Antwort. Das gilt auch für Rückgaben über die API."
+      },
+      "emptyTurnsOff": "Ohne Punkte ist die Checkliste hier abgeschaltet.",
+      "addGeneral": "Allgemeinere Checkliste mitverwenden",
+      "addGeneralHint": "Ihre Punkte stehen vorn. Sonst gilt nur diese Checkliste.",
+      "addsGeneral": "Die Punkte der allgemeineren Checkliste kommen dazu.",
+      "added": "Kommt dazu: {{items}}",
+      "nothingAdded": "Es gibt noch keine allgemeinere Checkliste.",
+      "confirmDelete": "Checkliste „{{name}}“ löschen? Antworten bei Ausleihen bleiben erhalten.",
+      "results": {
+        "lend": "Checkliste beim Verleihen: {{done}} von {{count}}",
+        "return": "Checkliste bei der Rückgabe: {{done}} von {{count}}"
+      },
+      "states": {
+        "lend": {
+          "open": "offen",
+          "done": "erledigt"
+        },
+        "return": {
+          "open": "offen",
+          "done": "OK",
+          "problem": "Problem"
+        }
+      },
+      "place": {
+        "label": "Gilt für",
+        "inventory": "Ganzes Inventar",
+        "category": "Kategorie",
+        "entry": "Einzelnes Objekt",
+        "chooseCategory": "Kategorie wählen",
+        "ofCategory": "Kategorie {{name}}"
+      },
+      "kinds": {
+        "lend": {
+          "title": "Beim Verleihen",
+          "hint": "Erscheint, bevor etwas verliehen wird. Es gilt die speziellste Checkliste: Objekt, Kategorie, Inventar."
+        },
+        "return": {
+          "title": "Bei der Rückgabe",
+          "hint": "Erscheint, bevor etwas als zurückgegeben markiert wird. Auch hier gilt die speziellste Checkliste."
+        }
+      },
+      "dialog": {
+        "open": "{{count}} offen",
+        "note": "Notiz",
+        "addNote": "Notiz zu „{{text}}“ hinzufügen",
+        "noteFor": "Notiz zu „{{text}}“",
+        "missing": "Pflicht, noch offen",
+        "lend": {
+          "title": "Checkliste beim Verleihen",
+          "description": "Hake ab, was erledigt ist.",
+          "confirm": "Verleihen"
+        },
+        "return": {
+          "title": "Checkliste bei der Rückgabe",
+          "description": "Wähle bei jedem Punkt, ob er in Ordnung ist.",
+          "confirm": "Als zurückgegeben markieren"
+        },
+        "problemNote": "Was stimmt nicht? Alle Mitglieder können das lesen."
+      },
+      "blocksLending": "Ein Problem sperrt das Verleihen, bis es erledigt ist",
+      "blocks": "Sperrt das Verleihen"
+    },
+    "problems": {
+      "title": "Offene Probleme",
+      "resolve": "Als erledigt markieren",
+      "resolved": "erledigt",
+      "blocked": "{{count}} fürs Verleihen gesperrt",
+      "before": "Bei der Rückgabe gemeldet:",
+      "lendAnyway": "Das wurde bei der Rückgabe gemeldet. Du kannst trotzdem verleihen, solange nichts gesperrt ist.",
+      "byYou": "von dir gemeldet"
     },
     "addItem": "Weiteres Objekt oder Kit hinzufügen",
     "lines": {

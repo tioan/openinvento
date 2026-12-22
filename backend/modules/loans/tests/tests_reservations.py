@@ -346,13 +346,13 @@ class LoanSettingsTests(ReservationTestCase):
         self.url = f"/api/loans/settings/{self.inventory.pk}/"
 
     def test_names_are_hidden_by_default(self):
-        self.assertEqual(self.client.get(self.url).data, {"show_names": False})
+        self.assertIs(self.client.get(self.url).data["show_names"], False)
         self.assertFalse(LoanSettings.objects.exists())
 
     def test_change(self):
         response = self.client.patch(self.url, {"show_names": True}, format="json")
-        self.assertEqual(response.data, {"show_names": True})
-        self.assertEqual(self.client_of(self.other).get(self.url).data, {"show_names": True})
+        self.assertIs(response.data["show_names"], True)
+        self.assertIs(self.client_of(self.other).get(self.url).data["show_names"], True)
         self.client.patch(self.url, {"show_names": False}, format="json")
         self.assertFalse(LoanSettings.objects.get().show_names)
 
