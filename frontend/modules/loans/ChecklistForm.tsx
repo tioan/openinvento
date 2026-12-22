@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import type { Article, ArticleCategory, Box } from "@/utils/api/inventory"
+import { getCategoryLabel } from "@/utils/i18n-labels"
 
 import type { Checklist, ChecklistItem, ChecklistKind, ChecklistPayload, ChecklistPlace } from "./api"
 import { generalItems } from "./checklists"
@@ -93,11 +94,11 @@ export default function ChecklistForm({ kind, checklist, lists, inventory, categ
             </div>
           </div>
           {place === "category" && (
-            <Select value={category} onValueChange={(value) => setCategory(value as string)} items={categories.map((item) => ({ value: item.uuid, label: item.name }))}>
+            <Select value={category} onValueChange={(value) => setCategory(value as string)} items={categories.map((item) => ({ value: item.uuid, label: getCategoryLabel(item.name) }))}>
               <SelectTrigger className="w-full" aria-label={t("loans.checklists.place.category")}><SelectValue placeholder={t("loans.checklists.place.chooseCategory")} /></SelectTrigger>
               <SelectContent>
                 {categories.filter((item) => !sameKind.some((list) => list.category === item.uuid)).map((item) => (
-                  <SelectItem key={item.uuid} value={item.uuid}>{item.name}</SelectItem>
+                  <SelectItem key={item.uuid} value={item.uuid}>{getCategoryLabel(item.name)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type ArticleCategory, type Box } from "@/utils/api/inventory"
+import { getCategoryLabel } from "@/utils/i18n-labels"
 
 import { CHECKLIST_SETTINGS, loanErrorMessage, loansApi, type Checklist, type ChecklistKind, type LoanSettings } from "./api"
 import ChecklistForm from "./ChecklistForm"
@@ -64,7 +65,7 @@ function InventoryChecklists({ inventory }: { inventory: string }) {
     }
   }
 
-  const nameOf = (list: Checklist) => list.entry_name ?? (list.category_name ? t("loans.checklists.place.ofCategory", { name: list.category_name }) : t("loans.checklists.place.inventory"))
+  const nameOf = (list: Checklist) => list.entry_name ?? (list.category_name ? t("loans.checklists.place.ofCategory", { name: getCategoryLabel(list.category_name) }) : t("loans.checklists.place.inventory"))
   // The general lists first, like the order in which they are used together.
   const rank = (list: Checklist) => list.inventory ? 0 : list.category ? 1 : 2
 
