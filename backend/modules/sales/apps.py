@@ -16,7 +16,9 @@ class SalesConfig(AppConfig):
         from .pieces import held_for_buyers
         from .public import offers_for_collections
         from .purchase_requests import delete_old_requests
+        from .view_counts import delete_old_views
 
         register_holds_provider("sales", held_for_buyers)
         register_public_offers_provider("sales", offers_for_collections)
         register_module_daily_job("sales: delete old purchase requests", delete_old_requests)
+        register_module_daily_job("sales: delete old numbers of views", delete_old_views)

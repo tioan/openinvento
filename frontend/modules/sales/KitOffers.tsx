@@ -5,19 +5,22 @@ import { PackageOpenIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
-import { salesApi, type Hold, type ListedKit } from "./api"
+import { salesApi, type Hold, type ListedKit, type ViewTotals } from "./api"
 import HoldDialog from "./HoldDialog"
 import HoldList from "./HoldList"
 import KitOfferDialog from "./KitOfferDialog"
 import { priceLabel } from "./prices"
 import SellDialog from "./SellDialog"
 import { selectClass } from "./styles"
+import ViewCount from "./ViewCount"
 
 type KitOffer = NonNullable<ListedKit["offer"]>
 type OfferedKit = ListedKit & { offer: KitOffer }
 type Props = {
   inventory: string
   kits: ListedKit[]
+  // Missing while views aren't counted.
+  views?: ViewTotals["kits"]
   currency: string
   busy: boolean
   canOffer: boolean
@@ -26,7 +29,7 @@ type Props = {
 }
 
 /** The kits that are for sale, and offering another one. Not there while the inventory has no kits. */
-export default function KitOffers({ inventory, kits, currency, busy, canOffer, run }: Props) {
+export default function KitOffers({ inventory, kits, views, currency, busy, canOffer, run }: Props) {
   const { t, i18n } = useTranslation()
   const { hash } = useLocation()
   // The page of an article links to its kits, also to those that aren't for sale yet.
@@ -93,6 +96,7 @@ export default function KitOffers({ inventory, kits, currency, busy, canOffer, r
                 {kit.has_box && <p>{t("sales.kits.boxHint")}</p>}
                 {kit.short.length > 0 && !kit.has_box && <p>{t("sales.kits.short", { items: kit.short.join(", ") })}</p>}
                 {kit.offer.sellable_pieces < kit.offer.unheld_pieces && <p className="text-muted-foreground">{t("sales.kits.lentOut", { count: kit.offer.sellable_pieces })}</p>}
+                {views && <ViewCount numbers={views[kit.id]} />}
               </div>
               {canOffer && <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" disabled={busy || kit.offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: kit.name })} onClick={() => setSelling({ kit })}>{t("sales.sell")}</Button>

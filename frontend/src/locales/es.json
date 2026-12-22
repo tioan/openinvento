@@ -1,4 +1,5 @@
 {
+  "poweredBy": "Con tecnología de",
   "inventoryTags": {
     "label": "Etiquetas",
     "addTags": "Añadir etiquetas",
@@ -1924,6 +1925,24 @@
       "hint": "La imagen del artículo siempre se ve. Toca una foto para mostrarla u ocultarla.",
       "visible": "Fotos adicionales visibles: {{visible}} de {{count}}.",
       "toggle": "Mostrar la foto {{number}} a los compradores"
+    },
+    "views": {
+      "enable": "Contar visitas",
+      "enableHint": "Cuenta por día cuántas veces se abren la página y las fotos de cada oferta, y cuántos visitantes lo hacen. Para contar a cada persona solo una vez al día, el servidor guarda hasta medianoche una clave calculada a partir de la dirección y el navegador. Los números se eliminan después de 365 días.",
+      "title": "Visitas",
+      "month": "Últimos 30 días: {{views}}, {{visitors}}",
+      "year": "Últimos 365 días: {{views}}, {{visitors}}",
+      "views_one": "{{count}} visita",
+      "views_other": "{{count}} visitas",
+      "visitors_one": "{{count}} visitante",
+      "visitors_other": "{{count}} visitantes",
+      "hint": "Quien viene varios días cuenta una vez cada día. Los miembros con la sesión iniciada no cuentan.",
+      "delete": "Eliminar los números",
+      "deleteConfirm": "¿Eliminar todos los números de la página y sus ofertas? No se puede deshacer.",
+      "sort": "Ordenar por",
+      "byName": "Nombre",
+      "byViews": "Visitas de los últimos 30 días",
+      "notice": "Esta página cuenta sus visitantes. Para contarte solo una vez al día, el servidor guarda hasta medianoche una clave calculada a partir de tu dirección y tu navegador. No se usan cookies para ello."
     }
   },
   "articleIconPicker": {

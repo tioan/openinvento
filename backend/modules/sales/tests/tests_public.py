@@ -68,6 +68,7 @@ class PublicPageTests(PublicTestCase):
             "description": "Pick up in the yard",
             "currency": "EUR",
             "photo_cache_days": 7,
+            "counts_views": False,
             "offers": [{
                 "id": str(offer.public_id), "name": "Clamp", "photos": [], "price": "5.00", "negotiable": False,
                 "note": "Hardly used", "only_in_kits": False, "pieces": 7, "state": "available",

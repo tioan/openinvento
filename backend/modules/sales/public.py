@@ -224,6 +224,7 @@ def public_page(sales):
         "currency": sales.currency,
         # How long a browser keeps photos once the visitor switches that on.
         "photo_cache_days": PHOTO_CACHE_DAYS,
+        "counts_views": sales.count_views,
         "offers": PublicOfferSerializer(offers, many=True, context=context).data,
         "kits": PublicKitSerializer([kit.offer for kit in kits], many=True, context=context).data,
         # To show only what is in one of them. The page treats any other id in its address like none.

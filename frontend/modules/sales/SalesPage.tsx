@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { getMediaUrl } from "@/utils/api/base"
 
-import { salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type PurchaseRequest, type Sale, type SalesSettings } from "./api"
+import { salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type PurchaseRequest, type Sale, type SalesSettings, type ViewTotals } from "./api"
 import CurrencySelect from "./CurrencySelect"
 import HoldDialog from "./HoldDialog"
 import HoldList from "./HoldList"
@@ -19,16 +19,19 @@ import { matches, SEARCH_FROM, STEP } from "./search"
 import SearchField from "./SearchField"
 import SellDialog from "./SellDialog"
 import ShowMore from "./ShowMore"
+import { selectClass } from "./styles"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
+import ViewCount from "./ViewCount"
 
-type Loaded = { settings: SalesSettings; offers: ListedOffer[]; kits: ListedKit[]; sales: Sale[]; requests: PurchaseRequest[] }
+type Loaded = { settings: SalesSettings; offers: ListedOffer[]; kits: ListedKit[]; sales: Sale[]; requests: PurchaseRequest[]; views: ViewTotals }
 
 async function loadAll(inventory: string): Promise<Loaded> {
-  const [settings, offers, kits, sales] = await Promise.all([
+  const [settings, offers, kits, sales, views] = await Promise.all([
     salesApi.settings(inventory), salesApi.offers(inventory), salesApi.kits(inventory), salesApi.sales(inventory),
+    salesApi.views(inventory),
   ])
   const requests = settings.permissions.can_decide ? await salesApi.requests(inventory) : []
-  return { settings, offers, kits, sales, requests }
+  return { settings, offers, kits, sales, requests, views }
 }
 
 /** What is for sale in the selected inventory, and what was sold. */
@@ -53,6 +56,7 @@ function InventorySales({ inventory }: { inventory: string }) {
   const [selling, setSelling] = useState<{ offer: ListedOffer; hold?: Hold } | null>(null)
   const [holding, setHolding] = useState<ListedOffer | null>(null)
   const [search, setSearch] = useState("")
+  const [byViews, setByViews] = useState(false)
   const [shownOffers, setShownOffers] = useState(STEP)
   const [shownSales, setShownSales] = useState(STEP)
 
@@ -114,6 +118,8 @@ function InventorySales({ inventory }: { inventory: string }) {
   const { currency, permissions } = settings
   const canOffer = permissions.can_offer
   const offers = loaded.offers.filter((offer) => matches(search, [offer.entry_name, offer.note, ...offer.kits.map((kit) => kit.name)]))
+  const viewsOf = (offer: ListedOffer) => loaded.views.offers[offer.entry]?.month.views ?? 0
+  if (byViews && settings.count_views) offers.sort((a, b) => viewsOf(b) - viewsOf(a))
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" })
 
   return (
@@ -130,6 +136,15 @@ function InventorySales({ inventory }: { inventory: string }) {
         <h2 id="sales-offers" className="text-base font-semibold">{t("sales.offers")}</h2>
         {(search || loaded.offers.length >= SEARCH_FROM) && (
           <SearchField value={search} count={offers.length} onChange={(value) => { setSearch(value); setShownOffers(STEP) }} />
+        )}
+        {settings.count_views && loaded.offers.length > 1 && (
+          <label className="grid max-w-sm gap-1.5">
+            <span className="font-medium">{t("sales.views.sort")}</span>
+            <select className={selectClass} value={byViews ? "views" : "name"} onChange={(event) => { setByViews(event.target.value === "views"); setShownOffers(STEP) }}>
+              <option value="name">{t("sales.views.byName")}</option>
+              <option value="views">{t("sales.views.byViews")}</option>
+            </select>
+          </label>
         )}
         {loaded.offers.length === 0 ? (
           <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">{t("sales.noOffers")}</p>
@@ -151,6 +166,7 @@ function InventorySales({ inventory }: { inventory: string }) {
                     {offer.sellable_pieces < offer.unheld_pieces && <p className="text-muted-foreground">{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
                     {offer.only_in_kits && <p>{t("sales.kits.onlyInKits")}</p>}
                     {offer.kits.length > 0 && <p className="break-words text-muted-foreground">{t("sales.kits.partOf")} {offer.kits.map((kit) => kit.name).join(", ")}</p>}
+                    {settings.count_views && (offer.image || loaded.views.offers[offer.entry]) && <ViewCount numbers={loaded.views.offers[offer.entry]} />}
                   </div>
                   {canOffer && <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling({ offer })}>{t("sales.sell")}</Button>}
                   {canOffer && <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.unheld_pieces === 0} aria-label={t("sales.holdTitle", { name: offer.entry_name })} onClick={() => setHolding(offer)}>{t("sales.hold")}</Button>}
@@ -163,7 +179,7 @@ function InventorySales({ inventory }: { inventory: string }) {
         {offers.length > shownOffers && <ShowMore key={shownOffers} onMore={() => setShownOffers(shownOffers + STEP)} />}
       </section>
 
-      <KitOffers inventory={inventory} kits={loaded.kits} currency={currency} busy={busy} canOffer={canOffer} run={(action, fallbackKey) => void run(action, fallbackKey)} />
+      <KitOffers inventory={inventory} kits={loaded.kits} views={settings.count_views ? loaded.views.kits : undefined} currency={currency} busy={busy} canOffer={canOffer} run={(action, fallbackKey) => void run(action, fallbackKey)} />
 
       <section className="grid gap-3" aria-labelledby="sales-sold">
         <h2 id="sales-sold" className="text-base font-semibold">{t("sales.sold")}</h2>

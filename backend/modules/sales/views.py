@@ -37,6 +37,7 @@ from .stock import (
     settings_of,
     undo,
 )
+from .view_counts import delete_views, view_totals
 
 
 class SalesView(StandardOrAPIKeyAuthMixin, APIView):
@@ -169,6 +170,20 @@ class TakeOverView(SettingsView):
         if not can_take_over or not sales.take_over(request.user, keep_link, requests_enabled=False):
             raise api_error(ApiError.SALES_HAS_OWNER)
         return self.respond_with(inventory)
+
+
+class ViewCountsView(SettingsView):
+    """How often the public page was looked at. DELETE forgets it, for whoever manages the page."""
+
+    http_method_names = ("get", "delete", "head", "options")
+
+    def get(self, request, inventory_uuid):
+        return Response(view_totals(self.get_inventory(inventory_uuid).pk))
+
+    def delete(self, request, inventory_uuid):
+        inventory, _ = self.get_managed(inventory_uuid)
+        delete_views(inventory.pk)
+        return Response(status=204)
 
 
 class OfferListView(SalesView):

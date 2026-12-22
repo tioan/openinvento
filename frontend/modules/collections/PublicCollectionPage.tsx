@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useParams } from "react-router"
 
+import PoweredBy from "@/components/powered-by"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
 import { Button } from "@/components/ui/button"
 import { ApiError, getApiUrl } from "@/utils/api/base"
@@ -129,6 +130,7 @@ function PublicCollectionView({ token }: { token: string }) {
           )}
         </>
       )}
+      <PoweredBy />
     </main>
   )
 }

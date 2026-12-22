@@ -3,6 +3,7 @@ import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 import { useParams, useSearchParams } from "react-router"
 
+import PoweredBy from "@/components/powered-by"
 import { Button } from "@/components/ui/button"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
 import SwitchField from "@/components/visitor-requests/SwitchField"
@@ -24,6 +25,9 @@ const FIRST_STEP = { kits: STEP, articles: STEP }
 
 const textsOf = (item: PublicArticle | PublicKit) =>
   [item.name, item.note, ...("items" in item ? item.items.map(({ name }) => name) : [])]
+
+/** The visitor notices nothing if this fails. */
+const countView = (token: string, offer?: string) => void salesApi.countView(token, offer).catch(() => undefined)
 
 /** What is for sale in an inventory at /public/sales/<token>, the same for everyone, signed in or not. */
 export default function PublicSalesPage() {
@@ -55,6 +59,7 @@ function PublicSalesView({ token }: { token: string }) {
     salesApi.publicPage(token).then((loaded) => {
       if (!active) return
       setSales(loaded)
+      if (loaded.counts_views) countView(token)
       const item = [...loaded.kits, ...loaded.offers.filter((offer) => !offer.only_in_kits)].find(({ id }) => id === asked)
       if (!item || !loaded.requests) return
       setDraft(withItem(EMPTY_DRAFT, item))
@@ -164,6 +169,7 @@ function PublicSalesView({ token }: { token: string }) {
                 {found[key].slice(0, shown[key]).map((item) => (
                   <PublicOfferCard
                     key={item.id} item={item} sales={sales} keepPhotos={keepPhotos} onLink={showCard}
+                    onOpenPhotos={() => { if (sales.counts_views) countView(token, item.id) }}
                     requesting={!sales.requests ? undefined : {
                       collecting: chosen.length > 0,
                       chosen: chosen.includes(item.id),
@@ -196,8 +202,10 @@ function PublicSalesView({ token }: { token: string }) {
               onChooseMore={() => setFormOpen(false)} onClose={discard}
             />
           )}
+          {sales.counts_views && <p className="max-w-prose text-xs text-muted-foreground">{t("sales.views.notice")}</p>}
         </>
       )}
+      <PoweredBy />
     </main>
   )
 }

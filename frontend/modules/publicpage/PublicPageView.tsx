@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
+import PoweredBy from "@/components/powered-by"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -62,6 +63,7 @@ export default function PublicPageView({ scan, entry }: PublicPageViewProps) {
           <Button type="submit" disabled={sending || !message.trim()}>{t("publicpage.view.send")}</Button>
         </form>
       ) : <div></div>}
+      <PoweredBy />
     </main>
   )
 }
