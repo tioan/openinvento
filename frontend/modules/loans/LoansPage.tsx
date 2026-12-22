@@ -41,6 +41,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const [returningId, setReturningId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { withChecklist, dialog } = useChecklist()
+  const busy = saving || returningId !== null
 
   const selectedArticle = articles.find((article) => `article:${article.uuid}` === itemId)
   const selectedBox = boxes.find((box) => `box:${box.uuid}` === itemId)
@@ -205,7 +206,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
               <Input value={notes} onChange={(event) => setNotes(event.target.value)} />
             </label>
             <div className="sm:col-span-2">
-              <Button type="submit" className="px-4 py-3" disabled={saving || !selectedKind}>
+              <Button type="submit" className="px-4 py-3" disabled={busy || !selectedKind}>
                 {saving ? t("loans.saving") : t(mode === "reserve" ? "loans.reservations.create" : "loans.create")}
               </Button>
             </div>
@@ -233,7 +234,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                   // The whole kit is shown in the place of its first loan.
                   const kitLoans = loans.filter((other) => other.kit_loan === loan.kit_loan)
                   return loans.findIndex((other) => other.kit_loan === loan.kit_loan) === index
-                    ? <KitLoanGroup key={`kit-${loan.kit_loan}`} loans={kitLoans} busy={returningId !== null} onReturn={(item) => void handleReturn(item)} onReturnAll={() => void handleReturnKit(loan)} />
+                    ? <KitLoanGroup key={`kit-${loan.kit_loan}`} loans={kitLoans} busy={busy} onReturn={(item) => void handleReturn(item)} onReturnAll={() => void handleReturnKit(loan)} />
                     : null
                 }
                 const itemLabel = loan.entry_name || itemNames.get(`${loan.entry_type}:${loan.entry}`) || t("loans.unknownItem")
@@ -251,7 +252,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                     {loan.returned_at ? (
                       <span className="text-sm text-muted-foreground">{t("loans.returned", { date: formatDate(loan.returned_at) })}</span>
                     ) : (
-                      <Button type="button" variant="outline" size="sm" disabled={returningId === loan.id} onClick={() => void handleReturn(loan)}>
+                      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void handleReturn(loan)}>
                         <RotateCcwIcon />{returningId === loan.id ? t("loans.returning") : t("loans.markReturned")}
                       </Button>
                     )}
