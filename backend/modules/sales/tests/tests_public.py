@@ -245,6 +245,19 @@ class PhotoTests(PublicTestCase):
             self.assertLessEqual(sizes[0], MAX_PUBLIC_IMAGE_SIZE)
             self.assertLessEqual(sizes[1], SMALL_IMAGE_SIZE)
 
+    def test_a_new_image_gets_a_new_address(self):
+        self.article.image = photo_with_location()
+        self.article.save()
+        self.publish()
+        before = self.seen()["offers"][0]["photos"]
+        self.assertEqual(self.seen()["offers"][0]["photos"], before)
+        self.article.image = photo_with_location()
+        self.article.save()
+        after = self.seen()["offers"][0]["photos"]
+        self.assertNotEqual(after, before)
+        self.assertNotIn(self.article.image.name.rsplit("/")[-1].split(".")[0], after[0])
+        self.assertEqual(self.visitor.get(after[0]).status_code, 200)
+
     def test_browser_keeps_photos_only_if_the_visitor_wants_it(self):
         self.add_photo(is_public=True)
         self.publish()

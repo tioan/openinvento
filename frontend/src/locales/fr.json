@@ -1920,7 +1920,7 @@
       "showAll": "Tout afficher",
       "hideAll": "Tout masquer",
       "hint": "L’image de l’article est toujours visible. Touchez une photo pour l’afficher ou la masquer.",
-      "visible": "{{visible}} autres photos sur {{count}} sont visibles.",
+      "visible": "Autres photos visibles : {{visible}} sur {{count}}.",
       "toggle": "Montrer la photo {{number}} aux acheteurs"
     }
   },
