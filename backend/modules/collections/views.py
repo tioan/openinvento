@@ -191,9 +191,10 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         collection = self.get_object()
         self.check_is_owner(collection)
         collection.is_public = request.method == "PUT"
-        if collection.is_public and not collection.public_token:
-            collection.public_token = generate_public_token()
-        collection.save(update_fields=("is_public", "public_token", "updated_at"))
+        if collection.is_public:
+            # Set only where there is none, so that a link replaced in the meantime never comes back.
+            Collection.objects.filter(pk=collection.pk, public_token=None).update(public_token=generate_public_token())
+        collection.save(update_fields=("is_public", "updated_at"))
         return self.respond_with(collection)
 
     @action(detail=True, methods=("post",), url_path="public/new-link")
