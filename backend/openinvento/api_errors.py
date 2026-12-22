@@ -83,6 +83,7 @@ class ApiError(Enum):
     KIT_ITEM_NOT_AVAILABLE = (409, "An item of the kit is not available in this period.")
     KIT_EMPTY = (409, "The kit has no items.")
     ENTRY_HELD = (409, "The item was returned with a problem that is not resolved yet.")
+    ENTRY_HELD_FOR_BUYER = (409, "The item is held for a buyer.")
     LOAN_HAS_PROBLEM = (409, "The loan has a problem that is not resolved yet.")
     CHECKLIST_INCOMPLETE = (409, "Required items of the checklist are open.")
     CHECKLIST_CHANGED = (409, "The checklist was changed in the meantime.")
@@ -120,6 +121,8 @@ class ApiError(Enum):
     SALES_NOT_OFFERED = (409, "This article is not for sale.")
     SALES_NOT_ENOUGH_PIECES = (409, "Not that many pieces are for sale.")
     SALES_PIECES_LENT_OUT = (409, "Some of these pieces are lent out or reserved.")
+    SALES_PIECES_HELD = (409, "Some of these pieces are held for someone else.")
+    SALES_OFFER_HAS_HOLDS = (409, "Pieces of this article are still held for buyers.")
 
     def __init__(self, status, detail):
         self.status = status

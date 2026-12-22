@@ -40,7 +40,7 @@ def get_availability(entries):
 
     LENT_OUT means that all pieces of the entry are lent out: of an article with quantity 10, one can be
     out and it is still AVAILABLE. UNAVAILABLE means that no piece can be lent, but not all of them are out:
-    some came back with a problem that isn't resolved yet.
+    some came back with a problem that isn't resolved yet, or are held for a buyer.
 
     An entry without a status is missing from the result: its type can't be lent, or the module that
     knows is disabled. The number of queries doesn't depend on the number of entries, so ask once

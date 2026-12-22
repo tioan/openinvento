@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from inventory.serializers import ProtectedImageField
 
-from .models import CURRENCY_PATTERN, Offer, Sale, StockMode
+from .models import CURRENCY_PATTERN, Hold, Offer, Sale, StockMode
 from .stock import sellable_pieces
 
 
@@ -11,16 +11,25 @@ class SalesSettingsSerializer(serializers.Serializer):
     currency = serializers.RegexField(CURRENCY_PATTERN)
 
 
+class HoldSerializer(serializers.ModelSerializer):
+    held_by = serializers.CharField(source="created_by.username", default="", read_only=True)
+
+    class Meta:
+        model = Hold
+        fields = ("id", "quantity", "note", "held_by", "created_at")
+
+
 class OfferSerializer(serializers.ModelSerializer):
     pieces_for_sale = serializers.IntegerField(read_only=True)
-    # Fewer than for sale while pieces are lent out or reserved.
+    # Fewer than for sale while pieces are held, lent out or reserved.
     sellable_pieces = serializers.SerializerMethodField()
+    holds = HoldSerializer(many=True, read_only=True)
 
     class Meta:
         model = Offer
         fields = (
-            "price", "negotiable", "note", "stock_mode", "stock_number", "pieces_for_sale", "sellable_pieces", "ended_at",
-            "created_at",
+            "price", "negotiable", "note", "stock_mode", "stock_number", "pieces_for_sale", "sellable_pieces", "holds",
+            "ended_at", "created_at",
         )
         read_only_fields = ("ended_at", "created_at")
 

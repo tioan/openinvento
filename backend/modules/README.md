@@ -79,7 +79,8 @@ availability.get(entry.pk)  # "available", "lent_out", "unavailable" or None
 An entry is `lent_out` once all its pieces are: an article with quantity 10 of
 which one is lent out is still `available`. A box is one piece. It is
 `unavailable` if no piece can be lent out although not all of them are out,
-because some came back with a problem that isn't resolved yet.
+because some came back with a problem that isn't resolved yet or are held for a
+buyer.
 
 Entries without a status are missing from the result: their type can't be lent,
 or the loans module is disabled. Ask once for a whole list, the number of
@@ -121,6 +122,22 @@ and has one reference. `kit_busy_periods()` is `busy_periods()` for a kit.
 
 Loans answers through `register_lending_provider()`, called in the `ready()` of
 its app config. Only one module can do that.
+
+`unreserved_pieces(entry)` tells how many pieces can be given away for good
+without taking any from a reservation.
+
+## Pieces held for buyers
+
+A module that hands entries out asks how many pieces are held for buyers:
+
+```python
+from modules.holds import held_for_buyers
+
+held_for_buyers([entry.pk])  # {entry.pk: 2}, empty if nothing is held
+```
+
+Sales answers through `register_holds_provider()`, and only while it is enabled.
+Loans counts these pieces as taken from today on without an end.
 
 ## Daily jobs
 

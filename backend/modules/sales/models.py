@@ -82,8 +82,30 @@ class Offer(models.Model):
             return max(min(self.stock_number, self.entry.quantity), 0)
         return max(self.entry.quantity - self.stock_number, 0)
 
+    def held_pieces(self):
+        return sum(hold.quantity for hold in self.holds.all())
+
     def __str__(self):
         return f"{self.entry} for sale"
+
+
+class Hold(models.Model):
+    """Pieces that are kept for a buyer until they are sold or released. Afterwards the row is gone, with its note."""
+
+    offer = models.ForeignKey(Offer, on_delete=models.CASCADE, related_name="holds")
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    # For the members, for example for whom.
+    note = models.CharField(max_length=200, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("created_at", "pk")
+
+    def __str__(self):
+        return f"{self.quantity} held: {self.offer}"
 
 
 class Sale(models.Model):

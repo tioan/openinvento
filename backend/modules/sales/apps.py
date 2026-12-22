@@ -7,3 +7,10 @@ class SalesConfig(AppConfig):
     label = "sales"
     verbose_name = "Sales"
     url_prefix = "sales/"
+
+    def ready(self):
+        from modules.holds import register_holds_provider
+
+        from .stock import held_for_buyers
+
+        register_holds_provider("sales", held_for_buyers)

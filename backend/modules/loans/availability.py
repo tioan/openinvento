@@ -8,6 +8,7 @@ says, a box is one piece.
 - An open reservation takes its pieces from its first to its last day.
 - A loan that came back with a problem that blocks lending keeps its pieces until the problem is resolved.
   Nobody knows when, so it takes them for good, like a loan without a due date.
+- Pieces that another module holds for buyers are taken for good as well, see modules/holds.py.
 """
 
 from contextlib import contextmanager
@@ -19,6 +20,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from inventory.models import InventoryEntry
+from modules.holds import held_for_buyers
 from openinvento.api_errors import ApiError, api_error
 
 from .models import Loan, LoanCheck, Reservation
@@ -38,6 +40,7 @@ class Usage:
     reserved: bool
     # Back, but with an open problem.
     held: bool = False
+    for_buyer: bool = False
 
     def covers(self, day):
         return self.start <= day and (self.end is None or day <= self.end)
@@ -105,6 +108,10 @@ def usages(entry, *, without_loan=None, without_reservations=()):
         Usage(start=today(), end=None, quantity=loan.quantity, reserved=False, held=True)
         for loan in held_loans([entry.pk])
     ]
+    result += [
+        Usage(start=today(), end=None, quantity=pieces, reserved=False, for_buyer=True)
+        for pieces in held_for_buyers([entry.pk]).values()
+    ]
     return result
 
 
@@ -121,6 +128,20 @@ def available(entry, start, end, items):
     return max(capacity(entry) - taken, 0)
 
 
+def unreserved(entry, items):
+    """The pieces that can be promised to someone for good without taking any from a reservation.
+
+    Pieces that are only lent out count, because they come back. On the days of a reservation they are missing.
+    """
+    start = today()
+    taken = 0
+    for day in _peak_days(items, start, None):
+        on_day = [item for item in items if item.covers(day)]
+        reserved = any(item.reserved for item in on_day)
+        taken = max(taken, sum(item.quantity for item in on_day if reserved or item.for_buyer))
+    return max(capacity(entry) - taken, 0)
+
+
 def require_available(entry, start, end, quantity, **without):
     """Refuse a reservation, or the loan it becomes, when the entry doesn't have enough free pieces."""
     items = usages(entry, **without)
@@ -128,6 +149,8 @@ def require_available(entry, start, end, quantity, **without):
     if quantity > free:
         if quantity <= available(entry, start, end, [item for item in items if not item.held]):
             raise api_error(ApiError.ENTRY_HELD, params={"available": free})
+        if quantity <= available(entry, start, end, [item for item in items if not item.for_buyer]):
+            raise api_error(ApiError.ENTRY_HELD_FOR_BUYER, params={"available": free})
         raise api_error(ApiError.ENTRY_NOT_AVAILABLE, params={"available": free})
 
 
@@ -188,7 +211,7 @@ def require_all_available(lines, kits=(), **without):
 
 
 def require_unreserved(entry, end, quantity, *, without_loan=None):
-    """Refuse a loan from today on when it would take pieces that a reservation needs or a problem holds.
+    """Refuse a loan from today on when it would take pieces that a reservation needs or that are held.
 
     Other days aren't checked: loans that only overlap other loans were always possible.
     """
@@ -201,6 +224,8 @@ def require_unreserved(entry, end, quantity, *, without_loan=None):
         free = capacity(entry) - sum(item.quantity for item in on_day)
         if quantity > free and any(item.held for item in on_day):
             raise api_error(ApiError.ENTRY_HELD, params={"available": max(free, 0)})
+        if quantity > free and any(item.for_buyer for item in on_day):
+            raise api_error(ApiError.ENTRY_HELD_FOR_BUYER, params={"available": max(free, 0)})
         if quantity > free and any(item.reserved for item in on_day):
             first = min(item.start for item in on_day if item.reserved)
             raise api_error(ApiError.ENTRY_RESERVED, params={"from": first.isoformat()})

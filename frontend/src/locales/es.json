@@ -441,6 +441,8 @@
         "checklist_exists": "Ya existe una lista para esto.",
         "entry_held": "Este elemento se devolvió con un problema. Se podrá prestar de nuevo cuando se resuelva.",
         "entry_held_quantity": "Algunos se devolvieron con un problema. Hasta que se resuelva, solo se pueden prestar {{available}}.",
+        "entry_held_for_buyer": "Este elemento está apartado para una venta.",
+        "entry_held_for_buyer_quantity": "Algunos están apartados para una venta. Solo se pueden prestar {{available}}.",
         "entries_not_available": "No disponible en este período: {{items}}."
       },
       "calendar": "Error al cargar el calendario.",
@@ -1030,6 +1032,20 @@
     "undoConfirm_one": "¿Deshacer esta venta? {{count}} unidad de «{{name}}» vuelve a las existencias.",
     "undoConfirm_other": "¿Deshacer esta venta? {{count}} unidades de «{{name}}» vuelven a las existencias.",
     "undoConfirmGone": "¿Eliminar esta venta? «{{name}}» ya no está en este inventario, así que las existencias no cambian.",
+    "hold": "Apartar",
+    "holdTitle": "Apartar: {{name}}",
+    "holdHint": "Nadie más puede comprar, tomar prestadas ni reservar estas unidades hasta que las vendas o las liberes.",
+    "holdNote": "Nota (opcional)",
+    "holdNotePlaceholder": "Para quién, hasta cuándo…",
+    "holdNoteHint": "Solo la ven los miembros del inventario. Se borra al vender o liberar las unidades.",
+    "held_one": "{{count}} unidad apartada",
+    "held_other": "{{count}} unidades apartadas",
+    "heldSince": "Desde el {{date}}",
+    "heldSinceBy": "Desde el {{date}}, por {{name}}",
+    "holdSold": "Vendido",
+    "release": "Liberar",
+    "releaseConfirm": "¿Liberar estas unidades? Otras personas podrán comprarlas o tomarlas prestadas de nuevo.",
+    "tooManyHeld": "Hay {{held}} unidades apartadas, pero solo {{count}} en venta.",
     "errors": {
       "load": "No se pudieron cargar las ventas.",
       "save": "No se pudo guardar el cambio.",
@@ -1039,7 +1055,9 @@
       "sales_currency_required": "Elige primero una moneda para los precios de este inventario.",
       "sales_not_offered": "Este artículo ya no está en venta.",
       "sales_not_enough_pieces": "No hay tantas unidades en venta. Disponibles: {{available}}",
-      "sales_pieces_lent_out": "Hay unidades prestadas o reservadas. Se pueden vender ahora: {{available}}"
+      "sales_pieces_lent_out": "Hay unidades prestadas o reservadas. Se pueden vender ahora: {{available}}",
+      "sales_pieces_held": "Algunas unidades están apartadas para otra persona. Se pueden vender ahora: {{available}}",
+      "sales_offer_has_holds": "Todavía hay unidades apartadas de este artículo. Véndelas o libéralas primero."
     }
   },
   "manageCodes": {

@@ -8,8 +8,10 @@ import { Textarea } from "@/components/ui/textarea"
 import type { SlotProps } from "@/slots/slot-manager"
 import { announceArticleQuantity } from "@/utils/article-quantity"
 
-import { salesApi, salesErrorMessage, type EntrySales, type StockMode } from "./api"
+import { salesApi, salesErrorMessage, unheldPieces, type EntrySales, type Hold, type StockMode } from "./api"
 import CurrencySelect from "./CurrencySelect"
+import HoldDialog from "./HoldDialog"
+import HoldList from "./HoldList"
 import { paidLabel, priceLabel } from "./prices"
 import SellDialog from "./SellDialog"
 import { selectClass } from "./styles"
@@ -49,7 +51,9 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
   // The form; null while the article isn't for sale.
   const [draft, setDraft] = useState<Draft | null>(null)
   const [busy, setBusy] = useState(false)
-  const [selling, setSelling] = useState(false)
+  // The held pieces to sell, or true for others.
+  const [selling, setSelling] = useState<Hold | boolean>(false)
+  const [holding, setHolding] = useState(false)
   const [error, setError] = useState("")
   // Translated when shown, so a language change doesn't load the card again.
   const [loadError, setLoadError] = useState<unknown>(null)
@@ -113,8 +117,17 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
     }, "sales.errors.save")
   }
 
-  function handleSold() {
+  function release(hold: Hold) {
+    if (!window.confirm(t("sales.releaseConfirm"))) return
+    void run(async () => {
+      await salesApi.release(hold.id)
+      show(await salesApi.entry(entryUuid))
+    }, "sales.errors.save")
+  }
+
+  function handleChanged() {
     setSelling(false)
+    setHolding(false)
     void run(async () => {
       const loaded = await salesApi.entry(entryUuid)
       show(loaded)
@@ -207,12 +220,14 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy || !unsaved}>{busy ? t("sales.saving") : t("sales.save")}</Button>
             {offer && <Button type="button" variant="outline" disabled={busy || unsaved || offer.sellable_pieces === 0} onClick={() => setSelling(true)}>{t("sales.sell")}</Button>}
+            {offer && <Button type="button" variant="outline" disabled={busy || unsaved || unheldPieces(offer) === 0} onClick={() => setHolding(true)}>{t("sales.hold")}</Button>}
           </div>
-          {offer && !unsaved && offer.sellable_pieces < offer.pieces_for_sale && <p>{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
+          {offer && !unsaved && offer.sellable_pieces < unheldPieces(offer) && <p>{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
           {!offer && <p className="text-muted-foreground">{t("sales.notSavedYet")}</p>}
           {offer && !unsaved && <p className="text-muted-foreground">{t("sales.offeredFor", { price: priceLabel(offer, current.currency, t, i18n.language) })}</p>}
         </form>
       )}
+      {offer && <HoldList offer={offer} busy={busy || unsaved} onSell={setSelling} onRelease={release} />}
 
       {sale && (
         <p className="border-t pt-3 text-muted-foreground">
@@ -224,7 +239,8 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
         </p>
       )}
       {error && <p role="alert" className="text-destructive">{error}</p>}
-      {selling && offer && <SellDialog entryUuid={entryUuid} offer={offer} currency={current.currency} onSold={handleSold} onClose={() => setSelling(false)} />}
+      {selling && offer && <SellDialog entryUuid={entryUuid} offer={offer} hold={selling === true ? undefined : selling} currency={current.currency} onSold={handleChanged} onClose={() => setSelling(false)} />}
+      {holding && offer && <HoldDialog entryUuid={entryUuid} offer={offer} onHeld={handleChanged} onClose={() => setHolding(false)} />}
     </section>
   )
 }

@@ -7,15 +7,16 @@ from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from inventory.models import Inventory, InventoryEntry
 from openinvento.api_errors import ApiError, api_error
 
-from .models import Offer, Sale, SalesSettings
+from .models import Hold, Offer, Sale, SalesSettings
 from .serializers import (
+    HoldSerializer,
     ListedOfferSerializer,
     NewSaleSerializer,
     OfferSerializer,
     SaleSerializer,
     SalesSettingsSerializer,
 )
-from .stock import currency_of, locked_entry, require_currency, sell, undo
+from .stock import currency_of, hold, locked_entry, require_currency, sell, undo
 
 
 class SalesView(StandardOrAPIKeyAuthMixin, APIView):
@@ -53,7 +54,7 @@ class OfferListView(SalesView):
     def get(self, request, inventory_uuid):
         offers = Offer.objects.current().filter(inventory=self.get_inventory(inventory_uuid), ended_at__isnull=True)
         return Response(
-            ListedOfferSerializer(offers.select_related("entry"), many=True, context={"request": request}).data
+            ListedOfferSerializer(offers.select_related("entry").prefetch_related("holds__created_by"), many=True, context={"request": request}).data
         )
 
 
@@ -92,13 +93,19 @@ class EntryView(SalesView):
         fields = {**fields, "inventory": entry.inventory, "ended_at": None}
         # A sale at the same moment is recorded before or after it, not in between.
         with locked_entry(entry.pk):
+            # Of another inventory, whose members held them.
+            Hold.objects.filter(offer=entry.pk).exclude(offer__inventory=entry.inventory).delete()
             Offer.objects.update_or_create(
                 entry=entry, defaults=fields, create_defaults={**fields, "created_by": request.user},
             )
         return self.respond_with(entry)
 
     def delete(self, request, entry_uuid):
-        Offer.objects.filter(entry=self.get_article(entry_uuid)).delete()
+        entry = self.get_article(entry_uuid)
+        with locked_entry(entry.pk):
+            if Hold.objects.filter(offer=entry.pk, offer__inventory=entry.inventory).exists():
+                raise api_error(ApiError.SALES_OFFER_HAS_HOLDS)
+            Offer.objects.filter(entry=entry).delete()
         return Response(status=204)
 
 
@@ -110,6 +117,44 @@ class SellView(SalesView):
         serializer = NewSaleSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         sale = sell(entry.pk, entry.inventory_id, request.user, **serializer.validated_data)
+        return Response(SaleSerializer(sale).data, status=201)
+
+
+class HoldsView(SalesView):
+    """Keep pieces of an offered article for a buyer: {"quantity": 1, "note": "For the neighbours"}."""
+
+    def post(self, request, entry_uuid):
+        entry = self.get_article(entry_uuid)
+        serializer = HoldSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        held = hold(entry.pk, entry.inventory_id, request.user, **serializer.validated_data)
+        return Response(HoldSerializer(held).data, status=201)
+
+
+class HoldView(SalesView):
+    """DELETE releases held pieces."""
+
+    def get_hold(self, hold_id):
+        return get_object_or_404(
+            Hold.objects.filter(offer__in=Offer.objects.current()).select_related("offer"),
+            pk=hold_id, offer__inventory__users=self.request.user,
+        )
+
+    def delete(self, request, hold_id):
+        self.get_hold(hold_id).delete()
+        return Response(status=204)
+
+
+class SellHoldView(HoldView):
+    """Held pieces were sold, all or some of them, with the same data as SellView."""
+
+    http_method_names = ("post", "options")
+
+    def post(self, request, hold_id):
+        offer = self.get_hold(hold_id).offer
+        serializer = NewSaleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        sale = sell(offer.pk, offer.inventory_id, request.user, hold_id=hold_id, **serializer.validated_data)
         return Response(SaleSerializer(sale).data, status=201)
 
 

@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from datetime import date
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Sum
 from django.http import Http404
 from django.utils import timezone
 
@@ -12,7 +12,7 @@ from inventory.models import InventoryEntry
 from modules import lending
 from openinvento.api_errors import ApiError, api_error
 
-from .models import Offer, Sale, SalesSettings, StockMode
+from .models import Hold, Offer, Sale, SalesSettings, StockMode
 
 
 def currency_of(inventory_id):
@@ -27,12 +27,18 @@ def require_currency(inventory_id, price):
     return currency if price else ""
 
 
+def held_for_buyers(entry_ids):
+    """Answers modules/holds.py. The offer of an article in another inventory doesn't count, nor do its holds."""
+    holds = Hold.objects.filter(offer__in=Offer.objects.current().filter(entry__in=entry_ids))
+    return dict(holds.order_by().values_list("offer").annotate(Sum("quantity")))
+
+
 def sellable_pieces(offer):
-    """The pieces for sale that can be handed over now and that nobody has reserved for a loan, on any later day."""
-    pieces = offer.pieces_for_sale()
+    """The pieces for sale that nobody else gets: not held for a buyer, here now, and not reserved for a loan later."""
+    pieces = max(offer.pieces_for_sale() - offer.held_pieces(), 0)
     if not pieces or not lending.can_book():
         return pieces
-    # The kept pieces can be the ones that are lent out.
+    # The kept pieces can be the ones that are lent out. The held ones are missing in both numbers.
     return min(pieces, lending.free_pieces(offer.entry, timezone.localdate(), date.max))
 
 
@@ -54,15 +60,55 @@ def _change_quantity(entry, pieces):
     InventoryEntry.objects.filter(pk=entry.pk).update(quantity=entry.quantity, updated_at=timezone.now())
 
 
-def sell(entry_id, inventory_id, user, quantity, price):
-    """Take sold pieces out of the stock and record the sale."""
+def _require_for_sale(offer, quantity):
+    """Refuse more pieces than are for sale and not held for someone."""
+    for_sale = offer.pieces_for_sale()
+    if quantity > for_sale:
+        raise api_error(ApiError.SALES_NOT_ENOUGH_PIECES, params={"available": for_sale})
+    unheld = max(for_sale - offer.held_pieces(), 0)
+    if quantity > unheld:
+        raise api_error(ApiError.SALES_PIECES_HELD, params={"available": unheld})
+
+
+def hold(entry_id, inventory_id, user, quantity, note=""):
+    """Keep pieces for a buyer. They can still be lent out at the moment, but not be reserved for a loan."""
+    with locked_entry(entry_id):
+        offer = Offer.objects.current().select_related("entry").filter(entry=entry_id, inventory=inventory_id).first()
+        if offer is None:
+            raise api_error(ApiError.SALES_NOT_OFFERED)
+        _require_for_sale(offer, quantity)
+        if lending.can_book():
+            unreserved = lending.unreserved_pieces(offer.entry)
+            if quantity > unreserved:
+                raise api_error(ApiError.SALES_PIECES_LENT_OUT, params={
+                    "available": min(unreserved, offer.pieces_for_sale() - offer.held_pieces()),
+                })
+        return Hold.objects.create(offer=offer, quantity=quantity, note=note, created_by=user)
+
+
+def _use_hold(hold_id, quantity):
+    """Take the pieces out of their hold, so the checks of the sale see them as free again."""
+    held = Hold.objects.filter(pk=hold_id).first()
+    if held is None:
+        raise Http404  # Someone else sold or released them.
+    if quantity > held.quantity:
+        raise api_error(ApiError.SALES_NOT_ENOUGH_PIECES, params={"available": held.quantity})
+    if quantity == held.quantity:
+        held.delete()
+    else:
+        held.quantity -= quantity
+        held.save(update_fields=("quantity",))
+
+
+def sell(entry_id, inventory_id, user, quantity, price, hold_id=None):
+    """Take sold pieces out of the stock and record the sale. With a hold, they are the ones held there."""
     with locked_entry(entry_id) as entry:
+        if hold_id is not None:
+            _use_hold(hold_id, quantity)
         offer = Offer.objects.current().select_related("entry").filter(entry=entry_id, inventory=inventory_id).first()
         if entry is None or offer is None:
             raise api_error(ApiError.SALES_NOT_OFFERED)
-        available = offer.pieces_for_sale()
-        if quantity > available:
-            raise api_error(ApiError.SALES_NOT_ENOUGH_PIECES, params={"available": available})
+        _require_for_sale(offer, quantity)
         sellable = sellable_pieces(offer)
         if quantity > sellable:
             raise api_error(ApiError.SALES_PIECES_LENT_OUT, params={"available": sellable})

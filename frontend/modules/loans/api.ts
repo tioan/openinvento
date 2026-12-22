@@ -225,7 +225,7 @@ export const loansApi = {
 }
 
 // The server answers in English with a code; these are translated, everything else gets the fallback text.
-const ERROR_CODES = ["entry_not_available", "entries_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty", "entry_held", "checklist_incomplete", "checklist_changed", "checklist_exists"]
+const ERROR_CODES = ["entry_not_available", "entries_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty", "entry_held", "entry_held_for_buyer", "checklist_incomplete", "checklist_changed", "checklist_exists"]
 
 type ErrorPayload = {
   code?: string
@@ -263,8 +263,8 @@ export const quantityName = ({ entry_name, quantity }: Pick<ItemLine, "entry_nam
 export function loanErrorMessage(t: TFunction, language: string, reason: unknown, fallbackKey: string) {
   const payload = errorPayload(reason)
   if (!payload?.code || !ERROR_CODES.includes(payload.code)) return t(fallbackKey)
-  if (payload.code === "entry_held" && payload.params?.available) {
-    return t("loans.errors.codes.entry_held_quantity", { available: payload.params.available })
+  if ((payload.code === "entry_held" || payload.code === "entry_held_for_buyer") && payload.params?.available) {
+    return t(`loans.errors.codes.${payload.code}_quantity`, { available: payload.params.available })
   }
   if (payload.code === "entry_not_available" && payload.params?.available) {
     return t("loans.errors.codes.entry_not_available_quantity", { available: payload.params.available })

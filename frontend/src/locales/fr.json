@@ -441,6 +441,8 @@
         "checklist_exists": "Il existe déjà une liste pour cela.",
         "entry_held": "Cet article est revenu avec un problème. Il pourra être prêté à nouveau une fois le problème résolu.",
         "entry_held_quantity": "Certains sont revenus avec un problème. En attendant, seuls {{available}} peuvent être prêtés.",
+        "entry_held_for_buyer": "Cet élément est mis de côté pour une vente.",
+        "entry_held_for_buyer_quantity": "Certains sont mis de côté pour une vente. Seuls {{available}} peuvent être prêtés.",
         "entries_not_available": "Indisponible pendant cette période : {{items}}."
       },
       "calendar": "Erreur lors du chargement du calendrier.",
@@ -1030,6 +1032,20 @@
     "undoConfirm_one": "Annuler cette vente ? {{count}} pièce de « {{name}} » revient dans le stock.",
     "undoConfirm_other": "Annuler cette vente ? {{count}} pièces de « {{name}} » reviennent dans le stock.",
     "undoConfirmGone": "Supprimer cette vente ? « {{name}} » n’est plus dans cet inventaire, le stock ne change donc pas.",
+    "hold": "Mettre de côté",
+    "holdTitle": "Mettre de côté : {{name}}",
+    "holdHint": "Personne d’autre ne peut acheter, emprunter ou réserver ces pièces tant que vous ne les avez pas vendues ou libérées.",
+    "holdNote": "Note (facultatif)",
+    "holdNotePlaceholder": "Pour qui, jusqu’à quand…",
+    "holdNoteHint": "Seuls les membres de l’inventaire la voient. Elle est supprimée dès que les pièces sont vendues ou libérées.",
+    "held_one": "{{count}} pièce mise de côté",
+    "held_other": "{{count}} pièces mises de côté",
+    "heldSince": "Depuis le {{date}}",
+    "heldSinceBy": "Depuis le {{date}}, par {{name}}",
+    "holdSold": "Vendu",
+    "release": "Libérer",
+    "releaseConfirm": "Libérer ces pièces ? D’autres pourront de nouveau les acheter ou les emprunter.",
+    "tooManyHeld": "{{held}} pièces sont mises de côté, mais seulement {{count}} sont en vente.",
     "errors": {
       "load": "Impossible de charger les ventes.",
       "save": "Impossible d’enregistrer la modification.",
@@ -1039,7 +1055,9 @@
       "sales_currency_required": "Choisissez d’abord une devise pour les prix de cet inventaire.",
       "sales_not_offered": "Cet article n’est plus à vendre.",
       "sales_not_enough_pieces": "Il n’y a pas autant de pièces à vendre. Disponibles : {{available}}",
-      "sales_pieces_lent_out": "Des pièces sont prêtées ou réservées. Vendables maintenant : {{available}}"
+      "sales_pieces_lent_out": "Des pièces sont prêtées ou réservées. Vendables maintenant : {{available}}",
+      "sales_pieces_held": "Des pièces sont mises de côté pour quelqu’un d’autre. Vendables maintenant : {{available}}",
+      "sales_offer_has_holds": "Des pièces de cet article sont encore mises de côté. Vendez-les ou libérez-les d’abord."
     }
   },
   "manageCodes": {

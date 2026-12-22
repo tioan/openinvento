@@ -441,6 +441,8 @@
         "checklist_exists": "Dafür gibt es schon eine Checkliste.",
         "entry_held": "Dieses Objekt kam mit einem Problem zurück. Es lässt sich wieder verleihen, sobald das Problem erledigt ist.",
         "entry_held_quantity": "Einige davon kamen mit einem Problem zurück. Bis es erledigt ist, lassen sich nur {{available}} verleihen.",
+        "entry_held_for_buyer": "Dieses Objekt ist für einen Kauf zurückgelegt.",
+        "entry_held_for_buyer_quantity": "Einige davon sind für einen Kauf zurückgelegt. Nur {{available}} lassen sich verleihen.",
         "entries_not_available": "In diesem Zeitraum nicht frei: {{items}}."
       },
       "calendar": "Fehler beim Laden des Kalenders.",
@@ -1030,6 +1032,20 @@
     "undoConfirm_one": "Verkauf rückgängig machen? {{count}} Stück von „{{name}}“ kommt zurück in den Bestand.",
     "undoConfirm_other": "Verkauf rückgängig machen? {{count}} Stück von „{{name}}“ kommen zurück in den Bestand.",
     "undoConfirmGone": "Verkauf löschen? „{{name}}“ ist nicht mehr in diesem Inventar, der Bestand ändert sich deshalb nicht.",
+    "hold": "Zurücklegen",
+    "holdTitle": "Zurücklegen: {{name}}",
+    "holdHint": "Niemand sonst kann diese Stücke kaufen, leihen oder reservieren, bis du sie verkaufst oder freigibst.",
+    "holdNote": "Notiz (optional)",
+    "holdNotePlaceholder": "Für wen, bis wann…",
+    "holdNoteHint": "Nur Mitglieder des Inventars sehen sie. Sie wird gelöscht, sobald die Stücke verkauft oder freigegeben sind.",
+    "held_one": "{{count}} Stück zurückgelegt",
+    "held_other": "{{count}} Stück zurückgelegt",
+    "heldSince": "Seit {{date}}",
+    "heldSinceBy": "Seit {{date}}, von {{name}}",
+    "holdSold": "Verkauft",
+    "release": "Freigeben",
+    "releaseConfirm": "Diese Stücke freigeben? Andere können sie dann wieder kaufen oder leihen.",
+    "tooManyHeld": "Zurückgelegt: {{held}} Stück, zu verkaufen sind aber nur {{count}}.",
     "errors": {
       "load": "Die Verkäufe konnten nicht geladen werden.",
       "save": "Die Änderung konnte nicht gespeichert werden.",
@@ -1039,7 +1055,9 @@
       "sales_currency_required": "Wähle zuerst eine Währung für die Preise dieses Inventars.",
       "sales_not_offered": "Dieser Artikel ist nicht mehr zu verkaufen.",
       "sales_not_enough_pieces": "So viele Stücke sind nicht zu verkaufen. Verfügbar: {{available}}",
-      "sales_pieces_lent_out": "Ein Teil ist verliehen oder reserviert. Jetzt verkäuflich: {{available}}"
+      "sales_pieces_lent_out": "Ein Teil ist verliehen oder reserviert. Jetzt verkäuflich: {{available}}",
+      "sales_pieces_held": "Ein Teil ist für jemand anderen zurückgelegt. Jetzt verkäuflich: {{available}}",
+      "sales_offer_has_holds": "Von diesem Artikel sind noch Stücke zurückgelegt. Verkaufe sie oder gib sie zuerst frei."
     }
   },
   "manageCodes": {

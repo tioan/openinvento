@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { getMediaUrl } from "@/utils/api/base"
 
-import { salesApi, salesErrorMessage, type ListedOffer, type Sale } from "./api"
+import { salesApi, salesErrorMessage, unheldPieces, type Hold, type ListedOffer, type Sale } from "./api"
 import CurrencySelect from "./CurrencySelect"
+import HoldDialog from "./HoldDialog"
+import HoldList from "./HoldList"
 import { paidLabel, priceLabel } from "./prices"
 import SellDialog from "./SellDialog"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
@@ -41,7 +43,8 @@ function InventorySales({ inventory }: { inventory: string }) {
   const [loadError, setLoadError] = useState<unknown>(null)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
-  const [selling, setSelling] = useState<ListedOffer | null>(null)
+  const [selling, setSelling] = useState<{ offer: ListedOffer; hold?: Hold } | null>(null)
+  const [holding, setHolding] = useState<ListedOffer | null>(null)
 
   useEffect(() => {
     let active = true
@@ -74,6 +77,16 @@ function InventorySales({ inventory }: { inventory: string }) {
     const question = sale.can_restore ? "sales.undoConfirm" : "sales.undoConfirmGone"
     if (!window.confirm(t(question, { count: sale.quantity, name: sale.entry_name }))) return
     void run(() => salesApi.undo(sale.id), "sales.errors.undo")
+  }
+
+  function release(hold: Hold) {
+    if (window.confirm(t("sales.releaseConfirm"))) void run(() => salesApi.release(hold.id), "sales.errors.save")
+  }
+
+  function reload() {
+    setSelling(null)
+    setHolding(null)
+    void run(async () => undefined, "sales.errors.load")
   }
 
   function changeCurrency(currency: string) {
@@ -112,9 +125,11 @@ function InventorySales({ inventory }: { inventory: string }) {
                     <p className="text-muted-foreground">
                       {offer.pieces_for_sale === 0 ? t("sales.nothingLeft") : t("sales.countForSale", { count: offer.pieces_for_sale, quantity: offer.quantity })}
                     </p>
-                    {offer.sellable_pieces < offer.pieces_for_sale && <p className="text-muted-foreground">{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
+                    {offer.sellable_pieces < unheldPieces(offer) && <p className="text-muted-foreground">{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
                   </div>
-                  <Button type="button" variant="outline" disabled={busy || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling(offer)}>{t("sales.sell")}</Button>
+                  <Button type="button" variant="outline" disabled={busy || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling({ offer })}>{t("sales.sell")}</Button>
+                  <Button type="button" variant="outline" disabled={busy || unheldPieces(offer) === 0} aria-label={t("sales.holdTitle", { name: offer.entry_name })} onClick={() => setHolding(offer)}>{t("sales.hold")}</Button>
+                  <HoldList offer={offer} busy={busy} onSell={(hold) => setSelling({ offer, hold })} onRelease={release} />
                 </li>
               )
             })}
@@ -153,11 +168,11 @@ function InventorySales({ inventory }: { inventory: string }) {
 
       {selling && (
         <SellDialog
-          entryUuid={selling.entry} offer={selling} currency={loaded.currency} name={selling.entry_name}
-          onClose={() => setSelling(null)}
-          onSold={() => { setSelling(null); void run(async () => undefined, "sales.errors.load") }}
+          entryUuid={selling.offer.entry} offer={selling.offer} hold={selling.hold} currency={loaded.currency} name={selling.offer.entry_name}
+          onClose={() => setSelling(null)} onSold={reload}
         />
       )}
+      {holding && <HoldDialog entryUuid={holding.entry} offer={holding} name={holding.entry_name} onClose={() => setHolding(null)} onHeld={reload} />}
     </div>
   )
 }

@@ -441,6 +441,8 @@
         "checklist_exists": "There already is a checklist for this.",
         "entry_held": "This item was returned with a problem. It can be lent out again once the problem is resolved.",
         "entry_held_quantity": "Some of these were returned with a problem. Only {{available}} can be lent out until it is resolved.",
+        "entry_held_for_buyer": "This item is held for a buyer.",
+        "entry_held_for_buyer_quantity": "Some of these are held for a buyer. Only {{available}} can be lent out.",
         "entries_not_available": "Not free in this period: {{items}}."
       },
       "calendar": "Error during loading the calendar.",
@@ -1030,6 +1032,20 @@
     "undoConfirm_one": "Undo this sale? {{count}} piece of “{{name}}” goes back into the stock.",
     "undoConfirm_other": "Undo this sale? {{count}} pieces of “{{name}}” go back into the stock.",
     "undoConfirmGone": "Delete this sale? “{{name}}” is no longer in this inventory, so its stock doesn’t change.",
+    "hold": "Hold pieces",
+    "holdTitle": "Hold pieces: {{name}}",
+    "holdHint": "Nobody else can buy, borrow or reserve these pieces until you sell or release them.",
+    "holdNote": "Note (optional)",
+    "holdNotePlaceholder": "For whom, until when…",
+    "holdNoteHint": "Only members of the inventory see it. It is deleted when the pieces are sold or released.",
+    "held_one": "{{count}} piece held",
+    "held_other": "{{count}} pieces held",
+    "heldSince": "Since {{date}}",
+    "heldSinceBy": "Since {{date}}, by {{name}}",
+    "holdSold": "Sold",
+    "release": "Release",
+    "releaseConfirm": "Release these pieces? Others can buy or borrow them again.",
+    "tooManyHeld": "{{held}} pieces are held, but only {{count}} are for sale.",
     "errors": {
       "load": "The sales could not be loaded.",
       "save": "The change could not be saved.",
@@ -1039,7 +1055,9 @@
       "sales_currency_required": "Choose a currency for the prices of this inventory first.",
       "sales_not_offered": "This article is not for sale any more.",
       "sales_not_enough_pieces": "Not that many pieces are for sale. Available: {{available}}",
-      "sales_pieces_lent_out": "Some pieces are lent out or reserved. Can be sold now: {{available}}"
+      "sales_pieces_lent_out": "Some pieces are lent out or reserved. Can be sold now: {{available}}",
+      "sales_pieces_held": "Some pieces are held for someone else. Can be sold now: {{available}}",
+      "sales_offer_has_holds": "Pieces of this article are still held. Sell or release them first."
     }
   },
   "manageCodes": {

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Offer, Sale
+from .models import Hold, Offer, Sale
 
 
 @admin.register(Offer)
@@ -9,6 +9,12 @@ class OfferAdmin(admin.ModelAdmin):
     list_filter = ("negotiable", "stock_mode")
     search_fields = ("entry__name",)
     raw_id_fields = ("entry", "created_by")
+
+
+@admin.register(Hold)
+class HoldAdmin(admin.ModelAdmin):
+    list_display = ("offer", "quantity", "created_at")
+    raw_id_fields = ("offer", "created_by")
 
 
 @admin.register(Sale)

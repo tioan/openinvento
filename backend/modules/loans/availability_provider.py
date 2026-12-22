@@ -3,17 +3,18 @@
 from django.db.models import Q, Sum
 
 from modules.availability import Availability
+from modules.holds import held_for_buyers
 
 from .availability import capacity, held_loans
 from .models import LENDABLE_TYPES, Loan
 
 
 def loan_availability(entries):
-    """Return {entry.pk: Availability} for the entries that can be lent, with one query.
+    """Return {entry.pk: Availability} for the entries that can be lent, with one query for the loans.
 
     An article has as many pieces as its quantity says, a box is one piece. An entry is lent out once
     the loans that aren't returned, no matter who recorded them, take all of its pieces. As long as
-    one piece is left that no open problem holds, it is available.
+    one piece is left that isn't held by an open problem or for a buyer, it is available.
     """
     pieces = {entry.pk: capacity(entry) for entry in entries if entry.type in LENDABLE_TYPES}
     if not pieces:
@@ -27,11 +28,15 @@ def loan_availability(entries):
         )
     }
 
+    for_buyers = held_for_buyers(pieces)
+
     def status(pk, count):
         # Both are None without such a loan, so an article with quantity 0 isn't lent out by itself.
         lent, held = taken.get(pk, (None, None))
         if lent is not None and lent >= count:
             return Availability.LENT_OUT
+        if pk in for_buyers:
+            held = (held or 0) + for_buyers[pk]
         if held is not None and (lent or 0) + held >= count:
             return Availability.UNAVAILABLE
         return Availability.AVAILABLE

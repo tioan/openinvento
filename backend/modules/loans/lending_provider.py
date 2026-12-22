@@ -7,6 +7,7 @@ from django.db.models import Q, Sum
 
 from inventory.models import InventoryEntry
 from modules.availability import Availability
+from modules.holds import held_for_buyers
 from modules.lending import BookableKit, BookingState, KitLine
 from openinvento.api_errors import ApiError, api_error
 
@@ -20,6 +21,7 @@ from .availability import (
     require_available,
     today,
     unavailable_groups,
+    unreserved,
     usages,
 )
 from .models import Kit, KitLoan, Loan, Reservation
@@ -32,6 +34,10 @@ def _from_today(starts_on, ends_on):
 
 def free_pieces(entry, starts_on, ends_on):
     return available(entry, *_from_today(starts_on, ends_on), usages(entry))
+
+
+def unreserved_pieces(entry):
+    return unreserved(entry, usages(entry))
 
 
 def busy_periods(entry, starts_on, ends_on):
@@ -77,12 +83,14 @@ def kits(pks, inventory):
 
     lent = pieces(Loan.objects.filter(entry__in=entries, returned_at__isnull=True))
     held = pieces(held_loans(entries))
+    for pk, count in held_for_buyers(entries).items():
+        held[pk] = held.get(pk, 0) + count
 
     def availability(items):
         left = {item: capacity(item.entry) - lent.get(item.entry_id, 0) - item.quantity for item in items}
         if any(item.entry_id in lent and pieces_left < 0 for item, pieces_left in left.items()):
             return Availability.LENT_OUT
-        # Pieces with an open problem are back, but can't be lent out.
+        # Pieces with an open problem or for a buyer are there, but can't be lent out.
         if any(item.entry_id in held and pieces_left < held[item.entry_id] for item, pieces_left in left.items()):
             return Availability.UNAVAILABLE
         return Availability.AVAILABLE
