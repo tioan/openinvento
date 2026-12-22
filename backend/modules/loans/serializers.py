@@ -57,6 +57,21 @@ class LendSeveralSerializer(serializers.ModelSerializer):
         fields = ("items", "due_at", "notes")
 
 
+class ReturnSeveralSerializer(serializers.Serializer):
+    MAX_LOANS = 200
+
+    loans = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=MAX_LOANS)
+
+
+class SeveralReservationsSerializer(serializers.Serializer):
+    reservations = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=MAX_LINES)
+
+    def validate_reservations(self, ids):
+        if len(set(ids)) != len(ids):
+            raise serializers.ValidationError("Name every reservation only once.")
+        return ids
+
+
 class PeriodMixin:
     """Checks the first and the last day of a reservation."""
 

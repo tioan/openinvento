@@ -486,6 +486,14 @@
       "some": "nur {{available}} frei",
       "rest": "Du kannst den Rest ohne sie buchen: {{items}}.",
       "bookRest": "Teilbuchung"
+    },
+    "selection": {
+      "count": "Ausgewählt: {{count}}",
+      "select": "{{name}} auswählen",
+      "clear": "Auswahl aufheben",
+      "returnSelected": "Auswahl zurückgeben",
+      "lendSelected": "Auswahl verleihen",
+      "cancelSelected": "Auswahl stornieren"
     }
   },
   "publicpage": {

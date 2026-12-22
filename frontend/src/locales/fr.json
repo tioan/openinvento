@@ -486,6 +486,14 @@
       "some": "seulement {{available}} disponibles",
       "rest": "Vous pouvez enregistrer le reste sans eux : {{items}}.",
       "bookRest": "Enregistrer le reste"
+    },
+    "selection": {
+      "count": "Sélection : {{count}}",
+      "select": "Sélectionner {{name}}",
+      "clear": "Effacer la sélection",
+      "returnSelected": "Rendre la sélection",
+      "lendSelected": "Prêter la sélection",
+      "cancelSelected": "Annuler la sélection"
     }
   },
   "publicpage": {

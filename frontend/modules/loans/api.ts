@@ -57,6 +57,7 @@ export const loansApi = {
   lendSeveral: (payload: { items: LinePayload[]; due_at: string | null; notes: string }) =>
     postData<Loan[]>("/api/loans/lend/", payload),
   return: (id: number) => postData<Loan>(`/api/loans/${id}/return/`),
+  returnSeveral: (loans: number[]) => postData<Loan[]>("/api/loans/return/", { loans }),
   listReservations: (inventory: string) =>
     fetchData<Reservation[]>(`/api/loans/reservations/?inventory=${encodeURIComponent(inventory)}`),
   reserve: (payload: Pick<Reservation, "entry" | "quantity" | "starts_on" | "ends_on" | "notes">) =>
@@ -65,6 +66,9 @@ export const loansApi = {
     postData<Reservation[]>("/api/loans/reservations/reserve/", payload),
   cancelReservation: (id: number) => postData<void>(`/api/loans/reservations/${id}/cancel/`),
   lendReservation: (id: number) => postData<Loan>(`/api/loans/reservations/${id}/lend/`),
+  // All of them, or none if one can't be cancelled or lent out.
+  cancelReservations: (reservations: number[]) => postData<void>("/api/loans/reservations/cancel/", { reservations }),
+  lendReservations: (reservations: number[]) => postData<Loan[]>("/api/loans/reservations/lend/", { reservations }),
   getSettings: (inventory: string) => fetchData<LoanSettings>(`/api/loans/settings/${inventory}/`),
   updateSettings: (inventory: string, settings: Partial<LoanSettings>) =>
     patchData<LoanSettings>(`/api/loans/settings/${inventory}/`, settings),

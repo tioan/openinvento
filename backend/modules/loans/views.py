@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, time
 
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import mixins, viewsets
@@ -30,6 +31,8 @@ from .serializers import (
     LoanSettingsSerializer,
     ReservationSerializer,
     ReserveSeveralSerializer,
+    ReturnSeveralSerializer,
+    SeveralReservationsSerializer,
 )
 
 
@@ -102,6 +105,18 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             ]
         return Response(self.get_serializer(loans, many=True).data, status=201)
 
+    @action(detail=False, methods=("post",), url_path="return")
+    def return_several(self, request):
+        """Mark several loans as returned, or none of them if one isn't found. Those that are back already stay as they are."""
+        serializer = ReturnSeveralSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        ids = set(serializer.validated_data["loans"])
+        loans = self.get_queryset().filter(pk__in=ids)
+        if len(loans) != len(ids):
+            raise Http404
+        Loan.objects.filter(pk__in=ids, returned_at__isnull=True).update(returned_at=timezone.now())
+        return Response(self.get_serializer(loans.all(), many=True).data)
+
 
 class ReservationViewSet(
     StandardOrAPIKeyAuthMixin, mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet,
@@ -167,10 +182,29 @@ class ReservationViewSet(
             raise api_error(ApiError.RESERVATION_CLOSED)
         return reservation
 
-    def lock_of(self, pk):
+    def lock_of(self, *pks):
         return locked_entries(Reservation.objects.filter(
-            pk=pk, entry__inventory__users=self.request.user,
+            pk__in=pks, entry__inventory__users=self.request.user,
         ).values_list("entry_id", flat=True))
+
+    def get_lendable(self, pk):
+        reservation = self.get_changeable(pk)
+        if reservation.starts_on > today() + DAY_TOLERANCE:
+            raise api_error(ApiError.RESERVATION_NOT_DUE)
+        return reservation
+
+    def lend_reservation(self, reservation, lent_at):
+        """The loan that a reservation becomes. It is due on the last reserved day."""
+        reservation.loan = Loan.objects.create(
+            entry=reservation.entry,
+            lent_by=self.request.user,
+            quantity=reservation.quantity,
+            lent_at=lent_at,
+            due_at=datetime.combine(reservation.ends_on, time.min, tzinfo=UTC),
+            notes=reservation.notes if reservation.reserved_by_id == self.request.user.pk else "",
+        )
+        reservation.save(update_fields=("loan",))
+        return reservation.loan
 
     @action(detail=True, methods=("post",))
     def cancel(self, request, pk=None):
@@ -182,28 +216,48 @@ class ReservationViewSet(
 
     @action(detail=True, methods=("post",))
     def lend(self, request, pk=None):
-        """Turn a due reservation into a loan that is due on the last reserved day."""
+        """Turn a due reservation into a loan."""
         with self.lock_of(pk):
-            reservation = self.get_changeable(pk)
-            if reservation.starts_on > today() + DAY_TOLERANCE:
-                raise api_error(ApiError.RESERVATION_NOT_DUE)
+            reservation = self.get_lendable(pk)
             # The entry may still be out on an overdue loan, or have fewer pieces than when it was reserved.
             require_available(
                 reservation.entry,
                 today(),
                 max(reservation.ends_on, today()),
                 reservation.quantity,
-                without_reservation=reservation.pk,
+                without_reservations=[reservation.pk],
             )
-            reservation.loan = Loan.objects.create(
-                entry=reservation.entry,
-                lent_by=request.user,
-                quantity=reservation.quantity,
-                due_at=datetime.combine(reservation.ends_on, time.min, tzinfo=UTC),
-                notes=reservation.notes if reservation.reserved_by_id == request.user.pk else "",
+            loan = self.lend_reservation(reservation, timezone.now())
+        return Response(LoanSerializer(loan, context={"request": request}).data, status=201)
+
+    def get_ids(self, request):
+        serializer = SeveralReservationsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return serializer.validated_data["reservations"]
+
+    @action(detail=False, methods=("post",), url_path="cancel")
+    def cancel_several(self, request):
+        """Cancel several reservations, or none of them if one can't be cancelled."""
+        ids = self.get_ids(request)
+        with self.lock_of(*ids):
+            for pk in ids:
+                self.get_changeable(pk)
+            Reservation.objects.filter(pk__in=ids).update(cancelled_at=timezone.now())
+        return Response(status=204)
+
+    @action(detail=False, methods=("post",), url_path="lend")
+    def lend_several(self, request):
+        """Turn several due reservations into loans, or none of them if the pieces for one are missing."""
+        ids = self.get_ids(request)
+        with self.lock_of(*ids):
+            reservations = [self.get_lendable(pk) for pk in ids]
+            require_all_available(
+                [Line(item.entry, today(), max(item.ends_on, today()), item.quantity) for item in reservations],
+                without_reservations=ids,
             )
-            reservation.save(update_fields=("loan",))
-        return Response(LoanSerializer(reservation.loan, context={"request": request}).data, status=201)
+            lent_at = timezone.now()
+            loans = [self.lend_reservation(item, lent_at) for item in reservations]
+        return Response(LoanSerializer(loans, many=True, context={"request": request}).data, status=201)
 
 
 class LoanSettingsView(StandardOrAPIKeyAuthMixin, APIView):

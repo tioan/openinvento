@@ -486,6 +486,14 @@
       "some": "solo {{available}} libres",
       "rest": "Puedes registrar el resto sin ellos: {{items}}.",
       "bookRest": "Registrar el resto"
+    },
+    "selection": {
+      "count": "Seleccionados: {{count}}",
+      "select": "Seleccionar {{name}}",
+      "clear": "Quitar selección",
+      "returnSelected": "Devolver selección",
+      "lendSelected": "Prestar selección",
+      "cancelSelected": "Cancelar selección"
     }
   },
   "publicpage": {

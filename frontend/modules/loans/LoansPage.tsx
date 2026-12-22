@@ -13,6 +13,8 @@ import ItemLines from "./ItemLines"
 import LoanSettingsSection from "./LoanSettingsSection"
 import MissingItemsDialog from "./MissingItemsDialog"
 import ReservationList from "./ReservationList"
+import { SelectBox, SelectionBar } from "./Selection"
+import { useSelection } from "./use-selection"
 
 export default function LoansPage() {
   const { selectedInventoryUuid } = useSelectedInventory()
@@ -37,7 +39,11 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [returningId, setReturningId] = useState<number | null>(null)
+  const [returningSelected, setReturningSelected] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const openLoans = loans.filter((loan) => loan.returned_at === null)
+  const selection = useSelection(openLoans)
+  const returning = returningId !== null || returningSelected
 
   const itemNames = useMemo(() => new Map([
     ...articles.map((article) => [`article:${article.uuid}`, article.name] as const),
@@ -130,6 +136,20 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     }
   }
 
+  async function handleReturnSelected() {
+    setReturningSelected(true)
+    setError(null)
+    try {
+      const returned = await loansApi.returnSeveral(selection.selected.map((loan) => loan.id))
+      setLoans((current) => current.map((loan) => returned.find((other) => other.id === loan.id) ?? loan))
+      selection.clear()
+    } catch {
+      setError(t("loans.errors.return"))
+    } finally {
+      setReturningSelected(false)
+    }
+  }
+
   function formatDate(value: string | null) {
     return value
       ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(value))
@@ -209,7 +229,9 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                 return (
                   <div key={loan.id} className="flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0">
                     <div className="flex min-w-0 items-center gap-3">
-                      <ArchiveIcon className="size-4 shrink-0 text-muted-foreground" />
+                      {selection.enabled && !loan.returned_at
+                        ? <SelectBox name={itemLabel} checked={selection.selected.includes(loan)} disabled={returning} onChange={(checked) => selection.toggle(loan.id, checked)} />
+                        : <ArchiveIcon className="size-4 shrink-0 text-muted-foreground" />}
                       <div className="min-w-0">
                         <p className="truncate font-medium">{itemLabel}{loan.entry_type === "article" && loan.quantity > 1 ? ` × ${loan.quantity}` : ""}</p>
                         <p className="text-sm text-muted-foreground">{t("loans.due")}: {formatDate(loan.due_at)}</p>
@@ -219,7 +241,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                     {loan.returned_at ? (
                       <span className="text-sm text-muted-foreground">{t("loans.returned", { date: formatDate(loan.returned_at) })}</span>
                     ) : (
-                      <Button type="button" variant="outline" size="sm" disabled={returningId === loan.id} onClick={() => void handleReturn(loan.id)}>
+                      <Button type="button" variant="outline" size="sm" disabled={returning} onClick={() => void handleReturn(loan.id)}>
                         <RotateCcwIcon />{returningId === loan.id ? t("loans.returning") : t("loans.markReturned")}
                       </Button>
                     )}
@@ -228,6 +250,11 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
               })}
             </div>
           )}
+          <SelectionBar count={selection.selected.length} disabled={returning} onClear={selection.clear}>
+            <Button type="button" size="sm" disabled={returning} onClick={() => void handleReturnSelected()}>
+              <RotateCcwIcon />{t(returningSelected ? "loans.returning" : "loans.selection.returnSelected")}
+            </Button>
+          </SelectionBar>
         </section>
       </div>
       {partial && (
