@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
 import { CheckIcon, CircleCheckIcon, ClockIcon, ImageIcon, PackageOpenIcon, PlusIcon } from "lucide-react"
 
+import CardPhoto from "@/components/card-photo"
 import { Button } from "@/components/ui/button"
 import { getPublicOfferView } from "@/slots/slot-manager"
 import { getApiUrl } from "@/utils/api/base"
@@ -31,7 +32,7 @@ export default function PublicEntryCard({ entry, offers, requesting }: PublicEnt
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground">
       {entry.image ? (
-        <img src={getApiUrl(entry.image)} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+        <CardPhoto src={getApiUrl(entry.image)} className="aspect-square w-full object-cover" />
       ) : (
         <div className="flex aspect-square w-full items-center justify-center bg-muted/40"><PlaceholderIcon className="size-8 text-muted-foreground" /></div>
       )}
