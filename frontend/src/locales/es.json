@@ -482,6 +482,36 @@
       "open": "Abrir",
       "readOnly": "Solo el propietario puede cambiar esta colección."
     },
+    "public": {
+      "title": "Vista pública",
+      "badge": "Pública",
+      "enable": "Compartir mediante un enlace público",
+      "enableHint": "Cualquiera que tenga el enlace ve el nombre, la descripción y la portada, además del nombre y la foto de cada entrada. Las ubicaciones y otros datos nunca se muestran.",
+      "memberHint": "Esta colección es pública. Cualquiera que tenga el enlace ve su nombre, descripción y portada, además del nombre y la foto de cada entrada.",
+      "link": "Enlace público",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado",
+      "open": "Abrir la vista pública",
+      "newLink": "Crear un enlace nuevo",
+      "newLinkConfirm": "¿Crear un enlace nuevo? El anterior dejará de funcionar de inmediato.",
+      "confirmTitle": "¿Hacer pública esta colección?",
+      "confirmText": "Cualquiera que tenga el enlace ve, sin iniciar sesión, el nombre, la descripción y la portada, además del nombre y la foto de cada entrada. Puedes ocultar entradas concretas en la vista pública.",
+      "sharedWarning": "Todos los miembros del inventario pueden editar esta colección. Si un miembro añade una entrada, su nombre y su foto pasan a ser públicos.",
+      "confirm": "Hacer pública",
+      "modeConfirm": "¿Permitir que todos los miembros la editen?",
+      "transferHint": "Seguirá siendo pública y solo el nuevo propietario podrá cambiarlo.",
+      "addHint": "Esta colección es pública: cualquiera que tenga el enlace ve el nombre y la foto de las entradas que añadas.",
+      "hidden": "Oculta en la vista pública",
+      "hide": "Ocultar {{name}} en la vista pública",
+      "show": "Mostrar {{name}} en la vista pública",
+      "takeOverTitle": "¿Conservar el enlace público anterior?",
+      "takeOverText": "Esta colección se compartió antes mediante un enlace público. Será privada cuando la asumas. Si vuelves a hacerla pública, ¿debe funcionar el enlace anterior o quieres uno nuevo?",
+      "keepLink": "Conservar el enlace anterior",
+      "loading": "Cargando…",
+      "notFound": "Esta colección no está disponible",
+      "notFoundHint": "El enlace es incorrecto o la colección ya no es pública.",
+      "empty": "Ahora mismo no hay nada en esta colección."
+    },
     "errors": {
       "load": "No se pudieron cargar las colecciones.",
       "loadOne": "No se pudo cargar la colección.",
@@ -494,6 +524,8 @@
       "transfer": "No se pudo pasar la colección.",
       "takeOver": "No se pudo asumir la colección.",
       "delete": "No se pudo eliminar la colección.",
+      "public": "No se pudo cambiar la vista pública.",
+      "hide": "No se pudo cambiar la entrada.",
       "collection_owner_only": "Solo el propietario de la colección puede hacer esto.",
       "collection_read_only": "Solo el propietario puede cambiar esta colección. Sin propietario, un miembro tiene que asumirla primero.",
       "collection_entry_type": "Solo artículos y cajas pueden estar en una colección.",
@@ -596,7 +628,7 @@
   "modules": {
     "collections": {
       "name": "Colecciones",
-      "description": "Agrupa artículos y cajas de distintas ubicaciones en colecciones con nombre, descripción e imagen de portada."
+      "description": "Agrupa artículos y cajas de distintas ubicaciones en colecciones con nombre, descripción e imagen de portada. Los propietarios pueden compartir una colección mediante un enlace público."
     },
     "loans": {
       "name": "Préstamos",

@@ -102,6 +102,12 @@ dashboard. A module page can't take over the path of a core page. `titleKey`
 is a translation key for the page title in the header and the sidebar label,
 so both follow the current language.
 
+A page for people who aren't signed in is registered with
+`registerPublicPage({ module, path, component })` and opens at
+`/public/<module-name>/<path>`, outside the app layout. As with the scan
+handler below, the component asks the module's public API, and the module lists
+`public-page`.
+
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the
 login with `registerScanHandler("<module-name>", MyScanRoute)`, as publicpage

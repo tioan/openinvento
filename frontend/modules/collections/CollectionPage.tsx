@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
-import { ArchiveIcon, BoxIcon, ImageIcon, PencilIcon, Trash2Icon, UserRoundCheckIcon, XIcon } from "lucide-react"
+import { ArchiveIcon, BoxIcon, EyeIcon, EyeOffIcon, ImageIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -12,6 +12,8 @@ import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
 import { collectionErrorMessage, collectionsApi, type Candidate, type CollectionDetail, type EditMode } from "./api"
 import EntryPicker from "./EntryPicker"
+import PublicViewSection from "./PublicViewSection"
+import TakeOverButton from "./TakeOverButton"
 
 const selectClass = "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
 
@@ -148,12 +150,16 @@ function CollectionView({ uuid }: { uuid: string }) {
   }
 
   async function changeMode(mode: EditMode) {
+    // From here on every member can make names and photos public by adding entries.
+    if (mode === "shared" && current.is_public && !window.confirm(`${t("collections.public.sharedWarning")} ${t("collections.public.modeConfirm")}`)) return
     await run(() => collectionsApi.update(current.uuid, { edit_mode: mode }), "collections.errors.save")
   }
 
   async function transfer() {
     const member = members.find((candidate) => candidate.uuid === newOwner)
-    if (!member || !window.confirm(t("collections.transferConfirm", { name: member.name || member.username }))) return
+    if (!member) return
+    const question = t("collections.transferConfirm", { name: member.name || member.username })
+    if (!window.confirm(current.is_public ? `${question} ${t("collections.public.transferHint")}` : question)) return
     const done = await run(() => collectionsApi.transfer(current.uuid, member.uuid), "collections.errors.transfer")
     if (done) setNewOwner("")
   }
@@ -217,6 +223,7 @@ function CollectionView({ uuid }: { uuid: string }) {
               <Button type="button" disabled={busy || !picked} onClick={() => void addPicked()}>{t("collections.addEntry")}</Button>
             </div>
           )}
+          {canEdit && current.is_public && <p className="text-sm text-muted-foreground">{t("collections.public.addHint")}</p>}
           {current.entries.length === 0 ? (
             <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.noEntries")}</div>
           ) : (
@@ -234,27 +241,44 @@ function CollectionView({ uuid }: { uuid: string }) {
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{entry.name}</span>
                       <span className="block truncate text-sm text-muted-foreground">{entry.location.length ? entry.location.join(" › ") : t("collections.noLocation")}</span>
+                      {entry.hidden && <span className="block text-xs text-muted-foreground">{t("collections.public.hidden")}</span>}
                     </span>
                   </Link>
-                  {canEdit && (
-                    <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("collections.removeEntry", { name: entry.name })} onClick={() => void removeEntry(entry.uuid)}>
-                      <XIcon />
-                    </Button>
-                  )}
+                  <span className="flex shrink-0">
+                    {isOwner && (
+                      <Button
+                        type="button" variant="ghost" size="icon" disabled={busy}
+                        title={t(entry.hidden ? "collections.public.show" : "collections.public.hide", { name: entry.name })}
+                        aria-label={t(entry.hidden ? "collections.public.show" : "collections.public.hide", { name: entry.name })}
+                        onClick={() => void run(() => collectionsApi.setHidden(current.uuid, entry.uuid, !entry.hidden), "collections.errors.hide")}
+                      >
+                        {entry.hidden ? <EyeOffIcon /> : <EyeIcon />}
+                      </Button>
+                    )}
+                    {canEdit && (
+                      <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("collections.removeEntry", { name: entry.name })} onClick={() => void removeEntry(entry.uuid)}>
+                        <XIcon />
+                      </Button>
+                    )}
+                  </span>
                 </div>
               ))}
             </div>
           )}
         </section>
 
+        <PublicViewSection collection={current} busy={busy} run={run} />
+
         <section className="grid gap-4 rounded-xl border bg-muted/15 p-5 text-sm">
           <h2 className="font-semibold">{t("collections.ownership")}</h2>
           <p>{ownerName ? t("collections.ownedBy", { name: ownerName }) : t("collections.noOwner")}</p>
           <p className="text-muted-foreground">{current.edit_mode === "shared" ? t("collections.modeSharedHint") : t("collections.modeOwnerHint")}</p>
           {current.permissions.can_take_over && (
-            <Button type="button" variant="outline" className="justify-self-start" disabled={busy} onClick={() => void run(() => collectionsApi.takeOver(current.uuid), "collections.errors.takeOver")}>
-              <UserRoundCheckIcon />{t("collections.takeOver")}
-            </Button>
+            <TakeOverButton
+              hasPublicLink={current.has_public_link}
+              busy={busy}
+              onTakeOver={(keepLink) => run(() => collectionsApi.takeOver(current.uuid, keepLink), "collections.errors.takeOver")}
+            />
           )}
           {isOwner && (
             <>

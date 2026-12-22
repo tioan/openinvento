@@ -1,4 +1,5 @@
 import os
+import secrets
 import uuid
 
 from django.conf import settings
@@ -19,6 +20,10 @@ def cover_upload_path(instance, filename):
     return os.path.join("collections", f"{uuid.uuid4()}{ext}")
 
 
+def generate_public_token():
+    return secrets.token_urlsafe(16)
+
+
 class EditMode(models.TextChoices):
     # Every member of the inventory edits the collection and its entries.
     SHARED = "shared", "Shared"
@@ -30,7 +35,8 @@ class Collection(models.Model):
     """A group of articles and boxes of one inventory, wherever they are stored.
 
     Members of the inventory see every collection. Who may change it depends on edit_mode; changing
-    the mode, passing the collection on and deleting it stay with the owner.
+    the mode, passing the collection on, deleting it and everything about the public view stay with
+    the owner.
     """
 
     uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
@@ -47,6 +53,10 @@ class Collection(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="owned_collections",
     )
     edit_mode = models.CharField(max_length=10, choices=EditMode.choices, default=EditMode.SHARED)
+    # What the owner chose. Whether visitors can see it also needs a current owner, see is_publicly_visible().
+    is_public = models.BooleanField(default=False)
+    # The secret part of the public link. Kept while the public view is off, so the same link works again later.
+    public_token = models.CharField(max_length=43, unique=True, null=True, blank=True, editable=False)
     entries = models.ManyToManyField(
         "inventory.InventoryEntry", through="CollectionEntry", related_name="collections", blank=True,
     )
@@ -67,9 +77,17 @@ class Collection(models.Model):
             return self.owner_id
         return None
 
+    def is_publicly_visible(self):
+        """Whether the public link works: without a current owner the collection counts as private."""
+        return bool(self.is_public and self.public_token and self.current_owner_id() is not None)
+
     def visible_items(self):
         """Its entries that are still in its inventory; an entry moved to another inventory drops out."""
         return self.items.filter(entry__inventory_id=self.inventory_id)
+
+    def public_items(self):
+        """The entries visitors see: the visible ones the owner didn't hide."""
+        return self.visible_items().filter(hidden=False)
 
     def __str__(self):
         return self.name
@@ -82,6 +100,10 @@ class CollectionEntry(models.Model):
     added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
     )
+    # Left out of the public view only; members always see the entry.
+    hidden = models.BooleanField(default=False)
+    # Names the entry in the public view, so visitors never learn the entry's own uuid.
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
 
     class Meta:
         ordering = ("entry__name",)

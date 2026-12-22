@@ -482,6 +482,36 @@
       "open": "Open",
       "readOnly": "Only the owner can change this collection."
     },
+    "public": {
+      "title": "Public view",
+      "badge": "Public",
+      "enable": "Share through a public link",
+      "enableHint": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry. Locations and other details are never shown.",
+      "memberHint": "This collection is public. Anyone with the link sees its name, description and cover image, and the name and photo of each entry.",
+      "link": "Public link",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "open": "Open the public view",
+      "newLink": "Create a new link",
+      "newLinkConfirm": "Create a new link? The old one stops working at once.",
+      "confirmTitle": "Make this collection public?",
+      "confirmText": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry, without signing in. You can hide single entries from the public view.",
+      "sharedWarning": "All members of the inventory can edit this collection. Any member who adds an entry makes its name and photo public.",
+      "confirm": "Make public",
+      "modeConfirm": "Let all members edit it?",
+      "transferHint": "It stays public, and only the new owner can change that.",
+      "addHint": "This collection is public: the name and photo of entries you add are visible to anyone with the link.",
+      "hidden": "Hidden from the public view",
+      "hide": "Hide {{name}} from the public view",
+      "show": "Show {{name}} in the public view",
+      "takeOverTitle": "Keep the old public link?",
+      "takeOverText": "This collection was shared through a public link before. It is private once you take it over. If you make it public again, should the old link work, or do you want a new one?",
+      "keepLink": "Keep the old link",
+      "loading": "Loading…",
+      "notFound": "This collection isn't available",
+      "notFoundHint": "The link is wrong, or the collection is no longer public.",
+      "empty": "There is nothing in this collection right now."
+    },
     "errors": {
       "load": "The collections could not be loaded.",
       "loadOne": "The collection could not be loaded.",
@@ -494,6 +524,8 @@
       "transfer": "The collection could not be passed on.",
       "takeOver": "The collection could not be taken over.",
       "delete": "The collection could not be deleted.",
+      "public": "The public view could not be changed.",
+      "hide": "The entry could not be changed.",
       "collection_owner_only": "Only the owner of the collection can do this.",
       "collection_read_only": "Only the owner can change this collection. Without an owner, a member has to take it over first.",
       "collection_entry_type": "Only articles and boxes can be in a collection.",
@@ -596,7 +628,7 @@
   "modules": {
     "collections": {
       "name": "Collections",
-      "description": "Groups articles and boxes across locations into collections with a name, description and cover image."
+      "description": "Groups articles and boxes across locations into collections with a name, description and cover image. Owners can share a collection through a public link."
     },
     "loans": {
       "name": "Loans",

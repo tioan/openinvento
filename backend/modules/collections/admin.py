@@ -11,8 +11,8 @@ class CollectionEntryInline(admin.TabularInline):
 
 @admin.register(Collection)
 class CollectionAdmin(admin.ModelAdmin):
-    list_display = ("name", "inventory", "owner", "edit_mode", "updated_at")
-    list_filter = ("edit_mode",)
+    list_display = ("name", "inventory", "owner", "edit_mode", "is_public", "updated_at")
+    list_filter = ("edit_mode", "is_public")
     search_fields = ("name", "inventory__name", "owner__username")
     raw_id_fields = ("inventory", "owner", "parent")
     inlines = (CollectionEntryInline,)

@@ -21,6 +21,12 @@ export type Collection = {
   edit_mode: EditMode
   entry_count: number
   permissions: CollectionPermissions
+  // Whether the public link works right now; false without an owner.
+  is_public: boolean
+  // For every member while the link works, otherwise only for the owner.
+  public_token: string | null
+  // Whether there is a link, working or not.
+  has_public_link: boolean
   created_at: string
   updated_at: string
   // Only when listed with ?entry=.
@@ -35,11 +41,29 @@ export type CollectionItem = {
   image: string | null
   location: string[]
   added_at: string
+  // Left out of the public view.
+  hidden: boolean
 }
 
 export type CollectionDetail = Collection & { entries: CollectionItem[] }
 
 export type Candidate = { uuid: string; name: string; type: "article" | "box" }
+
+// What anyone with the public link gets.
+export type PublicCollectionEntry = {
+  id: string
+  name: string
+  // API path of the photo, or null.
+  image: string | null
+}
+
+export type PublicCollection = {
+  name: string
+  description: string
+  // API path of the cover image, or null.
+  cover: string | null
+  entries: PublicCollectionEntry[]
+}
 
 const base = "/api/collections/"
 
@@ -56,7 +80,14 @@ export const collectionsApi = {
   addEntries: (uuid: string, entries: string[]) => postData<CollectionDetail>(`${base}${uuid}/entries/`, { entries }),
   removeEntry: (uuid: string, entry: string) => deleteData<void>(`${base}${uuid}/entries/${entry}/`),
   transfer: (uuid: string, owner: string) => postData<CollectionDetail>(`${base}${uuid}/transfer/`, { owner }),
-  takeOver: (uuid: string) => postData<CollectionDetail>(`${base}${uuid}/take-over/`),
+  // keepLink: the old public link works again once the new owner makes the collection public.
+  takeOver: (uuid: string, keepLink: boolean) =>
+    postData<CollectionDetail>(`${base}${uuid}/take-over/`, { keep_link: keepLink }),
+  publish: (uuid: string) => putData<CollectionDetail>(`${base}${uuid}/public/`, {}),
+  unpublish: (uuid: string) => deleteData<CollectionDetail>(`${base}${uuid}/public/`),
+  newPublicLink: (uuid: string) => postData<CollectionDetail>(`${base}${uuid}/public/new-link/`),
+  setHidden: (uuid: string, entry: string, hidden: boolean) =>
+    patchData<CollectionDetail>(`${base}${uuid}/entries/${entry}/`, { hidden }),
   uploadCover: (uuid: string, file: File) => {
     const data = new FormData()
     data.append("cover", file)
@@ -70,6 +101,14 @@ export const collectionsApi = {
     return [...articles, ...boxes]
   },
   coverUrl: (collection: Collection) => (collection.cover ? getApiUrl(collection.cover) : null),
+
+  // Public, for people who are not signed in. 404 while the collection isn't public.
+  publicView: (token: string) => fetchData<PublicCollection>(`${base}public/${encodeURIComponent(token)}/`),
+}
+
+/** The address of the public view, to pass on. */
+export function publicCollectionUrl(token: string) {
+  return `${window.location.origin}/public/collections/${token}`
 }
 
 /** The translated text for an error of the collections API, by its code; otherwise the given fallback. */

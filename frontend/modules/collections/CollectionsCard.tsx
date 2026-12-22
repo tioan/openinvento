@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
+import { GlobeIcon } from "lucide-react"
 
 import type { SlotProps } from "@/slots/slot-manager"
 
@@ -71,6 +72,11 @@ function EntryCollectionsCard({ entryUuid }: { entryUuid: string }) {
                   onChange={(event) => void toggle(collection, event.target.checked)}
                 />
                 {collection.name}
+                {collection.is_public && (
+                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={t("collections.public.addHint")}>
+                    <GlobeIcon className="size-3.5" />{t("collections.public.badge")}
+                  </span>
+                )}
               </label>
               <Link to={`/app/collections/${collection.uuid}`} className="text-xs text-muted-foreground underline-offset-4 hover:underline">{t("collections.card.open")}</Link>
             </li>

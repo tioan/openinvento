@@ -23,18 +23,35 @@ def collection_permissions(collection, user):
     }
 
 
-class CollectionSerializer(serializers.ModelSerializer):
+class ChangedFieldsMixin:
+    """Saves only the fields that were sent.
+
+    A full save would write back values read earlier, and could so undo an owner switching the public
+    view off at the same moment.
+    """
+
+    def update(self, instance, validated_data):
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        instance.save(update_fields=(*validated_data, "updated_at"))
+        return instance
+
+
+class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
     owner = serializers.SerializerMethodField()
     cover = serializers.SerializerMethodField()
     entry_count = serializers.IntegerField(read_only=True, default=0)
     permissions = serializers.SerializerMethodField()
+    is_public = serializers.SerializerMethodField()
+    public_token = serializers.SerializerMethodField()
+    has_public_link = serializers.SerializerMethodField()
 
     class Meta:
         model = Collection
         fields = (
             "uuid", "inventory", "name", "description", "cover", "owner", "edit_mode", "entry_count",
-            "permissions", "created_at", "updated_at",
+            "permissions", "is_public", "public_token", "has_public_link", "created_at", "updated_at",
         )
         read_only_fields = ("uuid", "created_at", "updated_at")
 
@@ -61,6 +78,19 @@ class CollectionSerializer(serializers.ModelSerializer):
 
     def get_permissions(self, collection):
         return collection_permissions(collection, self.context["request"].user)
+
+    def get_is_public(self, collection):
+        return bool(collection.is_public and collection.public_token and has_current_owner(collection))
+
+    def get_public_token(self, collection):
+        """The token of the public link: for every member while it works, otherwise only for the owner."""
+        if self.get_is_public(collection) or self.get_permissions(collection)["is_owner"]:
+            return collection.public_token
+        return None
+
+    def get_has_public_link(self, collection):
+        """Whether there is a link, working or not; whoever takes the collection over can keep it."""
+        return bool(collection.public_token)
 
     def to_representation(self, collection):
         data = super().to_representation(collection)
@@ -101,11 +131,12 @@ class CollectionDetailSerializer(CollectionSerializer):
                 "image": image_field.to_representation(entry.image),
                 "location": location,
                 "added_at": item.added_at,
+                "hidden": item.hidden,
             })
         return result
 
 
-class CoverSerializer(serializers.ModelSerializer):
+class CoverSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     # A declared field doesn't get the model field's validators, so pass them on: JPEG and PNG only,
     # the size limit and no data appended to the image.
     cover = serializers.ImageField(validators=Collection._meta.get_field("cover").validators)

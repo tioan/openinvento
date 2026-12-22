@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
-import { LibraryBigIcon, PlusIcon } from "lucide-react"
+import { GlobeIcon, LibraryBigIcon, PlusIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -86,7 +86,10 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
                     <div className="grid gap-1 p-4">
                       <p className="truncate font-medium group-hover:text-primary">{collection.name}</p>
                       {collection.description && <p className="line-clamp-2 text-sm text-muted-foreground">{collection.description}</p>}
-                      <p className="text-xs text-muted-foreground">{t("collections.entryCount", { count: collection.entry_count })}</p>
+                      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                        {t("collections.entryCount", { count: collection.entry_count })}
+                        {collection.is_public && <span className="inline-flex items-center gap-1"><GlobeIcon className="size-3.5" />{t("collections.public.badge")}</span>}
+                      </p>
                     </div>
                   </Link>
                 )

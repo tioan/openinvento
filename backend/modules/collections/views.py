@@ -16,7 +16,12 @@ from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from openinvento.api_errors import ApiError, api_error
 
-from .models import COLLECTABLE_TYPES, Collection, CollectionEntry
+from .models import (
+    COLLECTABLE_TYPES,
+    Collection,
+    CollectionEntry,
+    generate_public_token,
+)
 from .serializers import (
     CollectionDetailSerializer,
     CollectionSerializer,
@@ -32,6 +37,14 @@ class EntryListSerializer(serializers.Serializer):
 
 class TransferSerializer(serializers.Serializer):
     owner = serializers.UUIDField()
+
+
+class TakeOverSerializer(serializers.Serializer):
+    keep_link = serializers.BooleanField(default=False)
+
+
+class HiddenSerializer(serializers.Serializer):
+    hidden = serializers.BooleanField()
 
 
 def parse_uuid(value, field):
@@ -158,6 +171,40 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         collection.save(update_fields=("updated_at",))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    @remove_entry.mapping.patch
+    def update_entry(self, request, pk=None, entry_uuid=None):
+        """Leaves an entry out of the public view, or shows it again: {"hidden": true}."""
+        collection = self.get_object()
+        self.check_is_owner(collection)
+        serializer = HiddenSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        updated = collection.visible_items().filter(entry_id=parse_uuid(entry_uuid, "entry")).update(
+            hidden=serializer.validated_data["hidden"],
+        )
+        if not updated:
+            raise NotFound()
+        return self.respond_with(collection)
+
+    @action(detail=True, methods=("put", "delete"))
+    def public(self, request, pk=None):
+        """PUT makes the collection public, DELETE private again. The link stays the same."""
+        collection = self.get_object()
+        self.check_is_owner(collection)
+        collection.is_public = request.method == "PUT"
+        if collection.is_public and not collection.public_token:
+            collection.public_token = generate_public_token()
+        collection.save(update_fields=("is_public", "public_token", "updated_at"))
+        return self.respond_with(collection)
+
+    @action(detail=True, methods=("post",), url_path="public/new-link")
+    def new_public_link(self, request, pk=None):
+        """Replaces the public link; the old one stops working at once."""
+        collection = self.get_object()
+        self.check_is_owner(collection)
+        collection.public_token = generate_public_token()
+        collection.save(update_fields=("public_token", "updated_at"))
+        return self.respond_with(collection)
+
     @action(detail=True, methods=("post",))
     def transfer(self, request, pk=None):
         """Passes the collection on to another member of its inventory: {"owner": <user uuid>}."""
@@ -174,15 +221,22 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
 
     @action(detail=True, methods=("post",), url_path="take-over")
     def take_over(self, request, pk=None):
-        """Makes the user the owner of a collection whose owner is gone."""
+        """Makes the user the owner of a collection whose owner is gone, and the collection private.
+
+        {"keep_link": true} keeps the public link for when the new owner makes the collection public
+        again. Otherwise the link is dropped and the next one is new.
+        """
         collection = self.get_object()
+        serializer = TakeOverSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        changes = {"owner": request.user, "is_public": False, "updated_at": timezone.now()}
+        if not serializer.validated_data["keep_link"]:
+            changes["public_token"] = None
         already_owned = api_error(ApiError.COLLECTION_HAS_OWNER)
         if has_current_owner(collection):
             raise already_owned
         # Only if nobody took it over in the meantime.
-        taken = Collection.objects.filter(pk=collection.pk, owner_id=collection.owner_id).update(
-            owner=request.user, updated_at=timezone.now(),
-        )
+        taken = Collection.objects.filter(pk=collection.pk, owner_id=collection.owner_id).update(**changes)
         if not taken:
             raise already_owned
         return self.respond_with(collection)
