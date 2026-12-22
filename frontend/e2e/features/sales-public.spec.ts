@@ -30,6 +30,8 @@ test('visitors see what is for sale until the page is private', async ({ page, b
   const { clamp, saw } = await createKit(page, name)
   await offerKit(page, name)
   await page.locator('section[aria-labelledby=sales-kits]').getByRole('link', { name: clamp }).click()
+  // The old page stays until the new one is ready.
+  await expect(page.locator('#sales-offers')).toHaveCount(0)
   const card = page.locator('section[aria-labelledby^=sales-]')
   await card.getByRole('switch').click()
   await card.locator('select').first().selectOption('free')
