@@ -1318,7 +1318,7 @@
       "showAll": "Alle zeigen",
       "hideAll": "Alle verbergen",
       "hint": "Das Bild des Artikels ist immer zu sehen. Tippe auf ein Foto, um es zu zeigen oder zu verbergen.",
-      "visible": "{{visible}} von {{count}} weiteren Fotos sind zu sehen.",
+      "visible": "Zu sehen: {{visible}} von {{count}} weiteren Fotos.",
       "toggle": "Foto {{number}} für Käufer zeigen"
     }
   },

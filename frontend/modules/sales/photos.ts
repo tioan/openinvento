@@ -6,8 +6,12 @@ const STORAGE_KEY = "openinvento:keep-sales-photos"
 
 /** The address of a public photo. keep: the browser may use it again without asking the server. */
 export function photoUrl(path: string, { small = false, keep = false }) {
-  const query = new URLSearchParams({ ...(small && { small: "1" }), ...(keep && { keep: "1" }) }).toString()
-  return getApiUrl(query ? `${path}?${query}` : path)
+  // The address of an image already has a query with its version.
+  const [address, version] = path.split("?")
+  const query = new URLSearchParams(version)
+  if (small) query.set("small", "1")
+  if (keep) query.set("keep", "1")
+  return getApiUrl(query.size > 0 ? `${address}?${query}` : address)
 }
 
 /** Whether this visitor lets the browser keep photos. Only this browser knows. */

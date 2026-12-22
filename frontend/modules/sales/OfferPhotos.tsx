@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -16,6 +16,8 @@ export default function OfferPhotos({ entryUuid }: { entryUuid: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ reason: unknown; key: string } | null>(null)
 
+  const reload = useRef(() => {})
+
   useEffect(() => {
     let latest = 0
     const load = () => {
@@ -28,9 +30,10 @@ export default function OfferPhotos({ entryUuid }: { entryUuid: string }) {
         if (request === latest) setError({ reason, key: "sales.errors.load" })
       })
     }
+    reload.current = load
     load()
     const stop = onEntryPhotosChange(entryUuid, load)
-    return () => { latest = -1; stop() }
+    return () => { latest = -1; reload.current = () => {}; stop() }
   }, [entryUuid])
 
   async function change(save: () => Promise<EntryPhoto[]>) {
@@ -39,6 +42,8 @@ export default function OfferPhotos({ entryUuid }: { entryUuid: string }) {
     try {
       const saved = new Map((await save()).map((photo) => [photo.uuid, photo]))
       setPhotos((current) => current.map((photo) => saved.get(photo.uuid) ?? photo))
+      // Replaces a request that is still running, whose answer may be from before the change.
+      reload.current()
     } catch (reason) {
       setError({ reason, key: "sales.errors.save" })
     } finally {

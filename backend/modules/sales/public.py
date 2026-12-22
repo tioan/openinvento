@@ -9,6 +9,7 @@ from django.db.models import Prefetch
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils.crypto import salted_hmac
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -77,6 +78,13 @@ def _state(unheld, availability):
     return PublicState.AVAILABLE
 
 
+def _image_address(address, image):
+    """The address of an article's image. It changes with the image, so a browser that keeps photos loads the new one."""
+    # Not the name of the file itself, which is nothing for visitors.
+    version = salted_hmac("sales.public_image", image.name).hexdigest()[:12]
+    return f"{reverse('sales-public-image', args=address)}?v={version}"
+
+
 class PublicOfferSerializer(serializers.ModelSerializer):
     """One article. Everything listed here is visible to anyone with the link."""
 
@@ -100,7 +108,7 @@ class PublicOfferSerializer(serializers.ModelSerializer):
 
     def get_photos(self, offer):
         address = (self.context["token"], offer.public_id)
-        first = [reverse("sales-public-image", args=address)] if offer.entry.image else []
+        first = [_image_address(address, offer.entry.image)] if offer.entry.image else []
         return first + [reverse("sales-public-photo", args=(*address, photo.pk)) for photo in offer.entry.public_photos]
 
     def get_price(self, offer):
