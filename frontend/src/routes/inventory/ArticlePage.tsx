@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch"
 import { removeFavorite } from "@/utils/favorites"
 import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
 import { getArticleIcon } from "@/utils/article-icons"
+import { subscribeToArticleQuantity } from "@/utils/article-quantity"
 import { ImageUploadField } from "@/components/inventory/image-upload-field"
 import { BarcodeListField } from "@/components/inventory/barcode-list-field"
 import { CategoryFields } from "@/components/inventory/category-fields"
@@ -78,6 +79,11 @@ export default function ArticlePage() {
     window.addEventListener("beforeunload", warnBeforeUnload)
     return () => window.removeEventListener("beforeunload", warnBeforeUnload)
   }, [unsavedChanges])
+
+  // The form gets the new quantity, so saving it doesn't bring back the old one.
+  useEffect(() => subscribeToArticleQuantity((change) => {
+    setArticle((current) => current?.uuid === change.article ? { ...current, quantity: change.quantity } : current)
+  }), [])
 
   // Navigates once the saved state has rendered, so the blocker no longer sees unsaved changes. The target
   // is always another route, which unmounts this page, so pendingNavigation needs no reset.
@@ -351,7 +357,8 @@ export default function ArticlePage() {
               </Field>
 
               <Field label={t("articles.page.fields.quantity")}>
-                <input name="quantity" type="number" min="0" defaultValue={article.quantity} />
+                {/* The key: a new default value alone doesn't change what the field shows. */}
+                <input key={article.quantity} name="quantity" type="number" min="0" defaultValue={article.quantity} />
               </Field>
 
               <label className="flex items-center gap-2 text-sm font-medium">

@@ -1,0 +1,5 @@
+{
+  "name": "Sales",
+  "description": "Marks articles as for sale, with a price and how many pieces to keep, and records what was sold.",
+  "uses": ["entry-card", "page"]
+}

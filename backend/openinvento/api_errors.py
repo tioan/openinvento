@@ -78,6 +78,12 @@ class ApiError(Enum):
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")
     TARGET_UNRESOLVABLE = (400, "The host name of the target cannot be resolved.")
 
+    # Sales module
+    SALES_ARTICLES_ONLY = (400, "Only articles can be for sale.")
+    SALES_CURRENCY_REQUIRED = (400, "Choose a currency for the prices of this inventory first.")
+    SALES_NOT_OFFERED = (409, "This article is not for sale.")
+    SALES_NOT_ENOUGH_PIECES = (409, "Not that many pieces are for sale.")
+
     def __init__(self, status, detail):
         self.status = status
         self.detail = detail

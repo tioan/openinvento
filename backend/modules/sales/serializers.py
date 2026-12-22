@@ -1,0 +1,59 @@
+from rest_framework import serializers
+
+from inventory.serializers import ProtectedImageField
+
+from .models import CURRENCY_PATTERN, Offer, Sale, StockMode
+
+
+class SalesSettingsSerializer(serializers.Serializer):
+    # Not blank: once there are prices, they need a currency.
+    currency = serializers.RegexField(CURRENCY_PATTERN)
+
+
+class OfferSerializer(serializers.ModelSerializer):
+    pieces_for_sale = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Offer
+        fields = (
+            "price", "negotiable", "note", "stock_mode", "stock_number", "pieces_for_sale", "ended_at", "created_at",
+        )
+        read_only_fields = ("ended_at", "created_at")
+
+    def validate(self, attrs):
+        # PUT replaces the offer, so what is missing gets its default.
+        attrs = {
+            "price": None, "negotiable": False, "note": "", "stock_mode": StockMode.KEEP, "stock_number": 0, **attrs,
+        }
+        if attrs["stock_mode"] == StockMode.FIXED and attrs["stock_number"] < 1:
+            raise serializers.ValidationError({"stock_number": "At least one piece has to be for sale."})
+        # Without a price, or for free, there is nothing to negotiate.
+        attrs["negotiable"] = bool(attrs["negotiable"] and attrs["price"])
+        return attrs
+
+
+class ListedOfferSerializer(OfferSerializer):
+    """An offer together with its article."""
+
+    entry = serializers.UUIDField(source="entry_id", read_only=True)
+    entry_name = serializers.CharField(source="entry.name", read_only=True)
+    image = ProtectedImageField(source="entry.image", read_only=True)
+    quantity = serializers.IntegerField(source="entry.quantity", read_only=True)
+
+    class Meta(OfferSerializer.Meta):
+        fields = ("entry", "entry_name", "image", "quantity", *OfferSerializer.Meta.fields)
+
+
+class NewSaleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Sale
+        fields = ("quantity", "price")
+
+
+class SaleSerializer(serializers.ModelSerializer):
+    can_restore = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = Sale
+        fields = ("id", "entry", "entry_name", "quantity", "price", "currency", "sold_at", "can_restore")
+        read_only_fields = fields
