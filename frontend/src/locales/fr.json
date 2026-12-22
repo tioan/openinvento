@@ -435,7 +435,8 @@
         "reservation_closed": "Cette réservation a été annulée, déjà prêtée ou est terminée.",
         "reservation_not_due": "Cette réservation n’a pas encore commencé.",
         "kit_item_not_available": "Rien n’a été prêté : pour {{item}}, seulement {{available}} disponibles pendant cette période.",
-        "kit_empty": "Ce kit ne contient aucun élément."
+        "kit_empty": "Ce kit ne contient aucun élément.",
+        "entries_not_available": "Indisponible pendant cette période : {{items}}."
       },
       "calendar": "Erreur lors du chargement du calendrier.",
       "feed": "Erreur lors du chargement ou de la modification du lien du calendrier.",
@@ -540,6 +541,26 @@
       "complete": "Les {{count}} éléments ont été rendus.",
       "missing": "Il manque encore : {{items}}",
       "returnAll": "Tout rendre"
+    },
+    "addItem": "Ajouter un autre élément",
+    "lines": {
+      "quantityOf": "Quantité de {{name}}",
+      "remove": "Retirer {{name}}"
+    },
+    "missing": {
+      "title": "Tout n’est pas disponible",
+      "description": "Rien n’a encore été enregistré. Ces éléments ne sont pas disponibles pendant cette période :",
+      "some": "seulement {{available}} disponibles",
+      "rest": "Vous pouvez enregistrer le reste sans eux : {{items}}.",
+      "bookRest": "Enregistrer le reste"
+    },
+    "selection": {
+      "count": "Sélection : {{count}}",
+      "select": "Sélectionner {{name}}",
+      "clear": "Effacer la sélection",
+      "returnSelected": "Rendre la sélection",
+      "lendSelected": "Prêter la sélection",
+      "cancelSelected": "Annuler la sélection"
     }
   },
   "publicpage": {

@@ -435,7 +435,8 @@
         "reservation_closed": "Esta reserva se canceló, ya se prestó o ha terminado.",
         "reservation_not_due": "Esta reserva todavía no ha empezado.",
         "kit_item_not_available": "No se ha prestado nada: de {{item}} solo hay {{available}} libres en este período.",
-        "kit_empty": "Este kit no tiene elementos."
+        "kit_empty": "Este kit no tiene elementos.",
+        "entries_not_available": "No disponible en este período: {{items}}."
       },
       "calendar": "Error al cargar el calendario.",
       "feed": "Error al cargar o cambiar el enlace del calendario.",
@@ -540,6 +541,26 @@
       "complete": "Los {{count}} elementos se han devuelto.",
       "missing": "Todavía falta: {{items}}",
       "returnAll": "Devolver todo"
+    },
+    "addItem": "Añadir otro elemento",
+    "lines": {
+      "quantityOf": "Cantidad de {{name}}",
+      "remove": "Quitar {{name}}"
+    },
+    "missing": {
+      "title": "No todo está libre",
+      "description": "Todavía no se ha registrado nada. Estos elementos no están libres en este período:",
+      "some": "solo {{available}} libres",
+      "rest": "Puedes registrar el resto sin ellos: {{items}}.",
+      "bookRest": "Registrar el resto"
+    },
+    "selection": {
+      "count": "Seleccionados: {{count}}",
+      "select": "Seleccionar {{name}}",
+      "clear": "Quitar selección",
+      "returnSelected": "Devolver selección",
+      "lendSelected": "Prestar selección",
+      "cancelSelected": "Cancelar selección"
     }
   },
   "publicpage": {
