@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.services import create_notification
 from inventory.models import Inventory, InventoryEntry
-from inventory.public_images import public_image_response
+from inventory.public_images import public_entry_image_response
 from inventory.views import CodeLookupView
 from openinvento.throttling import AnonRateThrottle
 
@@ -83,7 +83,7 @@ class PublicPhotoView(PublicView):
         page = get_public_entry(**scan)
         if not (page.show_photo and page.entry.image):
             raise Http404
-        return public_image_response(page.entry.image)
+        return public_entry_image_response(page.entry)
 
 
 class ContactThrottle(AnonRateThrottle):

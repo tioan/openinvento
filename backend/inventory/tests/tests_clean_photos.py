@@ -1,0 +1,154 @@
+"""Photos are cleaned and scaled down once, when they are stored, and then sent to visitors as they are."""
+
+import io
+import os
+import tempfile
+from unittest.mock import patch
+
+from django.core.files.base import ContentFile
+from django.core.management import call_command
+from django.http import Http404
+from django.test import TestCase, override_settings
+from PIL import Image, ImageCms
+
+from inventory.models import Inventory, InventoryEntry
+from inventory.public_images import MAX_PUBLIC_IMAGE_SIZE, public_entry_image_response
+
+from .tests_public_images import encode, exif_data
+
+RGB_PROFILE = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+
+
+class CleanPhotosTests(TestCase):
+    def setUp(self):
+        media = tempfile.TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        settings = override_settings(MEDIA_ROOT=media.name)
+        settings.enable()
+        self.addCleanup(settings.disable)
+        self.inventory = Inventory.objects.create(name="Workshop")
+        self.photo = encode(Image.new("RGB", (2400, 1200), "red"), "JPEG", exif=exif_data(orientation=6), icc_profile=RGB_PROFILE)
+
+    def create(self, content=None, name="IMG_4770.jpg"):
+        return InventoryEntry.objects.create(
+            name="Drill", type="article", inventory=self.inventory, image=ContentFile(content or self.photo, name=name),
+        )
+
+    def create_old(self, content=None):
+        """An entry whose photo was stored as it was, before photos were cleaned."""
+        entry = self.create()
+        with open(entry.image.path, "wb") as stored:
+            stored.write(content or self.photo)
+        InventoryEntry.objects.filter(pk=entry.pk).update(image_is_clean=False)
+        entry.refresh_from_db()
+        return entry
+
+    def stored(self, entry):
+        with open(entry.image.path, "rb") as stored:
+            return stored.read()
+
+    def run_command(self, *args):
+        output, errors = io.StringIO(), io.StringIO()
+        call_command("clean_photos", *args, stdout=output, stderr=errors)
+        return output.getvalue(), errors.getvalue()
+
+    def assert_clean(self, content):
+        self.assertNotIn(b"SECRET", content)
+        with Image.open(io.BytesIO(content)) as image:
+            self.assertEqual(dict(image.getexif()), {})
+            # Turned the way the metadata said.
+            self.assertEqual(image.size, (MAX_PUBLIC_IMAGE_SIZE // 2, MAX_PUBLIC_IMAGE_SIZE))
+            self.assertEqual(image.info.get("icc_profile"), RGB_PROFILE)
+
+    def test_new_photo_is_cleaned_scaled_down_and_loses_its_name(self):
+        entry = self.create()
+
+        self.assertTrue(entry.image_is_clean)
+        self.assertNotIn("4770", entry.image.name)
+        self.assert_clean(self.stored(entry))
+
+    def test_small_photo_keeps_its_size(self):
+        entry = self.create(encode(Image.new("RGB", (40, 20)), "PNG"), "a.png")
+
+        with Image.open(entry.image.path) as image:
+            self.assertEqual(image.size, (40, 20))
+
+    def test_profile_that_does_not_fit_rgb_is_dropped(self):
+        gray = RGB_PROFILE[:16] + b"GRAY" + RGB_PROFILE[20:]
+        entry = self.create(encode(Image.new("L", (40, 20)), "JPEG", icc_profile=gray))
+
+        with Image.open(entry.image.path) as image:
+            self.assertNotIn("icc_profile", image.info)
+
+    def test_flag_follows_the_photo(self):
+        entry = self.create_old()
+        entry.name = "Other name"
+        entry.save()
+        entry.refresh_from_db()
+        self.assertFalse(entry.image_is_clean)
+
+        entry.image = ContentFile(self.photo, name="new.jpg")
+        entry.save(update_fields=["image"])
+        entry.refresh_from_db()
+        self.assertTrue(entry.image_is_clean)
+
+        entry.image = None
+        entry.save(update_fields=["image"])
+        entry.refresh_from_db()
+        self.assertFalse(entry.image_is_clean)
+
+    def test_visitors_get_the_stored_file_without_its_name(self):
+        entry = self.create()
+
+        with patch("inventory.public_images.public_image_response") as copy:
+            response = public_entry_image_response(entry)
+
+        copy.assert_not_called()
+        self.assertEqual(response.content, self.stored(entry))
+        self.assertEqual(response["Content-Type"], "image/jpeg")
+        self.assertNotIn("Content-Disposition", response)
+
+    def test_visitors_get_a_copy_of_an_old_photo(self):
+        entry = self.create_old()
+
+        self.assert_clean(public_entry_image_response(entry).content)
+        self.assertEqual(self.stored(entry), self.photo)
+
+    def test_missing_file_is_a_404(self):
+        entry = self.create()
+        os.unlink(entry.image.path)
+
+        with self.assertRaises(Http404):
+            public_entry_image_response(entry)
+
+    def test_command_only_counts_without_apply(self):
+        entry = self.create_old()
+
+        self.assertIn("1 photos would be cleaned", self.run_command()[0])
+        self.assertEqual(self.stored(entry), self.photo)
+
+    def test_command_cleans_old_photos_once(self):
+        entry = self.create_old()
+        name, updated_at = entry.image.name, entry.updated_at
+
+        self.assertIn("1 photos cleaned", self.run_command("--apply")[0])
+
+        entry.refresh_from_db()
+        self.assertTrue(entry.image_is_clean)
+        self.assertEqual((entry.image.name, entry.updated_at), (name, updated_at))
+        self.assert_clean(self.stored(entry))
+        self.assertEqual(os.listdir(os.path.dirname(entry.image.path)), [os.path.basename(name)])
+        self.assertIn("0 photos cleaned", self.run_command("--apply")[0])
+
+    def test_command_goes_on_after_a_damaged_or_missing_photo(self):
+        damaged, missing, good = self.create_old(b"no picture"), self.create_old(), self.create_old()
+        os.unlink(missing.image.path)
+
+        output, errors = self.run_command("--apply")
+
+        self.assertIn("1 photos cleaned", output)
+        self.assertIn("2 photos could not be cleaned", errors)
+        self.assertEqual(self.stored(damaged), b"no picture")
+        for entry, clean in ((damaged, False), (missing, False), (good, True)):
+            entry.refresh_from_db()
+            self.assertEqual(entry.image_is_clean, clean)

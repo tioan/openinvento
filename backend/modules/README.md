@@ -53,9 +53,11 @@ own permission class goes next to one of them). Views that override
 check can't follow them.
 
 Views that may be opened without signing in must not send stored photos as they
-are, because a photo can hold the coordinates of where it was taken. Use
-`public_image_response()` from `inventory/public_images.py`, which sends a copy
-without metadata.
+are, because a photo can hold the coordinates of where it was taken. For the
+photo of an entry, use `public_entry_image_response()` from
+`inventory/public_images.py`. It sends the stored file if that was cleaned when
+it was added, otherwise a copy without metadata. `public_image_response()`
+always sends a copy, for any other picture.
 
 ## Django app
 

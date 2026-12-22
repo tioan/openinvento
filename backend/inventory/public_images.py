@@ -1,7 +1,7 @@
 """Photos for people who aren't signed in.
 
 A stored photo can hold metadata, for example the coordinates of where it was taken. Views without a
-login therefore never send the stored file, only the copy made here.
+login therefore only send a stored file that is known to be clean, otherwise the copy made here.
 """
 
 import io
@@ -20,6 +20,26 @@ def _apply_orientation(image):
     except Exception:
         # Pillow raises all kinds of errors for damaged EXIF data. The picture itself is fine.
         return image
+
+
+def rgb_profile(image):
+    """The color profile of a picture, or None. Those for gray or CMYK pictures don't fit once it is stored as RGB."""
+    profile = image.info.get("icc_profile")
+    return profile if profile and profile[16:20] == b"RGB " else None
+
+
+def public_entry_image_response(entry):
+    """The photo of an entry: the stored file if it is clean, otherwise a copy without metadata."""
+    if not entry.image_is_clean:
+        return public_image_response(entry.image)
+    try:
+        with entry.image.open("rb") as image_file:
+            content = image_file.read()
+    except OSError:
+        raise Http404 from None
+    # Not a FileResponse, which would tell visitors the name of the stored file.
+    image_format = "png" if content.startswith(b"\x89PNG") else "jpeg"
+    return HttpResponse(content, content_type=f"image/{image_format}")
 
 
 def public_image_response(image_file):
