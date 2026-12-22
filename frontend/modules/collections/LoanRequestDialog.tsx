@@ -73,8 +73,9 @@ export default function LoanRequestDialog({ token, entry, info, onClose }: LoanR
   }
 
   return (
-    // A click next to the dialog must not throw away the form. The link is shown only once, so only "Done" closes it.
-    <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open && !requestToken) onClose() }}>
+    // A click next to the dialog must not throw away the form. The link is shown only once, so only "Done" closes it,
+    // and nothing does while it is on its way.
+    <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open && !requestToken && !busy) onClose() }}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" showCloseButton={false}>
         {requestToken ? <RequestSent token={requestToken} onClose={onClose} /> : (
           <>
@@ -134,7 +135,7 @@ export default function LoanRequestDialog({ token, entry, info, onClose }: LoanR
               </p>
               {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive" role="alert">{error}</p>}
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={onClose}>{t("collections.cancel")}</Button>
+                <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t("collections.cancel")}</Button>
                 <Button type="submit" disabled={busy || isTaken}>{t("collections.requests.send")}</Button>
               </DialogFooter>
             </form>

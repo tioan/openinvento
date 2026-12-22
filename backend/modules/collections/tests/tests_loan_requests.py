@@ -244,6 +244,7 @@ class AskTests(LoanRequestTestCase):
         ) for number in range(MAX_OPEN_REQUESTS))
 
         self.assert_code(self.ask(), 409, "collection_requests_full")
+        self.assertEqual(LoanRequest.objects.count(), MAX_OPEN_REQUESTS)
 
         LoanRequest.objects.filter(token_hash="0").update(status="declined")
         self.assertEqual(self.ask().status_code, 201)

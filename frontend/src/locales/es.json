@@ -649,6 +649,8 @@
       "removeConfirm": "¿Eliminar la solicitud de {{name}} con sus datos de contacto?",
       "deleteCollectionHint_one": "También se elimina {{count}} solicitud pendiente de un visitante, sin respuesta.",
       "deleteCollectionHint_other": "También se eliminan {{count}} solicitudes pendientes de visitantes, sin respuesta.",
+      "deleteCollectionActiveHint_one": "También se eliminan los datos de contacto de {{count}} solicitud aceptada; su reserva o préstamo se mantiene.",
+      "deleteCollectionActiveHint_other": "También se eliminan los datos de contacto de {{count}} solicitudes aceptadas; sus reservas o préstamos se mantienen.",
       "transferHint": "El nuevo propietario también ve las solicitudes de préstamo con los datos de contacto de los visitantes.",
       "mail": {
         "subject": "Tu solicitud: {{entry}}",
