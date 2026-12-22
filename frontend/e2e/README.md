@@ -21,3 +21,13 @@ After a failure, `pnpm exec playwright show-trace test-results/<test>/trace.zip`
 - Don't look for translated texts. Use names of sample data, form fields, ids and addresses.
   `E2E_LOCALE=de-DE pnpm run test:e2e` runs the tests in another language.
 - Don't wait for a fixed time. `await expect(…)` waits until the page is ready.
+
+## Local additions (branch test/frontend-ui-features, not for upstream)
+
+`e2e/check.sh <checkout>` tests another checkout, for example the worktree of a branch before its PR. Several can run
+at the same time. `e2e/check.sh <checkout> e2e/articles` runs one file, `E2E_LOCALE=de-DE e2e/check.sh …` another
+language.
+
+- `features/`: main paths of prepared branches. A test skips itself when the checkout doesn't have the feature.
+- `features/known-issues.spec.ts`: bugs that are not fixed yet. They are marked with `test.fail()` and turn red when
+  the bug is gone. Then move the test to where it belongs.

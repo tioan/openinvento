@@ -1,6 +1,7 @@
 // Bugs that the suite found and that are not fixed yet. A test here starts to fail once its bug is fixed.
 import { expect, test } from '@playwright/test'
-import { expectNoSidewaysScrolling } from './helpers.ts'
+import { has, locale, t } from '../support.ts'
+import { button, expectNoSidewaysScrolling } from './helpers.ts'
 
 test.use({ viewport: { width: 390, height: 844 } })
 
@@ -24,4 +25,16 @@ test('a new article can be saved while the inventory is still loading', async ({
   await page.locator('input[name=name]').fill('Saved early')
   await page.locator('button[form=article-create-form]').click()
   await expect(page).toHaveURL(/\/app\/areas$/)
+})
+
+test('the checklists show the categories in the language of the app', async ({ page }) => {
+  test.skip(!has('modules/loans/ChecklistsPage.tsx'), 'no checklists')
+  test.skip(locale.startsWith('en'), 'the difference is clearest in another language')
+  test.fail(true, 'the page shows the stored names of the default categories, for example "food"')
+  await page.goto('/app/loans/checklists')
+  await button(page, 'loans.checklists.new').first().click()
+  await button(page, 'loans.checklists.place.category').click()
+  await page.getByRole('combobox', { name: t('loans.checklists.place.category') }).click()
+  await expect(page.getByRole('option').first()).toBeVisible()
+  await expect(page.getByRole('option', { name: t('inventory.categories.food'), exact: true })).toBeVisible({ timeout: 2000 })
 })
