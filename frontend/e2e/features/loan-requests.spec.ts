@@ -46,4 +46,7 @@ test('a visitor asks to borrow something and finds the answer again', async ({ p
   // Accepting reserves the entry.
   await page.goto('/app/loans')
   await expect(page.getByRole('main')).toContainText('Robin Example')
+  // Leave it free for the other tests.
+  await button(page, 'loans.reservations.cancel').click()
+  await expect(button(page, 'loans.reservations.cancel')).toHaveCount(0)
 })

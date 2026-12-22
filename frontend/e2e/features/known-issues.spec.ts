@@ -33,7 +33,6 @@ test('a new article can be saved while the inventory is still loading', async ({
 test('the checklists show the categories in the language of the app', async ({ page }) => {
   test.skip(!has('modules/loans/ChecklistsPage.tsx'), 'no checklists')
   test.skip(locale.startsWith('en'), 'the difference is clearest in another language')
-  test.fail(true, 'the page shows the stored names of the default categories, for example "food"')
   await page.goto('/app/loans/checklists')
   await button(page, 'loans.checklists.new').first().click()
   await button(page, 'loans.checklists.place.category').click()
