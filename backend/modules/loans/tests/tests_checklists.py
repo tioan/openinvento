@@ -134,6 +134,13 @@ class ManageChecklistTests(ChecklistTestCase):
         response = self.create(entry=str(self.box.pk), items=items, kind="return")
         self.assertIs(response.data["items"][0]["blocks_lending"], True)
 
+    def test_changed_items_need_a_text(self):
+        """A PATCH also skips the missing fields of nested items, so this isn't refused by the item itself."""
+        checklist = self.make_list("Name noted", inventory=self.inventory)
+        response = self.client.patch(f"{URL}{checklist.pk}/", {"items": [{"required": True}]}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual([item.text for item in checklist.items.all()], ["Name noted"])
+
     def test_outsiders(self):
         checklist = self.make_list("Manual", category=self.category)
         client = self.client_of(self.outsider)
