@@ -26,6 +26,7 @@ from ..models import (
     ArticleAttachment,
     ArticleFieldValue,
     CategoryField,
+    EntryPhoto,
     InventoryEntry,
     Tag,
 )
@@ -655,10 +656,19 @@ def _save_attachments(
             if str(metadata.get("id")) == primary_id and _is_image(filename, content):
                 primary_saved = _save_primary_image(entry, filename, content)
                 break
+    photo_count = 0
     for metadata, filename, content in downloaded:
         if primary_saved and str(metadata.get("id")) == str((primary or {}).get("id")):
             continue
         if os.path.splitext(filename)[1].lower() not in {".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx", ".odt", ".txt", ".rtf", ".xls", ".xlsx", ".csv", ".ppt", ".pptx", ".zip"}:
+            continue
+        if metadata.get("type") == "photo" and _is_image(filename, content):
+            photo = EntryPhoto(entry=entry, image=SimpleUploadedFile(filename, content), position=photo_count)
+            try:
+                photo.save()
+            except DjangoValidationError:
+                continue
+            photo_count += 1
             continue
         attachment = ArticleAttachment(entry=entry, original_name=filename, file=SimpleUploadedFile(filename, content))
         try:

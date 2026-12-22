@@ -7,8 +7,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.validators import FileExtensionValidator, RegexValidator
-from django.db import models
-from django.db.models.signals import pre_delete
+from django.db import models, transaction
+from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
 from django.utils.text import slugify
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -16,7 +16,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from openinvento.api_errors import ApiError
 
 from .barcodes import BarcodeKind
-from .public_images import MAX_PUBLIC_IMAGE_SIZE, rgb_profile
+from .public_images import MAX_PUBLIC_IMAGE_SIZE, SMALL_IMAGE_SIZE, rgb_profile
 
 MAX_IMAGE_PIXELS = 40_000_000
 
@@ -118,12 +118,29 @@ def strip_image_metadata(image_file, max_size=None):
     return ContentFile(output.getvalue(), name=os.path.basename(image_file.name))
 
 
+def small_version(image_file):
+    """A copy of a picture for lists and cards."""
+    return strip_image_metadata(image_file, SMALL_IMAGE_SIZE)
+
+
+def delete_after_commit(*files):
+    """Delete stored files once the change that made them unused is final."""
+    for file in files:
+        if file:
+            transaction.on_commit(lambda storage=file.storage, name=file.name: storage.delete(name))
+
+
 def article_image_upload_path(instance, filename):
     file_ext = os.path.splitext(os.path.basename(filename))[1].lower()
     if file_ext not in {".jpg", ".jpeg", ".png"}:
         file_ext = ".jpg"
     new_filename = f"{uuid.uuid4()}{file_ext}"  
     return os.path.join("articles", new_filename)
+
+def entry_photo_upload_path(instance, filename):
+    """Only a random name: that of the uploaded file can tell more than its owner wants, and is stored nowhere."""
+    file_ext = ".png" if filename.lower().endswith(".png") else ".jpg"
+    return os.path.join("photos", f"{uuid.uuid4()}{file_ext}")
 
 def article_attachment_upload_path(instance, filename):
     file_ext = os.path.splitext(os.path.basename(filename))[1].lower()
@@ -241,6 +258,8 @@ class InventoryEntry(models.Model):
     # Whether the stored file has no metadata and is small enough to send it to visitors as it is. Photos from before
     # this field get it from the command clean_photos.
     image_is_clean = models.BooleanField(default=False, editable=False)
+    # Made when the photo is stored or cleaned, so it exists only if image_is_clean is set.
+    image_small = models.ImageField(null=True, blank=True, editable=False, upload_to=article_image_upload_path)
     icon = models.CharField(max_length=40, blank=True, null=True)
     category = models.ForeignKey("ArticleCategory", on_delete=models.SET_NULL, null=True, blank=True)
     tags = models.ManyToManyField("Tag", blank=True, related_name="entries")
@@ -255,16 +274,21 @@ class InventoryEntry(models.Model):
         )
     
     def save(self, *args, **kwargs):
-        stored = type(self).objects.filter(pk=self.pk).values_list("image", "image_is_clean").first() if self.pk else None
-        stored_image, stored_is_clean = stored or (None, False)
-        if self.image and self.image.name != stored_image:
+        stored = type(self).objects.filter(pk=self.pk).only("image", "image_is_clean", "image_small").first() if self.pk else None
+        if self.image and (stored is None or self.image.name != stored.image.name):
             self.image = strip_image_metadata(self.image, MAX_PUBLIC_IMAGE_SIZE)
             self.image_is_clean = True
+            self.image_small = small_version(self.image)
+        elif self.image:
+            # Not the values of this instance: clean_photos may have cleaned the photo since it was loaded.
+            self.image_is_clean = stored.image_is_clean
+            self.image_small = stored.image_small.name
         else:
-            # Not the value of this instance: clean_photos may have cleaned the photo since it was loaded.
-            self.image_is_clean = bool(self.image) and stored_is_clean
-        if kwargs.get("update_fields") is not None and "image" in kwargs["update_fields"]:
-            kwargs["update_fields"] = {*kwargs["update_fields"], "image_is_clean"}
+            self.image_is_clean = False
+            self.image_small = None
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "image" in update_fields:
+            kwargs["update_fields"] = {*update_fields, "image_is_clean", "image_small"}
         # Only a new identifier gets the prefix: changing a category's prefix or moving the entry to another
         # category keeps the identifier, because it may already be printed on labels.
         prefix = self.category.prefix if self.category_id and not self.identifier else ""
@@ -281,6 +305,9 @@ class InventoryEntry(models.Model):
                 self.identifier = code
         self.full_clean() # Run full validation always before saving the model
         super().save(*args, **kwargs)
+        saves_image = update_fields is None or "image" in update_fields
+        if saves_image and stored is not None and stored.image_small and stored.image_small.name != self.image_small.name:
+            delete_after_commit(stored.image_small)
 
     def clean(self):
         """ Validate that the parent and category belong to the same inventory and that the parent-child relationship is valid."""
@@ -325,6 +352,39 @@ class Label(models.Model):
         return f"{self.code} ({self.entry})"
 
 
+class EntryPhoto(models.Model):
+    """A further photo of an article. The first one is InventoryEntry.image."""
+    uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
+    entry = models.ForeignKey(InventoryEntry, on_delete=models.CASCADE, related_name="photos")
+    # Both are cleaned and scaled down when they are stored, so visitors can get them as they are.
+    image = models.ImageField(upload_to=entry_photo_upload_path, validators=[
+        FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png"]), validate_file_size, validate_pure_image
+    ])
+    image_small = models.ImageField(editable=False, upload_to=entry_photo_upload_path)
+    # Photos with the same position are sorted by age.
+    position = models.PositiveIntegerField(default=0)
+    # Whether pages that open without signing in may show it. Off at first, because a photo can also show a receipt
+    # or a serial number.
+    is_public = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("position", "created_at", "uuid")
+
+    def __str__(self):
+        return f"{self.entry} ({self.uuid})"
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            self.full_clean(exclude=["image_small"])
+            try:
+                self.image = strip_image_metadata(self.image, MAX_PUBLIC_IMAGE_SIZE)
+                self.image_small = small_version(self.image)
+            except (OSError, SyntaxError, ValueError) as error:
+                raise ValidationError({"image": "Invalid image file."}) from error
+        super().save(*args, **kwargs)
+
+
 class ArticleAttachment(models.Model):
     entry = models.ForeignKey(InventoryEntry, on_delete=models.CASCADE, related_name="attachments")
     file = models.FileField(
@@ -352,6 +412,13 @@ class ArticleAttachment(models.Model):
 def delete_article_image_file(sender, instance, **kwargs):
     if instance.image:
         instance.image.delete(save=False)
+    if instance.image_small:
+        instance.image_small.delete(save=False)
+
+
+@receiver(post_delete, sender=EntryPhoto)
+def delete_entry_photo_files(sender, instance, **kwargs):
+    delete_after_commit(instance.image, instance.image_small)
 
 
 @receiver(pre_delete, sender=ArticleAttachment)

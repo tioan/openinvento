@@ -137,6 +137,20 @@
     "page": {
       "addGlobalField": "Add {{field}}",
       "areas": "Areas",
+      "photos": {
+        "title": "Further photos",
+        "add": "Add photos",
+        "hint": "They come after the image above. Changes here are saved at once.",
+        "adding": "Adding photo {{number}} of {{count}}…",
+        "addError": "Could not add the photo.",
+        "changeError": "Could not change the photos.",
+        "confirmRemove": "Remove this photo? It will be deleted.",
+        "open": "Open photo {{number}}",
+        "alt": "{{name}}, photo {{number}}",
+        "moveForward": "Move photo {{number}} forward",
+        "moveBack": "Move photo {{number}} back",
+        "remove": "Remove photo {{number}}"
+      },
       "attachments": {
         "add": "Add file",
         "addImages": "Add image",
@@ -985,5 +999,12 @@
     "removeFavorite": "Remove from Favorites",
     "search": "Search",
     "settings": "Settings"
+  },
+  "photoViewer": {
+    "open": "Open {{name}}",
+    "close": "Close",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "position": "{{number}} of {{count}}"
   }
 }

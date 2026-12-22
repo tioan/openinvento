@@ -11,8 +11,12 @@ from django.http import Http404
 from django.test import TestCase, override_settings
 from PIL import Image, ImageCms
 
-from inventory.models import Inventory, InventoryEntry
-from inventory.public_images import MAX_PUBLIC_IMAGE_SIZE, public_entry_image_response
+from inventory.models import Inventory, InventoryEntry, small_version
+from inventory.public_images import (
+    MAX_PUBLIC_IMAGE_SIZE,
+    SMALL_IMAGE_SIZE,
+    public_entry_image_response,
+)
 
 from .tests_public_images import encode, exif_data
 
@@ -39,7 +43,8 @@ class CleanPhotosTests(TestCase):
         entry = self.create()
         with open(entry.image.path, "wb") as stored:
             stored.write(content or self.photo)
-        InventoryEntry.objects.filter(pk=entry.pk).update(image_is_clean=False)
+        InventoryEntry.objects.filter(pk=entry.pk).update(image_is_clean=False, image_small=None)
+        entry.image_small.delete(save=False)
         entry.refresh_from_db()
         return entry
 
@@ -137,8 +142,72 @@ class CleanPhotosTests(TestCase):
         self.assertTrue(entry.image_is_clean)
         self.assertEqual((entry.image.name, entry.updated_at), (name, updated_at))
         self.assert_clean(self.stored(entry))
-        self.assertEqual(os.listdir(os.path.dirname(entry.image.path)), [os.path.basename(name)])
+        self.assertCountEqual(
+            os.listdir(os.path.dirname(entry.image.path)),
+            [os.path.basename(name), os.path.basename(entry.image_small.name)],
+        )
         self.assertIn("0 photos cleaned", self.run_command("--apply")[0])
+
+    def test_command_adds_a_missing_small_version_and_keeps_the_photo(self):
+        entry = self.create()
+        stored = self.stored(entry)
+        InventoryEntry.objects.update(image_small=None)
+
+        self.assertIn("1 photos cleaned", self.run_command("--apply")[0])
+
+        entry.refresh_from_db()
+        self.assertTrue(entry.image_small)
+        self.assertEqual(self.stored(entry), stored)
+
+    def test_command_leaves_nothing_behind_if_the_photo_changes_meanwhile(self):
+        entry = self.create_old()
+        other = ContentFile(self.photo, name="new.jpg")
+
+        def replace_photo(image_file):
+            changed = InventoryEntry.objects.get(pk=entry.pk)
+            changed.image = other
+            changed.save()
+            return small_version(image_file)
+
+        with patch("inventory.management.commands.clean_photos.small_version", side_effect=replace_photo):
+            self.run_command("--apply")
+
+        old_name = entry.image.name
+        entry.refresh_from_db()
+        self.assertCountEqual(
+            os.listdir(os.path.dirname(entry.image.path)),
+            [os.path.basename(name) for name in (old_name, entry.image.name, entry.image_small.name)],
+        )
+
+    def test_small_version_follows_the_photo(self):
+        entry = self.create()
+        first = entry.image_small.path
+        with Image.open(first) as image:
+            self.assertEqual(image.size, (SMALL_IMAGE_SIZE // 2, SMALL_IMAGE_SIZE))
+
+        with self.captureOnCommitCallbacks(execute=True):
+            entry.name = "Other name"
+            entry.save()
+        self.assertTrue(os.path.exists(first))
+
+        with self.captureOnCommitCallbacks(execute=True):
+            entry.image = ContentFile(self.photo, name="new.jpg")
+            entry.save(update_fields=["image"])
+        entry.refresh_from_db()
+        second = entry.image_small.path
+        self.assertFalse(os.path.exists(first))
+        self.assertTrue(os.path.exists(second))
+
+        with self.captureOnCommitCallbacks(execute=True):
+            entry.image = None
+            entry.save()
+        self.assertFalse(entry.image_small)
+        self.assertFalse(os.path.exists(second))
+
+    def test_visitors_get_the_small_version(self):
+        for entry in (self.create(), self.create_old()):
+            with Image.open(io.BytesIO(public_entry_image_response(entry, small=True).content)) as image:
+                self.assertEqual(max(image.size), SMALL_IMAGE_SIZE)
 
     def test_entry_loaded_before_the_command_keeps_the_photo_clean(self):
         entry = self.create_old()

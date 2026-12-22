@@ -59,6 +59,11 @@ photo of an entry, use `public_entry_image_response()` from
 it was added, otherwise a copy without metadata. `public_image_response()`
 always sends a copy, for any other picture.
 
+An article can have further photos (`EntryPhoto`, `entry.photos`). They are
+always clean, and `public_photo_response()` sends one if members have made it
+public (`is_public`), otherwise a 404. Both responses take `small=True` for the
+version with 480 pixels, for lists and cards.
+
 ## Django app
 
 Each enabled module must provide one `AppConfig` subclass in `apps.py`.

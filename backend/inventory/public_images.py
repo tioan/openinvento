@@ -11,6 +11,8 @@ from PIL import Image, ImageOps
 
 # Longest side in pixels; the web app scales entry photos to the same size.
 MAX_PUBLIC_IMAGE_SIZE = 1600
+# The same for the small version of a photo, for lists and cards. Sharp up to a width of 240 pixels on a phone.
+SMALL_IMAGE_SIZE = 480
 
 
 def _apply_orientation(image):
@@ -28,12 +30,25 @@ def rgb_profile(image):
     return profile if profile and profile[16:20] == b"RGB " else None
 
 
-def public_entry_image_response(entry):
+def public_entry_image_response(entry, small=False):
     """The photo of an entry: the stored file if it is clean, otherwise a copy without metadata."""
-    if not entry.image_is_clean:
-        return public_image_response(entry.image)
+    if small and entry.image_small:
+        return _stored_image_response(entry.image_small)
+    if small or not entry.image_is_clean:
+        return public_image_response(entry.image, SMALL_IMAGE_SIZE if small else MAX_PUBLIC_IMAGE_SIZE)
+    return _stored_image_response(entry.image)
+
+
+def public_photo_response(photo, small=False):
+    """A further photo of an article (EntryPhoto), or a 404 if it isn't public."""
+    if not photo.is_public:
+        raise Http404
+    return _stored_image_response(photo.image_small if small else photo.image)
+
+
+def _stored_image_response(stored):
     try:
-        with entry.image.open("rb") as image_file:
+        with stored.open("rb") as image_file:
             content = image_file.read()
     except OSError:
         raise Http404 from None
@@ -42,17 +57,17 @@ def public_entry_image_response(entry):
     return HttpResponse(content, content_type=f"image/{image_format}")
 
 
-def public_image_response(image_file):
+def public_image_response(image_file, max_size=MAX_PUBLIC_IMAGE_SIZE):
     """A new JPEG or PNG with only the picture and its color profile, or a 404 if the file can't be read."""
     try:
         with image_file.open("rb") as source, Image.open(source) as original:
             image_format = "PNG" if original.format == "PNG" else "JPEG"
             # Loads large JPEGs at a reduced size, which is faster.
-            original.draft(None, (MAX_PUBLIC_IMAGE_SIZE, MAX_PUBLIC_IMAGE_SIZE))
+            original.draft(None, (max_size, max_size))
             original.load()
             icc_profile = original.info.get("icc_profile")
             image = _apply_orientation(original)
-            image.thumbnail((MAX_PUBLIC_IMAGE_SIZE, MAX_PUBLIC_IMAGE_SIZE))
+            image.thumbnail((max_size, max_size))
             # Pillow writes some of these back into the new file.
             transparency = image.info.get("transparency")
             image.info = {} if transparency is None else {"transparency": transparency}
