@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import PoweredBy from "@/components/powered-by"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/utils/api/base"
 
@@ -122,6 +123,7 @@ export default function RequestStatusView<Request extends BaseRequest>({ token, 
           <p className="text-sm text-muted-foreground">{described.retention}</p>
         </>
       )}
+      <PoweredBy />
     </main>
   )
 }

@@ -3,6 +3,7 @@ import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 import { useParams, useSearchParams } from "react-router"
 
+import PoweredBy from "@/components/powered-by"
 import { Button } from "@/components/ui/button"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
 import SwitchField from "@/components/visitor-requests/SwitchField"
@@ -204,6 +205,7 @@ function PublicSalesView({ token }: { token: string }) {
           {sales.counts_views && <p className="max-w-prose text-xs text-muted-foreground">{t("sales.views.notice")}</p>}
         </>
       )}
+      <PoweredBy />
     </main>
   )
 }
