@@ -148,7 +148,7 @@ export default function ChecklistForm({ kind, checklist, lists, inventory, categ
 
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={saving || !isChosen || (place === "inventory" && rows.length === 0) || rows.some((row) => !row.text.trim())}>{t(saving ? "loans.saving" : "loans.checklists.save")}</Button>
-        <Button type="button" variant="outline" onClick={onCancel}>{t("actions.cancel")}</Button>
+        <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>{t("actions.cancel")}</Button>
       </div>
     </form>
   )

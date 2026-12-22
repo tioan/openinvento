@@ -260,6 +260,12 @@ class ChecklistSerializer(serializers.ModelSerializer):
         self.fields["category"].queryset = ArticleCategory.objects.filter(inventory__users=user)
         self.fields["entry"].queryset = InventoryEntry.objects.filter(inventory__users=user, type__in=LENDABLE_TYPES)
 
+    def validate_items(self, items):
+        # Like every field, the text may be missing in a PATCH, but the items replace the old ones as a whole.
+        if any("text" not in item for item in items):
+            raise serializers.ValidationError("Every item needs a text.")
+        return items
+
     def validate(self, attrs):
         if self.instance:
             if any(name in attrs and attrs[name] != getattr(self.instance, name) for name in ("kind", *self.PLACES)):
