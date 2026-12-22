@@ -1,40 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { has, locale, t } from '../support.ts'
-import { button, createArticle, expectFitsOnPhone, pickEntry } from './helpers.ts'
+import { button, createKit, expectFitsOnPhone, offerKit } from './helpers.ts'
 
 test.skip(!has('modules/sales/KitOffers.tsx'), 'kits cannot be sold')
-
-/** Two new articles, 2 of the first in each kit. Returns their names. */
-async function createKit(page: Page, name: string) {
-  const [clamp, saw] = [`Clamp ${name}`, `Saw ${name}`]
-  await createArticle(page, clamp, 6)
-  await createArticle(page, saw, 2)
-  await page.goto('/app/loans/kits')
-  await button(page, 'loans.kits.new').click()
-  await page.locator('main form input').first().fill(name)
-  await pickEntry(page, clamp)
-  await pickEntry(page, saw)
-  await page.locator('main form input[type=number]').first().fill('2')
-  await page.locator('main form button[type=submit]').click()
-  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
-  return { clamp, saw }
-}
-
-async function offerKit(page: Page, name: string) {
-  await page.goto('/app/sales')
-  await page.getByLabel(t('sales.kits.choose')).selectOption({ label: name })
-  await button(page, 'sales.kits.offer').click()
-  const dialog = page.getByRole('dialog')
-  await dialog.locator('select').first().selectOption('price')
-  await dialog.locator('input[type=number]').fill('40')
-  // Only asked as long as the inventory has no currency.
-  if (await dialog.locator('select').count() > 1) await dialog.locator('select').last().selectOption('EUR')
-  await dialog.getByRole('textbox').last().fill('Everything you need')
-  await expectFitsOnPhone(page)
-  await dialog.locator('button[type=submit]').click()
-  await expect(dialog).toHaveCount(0)
-  return page.locator('section[aria-labelledby=sales-kits] > ul > li').filter({ hasText: name })
-}
 
 test('sell a kit as a whole and undo it', async ({ page }) => {
   const name = `Bench ${Date.now()}`

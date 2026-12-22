@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { locale, t } from '../support.ts'
+import { hasText, locale, t } from '../support.ts'
 
 /** The page may not be wider than the screen. Waits a moment, because the layout changes after a resize. */
 export async function expectNoSidewaysScrolling(page: Page) {
@@ -68,11 +68,15 @@ export async function createCollection(page: Page, name: string, entries: string
   }
 }
 
+/** The field with the public link. Its text moved once other modules used it too. */
+export const publicLinkField = (page: Page) =>
+  page.getByRole('textbox', { name: t(hasText('publicLink.link') ? 'publicLink.link' : 'collections.public.link') })
+
 /** Switch the public view on and return its address. */
 export async function publish(page: Page): Promise<string> {
   await page.locator('[id^=collection-public-]').first().click()
   await page.getByRole('dialog').getByRole('button', { name: t('collections.public.confirm'), exact: true }).click()
-  const link = page.getByRole('textbox', { name: t('collections.public.link') })
+  const link = publicLinkField(page)
   await expect(link).toBeVisible()
   return link.inputValue()
 }
@@ -88,4 +92,37 @@ export async function createArticle(page: Page, name: string, quantity: number) 
   await page.locator('button[form=article-create-form]').click()
   await page.getByRole('heading', { name, exact: true }).click()
   await expect(page.locator('input[name=quantity]')).toHaveValue(String(quantity))
+}
+
+/** Two new articles, 2 of the first in each kit. Returns their names. */
+export async function createKit(page: Page, name: string) {
+  const [clamp, saw] = [`Clamp ${name}`, `Saw ${name}`]
+  await createArticle(page, clamp, 6)
+  await createArticle(page, saw, 2)
+  await page.goto('/app/loans/kits')
+  await button(page, 'loans.kits.new').click()
+  await page.locator('main form input').first().fill(name)
+  await pickEntry(page, clamp)
+  await pickEntry(page, saw)
+  await page.locator('main form input[type=number]').first().fill('2')
+  await page.locator('main form button[type=submit]').click()
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+  return { clamp, saw }
+}
+
+/** Put a kit up for sale for 40 euros. Returns its entry on the sales page. */
+export async function offerKit(page: Page, name: string) {
+  await page.goto('/app/sales')
+  await page.getByLabel(t('sales.kits.choose')).selectOption({ label: name })
+  await button(page, 'sales.kits.offer').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('select').first().selectOption('price')
+  await dialog.locator('input[type=number]').fill('40')
+  // Only asked as long as the inventory has no currency.
+  if (await dialog.locator('select').count() > 1) await dialog.locator('select').last().selectOption('EUR')
+  await dialog.getByRole('textbox').last().fill('Everything you need')
+  await expectFitsOnPhone(page)
+  await dialog.locator('button[type=submit]').click()
+  await expect(dialog).toHaveCount(0)
+  return page.locator('section[aria-labelledby=sales-kits] > ul > li').filter({ hasText: name })
 }
