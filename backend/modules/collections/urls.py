@@ -1,7 +1,13 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .public import PublicCollectionView, PublicCoverView, PublicEntryImageView
+from .public import (
+    PublicCollectionView,
+    PublicCoverView,
+    PublicEntryImageView,
+    PublicEntryRequestView,
+    PublicRequestStatusView,
+)
 from .views import CollectionViewSet
 
 router = DefaultRouter()
@@ -13,5 +19,9 @@ urlpatterns = [
     path("public/<str:token>/cover/", PublicCoverView.as_view(), name="collection-public-cover"),
     path("public/<str:token>/entries/<uuid:public_id>/image/", PublicEntryImageView.as_view(),
          name="collection-public-entry-image"),
+    path("public/<str:token>/entries/<uuid:public_id>/requests/", PublicEntryRequestView.as_view(),
+         name="collection-public-entry-request"),
+    # The token of a visitor's private link to their request.
+    path("public-requests/<str:token>/", PublicRequestStatusView.as_view(), name="collection-public-request"),
     *router.urls,
 ]

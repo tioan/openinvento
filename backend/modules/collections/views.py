@@ -16,6 +16,7 @@ from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from openinvento.api_errors import ApiError, api_error
 
+from .loan_requests import LoanRequestActions, open_request_count
 from .models import (
     COLLECTABLE_TYPES,
     Collection,
@@ -54,7 +55,7 @@ def parse_uuid(value, field):
         raise ValidationError({field: ["Must be a valid UUID."]}) from None
 
 
-class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
+class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     """Collections of the inventories the user is a member of.
 
     ?inventory=<uuid> lists the collections of one inventory. ?entry=<uuid> lists the collections of
@@ -78,6 +79,8 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             .annotate(
                 owner_is_member=Exists(memberships),
                 entry_count=Count("items", filter=Q(items__entry__inventory_id=F("inventory_id")), distinct=True),
+                open_requests=open_request_count(),
+                open_requests_for_members=open_request_count(members_told=True),
             )
             # Meta.ordering doesn't apply to queries with an aggregate.
             .order_by("name", "uuid")
@@ -223,13 +226,13 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     def take_over(self, request, pk=None):
         """Makes the user the owner of a collection whose owner is gone, and the collection private.
 
-        {"keep_link": true} keeps the public link for when the new owner makes the collection public
+        Visitors can't send loan requests either until the new owner allows it. {"keep_link": true} keeps the public link for when the new owner makes the collection public
         again. Otherwise the link is dropped and the next one is new.
         """
         collection = self.get_object()
         serializer = TakeOverSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        changes = {"owner": request.user, "is_public": False, "updated_at": timezone.now()}
+        changes = {"owner": request.user, "is_public": False, "requests_enabled": False, "updated_at": timezone.now()}
         if not serializer.validated_data["keep_link"]:
             changes["public_token"] = None
         already_owned = api_error(ApiError.COLLECTION_HAS_OWNER)

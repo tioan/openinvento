@@ -18,6 +18,13 @@ from rest_framework.views import APIView
 from modules.availability import get_availability
 from openinvento.throttling import AnonRateThrottle
 
+from .loan_requests import (
+    RequestStatusSerializer,
+    accepts_requests,
+    create_request,
+    get_request_by_token,
+    withdraw_request,
+)
 from .models import Collection, CollectionEntry
 
 # Longest side in pixels of the images visitors get; the web app scales entry photos to the same size.
@@ -32,10 +39,12 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     image = serializers.SerializerMethodField()
     # "available" or "lent_out", or null while the loans module is disabled.
     availability = serializers.SerializerMethodField()
+    # Whether a request can be for several pieces; false while visitors can't ask to borrow entries.
+    can_choose_quantity = serializers.SerializerMethodField()
 
     class Meta:
         model = CollectionEntry
-        fields = ("id", "name", "image", "availability")
+        fields = ("id", "name", "image", "availability", "can_choose_quantity")
         read_only_fields = fields
 
     def get_image(self, item):
@@ -46,16 +55,21 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     def get_availability(self, item):
         return self.context["availability"].get(item.entry_id)
 
+    def get_can_choose_quantity(self, item):
+        return self.context["accepts_requests"] and item.entry.type == "article"
+
 
 class PublicCollectionSerializer(serializers.ModelSerializer):
     """A public collection. Everything listed here is visible to anyone with the link."""
 
     cover = serializers.SerializerMethodField()
     entries = serializers.SerializerMethodField()
+    # What the request form needs to know, or null while visitors can't ask to borrow entries.
+    requests = serializers.SerializerMethodField()
 
     class Meta:
         model = Collection
-        fields = ("name", "description", "cover", "entries")
+        fields = ("name", "description", "cover", "entries", "requests")
         read_only_fields = fields
 
     def get_cover(self, collection):
@@ -64,7 +78,15 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
     def get_entries(self, collection):
         items = list(collection.public_items().select_related("entry", "collection"))
         availability = get_availability(item.entry for item in items)
-        return PublicEntrySerializer(items, many=True, context={**self.context, "availability": availability}).data
+        context = {
+            **self.context, "availability": availability, "accepts_requests": accepts_requests(collection),
+        }
+        return PublicEntrySerializer(items, many=True, context=context).data
+
+    def get_requests(self, collection):
+        if not accepts_requests(collection):
+            return None
+        return {"members_decide": collection.members_decide, "retention_days": collection.request_retention_days}
 
 
 def image_response(image_file):
@@ -96,6 +118,12 @@ class PublicImageThrottle(AnonRateThrottle):
     rate = "600/minute"
 
 
+class RequestThrottle(AnonRateThrottle):
+    # Every request notifies the people who decide. Failed attempts count too, and a form with dates fails now and then.
+    scope = "collections_loan_request"
+    rate = "10/hour"
+
+
 class PublicView(APIView):
     # DRF views are exempt from LoginRequiredMiddleware. No session: the page looks the same to everybody.
     authentication_classes = ()
@@ -113,6 +141,8 @@ class PublicView(APIView):
         # No copies in browsers or proxies that outlive the public view, and none in search engines.
         response["Cache-Control"] = "private, no-store"
         response["X-Robots-Tag"] = "noindex"
+        # The address holds the secret part of a link.
+        response["Referrer-Policy"] = "no-referrer"
         return response
 
 
@@ -139,3 +169,27 @@ class PublicEntryImageView(PublicView):
         if item is None or not item.entry.image:
             raise Http404
         return image_response(item.entry.image)
+
+
+class PublicEntryRequestView(PublicView):
+    """A visitor asks to borrow an entry. The answer holds the token of their private link, only this once."""
+
+    throttle_classes = (RequestThrottle,)
+
+    def post(self, request, token, public_id):
+        collection = self.get_collection(token)
+        item = collection.public_items().filter(public_id=public_id).select_related("entry").first()
+        if item is None or not accepts_requests(collection):
+            raise Http404
+        return Response({"token": create_request(collection, item.entry, request.data)}, status=201)
+
+
+class PublicRequestStatusView(PublicView):
+    """The visitor's private link: GET shows what became of the request, DELETE withdraws it while it is open."""
+
+    def get(self, request, token):
+        return Response(RequestStatusSerializer(get_request_by_token(token)).data)
+
+    def delete(self, request, token):
+        withdraw_request(get_request_by_token(token))
+        return Response(status=204)

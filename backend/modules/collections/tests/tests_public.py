@@ -94,11 +94,13 @@ class PublicViewTests(PublicTestCase):
             "description": "Ask me",
             "cover": f"/api/collections/public/{token}/cover/",
             "entries": [
-                {"id": ids["Bits"], "name": "Bits", "image": None, "availability": None},
+                {"id": ids["Bits"], "name": "Bits", "image": None, "availability": None,
+                 "can_choose_quantity": False},
                 {"id": ids["Drill"], "name": "Drill",
                  "image": f"/api/collections/public/{token}/entries/{ids['Drill']}/image/",
-                 "availability": None},
+                 "availability": None, "can_choose_quantity": False},
             ],
+            "requests": None,
         })
         body = response.content.decode()
         for private in (self.drill.uuid, self.drill.identifier, self.drill.image.name, self.inventory.uuid,
@@ -360,7 +362,9 @@ class PublicIdMigrationTests(TransactionTestCase):
 
         executor = MigrationExecutor(connection)
         executor.migrate([("collections", "0002_public_view")])
-        items = CollectionEntry.objects.all()
+        # The models as they were then, since later migrations add columns.
+        apps = executor.loader.project_state([("collections", "0002_public_view")]).apps
+        items = apps.get_model("collections", "CollectionEntry").objects.all()
         self.assertEqual(len({item.public_id for item in items}), 3)
         self.assertFalse(any(item.hidden for item in items))
-        self.assertFalse(Collection.objects.get().is_public)
+        self.assertFalse(apps.get_model("collections", "Collection").objects.get().is_public)

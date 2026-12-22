@@ -7,3 +7,10 @@ class CollectionsConfig(AppConfig):
     label = "collections"
     verbose_name = "Collections"
     url_prefix = "collections/"
+
+    def ready(self):
+        from modules.daily_jobs import register_module_daily_job
+
+        from .loan_requests import delete_old_requests
+
+        register_module_daily_job("collections: delete old loan requests", delete_old_requests)

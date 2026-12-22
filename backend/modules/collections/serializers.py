@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from inventory.models import Inventory, InventoryEntry
 from inventory.serializers import ProtectedImageField
+from modules import lending
 
 from .models import Collection, EditMode
 
@@ -20,6 +21,7 @@ def collection_permissions(collection, user):
         "is_owner": is_owner,
         "can_edit": collection.edit_mode == EditMode.SHARED or is_owner,
         "can_take_over": not has_current_owner(collection),
+        "can_decide": is_owner or (collection.members_decide and has_current_owner(collection)),
     }
 
 
@@ -46,12 +48,14 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     is_public = serializers.SerializerMethodField()
     public_token = serializers.SerializerMethodField()
     has_public_link = serializers.SerializerMethodField()
+    open_request_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Collection
         fields = (
             "uuid", "inventory", "name", "description", "cover", "owner", "edit_mode", "entry_count",
-            "permissions", "is_public", "public_token", "has_public_link", "created_at", "updated_at",
+            "permissions", "is_public", "public_token", "has_public_link", "open_request_count",
+            "created_at", "updated_at",
         )
         read_only_fields = ("uuid", "created_at", "updated_at")
 
@@ -92,6 +96,14 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
         """Whether there is a link, working or not; whoever takes the collection over can keep it."""
         return bool(collection.public_token)
 
+    def get_open_request_count(self, collection):
+        """The open loan requests the user can decide on."""
+        permissions = self.get_permissions(collection)
+        if not permissions["can_decide"]:
+            return 0
+        name = "open_requests" if permissions["is_owner"] else "open_requests_for_members"
+        return getattr(collection, name, 0)
+
     def to_representation(self, collection):
         data = super().to_representation(collection)
         if hasattr(collection, "has_entry"):
@@ -101,9 +113,19 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
 
 class CollectionDetailSerializer(CollectionSerializer):
     entries = serializers.SerializerMethodField()
+    request_settings = serializers.SerializerMethodField()
 
     class Meta(CollectionSerializer.Meta):
-        fields = CollectionSerializer.Meta.fields + ("entries",)
+        fields = CollectionSerializer.Meta.fields + ("entries", "request_settings")
+
+    def get_request_settings(self, collection):
+        return {
+            "requests_enabled": collection.requests_enabled,
+            "members_decide": collection.members_decide,
+            "request_retention_days": collection.request_retention_days,
+            # Requests need a module that lends; without one the form isn't shown.
+            "can_lend": lending.can_book(),
+        }
 
     def get_entries(self, collection):
         items = list(collection.visible_items().select_related("entry"))
@@ -144,3 +166,9 @@ class CoverSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = Collection
         fields = ("cover",)
+
+
+class RequestSettingsSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
+    class Meta:
+        model = Collection
+        fields = ("requests_enabled", "members_decide", "request_retention_days")
