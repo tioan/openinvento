@@ -532,17 +532,16 @@
       "name": "Nombre",
       "items": "Elementos",
       "noItems": "Añade al menos un elemento.",
-      "remove": "Quitar {{name}}",
-      "quantityOf": "Cantidad de {{name}}",
       "save": "Guardar kit",
       "lend": "Prestar",
       "confirmLend": "Prestar todos los elementos",
       "confirmDelete": "¿Eliminar el kit {{name}}? Sus elementos y préstamos se conservan.",
       "complete": "Los {{count}} elementos se han devuelto.",
       "missing": "Todavía falta: {{items}}",
-      "returnAll": "Devolver todo"
+      "returnAll": "Devolver todo",
+      "addItem": "Añadir otro elemento"
     },
-    "addItem": "Añadir otro elemento",
+    "addItem": "Añadir otro elemento o kit",
     "lines": {
       "quantityOf": "Cantidad de {{name}}",
       "remove": "Quitar {{name}}"
@@ -561,7 +560,8 @@
       "returnSelected": "Devolver selección",
       "lendSelected": "Prestar selección",
       "cancelSelected": "Cancelar selección"
-    }
+    },
+    "itemOrKit": "Elemento o kit"
   },
   "publicpage": {
     "card": {

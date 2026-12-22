@@ -532,17 +532,16 @@
       "name": "Name",
       "items": "Items",
       "noItems": "Add at least one item.",
-      "remove": "Remove {{name}}",
-      "quantityOf": "Quantity of {{name}}",
       "save": "Save kit",
       "lend": "Lend out",
       "confirmLend": "Lend out all items",
       "confirmDelete": "Delete the kit {{name}}? Its items and loans are kept.",
       "complete": "All {{count}} items are back.",
       "missing": "Still missing: {{items}}",
-      "returnAll": "Return everything"
+      "returnAll": "Return everything",
+      "addItem": "Add another item"
     },
-    "addItem": "Add another item",
+    "addItem": "Add another item or kit",
     "lines": {
       "quantityOf": "Quantity of {{name}}",
       "remove": "Remove {{name}}"
@@ -561,7 +560,8 @@
       "returnSelected": "Return selected",
       "lendSelected": "Lend out selected",
       "cancelSelected": "Cancel selected"
-    }
+    },
+    "itemOrKit": "Item or kit"
   },
   "publicpage": {
     "card": {

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
-import { loanErrorMessage, loansApi, missingItems, type ItemLine, type Loan, type MissingItem, type Reservation } from "./api"
+import { loanErrorMessage, loansApi, partialBooking, severalPayload, type ItemLine, type Kit, type Loan, type MissingItem, type Reservation } from "./api"
 import { today } from "./dates"
 import ItemLines from "./ItemLines"
 import KitLoanGroup from "./KitLoanGroup"
@@ -17,6 +17,9 @@ import MissingItemsDialog from "./MissingItemsDialog"
 import ReservationList from "./ReservationList"
 import { SelectBox, SelectionBar } from "./Selection"
 import { useSelection } from "./use-selection"
+
+// How many items and kits the backend takes in one step, see serializers.py.
+const MAX_LINES = 20
 
 export default function LoansPage() {
   const { selectedInventoryUuid } = useSelectedInventory()
@@ -32,6 +35,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const [endsOn, setEndsOn] = useState("")
   const [articles, setArticles] = useState<Article[]>([])
   const [boxes, setBoxes] = useState<Box[]>([])
+  const [kits, setKits] = useState<Kit[]>([])
   const [loans, setLoans] = useState<Loan[]>([])
   const [lines, setLines] = useState<ItemLine[]>([])
   // Set while the user is asked whether to go on without the items that aren't free.
@@ -56,7 +60,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   // loading state, and later reloads keep showing the current list until the new one arrives.
   const load = useCallback(() => Promise.allSettled([
     loansApi.list(),
-    Promise.all([inventoryApi.listArticles(), inventoryApi.listBoxes()]),
+    Promise.all([inventoryApi.listArticles(), inventoryApi.listBoxes(), inventory ? loansApi.listKits(inventory) : []]),
     inventory ? loansApi.listReservations(inventory) : [],
   ]).then(([loanResult, inventoryResult, reservationResult]) => {
     let nextError: string | null = null
@@ -68,6 +72,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     if (inventoryResult.status === "fulfilled") {
       setArticles(inventoryResult.value[0])
       setBoxes(inventoryResult.value[1])
+      setKits(inventoryResult.value[2])
     } else if (loanResult.status === "fulfilled") {
       nextError = t("loans.errors.inventoryLoad")
     }
@@ -95,14 +100,16 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     setSaving(true)
     setError(null)
     try {
-      const items = chosen.map(({ entry, quantity }) => ({ entry, quantity }))
+      const payload = severalPayload(chosen)
+      // A single item keeps its own call: that one also lends out what is only taken by other loans.
+      const single = chosen.length === 1 ? payload.items.at(0) : undefined
       if (mode === "reserve") {
         const common = { starts_on: startsOn, ends_on: endsOn, notes }
-        await (items.length === 1 ? loansApi.reserve({ ...items[0], ...common }) : loansApi.reserveSeveral({ items, ...common }))
+        await (single ? loansApi.reserve({ ...single, ...common }) : loansApi.reserveSeveral({ ...payload, ...common }))
         if (inventory) setReservations(await loansApi.listReservations(inventory))
       } else {
         const common = { due_at: dueAt ? new Date(dueAt).toISOString() : null, notes }
-        const created = items.length === 1 ? [await loansApi.create({ ...items[0], ...common })] : await loansApi.lendSeveral({ items, ...common })
+        const created = single ? [await loansApi.create({ ...single, ...common })] : await loansApi.lendSeveral({ ...payload, ...common })
         setLoans((current) => [...created, ...current])
       }
       setPartial(null)
@@ -112,13 +119,10 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
       setEndsOn("")
       setNotes("")
     } catch (reason) {
-      const missing = missingItems(reason)
-      const rest = chosen.filter((_, index) => !missing.some((item) => item.index === index))
-      if (missing.length > 0 && rest.length > 0) {
-        setPartial({ missing, rest })
-        return
-      }
-      setPartial(null)
+      const isKit = (line: ItemLine) => line.entry_type === "kit"
+      const remaining = partialBooking(reason, chosen.filter((line) => !isKit(line)), chosen.filter(isKit))
+      setPartial(remaining)
+      if (remaining) return
       setError(loanErrorMessage(t, i18n.language, reason, mode === "reserve" ? "loans.errors.reserve" : "loans.errors.create"))
     } finally {
       setSaving(false)
@@ -198,7 +202,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
           </div>
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
             <div className="sm:col-span-2">
-              <ItemLines lines={lines} articles={articles} boxes={boxes} onChange={setLines} />
+              <ItemLines lines={lines} articles={articles} boxes={boxes} kits={kits} limit={MAX_LINES} onChange={setLines} />
             </div>
             {mode === "reserve" ? (
               <>
@@ -250,7 +254,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                   // The whole kit is shown in the place of its first loan.
                   const kitLoans = loans.filter((other) => other.kit_loan === loan.kit_loan)
                   return loans.findIndex((other) => other.kit_loan === loan.kit_loan) === index
-                    ? <KitLoanGroup key={`kit-${loan.kit_loan}`} loans={kitLoans} busy={returningId !== null} onReturn={(id) => void handleReturn(id)} onReturnAll={() => void handleReturnKit(loan)} />
+                    ? <KitLoanGroup key={`kit-${loan.kit_loan}`} loans={kitLoans} selection={selection} busy={returning} onReturn={(id) => void handleReturn(id)} onReturnAll={() => void handleReturnKit(loan)} />
                     : null
                 }
                 const itemLabel = loan.entry_name || itemNames.get(`${loan.entry_type}:${loan.entry}`) || t("loans.unknownItem")
@@ -258,7 +262,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                   <div key={loan.id} className="flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0">
                     <div className="flex min-w-0 items-center gap-3">
                       {selection.enabled && !loan.returned_at
-                        ? <SelectBox name={itemLabel} checked={selection.selected.includes(loan)} disabled={returning} onChange={(checked) => selection.toggle(loan.id, checked)} />
+                        ? <SelectBox name={itemLabel} checked={selection.selected.includes(loan)} disabled={returning} onChange={(checked) => selection.toggle([loan.id], checked)} />
                         : <ArchiveIcon className="size-4 shrink-0 text-muted-foreground" />}
                       <div className="min-w-0">
                         <p className="truncate font-medium">{itemLabel}{loan.entry_type === "article" && loan.quantity > 1 ? ` × ${loan.quantity}` : ""}</p>

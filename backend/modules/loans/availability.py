@@ -113,33 +113,60 @@ def require_available(entry, start, end, quantity, **without):
         raise api_error(ApiError.ENTRY_NOT_AVAILABLE, params={"available": free})
 
 
-def unavailable_lines(lines, **without):
-    """The lines that can't be booked together, as pairs of their index and the pieces that are free for them.
+def unavailable_groups(groups, **without):
+    """The groups of lines that can't be booked together with the others, like a kit with its items.
 
-    Lines of the same entry are counted together on the days they share. The lines are taken in their order, and one that
-    doesn't fit takes nothing from the later ones, so all the others can be booked without it.
+    Returns pairs of the index of a group and its lines that don't fit, as pairs of their index and the pieces that are
+    free for them. Lines of the same entry are counted together on the days they share. The groups are taken in their
+    order, and one that doesn't fit takes nothing from the later ones, so all the others can be booked without it.
     """
     taken = {}
     result = []
-    for index, line in enumerate(lines):
-        if line.entry.pk not in taken:
-            taken[line.entry.pk] = usages(line.entry, **without)
-        items = taken[line.entry.pk]
-        free = available(line.entry, line.start, line.end, items)
-        if line.quantity > free:
-            result.append((index, free))
-        else:
-            items.append(Usage(start=line.start, end=line.end, quantity=line.quantity, reserved=False))
+    for group_index, lines in enumerate(groups):
+        missing = []
+        added = []
+        for index, line in enumerate(lines):
+            if line.entry.pk not in taken:
+                taken[line.entry.pk] = usages(line.entry, **without)
+            items = taken[line.entry.pk]
+            free = available(line.entry, line.start, line.end, items)
+            if line.quantity > free:
+                missing.append((index, free))
+            else:
+                items.append(Usage(start=line.start, end=line.end, quantity=line.quantity, reserved=False))
+                added.append(items)
+        if missing:
+            for items in reversed(added):
+                items.pop()
+            result.append((group_index, missing))
     return result
 
 
-def require_all_available(lines, **without):
-    """Refuse all lines if one of them doesn't have enough free pieces, and name each that doesn't."""
-    missing = unavailable_lines(lines, **without)
+def unavailable_lines(lines, **without):
+    """The same for lines that don't depend on each other, as pairs of their index and the pieces that are free for them."""
+    return [(index, missing[0][1]) for index, missing in unavailable_groups([[line] for line in lines], **without)]
+
+
+def require_all_available(lines, kits=(), **without):
+    """Refuse everything if a line or a kit doesn't have enough free pieces, and name each that doesn't.
+
+    Kits are pairs of a kit and its lines. They come after the other lines, and one missing item stops a whole kit.
+    """
+    missing = unavailable_groups([[line] for line in lines] + [kit_lines for _, kit_lines in kits], **without)
     if missing:
-        raise api_error(ApiError.ENTRIES_NOT_AVAILABLE, params={"items": [
-            {"index": index, "name": lines[index].entry.name, "available": free} for index, free in missing
-        ]})
+        raise api_error(ApiError.ENTRIES_NOT_AVAILABLE, params={
+            "items": [
+                {"index": group, "name": lines[group].entry.name, "available": found[0][1]}
+                for group, found in missing if group < len(lines)
+            ],
+            "kits": [
+                {
+                    "index": group - len(lines), "name": kits[group - len(lines)][0].name,
+                    "item": kits[group - len(lines)][1][index].entry.name, "available": free,
+                }
+                for group, found in missing if group >= len(lines) for index, free in found
+            ],
+        })
 
 
 def require_unreserved(entry, end, quantity, *, without_loan=None):

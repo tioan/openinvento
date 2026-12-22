@@ -6,8 +6,10 @@ from inventory.models import Inventory, InventoryEntry
 from .availability import DAY_TOLERANCE, today
 from .models import LENDABLE_TYPES, Kit, KitItem, Loan, LoanSettings, Reservation
 
-# How many entries can be lent out or reserved in one step.
+# How many entries and kits can be lent out or reserved in one step.
 MAX_LINES = 20
+# How many loans or reservations can be changed in one step. The items of a kit count one by one.
+MAX_CHOSEN = 200
 
 
 class LendableEntrySerializer(serializers.ModelSerializer):
@@ -123,24 +125,42 @@ class LineSerializer(LendableEntrySerializer):
         fields = ("entry", "quantity")
 
 
-class LendSeveralSerializer(serializers.ModelSerializer):
-    """Several entries to lend out in one step, and what their loans have in common."""
+class SeveralSerializer(serializers.ModelSerializer):
+    """Several entries and kits for one step."""
 
-    items = LineSerializer(many=True, allow_empty=False, max_length=MAX_LINES)
+    items = LineSerializer(many=True, required=False)
+    kits = serializers.PrimaryKeyRelatedField(many=True, queryset=Kit.objects.none(), required=False)
+
+    def get_fields(self):
+        fields = super().get_fields()
+        fields["kits"].child_relation.queryset = Kit.objects.filter(
+            inventory__users=self.context["request"].user,
+        ).prefetch_related("items__entry")
+        return fields
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        attrs.setdefault("items", [])
+        attrs.setdefault("kits", [])
+        if not 1 <= len(attrs["items"]) + len(attrs["kits"]) <= MAX_LINES:
+            raise serializers.ValidationError(f"Choose between 1 and {MAX_LINES} items and kits.")
+        return attrs
+
+
+class LendSeveralSerializer(SeveralSerializer):
+    """What to lend out in one step, and what the loans have in common."""
 
     class Meta:
         model = Loan
-        fields = ("items", "due_at", "notes")
+        fields = ("items", "kits", "due_at", "notes")
 
 
 class ReturnSeveralSerializer(serializers.Serializer):
-    MAX_LOANS = 200
-
-    loans = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=MAX_LOANS)
+    loans = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=MAX_CHOSEN)
 
 
 class SeveralReservationsSerializer(serializers.Serializer):
-    reservations = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=MAX_LINES)
+    reservations = serializers.ListField(child=serializers.IntegerField(), allow_empty=False, max_length=MAX_CHOSEN)
 
     def validate_reservations(self, ids):
         if len(set(ids)) != len(ids):
@@ -159,17 +179,15 @@ class PeriodMixin:
     def validate(self, attrs):
         if attrs["ends_on"] < attrs["starts_on"]:
             raise serializers.ValidationError({"ends_on": "The last day must not be before the first day."})
-        return attrs
+        return super().validate(attrs)
 
 
-class ReserveSeveralSerializer(PeriodMixin, serializers.ModelSerializer):
-    """Several entries to reserve in one step, and what their reservations have in common."""
-
-    items = LineSerializer(many=True, allow_empty=False, max_length=MAX_LINES)
+class ReserveSeveralSerializer(PeriodMixin, SeveralSerializer):
+    """What to reserve in one step, and what the reservations have in common."""
 
     class Meta:
         model = Reservation
-        fields = ("items", "starts_on", "ends_on", "notes")
+        fields = ("items", "kits", "starts_on", "ends_on", "notes")
 
 
 class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
@@ -182,14 +200,16 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
     is_own = serializers.SerializerMethodField()
     can_change = serializers.SerializerMethodField()
     reserved_by_name = serializers.SerializerMethodField()
+    # The reservations of one kit share its kit_loan.
+    kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
 
     class Meta:
         model = Reservation
         fields = (
             "id", "entry", "entry_name", "entry_type", "quantity", "starts_on", "ends_on", "notes",
-            "is_own", "can_change", "reserved_by_name", "created_at",
+            "is_own", "can_change", "reserved_by_name", "created_at", "kit_loan", "kit_name",
         )
-        read_only_fields = ("id", "created_at")
+        read_only_fields = ("id", "created_at", "kit_loan")
 
     def get_is_own(self, reservation):
         return self.context["access"].is_own(reservation.reserved_by_id)

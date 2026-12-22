@@ -1,10 +1,10 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CalendarClockIcon, HandCoinsIcon, XIcon } from "lucide-react"
+import { CalendarClockIcon, HandCoinsIcon, PackageIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
-import { loanErrorMessage, loansApi, missingItems, type MissingItem, type Reservation } from "./api"
+import { loanErrorMessage, loansApi, partialBooking, quantityName, type MissingItem, type Reservation } from "./api"
 import { formatDays, today } from "./dates"
 import MissingItemsDialog from "./MissingItemsDialog"
 import { SelectBox, SelectionBar } from "./Selection"
@@ -39,25 +39,28 @@ export default function ReservationList({ reservations, onError, onChange }: Res
     }
   }
 
-  async function lendSelected(chosen: Reservation[]) {
+  // One row for each reservation, and one for all of a kit in the place of the first one.
+  const rows = new Map<string, Reservation[]>()
+  for (const reservation of reservations) {
+    const key = reservation.kit_loan === null ? `${reservation.id}` : `kit-${reservation.kit_loan}`
+    rows.set(key, [...(rows.get(key) ?? []), reservation])
+  }
+
+  async function lend(chosen: Reservation[]) {
     try {
-      await loansApi.lendReservations(chosen.map((reservation) => reservation.id))
+      await (chosen.length === 1 ? loansApi.lendReservation(chosen[0].id) : loansApi.lendReservations(chosen.map(({ id }) => id)))
     } catch (reason) {
-      const missing = missingItems(reason)
-      const rest = chosen.filter((_, index) => !missing.some((item) => item.index === index))
-      if (missing.length > 0 && rest.length > 0) {
-        setPartial({ missing, rest })
-        return
-      }
-      setPartial(null)
+      const remaining = partialBooking(reason, chosen)
+      setPartial(remaining)
+      if (remaining) return
       throw reason
     }
     setPartial(null)
     selection.clear()
   }
 
-  async function cancelSelected() {
-    await loansApi.cancelReservations(selection.selected.map((reservation) => reservation.id))
+  async function cancel(chosen: Reservation[]) {
+    await (chosen.length === 1 ? loansApi.cancelReservation(chosen[0].id) : loansApi.cancelReservations(chosen.map(({ id }) => id)))
     selection.clear()
   }
 
@@ -68,20 +71,24 @@ export default function ReservationList({ reservations, onError, onChange }: Res
   return (
     <>
       <div className="overflow-hidden rounded-xl border">
-        {reservations.map((reservation) => {
+        {[...rows].map(([key, group]) => {
+          const [reservation] = group
+          const name = reservation.kit_name ?? quantityName(reservation)
+          const RowIcon = reservation.kit_loan === null ? CalendarClockIcon : PackageIcon
           const who = reservation.is_own
             ? t("loans.reservations.byYou")
             : reservation.reserved_by_name
               ? t("loans.reservations.byName", { name: reservation.reserved_by_name })
               : t("loans.reservations.bySomeone")
           return (
-            <div key={reservation.id} className="flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0">
+            <div key={key} className="flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0">
               <div className="flex min-w-0 items-center gap-3">
                 {selection.enabled && reservation.can_change
-                  ? <SelectBox name={reservation.entry_name} checked={selection.selected.includes(reservation)} disabled={busy} onChange={(checked) => selection.toggle(reservation.id, checked)} />
-                  : <CalendarClockIcon className="size-4 shrink-0 text-muted-foreground" />}
+                  ? <SelectBox name={reservation.kit_name ?? reservation.entry_name} checked={group.every((item) => selection.selected.includes(item))} disabled={busy} onChange={(checked) => selection.toggle(group.map(({ id }) => id), checked)} />
+                  : <RowIcon className="size-4 shrink-0 text-muted-foreground" />}
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{reservation.entry_name}{reservation.quantity > 1 ? ` × ${reservation.quantity}` : ""}</p>
+                  <p className="truncate font-medium">{name}</p>
+                  {reservation.kit_loan !== null && <p className="text-sm break-words text-muted-foreground">{new Intl.ListFormat(i18n.language).format(group.map(quantityName))}</p>}
                   <p className="text-sm text-muted-foreground">{formatDays(i18n.language, reservation.starts_on, reservation.ends_on)} · {who}</p>
                   {reservation.notes && <p className="text-sm break-words text-muted-foreground">{t("loans.notesLabel")}: {reservation.notes}</p>}
                 </div>
@@ -89,11 +96,11 @@ export default function ReservationList({ reservations, onError, onChange }: Res
               {reservation.can_change && (
                 <div className="flex flex-wrap gap-2">
                   {isDue(reservation) && (
-                    <Button type="button" size="sm" disabled={busy} onClick={() => void run(() => loansApi.lendReservation(reservation.id), "loans.errors.lend")}>
+                    <Button type="button" size="sm" disabled={busy} onClick={() => void run(() => lend(group), "loans.errors.lend")}>
                       <HandCoinsIcon />{t("loans.reservations.lend")}
                     </Button>
                   )}
-                  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(() => loansApi.cancelReservation(reservation.id), "loans.errors.cancel")}>
+                  <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(() => cancel(group), "loans.errors.cancel")}>
                     <XIcon />{t("loans.reservations.cancel")}
                   </Button>
                 </div>
@@ -104,16 +111,16 @@ export default function ReservationList({ reservations, onError, onChange }: Res
       </div>
       <SelectionBar count={selection.selected.length} disabled={busy} onClear={selection.clear}>
         {selection.selected.every(isDue) && (
-          <Button type="button" size="sm" disabled={busy} onClick={() => void run(() => lendSelected(selection.selected), "loans.errors.lend")}>
+          <Button type="button" size="sm" disabled={busy} onClick={() => void run(() => lend(selection.selected), "loans.errors.lend")}>
             <HandCoinsIcon />{t("loans.selection.lendSelected")}
           </Button>
         )}
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(cancelSelected, "loans.errors.cancel")}>
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run(() => cancel(selection.selected), "loans.errors.cancel")}>
           <XIcon />{t("loans.selection.cancelSelected")}
         </Button>
       </SelectionBar>
       {partial && (
-        <MissingItemsDialog missing={partial.missing} rest={partial.rest} busy={busy} onBookRest={() => void run(() => lendSelected(partial.rest), "loans.errors.lend")} onCancel={() => setPartial(null)} />
+        <MissingItemsDialog missing={partial.missing} rest={partial.rest} busy={busy} onBookRest={() => void run(() => lend(partial.rest), "loans.errors.lend")} onCancel={() => setPartial(null)} />
       )}
     </>
   )
