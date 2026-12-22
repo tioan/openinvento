@@ -112,8 +112,10 @@ test('lent pieces are sold only after their return', async ({ page }) => {
   await expectFitsOnPhone(page)
 
   await page.goto('/app/loans')
+  // The button changes its text while it saves, so wait for the server.
+  const returned = page.waitForResponse((response) => response.url().endsWith('/return/') && response.ok())
   await button(page, 'loans.markReturned').click()
-  await expect(button(page, 'loans.markReturned')).toHaveCount(0)
+  await returned
   await page.goto('/app/sales')
   await expect(offer.getByRole('button').first()).toBeEnabled()
 })
