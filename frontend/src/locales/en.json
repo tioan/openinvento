@@ -638,6 +638,8 @@
       "removeConfirm": "Delete the request from {{name}} with the contact details?",
       "deleteCollectionHint_one": "{{count}} open request from a visitor is deleted too, without an answer.",
       "deleteCollectionHint_other": "{{count}} open requests from visitors are deleted too, without an answer.",
+      "deleteCollectionActiveHint_one": "The contact details for {{count}} accepted request are deleted too; its reservation or loan stays.",
+      "deleteCollectionActiveHint_other": "The contact details for {{count}} accepted requests are deleted too; their reservations or loans stay.",
       "transferHint": "The new owner also sees the loan requests with the visitors' contact details.",
       "mail": {
         "subject": "Your request: {{entry}}",
