@@ -67,6 +67,13 @@ def locked_entries(entry_ids):
         yield {entry.pk: entry for entry in InventoryEntry.objects.filter(pk__in=entry_ids)}
 
 
+def held_loans(entry_ids):
+    """Returned loans whose pieces can't be lent out until a problem is resolved."""
+    return Loan.objects.filter(entry__in=entry_ids, returned_at__isnull=False, pk__in=(
+        LoanCheck.objects.open_problems().filter(blocks_lending=True, loan__entry__in=entry_ids).values("loan")
+    ))
+
+
 def usages(entry, *, without_loan=None, without_reservation=None):
     """Everything that takes pieces of the entry today or later."""
     result = []
@@ -84,10 +91,10 @@ def usages(entry, *, without_loan=None, without_reservation=None):
         Usage(start=item.starts_on, end=item.ends_on, quantity=item.quantity, reserved=True)
         for item in reservations.exclude(pk=without_reservation)
     ]
-    held = Loan.objects.filter(entry=entry, returned_at__isnull=False, pk__in=(
-        LoanCheck.objects.open_problems().filter(blocks_lending=True, loan__entry=entry).values("loan")
-    ))
-    result += [Usage(start=today(), end=None, quantity=loan.quantity, reserved=False, held=True) for loan in held]
+    result += [
+        Usage(start=today(), end=None, quantity=loan.quantity, reserved=False, held=True)
+        for loan in held_loans([entry.pk])
+    ]
     return result
 
 

@@ -14,8 +14,7 @@ from modules.availability import (
 )
 from test_support import CREDENTIAL
 
-from ..availability_provider import LENDABLE_TYPES
-from ..models import Loan
+from ..models import LENDABLE_TYPES, Loan
 
 
 class LoanAvailabilityTests(TestCase):
@@ -159,7 +158,7 @@ class LoanAvailabilityTests(TestCase):
             self.lend(entry)
 
         for count in (1, 20):
-            with self.subTest(count=count), self.assertNumQueries(2):  # instance settings and loans
+            with self.subTest(count=count), self.assertNumQueries(3):  # instance settings, open loans, open problems
                 result = get_availability(entries[:count])
             self.assertEqual(len(result), count)
         self.assertEqual(list(result.values()).count("lent_out"), 10)

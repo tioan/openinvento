@@ -2,6 +2,7 @@ from rest_framework.test import APIClient
 
 from account_auth.models import UserAPIKey
 from inventory.models import ArticleCategory, Inventory, InventoryEntry
+from modules.availability import get_availability
 
 from ..checklists import checklist_items
 from ..models import Checklist, ChecklistItem, KitLoan, Loan, LoanCheck, LoanSettings
@@ -452,3 +453,17 @@ class ProblemTests(ChecklistTestCase):
         InventoryEntry.objects.filter(pk=self.projector.pk).update(inventory=second)
         self.assertEqual(self.problems(), [])
         self.assertEqual(len(self.problems(self.client_of(self.outsider))), 1)
+
+    def test_the_status_for_other_modules(self):
+        def status():
+            return get_availability([self.chairs])[self.chairs.pk]
+
+        loan = self.broken(self.chairs, quantity=4)
+        self.assertEqual(status(), "available")
+        self.assertEqual(self.post_loan(self.chairs, quantity=6).status_code, 201)
+        self.assertEqual(status(), "unavailable")
+        self.lend(self.chairs, quantity=4)
+        self.assertEqual(status(), "lent_out")
+        Loan.objects.exclude(pk=loan.pk).update(returned_at=loan.lent_at)
+        self.resolve()
+        self.assertEqual(status(), "available")
