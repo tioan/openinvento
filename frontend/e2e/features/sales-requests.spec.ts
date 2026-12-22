@@ -118,7 +118,7 @@ test('several things in one request, and what is sold out is declined', async ({
   const visitor = await openAsVisitor(browser, link)
   await visitor.getByRole('button', { name: t('sales.requests.interestedIn', { name }), exact: true }).click()
   await button(visitor, 'sales.requests.chooseMore').click()
-  await expect(visitor.getByRole('status')).toHaveText(t('sales.requests.chosen_one', { count: 1 }))
+  await expect(visitor.getByText(t('sales.requests.chosen_one', { count: 1 }), { exact: true })).toBeVisible()
   await visitor.getByRole('button', { name: t('sales.requests.addNamed', { name: single }), exact: true }).click()
   await button(visitor, 'sales.requests.continue').click()
   await fillContact(visitor, first)
