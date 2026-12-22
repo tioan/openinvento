@@ -10,6 +10,8 @@ export type PublicPageSettings = {
 export type PublicEntry = {
   name: string | null
   has_photo: boolean
+  // Ids of the further photos that members made public.
+  photos: string[]
   allow_contact: boolean
   note: string
 }
@@ -32,6 +34,7 @@ export const publicPageApi = {
   // Public, for people who are not signed in.
   view: (scan: PublicScan) => fetchData<PublicEntry>(publicPath(scan)),
   photoUrl: (scan: PublicScan) => getApiUrl(`${publicPath(scan)}photo/`),
+  furtherPhotoUrl: (scan: PublicScan, photo: string) => getApiUrl(`${publicPath(scan)}photos/${photo}/`),
   contact: (scan: PublicScan, message: string, contact: string) =>
     postData<void>(`${publicPath(scan)}contact/`, { message, contact }),
 }

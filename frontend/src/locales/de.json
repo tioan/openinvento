@@ -943,7 +943,9 @@
       "photo": "Foto",
       "send": "An Besitzer senden",
       "sent": "Danke! Der Besitzer wurde benachrichtigt.",
-      "title": "Details"
+      "title": "Details",
+      "openPhotos_one": "Foto öffnen",
+      "openPhotos_other": "{{count}} Fotos öffnen"
     }
   },
   "quickActions": {
@@ -1961,5 +1963,13 @@
     "previous": "Vorheriges Foto",
     "next": "Nächstes Foto",
     "position": "{{number}} von {{count}}"
+  },
+  "publicPhotos": {
+    "title": "Weitere Fotos auf öffentlichen Seiten",
+    "hint": "Die Fotos, die du hier auswählst, erscheinen auf jeder öffentlichen Seite dieses Artikels. Tippe auf ein Foto, um es zu zeigen oder zu verbergen.",
+    "visible": "Besucher sehen {{visible}} von {{count}} weiteren Fotos.",
+    "showAll": "Alle zeigen",
+    "hideAll": "Alle verbergen",
+    "toggle": "Foto {{number}} für Besucher zeigen"
   }
 }

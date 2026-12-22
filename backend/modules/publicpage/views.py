@@ -9,7 +9,7 @@ from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.services import create_notification
 from inventory.models import Inventory, InventoryEntry
-from inventory.public_images import public_entry_image_response
+from inventory.public_images import public_entry_image_response, public_photo_response
 from inventory.views import CodeLookupView
 from openinvento.throttling import AnonRateThrottle
 
@@ -75,6 +75,8 @@ class PublicPageView(PublicView):
         return Response({
             "name": page.entry.name if page.show_name else None,
             "has_photo": bool(page.show_photo and page.entry.image),
+            # The further photos that members made public, in their order.
+            "photos": [photo.pk for photo in page.entry.photos.all() if photo.is_public] if page.show_photo else [],
             "allow_contact": page.allow_contact,
             "note": page.note,
         })
@@ -86,6 +88,14 @@ class PublicPhotoView(PublicView):
         if not (page.show_photo and page.entry.image):
             raise Http404
         return public_entry_image_response(page.entry)
+
+
+class PublicFurtherPhotoView(PublicView):
+    def get(self, request, photo, **scan):
+        page = get_public_entry(**scan)
+        if not page.show_photo:
+            raise Http404
+        return public_photo_response(get_object_or_404(page.entry.photos, pk=photo))
 
 
 class ContactThrottle(AnonRateThrottle):

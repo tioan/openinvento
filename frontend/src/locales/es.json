@@ -744,7 +744,9 @@
       "contactHint": "Por ejemplo, un número de teléfono o un correo electrónico. Solo lo verán los miembros del inventario.",
       "send": "Enviar al propietario",
       "sent": "¡Gracias! Se ha avisado al propietario.",
-      "error": "No se pudo enviar el mensaje."
+      "error": "No se pudo enviar el mensaje.",
+      "openPhotos_one": "Abrir la foto",
+      "openPhotos_other": "Abrir {{count}} fotos"
     }
   },
   "manageCodes": {
@@ -1961,5 +1963,13 @@
     "previous": "Foto anterior",
     "next": "Foto siguiente",
     "position": "{{number}} de {{count}}"
+  },
+  "publicPhotos": {
+    "title": "Más fotos en páginas públicas",
+    "hint": "Las fotos que elijas aquí se ven en todas las páginas públicas de este artículo. Toca una foto para mostrarla u ocultarla.",
+    "visible": "Los visitantes ven {{visible}} de {{count}} fotos adicionales.",
+    "showAll": "Mostrar todas",
+    "hideAll": "Ocultar todas",
+    "toggle": "Mostrar la foto {{number}} a los visitantes"
   }
 }
