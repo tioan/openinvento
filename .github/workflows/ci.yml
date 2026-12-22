@@ -45,6 +45,59 @@ jobs:
       - name: Test production build
         run: pnpm run build
 
+  frontend-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+          package_json_file: ./frontend/package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+          cache-dependency-path: ./frontend/pnpm-lock.yaml
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: 'pip'
+          cache-dependency-path: ./backend/pyproject.toml
+
+      # As in the Dockerfile.
+      - name: Install backend dependencies
+        run: python -m pip install ./backend
+
+      - name: Install frontend dependencies
+        working-directory: ./frontend
+        run: pnpm ci --strict-peer-dependencies
+
+      - name: Install the browser
+        working-directory: ./frontend
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Run UI tests
+        working-directory: ./frontend
+        run: pnpm run test:e2e
+
+      # A trace shows every step of a failed test: pnpm exec playwright show-trace trace.zip
+      - name: Upload traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-test-traces
+          path: frontend/test-results/**/trace.zip
+          if-no-files-found: ignore
+
   backend-ci:
     runs-on: ubuntu-latest
     defaults:
