@@ -84,6 +84,10 @@ test('an article that is only sold with its kit', async ({ page }) => {
   await expect(button(page, 'sales.sell')).toBeDisabled()
   await expectFitsOnPhone(page)
 
+  // The link chooses a kit that isn't for sale yet.
+  await card.getByRole('link', { name, exact: true }).click()
+  await expect(page.getByLabel(t('sales.kits.choose'))).toHaveValue(/\d+/)
+
   const kit = await offerKit(page, name)
   const offer = page.locator('section[aria-labelledby=sales-offers] > ul > li').filter({ hasText: clamp })
   await expect(offer).toContainText(t('sales.kits.onlyInKits'))
