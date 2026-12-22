@@ -80,7 +80,7 @@ test('selling the last piece ends the offer', async ({ page }) => {
 
   await page.goto('/app/sales')
   const offer = page.locator('section[aria-labelledby=sales-offers] li').filter({ hasText: name })
-  await offer.getByRole('button').click()
+  await offer.getByRole('button').first().click()
   await page.getByRole('dialog').locator('button[type=submit]').click()
   await expect(offer).toHaveCount(0)
   await expect(page.locator('section[aria-labelledby=sales-sold] li').filter({ hasText: name })).toContainText(t('sales.givenAway'))
@@ -108,12 +108,57 @@ test('lent pieces are sold only after their return', async ({ page }) => {
   await page.goto('/app/sales')
   const offer = page.locator('section[aria-labelledby=sales-offers] li').filter({ hasText: name })
   await expect(offer).toContainText(t('sales.lentOut', { count: 0 }))
-  await expect(offer.getByRole('button')).toBeDisabled()
+  await expect(offer.getByRole('button').first()).toBeDisabled()
   await expectFitsOnPhone(page)
 
   await page.goto('/app/loans')
   await button(page, 'loans.markReturned').click()
   await expect(button(page, 'loans.markReturned')).toHaveCount(0)
   await page.goto('/app/sales')
-  await expect(offer.getByRole('button')).toBeEnabled()
+  await expect(offer.getByRole('button').first()).toBeEnabled()
+})
+
+test('held pieces are kept for a buyer', async ({ page }) => {
+  test.skip(!has('modules/sales/HoldDialog.tsx'), 'pieces cannot be held')
+  const name = `Stool ${Date.now()}`
+  await createArticle(page, name, 3)
+  const card = page.locator('section[aria-labelledby^=sales-]')
+  await card.getByRole('switch').click()
+  await card.locator('select').first().selectOption('free')
+  await button(page, 'sales.save').click()
+
+  await button(page, 'sales.hold').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('spinbutton').fill('2')
+  await dialog.getByRole('textbox').fill('For Robin')
+  await dialog.locator('button[type=submit]').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(card.locator('li')).toContainText(`${t('sales.held_other', { count: 2 })}: For Robin`)
+  await expectFitsOnPhone(page)
+
+  // The offer can't go while pieces are held.
+  await card.getByRole('switch').click()
+  await expect(card.getByRole('alert')).toHaveText(t('sales.errors.sales_offer_has_holds'))
+  await expect(card.getByRole('switch')).toBeChecked()
+
+  // Only one piece is left to lend.
+  await page.goto('/app/loans')
+  await pickEntry(page, name)
+  await page.locator('main form input[type=number]').first().fill('2')
+  await page.locator('main form button[type=submit]').click()
+  await expect(page.getByText(t('loans.errors.codes.entry_held_for_buyer_quantity', { available: 1 }))).toBeVisible()
+
+  await page.goto('/app/sales')
+  const offer = page.locator('section[aria-labelledby=sales-offers] > ul > li').filter({ hasText: name })
+  await expect(offer).toContainText('For Robin')
+  await expectFitsOnPhone(page)
+  await offer.getByRole('button', { name: t('sales.holdSold'), exact: true }).click()
+  await expect(dialog.getByRole('spinbutton').first()).toHaveValue('2')
+  await dialog.getByRole('spinbutton').first().fill('1')
+  await dialog.locator('button[type=submit]').click()
+  await expect(offer).toContainText(t('sales.held_one', { count: 1 }))
+  page.once('dialog', (question) => void question.accept())
+  await offer.getByRole('button', { name: t('sales.release'), exact: true }).click()
+  await expect(offer).not.toContainText('For Robin')
+  await expect(offer).toContainText(t('sales.countForSale_other', { count: 2, quantity: 2 }))
 })
