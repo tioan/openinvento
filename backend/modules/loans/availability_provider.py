@@ -1,6 +1,6 @@
 """Tells other modules whether entries are lent out, see modules/availability.py."""
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 
 from modules.availability import Availability
 
@@ -9,7 +9,7 @@ from .models import LENDABLE_TYPES, Loan
 
 
 def loan_availability(entries):
-    """Return {entry.pk: Availability} for the entries that can be lent, with two queries.
+    """Return {entry.pk: Availability} for the entries that can be lent, with one query.
 
     An article has as many pieces as its quantity says, a box is one piece. An entry is lent out once
     the loans that aren't returned, no matter who recorded them, take all of its pieces. As long as
@@ -18,19 +18,22 @@ def loan_availability(entries):
     pieces = {entry.pk: capacity(entry) for entry in entries if entry.type in LENDABLE_TYPES}
     if not pieces:
         return {}
-    lent = _pieces_by_entry(Loan.objects.filter(entry__in=pieces, returned_at__isnull=True))
-    held = _pieces_by_entry(held_loans(list(pieces)))
+    # One query, so a loan that is returned meanwhile can't be counted as lent out and as held.
+    taken = {
+        pk: (lent, held)
+        for pk, lent, held in Loan.objects.filter(entry__in=pieces).order_by().values_list("entry_id").annotate(
+            lent=Sum("quantity", filter=Q(returned_at__isnull=True)),
+            held=Sum("quantity", filter=Q(pk__in=held_loans(list(pieces)).values("pk"))),
+        )
+    }
 
     def status(pk, count):
-        # Only entries with an open loan are in lent, so an article with quantity 0 isn't lent out by itself.
-        if pk in lent and lent[pk] >= count:
+        # Both are None without such a loan, so an article with quantity 0 isn't lent out by itself.
+        lent, held = taken.get(pk, (None, None))
+        if lent is not None and lent >= count:
             return Availability.LENT_OUT
-        if pk in held and lent.get(pk, 0) + held[pk] >= count:
+        if held is not None and (lent or 0) + held >= count:
             return Availability.UNAVAILABLE
         return Availability.AVAILABLE
 
     return {pk: status(pk, count) for pk, count in pieces.items()}
-
-
-def _pieces_by_entry(loans):
-    return dict(loans.order_by().values_list("entry_id").annotate(Sum("quantity")))

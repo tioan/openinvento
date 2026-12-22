@@ -158,7 +158,7 @@ class LoanAvailabilityTests(TestCase):
             self.lend(entry)
 
         for count in (1, 20):
-            with self.subTest(count=count), self.assertNumQueries(3):  # instance settings, open loans, open problems
+            with self.subTest(count=count), self.assertNumQueries(2):  # instance settings, loans
                 result = get_availability(entries[:count])
             self.assertEqual(len(result), count)
         self.assertEqual(list(result.values()).count("lent_out"), 10)
