@@ -1,6 +1,6 @@
 // Starts a backend with an empty database in a temporary folder and deletes the folder at the end.
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { admin, backendDirectory, python } from './support.ts'
@@ -18,6 +18,8 @@ const options = {
     DATABASE_PATH: path.join(dataDirectory, 'db.sqlite3'),
     CACHE_DIR: path.join(dataDirectory, 'cache'),
     APP_URL: process.env.E2E_BASE_URL,
+    // All modules of the tested checkout that the tests in features/ use.
+    OPENINVENTO_MODULES: ['loans', 'collections'].filter((name) => existsSync(path.join(backendDirectory, 'modules', name, 'module.json'))).join(','),
     CREATE_INIT_ADMIN: 'true',
     INIT_ADMIN_USERNAME: admin.username,
     INIT_ADMIN_PASSWORD: admin.initialPassword,

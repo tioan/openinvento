@@ -1,6 +1,6 @@
 import { createServer, type AddressInfo } from 'node:net'
 import { defineConfig, devices } from '@playwright/test'
-import { sessionFile } from './e2e/support.ts'
+import { frontendDirectory, locale, outputDirectory, sessionFile } from './e2e/support.ts'
 
 /** Ask the system for a free port, so the tests never reach an instance that already runs. */
 function freePort(): Promise<number> {
@@ -23,13 +23,15 @@ const baseURL = `http://localhost:${process.env.E2E_FRONTEND_PORT}`
 
 export default defineConfig({
   testDir: './e2e',
+  outputDir: outputDirectory,
   // All tests share one backend and one account.
   workers: 1,
+  timeout: 20_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   use: {
     baseURL,
-    locale: process.env.E2E_LOCALE ?? 'en-US',
+    locale,
     // The service worker of the PWA would answer requests in place of the server.
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
@@ -45,6 +47,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'node e2e/start-backend.ts',
+      cwd: import.meta.dirname,
       url: `${backendURL}/api/health`,
       env: { E2E_BASE_URL: baseURL },
       gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
@@ -52,7 +55,8 @@ export default defineConfig({
       stderr: process.env.E2E_DEBUG ? 'pipe' : 'ignore',
     },
     {
-      command: `pnpm exec vite build && pnpm exec vite preview --port ${process.env.E2E_FRONTEND_PORT} --strictPort`,
+      cwd: frontendDirectory,
+      command: `node_modules/.bin/vite build && node_modules/.bin/vite preview --port ${process.env.E2E_FRONTEND_PORT} --strictPort`,
       url: baseURL,
       env: { VITE_BACKEND_ORIGIN: backendURL },
       timeout: 120_000,
