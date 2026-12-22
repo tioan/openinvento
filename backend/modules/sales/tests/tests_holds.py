@@ -138,9 +138,11 @@ class HoldTests(HoldTestCase):
         self.held()
         with CaptureQueriesContext(connection) as queries:
             self.offers()
+        # The next request clears the log.
+        count = len(queries)
         self.held()
         self.held()
-        with self.assertNumQueries(len(queries)):
+        with self.assertNumQueries(count):
             self.offers()
 
     def test_only_one_module_holds_pieces(self):
