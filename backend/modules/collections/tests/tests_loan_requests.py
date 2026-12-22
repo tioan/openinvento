@@ -98,6 +98,7 @@ class RequestSettingsTests(LoanRequestTestCase):
 
         self.assertEqual(data["request_settings"], {
             "requests_enabled": False, "members_decide": False, "period_info": "none", "request_retention_days": 30, "can_lend": True,
+            "show_offers": False, "can_show_offers": False,
         })
 
     def test_only_the_owner_changes_them(self):

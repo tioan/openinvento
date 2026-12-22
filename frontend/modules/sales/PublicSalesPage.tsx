@@ -1,17 +1,29 @@
 import { useEffect, useState } from "react"
+import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
-import { useParams } from "react-router"
+import { useParams, useSearchParams } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
+import SwitchField from "@/components/visitor-requests/SwitchField"
 import { ApiError } from "@/utils/api/base"
 
-import { salesApi, type PublicSales } from "./api"
+import { ASK_PARAM, COLLECTION_PARAM, salesApi, type PublicArticle, type PublicKit, type PublicSales } from "./api"
+import CollectionFilter from "./CollectionFilter"
+import { useKeepPhotos } from "./photos"
 import PublicOfferCard from "./PublicOfferCard"
 import { EMPTY_DRAFT, MAX_ITEMS, withItem, withoutItem } from "./purchase-draft"
 import { itemName, listNames, requestState } from "./purchase-items"
 import { purchaseRequestStore } from "./purchase-request-store"
 import PurchaseRequestDialog from "./PurchaseRequestDialog"
+import { matches, SEARCH_FROM, STEP } from "./search"
+import SearchField from "./SearchField"
+import ShowMore from "./ShowMore"
+
+const FIRST_STEP = { kits: STEP, articles: STEP }
+
+const textsOf = (item: PublicArticle | PublicKit) =>
+  [item.name, item.note, ...("items" in item ? item.items.map(({ name }) => name) : [])]
 
 /** What is for sale in an inventory at /public/sales/<token>, the same for everyone, signed in or not. */
 export default function PublicSalesPage() {
@@ -27,17 +39,38 @@ function PublicSalesView({ token }: { token: string }) {
   const [attempt, setAttempt] = useState(0)
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   const [formOpen, setFormOpen] = useState(false)
+  const [search, setSearch] = useState("")
+  // How many kits and articles are on the page. The rest is added as the visitor scrolls.
+  const [shown, setShown] = useState(FIRST_STEP)
+  const [keepPhotos, setKeepPhotos] = useKeepPhotos()
+  const [searchParams, setSearchParams] = useSearchParams()
+  // Read once, when the offers are there.
+  const [asked] = useState(() => searchParams.get(ASK_PARAM))
   const chosen = draft.lines.map((line) => line.item.id)
+  // An id that isn't listed gets everything, without a word about why.
+  const collection = sales?.collections.find(({ id }) => id === searchParams.get(COLLECTION_PARAM))
 
   useEffect(() => {
     let active = true
     salesApi.publicPage(token).then((loaded) => {
-      if (active) setSales(loaded)
+      if (!active) return
+      setSales(loaded)
+      const item = [...loaded.kits, ...loaded.offers.filter((offer) => !offer.only_in_kits)].find(({ id }) => id === asked)
+      if (!item || !loaded.requests) return
+      setDraft(withItem(EMPTY_DRAFT, item))
+      setFormOpen(true)
     }).catch((err: unknown) => {
       if (active) setFailure(err instanceof ApiError && err.status === 404 ? "notFound" : "error")
     })
     return () => { active = false }
-  }, [token, attempt])
+  }, [token, attempt, asked])
+
+  // Out of the address, so that reloading or sharing the page doesn't start the request again.
+  const hasAsk = searchParams.has(ASK_PARAM)
+  useEffect(() => {
+    if (!hasAsk) return
+    setSearchParams((before) => { before.delete(ASK_PARAM); return before }, { replace: true })
+  }, [hasAsk, setSearchParams])
 
   const title = t("sales.public.pageTitle")
   useEffect(() => {
@@ -45,6 +78,37 @@ function PublicSalesView({ token }: { token: string }) {
     document.title = title
     return () => { document.title = previous }
   }, [title])
+
+  const inCollection = {
+    kits: sales?.kits.filter((kit) => !collection || collection.items.includes(kit.id)) ?? [],
+    articles: sales?.offers.filter((offer) => !collection || collection.items.includes(offer.id)) ?? [],
+  }
+  const found = {
+    kits: inCollection.kits.filter((kit) => matches(search, textsOf(kit))),
+    articles: inCollection.articles.filter((offer) => matches(search, textsOf(offer))),
+  }
+
+  /** Show only one collection, or everything. The request that is put together stays. */
+  function showCollection(id: string, options?: { replace?: boolean; flushSync?: boolean }) {
+    setSearchParams((before) => {
+      if (id) before.set(COLLECTION_PARAM, id)
+      else before.delete(COLLECTION_PARAM)
+      return before
+    }, { preventScrollReset: true, ...options })
+    setShown(FIRST_STEP)
+  }
+
+  /** Make sure the card is on the page before the browser follows the link to it. */
+  function showCard(id: string) {
+    const upTo = (items: { id: string }[], count: number) => Math.max(count, items.findIndex((item) => item.id === id) + 1)
+    const leaves = collection && !collection.items.includes(id)
+    if (leaves) showCollection("", { flushSync: true })
+    const now = leaves ? { kits: sales?.kits ?? [], articles: sales?.offers ?? [] } : inCollection
+    flushSync(() => {
+      setSearch("")
+      setShown((before) => ({ kits: upTo(now.kits, before.kits), articles: upTo(now.articles, before.articles) }))
+    })
+  }
 
   function discard() {
     setDraft(EMPTY_DRAFT)
@@ -71,6 +135,13 @@ function PublicSalesView({ token }: { token: string }) {
           <header className="grid gap-4">
             <h1 className="text-3xl font-bold">{title}</h1>
             {sales.description && <p className="max-w-prose whitespace-pre-line break-words text-muted-foreground">{sales.description}</p>}
+            {sales.offers.some(({ photos }) => photos.length > 0) && (
+              <div className="max-w-prose text-sm">
+                <SwitchField label={t("sales.public.keepPhotos")} checked={keepPhotos} onChange={setKeepPhotos}>
+                  {t("sales.public.keepPhotosHint", { count: sales.photo_cache_days })}
+                </SwitchField>
+              </div>
+            )}
           </header>
           <RememberedRequests
             store={purchaseRequestStore} path="/public/sales/requests" load={salesApi.requestStatus}
@@ -79,17 +150,20 @@ function PublicSalesView({ token }: { token: string }) {
           {sales.offers.length + sales.kits.length === 0 && (
             <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("sales.public.empty")}</p>
           )}
-          {[
-            { key: "kits", items: sales.kits },
-            { key: "articles", items: sales.offers },
-          ].map(({ key, items }) => items.length > 0 && (
+          {sales.collections.length > 0 && (
+            <CollectionFilter collections={sales.collections} value={collection?.id ?? ""} onChange={showCollection} />
+          )}
+          {(search || inCollection.articles.length + inCollection.kits.length >= SEARCH_FROM) && (
+            <SearchField value={search} count={found.kits.length + found.articles.length} onChange={(value) => { setSearch(value); setShown(FIRST_STEP) }} />
+          )}
+          {(["kits", "articles"] as const).map((key) => found[key].length > 0 && (
             <section key={key} className="grid gap-3" aria-labelledby={`sales-public-${key}`}>
               {/* Without kits there is only one list, which needs no heading for the eye. */}
               <h2 id={`sales-public-${key}`} className={sales.kits.length > 0 ? "text-lg font-semibold" : "sr-only"}>{t(`sales.public.${key}`)}</h2>
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {items.map((item) => (
+                {found[key].slice(0, shown[key]).map((item) => (
                   <PublicOfferCard
-                    key={item.id} item={item} sales={sales}
+                    key={item.id} item={item} sales={sales} keepPhotos={keepPhotos} onLink={showCard}
                     requesting={!sales.requests ? undefined : {
                       collecting: chosen.length > 0,
                       chosen: chosen.includes(item.id),
@@ -103,6 +177,9 @@ function PublicSalesView({ token }: { token: string }) {
                   />
                 ))}
               </ul>
+              {found[key].length > shown[key] && (
+                <ShowMore key={shown[key]} onMore={() => setShown((before) => ({ ...before, [key]: before[key] + STEP }))} />
+              )}
             </section>
           ))}
           {sales.requests && chosen.length > 0 && !formOpen && (

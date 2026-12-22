@@ -8,7 +8,7 @@ from modules.availability import Availability
 from openinvento.api_errors import ApiError, api_error
 
 from .models import KitOffer, Offer
-from .pieces import held_for_buyers, sellable
+from .pieces import free_now, held_for_buyers, sellable
 
 
 @dataclass(frozen=True)
@@ -19,12 +19,17 @@ class KitLine:
     quantity: int
     offer: Offer | None
     held: int
+    # See free_now().
+    free: dict
 
     def for_sale(self):
         return max(self.offer.pieces_for_sale() if self.offer else self.entry.quantity, 0)
 
     def unheld(self):
         return max(self.for_sale() - self.held, 0)
+
+    def sellable(self):
+        return sellable(self.entry, self.unheld(), self.free)
 
 
 @dataclass(frozen=True)
@@ -38,12 +43,14 @@ class KitStock:
 
 def _all_kit_lines(kits):
     """Lists of KitLine for lists of (entry, pieces). The number of queries doesn't depend on their number."""
-    pks = {entry.pk for items in kits for entry, _ in items}
+    entries = {entry.pk: entry for items in kits for entry, _ in items}
+    pks = entries.keys()
+    free = free_now(entries.values())
     held = held_for_buyers(pks) if pks else {}
     offers = {offer.pk: offer for offer in Offer.objects.current().filter(entry__in=pks).select_related("entry")}
     return [
         [
-            KitLine(entry, quantity, offers.get(entry.pk), held.get(entry.pk, 0))
+            KitLine(entry, quantity, offers.get(entry.pk), held.get(entry.pk, 0), free)
             for entry, quantity in items
         ]
         for items in kits
@@ -67,7 +74,7 @@ def kit_stock(offer, lines):
     return KitStock(
         for_sale=min(line.for_sale() // line.quantity for line in lines),
         unheld=min(line.unheld() // line.quantity for line in lines),
-        sellable=min(sellable(line.entry, line.unheld()) // line.quantity for line in lines),
+        sellable=min(line.sellable() // line.quantity for line in lines),
     )
 
 

@@ -219,7 +219,22 @@
       "removeGlobalField": "Remove {{field}}",
       "saveChanges": "Save changes",
       "saving": "Saving...",
-      "stockFields": "Stock thresholds"
+      "stockFields": "Stock thresholds",
+      "photos": {
+        "title": "Further photos",
+        "add": "Add photos",
+        "hint": "They come after the image above. Changes here are saved at once.",
+        "adding": "Adding photo {{number}} of {{count}}…",
+        "addError": "Could not add the photo.",
+        "changeError": "Could not change the photos.",
+        "confirmRemove": "Remove this photo? It will be deleted.",
+        "open": "Open photo {{number}}",
+        "alt": "{{name}}, photo {{number}}",
+        "moveForward": "Move photo {{number}} forward",
+        "moveBack": "Move photo {{number}} back",
+        "remove": "Remove photo {{number}}",
+        "retry": "Try again"
+      }
     }
   },
   "ssoLogin": {
@@ -1504,6 +1519,11 @@
       "add": "Add the kit",
       "contents": "Contains: {{items}}",
       "publicHint": "Visitors see the name of a kit and the names and number of the items in it, even of items that aren't in this collection themselves."
+    },
+    "offers": {
+      "show": "Show what is for sale",
+      "showHint": "Visitors also see the price of entries that are for sale, as long as the sales page is public. If it takes requests, they can say that they’re interested. That opens the sales page, so they get its link too.",
+      "nameHint": "If the sales page is public and something in this collection is for sale, visitors can also read the name of the collection there."
     }
   },
   "publicLink": {
@@ -1794,7 +1814,20 @@
         "reserved": "Reserved for someone else",
         "lent_out": "Lent out at the moment",
         "unavailable": "Not available at the moment"
-      }
+      },
+      "collection": "Collection",
+      "allCollections": "Everything",
+      "showAll": "Show everything",
+      "collectionLink": "Link to one collection",
+      "collectionLinkHint": "Opens the sales page with only the offers of this collection. Visitors can still switch to the others. The link stays the same when the collection is renamed.",
+      "pickCollection": "Choose a collection",
+      "collectionLinkTo": "Link to the collection “{{name}}”",
+      "forSale": "For sale: {{price}}",
+      "openPhotos_one": "Open the photo of {{name}}",
+      "openPhotos_other": "Open {{count}} photos of {{name}}",
+      "keepPhotos": "Keep photos in this browser",
+      "keepPhotosHint_one": "Off: every visit loads the photos again. On: this browser keeps them for {{count}} day, so the page loads faster and uses less data.",
+      "keepPhotosHint_other": "Off: every visit loads the photos again. On: this browser keeps them for {{count}} days, so the page loads faster and uses less data."
     },
     "requestedHold": "requested by a buyer",
     "requestedHoldHint": "You find it under the requests on the Sales page.",
@@ -1877,6 +1910,18 @@
         "accepted": "Yes, I’m holding this for you:",
         "declined": "Unfortunately this isn’t possible:"
       }
+    },
+    "search": "Search what is for sale",
+    "found_one": "{{count}} found",
+    "found_other": "{{count}} found",
+    "showMore": "Show more",
+    "photos": {
+      "title": "Further photos for buyers",
+      "showAll": "Show all",
+      "hideAll": "Hide all",
+      "hint": "Buyers always see the image of the article. Tap a photo to show or hide it.",
+      "visible": "Buyers see {{visible}} of {{count}} further photos.",
+      "toggle": "Show photo {{number}} to buyers"
     }
   },
   "articleIconPicker": {
@@ -1909,5 +1954,12 @@
   },
   "breadcrumb": {
     "label": "Breadcrumb"
+  },
+  "photoViewer": {
+    "open": "Open {{name}}",
+    "close": "Close",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "position": "{{number}} of {{count}}"
   }
 }

@@ -9,14 +9,14 @@ from venv import logger
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Case, Count, Prefetch, When
+from django.db.models import Case, Count, Max, Prefetch, When
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.fields import get_error_detail
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -73,6 +73,7 @@ from .models import (
     ArticleAttachment,
     ArticleCategory,
     CategoryField,
+    EntryPhoto,
     Inventory,
     InventoryEntry,
     Label,
@@ -85,6 +86,8 @@ from .serializers import (
     ArticleAttachmentSerializer,
     ArticleCategorySerializer,
     CategoryFieldSerializer,
+    EntryPhotosChangeSerializer,
+    EntryPhotoSerializer,
     InventoryCreateSerializer,
     InventoryEntrySerializer,
     InventorySerializer,
@@ -488,6 +491,74 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         )
         attachment.file.delete(save=False)
         attachment.delete()
+        return Response(status=204)
+
+
+class EntryPhotoBaseView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    api_key_scope = READ_WRITE
+
+    def get_entry(self, entry_uuid):
+        return get_object_or_404(
+            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories(), type="article"), uuid=entry_uuid,
+        )
+
+    def photo_data(self, photos, many=False):
+        return EntryPhotoSerializer(photos, many=many, context={"request": self.request}).data
+
+
+class EntryPhotosView(EntryPhotoBaseView):
+    """The further photos of an article, after InventoryEntry.image."""
+    parser_classes = (JSONParser, MultiPartParser, FormParser)
+
+    def get(self, request, entry_uuid):
+        return Response(self.photo_data(self.get_entry(entry_uuid).photos.all(), many=True))
+
+    def post(self, request, entry_uuid):
+        entry = self.get_entry(entry_uuid)
+        uploaded = request.FILES.get("image")
+        if uploaded is None:
+            raise api_error(ApiError.FILE_REQUIRED, fields={"image": field_error(ApiError.FILE_REQUIRED)})
+        last = entry.photos.aggregate(last=Max("position"))["last"]
+        photo = EntryPhoto(entry=entry, image=uploaded, position=0 if last is None else last + 1)
+        try:
+            photo.save()
+        except DjangoValidationError as error:
+            raise ValidationError(get_error_detail(error)) from error
+        return Response(self.photo_data(photo), status=201)
+
+    @transaction.atomic
+    def patch(self, request, entry_uuid):
+        """Sort the photos, or show or hide all of them at once."""
+        entry = self.get_entry(entry_uuid)
+        photos = {photo.pk: photo for photo in entry.photos.all()}
+        serializer = EntryPhotosChangeSerializer(data=request.data, context={"photos": photos.values()})
+        serializer.is_valid(raise_exception=True)
+        if "order" in serializer.validated_data:
+            for position, pk in enumerate(serializer.validated_data["order"]):
+                photos[pk].position = position
+            EntryPhoto.objects.bulk_update(photos.values(), ["position"])
+        if "is_public" in serializer.validated_data:
+            entry.photos.update(is_public=serializer.validated_data["is_public"])
+        return Response(self.photo_data(entry.photos.all(), many=True))
+
+
+class EntryPhotoView(EntryPhotoBaseView):
+    """One further photo. The file itself can't be replaced."""
+
+    def get_photo(self, entry_uuid, photo_uuid):
+        return get_object_or_404(self.get_entry(entry_uuid).photos, pk=photo_uuid)
+
+    def patch(self, request, entry_uuid, photo_uuid):
+        photo = self.get_photo(entry_uuid, photo_uuid)
+        serializer = EntryPhotoSerializer(photo, data=request.data, partial=True, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        # Not serializer.save(), which would also write the position it had when it was loaded.
+        photo.is_public = serializer.validated_data.get("is_public", photo.is_public)
+        photo.save(update_fields=["is_public"])
+        return Response(self.photo_data(photo))
+
+    def delete(self, request, entry_uuid, photo_uuid):
+        self.get_photo(entry_uuid, photo_uuid).delete()
         return Response(status=204)
 
 

@@ -10,7 +10,10 @@ class CollectionsConfig(AppConfig):
 
     def ready(self):
         from modules.daily_jobs import register_module_daily_job
+        from modules.public_groups import register_public_groups_provider
 
+        from .groups import public_collections
         from .loan_requests import delete_old_requests
 
         register_module_daily_job("collections: delete old loan requests", delete_old_requests)
+        register_public_groups_provider("collections", public_collections)

@@ -221,7 +221,22 @@
       "noShelf": "Sans étagère",
       "saveChanges": "Enregistrer les modifications",
       "saving": "Enregistrement…",
-      "stockFields": "Seuils de stock"
+      "stockFields": "Seuils de stock",
+      "photos": {
+        "title": "Autres photos",
+        "add": "Ajouter des photos",
+        "hint": "Elles suivent l’image ci-dessus. Les modifications sont enregistrées immédiatement.",
+        "adding": "Ajout de la photo {{number}} sur {{count}}…",
+        "addError": "Impossible d’ajouter la photo.",
+        "changeError": "Impossible de modifier les photos.",
+        "confirmRemove": "Retirer cette photo ? Elle sera supprimée.",
+        "open": "Ouvrir la photo {{number}}",
+        "alt": "{{name}}, photo {{number}}",
+        "moveForward": "Avancer la photo {{number}}",
+        "moveBack": "Reculer la photo {{number}}",
+        "remove": "Retirer la photo {{number}}",
+        "retry": "Réessayer"
+      }
     }
   },
   "ssoLogin": {
@@ -1504,6 +1519,11 @@
       "add": "Ajouter le kit",
       "contents": "Contient : {{items}}",
       "publicHint": "Les visiteurs voient le nom du kit, ainsi que le nom et la quantité des éléments qu’il contient, même de ceux qui ne sont pas dans cette collection."
+    },
+    "offers": {
+      "show": "Afficher ce qui est à vendre",
+      "showHint": "Les visiteurs voient aussi le prix des entrées à vendre, tant que la page de vente est publique. Si elle accepte les demandes, ils peuvent indiquer qu’un article les intéresse. Cela ouvre la page de vente : ils obtiennent donc aussi son lien.",
+      "nameHint": "Si la page de vente est publique et qu’un élément de cette collection est à vendre, les visiteurs peuvent aussi y lire le nom de la collection."
     }
   },
   "publicLink": {
@@ -1794,7 +1814,20 @@
         "reserved": "Réservé à quelqu’un d’autre",
         "lent_out": "Prêté pour le moment",
         "unavailable": "Indisponible pour le moment"
-      }
+      },
+      "collection": "Collection",
+      "allCollections": "Tout",
+      "showAll": "Tout afficher",
+      "collectionLink": "Lien vers une collection",
+      "collectionLinkHint": "Ouvre la page de vente avec les seules offres de cette collection. Les visiteurs peuvent toujours passer aux autres. Le lien reste le même si la collection est renommée.",
+      "pickCollection": "Choisir une collection",
+      "collectionLinkTo": "Lien vers la collection « {{name}} »",
+      "forSale": "À vendre : {{price}}",
+      "openPhotos_one": "Ouvrir la photo de {{name}}",
+      "openPhotos_other": "Ouvrir {{count}} photos de {{name}}",
+      "keepPhotos": "Garder les photos dans ce navigateur",
+      "keepPhotosHint_one": "Désactivé : les photos sont rechargées à chaque visite. Activé : ce navigateur les garde {{count}} jour, la page se charge donc plus vite et consomme moins de données.",
+      "keepPhotosHint_other": "Désactivé : les photos sont rechargées à chaque visite. Activé : ce navigateur les garde {{count}} jours, la page se charge donc plus vite et consomme moins de données."
     },
     "requestedHold": "demandé par un acheteur",
     "requestedHoldHint": "Vous le trouvez parmi les demandes sur la page « Ventes ».",
@@ -1877,6 +1910,18 @@
         "accepted": "Oui, je vous mets ceci de côté :",
         "declined": "Malheureusement, ce n’est pas possible pour :"
       }
+    },
+    "search": "Rechercher dans les offres",
+    "found_one": "{{count}} résultat",
+    "found_other": "{{count}} résultats",
+    "showMore": "Afficher plus",
+    "photos": {
+      "title": "Autres photos pour les acheteurs",
+      "showAll": "Tout afficher",
+      "hideAll": "Tout masquer",
+      "hint": "L’image de l’article est toujours visible. Touchez une photo pour l’afficher ou la masquer.",
+      "visible": "{{visible}} autres photos sur {{count}} sont visibles.",
+      "toggle": "Montrer la photo {{number}} aux acheteurs"
     }
   },
   "articleIconPicker": {
@@ -1909,5 +1954,12 @@
   },
   "breadcrumb": {
     "label": "Fil d’Ariane"
+  },
+  "photoViewer": {
+    "open": "Ouvrir {{name}}",
+    "close": "Fermer",
+    "previous": "Photo précédente",
+    "next": "Photo suivante",
+    "position": "{{number}} sur {{count}}"
   }
 }

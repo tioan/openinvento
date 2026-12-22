@@ -69,14 +69,16 @@ export type RequestSettings = {
   period_info: PeriodInfo
   // How long a finished request is kept.
   request_retention_days: number
+  // Visitors also see the price of what is for sale.
+  show_offers: boolean
 }
 
 export type CollectionDetail = Collection & {
   entries: CollectionItem[]
   // Empty while the loans module is off.
   kits: CollectionKit[]
-  // can_lend: whether the loans module is on, which requests need.
-  request_settings: RequestSettings & { can_lend: boolean }
+  // can_lend: whether the loans module is on, which requests need. can_show_offers: whether a module with offers is.
+  request_settings: RequestSettings & { can_lend: boolean; can_show_offers: boolean }
 }
 
 // "accepted" until it is lent out.
@@ -130,6 +132,8 @@ export type PublicCollectionEntry = {
   // null while the loans module is disabled.
   availability: "available" | "lent_out" | null
   can_choose_quantity: boolean
+  // From a module that offers it, see registerPublicOffer(), or null.
+  offer: object | null
 }
 
 export type PublicCollectionKit = {
@@ -137,6 +141,7 @@ export type PublicCollectionKit = {
   name: string
   items: KitContent[]
   availability: PublicCollectionEntry["availability"]
+  offer: PublicCollectionEntry["offer"]
 }
 
 /** What visitors can ask for: an entry, or a kit if it has items. */
@@ -151,6 +156,8 @@ export type PublicCollection = {
   kits: PublicCollectionKit[]
   // null while visitors can't ask to borrow entries.
   requests: PublicRequestInfo | null
+  // What the offers have in common, or null while the owner doesn't show them.
+  offers: object | null
 }
 
 export type PublicRequestInfo = { members_decide: boolean; period_info: PeriodInfo; retention_days: number }

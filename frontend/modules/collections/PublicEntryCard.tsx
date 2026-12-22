@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { CheckIcon, CircleCheckIcon, ClockIcon, ImageIcon, PackageOpenIcon, PlusIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { getPublicOfferView } from "@/slots/slot-manager"
 import { getApiUrl } from "@/utils/api/base"
 
 import type { PublicOffer } from "./api"
@@ -9,6 +10,8 @@ import { kitContents } from "./request-items"
 
 type PublicEntryCardProps = {
   entry: PublicOffer
+  // What the offers of the page have in common, missing while none are shown.
+  offers: object | null
   // Missing while visitors can't ask to borrow entries.
   requesting?: {
     // Whether the visitor already chose something and picks more.
@@ -21,9 +24,10 @@ type PublicEntryCardProps = {
 }
 
 /** One entry or kit on the public page of a collection. */
-export default function PublicEntryCard({ entry, requesting }: PublicEntryCardProps) {
+export default function PublicEntryCard({ entry, offers, requesting }: PublicEntryCardProps) {
   const { t, i18n } = useTranslation()
   const PlaceholderIcon = entry.items ? PackageOpenIcon : ImageIcon
+  const OfferView = getPublicOfferView()?.component
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground">
       {entry.image ? (
@@ -63,6 +67,7 @@ export default function PublicEntryCard({ entry, requesting }: PublicEntryCardPr
           )}
         </div>
       )}
+      {OfferView && offers && entry.offer && <OfferView name={entry.name} page={offers} offer={entry.offer} />}
     </li>
   )
 }

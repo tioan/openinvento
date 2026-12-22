@@ -17,6 +17,7 @@ from .models import (
     ArticleFieldValue,
     Barcode,
     CategoryField,
+    EntryPhoto,
     Inventory,
     InventoryEntry,
     InventoryEntryType,
@@ -406,6 +407,27 @@ class TagSerializer(InventoryScopedSerializer):
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
             raise serializers.ValidationError("Enter a six digit hex color.")
         return value.lower()
+
+
+class EntryPhotoSerializer(serializers.ModelSerializer):
+    image = ProtectedImageField(read_only=True)
+    image_small = ProtectedImageField(read_only=True)
+
+    class Meta:
+        model = EntryPhoto
+        fields = ("uuid", "entry", "image", "image_small", "position", "is_public", "created_at")
+        read_only_fields = ("uuid", "entry", "position", "created_at")
+
+
+class EntryPhotosChangeSerializer(serializers.Serializer):
+    """A change to all further photos of an article: their order, and whether visitors may see them."""
+    order = serializers.ListField(child=serializers.UUIDField(), required=False)
+    is_public = serializers.BooleanField(required=False)
+
+    def validate_order(self, order):
+        if sorted(order) != sorted(photo.pk for photo in self.context["photos"]):
+            raise serializers.ValidationError("List every photo of the article once.")
+        return order
 
 
 class ArticleAttachmentSerializer(serializers.ModelSerializer):

@@ -170,3 +170,30 @@ export function registerScanHandler(module: string, component: ComponentType) {
 export function getScanHandler(): ScanHandler | null {
   return scanHandler
 }
+
+/** An offer of another module for an entry that a public page shows, see backend/modules/public_offers.py. */
+export interface PublicOfferProps {
+  // The name of the entry or kit.
+  name: string
+  /** What all offers on the page have in common, and this offer, as the module's backend sent them. */
+  page: unknown
+  offer: unknown
+}
+
+export type PublicOfferView = { module: string; component: ComponentType<PublicOfferProps> }
+
+let publicOfferView: PublicOfferView | null = null
+
+/** Registers the component that shows offers on public pages of other modules. Only one module can have one. */
+export function registerPublicOffer(module: string, component: ComponentType<PublicOfferProps>) {
+  if (publicOfferView && (publicOfferView.module !== module || publicOfferView.component !== component)) {
+    console.error(`Module "${module}" can't show offers: module "${publicOfferView.module}" already does.`)
+    return
+  }
+  publicOfferView = { module, component }
+}
+
+/** The backend only sends offers while their module is enabled, so there is nothing to check here. */
+export function getPublicOfferView(): PublicOfferView | null {
+  return publicOfferView
+}

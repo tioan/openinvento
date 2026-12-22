@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from modules import visitor_requests
 from modules.availability import get_availability
 from modules.public_links import PublicView
+from modules.public_offers import public_offers
 from modules.visitor_requests import get_request_by_token, withdraw_request
 from openinvento.api_errors import ApiError
 from openinvento.throttling import AnonRateThrottle
@@ -46,10 +47,12 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     availability = serializers.SerializerMethodField()
     # Whether a request can be for several pieces; false while visitors can't ask to borrow entries.
     can_choose_quantity = serializers.SerializerMethodField()
+    # What another module offers it for, or null. Only if the owner shows it.
+    offer = serializers.SerializerMethodField()
 
     class Meta:
         model = CollectionEntry
-        fields = ("id", "name", "image", "availability", "can_choose_quantity")
+        fields = ("id", "name", "image", "availability", "can_choose_quantity", "offer")
         read_only_fields = fields
 
     def get_image(self, item):
@@ -63,6 +66,10 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     def get_can_choose_quantity(self, item):
         return self.context["accepts_requests"] and item.entry.type == "article"
 
+    def get_offer(self, item):
+        offers = self.context["offers"]
+        return offers.entries.get(item.entry_id) if offers else None
+
 
 class PublicCollectionSerializer(serializers.ModelSerializer):
     """A public collection. Everything listed here is visible to anyone with the link."""
@@ -73,30 +80,44 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
     kits = serializers.SerializerMethodField()
     # What the request form needs to know, or null while visitors can't ask to borrow entries.
     requests = serializers.SerializerMethodField()
+    # What all offers have in common, or null while there are none to show.
+    offers = serializers.SerializerMethodField()
 
     class Meta:
         model = Collection
-        fields = ("name", "description", "cover", "entries", "kits", "requests")
+        fields = ("name", "description", "cover", "entries", "kits", "requests", "offers")
         read_only_fields = fields
 
     def get_cover(self, collection):
         return reverse("collection-public-cover", args=(collection.public_token,)) if collection.cover else None
+
+    def _offers(self, collection):
+        if not hasattr(self, "_loaded_offers"):
+            self._loaded_offers = public_offers(collection.inventory_id) if collection.show_offers else None
+        return self._loaded_offers
+
+    def get_offers(self, collection):
+        offers = self._offers(collection)
+        return {**offers.page, "group": str(collection.public_id)} if offers else None
 
     def get_entries(self, collection):
         items = list(collection.public_items().select_related("entry", "collection"))
         availability = get_availability(item.entry for item in items)
         context = {
             **self.context, "availability": availability, "accepts_requests": accepts_requests(collection),
+            "offers": self._offers(collection),
         }
         return PublicEntrySerializer(items, many=True, context=context).data
 
     def get_kits(self, collection):
+        offers = self._offers(collection)
         return [
             {
                 "id": str(row.public_id),
                 "name": kit.name,
                 "items": kit_contents(kit),
                 "availability": kit.availability,
+                "offer": offers.kits.get(kit.pk) if offers else None,
             }
             for row, kit in collection_kits(collection, public=True)
         ]

@@ -11,6 +11,7 @@ import SwitchField from "@/components/visitor-requests/SwitchField"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
 import { publicSalesUrl, salesApi, type ListedKit, type ListedOffer, type SalesSettings } from "./api"
+import CollectionLink from "./CollectionLink"
 import { selectClass } from "./styles"
 
 // The choices of the backend, see RequestRetention.
@@ -79,6 +80,9 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
       ) : settings.is_public && <p className="text-muted-foreground">{t("sales.public.memberHint")}</p>}
       {settings.is_public && settings.public_token && (
         <PublicLink link={publicSalesUrl(settings.public_token)} busy={busy} onReplace={isOwner ? () => run(() => salesApi.newLink(inventory)) : undefined} />
+      )}
+      {settings.is_public && settings.public_token && settings.collections.length > 0 && (
+        <CollectionLink token={settings.public_token} collections={settings.collections} />
       )}
       {isOwner && (
         <>

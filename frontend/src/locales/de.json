@@ -219,7 +219,22 @@
       "removeGlobalField": "{{field}} entfernen",
       "saveChanges": "Änderungen speichern",
       "saving": "Wird gespeichert...",
-      "stockFields": "Bestandsschwellenwerte"
+      "stockFields": "Bestandsschwellenwerte",
+      "photos": {
+        "title": "Weitere Fotos",
+        "add": "Fotos hinzufügen",
+        "hint": "Sie kommen nach dem Bild oben. Änderungen hier werden sofort gespeichert.",
+        "adding": "Foto {{number}} von {{count}} wird hinzugefügt …",
+        "addError": "Das Foto konnte nicht hinzugefügt werden.",
+        "changeError": "Die Fotos konnten nicht geändert werden.",
+        "confirmRemove": "Dieses Foto entfernen? Es wird gelöscht.",
+        "open": "Foto {{number}} öffnen",
+        "alt": "{{name}}, Foto {{number}}",
+        "moveForward": "Foto {{number}} nach vorne",
+        "moveBack": "Foto {{number}} nach hinten",
+        "remove": "Foto {{number}} entfernen",
+        "retry": "Erneut versuchen"
+      }
     }
   },
   "ssoLogin": {
@@ -1504,6 +1519,11 @@
       "add": "Kit hinzufügen",
       "contents": "Enthält: {{items}}",
       "publicHint": "Besucher sehen den Namen eines Kits sowie Namen und Anzahl der Objekte darin, auch von Objekten, die selbst nicht in dieser Kollektion sind."
+    },
+    "offers": {
+      "show": "Zeigen, was zu verkaufen ist",
+      "showHint": "Besucher sehen auch den Preis von Einträgen, die zu verkaufen sind, solange die Verkaufsseite öffentlich ist. Nimmt sie Anfragen an, können sie ihr Interesse melden. Das öffnet die Verkaufsseite, sie bekommen also auch deren Link.",
+      "nameHint": "Ist die Verkaufsseite öffentlich und etwas aus dieser Kollektion zu verkaufen, können Besucher dort auch den Namen der Kollektion lesen."
     }
   },
   "publicLink": {
@@ -1794,7 +1814,20 @@
         "reserved": "Für jemand anderen reserviert",
         "lent_out": "Zurzeit verliehen",
         "unavailable": "Zurzeit nicht verfügbar"
-      }
+      },
+      "collection": "Kollektion",
+      "allCollections": "Alles",
+      "showAll": "Alles zeigen",
+      "collectionLink": "Link zu einer Kollektion",
+      "collectionLinkHint": "Öffnet die Verkaufsseite nur mit den Angeboten dieser Kollektion. Besucher können trotzdem zu den anderen wechseln. Der Link bleibt gleich, wenn die Kollektion umbenannt wird.",
+      "pickCollection": "Kollektion wählen",
+      "collectionLinkTo": "Link zur Kollektion „{{name}}“",
+      "forSale": "Zu verkaufen: {{price}}",
+      "openPhotos_one": "Foto von {{name}} öffnen",
+      "openPhotos_other": "{{count}} Fotos von {{name}} öffnen",
+      "keepPhotos": "Fotos in diesem Browser behalten",
+      "keepPhotosHint_one": "Aus: Die Fotos werden bei jedem Besuch neu geladen. An: Dieser Browser behält sie {{count}} Tag lang. Die Seite lädt dann schneller und braucht weniger Daten.",
+      "keepPhotosHint_other": "Aus: Die Fotos werden bei jedem Besuch neu geladen. An: Dieser Browser behält sie {{count}} Tage lang. Die Seite lädt dann schneller und braucht weniger Daten."
     },
     "requestedHold": "von einem Käufer angefragt",
     "requestedHoldHint": "Du findest das bei den Anfragen auf der Seite „Verkauf“.",
@@ -1877,6 +1910,18 @@
         "accepted": "Ja, das lege ich für dich zurück:",
         "declined": "Das geht leider nicht:"
       }
+    },
+    "search": "Angebote durchsuchen",
+    "found_one": "{{count}} Treffer",
+    "found_other": "{{count}} Treffer",
+    "showMore": "Mehr anzeigen",
+    "photos": {
+      "title": "Weitere Fotos für Käufer",
+      "showAll": "Alle zeigen",
+      "hideAll": "Alle verbergen",
+      "hint": "Das Bild des Artikels ist immer zu sehen. Tippe auf ein Foto, um es zu zeigen oder zu verbergen.",
+      "visible": "{{visible}} von {{count}} weiteren Fotos sind zu sehen.",
+      "toggle": "Foto {{number}} für Käufer zeigen"
     }
   },
   "articleIconPicker": {
@@ -1909,5 +1954,12 @@
   },
   "breadcrumb": {
     "label": "Navigationspfad"
+  },
+  "photoViewer": {
+    "open": "{{name}} öffnen",
+    "close": "Schließen",
+    "previous": "Vorheriges Foto",
+    "next": "Nächstes Foto",
+    "position": "{{number}} von {{count}}"
   }
 }

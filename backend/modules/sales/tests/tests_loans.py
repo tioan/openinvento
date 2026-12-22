@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from account_auth.models import InstanceSettings
@@ -46,6 +48,19 @@ class LentPiecesTests(SalesTestCase):
                 loan.returned_at = timezone.now()
                 loan.save()
                 self.assertEqual(self.sellable(), (10, 10))
+
+    def test_the_number_of_queries_does_not_depend_on_the_offers(self):
+        self.offer()
+        self.lend(4)
+        with CaptureQueriesContext(connection) as queries:
+            self.offers()
+        count = len(queries)
+        for name in ("One", "Two"):
+            entry = InventoryEntry.objects.create(name=name, inventory=self.inventory, type="article", quantity=3)
+            self.offer(entry=entry)
+            Loan.objects.create(entry=entry, lent_by=self.user, quantity=1)
+        with self.assertNumQueries(count):
+            self.assertEqual([offer["sellable_pieces"] for offer in self.offers()], [6, 2, 2])
 
     def test_the_kept_pieces_can_be_the_lent_ones(self):
         self.offer(stock_number=2)

@@ -13,7 +13,7 @@ from openinvento.api_errors import ApiError, api_error
 
 from .kits import kits_by_entry, listed_kits
 from .models import Hold, KitOffer, Offer, Sale, SalesSettings
-from .pieces import held_for_buyers
+from .pieces import free_now, held_for_buyers
 from .purchase_requests import require_can_decide
 from .serializers import (
     EntryKitSerializer,
@@ -181,6 +181,7 @@ class OfferListView(SalesView):
         context = {
             "request": request,
             "held": held_for_buyers([offer.pk for offer in offers]),
+            "free": free_now(offer.entry for offer in offers),
             "kits": kits_by_entry(listed_kits(inventory.pk)),
         }
         return Response(ListedOfferSerializer(offers, many=True, context=context).data)

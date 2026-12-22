@@ -1,6 +1,7 @@
 import os
 import uuid
 from datetime import timedelta
+from uuid import uuid4
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -71,6 +72,11 @@ class Collection(OwnedPublicLink, models.Model):
     is_public = models.BooleanField(default=False)
     # The secret part of the public link. Kept while the public view is off, so the same link works again later.
     public_token = models.CharField(max_length=43, unique=True, null=True, blank=True, editable=False)
+    # Names the collection in links to other public pages. Never leads to the public link, and stays the same with a
+    # new one. uuid is the field above here, not the module.
+    public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
+    # Whether visitors of the public view also see what is for sale, see modules/public_offers.py.
+    show_offers = models.BooleanField(default=False)
     # Whether visitors of the public view can ask to borrow entries, see accepts_requests() in loan_requests.py.
     requests_enabled = models.BooleanField(default=False)
     # Every member of the inventory decides on requests, not only the owner.

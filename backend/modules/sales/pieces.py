@@ -28,10 +28,21 @@ def holdable(entry, unheld):
     return max(min(unheld, lending.unreserved_pieces(entry)), 0)
 
 
-def sellable(entry, unheld):
-    """How many of the pieces that aren't held can be sold now: they are here, and not reserved for a loan later."""
-    unheld = max(unheld, 0)
-    if not unheld or not lending.can_book():
-        return unheld
+def free_now(entries):
+    """{entry id: pieces that are here and not reserved for a loan later}. Empty while nothing can be lent, then all are.
+
+    The number of queries doesn't depend on the number of entries.
+    """
+    entries = list(entries)
+    if not entries or not lending.can_book():
+        return {}
+    return lending.free_pieces_by_entry(entries, timezone.localdate(), date.max)
+
+
+def sellable(entry, unheld, free=None):
+    """How many of the pieces that aren't held can be sold now. free is the answer of free_now(), if it is there already."""
+    if free is None:
+        free = free_now([entry])
     # The kept pieces can be the ones that are lent out. The held ones are missing in both numbers.
-    return min(unheld, lending.free_pieces(entry, timezone.localdate(), date.max))
+    unheld = max(unheld, 0)
+    return min(unheld, free.get(entry.pk, unheld))

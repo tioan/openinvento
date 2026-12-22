@@ -2,16 +2,19 @@ import { useTranslation } from "react-i18next"
 import { CheckIcon, CircleCheckIcon, ClockIcon, ImageIcon, PackageOpenIcon, PlusIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { getApiUrl } from "@/utils/api/base"
 
 import type { PublicArticle, PublicKit, PublicSales } from "./api"
 import { priceLabel } from "./prices"
+import PublicPhotos from "./PublicPhotos"
 
 const linkClass = "underline underline-offset-4 hover:text-primary"
 
 type PublicOfferCardProps = {
   item: PublicArticle | PublicKit
   sales: PublicSales
+  keepPhotos: boolean
+  // A link to another card was clicked. The card may not be there yet.
+  onLink: (id: string) => void
   // Missing while visitors can't ask for anything.
   requesting?: {
     // Whether the visitor already chose something and picks more.
@@ -24,26 +27,20 @@ type PublicOfferCardProps = {
 }
 
 /** One article or kit on the public sales page. A kit and its articles link to each other. */
-export default function PublicOfferCard({ item, sales, requesting }: PublicOfferCardProps) {
+export default function PublicOfferCard({ item, sales, keepPhotos, onLink, requesting }: PublicOfferCardProps) {
   const { t, i18n } = useTranslation()
   const kit = "items" in item ? item : null
   const article = "items" in item ? null : item
   // A kit has no photo of its own, so it shows the ones of its articles on this page.
-  const images = article
-    ? [article.image]
-    : (kit?.items ?? []).map(({ offer }) => sales.offers.find(({ id }) => id === offer)?.image)
-  const shown = images.filter((image): image is string => Boolean(image)).slice(0, 4)
+  const articles = article ? [article] : (kit?.items ?? []).flatMap(({ offer }) => sales.offers.find(({ id }) => id === offer) ?? [])
   const PlaceholderIcon = kit ? PackageOpenIcon : ImageIcon
   const StateIcon = item.state === "available" ? CircleCheckIcon : ClockIcon
   return (
     <li id={`offer-${item.id}`} className="flex scroll-mt-4 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground target:border-primary target:ring-2 target:ring-primary/40">
-      {shown.length > 0 ? (
-        <div className={`grid aspect-[4/3] w-full gap-px ${shown.length > 1 ? "grid-cols-2" : ""}`}>
-          {shown.map((image) => <img key={image} src={getApiUrl(image)} alt="" loading="lazy" className="size-full min-h-0 min-w-0 object-cover" />)}
-        </div>
-      ) : (
-        <div className="flex aspect-[4/3] w-full items-center justify-center bg-muted/40"><PlaceholderIcon className="size-8 text-muted-foreground" /></div>
-      )}
+      <PublicPhotos
+        name={item.name} articles={articles} keep={keepPhotos}
+        placeholder={<div className="flex aspect-[4/3] w-full items-center justify-center bg-muted/40"><PlaceholderIcon className="size-8 text-muted-foreground" /></div>}
+      />
       <div className="grid gap-1.5 p-3 text-sm">
         <h3 className="text-base font-medium break-words">{item.name}</h3>
         <p className="text-base">{article?.only_in_kits ? t("sales.public.onlyInKits") : priceLabel(item, sales.currency, t, i18n.language)}</p>
@@ -55,14 +52,14 @@ export default function PublicOfferCard({ item, sales, requesting }: PublicOffer
         {article && article.kits.length > 0 && (
           <p className="break-words text-muted-foreground">
             {t("sales.public.partOf")}{" "}
-            {article.kits.map(({ id, name }, index) => <span key={id}>{index > 0 && ", "}<a href={`#offer-${id}`} className={linkClass}>{name}</a></span>)}
+            {article.kits.map(({ id, name }, index) => <span key={id}>{index > 0 && ", "}<a href={`#offer-${id}`} className={linkClass} onClick={() => onLink(id)}>{name}</a></span>)}
           </p>
         )}
         {kit && (
           <ul className="list-disc pl-5 text-muted-foreground">
             {kit.items.map(({ name, quantity, offer }, index) => (
               <li key={index} className="break-words">
-                {offer ? <a href={`#offer-${offer}`} className={linkClass}>{name}</a> : name}{quantity > 1 && ` × ${quantity}`}
+                {offer ? <a href={`#offer-${offer}`} className={linkClass} onClick={() => onLink(offer)}>{name}</a> : name}{quantity > 1 && ` × ${quantity}`}
               </li>
             ))}
           </ul>

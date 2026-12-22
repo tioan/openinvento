@@ -7,7 +7,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from account_auth.models import Notification
-from inventory.models import InventoryEntry
+from inventory.models import Inventory, InventoryEntry
 from modules.loans.models import Loan, Reservation
 from modules.loans.tests.simultaneous import run_simultaneously
 
@@ -296,12 +296,12 @@ class RequestItemMigrationTests(TransactionTestCase):
         before = [("collections", "0004_request_period_info")]
         executor.migrate(before)
         apps = executor.loader.project_state(before).apps
-        inventory = apps.get_model("inventory", "Inventory").objects.create(name="Old", identifier="OLD01")
-        entry = apps.get_model("inventory", "InventoryEntry").objects.create(
-            name="Drill", inventory=inventory, type="article", identifier="OLD1")
-        collection = apps.get_model("collections", "Collection").objects.create(inventory=inventory, name="Old")
+        # The tables of the inventory stay as they are now, so these two come from the current models.
+        inventory = Inventory.objects.create(name="Old")
+        entry = InventoryEntry.objects.create(name="Drill", inventory=inventory, type="article")
+        collection = apps.get_model("collections", "Collection").objects.create(inventory_id=inventory.pk, name="Old")
         today = timezone.localdate()
-        for number, fields in enumerate(({"entry": entry, "booking_reference": "7", "status": "accepted"}, {"entry": None})):
+        for number, fields in enumerate(({"entry_id": entry.pk, "booking_reference": "7", "status": "accepted"}, {"entry_id": None})):
             apps.get_model("collections", "LoanRequest").objects.create(
                 collection=collection, entry_name="Drill", quantity=number + 1, starts_on=today, ends_on=today, name="Anna",
                 email="anna@example.org", token_hash=f"t{number}", retention_days=30, **fields,

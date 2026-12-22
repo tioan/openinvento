@@ -3,6 +3,7 @@ from rest_framework import serializers
 from inventory.models import Inventory, InventoryEntry
 from inventory.serializers import ProtectedImageField
 from modules import lending
+from modules.public_offers import has_public_offers
 
 from .kits import collection_kits, kit_contents
 from .models import Collection, EditMode
@@ -132,6 +133,9 @@ class CollectionDetailSerializer(CollectionSerializer):
             "members_decide": collection.members_decide,
             "period_info": collection.period_info,
             "request_retention_days": collection.request_retention_days,
+            "show_offers": collection.show_offers,
+            # Without a module that has offers, the switch isn't shown.
+            "can_show_offers": has_public_offers(),
             # Requests need a module that lends; without one the form isn't shown.
             "can_lend": lending.can_book(),
         }
@@ -180,4 +184,4 @@ class CoverSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
 class RequestSettingsSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = Collection
-        fields = ("requests_enabled", "members_decide", "period_info", "request_retention_days")
+        fields = ("requests_enabled", "members_decide", "period_info", "request_retention_days", "show_offers")

@@ -258,13 +258,13 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
     def take_over(self, request, pk=None):
         """Makes the user the owner of a collection whose owner is gone, and the collection private.
 
-        Visitors can't send loan requests either until the new owner allows it. {"keep_link": true} keeps the public
+        Visitors can't send loan requests or see offers either until the new owner allows it. {"keep_link": true} keeps the public
         link for when the new owner makes the collection public again. Otherwise the next one is new.
         """
         collection = self.get_object()
         serializer = TakeOverSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        if not collection.take_over(request.user, serializer.validated_data["keep_link"], requests_enabled=False):
+        if not collection.take_over(request.user, serializer.validated_data["keep_link"], requests_enabled=False, show_offers=False):
             raise api_error(ApiError.COLLECTION_HAS_OWNER)
         return self.respond_with(collection)
 

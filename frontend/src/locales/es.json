@@ -221,7 +221,22 @@
       "noShelf": "Sin estante",
       "saveChanges": "Guardar cambios",
       "saving": "Guardando...",
-      "stockFields": "Umbrales de existencias"
+      "stockFields": "Umbrales de existencias",
+      "photos": {
+        "title": "Más fotos",
+        "add": "Añadir fotos",
+        "hint": "Van después de la imagen de arriba. Los cambios se guardan al momento.",
+        "adding": "Añadiendo la foto {{number}} de {{count}}…",
+        "addError": "No se pudo añadir la foto.",
+        "changeError": "No se pudieron cambiar las fotos.",
+        "confirmRemove": "¿Quitar esta foto? Se eliminará.",
+        "open": "Abrir la foto {{number}}",
+        "alt": "{{name}}, foto {{number}}",
+        "moveForward": "Mover la foto {{number}} hacia delante",
+        "moveBack": "Mover la foto {{number}} hacia atrás",
+        "remove": "Quitar la foto {{number}}",
+        "retry": "Reintentar"
+      }
     }
   },
   "ssoLogin": {
@@ -1504,6 +1519,11 @@
       "add": "Añadir el kit",
       "contents": "Contiene: {{items}}",
       "publicHint": "Los visitantes ven el nombre del kit, y el nombre y la cantidad de los elementos que contiene, incluso de los que no están en esta colección."
+    },
+    "offers": {
+      "show": "Mostrar lo que está en venta",
+      "showHint": "Los visitantes también ven el precio de las entradas en venta mientras la página de ventas sea pública. Si acepta solicitudes, pueden indicar que les interesa algo. Eso abre la página de ventas, así que también obtienen su enlace.",
+      "nameHint": "Si la página de ventas es pública y algo de esta colección está en venta, los visitantes también pueden leer allí el nombre de la colección."
     }
   },
   "publicLink": {
@@ -1794,7 +1814,20 @@
         "reserved": "Reservado para otra persona",
         "lent_out": "Prestado por el momento",
         "unavailable": "No disponible por el momento"
-      }
+      },
+      "collection": "Colección",
+      "allCollections": "Todo",
+      "showAll": "Mostrar todo",
+      "collectionLink": "Enlace a una colección",
+      "collectionLinkHint": "Abre la página de ventas solo con las ofertas de esta colección. Los visitantes pueden cambiar a las demás. El enlace no cambia si se cambia el nombre de la colección.",
+      "pickCollection": "Elige una colección",
+      "collectionLinkTo": "Enlace a la colección «{{name}}»",
+      "forSale": "En venta: {{price}}",
+      "openPhotos_one": "Abrir la foto de {{name}}",
+      "openPhotos_other": "Abrir {{count}} fotos de {{name}}",
+      "keepPhotos": "Guardar las fotos en este navegador",
+      "keepPhotosHint_one": "Desactivado: las fotos se cargan de nuevo en cada visita. Activado: este navegador las guarda durante {{count}} día, así que la página carga más rápido y usa menos datos.",
+      "keepPhotosHint_other": "Desactivado: las fotos se cargan de nuevo en cada visita. Activado: este navegador las guarda durante {{count}} días, así que la página carga más rápido y usa menos datos."
     },
     "requestedHold": "solicitado por un comprador",
     "requestedHoldHint": "Lo encuentras entre las solicitudes en la página «Ventas».",
@@ -1877,6 +1910,18 @@
         "accepted": "Sí, te aparto esto:",
         "declined": "Lamentablemente esto no es posible:"
       }
+    },
+    "search": "Buscar en las ofertas",
+    "found_one": "{{count}} resultado",
+    "found_other": "{{count}} resultados",
+    "showMore": "Mostrar más",
+    "photos": {
+      "title": "Más fotos para compradores",
+      "showAll": "Mostrar todas",
+      "hideAll": "Ocultar todas",
+      "hint": "La imagen del artículo siempre se ve. Toca una foto para mostrarla u ocultarla.",
+      "visible": "Se ven {{visible}} de {{count}} fotos adicionales.",
+      "toggle": "Mostrar la foto {{number}} a los compradores"
     }
   },
   "articleIconPicker": {
@@ -1909,5 +1954,12 @@
   },
   "breadcrumb": {
     "label": "Ruta de navegación"
+  },
+  "photoViewer": {
+    "open": "Abrir {{name}}",
+    "close": "Cerrar",
+    "previous": "Foto anterior",
+    "next": "Foto siguiente",
+    "position": "{{number}} de {{count}}"
   }
 }
