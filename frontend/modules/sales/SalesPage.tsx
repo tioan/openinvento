@@ -7,21 +7,22 @@ import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { getMediaUrl } from "@/utils/api/base"
 
-import { salesApi, salesErrorMessage, unheldPieces, type Hold, type ListedOffer, type Sale } from "./api"
+import { salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type Sale } from "./api"
 import CurrencySelect from "./CurrencySelect"
 import HoldDialog from "./HoldDialog"
 import HoldList from "./HoldList"
-import { paidLabel, priceLabel } from "./prices"
+import KitOffers from "./KitOffers"
+import { kitContents, paidLabel, priceLabel } from "./prices"
 import SellDialog from "./SellDialog"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
 
-type Loaded = { currency: string; offers: ListedOffer[]; sales: Sale[] }
+type Loaded = { currency: string; offers: ListedOffer[]; kits: ListedKit[]; sales: Sale[] }
 
 async function loadAll(inventory: string): Promise<Loaded> {
-  const [{ currency }, offers, sales] = await Promise.all([
-    salesApi.settings(inventory), salesApi.offers(inventory), salesApi.sales(inventory),
+  const [{ currency }, offers, kits, sales] = await Promise.all([
+    salesApi.settings(inventory), salesApi.offers(inventory), salesApi.kits(inventory), salesApi.sales(inventory),
   ])
-  return { currency, offers, sales }
+  return { currency, offers, kits, sales }
 }
 
 /** What is for sale in the selected inventory, and what was sold. */
@@ -74,7 +75,7 @@ function InventorySales({ inventory }: { inventory: string }) {
   }, [inventory, t])
 
   function undo(sale: Sale) {
-    const question = sale.can_restore ? "sales.undoConfirm" : "sales.undoConfirmGone"
+    const question = !sale.can_restore ? "sales.undoConfirmGone" : sale.kit_id === null ? "sales.undoConfirm" : "sales.kits.undoConfirm"
     if (!window.confirm(t(question, { count: sale.quantity, name: sale.entry_name }))) return
     void run(() => salesApi.undo(sale.id), "sales.errors.undo")
   }
@@ -125,10 +126,12 @@ function InventorySales({ inventory }: { inventory: string }) {
                     <p className="text-muted-foreground">
                       {offer.pieces_for_sale === 0 ? t("sales.nothingLeft") : t("sales.countForSale", { count: offer.pieces_for_sale, quantity: offer.quantity })}
                     </p>
-                    {offer.sellable_pieces < unheldPieces(offer) && <p className="text-muted-foreground">{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
+                    {offer.sellable_pieces < offer.unheld_pieces && <p className="text-muted-foreground">{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
+                    {offer.only_in_kits && <p>{t("sales.kits.onlyInKits")}</p>}
+                    {offer.kits.length > 0 && <p className="break-words text-muted-foreground">{t("sales.kits.partOf")} {offer.kits.map((kit) => kit.name).join(", ")}</p>}
                   </div>
-                  <Button type="button" variant="outline" disabled={busy || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling({ offer })}>{t("sales.sell")}</Button>
-                  <Button type="button" variant="outline" disabled={busy || unheldPieces(offer) === 0} aria-label={t("sales.holdTitle", { name: offer.entry_name })} onClick={() => setHolding(offer)}>{t("sales.hold")}</Button>
+                  <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling({ offer })}>{t("sales.sell")}</Button>
+                  <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.unheld_pieces === 0} aria-label={t("sales.holdTitle", { name: offer.entry_name })} onClick={() => setHolding(offer)}>{t("sales.hold")}</Button>
                   <HoldList offer={offer} busy={busy} onSell={(hold) => setSelling({ offer, hold })} onRelease={release} />
                 </li>
               )
@@ -136,6 +139,8 @@ function InventorySales({ inventory }: { inventory: string }) {
           </ul>
         )}
       </section>
+
+      <KitOffers inventory={inventory} kits={loaded.kits} currency={loaded.currency} busy={busy} run={(action, fallbackKey) => void run(action, fallbackKey)} />
 
       <section className="grid gap-3" aria-labelledby="sales-sold">
         <h2 id="sales-sold" className="text-base font-semibold">{t("sales.sold")}</h2>
@@ -146,12 +151,13 @@ function InventorySales({ inventory }: { inventory: string }) {
             {loaded.sales.map((sale) => (
               <li key={sale.id} className="flex flex-wrap items-center gap-3 p-3">
                 <div className="min-w-0 flex-1 basis-40">
-                  {sale.can_restore
+                  {sale.can_restore && sale.entry
                     ? <Link to={`/app/articles/${sale.entry}`} className="block truncate font-medium hover:text-primary">{sale.entry_name}</Link>
                     : <p className="truncate font-medium">{sale.entry_name}</p>}
                   <p className="text-muted-foreground">
-                    {t("sales.saleLine", { count: sale.quantity, price: paidLabel(sale.price, sale.currency, t, i18n.language), date: date.format(new Date(sale.sold_at)) })}
+                    {t(sale.kit_id === null ? "sales.saleLine" : "sales.kits.saleLine", { count: sale.quantity, price: paidLabel(sale.price, sale.currency, t, i18n.language), date: date.format(new Date(sale.sold_at)) })}
                   </p>
+                  {sale.items.length > 0 && <p className="break-words text-muted-foreground">{kitContents(sale.items)}</p>}
                 </div>
                 <Button type="button" variant="ghost" disabled={busy} aria-label={t("sales.undoTitle", { name: sale.entry_name })} onClick={() => undo(sale)}>{t("sales.undo")}</Button>
               </li>
@@ -168,11 +174,14 @@ function InventorySales({ inventory }: { inventory: string }) {
 
       {selling && (
         <SellDialog
-          entryUuid={selling.offer.entry} offer={selling.offer} hold={selling.hold} currency={loaded.currency} name={selling.offer.entry_name}
-          onClose={() => setSelling(null)} onSold={reload}
+          offer={selling.offer} hold={selling.hold} kits={selling.offer.kits} currency={loaded.currency} name={selling.offer.entry_name}
+          sell={(data) => selling.hold ? salesApi.sellHold(selling.hold.id, data) : salesApi.sell(selling.offer.entry, data)}
+          onSold={reload} onClose={() => setSelling(null)}
         />
       )}
-      {holding && <HoldDialog entryUuid={holding.entry} offer={holding} name={holding.entry_name} onClose={() => setHolding(null)} onHeld={reload} />}
+      {holding && (
+        <HoldDialog offer={holding} name={holding.entry_name} hold={(data) => salesApi.hold(holding.entry, data)} onHeld={reload} onClose={() => setHolding(null)} />
+      )}
     </div>
   )
 }

@@ -122,7 +122,9 @@ class ApiError(Enum):
     SALES_NOT_ENOUGH_PIECES = (409, "Not that many pieces are for sale.")
     SALES_PIECES_LENT_OUT = (409, "Some of these pieces are lent out or reserved.")
     SALES_PIECES_HELD = (409, "Some of these pieces are held for someone else.")
-    SALES_OFFER_HAS_HOLDS = (409, "Pieces of this article are still held for buyers.")
+    SALES_OFFER_HAS_HOLDS = (409, "Some of it is still held for buyers.")
+    SALES_ONLY_IN_KITS = (409, "This article is only for sale as part of a kit.")
+    SALES_KIT_HAS_BOX = (400, "A kit with a box in it can't be for sale.")
 
     def __init__(self, status, detail):
         self.status = status

@@ -11,6 +11,6 @@ class SalesConfig(AppConfig):
     def ready(self):
         from modules.holds import register_holds_provider
 
-        from .stock import held_for_buyers
+        from .pieces import held_for_buyers
 
         register_holds_provider("sales", held_for_buyers)

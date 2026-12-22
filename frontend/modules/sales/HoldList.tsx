@@ -2,28 +2,30 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 
-import type { Hold, Offer } from "./api"
+import type { Hold, Stock, TextGroup } from "./api"
 
 type Props = {
-  offer: Pick<Offer, "pieces_for_sale" | "holds">
+  offer: Stock
+  group?: TextGroup
   busy: boolean
   onSell: (hold: Hold) => void
   onRelease: (hold: Hold) => void
 }
 
-/** The held pieces of an offer, to sell or release them. */
-export default function HoldList({ offer, busy, onSell, onRelease }: Props) {
+/** What is held of an offer, to sell or release them. */
+export default function HoldList({ offer, group = "sales", busy, onSell, onRelease }: Props) {
   const { t, i18n } = useTranslation()
-  if (offer.holds.length === 0) return null
+  if (offer.held_pieces === 0) return null
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" })
-  const held = offer.holds.reduce((sum, hold) => sum + hold.quantity, 0)
+  const held = offer.held_pieces
+  const heldInKits = held - offer.holds.reduce((sum, hold) => sum + hold.quantity, 0)
   return (
     <div className="grid w-full gap-1">
       <ul className="grid gap-2">
         {offer.holds.map((hold) => (
           <li key={hold.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-muted/40 px-3 py-2">
             <div className="min-w-0 flex-1 basis-40">
-              <p className="break-words font-medium">{t("sales.held", { count: hold.quantity })}{hold.note && `: ${hold.note}`}</p>
+              <p className="break-words font-medium">{t(`${group}.held`, { count: hold.quantity })}{hold.note && `: ${hold.note}`}</p>
               <p className="text-muted-foreground">
                 {hold.held_by
                   ? t("sales.heldSinceBy", { date: date.format(new Date(hold.created_at)), name: hold.held_by })
@@ -37,7 +39,8 @@ export default function HoldList({ offer, busy, onSell, onRelease }: Props) {
           </li>
         ))}
       </ul>
-      {held > offer.pieces_for_sale && <p>{t("sales.tooManyHeld", { held, count: offer.pieces_for_sale })}</p>}
+      {heldInKits > 0 && <p className="text-muted-foreground">{t("sales.kits.heldInKits", { count: heldInKits })}</p>}
+      {held > offer.pieces_for_sale && <p>{t(`${group}.tooManyHeld`, { held, count: offer.pieces_for_sale })}</p>}
     </div>
   )
 }

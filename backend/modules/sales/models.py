@@ -2,7 +2,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
 CURRENCY_PATTERN = r"^[A-Z]{3}\Z"
@@ -43,7 +43,7 @@ class OfferQuerySet(models.QuerySet):
 
 
 class Offer(models.Model):
-    """An article that is for sale."""
+    """An article that is for sale, on its own, as part of its kits or both."""
 
     entry = models.OneToOneField(
         "inventory.InventoryEntry", on_delete=models.CASCADE, primary_key=True, related_name="offer",
@@ -57,6 +57,8 @@ class Offer(models.Model):
     note = models.TextField(blank=True, max_length=1000)
     stock_mode = models.CharField(max_length=5, choices=StockMode.choices, default=StockMode.KEEP)
     stock_number = models.PositiveIntegerField(default=0)
+    # Not sold on its own, only as part of a kit. Without a kit that is offered, nobody can buy it.
+    only_in_kits = models.BooleanField(default=False)
     # Set when a sale took the last piece. Restocking alone doesn't offer the article again.
     ended_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(
@@ -82,17 +84,46 @@ class Offer(models.Model):
             return max(min(self.stock_number, self.entry.quantity), 0)
         return max(self.entry.quantity - self.stock_number, 0)
 
-    def held_pieces(self):
-        return sum(hold.quantity for hold in self.holds.all())
-
     def __str__(self):
         return f"{self.entry} for sale"
 
 
-class Hold(models.Model):
-    """Pieces that are kept for a buyer until they are sold or released. Afterwards the row is gone, with its note."""
+class KitOffer(models.Model):
+    """A kit that is for sale as a whole, at its own price. How many depends on the pieces of its articles."""
 
-    offer = models.ForeignKey(Offer, on_delete=models.CASCADE, related_name="holds")
+    # From modules.lending.kits(). Not a foreign key, because kits belong to another module.
+    kit_id = models.PositiveBigIntegerField(primary_key=True)
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="kit_offers")
+    # As it was called when the offer was saved, for the time after the kit is gone.
+    name = models.CharField(max_length=100)
+    # Per kit, with the same meaning as the price of an Offer.
+    price = models.DecimalField(null=True, blank=True, **PRICE)
+    negotiable = models.BooleanField(default=False)
+    note = models.TextField(blank=True, max_length=1000)
+    # Set when a sale took the last kit, see Offer.
+    ended_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("name", "pk")
+
+    def __str__(self):
+        return f"{self.name} for sale"
+
+
+class Hold(models.Model):
+    """Pieces or kits that are kept for a buyer until they are sold or released.
+
+    Afterwards the row is gone, with its note.
+    """
+
+    # One of the two.
+    offer = models.ForeignKey(Offer, on_delete=models.CASCADE, null=True, blank=True, related_name="holds")
+    kit_offer = models.ForeignKey(KitOffer, on_delete=models.CASCADE, null=True, blank=True, related_name="holds")
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     # For the members, for example for whom.
     note = models.CharField(max_length=200, blank=True)
@@ -103,22 +134,45 @@ class Hold(models.Model):
 
     class Meta:
         ordering = ("created_at", "pk")
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(offer__isnull=False, kit_offer__isnull=True) | Q(offer__isnull=True, kit_offer__isnull=False),
+                name="hold_of_an_article_or_a_kit",
+            ),
+        )
 
     def __str__(self):
-        return f"{self.quantity} held: {self.offer}"
+        return f"{self.quantity} held: {self.offer or self.kit_offer}"
+
+
+class HoldItem(models.Model):
+    """What a held kit consists of. Changing the kit later doesn't change what the buyer was promised."""
+
+    hold = models.ForeignKey(Hold, on_delete=models.CASCADE, related_name="items")
+    entry = models.ForeignKey("inventory.InventoryEntry", on_delete=models.CASCADE, related_name="+")
+    # In each kit.
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+
+    class Meta:
+        ordering = ("entry__name", "pk")
+
+    def __str__(self):
+        return f"{self.quantity} x {self.entry}"
 
 
 class Sale(models.Model):
-    """Pieces of an article that were sold. It stays when the article is deleted, and doesn't name the buyer."""
+    """Pieces of an article, or kits, that were sold. It stays when they are deleted, and doesn't name the buyer."""
 
     inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="sales")
     entry = models.ForeignKey(
         "inventory.InventoryEntry", on_delete=models.SET_NULL, null=True, blank=True, related_name="sales",
     )
-    # The name at that time.
+    # Set for a kit instead of the entry, see KitOffer. Its articles are the items.
+    kit_id = models.PositiveBigIntegerField(null=True, blank=True)
+    # Of the article or kit, at that time.
     entry_name = models.CharField(max_length=255)
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
-    # Per piece, in the currency at that time. Without a currency it was given away.
+    # Per piece or kit, in the currency at that time. Without a currency it was given away.
     price = models.DecimalField(**PRICE)
     currency = models.CharField(max_length=3, blank=True)
     sold_at = models.DateTimeField(default=timezone.now)
@@ -133,8 +187,30 @@ class Sale(models.Model):
         ordering = ("-sold_at", "-pk")
 
     def can_restore(self):
-        """Whether the article is still there, in the same inventory, to get its pieces back."""
-        return self.entry is not None and self.entry.inventory_id == self.inventory_id
+        """Whether an article is still there, in the same inventory, to get its pieces back."""
+        entries = [self.entry] if self.kit_id is None else [item.entry for item in self.items.all()]
+        return any(entry is not None and entry.inventory_id == self.inventory_id for entry in entries)
+
+    def __str__(self):
+        return f"{self.quantity} x {self.entry_name}"
+
+
+class SaleItem(models.Model):
+    """The pieces of an article that were sold in kits."""
+
+    sale = models.ForeignKey(Sale, on_delete=models.CASCADE, related_name="items")
+    entry = models.ForeignKey(
+        "inventory.InventoryEntry", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    entry_name = models.CharField(max_length=255)
+    # In all kits of the sale together.
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    # As in Sale, for the offer of the article.
+    reduced_fixed_number = models.BooleanField(default=False)
+    ended_offer = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ("entry_name", "pk")
 
     def __str__(self):
         return f"{self.quantity} x {self.entry_name}"

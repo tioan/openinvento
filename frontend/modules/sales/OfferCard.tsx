@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
+import { Link } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -8,27 +9,23 @@ import { Textarea } from "@/components/ui/textarea"
 import type { SlotProps } from "@/slots/slot-manager"
 import { announceArticleQuantity } from "@/utils/article-quantity"
 
-import { salesApi, salesErrorMessage, unheldPieces, type EntrySales, type Hold, type StockMode } from "./api"
-import CurrencySelect from "./CurrencySelect"
+import { salesApi, salesErrorMessage, type EntrySales, type Hold, type StockMode } from "./api"
 import HoldDialog from "./HoldDialog"
 import HoldList from "./HoldList"
-import { paidLabel, priceLabel } from "./prices"
+import PriceFields from "./PriceFields"
+import { paidLabel, priceLabel, toPriceDraft, toPriceInput, type PriceDraft } from "./prices"
 import SellDialog from "./SellDialog"
 import { selectClass } from "./styles"
 
-type PriceKind = "price" | "offer" | "free"
-type Draft = { kind: PriceKind; price: string; negotiable: boolean; note: string; stockMode: StockMode; stockNumber: string; currency: string }
+type Draft = PriceDraft & { note: string; stockMode: StockMode; stockNumber: string; onlyInKits: boolean }
 
 function toDraft({ offer, currency }: EntrySales): Draft {
-  const price = offer?.price ?? null
   return {
-    kind: offer && price === null ? "offer" : offer && Number(price) === 0 ? "free" : "price",
-    price: price !== null && Number(price) > 0 ? price : "",
-    negotiable: offer?.negotiable ?? false,
+    ...toPriceDraft(offer, currency),
     note: offer?.note ?? "",
     stockMode: offer?.stock_mode ?? "keep",
     stockNumber: String(offer?.stock_number ?? 0),
-    currency,
+    onlyInKits: offer?.only_in_kits ?? false,
   }
 }
 
@@ -108,11 +105,11 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
     void run(async () => {
       if (draft.kind === "price" && draft.currency !== current.currency) await salesApi.setCurrency(current.inventory, draft.currency)
       show(await salesApi.offer(entryUuid, {
-        price: draft.kind === "offer" ? null : draft.kind === "free" ? "0" : draft.price,
-        negotiable: draft.kind === "price" && draft.negotiable,
+        ...toPriceInput(draft),
         note: draft.note.trim(),
         stock_mode: draft.stockMode,
         stock_number: Number(draft.stockNumber),
+        only_in_kits: draft.onlyInKits,
       }))
     }, "sales.errors.save")
   }
@@ -148,6 +145,7 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
   // With a single piece there is nothing to divide.
   const showStock = draft !== null && (current.quantity > 1 || draft.stockMode === "fixed" || draft.stockNumber !== "0")
   const sale = current.last_sale
+  const { kits } = current
 
   return (
     <section className="grid gap-4 rounded-xl border bg-muted/15 p-4 text-sm sm:p-5" aria-labelledby={`sales-${entryUuid}`}>
@@ -160,35 +158,30 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
         <Switch id={`sales-enable-${entryUuid}`} checked={draft !== null} disabled={busy} onCheckedChange={toggle} />
       </div>
 
+      {kits.length > 0 && (
+        <p className="break-words">
+          {t("sales.kits.partOf")}{" "}
+          {kits.map((kit, index) => (
+            <span key={kit.id}>{index > 0 && ", "}<Link to={`/app/sales#kit-${kit.id}`} className="font-medium underline underline-offset-4 hover:text-primary">{kit.name}</Link></span>
+          ))}
+        </p>
+      )}
+
       {draft && (
         <form className="grid gap-4" onSubmit={save}>
-          <div className="grid items-start gap-4 sm:grid-cols-2">
+          <PriceFields draft={draft} currency={current.currency} disabled={busy} onChange={change} />
+          {(kits.length > 0 || draft.onlyInKits) && (
             <label className="grid gap-1.5 font-medium">
-              {t("sales.price")}
-              <select className={selectClass} value={draft.kind} disabled={busy} onChange={(event) => change({ kind: event.target.value as PriceKind })}>
-                <option value="price">{t("sales.kindPrice")}</option>
-                <option value="offer">{t("sales.makeOffer")}</option>
-                <option value="free">{t("sales.giveAway")}</option>
+              {t("sales.kits.selling")}
+              <select className={selectClass} value={String(draft.onlyInKits)} disabled={busy} onChange={(event) => change({ onlyInKits: event.target.value === "true" })}>
+                <option value="false">{t("sales.kits.alsoAlone")}</option>
+                <option value="true">{t("sales.kits.onlyInKits")}</option>
               </select>
-            </label>
-            {draft.kind === "price" && (
-              <label className="grid gap-1.5 font-medium">
-                {current.currency ? t("sales.pricePerPieceIn", { currency: current.currency }) : t("sales.pricePerPiece")}
-                <Input type="number" min={0.01} max={99999999.99} step="0.01" required value={draft.price} disabled={busy} onChange={(event) => change({ price: event.target.value })} />
-              </label>
-            )}
-            {draft.kind === "price" && !current.currency && (
-              <label className="grid gap-1.5 font-medium">
-                {t("sales.currency")}
-                <CurrencySelect value={draft.currency} disabled={busy} required onChange={(currency) => change({ currency })} />
-                <span className="font-normal text-muted-foreground">{t("sales.currencyHint")}</span>
-              </label>
-            )}
-          </div>
-          {draft.kind === "price" && (
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={draft.negotiable} disabled={busy} onChange={(event) => change({ negotiable: event.target.checked })} />
-              {t("sales.negotiable")}
+              {draft.onlyInKits && (
+                <span className="font-normal text-muted-foreground">
+                  {t(kits.some((kit) => kit.is_offered) ? "sales.kits.onlyInKitsHint" : "sales.kits.noKitOffered")}
+                </span>
+              )}
             </label>
           )}
           {showStock && (
@@ -219,10 +212,10 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={busy || !unsaved}>{busy ? t("sales.saving") : t("sales.save")}</Button>
-            {offer && <Button type="button" variant="outline" disabled={busy || unsaved || offer.sellable_pieces === 0} onClick={() => setSelling(true)}>{t("sales.sell")}</Button>}
-            {offer && <Button type="button" variant="outline" disabled={busy || unsaved || unheldPieces(offer) === 0} onClick={() => setHolding(true)}>{t("sales.hold")}</Button>}
+            {offer && <Button type="button" variant="outline" disabled={busy || unsaved || offer.only_in_kits || offer.sellable_pieces === 0} onClick={() => setSelling(true)}>{t("sales.sell")}</Button>}
+            {offer && <Button type="button" variant="outline" disabled={busy || unsaved || offer.only_in_kits || offer.unheld_pieces === 0} onClick={() => setHolding(true)}>{t("sales.hold")}</Button>}
           </div>
-          {offer && !unsaved && offer.sellable_pieces < unheldPieces(offer) && <p>{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
+          {offer && !unsaved && offer.sellable_pieces < offer.unheld_pieces && <p>{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
           {!offer && <p className="text-muted-foreground">{t("sales.notSavedYet")}</p>}
           {offer && !unsaved && <p className="text-muted-foreground">{t("sales.offeredFor", { price: priceLabel(offer, current.currency, t, i18n.language) })}</p>}
         </form>
@@ -231,16 +224,23 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
 
       {sale && (
         <p className="border-t pt-3 text-muted-foreground">
-          {t(current.offer?.ended_at ? "sales.soldOut" : "sales.lastSale", {
+          {t(`${sale.kit_id === null ? "sales" : "sales.kits"}.${current.offer?.ended_at ? "soldOut" : "lastSale"}`, {
             count: sale.quantity,
+            name: sale.entry_name,
             date: new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(sale.sold_at)),
             price: paidLabel(sale.price, sale.currency, t, i18n.language),
           })}
         </p>
       )}
       {error && <p role="alert" className="text-destructive">{error}</p>}
-      {selling && offer && <SellDialog entryUuid={entryUuid} offer={offer} hold={selling === true ? undefined : selling} currency={current.currency} onSold={handleChanged} onClose={() => setSelling(false)} />}
-      {holding && offer && <HoldDialog entryUuid={entryUuid} offer={offer} onHeld={handleChanged} onClose={() => setHolding(false)} />}
+      {selling && offer && (
+        <SellDialog
+          offer={offer} hold={selling === true ? undefined : selling} kits={kits} currency={current.currency}
+          sell={(data) => selling === true ? salesApi.sell(entryUuid, data) : salesApi.sellHold(selling.id, data)}
+          onSold={handleChanged} onClose={() => setSelling(false)}
+        />
+      )}
+      {holding && offer && <HoldDialog offer={offer} hold={(data) => salesApi.hold(entryUuid, data)} onHeld={handleChanged} onClose={() => setHolding(false)} />}
     </section>
   )
 }
