@@ -17,6 +17,9 @@ test('the page of an article with an image fits on a phone', async ({ page }) =>
 
 test('a new article can be saved while the inventory is still loading', async ({ page }) => {
   test.fail(true, 'Save is enabled too early and asks to select an inventory')
+  // An earlier visit has stored the selected inventory.
+  await page.goto('/app/areas')
+  await expect(page.getByRole('heading', { name: 'Garage', exact: true })).toBeVisible()
   await page.route('**/api/sidebar/', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 2000))
     await route.continue()
