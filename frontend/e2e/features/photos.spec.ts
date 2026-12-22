@@ -34,6 +34,7 @@ test('add, look at, sort and remove photos of an article', async ({ page }) => {
   const position = (number: number) => viewer.getByText(t('photoViewer.position', { number, count: 3 }), { exact: true })
   await expect(position(3)).toBeVisible()
   await expect(viewer.getByRole('img')).toHaveJSProperty('naturalWidth', 1200)
+  await expect(button(page, 'photoViewer.close')).toBeFocused()
   await page.keyboard.press('ArrowRight')
   await expect(position(1)).toBeVisible()
   await page.keyboard.press('ArrowLeft')

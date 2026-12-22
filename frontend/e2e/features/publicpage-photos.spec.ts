@@ -54,6 +54,8 @@ test('people who scan an article see the photos that members show', async ({ pag
   const viewer = visitor.getByRole('dialog')
   const position = (number: number, count: number) => viewer.getByText(t('photoViewer.position', { number, count }), { exact: true })
   await expect(position(1, 2)).toBeVisible()
+  // The keys work once the focus has moved into the viewer, a moment after it is visible.
+  await expect(button(visitor, 'photoViewer.close')).toBeFocused()
   await visitor.keyboard.press('ArrowRight')
   await expect(position(2, 2)).toBeVisible()
   await expect(viewer.getByRole('img')).toHaveJSProperty('naturalWidth', 1200)

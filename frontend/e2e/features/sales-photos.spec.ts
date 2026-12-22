@@ -60,6 +60,7 @@ test('visitors see the photos that members show', async ({ page, browser }) => {
   const viewer = visitor.getByRole('dialog')
   await expect(viewer.getByText(t('photoViewer.position', { number: 1, count: 2 }), { exact: true })).toBeVisible()
   await expect(viewer.getByRole('img', { name })).toHaveJSProperty('naturalWidth', 1200)
+  await expect(button(visitor, 'photoViewer.close')).toBeFocused()
   await visitor.keyboard.press('ArrowRight')
   await expect(viewer.getByText(t('photoViewer.position', { number: 2, count: 2 }), { exact: true })).toBeVisible()
   await takeScreenshot(visitor)
