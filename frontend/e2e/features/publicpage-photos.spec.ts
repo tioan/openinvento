@@ -13,6 +13,38 @@ async function scanAddress(page: Page) {
   return `/i/${inventory.identifier}/${entry.identifier}`
 }
 
+test('a box has no further photos to choose', async ({ page }) => {
+  const entries = await (await page.request.get('/api/entries/?type=box')).json()
+  const box = (entries.results ?? entries).find((entry: { type: string }) => entry.type === 'box')
+  await page.goto(`/app/boxes/${box.uuid}`)
+  const card = page.locator('section[aria-labelledby^=publicpage-]')
+  await card.getByRole('switch').click()
+  const photo = card.getByRole('checkbox', { name: t('publicpage.card.showPhoto') })
+  await photo.click()
+  await expect(photo).toBeChecked()
+  await expect(photo).toBeEnabled()
+  await page.waitForLoadState('networkidle')
+  await expect(card.getByRole('alert')).toHaveCount(0)
+})
+
+test('the cards of the contact page and of sales show the same choice', async ({ page }) => {
+  test.skip(!has('modules/sales/OfferPhotos.tsx'), 'no sales')
+  await createArticle(page, `Oboe ${Date.now()}`, 1)
+  const contact = page.locator('section[aria-labelledby^=publicpage-]')
+  await contact.getByRole('switch').click()
+  await contact.getByRole('checkbox', { name: t('publicpage.card.showPhoto') }).click()
+  const sales = page.locator('section[aria-labelledby^=sales-]')
+  await sales.getByRole('switch').click()
+  await sales.locator('select').first().selectOption('free')
+  await button(page, 'sales.save').click()
+  await addPhotos(page, ['firebrick'])
+  const [forVisitors, forBuyers] = ['publicPhotos.toggle', 'sales.photos.toggle'].map((key) => button(page, key, { number: 1 }))
+  await forVisitors.click()
+  await expect(forBuyers).toHaveAttribute('aria-pressed', 'true')
+  await forBuyers.click()
+  await expect(forVisitors).toHaveAttribute('aria-pressed', 'false')
+})
+
 test('people who scan an article see the photos that members show', async ({ page, browser }) => {
   test.setTimeout(60_000)
   const name = `Tuba ${Date.now()}`
