@@ -433,7 +433,8 @@
         "entry_not_available_quantity": "Only {{available}} of these are free in this period.",
         "entry_reserved": "This item is reserved from {{date}}. Choose an earlier due date or a smaller quantity.",
         "reservation_closed": "This reservation was cancelled, already lent out or is over.",
-        "reservation_not_due": "This reservation has not started yet."
+        "reservation_not_due": "This reservation has not started yet.",
+        "entries_not_available": "Not free in this period: {{items}}."
       }
     },
     "history": "Your loans",
@@ -473,6 +474,26 @@
     "settings": {
       "showNames": "Show who lends and reserves",
       "showNamesHint": "Members of this inventory see the names behind the loans and reservations of others. Notes always stay private."
+    },
+    "addItem": "Add another item",
+    "lines": {
+      "quantityOf": "Quantity of {{name}}",
+      "remove": "Remove {{name}}"
+    },
+    "missing": {
+      "title": "Not everything is free",
+      "description": "Nothing has been booked yet. These items aren't free in this period:",
+      "some": "only {{available}} free",
+      "rest": "You can book the rest without them: {{items}}.",
+      "bookRest": "Book the rest"
+    },
+    "selection": {
+      "count": "Selected: {{count}}",
+      "select": "Select {{name}}",
+      "clear": "Clear selection",
+      "returnSelected": "Return selected",
+      "lendSelected": "Lend out selected",
+      "cancelSelected": "Cancel selected"
     }
   },
   "publicpage": {

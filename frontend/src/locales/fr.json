@@ -433,7 +433,8 @@
         "entry_not_available_quantity": "Seulement {{available}} disponibles pendant cette période.",
         "entry_reserved": "Cet élément est réservé à partir du {{date}}. Choisissez une échéance plus proche ou une quantité plus petite.",
         "reservation_closed": "Cette réservation a été annulée, déjà prêtée ou est terminée.",
-        "reservation_not_due": "Cette réservation n’a pas encore commencé."
+        "reservation_not_due": "Cette réservation n’a pas encore commencé.",
+        "entries_not_available": "Indisponible pendant cette période : {{items}}."
       }
     },
     "history": "Vos prêts",
@@ -473,6 +474,26 @@
     "settings": {
       "showNames": "Afficher qui prête et réserve",
       "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts et réservations des autres. Les notes restent toujours privées."
+    },
+    "addItem": "Ajouter un autre élément",
+    "lines": {
+      "quantityOf": "Quantité de {{name}}",
+      "remove": "Retirer {{name}}"
+    },
+    "missing": {
+      "title": "Tout n’est pas disponible",
+      "description": "Rien n’a encore été enregistré. Ces éléments ne sont pas disponibles pendant cette période :",
+      "some": "seulement {{available}} disponibles",
+      "rest": "Vous pouvez enregistrer le reste sans eux : {{items}}.",
+      "bookRest": "Enregistrer le reste"
+    },
+    "selection": {
+      "count": "Sélection : {{count}}",
+      "select": "Sélectionner {{name}}",
+      "clear": "Effacer la sélection",
+      "returnSelected": "Rendre la sélection",
+      "lendSelected": "Prêter la sélection",
+      "cancelSelected": "Annuler la sélection"
     }
   },
   "publicpage": {

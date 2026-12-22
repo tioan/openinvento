@@ -19,13 +19,15 @@ type ItemKind = "article" | "box"
 type ItemChoice = { kind: ItemKind; item: Article | Box }
 
 type LoanItemSelectorProps = {
+  // "Item" if missing.
+  label?: string
   articles: Article[]
   boxes: Box[]
   value: string
   onValueChange: (value: string) => void
 }
 
-export default function LoanItemSelector({ articles, boxes, value, onValueChange }: LoanItemSelectorProps) {
+export default function LoanItemSelector({ label, articles, boxes, value, onValueChange }: LoanItemSelectorProps) {
   const { t } = useTranslation()
   const itemChoices = useMemo(() => ({
     articles: articles.map((item) => ({ kind: "article" as const, item })),
@@ -38,7 +40,7 @@ export default function LoanItemSelector({ articles, boxes, value, onValueChange
   return (
     <>
       <label className="grid gap-1.5 text-sm">
-        {t("loans.item")}
+        {label ?? t("loans.item")}
         <Combobox<ItemChoice> items={[
           ...(itemChoices.articles.length ? [{ label: t("loans.article"), items: itemChoices.articles }] : []),
           ...(itemChoices.boxes.length ? [{ label: t("loans.box"), items: itemChoices.boxes }] : []),

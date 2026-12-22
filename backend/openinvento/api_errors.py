@@ -76,6 +76,7 @@ class ApiError(Enum):
 
     # Loans and reservations
     ENTRY_NOT_AVAILABLE = (409, "The item is not available in this period.")
+    ENTRIES_NOT_AVAILABLE = (409, "Some of the items are not available in this period.")
     ENTRY_RESERVED = (409, "The item is reserved in this period.")
     RESERVATION_NOT_DUE = (409, "The reservation has not started yet.")
     RESERVATION_CLOSED = (409, "The reservation was cancelled, already lent out or is over.")
