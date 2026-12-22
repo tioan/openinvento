@@ -51,12 +51,12 @@ function InventoryChecklists({ inventory }: { inventory: string }) {
   const errorRef = useRef<HTMLParagraphElement>(null)
   useEffect(() => { if (error) errorRef.current?.scrollIntoView({ block: "center" }) }, [error])
 
-  async function run(action: () => Promise<Partial<Data>>, fallbackKey: string) {
+  async function run(action: () => Promise<(current: Data) => Partial<Data>>, fallbackKey: string) {
     setSaving(true)
     setError(null)
     try {
       const changed = await action()
-      setData((current) => current && { ...current, ...changed })
+      setData((current) => current && { ...current, ...changed(current) })
     } catch (reason) {
       setError({ reason, fallbackKey })
     } finally {
@@ -72,7 +72,7 @@ function InventoryChecklists({ inventory }: { inventory: string }) {
     if (!window.confirm(t("loans.checklists.confirmDelete", { name: nameOf(list) }))) return
     void run(async () => {
       await loansApi.deleteChecklist(list.id)
-      return { lists: await loansApi.listChecklists(inventory) }
+      return ({ lists }) => ({ lists: lists.filter((other) => other.id !== list.id) })
     }, "loans.errors.checklistDelete")
   }
 
@@ -82,10 +82,9 @@ function InventoryChecklists({ inventory }: { inventory: string }) {
       categories={data.categories} articles={data.articles} boxes={data.boxes} saving={saving}
       onCancel={() => setEditing(null)}
       onSave={(payload, place) => void run(async () => {
-        await (checklist ? loansApi.updateChecklist(checklist.id, payload) : loansApi.createChecklist({ kind, ...place, ...payload }))
-        const lists = await loansApi.listChecklists(inventory)
+        const saved = await (checklist ? loansApi.updateChecklist(checklist.id, payload) : loansApi.createChecklist({ kind, ...place, ...payload }))
         setEditing(null)
-        return { lists }
+        return ({ lists }) => ({ lists: [...lists.filter((other) => other.id !== saved.id), saved] })
       }, "loans.errors.checklistSave")}
     />
   )
@@ -103,7 +102,10 @@ function InventoryChecklists({ inventory }: { inventory: string }) {
                 <span className="block text-lg font-semibold">{t(`loans.checklists.kinds.${kind}.title`)}</span>
                 <span className="block text-muted-foreground">{t(`loans.checklists.kinds.${kind}.hint`)}</span>
               </span>
-              <Switch checked={data.settings[setting]} disabled={saving} onCheckedChange={(checked: boolean) => void run(async () => ({ settings: await loansApi.updateSettings(inventory, { [setting]: checked }) }), "loans.errors.settings")} />
+              <Switch checked={data.settings[setting]} disabled={saving} onCheckedChange={(checked: boolean) => void run(async () => {
+                const settings = await loansApi.updateSettings(inventory, { [setting]: checked })
+                return () => ({ settings })
+              }, "loans.errors.settings")} />
             </label>
             {lists.map((list) => editing?.id === list.id ? form(kind, list) : (
               <div key={list.id} className="grid gap-3 rounded-xl border p-4">
@@ -123,7 +125,7 @@ function InventoryChecklists({ inventory }: { inventory: string }) {
             ))}
             {editing?.kind === kind && editing.id === null
               ? form(kind, null)
-              : <div><Button type="button" variant="outline" onClick={() => setEditing({ kind, id: null })}><PlusIcon />{t("loans.checklists.new")}</Button></div>}
+              : <div><Button type="button" variant="outline" disabled={saving} onClick={() => setEditing({ kind, id: null })}><PlusIcon />{t("loans.checklists.new")}</Button></div>}
           </section>
         )
       })}

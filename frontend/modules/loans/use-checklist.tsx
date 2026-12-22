@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { ApiError } from "@/utils/api/base"
@@ -30,8 +30,20 @@ export function useChecklist() {
   const [pending, setPending] = useState<Pending | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const running = useRef(false)
 
-  async function withChecklist<T>(
+  // There is only one dialog. A second action while the first one isn't finished counts as cancelled.
+  async function withChecklist<T>(...args: Parameters<typeof ask<T>>): Promise<T | null> {
+    if (running.current) return null
+    running.current = true
+    try {
+      return await ask(...args)
+    } finally {
+      running.current = false
+    }
+  }
+
+  async function ask<T>(
     kind: ChecklistKind, target: ChecklistTarget, fallbackKey: string, action: (answers: ChecklistAnswer[]) => Promise<T>,
   ): Promise<T | null> {
     const groups = await loansApi.applicableChecklists(kind, target)

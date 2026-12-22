@@ -590,7 +590,7 @@
         }
       },
       "dialog": {
-        "open": "{{count}} pendientes",
+        "open": "Pendientes: {{count}}",
         "note": "Nota",
         "addNote": "Añadir una nota a «{{text}}»",
         "noteFor": "Nota sobre «{{text}}»",
