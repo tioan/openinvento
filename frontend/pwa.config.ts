@@ -3,6 +3,8 @@ import { type VitePWAOptions } from 'vite-plugin-pwa';
 export const pwaConfig: Partial<VitePWAOptions> = {
   registerType: 'autoUpdate',
   workbox: {
+    // All modules together are larger than the default of 2 MiB.
+    maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
     globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
     // Without this the service worker answers navigations to the backend, such as the OIDC
     // callback, with index.html, and the request never reaches the server.

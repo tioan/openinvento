@@ -1,0 +1,16 @@
+from django.apps import AppConfig
+
+
+class CollectionsConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "modules.collections"
+    label = "collections"
+    verbose_name = "Collections"
+    url_prefix = "collections/"
+
+    def ready(self):
+        from modules.daily_jobs import register_module_daily_job
+
+        from .loan_requests import delete_old_requests
+
+        register_module_daily_job("collections: delete old loan requests", delete_old_requests)

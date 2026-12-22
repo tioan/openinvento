@@ -69,6 +69,97 @@ Apply module migrations with `python manage.py migrate` after installing a new
 module. Disabling a module hides its frontend and API routes; its database
 tables and data are retained.
 
+## Availability of entries
+
+A module can show whether an entry is available or lent out without importing
+the module that knows, so it also works while that module is disabled:
+
+```python
+from modules.availability import get_availability
+
+availability = get_availability(entries)  # InventoryEntry objects
+availability.get(entry.pk)  # "available", "lent_out", "unavailable" or None
+```
+
+An entry is `lent_out` once all its pieces are: an article with quantity 10 of
+which one is lent out is still `available`. A box is one piece. It is
+`unavailable` if no piece can be lent out although not all of them are out,
+because some came back with a problem that isn't resolved yet or are held for a
+buyer.
+
+Entries without a status are missing from the result: their type can't be lent,
+or the loans module is disabled. Ask once for a whole list, the number of
+queries doesn't depend on its length. The function doesn't check access, so
+only pass entries the caller may show. It never tells who has an entry, since
+when or until when.
+
+Loans answers through `register_availability_provider()`, called in the
+`ready()` of its app config. Only one module can do that.
+
+## Lending out entries
+
+A module can reserve an entry without importing the module that lends, so it
+also works while that module is disabled:
+
+```python
+from modules import lending
+
+if lending.can_book():
+    lending.free_pieces(entry, starts_on, ends_on)  # pieces free on every day
+    lending.busy_periods(entry, starts_on, ends_on)  # [(first day, last day)]
+    reference = lending.book(entry, user, starts_on, ends_on, quantity=2)
+    lending.booking_states([reference])  # {reference: "reserved"}
+```
+
+`book()` raises the API error `entry_not_available` if there aren't enough free
+pieces. Keep the reference: `booking_states()` tells later whether the booking
+is `reserved`, `lent`, `returned`, `cancelled`, `expired` or `gone`. Access
+isn't checked, and the answers tell until when something is lent out, so think
+about who may see them.
+
+`book_several(user, lines)` books several `BookingLine`s, each with its own
+period, or none of them: then the error `entries_not_available` names every line
+that is missing. `unavailable_lines(lines)` finds these without booking anything.
+
+`kits(inventory=...)` lists what can only be booked as a whole. In a `KitLine`, a
+kit goes into `book_several()` and `unavailable_lines()` next to single entries,
+and has one reference. `kit_busy_periods()` is `busy_periods()` for a kit.
+
+Loans answers through `register_lending_provider()`, called in the `ready()` of
+its app config. Only one module can do that.
+
+`unreserved_pieces(entry)` tells how many pieces can be given away for good
+without taking any from a reservation.
+
+## Pieces held for buyers
+
+A module that hands entries out asks how many pieces are held for buyers:
+
+```python
+from modules.holds import held_for_buyers
+
+held_for_buyers([entry.pk])  # {entry.pk: 2}, empty if nothing is held
+```
+
+Sales answers through `register_holds_provider()`, and only while it is enabled.
+Loans counts these pieces as taken from today on without an end.
+
+## Daily jobs
+
+A module can run a job once a day. It registers the job in the `ready()` of its
+app config:
+
+```python
+from modules.daily_jobs import register_module_daily_job
+
+register_module_daily_job("<module-name>: delete old data", delete_old_data)
+```
+
+The job runs in the scheduler process at midnight server time, or at the time
+passed as `run_at`. After a start it runs once right away if that time has
+passed, so it must do no harm when it runs twice a day. It also runs while the
+module is disabled, because the module's data is kept.
+
 ## Frontend
 
 A module's frontend lives in `frontend/modules/<module-name>/`. To show a
@@ -129,6 +220,12 @@ registerSettingPage({
 
 The component receives the active `inventoryUuid` and can use a module-owned
 settings API and model for its configuration.
+
+A page for people who aren't signed in is registered with
+`registerPublicPage({ module, path, component })` and opens at
+`/public/<module-name>/<path>`, outside the app layout. As with the scan
+handler below, the component asks the module's public API, and the module lists
+`public-page`.
 
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the

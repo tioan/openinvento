@@ -1,0 +1,270 @@
+import type { TFunction } from "i18next"
+
+import { ApiError, deleteData, fetchData, getApiUrl, patchData, postData, putData } from "@/utils/api/base"
+
+export type EditMode = "shared" | "owner"
+
+export type CollectionPermissions = {
+  is_owner: boolean
+  can_edit: boolean
+  can_take_over: boolean
+  // Sees and answers the loan requests of visitors.
+  can_decide: boolean
+}
+
+export type Collection = {
+  uuid: string
+  inventory: string
+  name: string
+  description: string
+  // API path of the cover image, or null.
+  cover: string | null
+  owner: { uuid: string; username: string; name: string } | null
+  edit_mode: EditMode
+  entry_count: number
+  permissions: CollectionPermissions
+  // Whether the public link works right now; false without an owner.
+  is_public: boolean
+  // For every member while the link works, otherwise only for the owner.
+  public_token: string | null
+  // Whether there is a link, working or not.
+  has_public_link: boolean
+  // Loan requests of visitors that wait for the user's decision.
+  open_request_count: number
+  created_at: string
+  updated_at: string
+  // Only when listed with ?entry=.
+  has_entry?: boolean
+}
+
+export type CollectionItem = {
+  uuid: string
+  name: string
+  type: "article" | "box"
+  identifier: string
+  image: string | null
+  location: string[]
+  added_at: string
+  // Left out of the public view.
+  hidden: boolean
+}
+
+/** What is in a kit. */
+export type KitContent = { name: string; quantity: number }
+
+/** A kit of the loans module. */
+export type KitCandidate = { id: number; name: string; items: KitContent[] }
+
+export type CollectionKit = KitCandidate & { added_at: string; hidden: boolean }
+
+export const RETENTION_DAYS = [7, 30, 90] as const
+
+// What visitors learn about the days on which an entry is taken.
+export const PERIOD_INFOS = ["none", "check", "calendar"] as const
+export type PeriodInfo = (typeof PERIOD_INFOS)[number]
+
+export type RequestSettings = {
+  requests_enabled: boolean
+  members_decide: boolean
+  period_info: PeriodInfo
+  // How long a finished request is kept.
+  request_retention_days: number
+}
+
+export type CollectionDetail = Collection & {
+  entries: CollectionItem[]
+  // Empty while the loans module is off.
+  kits: CollectionKit[]
+  // can_lend: whether the loans module is on, which requests need.
+  request_settings: RequestSettings & { can_lend: boolean }
+}
+
+// "accepted" until it is lent out.
+export type RequestState = "open" | "accepted" | "declined" | "lent" | "returned" | "cancelled" | "expired"
+
+/** One entry or kit of a request. */
+export type LoanRequestItem = {
+  id: number
+  // null for a kit, and once the entry was deleted.
+  entry: string | null
+  kit_id: number | null
+  // Of the entry or kit.
+  entry_name: string
+  quantity: number
+  // Whole days, both included.
+  starts_on: string
+  ends_on: string
+  state: RequestState
+  can_accept: boolean
+  // Pieces that are free on every day, next to the items before it, or null if it can't be accepted.
+  free_pieces: number | null
+}
+
+/** A visitor's request to borrow entries, for the people who decide on it. */
+export type LoanRequest = {
+  uuid: string
+  items: LoanRequestItem[]
+  // It can only be accepted as a whole.
+  needs_everything: boolean
+  name: string
+  email: string
+  contact: string
+  message: string
+  created_at: string
+  // Finished only once all items are.
+  state: RequestState
+  answer: string
+  decided_at: string | null
+  // Whether at least one item can be accepted, or all of them if the visitor needs everything.
+  can_accept: boolean
+}
+
+export type Candidate = { uuid: string; name: string; type: "article" | "box" }
+
+// What anyone with the public link gets.
+export type PublicCollectionEntry = {
+  id: string
+  name: string
+  // API path of the photo, or null.
+  image: string | null
+  // null while the loans module is disabled.
+  availability: "available" | "lent_out" | null
+  can_choose_quantity: boolean
+}
+
+export type PublicCollectionKit = {
+  id: string
+  name: string
+  items: KitContent[]
+  availability: PublicCollectionEntry["availability"]
+}
+
+/** What visitors can ask for: an entry, or a kit if it has items. */
+export type PublicOffer = PublicCollectionEntry & { items?: KitContent[] }
+
+export type PublicCollection = {
+  name: string
+  description: string
+  // API path of the cover image, or null.
+  cover: string | null
+  entries: PublicCollectionEntry[]
+  kits: PublicCollectionKit[]
+  // null while visitors can't ask to borrow entries.
+  requests: PublicRequestInfo | null
+}
+
+export type PublicRequestInfo = { members_decide: boolean; period_info: PeriodInfo; retention_days: number }
+
+/** Whole days on which no piece is free, both included. */
+export type BusyPeriod = { starts_on: string; ends_on: string }
+
+export type NewLoanRequest = Pick<LoanRequest, "needs_everything" | "name" | "email" | "contact" | "message"> & {
+  // The entries and kits by their id in the public view.
+  items: (Pick<LoanRequestItem, "quantity" | "starts_on" | "ends_on"> & ({ entry: string } | { kit: string }))[]
+  // Hidden from people; whoever fills it in is a bot.
+  homepage: string
+}
+
+/** What a visitor's private link shows. */
+export type LoanRequestStatus = Pick<LoanRequest, "needs_everything" | "answer" | "created_at"> & {
+  items: (Pick<LoanRequestItem, "entry_name" | "quantity" | "starts_on" | "ends_on"> & { state: Exclude<RequestState, "lent"> })[]
+  state: Exclude<RequestState, "lent">
+  retention_days: number
+}
+
+const base = "/api/collections/"
+
+export const collectionsApi = {
+  list: (inventory: string) => fetchData<Collection[]>(`${base}?inventory=${encodeURIComponent(inventory)}`),
+  // The collections of the entry's inventory, each with has_entry.
+  forEntry: (entry: string) => fetchData<Collection[]>(`${base}?entry=${encodeURIComponent(entry)}`),
+  get: (uuid: string) => fetchData<CollectionDetail>(`${base}${uuid}/`),
+  create: (payload: { inventory: string; name: string; description: string }) =>
+    postData<CollectionDetail>(base, payload),
+  update: (uuid: string, payload: Partial<Pick<Collection, "name" | "description" | "edit_mode">>) =>
+    patchData<CollectionDetail>(`${base}${uuid}/`, payload),
+  remove: (uuid: string) => deleteData<void>(`${base}${uuid}/`),
+  addEntries: (uuid: string, entries: string[]) => postData<CollectionDetail>(`${base}${uuid}/entries/`, { entries }),
+  removeEntry: (uuid: string, entry: string) => deleteData<void>(`${base}${uuid}/entries/${entry}/`),
+  // The kits of the collection's inventory.
+  kitCandidates: (uuid: string) => fetchData<KitCandidate[]>(`${base}${uuid}/kits/candidates/`),
+  addKits: (uuid: string, kits: number[]) => postData<CollectionDetail>(`${base}${uuid}/kits/`, { kits }),
+  removeKit: (uuid: string, kit: number) => deleteData<void>(`${base}${uuid}/kits/${kit}/`),
+  setKitHidden: (uuid: string, kit: number, hidden: boolean) =>
+    patchData<CollectionDetail>(`${base}${uuid}/kits/${kit}/`, { hidden }),
+  transfer: (uuid: string, owner: string) => postData<CollectionDetail>(`${base}${uuid}/transfer/`, { owner }),
+  // keepLink: the old public link works again once the new owner makes the collection public.
+  takeOver: (uuid: string, keepLink: boolean) =>
+    postData<CollectionDetail>(`${base}${uuid}/take-over/`, { keep_link: keepLink }),
+  publish: (uuid: string) => putData<CollectionDetail>(`${base}${uuid}/public/`, {}),
+  unpublish: (uuid: string) => deleteData<CollectionDetail>(`${base}${uuid}/public/`),
+  newPublicLink: (uuid: string) => postData<CollectionDetail>(`${base}${uuid}/public/new-link/`),
+  setHidden: (uuid: string, entry: string, hidden: boolean) =>
+    patchData<CollectionDetail>(`${base}${uuid}/entries/${entry}/`, { hidden }),
+  updateRequestSettings: (uuid: string, settings: Partial<RequestSettings>) =>
+    patchData<CollectionDetail>(`${base}${uuid}/public/requests/`, settings),
+  requests: (uuid: string) => fetchData<LoanRequest[]>(`${base}${uuid}/requests/`),
+  // The items that aren't named are declined.
+  acceptRequest: (uuid: string, request: string, items: number[], answer: string) =>
+    postData<LoanRequest>(`${base}${uuid}/requests/${request}/accept/`, { items, answer }),
+  declineRequest: (uuid: string, request: string, answer: string) =>
+    postData<LoanRequest>(`${base}${uuid}/requests/${request}/decline/`, { answer }),
+  removeRequest: (uuid: string, request: string) => deleteData<void>(`${base}${uuid}/requests/${request}/`),
+  uploadCover: (uuid: string, file: File) => {
+    const data = new FormData()
+    data.append("cover", file)
+    return putData<CollectionDetail>(`${base}${uuid}/cover/`, data)
+  },
+  removeCover: (uuid: string) => deleteData<CollectionDetail>(`${base}${uuid}/cover/`),
+  // Articles and boxes of an inventory, to pick entries from.
+  candidates: async (inventory: string) => {
+    const query = (type: string) => `/api/entries/?inventory=${encodeURIComponent(inventory)}&type=${type}`
+    const [articles, boxes] = await Promise.all([fetchData<Candidate[]>(query("article")), fetchData<Candidate[]>(query("box"))])
+    return [...articles, ...boxes]
+  },
+  coverUrl: (collection: Collection) => (collection.cover ? getApiUrl(collection.cover) : null),
+
+  // Public, for people who are not signed in. 404 while the collection isn't public.
+  publicView: (token: string) => fetchData<PublicCollection>(`${base}public/${encodeURIComponent(token)}/`),
+  askToBorrow: (token: string, request: NewLoanRequest) =>
+    postData<{ token: string }>(`${base}public/${encodeURIComponent(token)}/requests/`, request),
+  busyPeriods: (token: string, kind: "entries" | "kits", id: string) =>
+    fetchData<BusyPeriod[]>(`${base}public/${encodeURIComponent(token)}/${kind}/${id}/busy/`),
+  requestStatus: (token: string) => fetchData<LoanRequestStatus>(`${base}public-requests/${encodeURIComponent(token)}/`),
+  withdrawRequest: (token: string) => deleteData<void>(`${base}public-requests/${encodeURIComponent(token)}/`),
+}
+
+/** The address of the public view, to pass on. */
+export function publicCollectionUrl(token: string) {
+  return `${window.location.origin}/public/collections/${token}`
+}
+
+/** The address of a visitor's private link to their request. */
+export function publicRequestUrl(token: string) {
+  return `${window.location.origin}/public/collections/requests/${token}`
+}
+
+type ErrorPayload = { code?: unknown; params?: Record<string, unknown> }
+
+function errorPayload(error: unknown): ErrorPayload | null {
+  return error instanceof ApiError && error.payload && typeof error.payload === "object" ? error.payload : null
+}
+
+/** One of several items that couldn't be requested or booked. The index is its place in the call. */
+export type RefusedItem = { index: number; available?: number }
+
+/** The items an error names, or an empty list. */
+export function refusedItems(error: unknown): RefusedItem[] {
+  const items = errorPayload(error)?.params?.items
+  return Array.isArray(items) ? items as RefusedItem[] : []
+}
+
+export const isNotAvailable = (error: unknown) => errorPayload(error)?.code === "entries_not_available"
+
+/** The translated text for an error of the collections API, by its code; otherwise the given fallback. */
+export function collectionErrorMessage(error: unknown, t: TFunction, fallbackKey: string) {
+  const payload = errorPayload(error)
+  return typeof payload?.code === "string"
+    ? t(`collections.errors.${payload.code}`, { ...payload.params, defaultValue: t(fallbackKey) })
+    : t(fallbackKey)
+}

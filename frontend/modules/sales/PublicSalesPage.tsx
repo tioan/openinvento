@@ -1,0 +1,126 @@
+import { useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { useParams } from "react-router"
+
+import { Button } from "@/components/ui/button"
+import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
+import { ApiError } from "@/utils/api/base"
+
+import { salesApi, type PublicSales } from "./api"
+import PublicOfferCard from "./PublicOfferCard"
+import { EMPTY_DRAFT, MAX_ITEMS, withItem, withoutItem } from "./purchase-draft"
+import { itemName, listNames, requestState } from "./purchase-items"
+import { purchaseRequestStore } from "./purchase-request-store"
+import PurchaseRequestDialog from "./PurchaseRequestDialog"
+
+/** What is for sale in an inventory at /public/sales/<token>, the same for everyone, signed in or not. */
+export default function PublicSalesPage() {
+  const { token = "" } = useParams()
+  // A new page per link, so one inventory's offers never show under another's link.
+  return <PublicSalesView key={token} token={token} />
+}
+
+function PublicSalesView({ token }: { token: string }) {
+  const { t, i18n } = useTranslation()
+  const [sales, setSales] = useState<PublicSales | null>(null)
+  const [failure, setFailure] = useState<"notFound" | "error" | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [draft, setDraft] = useState(EMPTY_DRAFT)
+  const [formOpen, setFormOpen] = useState(false)
+  const chosen = draft.lines.map((line) => line.item.id)
+
+  useEffect(() => {
+    let active = true
+    salesApi.publicPage(token).then((loaded) => {
+      if (active) setSales(loaded)
+    }).catch((err: unknown) => {
+      if (active) setFailure(err instanceof ApiError && err.status === 404 ? "notFound" : "error")
+    })
+    return () => { active = false }
+  }, [token, attempt])
+
+  const title = t("sales.public.pageTitle")
+  useEffect(() => {
+    const previous = document.title
+    document.title = title
+    return () => { document.title = previous }
+  }, [title])
+
+  function discard() {
+    setDraft(EMPTY_DRAFT)
+    setFormOpen(false)
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
+      {/* Whoever has the link can open the page, but search engines shouldn't list it. */}
+      <meta name="robots" content="noindex" />
+      {failure ? (
+        <div className="m-auto grid max-w-md justify-items-center gap-3 text-center">
+          <h1 className="text-2xl font-bold">{t(failure === "notFound" ? "sales.public.notFound" : "sales.public.loadError")}</h1>
+          {failure === "notFound" ? (
+            <p className="text-muted-foreground">{t("sales.public.notFoundHint")}</p>
+          ) : (
+            <Button type="button" variant="outline" onClick={() => { setFailure(null); setAttempt((count) => count + 1) }}>{t("sales.public.retry")}</Button>
+          )}
+        </div>
+      ) : !sales ? (
+        <p className="m-auto text-sm text-muted-foreground" role="status">{t("sales.public.loading")}</p>
+      ) : (
+        <>
+          <header className="grid gap-4">
+            <h1 className="text-3xl font-bold">{title}</h1>
+            {sales.description && <p className="max-w-prose whitespace-pre-line break-words text-muted-foreground">{sales.description}</p>}
+          </header>
+          <RememberedRequests
+            store={purchaseRequestStore} path="/public/sales/requests" load={salesApi.requestStatus}
+            describe={(request) => ({ title: listNames(i18n.language, request.items.map(itemName)), details: t(`sales.requests.state.${requestState(request)}`) })}
+          />
+          {sales.offers.length + sales.kits.length === 0 && (
+            <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("sales.public.empty")}</p>
+          )}
+          {[
+            { key: "kits", items: sales.kits },
+            { key: "articles", items: sales.offers },
+          ].map(({ key, items }) => items.length > 0 && (
+            <section key={key} className="grid gap-3" aria-labelledby={`sales-public-${key}`}>
+              {/* Without kits there is only one list, which needs no heading for the eye. */}
+              <h2 id={`sales-public-${key}`} className={sales.kits.length > 0 ? "text-lg font-semibold" : "sr-only"}>{t(`sales.public.${key}`)}</h2>
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {items.map((item) => (
+                  <PublicOfferCard
+                    key={item.id} item={item} sales={sales}
+                    requesting={!sales.requests ? undefined : {
+                      collecting: chosen.length > 0,
+                      chosen: chosen.includes(item.id),
+                      full: chosen.length >= MAX_ITEMS,
+                      onChange: (add) => {
+                        setDraft(add ? withItem(draft, item) : withoutItem(draft, item.id))
+                        // The first one opens the form; more are only chosen on purpose, from there.
+                        if (chosen.length === 0) setFormOpen(true)
+                      },
+                    }}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
+          {sales.requests && chosen.length > 0 && !formOpen && (
+            <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+              <p className="mr-auto text-sm font-medium" role="status">{t("sales.requests.chosen", { count: chosen.length })}</p>
+              <Button type="button" onClick={() => setFormOpen(true)}>{t("sales.requests.continue")}</Button>
+              <Button type="button" variant="ghost" onClick={discard}>{t("visitorRequests.discard")}</Button>
+            </div>
+          )}
+          {sales.requests && formOpen && (
+            <PurchaseRequestDialog
+              token={token} currency={sales.currency} info={sales.requests} draft={draft} onChange={setDraft}
+              canChooseMore={sales.offers.filter((offer) => !offer.only_in_kits).length + sales.kits.length > chosen.length}
+              onChooseMore={() => setFormOpen(false)} onClose={discard}
+            />
+          )}
+        </>
+      )}
+    </main>
+  )
+}

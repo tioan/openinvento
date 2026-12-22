@@ -74,9 +74,70 @@ class ApiError(Enum):
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")
     FILE_TOO_LARGE = (400, "The file is too large.")
 
+    # Loans and reservations
+    ENTRY_NOT_AVAILABLE = (409, "The item is not available in this period.")
+    ENTRIES_NOT_AVAILABLE = (409, "Some of the items are not available in this period.")
+    ENTRY_RESERVED = (409, "The item is reserved in this period.")
+    RESERVATION_NOT_DUE = (409, "The reservation has not started yet.")
+    RESERVATION_CLOSED = (409, "The reservation was cancelled, already lent out or is over.")
+    KIT_ITEM_NOT_AVAILABLE = (409, "An item of the kit is not available in this period.")
+    KIT_EMPTY = (409, "The kit has no items.")
+    ENTRY_HELD = (409, "The item was returned with a problem that is not resolved yet.")
+    ENTRY_HELD_FOR_BUYER = (409, "The item is held for a buyer.")
+    LOAN_HAS_PROBLEM = (409, "The loan has a problem that is not resolved yet.")
+    CHECKLIST_INCOMPLETE = (409, "Required items of the checklist are open.")
+    CHECKLIST_CHANGED = (409, "The checklist was changed in the meantime.")
+    CHECKLIST_EXISTS = (409, "There already is a checklist for this.")
+    LOAN_ENTRY_FIXED = (409, "The item of this loan can't be changed because of a checklist.")
+
     # Targets of outgoing requests
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")
     TARGET_UNRESOLVABLE = (400, "The host name of the target cannot be resolved.")
+
+    # Collections module
+    COLLECTION_OWNER_ONLY = (403, "Only the owner of the collection can do this.")
+    COLLECTION_READ_ONLY = (
+        403,
+        "Only the owner can change this collection. Without an owner, a member has to take it over first.",
+    )
+    COLLECTION_ENTRY_NOT_FOUND = (400, "One of the entries doesn't exist or isn't accessible.")
+    COLLECTION_KIT_NOT_FOUND = (400, "One of the kits doesn't exist, is empty or belongs to another inventory.")
+    COLLECTION_ENTRY_WRONG_INVENTORY = (400, "Entries must belong to the collection's inventory.")
+    COLLECTION_ENTRY_TYPE = (400, "Only articles and boxes can be in a collection.")
+    COLLECTION_OWNER_NOT_MEMBER = (400, "The new owner must be a member of the inventory.")
+    COLLECTION_HAS_OWNER = (409, "The collection already has an owner.")
+    COLLECTION_DECIDERS_ONLY = (403, "Only the people who decide on requests can do this.")
+    COLLECTION_REQUESTS_UNAVAILABLE = (409, "Requests need a public collection and the loans module.")
+    COLLECTION_REQUESTS_FULL = (409, "This collection can't take any more requests at the moment.")
+    COLLECTION_REQUEST_PERIOD_TAKEN = (409, "Not free in this period.")
+    COLLECTION_REQUEST_ALL_OR_NOTHING = (409, "The visitor needs everything together.")
+    COLLECTION_REQUEST_CLOSED = (409, "The request was already decided or is over.")
+    COLLECTION_REQUEST_NOT_BOOKABLE = (409, "The entry is no longer in the inventory, or the loans module is disabled.")
+    COLLECTION_REQUEST_NOT_FINISHED = (409, "Only finished requests can be deleted.")
+
+    # Sales module
+    SALES_ARTICLES_ONLY = (400, "Only articles can be for sale.")
+    SALES_CURRENCY_REQUIRED = (400, "Choose a currency for the prices of this inventory first.")
+    SALES_NOT_OFFERED = (409, "This article is not for sale.")
+    SALES_NOT_ENOUGH_PIECES = (409, "Not that many pieces are for sale.")
+    SALES_PIECES_LENT_OUT = (409, "Some of these pieces are lent out or reserved.")
+    SALES_PIECES_HELD = (409, "Some of these pieces are held for someone else.")
+    SALES_OFFER_HAS_HOLDS = (409, "Some of it is still held for buyers.")
+    SALES_ONLY_IN_KITS = (409, "This article is only for sale as part of a kit.")
+    SALES_OWNER_ONLY = (403, "Only the owner of the sales page can do this.")
+    SALES_MEMBERS_CANT_OFFER = (403, "Only the owner of the sales page offers and sells here.")
+    SALES_HAS_OWNER = (409, "The sales page has an owner, or never had one.")
+    SALES_OWNER_NOT_MEMBER = (400, "The new owner of the sales page must be a member of the inventory.")
+    SALES_DECIDERS_ONLY = (403, "You can't see or answer the requests of buyers.")
+    SALES_REQUESTS_UNAVAILABLE = (409, "Requests need a public sales page.")
+    SALES_REQUESTS_FULL = (409, "This page can't take any more requests at the moment.")
+    SALES_REQUEST_OFFER_GONE = (409, "Some of it is no longer for sale.")
+    SALES_AMOUNT_REQUIRED = (400, "Name an amount for everything without a price.")
+    SALES_REQUEST_ALL_OR_NOTHING = (409, "The buyer needs everything together.")
+    SALES_REQUEST_CLOSED = (409, "The request was already answered or has expired.")
+    SALES_REQUEST_NOT_AVAILABLE = (409, "Not everything can be held for this buyer.")
+    SALES_REQUEST_NOT_FINISHED = (409, "Only a finished request of a buyer can be deleted.")
+    SALES_KIT_HAS_BOX = (400, "A kit with a box in it can't be for sale.")
 
     def __init__(self, status, detail):
         self.status = status

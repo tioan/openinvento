@@ -7,7 +7,8 @@ import type { ModuleUse } from "@/utils/api/modules"
 // A module registers its components in frontend/modules/<name>/index.ts; <Slot> renders the ones
 // whose module is enabled on this instance and lists the matching "uses" value in its module.json.
 // A module can also register whole pages with registerPage(); they get a route below /app and,
-// optionally, an entry in the sidebar, if the module lists "page".
+// optionally, an entry in the sidebar, if the module lists "page". registerPublicPage() does the same
+// for pages below /public, which open without signing in.
 
 export type EntryType = "article" | "box" | "shelf" | "area"
 
@@ -116,6 +117,32 @@ export function registerSettingPage(page: SettingPageRegistration) {
 }
 
 export function getSettingPageRegistrations() { return settingPages }
+
+/**
+ * A page of a module for people who aren't signed in, at /public/<module>/<path>.
+ *
+ * As with scan handlers, the frontend can't ask which modules are enabled: the page asks its module's
+ * public API, which answers 404 while the module is disabled, and the module has to list "public-page"
+ * in its module.json.
+ */
+export interface PublicPageRegistration {
+  module: string
+  /** Path below /public/<module> without a leading slash, e.g. ":token". */
+  path: string
+  component: ComponentType
+}
+
+const publicPages: PublicPageRegistration[] = []
+
+/** Registers a public page of a module. A second registration for the same path is ignored. */
+export function registerPublicPage(page: PublicPageRegistration) {
+  if (publicPages.some((registered) => registered.module === page.module && registered.path === page.path)) return
+  publicPages.push(page)
+}
+
+export function getPublicPageRegistrations(): PublicPageRegistration[] {
+  return publicPages
+}
 
 /**
  * Handles the scan routes /i/<code> and /i/<inventory>/<identifier>, whose URLs are printed on labels,

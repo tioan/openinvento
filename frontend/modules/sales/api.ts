@@ -1,0 +1,285 @@
+import type { TFunction } from "i18next"
+
+import { ApiError, deleteData, fetchData, patchData, postData, putData } from "@/utils/api/base"
+
+export type StockMode = "keep" | "fixed"
+
+export type PriceInput = {
+  // Per piece or kit, as a decimal text. "0.00" means to give away, null that buyers make an offer.
+  price: string | null
+  negotiable: boolean
+}
+
+export type OfferInput = PriceInput & {
+  note: string
+  stock_mode: StockMode
+  // The pieces to keep, or the pieces for sale with the mode "fixed".
+  stock_number: number
+  // Not sold on its own, only as part of a kit.
+  only_in_kits: boolean
+}
+
+export type KitOfferInput = PriceInput & { note: string }
+
+/** Pieces or kits that are kept for a buyer until they are sold or released. is_requested: accepted in a PurchaseRequest. */
+export type Hold = { id: number; quantity: number; note: string; held_by: string; is_requested: boolean; created_at: string }
+
+/** The numbers of an offer: pieces of an article, or whole kits. */
+export type Stock = {
+  pieces_for_sale: number
+  // Those of an article include the ones held as part of a kit.
+  held_pieces: number
+  unheld_pieces: number
+  // Fewer than unheld while pieces are lent out or reserved.
+  sellable_pieces: number
+  holds: Hold[]
+}
+
+type SavedOffer = Stock & {
+  // Set when a sale took the last one.
+  ended_at: string | null
+  created_at: string
+}
+
+export type Offer = OfferInput & SavedOffer
+
+/** A kit an article is in. */
+export type EntryKit = { id: number; name: string; is_offered: boolean }
+
+export type ListedOffer = Offer & { entry: string; entry_name: string; image: string | null; quantity: number; kits: EntryKit[] }
+
+export type ItemOfKit = { entry: string | null; entry_name: string; quantity: number }
+
+/** A kit of the inventory, offered or not. */
+export type ListedKit = {
+  id: number
+  name: string
+  // False if it is gone, but some are still held.
+  exists: boolean
+  has_box: boolean
+  items: ItemOfKit[]
+  // The articles without enough pieces for a single kit.
+  short: string[]
+  offer: (KitOfferInput & SavedOffer) | null
+}
+
+export type NewSale = { quantity: number; price: string }
+export type NewHold = { quantity: number; note: string }
+
+export type Sale = {
+  id: number
+  entry: string | null
+  // Set for kits, together with the items.
+  kit_id: number | null
+  entry_name: string
+  quantity: number
+  price: string
+  currency: string
+  sold_at: string
+  // Whether undoing it can put pieces back.
+  can_restore: boolean
+  items: ItemOfKit[]
+}
+
+export type EntrySales = {
+  inventory: string
+  // Empty until one is chosen for the inventory.
+  currency: string
+  // Whether visitors see the offer.
+  is_public: boolean
+  can_offer: boolean
+  quantity: number
+  offer: Offer | null
+  last_sale: Sale | null
+  kits: EntryKit[]
+}
+
+/** Of an inventory, with its public page. */
+export type SalesSettings = {
+  currency: string
+  // For visitors, above the offers.
+  description: string
+  members_offer: boolean
+  requests_enabled: boolean
+  // Every member answers requests, not only the owner.
+  members_decide: boolean
+  request_retention_days: number
+  owner: { uuid: string; name: string } | null
+  is_public: boolean
+  // For every member while the page is public, otherwise only for its owner.
+  public_token: string | null
+  has_public_link: boolean
+  permissions: { is_owner: boolean; can_manage: boolean; can_offer: boolean; can_take_over: boolean; can_decide: boolean }
+}
+
+type PublicState = "available" | "reserved" | "lent_out" | "unavailable"
+
+type PublicItem = PriceInput & {
+  id: string
+  name: string
+  note: string
+  pieces: number
+  state: PublicState
+}
+
+export type PublicArticle = PublicItem & {
+  image: string | null
+  // Then there is no price.
+  only_in_kits: boolean
+  kits: { id: string; name: string }[]
+}
+
+export type PublicKit = PublicItem & {
+  // offer is the id of the article on the page, or null if it isn't there itself.
+  items: { name: string; quantity: number; offer: string | null }[]
+}
+
+/** What the request form tells visitors. */
+export type PublicRequestInfo = { members_decide: boolean; retention_days: number }
+
+export type PublicSales = {
+  description: string
+  currency: string
+  offers: PublicArticle[]
+  kits: PublicKit[]
+  // null while visitors can't ask for anything.
+  requests: PublicRequestInfo | null
+}
+
+export type RequestState = "open" | "held" | "sold" | "released" | "expired" | "declined"
+
+/** What a visitor's private link shows of an article or kit. All prices are per piece or kit. */
+export type RequestStatusItem = {
+  entry_name: string
+  quantity: number
+  // At the time of the request, like the price of an offer.
+  asking_price: string | null
+  // What the visitor offers, or null for the asking price.
+  amount: string | null
+  currency: string
+  state: RequestState
+}
+
+/** What a visitor's private link shows. */
+export type PurchaseRequestStatus = {
+  items: RequestStatusItem[]
+  needs_everything: boolean
+  state: RequestState
+  answer: string
+  created_at: string
+  retention_days: number
+}
+
+export type PurchaseRequestItem = RequestStatusItem & {
+  id: number
+  entry: string | null
+  // Set for a kit instead of the entry.
+  kit_id: number | null
+  agreed_price: string | null
+  // While some of it is held.
+  hold: number | null
+  held_quantity: number | null
+  held_at: string | null
+  sold_quantity: number
+  // While it waits for an answer: how many are for sale and can be held now. null if it isn't offered any more.
+  for_sale: number | null
+  available: number | null
+}
+
+/** A visitor's request with the contact data, for the people who decide on it. */
+export type PurchaseRequest = {
+  uuid: string
+  items: PurchaseRequestItem[]
+  // It can only be accepted as a whole.
+  needs_everything: boolean
+  name: string
+  email: string
+  contact: string
+  message: string
+  created_at: string
+  // Finished only once all items are.
+  state: RequestState
+  answer: string
+  decided_at: string | null
+}
+
+export type NewPurchaseRequest = Pick<PurchaseRequest, "needs_everything" | "name" | "email" | "contact" | "message"> & {
+  // By their id on the public page.
+  items: ({ quantity: number; amount: string | null } & ({ offer: string } | { kit: string }))[]
+  // Hidden from people; whoever fills it in is a bot.
+  homepage: string
+}
+
+type ChangedSettings = Partial<Pick<SalesSettings, "currency" | "description" | "members_offer" | "requests_enabled" | "members_decide" | "request_retention_days">>
+
+const base = "/api/sales/"
+
+export const salesApi = {
+  entry: (entry: string) => fetchData<EntrySales>(`${base}entries/${entry}/`),
+  offer: (entry: string, offer: OfferInput) => putData<EntrySales>(`${base}entries/${entry}/`, offer),
+  withdraw: (entry: string) => deleteData<void>(`${base}entries/${entry}/`),
+  sell: (entry: string, sale: NewSale) => postData<Sale>(`${base}entries/${entry}/sell/`, sale),
+  hold: (entry: string, hold: NewHold) => postData<Hold>(`${base}entries/${entry}/holds/`, hold),
+  kits: (inventory: string) => fetchData<ListedKit[]>(`${base}inventories/${inventory}/kits/`),
+  offerKit: (kit: number, offer: KitOfferInput) => putData<ListedKit>(`${base}kits/${kit}/`, offer),
+  withdrawKit: (kit: number) => deleteData<void>(`${base}kits/${kit}/`),
+  sellKit: (kit: number, sale: NewSale) => postData<Sale>(`${base}kits/${kit}/sell/`, sale),
+  holdKit: (kit: number, hold: NewHold) => postData<Hold>(`${base}kits/${kit}/holds/`, hold),
+  release: (hold: number) => deleteData<void>(`${base}holds/${hold}/`),
+  sellHold: (hold: number, sale: NewSale) => postData<Sale>(`${base}holds/${hold}/sell/`, sale),
+  undo: (sale: number) => postData<void>(`${base}sales/${sale}/undo/`),
+  settings: (inventory: string) => fetchData<SalesSettings>(`${base}inventories/${inventory}/`),
+  changeSettings: (inventory: string, changes: ChangedSettings) =>
+    patchData<SalesSettings>(`${base}inventories/${inventory}/`, changes),
+  publish: (inventory: string) => putData<SalesSettings>(`${base}inventories/${inventory}/public/`, {}),
+  unpublish: (inventory: string) => deleteData<SalesSettings>(`${base}inventories/${inventory}/public/`),
+  newLink: (inventory: string) => postData<SalesSettings>(`${base}inventories/${inventory}/public/new-link/`),
+  transfer: (inventory: string, owner: string) => postData<SalesSettings>(`${base}inventories/${inventory}/transfer/`, { owner }),
+  // keepLink: the old link works again once the new owner makes the page public.
+  takeOver: (inventory: string, keepLink: boolean) => postData<SalesSettings>(`${base}inventories/${inventory}/take-over/`, { keep_link: keepLink }),
+  publicPage: (token: string) => fetchData<PublicSales>(`${base}public/${encodeURIComponent(token)}/`),
+  askToBuy: (token: string, request: NewPurchaseRequest) => postData<{ token: string }>(`${base}public/${encodeURIComponent(token)}/requests/`, request),
+  requestStatus: (token: string) => fetchData<PurchaseRequestStatus>(`${base}public-requests/${encodeURIComponent(token)}/`),
+  withdrawRequest: (token: string) => deleteData<void>(`${base}public-requests/${encodeURIComponent(token)}/`),
+  requests: (inventory: string) => fetchData<PurchaseRequest[]>(`${base}inventories/${inventory}/requests/`),
+  // The items that aren't named are declined.
+  acceptRequest: (request: string, items: number[], answer: string) => postData<PurchaseRequest>(`${base}requests/${request}/accept/`, { items, answer }),
+  declineRequest: (request: string, answer: string) => postData<PurchaseRequest>(`${base}requests/${request}/decline/`, { answer }),
+  removeRequest: (request: string) => deleteData<void>(`${base}requests/${request}/`),
+  // In all requests that wait for an answer.
+  declineItem: (inventory: string, item: { entry: string } | { kit_id: number }) => postData<void>(`${base}inventories/${inventory}/requests/decline-item/`, item),
+  offers: (inventory: string) => fetchData<ListedOffer[]>(`${base}inventories/${inventory}/offers/`),
+  sales: (inventory: string) => fetchData<Sale[]>(`${base}inventories/${inventory}/sales/`),
+}
+
+export function publicSalesUrl(token: string) {
+  return `${window.location.origin}/public/sales/${token}`
+}
+
+/** The address of a visitor's private link to their request. */
+export function publicPurchaseUrl(token: string) {
+  return `${window.location.origin}/public/sales/requests/${token}`
+}
+
+function errorPayload(error: unknown): { code?: unknown; params?: Record<string, unknown> } | null {
+  return error instanceof ApiError && error.payload && typeof error.payload === "object" ? error.payload : null
+}
+
+/** The items an error names, by their place in the call, or an empty list. */
+export function refusedItems(error: unknown) {
+  const items = errorPayload(error)?.params?.items
+  return Array.isArray(items) ? items as { index: number; available?: number }[] : []
+}
+
+export const isNotAvailable = (error: unknown) => errorPayload(error)?.code === "sales_request_not_available"
+
+/** Texts about kits are below sales.kits, those about pieces of an article below sales. */
+export type TextGroup = "sales" | "sales.kits"
+
+/** The translated text for an error of the sales API, by its code; otherwise the given fallback. */
+export function salesErrorMessage(error: unknown, t: TFunction, fallbackKey: string, group: TextGroup = "sales") {
+  const payload = errorPayload(error)
+  return typeof payload?.code === "string"
+    ? t([`${group}.errors.${payload.code}`, `sales.errors.${payload.code}`], { ...payload.params, defaultValue: t(fallbackKey) })
+    : t(fallbackKey)
+}

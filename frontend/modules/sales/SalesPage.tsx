@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Link } from "react-router"
+import { ImageIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import BaseScreen from "@/layouts/BaseScreen"
+import { getMediaUrl } from "@/utils/api/base"
+
+import { salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type PurchaseRequest, type Sale, type SalesSettings } from "./api"
+import CurrencySelect from "./CurrencySelect"
+import HoldDialog from "./HoldDialog"
+import HoldList from "./HoldList"
+import KitOffers from "./KitOffers"
+import { kitContents, paidLabel, priceLabel } from "./prices"
+import PublicSection from "./PublicSection"
+import PurchaseRequests from "./PurchaseRequests"
+import SellDialog from "./SellDialog"
+import { useSelectedInventoryUuid } from "./useSelectedInventory"
+
+type Loaded = { settings: SalesSettings; offers: ListedOffer[]; kits: ListedKit[]; sales: Sale[]; requests: PurchaseRequest[] }
+
+async function loadAll(inventory: string): Promise<Loaded> {
+  const [settings, offers, kits, sales] = await Promise.all([
+    salesApi.settings(inventory), salesApi.offers(inventory), salesApi.kits(inventory), salesApi.sales(inventory),
+  ])
+  const requests = settings.permissions.can_decide ? await salesApi.requests(inventory) : []
+  return { settings, offers, kits, sales, requests }
+}
+
+/** What is for sale in the selected inventory, and what was sold. */
+export default function SalesPage() {
+  const { t } = useTranslation()
+  const inventory = useSelectedInventoryUuid()
+  return (
+    <BaseScreen title={t("modules.sales.name")} description={t("sales.pageDescription")}>
+      {/* New lists per inventory, so one inventory's sales never show under another. */}
+      {inventory && <InventorySales key={inventory} inventory={inventory} />}
+    </BaseScreen>
+  )
+}
+
+function InventorySales({ inventory }: { inventory: string }) {
+  const { t, i18n } = useTranslation()
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  // Translated when shown, so a language change doesn't load the lists again.
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [selling, setSelling] = useState<{ offer: ListedOffer; hold?: Hold } | null>(null)
+  const [holding, setHolding] = useState<ListedOffer | null>(null)
+
+  useEffect(() => {
+    let active = true
+    loadAll(inventory).then((next) => {
+      if (active) setLoaded(next)
+    }).catch((err: unknown) => {
+      if (active) setLoadError(err)
+    })
+    return () => { active = false }
+  }, [inventory])
+
+  const run = useCallback(async (action: () => Promise<unknown>, fallbackKey: string) => {
+    setBusy(true)
+    setError("")
+    try {
+      await action()
+    } catch (err) {
+      setError(salesErrorMessage(err, t, fallbackKey))
+    }
+    // Also after an error: someone else may have changed it.
+    try {
+      setLoaded(await loadAll(inventory))
+    } catch (err) {
+      setError((previous) => previous || salesErrorMessage(err, t, "sales.errors.load"))
+    }
+    setBusy(false)
+  }, [inventory, t])
+
+  function undo(sale: Sale) {
+    const question = !sale.can_restore ? "sales.undoConfirmGone" : sale.kit_id === null ? "sales.undoConfirm" : "sales.kits.undoConfirm"
+    if (!window.confirm(t(question, { count: sale.quantity, name: sale.entry_name }))) return
+    void run(() => salesApi.undo(sale.id), "sales.errors.undo")
+  }
+
+  function release(hold: Hold) {
+    if (window.confirm(t("sales.releaseConfirm"))) void run(() => salesApi.release(hold.id), "sales.errors.save")
+  }
+
+  function reload() {
+    setSelling(null)
+    setHolding(null)
+    void run(async () => undefined, "sales.errors.load")
+  }
+
+  function changeCurrency(currency: string) {
+    if (loaded?.settings.currency && !window.confirm(t("sales.currencyConfirm", { from: loaded.settings.currency, to: currency }))) return
+    void run(() => salesApi.changeSettings(inventory, { currency }), "sales.errors.save")
+  }
+
+  if (!loaded) {
+    return loadError !== null
+      ? <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{salesErrorMessage(loadError, t, "sales.errors.load")}</p>
+      : <p className="text-sm text-muted-foreground">{t("sales.loading")}</p>
+  }
+
+  const { settings } = loaded
+  const { currency, permissions } = settings
+  const canOffer = permissions.can_offer
+  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" })
+
+  return (
+    <div className="flex w-full flex-col gap-8 text-sm">
+      {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive">{error}</p>}
+
+      {!canOffer && <p className="rounded-lg border p-3">{settings.owner ? t("sales.cantOfferOwner", { name: settings.owner.name }) : t("sales.cantOffer")}</p>}
+
+      {permissions.can_decide && (settings.requests_enabled || loaded.requests.length > 0) && (
+        <PurchaseRequests inventory={inventory} requests={loaded.requests} currency={currency} busy={busy} run={(action, fallbackKey) => void run(action, fallbackKey)} />
+      )}
+
+      <section className="grid gap-3" aria-labelledby="sales-offers">
+        <h2 id="sales-offers" className="text-base font-semibold">{t("sales.offers")}</h2>
+        {loaded.offers.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">{t("sales.noOffers")}</p>
+        ) : (
+          <ul className="grid gap-2">
+            {loaded.offers.map((offer) => {
+              const image = getMediaUrl(offer.image)
+              return (
+                <li key={offer.entry} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
+                  {image
+                    ? <img src={image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+                    : <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-muted/40"><ImageIcon className="size-5 text-muted-foreground" /></span>}
+                  <div className="min-w-0 flex-1 basis-40">
+                    <Link to={`/app/articles/${offer.entry}`} className="block truncate font-medium hover:text-primary">{offer.entry_name}</Link>
+                    <p>{priceLabel(offer, currency, t, i18n.language)}</p>
+                    <p className="text-muted-foreground">
+                      {offer.pieces_for_sale === 0 ? t("sales.nothingLeft") : t("sales.countForSale", { count: offer.pieces_for_sale, quantity: offer.quantity })}
+                    </p>
+                    {offer.sellable_pieces < offer.unheld_pieces && <p className="text-muted-foreground">{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
+                    {offer.only_in_kits && <p>{t("sales.kits.onlyInKits")}</p>}
+                    {offer.kits.length > 0 && <p className="break-words text-muted-foreground">{t("sales.kits.partOf")} {offer.kits.map((kit) => kit.name).join(", ")}</p>}
+                  </div>
+                  {canOffer && <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling({ offer })}>{t("sales.sell")}</Button>}
+                  {canOffer && <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.unheld_pieces === 0} aria-label={t("sales.holdTitle", { name: offer.entry_name })} onClick={() => setHolding(offer)}>{t("sales.hold")}</Button>}
+                  <HoldList offer={offer} busy={busy} readOnly={!canOffer} onSell={(hold) => setSelling({ offer, hold })} onRelease={release} />
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+
+      <KitOffers inventory={inventory} kits={loaded.kits} currency={currency} busy={busy} canOffer={canOffer} run={(action, fallbackKey) => void run(action, fallbackKey)} />
+
+      <section className="grid gap-3" aria-labelledby="sales-sold">
+        <h2 id="sales-sold" className="text-base font-semibold">{t("sales.sold")}</h2>
+        {loaded.sales.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">{t("sales.noSales")}</p>
+        ) : (
+          <ul className="divide-y rounded-xl border bg-card">
+            {loaded.sales.map((sale) => (
+              <li key={sale.id} className="flex flex-wrap items-center gap-3 p-3">
+                <div className="min-w-0 flex-1 basis-40">
+                  {sale.can_restore && sale.entry
+                    ? <Link to={`/app/articles/${sale.entry}`} className="block truncate font-medium hover:text-primary">{sale.entry_name}</Link>
+                    : <p className="truncate font-medium">{sale.entry_name}</p>}
+                  <p className="text-muted-foreground">
+                    {t(sale.kit_id === null ? "sales.saleLine" : "sales.kits.saleLine", { count: sale.quantity, price: paidLabel(sale.price, sale.currency, t, i18n.language), date: date.format(new Date(sale.sold_at)) })}
+                  </p>
+                  {sale.items.length > 0 && <p className="break-words text-muted-foreground">{kitContents(sale.items)}</p>}
+                </div>
+                {canOffer && <Button type="button" variant="ghost" disabled={busy} aria-label={t("sales.undoTitle", { name: sale.entry_name })} onClick={() => undo(sale)}>{t("sales.undo")}</Button>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <PublicSection key={settings.description} inventory={inventory} loaded={loaded} busy={busy} run={(action) => void run(action, "sales.errors.public")} />
+
+      <section className="grid max-w-sm gap-1.5">
+        <label htmlFor="sales-currency" className="font-medium">{t("sales.currency")}</label>
+        <CurrencySelect id="sales-currency" value={currency} disabled={busy || !permissions.can_manage} onChange={changeCurrency} />
+        <p className="text-muted-foreground">{t("sales.currencyHint")}</p>
+      </section>
+
+      {selling && (
+        <SellDialog
+          offer={selling.offer} hold={selling.hold} kits={selling.offer.kits} currency={currency} name={selling.offer.entry_name}
+          sell={(data) => selling.hold ? salesApi.sellHold(selling.hold.id, data) : salesApi.sell(selling.offer.entry, data)}
+          onSold={reload} onClose={() => setSelling(null)}
+        />
+      )}
+      {holding && (
+        <HoldDialog offer={holding} name={holding.entry_name} hold={(data) => salesApi.hold(holding.entry, data)} onHeld={reload} onClose={() => setHolding(null)} />
+      )}
+    </div>
+  )
+}

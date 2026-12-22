@@ -1,7 +1,34 @@
+from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .views import LoanViewSet
+from .views import (
+    ApplicableChecklistView,
+    CalendarFeedView,
+    CalendarView,
+    ChecklistViewSet,
+    ICalFeedView,
+    KitViewSet,
+    LoanSettingsView,
+    LoanViewSet,
+    ProblemViewSet,
+    ReservationViewSet,
+    ReturnKitView,
+)
 
 router = DefaultRouter()
+# Before the loans: their detail route /<id>/ would match these paths too.
+router.register("reservations", ReservationViewSet, basename="reservation")
+router.register("checklists", ChecklistViewSet, basename="checklist")
+router.register("problems", ProblemViewSet, basename="problem")
+router.register("kits", KitViewSet, basename="kit")
 router.register("", LoanViewSet, basename="loan")
-urlpatterns = router.urls
+urlpatterns = [
+    path("settings/<uuid:inventory_uuid>/", LoanSettingsView.as_view(), name="loan-settings"),
+    path("checklists/applicable/", ApplicableChecklistView.as_view(), name="checklist-applicable"),
+    path("kit-loans/<int:kit_loan_id>/return/", ReturnKitView.as_view(), name="kit-loan-return"),
+    path("calendar/<uuid:inventory_uuid>/", CalendarView.as_view(), name="loan-calendar"),
+    path("feed/<uuid:inventory_uuid>/", CalendarFeedView.as_view(), name="loan-feed"),
+    # Public: the secret token is all it asks for, calendar apps can't sign in.
+    path("ical/<str:token>.ics", ICalFeedView.as_view(), name="loan-ical"),
+    *router.urls,
+]
