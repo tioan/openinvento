@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import type { PublicOfferProps } from "@/slots/slot-manager"
 
 import { ASK_PARAM, COLLECTION_PARAM, publicSalesPath, type PublicItem } from "./api"
@@ -25,7 +26,7 @@ export default function CollectionOffer({ name, ...props }: PublicOfferProps) {
       {page.takes_requests && (
         <Link
           to={publicSalesPath(page.token, { [COLLECTION_PARAM]: page.group, [ASK_PARAM]: offer.id })}
-          className={buttonVariants({ variant: "outline", size: "sm", className: "h-auto min-h-8 w-full py-1 whitespace-normal" })}
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-auto min-h-8 w-full py-1 whitespace-normal")}
           aria-label={t("sales.requests.interestedIn", { name })}
         >
           {t("sales.requests.interested")}

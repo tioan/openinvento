@@ -17,6 +17,7 @@ export default function RequestSettingsFields({ collection, busy, run }: Request
   const { t } = useTranslation()
   const settings = collection.request_settings
   const id = `collection-requests-${collection.uuid}`
+  const offersId = `collection-offers-${collection.uuid}`
 
   function change(changes: Partial<RequestSettings>) {
     void run(() => collectionsApi.updateRequestSettings(collection.uuid, changes), "collections.errors.requestSettings")
@@ -26,11 +27,11 @@ export default function RequestSettingsFields({ collection, busy, run }: Request
     <div className="grid gap-4 border-t pt-4">
       {settings.can_show_offers && (
         <div className="flex items-start justify-between gap-4">
-          <label htmlFor={`${id}-offers`}>
+          <label htmlFor={offersId}>
             <span className="block font-medium">{t("collections.offers.show")}</span>
             <span className="block text-muted-foreground">{t("collections.offers.showHint")}</span>
           </label>
-          <Switch id={`${id}-offers`} checked={settings.show_offers} disabled={busy} onCheckedChange={(checked) => change({ show_offers: checked })} />
+          <Switch id={offersId} checked={settings.show_offers} disabled={busy} onCheckedChange={(checked) => change({ show_offers: checked })} />
         </div>
       )}
       <div className="flex items-start justify-between gap-4">
