@@ -83,7 +83,7 @@ class PublicKitTests(CollectionKitTestCase):
 
     def test_visitors_see_the_name_the_contents_and_whether_it_is_there(self):
         self.assertEqual(self.public_kits(), [{
-            "id": str(self.row().public_id), "name": "Site kit", "availability": "available",
+            "id": str(self.row().public_id), "name": "Site kit", "availability": "available", "offer": None,
             "items": [{"name": "Drill", "quantity": 2}, {"name": "Lamp", "quantity": 1}],
         }])
         # One of three drills may be out, two may not.
