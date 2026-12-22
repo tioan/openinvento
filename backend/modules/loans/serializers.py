@@ -77,6 +77,50 @@ class ReservationSerializer(LendableEntrySerializer):
         return attrs
 
 
+class CalendarRangeSerializer(serializers.Serializer):
+    """The days a client asks for. "from" is a Python keyword, so the fields are declared by name."""
+
+    MAX_DAYS = 100
+
+    def get_fields(self):
+        return {"from": serializers.DateField(), "to": serializers.DateField()}
+
+    def validate(self, attrs):
+        if attrs["to"] < attrs["from"]:
+            raise serializers.ValidationError({"to": "The last day must not be before the first day."})
+        if (attrs["to"] - attrs["from"]).days >= self.MAX_DAYS:
+            raise serializers.ValidationError({"to": f"At most {self.MAX_DAYS} days can be shown at once."})
+        return attrs
+
+
+class CalendarItemSerializer(serializers.Serializer):
+    """A loan or reservation in the calendar. Shows of other members what ReservationSerializer shows."""
+
+    kind = serializers.CharField()
+    id = serializers.IntegerField(source="pk")
+    entry = serializers.UUIDField(source="entry.pk")
+    entry_name = serializers.CharField(source="entry.name")
+    entry_type = serializers.CharField(source="entry.type")
+    quantity = serializers.IntegerField()
+    starts_on = serializers.DateField(source="start")
+    ends_on = serializers.DateField(source="end")
+    last_day = serializers.DateField()
+    returned = serializers.BooleanField()
+    overdue = serializers.BooleanField()
+
+    def to_representation(self, item):
+        access = self.context["access"]
+        user_id = item.user.pk if item.user else None
+        is_own = access.is_own(user_id)
+        return {
+            **super().to_representation(item),
+            "notes": item.notes if is_own else "",
+            "is_own": is_own,
+            "can_change": not item.returned and access.can_change(item.entry, user_id),
+            "user_name": access.visible_name(item.entry, item.user),
+        }
+
+
 class LoanSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoanSettings

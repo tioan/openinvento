@@ -1,10 +1,12 @@
-from datetime import UTC, datetime, time
+from datetime import UTC, datetime, time, timedelta
 
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -21,13 +23,21 @@ from .availability import (
     require_unreserved,
     today,
 )
-from .models import Loan, LoanSettings, Reservation
-from .serializers import LoanSerializer, LoanSettingsSerializer, ReservationSerializer
+from .calendar import calendar_items, render_ical
+from .models import CalendarFeed, Loan, LoanSettings, Reservation
+from .serializers import (
+    CalendarItemSerializer,
+    CalendarRangeSerializer,
+    LoanSerializer,
+    LoanSettingsSerializer,
+    ReservationSerializer,
+)
 
 
 class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     serializer_class = LoanSerializer
     permission_classes = (IsAuthenticated,)
+    lookup_value_regex = r"\d+"
 
     def get_queryset(self):
         return Loan.objects.filter(
@@ -64,11 +74,17 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
 
     @action(detail=True, methods=("post",), url_path="return")
     def return_loan(self, request, pk=None):
-        loan = self.get_object()
+        """Members can also return the loans of someone who left, or they would block their entries for good."""
+        loan = get_object_or_404(
+            Loan.objects.filter(entry__inventory__users=request.user).select_related("entry__inventory"), pk=pk,
+        )
+        if not LoanAccess(request.user).can_change(loan.entry, loan.lent_by_id):
+            raise Http404
         if loan.returned_at is None:
             loan.returned_at = timezone.now()
             loan.save(update_fields=("returned_at",))
-        return Response(LoanSerializer(loan, context={"request": request}).data)
+        data = LoanSerializer(loan, context={"request": request}).data
+        return Response(data if loan.lent_by_id == request.user.pk else {**data, "notes": ""})
 
 
 class ReservationViewSet(
@@ -173,3 +189,64 @@ class LoanSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+
+class CalendarView(StandardOrAPIKeyAuthMixin, APIView):
+    """The loans and reservations of an inventory from one day to another, for all its members."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request, inventory_uuid):
+        inventory = get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+        days = CalendarRangeSerializer(data=request.query_params)
+        days.is_valid(raise_exception=True)
+        items = calendar_items(inventory, days.validated_data["from"], days.validated_data["to"])
+        return Response(CalendarItemSerializer(items, many=True, context={"access": LoanAccess(request.user)}).data)
+
+
+class CalendarFeedView(APIView):
+    """The member's own feed link of one inventory: GET tells whether there is one, POST makes a new one, DELETE revokes it.
+
+    Not with an API key: the link would keep working after the key was revoked.
+    """
+
+    permission_classes = (IsAuthenticated,)
+
+    def get_inventory(self, request, inventory_uuid):
+        return get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+
+    def get(self, request, inventory_uuid):
+        feed = CalendarFeed.objects.filter(user=request.user, inventory=self.get_inventory(request, inventory_uuid)).first()
+        return Response({"created_at": feed.created_at if feed else None})
+
+    def post(self, request, inventory_uuid):
+        token = CalendarFeed.issue(request.user, self.get_inventory(request, inventory_uuid))
+        return Response({"path": reverse("loan-ical", args=(token,))}, status=201)
+
+    def delete(self, request, inventory_uuid):
+        CalendarFeed.objects.filter(user=request.user, inventory=self.get_inventory(request, inventory_uuid)).delete()
+        return Response(status=204)
+
+
+class ICalFeedView(APIView):
+    """The iCal feed behind a secret link. Unknown, revoked and no longer valid links all get the same 404."""
+
+    authentication_classes = ()
+    permission_classes = (AllowAny,)
+    # How long returned loans stay in the feed.
+    PAST_DAYS = timedelta(days=90)
+
+    def perform_content_negotiation(self, request, force=False):
+        # Calendar apps ask for text/calendar, which no renderer of the API offers; they must not get a 406.
+        return super().perform_content_negotiation(request, force=True)
+
+    def get(self, request, token):
+        feed = CalendarFeed.for_token(token)
+        if feed is None:
+            raise Http404
+        items = calendar_items(feed.inventory, today() - self.PAST_DAYS)
+        response = HttpResponse(render_ical(feed.inventory, items), content_type="text/calendar; charset=utf-8")
+        response["Cache-Control"] = "private, no-store"
+        response["Referrer-Policy"] = "no-referrer"
+        response["X-Robots-Tag"] = "noindex"
+        return response

@@ -434,7 +434,9 @@
         "entry_reserved": "This item is reserved from {{date}}. Choose an earlier due date or a smaller quantity.",
         "reservation_closed": "This reservation was cancelled, already lent out or is over.",
         "reservation_not_due": "This reservation has not started yet."
-      }
+      },
+      "calendar": "Error during loading the calendar.",
+      "feed": "Error during loading or changing the calendar link."
     },
     "history": "Your loans",
     "item": "Item",
@@ -473,6 +475,46 @@
     "settings": {
       "showNames": "Show who lends and reserves",
       "showNamesHint": "Members of this inventory see the names behind the loans and reservations of others. Notes always stay private."
+    },
+    "calendar": {
+      "title": "Calendar",
+      "description": "Loans and reservations of this inventory.",
+      "today": "Today",
+      "month": "Month",
+      "week": "Week",
+      "view": "View",
+      "previous": {
+        "month": "Previous month",
+        "week": "Previous week"
+      },
+      "next": {
+        "month": "Next month",
+        "week": "Next week"
+      },
+      "count_one": "{{count}} item",
+      "count_other": "{{count}} items",
+      "more": "+{{count}} more",
+      "empty": "Nothing is lent out or reserved on this day.",
+      "openEnd": "since {{date}}, no due date",
+      "byYou": "you",
+      "status": {
+        "reserved": "Reserved",
+        "lentOut": "Lent out",
+        "overdue": "Overdue",
+        "returned": "Returned"
+      }
+    },
+    "feed": {
+      "title": "Subscribe in your calendar app",
+      "description": "A secret link shows the loans and reservations of this inventory in your calendar app, without names and notes. Anyone who has the link can see them.",
+      "create": "Create link",
+      "replace": "Create a new link",
+      "revoke": "Revoke link",
+      "link": "Your link",
+      "copy": "Copy",
+      "copied": "Copied",
+      "once": "Copy the link now, it is not shown again. A new link replaces the old one.",
+      "active": "Your link has been active since {{date}}. It was only shown when you created it."
     }
   },
   "publicpage": {

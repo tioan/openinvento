@@ -434,7 +434,9 @@
         "entry_reserved": "Dieses Objekt ist ab {{date}} reserviert. Wähle ein früheres Fälligkeitsdatum oder eine kleinere Anzahl.",
         "reservation_closed": "Diese Reservierung wurde storniert, schon verliehen oder ist vorbei.",
         "reservation_not_due": "Diese Reservierung hat noch nicht begonnen."
-      }
+      },
+      "calendar": "Fehler beim Laden des Kalenders.",
+      "feed": "Fehler beim Laden oder Ändern des Kalender-Links."
     },
     "history": "Deine Ausleihen",
     "item": "Objekt",
@@ -473,6 +475,46 @@
     "settings": {
       "showNames": "Zeigen, wer verleiht und reserviert",
       "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen und Reservierungen anderer. Notizen bleiben immer privat."
+    },
+    "calendar": {
+      "title": "Kalender",
+      "description": "Ausleihen und Reservierungen dieses Inventars.",
+      "today": "Heute",
+      "month": "Monat",
+      "week": "Woche",
+      "view": "Ansicht",
+      "previous": {
+        "month": "Voriger Monat",
+        "week": "Vorige Woche"
+      },
+      "next": {
+        "month": "Nächster Monat",
+        "week": "Nächste Woche"
+      },
+      "count_one": "{{count}} Eintrag",
+      "count_other": "{{count}} Einträge",
+      "more": "+{{count}} weitere",
+      "empty": "An diesem Tag ist nichts verliehen oder reserviert.",
+      "openEnd": "seit {{date}}, ohne Fälligkeitsdatum",
+      "byYou": "du",
+      "status": {
+        "reserved": "Reserviert",
+        "lentOut": "Verliehen",
+        "overdue": "Überfällig",
+        "returned": "Zurückgegeben"
+      }
+    },
+    "feed": {
+      "title": "In deiner Kalender-App abonnieren",
+      "description": "Ein geheimer Link zeigt die Ausleihen und Reservierungen dieses Inventars in deiner Kalender-App, ohne Namen und Notizen. Wer den Link hat, kann sie sehen.",
+      "create": "Link erstellen",
+      "replace": "Neuen Link erstellen",
+      "revoke": "Link widerrufen",
+      "link": "Dein Link",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "once": "Kopiere den Link jetzt, er wird nicht noch einmal angezeigt. Ein neuer Link ersetzt den alten.",
+      "active": "Dein Link ist seit {{date}} aktiv. Er wurde nur beim Erstellen angezeigt."
     }
   },
   "publicpage": {

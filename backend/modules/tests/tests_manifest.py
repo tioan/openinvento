@@ -49,7 +49,7 @@ class ManifestTests(SimpleTestCase):
 
     def test_every_installed_module_has_a_manifest(self):
         modules = {module.name: module.manifest for module in get_available_modules()}
-        self.assertEqual(modules["loans"].uses, ("page",))
+        self.assertEqual(modules["loans"].uses, ("page", "public-page"))
         self.assertEqual(modules["publicpage"].uses, ("entry-card", "public-page"))
         self.assertEqual(modules["metrics"].uses, ())
 
@@ -137,7 +137,7 @@ class ModuleListAPITests(TestCase):
         self.assertEqual(modules["publicpage"]["label"], "Public page")
         self.assertTrue(modules["publicpage"]["description"])
         self.assertEqual(modules["publicpage"]["uses"], ["entry-card", "public-page"])
-        self.assertEqual(modules["loans"]["uses"], ["page"])
+        self.assertEqual(modules["loans"]["uses"], ["page", "public-page"])
 
     def test_enabled_modules_come_with_their_uses(self):
         response = self.client.get("/api/modules/")

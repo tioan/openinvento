@@ -434,7 +434,9 @@
         "entry_reserved": "Este elemento está reservado a partir del {{date}}. Elige una fecha de vencimiento anterior o una cantidad menor.",
         "reservation_closed": "Esta reserva se canceló, ya se prestó o ha terminado.",
         "reservation_not_due": "Esta reserva todavía no ha empezado."
-      }
+      },
+      "calendar": "Error al cargar el calendario.",
+      "feed": "Error al cargar o cambiar el enlace del calendario."
     },
     "history": "Tus préstamos",
     "item": "Elemento",
@@ -473,6 +475,46 @@
     "settings": {
       "showNames": "Mostrar quién presta y reserva",
       "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos y las reservas de los demás. Las notas siempre son privadas."
+    },
+    "calendar": {
+      "title": "Calendario",
+      "description": "Préstamos y reservas de este inventario.",
+      "today": "Hoy",
+      "month": "Mes",
+      "week": "Semana",
+      "view": "Vista",
+      "previous": {
+        "month": "Mes anterior",
+        "week": "Semana anterior"
+      },
+      "next": {
+        "month": "Mes siguiente",
+        "week": "Semana siguiente"
+      },
+      "count_one": "{{count}} elemento",
+      "count_other": "{{count}} elementos",
+      "more": "+{{count}} más",
+      "empty": "No hay nada prestado ni reservado este día.",
+      "openEnd": "desde el {{date}}, sin fecha de vencimiento",
+      "byYou": "tú",
+      "status": {
+        "reserved": "Reservado",
+        "lentOut": "Prestado",
+        "overdue": "Vencido",
+        "returned": "Devuelto"
+      }
+    },
+    "feed": {
+      "title": "Suscribirse en tu aplicación de calendario",
+      "description": "Un enlace secreto muestra los préstamos y las reservas de este inventario en tu aplicación de calendario, sin nombres ni notas. Cualquiera que tenga el enlace puede verlos.",
+      "create": "Crear enlace",
+      "replace": "Crear un enlace nuevo",
+      "revoke": "Revocar enlace",
+      "link": "Tu enlace",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "once": "Copia el enlace ahora, no se volverá a mostrar. Un enlace nuevo sustituye al anterior.",
+      "active": "Tu enlace está activo desde el {{date}}. Solo se mostró al crearlo."
     }
   },
   "publicpage": {

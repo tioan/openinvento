@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { ArchiveIcon, HandCoinsIcon, RotateCcwIcon } from "lucide-react"
+import { Link } from "react-router"
+import { ArchiveIcon, CalendarDaysIcon, HandCoinsIcon, RotateCcwIcon } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -130,7 +131,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   }
 
   return (
-    <BaseScreen title={t("loans.title")}>
+    <BaseScreen title={t("loans.title")} actions={<Link to="/app/loans/calendar" className={buttonVariants({ variant: "outline" })}><CalendarDaysIcon />{t("loans.calendar.title")}</Link>}>
       <div className="mx-auto flex w-full flex-col gap-8">
         {error && <p ref={errorRef} className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
         <section className="rounded-xl border bg-card p-5">

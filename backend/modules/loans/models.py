@@ -1,3 +1,6 @@
+import hashlib
+import secrets
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -117,3 +120,47 @@ class LoanSettings(models.Model):
 
     def __str__(self):
         return f"Loan settings: {self.inventory}"
+
+
+class CalendarFeed(models.Model):
+    """A member's secret link to the iCal feed of one inventory.
+
+    Calendar apps can't sign in, so the token in the link is all the feed asks for. Only its hash is stored:
+    the link is shown once, and a new one replaces it.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="loan_calendar_feeds")
+    inventory = models.ForeignKey(
+        "inventory.Inventory", on_delete=models.CASCADE, related_name="loan_calendar_feeds",
+    )
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = (models.UniqueConstraint(fields=("user", "inventory"), name="unique_loan_calendar_feed"),)
+
+    @staticmethod
+    def hash_token(token):
+        # The token is long and random, so a plain hash is enough; it can't be guessed like a password.
+        return hashlib.sha256(token.encode()).hexdigest()
+
+    @classmethod
+    def issue(cls, user, inventory):
+        """Create or replace the member's link and return its token."""
+        token = secrets.token_urlsafe(32)
+        cls.objects.update_or_create(
+            user=user,
+            inventory=inventory,
+            defaults={"token_hash": cls.hash_token(token), "created_at": timezone.now()},
+        )
+        return token
+
+    @classmethod
+    def for_token(cls, token):
+        """The feed of a link, or None once its user is inactive or no longer a member of the inventory."""
+        return cls.objects.filter(
+            token_hash=cls.hash_token(token), user__is_active=True, inventory__users=models.F("user"),
+        ).select_related("inventory", "user").first()
+
+    def __str__(self):
+        return f"Calendar feed of {self.user} for {self.inventory}"

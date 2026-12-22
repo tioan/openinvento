@@ -434,7 +434,9 @@
         "entry_reserved": "Cet élément est réservé à partir du {{date}}. Choisissez une échéance plus proche ou une quantité plus petite.",
         "reservation_closed": "Cette réservation a été annulée, déjà prêtée ou est terminée.",
         "reservation_not_due": "Cette réservation n’a pas encore commencé."
-      }
+      },
+      "calendar": "Erreur lors du chargement du calendrier.",
+      "feed": "Erreur lors du chargement ou de la modification du lien du calendrier."
     },
     "history": "Vos prêts",
     "item": "Article",
@@ -473,6 +475,46 @@
     "settings": {
       "showNames": "Afficher qui prête et réserve",
       "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts et réservations des autres. Les notes restent toujours privées."
+    },
+    "calendar": {
+      "title": "Calendrier",
+      "description": "Prêts et réservations de cet inventaire.",
+      "today": "Aujourd’hui",
+      "month": "Mois",
+      "week": "Semaine",
+      "view": "Affichage",
+      "previous": {
+        "month": "Mois précédent",
+        "week": "Semaine précédente"
+      },
+      "next": {
+        "month": "Mois suivant",
+        "week": "Semaine suivante"
+      },
+      "count_one": "{{count}} élément",
+      "count_other": "{{count}} éléments",
+      "more": "+{{count}} de plus",
+      "empty": "Rien n’est prêté ni réservé ce jour-là.",
+      "openEnd": "depuis le {{date}}, sans échéance",
+      "byYou": "vous",
+      "status": {
+        "reserved": "Réservé",
+        "lentOut": "Prêté",
+        "overdue": "En retard",
+        "returned": "Rendu"
+      }
+    },
+    "feed": {
+      "title": "S’abonner dans votre application de calendrier",
+      "description": "Un lien secret affiche les prêts et réservations de cet inventaire dans votre application de calendrier, sans noms ni notes. Toute personne disposant du lien peut les voir.",
+      "create": "Créer un lien",
+      "replace": "Créer un nouveau lien",
+      "revoke": "Révoquer le lien",
+      "link": "Votre lien",
+      "copy": "Copier",
+      "copied": "Copié",
+      "once": "Copiez le lien maintenant, il ne sera plus affiché. Un nouveau lien remplace l’ancien.",
+      "active": "Votre lien est actif depuis le {{date}}. Il n’a été affiché qu’à sa création."
     }
   },
   "publicpage": {

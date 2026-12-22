@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next"
 
-import { ApiError, fetchData, patchData, postData } from "@/utils/api/base"
+import { ApiError, deleteData, fetchData, getApiUrl, patchData, postData } from "@/utils/api/base"
 
 import { formatDays } from "./dates"
 
@@ -35,6 +35,27 @@ export type Reservation = {
   created_at: string
 }
 
+/** A loan or reservation in the calendar. */
+export type CalendarItem = {
+  kind: "loan" | "reservation"
+  id: number
+  entry: string
+  entry_name: string
+  entry_type: "article" | "box"
+  quantity: number
+  starts_on: string
+  // Null for an open loan without a due date.
+  ends_on: string | null
+  // The last day to show: open loans without a due date and overdue ones run until today.
+  last_day: string
+  returned: boolean
+  overdue: boolean
+  notes: string
+  is_own: boolean
+  can_change: boolean
+  user_name: string | null
+}
+
 export type LoanSettings = { show_names: boolean }
 
 export const loansApi = {
@@ -55,6 +76,13 @@ export const loansApi = {
   getSettings: (inventory: string) => fetchData<LoanSettings>(`/api/loans/settings/${inventory}/`),
   updateSettings: (inventory: string, settings: Partial<LoanSettings>) =>
     patchData<LoanSettings>(`/api/loans/settings/${inventory}/`, settings),
+  calendar: (inventory: string, from: string, to: string) =>
+    fetchData<CalendarItem[]>(`/api/loans/calendar/${inventory}/?from=${from}&to=${to}`),
+  getFeed: (inventory: string) => fetchData<{ created_at: string | null }>(`/api/loans/feed/${inventory}/`),
+  // The link is only known now; the server keeps no copy of it.
+  createFeed: (inventory: string) =>
+    postData<{ path: string }>(`/api/loans/feed/${inventory}/`).then(({ path }) => new URL(getApiUrl(path), window.location.origin).href),
+  revokeFeed: (inventory: string) => deleteData<void>(`/api/loans/feed/${inventory}/`),
 }
 
 // The server answers in English with a code; these are translated, everything else gets the fallback text.
