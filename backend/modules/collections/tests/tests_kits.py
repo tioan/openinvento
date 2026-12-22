@@ -1,7 +1,7 @@
 from django.utils import timezone
 
 from inventory.models import InventoryEntry
-from modules.loans.models import Kit, KitItem, KitLoan, Loan, Reservation
+from modules.loans.models import Kit, KitItem, KitLoan, Loan, LoanCheck, Reservation
 from modules.loans.tests.simultaneous import run_simultaneously
 
 from ..models import CollectionKit, LoanRequest
@@ -215,3 +215,21 @@ class RequestKitTests(CollectionKitTestCase):
         )
         self.assertEqual(sorted(getattr(response, "status_code", 0) for response in responses), [200, 409], responses)
         self.assertEqual(accepted, (2, 1))
+
+
+class HeldPiecesTests(CollectionKitTestCase):
+    def test_a_kit_is_unavailable_while_a_problem_holds_a_piece(self):
+        loan = Loan.objects.create(entry=self.lamp, lent_by=self.member, returned_at=timezone.now())
+        check = LoanCheck.objects.create(
+            loan=loan, kind="return", position=0, text="Works", required=False, state="problem", blocks_lending=True)
+        self.set_requests(period_info="check")
+        self.assertEqual(self.view().json()["kits"][0]["availability"], "unavailable")
+        self.assert_code(self.ask_for(self.wanted_kit()), 409, "collection_request_period_taken")
+        check.resolved_at = timezone.now()
+        check.save()
+        self.assertEqual(self.view().json()["kits"][0]["availability"], "available")
+        # The other drills are enough.
+        loan.entry = self.drill
+        loan.save()
+        LoanCheck.objects.update(resolved_at=None)
+        self.assertEqual(self.view().json()["kits"][0]["availability"], "available")
