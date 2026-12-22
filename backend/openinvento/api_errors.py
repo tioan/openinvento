@@ -76,6 +76,7 @@ class ApiError(Enum):
 
     # Loans and reservations
     ENTRY_NOT_AVAILABLE = (409, "The item is not available in this period.")
+    ENTRIES_NOT_AVAILABLE = (409, "Some of the items are not available in this period.")
     ENTRY_RESERVED = (409, "The item is reserved in this period.")
     RESERVATION_NOT_DUE = (409, "The reservation has not started yet.")
     RESERVATION_CLOSED = (409, "The reservation was cancelled, already lent out or is over.")
@@ -99,6 +100,7 @@ class ApiError(Enum):
     COLLECTION_REQUESTS_UNAVAILABLE = (409, "Requests need a public collection and the loans module.")
     COLLECTION_REQUESTS_FULL = (409, "This collection can't take any more requests at the moment.")
     COLLECTION_REQUEST_PERIOD_TAKEN = (409, "Not free in this period.")
+    COLLECTION_REQUEST_ALL_OR_NOTHING = (409, "The visitor needs everything together.")
     COLLECTION_REQUEST_CLOSED = (409, "The request was already decided or is over.")
     COLLECTION_REQUEST_NOT_BOOKABLE = (409, "The entry is no longer in the inventory, or the loans module is disabled.")
     COLLECTION_REQUEST_NOT_FINISHED = (409, "Only finished requests can be deleted.")

@@ -10,12 +10,8 @@ from inventory.models import InventoryEntry
 from modules.daily_jobs import get_module_daily_jobs
 from modules.loans.models import Loan, Reservation
 
-from ..loan_requests import (
-    MAX_OPEN_REQUESTS,
-    RequestStatusSerializer,
-    delete_old_requests,
-)
-from ..models import LoanRequest
+from ..loan_requests import MAX_OPEN_REQUESTS, delete_old_requests
+from ..models import LoanRequest, LoanRequestItem
 from ..public import RequestThrottle
 from .tests_public import NOT_FOUND_BODY, PublicTestCase
 
@@ -65,6 +61,17 @@ class LoanRequestTestCase(PublicTestCase):
         response = self.ask(entry, **form)
         self.assertEqual(response.status_code, 201, response.data)
         return LoanRequest.objects.latest("created_at"), response.data["token"]
+
+    def make_request(self, number, **fields):
+        """A request for the drill tomorrow, made without the form and its limits."""
+        loan_request = LoanRequest.objects.create(**{
+            "collection": self.collection, "token_hash": f"t{number}", "name": "A", "email": "a@example.org",
+            "retention_days": 30, **fields,
+        })
+        LoanRequestItem.objects.create(
+            request=loan_request, entry=self.drill, entry_name="Drill", starts_on=self.day(1), ends_on=self.day(1),
+        )
+        return loan_request
 
     def decide(self, loan_request, action, user=None, **data):
         return self.as_user(user or self.owner).post(
@@ -149,9 +156,10 @@ class AskTests(LoanRequestTestCase):
 
         loan_request, token = self.asked(quantity=2, name="  Anna\n Example ")
 
-        self.assertEqual((loan_request.collection, loan_request.entry), (self.collection, self.drill))
-        self.assertEqual((loan_request.entry_name, loan_request.quantity), ("Drill", 2))
-        self.assertEqual((loan_request.starts_on, loan_request.ends_on), (self.day(2), self.day(4)))
+        item = loan_request.items.get()
+        self.assertEqual((loan_request.collection, item.entry), (self.collection, self.drill))
+        self.assertEqual((item.entry_name, item.quantity), ("Drill", 2))
+        self.assertEqual((item.starts_on, item.ends_on), (self.day(2), self.day(4)))
         self.assertEqual((loan_request.name, loan_request.email), ("Anna Example", "anna@example.org"))
         self.assertEqual((loan_request.contact, loan_request.message), ("+49 123 456", "For a shelf"))
         self.assertEqual((loan_request.members_told, loan_request.retention_days), (True, 7))
@@ -183,7 +191,7 @@ class AskTests(LoanRequestTestCase):
     def test_a_box_is_one_piece(self):
         loan_request, _ = self.asked(self.box, quantity=5)
 
-        self.assertEqual(loan_request.quantity, 1)
+        self.assertEqual(loan_request.items.get().quantity, 1)
 
     def test_the_answer_does_not_tell_whether_the_days_are_free(self):
         free = self.ask()
@@ -221,7 +229,7 @@ class AskTests(LoanRequestTestCase):
         self.assertEqual(notification.title, "New request for Drill")
         self.assertEqual(notification.link, f"/app/collections/{self.collection.uuid}")
         content = str(Notification.objects.values())
-        for private in ("Anna", "anna@example.org", "456", "shelf"):
+        for private in ("Anna", "anna@example.org", "123 456", "shelf"):
             self.assertNotIn(private, content)
 
     def test_all_members_are_notified_if_they_decide(self):
@@ -238,15 +246,13 @@ class AskTests(LoanRequestTestCase):
         self.assertEqual(self.view().status_code, 200)
 
     def test_a_collection_takes_a_limited_number_of_open_requests(self):
-        old = {"name": "A", "email": "a@example.org", "retention_days": 30, "entry_name": "Drill"}
-        LoanRequest.objects.bulk_create(LoanRequest(
-            collection=self.collection, token_hash=str(number), starts_on=self.day(1), ends_on=self.day(1), **old,
-        ) for number in range(MAX_OPEN_REQUESTS))
+        for number in range(MAX_OPEN_REQUESTS):
+            self.make_request(number)
 
         self.assert_code(self.ask(), 409, "collection_requests_full")
         self.assertEqual(LoanRequest.objects.count(), MAX_OPEN_REQUESTS)
 
-        LoanRequest.objects.filter(token_hash="0").update(status="declined")
+        LoanRequest.objects.filter(token_hash="t0").update(status="declined")
         self.assertEqual(self.ask().status_code, 201)
 
 
@@ -365,17 +371,11 @@ class AccessTests(LoanRequestTestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_queries_do_not_grow_with_finished_requests(self):
-        def make(number):
-            LoanRequest.objects.create(
-                collection=self.collection, entry=self.drill, entry_name="Drill", token_hash=f"t{number}", name="A",
-                email="a@example.org", starts_on=self.day(1), ends_on=self.day(1), retention_days=30, status="declined",
-            )
-
-        make(0)
+        self.make_request(0, status="declined")
         with CaptureQueriesContext(connection) as few:
             self.list()
         for number in range(1, 10):
-            make(number)
+            self.make_request(number, status="declined")
         with self.assertNumQueries(len(few)):
             self.assertEqual(len(self.list().data), 10)
 
@@ -449,7 +449,7 @@ class DecisionTests(LoanRequestTestCase):
 
     def test_an_expired_request_can_not_be_decided(self):
         loan_request, token = self.asked()
-        LoanRequest.objects.update(starts_on=self.day(-5), ends_on=self.day(-2))
+        LoanRequestItem.objects.update(starts_on=self.day(-5), ends_on=self.day(-2))
 
         self.assertEqual(self.status(token).data["state"], "expired")
         for action in ("accept", "decline"):
@@ -458,7 +458,7 @@ class DecisionTests(LoanRequestTestCase):
 
     def test_a_period_that_has_begun_can_still_be_accepted(self):
         loan_request, _ = self.asked()
-        LoanRequest.objects.update(starts_on=self.day(-1))
+        LoanRequestItem.objects.update(starts_on=self.day(-1))
 
         self.assertEqual(self.decide(loan_request, "accept").status_code, 200)
         self.assertEqual(Reservation.objects.get().starts_on, self.today)
@@ -490,9 +490,13 @@ class StatusPageTests(LoanRequestTestCase):
 
         response = self.status(token)
 
-        self.assertEqual(set(response.json()), set(RequestStatusSerializer.Meta.fields))
+        self.assertEqual(set(response.json()), {
+            "items", "needs_everything", "state", "answer", "created_at", "retention_days",
+            "entry_name", "quantity", "starts_on", "ends_on",
+        })
+        self.assertEqual(set(response.json()["items"][0]), {"entry_name", "quantity", "starts_on", "ends_on", "state"})
         body = response.content.decode()
-        for private in ("Anna", "anna@example.org", "456", "shelf", self.owner.username, self.area.name,
+        for private in ("Anna", "anna@example.org", "123 456", "shelf", self.owner.username, self.area.name,
                         self.shelf.name, self.inventory.name, str(self.drill.uuid), self.drill.identifier,
                         self.collection.public_token):
             self.assertNotIn(private, body)
@@ -584,7 +588,7 @@ class DeletionTests(LoanRequestTestCase):
         loan_request, _ = self.asked()
         self.run_job()
         self.assertTrue(self.exists(loan_request))
-        LoanRequest.objects.update(starts_on=self.day(-9), ends_on=self.day(-9))
+        LoanRequestItem.objects.update(starts_on=self.day(-9), ends_on=self.day(-9))
         self.assert_deleted_after(loan_request, 30)
 
     def test_cancelled(self):
@@ -598,7 +602,7 @@ class DeletionTests(LoanRequestTestCase):
         self.decide(loan_request, "accept")
         loan = Loan.objects.create(entry=self.drill, lent_by=self.owner)
         Reservation.objects.update(loan=loan)
-        LoanRequest.objects.update(starts_on=self.day(-400), ends_on=self.day(-390))
+        LoanRequestItem.objects.update(starts_on=self.day(-400), ends_on=self.day(-390))
         self.run_job()
         loan_request.refresh_from_db()
         self.assertIsNone(loan_request.closed_at)
@@ -616,9 +620,9 @@ class DeletionTests(LoanRequestTestCase):
 
         self.assert_deleted_after(declined, 30)
         # Nobody knows whether the entry is back, so it takes much longer.
-        LoanRequest.objects.update(ends_on=self.day(-180))
+        LoanRequestItem.objects.update(ends_on=self.day(-180))
         self.run_job()
         self.assertTrue(self.exists(accepted))
-        LoanRequest.objects.update(ends_on=self.day(-181))
+        LoanRequestItem.objects.update(ends_on=self.day(-181))
         self.run_job()
         self.assertFalse(self.exists(accepted))

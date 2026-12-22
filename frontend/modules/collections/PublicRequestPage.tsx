@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button"
 import { ApiError } from "@/utils/api/base"
 
 import { collectionErrorMessage, collectionsApi, type LoanRequestStatus } from "./api"
-import { formatDays } from "./dates"
 import { forgetRequest } from "./remembered-requests"
 import RememberRequest from "./RememberRequest"
+import { allDays, itemDays, itemName, requestState } from "./request-items"
 
 /** The private link of a visitor who asked to borrow an entry, at /public/collections/requests/<token>. */
 export default function PublicRequestPage() {
@@ -70,12 +70,14 @@ function RequestStatusView({ token }: { token: string }) {
         <>
           <header className="grid gap-1">
             <p className="text-sm text-muted-foreground">{t("collections.requests.page.title")}</p>
-            <h1 className="text-3xl font-bold break-words">{request.entry_name}{request.quantity > 1 ? ` × ${request.quantity}` : ""}</h1>
-            <p className="text-muted-foreground">{formatDays(i18n.language, request.starts_on, request.ends_on)}</p>
+            <h1 className="text-3xl font-bold break-words">
+              {request.items.length === 1 ? itemName(request.items[0]) : t("collections.requests.itemCount", { count: request.items.length })}
+            </h1>
+            <p className="text-muted-foreground">{allDays(i18n.language, request.items)}</p>
           </header>
           <section className="grid gap-3 rounded-xl border bg-card p-5 text-card-foreground">
-            <h2 className="text-lg font-semibold">{t(`collections.requests.state.${request.state}`)}</h2>
-            <p className="text-sm text-muted-foreground">{t(`collections.requests.page.${request.state}`)}</p>
+            <h2 className="text-lg font-semibold">{t(`collections.requests.state.${requestState(request)}`)}</h2>
+            <p className="text-sm text-muted-foreground">{t(`collections.requests.page.${requestState(request)}`)}</p>
             {request.answer && (
               <div className="grid gap-1 border-t pt-3">
                 <h3 className="text-sm font-medium">{t("collections.requests.answer")}</h3>
@@ -83,6 +85,20 @@ function RequestStatusView({ token }: { token: string }) {
               </div>
             )}
           </section>
+          {request.items.length > 1 && (
+            <ul className="divide-y rounded-xl border" aria-label={t("collections.requests.items")}>
+              {request.items.map((item, index) => (
+                <li key={index} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 p-4">
+                  <div className="min-w-0">
+                    <p className="font-medium break-words">{itemName(item)}</p>
+                    <p className="text-sm text-muted-foreground">{itemDays(i18n.language, item)}</p>
+                  </div>
+                  <p className="text-sm">{t(`collections.requests.state.${item.state}`)}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {request.needs_everything && request.state === "open" && <p className="text-sm text-muted-foreground">{t("collections.requests.page.needsEverything")}</p>}
           {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
           {request.state === "open" && (
             <Button type="button" variant="outline" className="justify-self-start self-start" disabled={busy} onClick={() => void withdraw()}>{t("collections.requests.withdraw")}</Button>

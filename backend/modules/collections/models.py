@@ -160,7 +160,7 @@ class CollectionEntry(models.Model):
 
 
 class LoanRequest(models.Model):
-    """A visitor of the public view asks to borrow an entry.
+    """A visitor of the public view asks to borrow entries, see LoanRequestItem.
 
     It holds the contact data of someone without an account, so only the people who decide on it see it, and
     delete_old_requests() deletes it some time after it is finished.
@@ -173,15 +173,8 @@ class LoanRequest(models.Model):
 
     uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
     collection = models.ForeignKey(Collection, on_delete=models.CASCADE, related_name="loan_requests")
-    entry = models.ForeignKey(
-        "inventory.InventoryEntry", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
-    )
-    # Still there for the visitor when the entry is deleted.
-    entry_name = models.CharField(max_length=255)
-    quantity = models.PositiveIntegerField(default=1)
-    # Whole days, both included.
-    starts_on = models.DateField()
-    ends_on = models.DateField()
+    # The visitor can't use only a part of it, so it is accepted as a whole or not at all.
+    needs_everything = models.BooleanField(default=False)
     name = models.CharField(max_length=100)
     email = models.EmailField()
     # Phone number or messenger.
@@ -201,9 +194,7 @@ class LoanRequest(models.Model):
     )
     # What the decider wrote to the visitor.
     answer = models.TextField(max_length=1000, blank=True)
-    # From modules.lending.book(), once accepted.
-    booking_reference = models.CharField(max_length=64, blank=True)
-    # When it was declined, or when the daily job found it finished. The time until its deletion counts from here.
+    # When it was declined, or when the daily job found all its items finished. The time until its deletion counts from here.
     closed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -215,8 +206,35 @@ class LoanRequest(models.Model):
         return hashlib.sha256(token.encode()).hexdigest()
 
     def is_over(self):
+        """Whether the last day of all its items has passed."""
+        return all(item.is_over() for item in self.items.all())
+
+    def __str__(self):
+        return f"Request to {self.collection}"
+
+
+class LoanRequestItem(models.Model):
+    """One entry a visitor asks for, with its own period."""
+
+    request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name="items")
+    entry = models.ForeignKey(
+        "inventory.InventoryEntry", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    # Still there for the visitor when the entry is deleted.
+    entry_name = models.CharField(max_length=255)
+    quantity = models.PositiveIntegerField(default=1)
+    # Whole days, both included.
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+    # From modules.lending.book(), once accepted. An item of an accepted request without one was declined.
+    booking_reference = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ("pk",)
+
+    def is_over(self):
         """Whether its last day has passed, for the visitor too."""
         return self.ends_on < timezone.localdate() - DAY_TOLERANCE
 
     def __str__(self):
-        return f"Request for {self.entry_name}"
+        return self.entry_name

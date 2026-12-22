@@ -433,7 +433,8 @@
         "entry_not_available_quantity": "Seulement {{available}} disponibles pendant cette période.",
         "entry_reserved": "Cet élément est réservé à partir du {{date}}. Choisissez une échéance plus proche ou une quantité plus petite.",
         "reservation_closed": "Cette réservation a été annulée, déjà prêtée ou est terminée.",
-        "reservation_not_due": "Cette réservation n’a pas encore commencé."
+        "reservation_not_due": "Cette réservation n’a pas encore commencé.",
+        "entries_not_available": "Indisponible pendant cette période : {{items}}."
       }
     },
     "history": "Vos prêts",
@@ -473,6 +474,26 @@
     "settings": {
       "showNames": "Afficher qui prête et réserve",
       "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts et réservations des autres. Les notes restent toujours privées."
+    },
+    "addItem": "Ajouter un autre élément",
+    "lines": {
+      "quantityOf": "Quantité de {{name}}",
+      "remove": "Retirer {{name}}"
+    },
+    "missing": {
+      "title": "Tout n’est pas disponible",
+      "description": "Rien n’a encore été enregistré. Ces éléments ne sont pas disponibles pendant cette période :",
+      "some": "seulement {{available}} disponibles",
+      "rest": "Vous pouvez enregistrer le reste sans eux : {{items}}.",
+      "bookRest": "Enregistrer le reste"
+    },
+    "selection": {
+      "count": "Sélection : {{count}}",
+      "select": "Sélectionner {{name}}",
+      "clear": "Effacer la sélection",
+      "returnSelected": "Rendre la sélection",
+      "lendSelected": "Prêter la sélection",
+      "cancelSelected": "Annuler la sélection"
     }
   },
   "collections": {
@@ -612,7 +633,8 @@
         "lent": "Prêté",
         "returned": "Rendu",
         "cancelled": "Annulée",
-        "expired": "Expirée"
+        "expired": "Expirée",
+        "partly": "Acceptée en partie"
       },
       "page": {
         "title": "Votre demande",
@@ -626,7 +648,9 @@
         "notFoundHint": "Le lien est incorrect, ou la demande a été retirée ou supprimée.",
         "withdrawn": "Demande retirée",
         "withdrawnHint": "La demande et vos données ont été supprimées.",
-        "error": "La demande n’a pas pu être chargée"
+        "error": "La demande n’a pas pu être chargée",
+        "partly": "Seule une partie est réservée pour vous.",
+        "needsEverything": "Vous avez besoin de tout ensemble : la demande est acceptée en entier ou pas du tout."
       },
       "answer": "Message pour vous",
       "withdraw": "Retirer la demande",
@@ -656,7 +680,9 @@
         "subject": "Votre demande : {{entry}}",
         "greeting": "Bonjour {{name}},",
         "accepted": "Oui, vous pouvez emprunter {{entry}} ({{days}}).",
-        "declined": "Malheureusement, vous ne pouvez pas emprunter {{entry}} ({{days}})."
+        "declined": "Malheureusement, vous ne pouvez pas emprunter {{entry}} ({{days}}).",
+        "acceptedItems": "Oui, vous pouvez emprunter :",
+        "declinedItems": "Malheureusement, vous ne pouvez pas emprunter :"
       },
       "periodInfo": "Ce que les visiteurs apprennent sur les jours libres",
       "period": {
@@ -673,7 +699,38 @@
       "taken": "pas libre",
       "calendarHint": "Les jours barrés ne sont pas libres.",
       "previousMonth": "Mois précédent",
-      "nextMonth": "Mois suivant"
+      "nextMonth": "Mois suivant",
+      "askForSeveral": "Demander à emprunter {{count}} éléments",
+      "itemCount_one": "{{count}} élément",
+      "itemCount_other": "{{count}} éléments",
+      "items": "Éléments demandés",
+      "add": "Ajouter à la demande",
+      "addNamed": "Ajouter {{name}} à la demande",
+      "added": "Dans votre demande",
+      "chosen_one": "{{count}} élément dans votre demande",
+      "chosen_other": "{{count}} éléments dans votre demande",
+      "continue": "Continuer",
+      "discard": "Abandonner",
+      "discardConfirm": "Abandonner cette demande ?",
+      "chooseMore": "Choisir d’autres éléments",
+      "removeItem": "Retirer {{name}} de la demande",
+      "quantityOf": "Quantité : {{name}}",
+      "samePeriod": "Même période pour tous les éléments",
+      "needsEverything": "J’ai besoin de tout ensemble",
+      "needsEverythingHint": "Votre demande est alors acceptée en entier ou pas du tout.",
+      "needsEverythingNote": "A besoin de tout ensemble : vous ne pouvez accepter que le tout.",
+      "showCalendar": "Voir les jours libres",
+      "refused": "{{items}} : {{reason}}",
+      "acceptHintSeveral": "Tout est réservé à votre nom. Vous seul pouvez le remettre ou annuler les réservations, sur la page des prêts.",
+      "acceptHintItems": "Ce que vous cochez est réservé à votre nom, le reste est refusé. Vous seul pouvez le remettre ou annuler les réservations, sur la page des prêts.",
+      "missing": {
+        "title": "Tout n’est plus disponible",
+        "description": "Rien n’a encore été accepté. Ces éléments ne sont pas libres aux jours demandés :",
+        "some": "seulement {{available}} disponibles",
+        "rest": "Vous pouvez accepter le reste sans eux : {{items}}.",
+        "acceptRest": "Accepter le reste",
+        "needsEverything": "La personne a besoin de tout ensemble : vous ne pouvez pas en accepter une partie."
+      }
     },
     "errors": {
       "load": "Impossible de charger les collections.",
@@ -710,7 +767,8 @@
       "collection_request_not_finished": "Seules les demandes terminées peuvent être supprimées.",
       "entry_not_available": "Pas assez de pièces libres à ces dates (restantes : {{available}}).",
       "too_many_requests": "Trop de demandes depuis votre connexion. Réessayez dans une heure.",
-      "collection_request_period_taken": "Ce n’est pas libre à ces dates, ou pas dans cette quantité. Essayez d’autres dates."
+      "collection_request_period_taken": "Ce n’est pas libre à ces dates, ou pas dans cette quantité. Essayez d’autres dates.",
+      "collection_request_all_or_nothing": "La personne a besoin de tout ensemble."
     }
   },
   "publicpage": {

@@ -1,4 +1,4 @@
-"""Visitors of a public collection ask to borrow an entry, and the owner or the members decide.
+"""Visitors of a public collection ask to borrow entries, and the owner or the members decide.
 
 The module that lends is reached through modules/lending.py. The contact data of visitors is only for the people who
 decide: it is not copied into notifications, and delete_old_requests() deletes it.
@@ -9,7 +9,14 @@ from contextlib import contextmanager
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import (
+    Count,
+    Exists,
+    OuterRef,
+    Q,
+    Subquery,
+    prefetch_related_objects,
+)
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -22,12 +29,14 @@ from modules import lending
 from modules.lending import BookingState
 from openinvento.api_errors import ApiError, api_error
 
-from .models import DAY_TOLERANCE, LoanRequest, PeriodInfo
+from .models import DAY_TOLERANCE, LoanRequest, LoanRequestItem, PeriodInfo
 from .serializers import RequestSettingsSerializer, collection_permissions
 
 # Longest period and how far ahead it may start.
 MAX_DAYS = 90
 MAX_DAYS_AHEAD = 365
+# Entries in one request.
+MAX_ITEMS = 20
 # Bounds what a flood of requests from many addresses can do.
 MAX_OPEN_REQUESTS = 50
 # Requests are kept this long after their last day while no enabled module knows whether the entry is back.
@@ -37,7 +46,7 @@ REQUEST_UUID = r"requests/(?P<request_uuid>[0-9a-f-]{36})"
 
 
 class RequestState:
-    """What became of a request: its status, or once accepted what became of the booking."""
+    """What became of an item of a request: the decision, or once accepted what became of the booking."""
 
     OPEN = "open"
     DECLINED = "declined"
@@ -49,6 +58,8 @@ class RequestState:
     EXPIRED = "expired"
 
     FINISHED = frozenset({DECLINED, RETURNED, CANCELLED, EXPIRED})
+    # The state of a request is the first one that one of its items has. It is finished once all of them are.
+    BY_PRIORITY = (OPEN, LENT, ACCEPTED, RETURNED, EXPIRED, CANCELLED, DECLINED)
 
 
 _BOOKING_STATES = {
@@ -60,26 +71,36 @@ _BOOKING_STATES = {
 }
 
 
-def request_states(loan_requests):
-    """Return {request.pk: state} for LoanRequest objects."""
+def load_states(loan_requests):
+    """Set ``state`` on the requests and on their items, and return the requests as a list."""
     loan_requests = list(loan_requests)
-    bookings = lending.booking_states(item.booking_reference for item in loan_requests if item.booking_reference)
+    prefetch_related_objects(loan_requests, "items__entry")
+    bookings = lending.booking_states(
+        item.booking_reference for loan_request in loan_requests for item in loan_request.items.all()
+        if item.booking_reference
+    )
+    for loan_request in loan_requests:
+        states = set()
+        for item in loan_request.items.all():
+            item.state = _item_state(loan_request.status, item, bookings)
+            states.add(item.state)
+        loan_request.state = next(state for state in RequestState.BY_PRIORITY if state in states)
+    return loan_requests
 
-    def state(item):
-        if item.status == LoanRequest.Status.OPEN:
-            return RequestState.EXPIRED if item.is_over() else RequestState.OPEN
-        if item.status == LoanRequest.Status.DECLINED:
-            return RequestState.DECLINED
-        return _BOOKING_STATES.get(bookings.get(item.booking_reference), RequestState.ACCEPTED)
 
-    return {item.pk: state(item) for item in loan_requests}
+def _item_state(status, item, bookings):
+    if status == LoanRequest.Status.OPEN:
+        return RequestState.EXPIRED if item.is_over() else RequestState.OPEN
+    if status == LoanRequest.Status.DECLINED or not item.booking_reference:
+        return RequestState.DECLINED
+    return _BOOKING_STATES.get(bookings.get(item.booking_reference), RequestState.ACCEPTED)
 
 
 def open_requests():
     """Requests that still wait for a decision."""
-    return LoanRequest.objects.filter(
-        status=LoanRequest.Status.OPEN, ends_on__gte=timezone.localdate() - DAY_TOLERANCE,
-    )
+    return LoanRequest.objects.filter(Exists(LoanRequestItem.objects.filter(
+        request=OuterRef("pk"), ends_on__gte=timezone.localdate() - DAY_TOLERANCE,
+    )), status=LoanRequest.Status.OPEN)
 
 
 def open_request_count(**filters):
@@ -100,13 +121,14 @@ def accepts_requests(collection):
 
 
 class NewRequestSerializer(serializers.ModelSerializer):
-    quantity = serializers.IntegerField(min_value=1, max_value=9999, default=1)
+    """Who asks. What they ask for is in NewItemSerializer."""
+
     # People don't see this field; whoever fills it in is a bot.
     homepage = serializers.CharField(required=False, allow_blank=True, write_only=True)
 
     class Meta:
         model = LoanRequest
-        fields = ("quantity", "starts_on", "ends_on", "name", "email", "contact", "message", "homepage")
+        fields = ("name", "email", "contact", "message", "homepage")
 
     def validate_homepage(self, value):
         if value:
@@ -115,6 +137,18 @@ class NewRequestSerializer(serializers.ModelSerializer):
 
     def validate_name(self, value):
         return " ".join(value.split())
+
+    def validate(self, attrs):
+        attrs.pop("homepage", None)
+        return attrs
+
+
+class NewItemSerializer(serializers.ModelSerializer):
+    quantity = serializers.IntegerField(min_value=1, max_value=9999, default=1)
+
+    class Meta:
+        model = LoanRequestItem
+        fields = ("quantity", "starts_on", "ends_on")
 
     def validate_starts_on(self, value):
         today = timezone.localdate()
@@ -125,7 +159,6 @@ class NewRequestSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
-        attrs.pop("homepage", None)
         days = (attrs["ends_on"] - attrs["starts_on"]).days + 1
         if days < 1:
             raise serializers.ValidationError({"ends_on": "The last day must not be before the first day."})
@@ -134,38 +167,101 @@ class NewRequestSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class NewItemOfSeveralSerializer(NewItemSerializer):
+    # The public id of an entry in the collection.
+    entry = serializers.UUIDField()
+
+    class Meta(NewItemSerializer.Meta):
+        fields = ("entry", *NewItemSerializer.Meta.fields)
+
+
+class NewRequestForSeveralSerializer(NewRequestSerializer):
+    items = NewItemOfSeveralSerializer(many=True, allow_empty=False, max_length=MAX_ITEMS)
+
+    class Meta(NewRequestSerializer.Meta):
+        fields = (*NewRequestSerializer.Meta.fields, "needs_everything", "items")
+
+
 def create_request(collection, entry, data):
-    """Save a visitor's request, tell the people who decide, and return the token of the visitor's private link."""
+    """Save a visitor's request for one entry and return the token of the visitor's private link."""
+    item = NewItemSerializer(data=data)
+    item.is_valid(raise_exception=True)
     serializer = NewRequestSerializer(data=data)
     serializer.is_valid(raise_exception=True)
-    if collection.period_info != PeriodInfo.NONE:
-        period = serializer.validated_data["starts_on"], serializer.validated_data["ends_on"]
-        quantity = serializer.validated_data["quantity"] if entry.type == "article" else 1
-        # Without a reason or a number: the owner only allowed to tell that much.
-        if lending.free_pieces(entry, *period) < quantity:
-            raise api_error(ApiError.COLLECTION_REQUEST_PERIOD_TAKEN)
+    items = [LoanRequestItem(entry=entry, **item.validated_data)]
+    if _taken(collection, items):
+        raise api_error(ApiError.COLLECTION_REQUEST_PERIOD_TAKEN)
+    return _save_request(collection, serializer.validated_data, items)
+
+
+def create_request_for_several(collection, data):
+    """The same for several entries, each with its own period. The errors name the entries by their place in ``items``."""
+    serializer = NewRequestForSeveralSerializer(data=data)
+    serializer.is_valid(raise_exception=True)
+    fields = serializer.validated_data
+    wanted = fields.pop("items")
+    entries = {
+        item.public_id: item.entry for item in collection.public_items().filter(
+            public_id__in=[item["entry"] for item in wanted],
+        ).select_related("entry")
+    }
+    # Hidden or removed since the visitor opened the page.
+    unknown = [{"index": index} for index, item in enumerate(wanted) if item["entry"] not in entries]
+    if unknown:
+        raise api_error(ApiError.COLLECTION_ENTRY_NOT_FOUND, params={"items": unknown})
+    items = [LoanRequestItem(**{**item, "entry": entries[item["entry"]]}) for item in wanted]
+    taken = _taken(collection, items)
+    if taken:
+        raise api_error(ApiError.COLLECTION_REQUEST_PERIOD_TAKEN, params={
+            "items": [{"index": index, "name": items[index].entry.name} for index in taken],
+        })
+    return _save_request(collection, fields, items)
+
+
+def _taken(collection, items):
+    """The places of the items that aren't free, if the owner lets visitors know that.
+
+    Without a reason or a number: the owner only allowed to tell that much.
+    """
+    for item in items:
+        # A box is one piece.
+        if item.entry.type != "article":
+            item.quantity = 1
+    if collection.period_info == PeriodInfo.NONE:
+        return []
+    return [index for index, _ in lending.unavailable_lines([booking_line(item) for item in items])]
+
+
+def booking_line(item):
+    return lending.BookingLine(item.entry, item.starts_on, item.ends_on, item.quantity)
+
+
+def _save_request(collection, fields, items):
+    """Save the request, tell the people who decide once, and return the token."""
     token = secrets.token_urlsafe(32)
     with transaction.atomic():
-        serializer.save(
+        loan_request = LoanRequest.objects.create(
             collection=collection,
-            entry=entry,
-            entry_name=entry.name,
             token_hash=LoanRequest.hash_token(token),
             members_told=collection.members_decide,
             retention_days=collection.request_retention_days,
-            # A box is one piece.
-            **({} if entry.type == "article" else {"quantity": 1}),
+            **fields,
         )
+        for item in items:
+            item.request = loan_request
+            item.entry_name = item.entry.name
+        LoanRequestItem.objects.bulk_create(items)
         # Counted after saving: the write makes simultaneous requests wait for each other. The error undoes it.
         if open_requests().filter(collection=collection).count() > MAX_OPEN_REQUESTS:
             raise api_error(ApiError.COLLECTION_REQUESTS_FULL)
+        single = len(items) == 1
         for user in collection.inventory.users.all() if collection.members_decide else [collection.owner]:
             create_notification(
                 user,
                 kind="loan_request",
-                title=f"New request for {entry.name}"[:160],
+                title=f"New request for {items[0].entry_name if single else f'{len(items)} items'}"[:160],
                 # No contact data: a notification stays after the request is deleted.
-                message=f"Someone asks to borrow it through the collection {collection.name}.",
+                message=f"Someone asks to borrow {'it' if single else 'them'} through the collection {collection.name}.",
                 link=f"/app/collections/{collection.uuid}",
                 metadata={"collection_uuid": str(collection.uuid)},
             )
@@ -179,20 +275,46 @@ def busy_days(entry):
     return [{"starts_on": first, "ends_on": last} for first, last in periods]
 
 
-class RequestStatusSerializer(serializers.ModelSerializer):
-    """What the visitor's private link shows. No contact data, because links get passed on, and nobody's name."""
+class SingleItemMixin:
+    """Adds the fields of the item to the request, for clients that only know requests for one entry. Null for several."""
 
-    # "accepted" also while it is lent out.
-    state = serializers.SerializerMethodField()
+    ITEM_FIELDS = ("entry_name", "quantity", "starts_on", "ends_on")
+
+    def to_representation(self, loan_request):
+        data = super().to_representation(loan_request)
+        items = data["items"]
+        return data | {name: items[0][name] if len(items) == 1 else None for name in self.ITEM_FIELDS}
+
+
+class VisitorStateField(serializers.CharField):
+    """"accepted" also while it is lent out."""
+
+    def to_representation(self, state):
+        return RequestState.ACCEPTED if state == RequestState.LENT else state
+
+
+class RequestStatusItemSerializer(serializers.ModelSerializer):
+    state = VisitorStateField()
+
+    class Meta:
+        model = LoanRequestItem
+        fields = ("entry_name", "quantity", "starts_on", "ends_on", "state")
+        read_only_fields = fields
+
+
+class RequestStatusSerializer(SingleItemMixin, serializers.ModelSerializer):
+    """What the visitor's private link shows. No contact data, because links get passed on, and nobody's name.
+
+    Needs a request from load_states().
+    """
+
+    state = VisitorStateField()
+    items = RequestStatusItemSerializer(many=True)
 
     class Meta:
         model = LoanRequest
-        fields = ("entry_name", "quantity", "starts_on", "ends_on", "state", "answer", "created_at", "retention_days")
+        fields = ("items", "needs_everything", "state", "answer", "created_at", "retention_days")
         read_only_fields = fields
-
-    def get_state(self, loan_request):
-        state = request_states([loan_request])[loan_request.pk]
-        return RequestState.ACCEPTED if state == RequestState.LENT else state
 
 
 def get_request_by_token(token):
@@ -215,38 +337,65 @@ class AnswerSerializer(serializers.Serializer):
     answer = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
 
 
-class LoanRequestSerializer(serializers.ModelSerializer):
-    """A request with its contact data. Needs ``states`` in the context."""
+class AcceptSerializer(AnswerSerializer):
+    items = serializers.ListField(child=serializers.IntegerField(), required=False, allow_empty=False, max_length=MAX_ITEMS)
 
-    state = serializers.SerializerMethodField()
-    can_accept = serializers.SerializerMethodField()
-    # Pieces that are free on every day of an open request, or null if it can't be accepted anyway.
-    free_pieces = serializers.SerializerMethodField()
+
+class LoanRequestItemSerializer(serializers.ModelSerializer):
+    state = serializers.CharField()
+    can_accept = serializers.BooleanField()
+    free_pieces = serializers.IntegerField()
+
+    class Meta:
+        model = LoanRequestItem
+        fields = ("id", "entry", "entry_name", "quantity", "starts_on", "ends_on", "state", "can_accept", "free_pieces")
+        read_only_fields = fields
+
+
+class LoanRequestSerializer(SingleItemMixin, serializers.ModelSerializer):
+    """A request with its contact data. Needs a request from load_states()."""
+
+    ITEM_FIELDS = ("entry", *SingleItemMixin.ITEM_FIELDS, "free_pieces")
+
+    state = serializers.CharField()
+    items = LoanRequestItemSerializer(many=True)
 
     class Meta:
         model = LoanRequest
         fields = (
-            "uuid", "entry", "entry_name", "quantity", "starts_on", "ends_on", "name", "email", "contact", "message",
-            "created_at", "state", "answer", "decided_at", "can_accept", "free_pieces",
+            "uuid", "items", "needs_everything", "name", "email", "contact", "message", "created_at", "state", "answer",
+            "decided_at",
         )
         read_only_fields = fields
 
-    def get_state(self, loan_request):
-        return self.context["states"][loan_request.pk]
+    def to_representation(self, loan_request):
+        self.load_free_pieces(loan_request)
+        data = super().to_representation(loan_request)
+        can_accept = [item["can_accept"] for item in data["items"]]
+        data["can_accept"] = all(can_accept) if loan_request.needs_everything else any(can_accept)
+        return data
 
-    def get_can_accept(self, loan_request):
-        return self.get_state(loan_request) == RequestState.OPEN and is_bookable(loan_request)
+    @staticmethod
+    def load_free_pieces(loan_request):
+        """Set ``can_accept`` and ``free_pieces`` on the items.
 
-    def get_free_pieces(self, loan_request):
-        if not self.get_can_accept(loan_request):
-            return None
-        return lending.free_pieces(loan_request.entry, loan_request.starts_on, loan_request.ends_on)
+        These are the pieces that are free on every day of an open item, next to the items before it, or null if it
+        can't be accepted anyway.
+        """
+        items = loan_request.items.all()
+        for item in items:
+            item.can_accept = item.state == RequestState.OPEN and is_bookable(loan_request, item)
+            item.free_pieces = lending.free_pieces(item.entry, item.starts_on, item.ends_on) if item.can_accept else None
+        bookable = [item for item in items if item.can_accept]
+        if len(bookable) > 1:
+            for index, free in lending.unavailable_lines([booking_line(item) for item in bookable]):
+                bookable[index].free_pieces = free
 
 
-def is_bookable(loan_request):
-    """Whether the entry is still in the collection's inventory and there is a module that lends."""
-    entry = loan_request.entry
-    return entry is not None and entry.inventory_id == loan_request.collection.inventory_id and lending.can_book()
+def is_bookable(loan_request, item):
+    """Whether the entry is still in the collection's inventory, its period not over, and a module there that lends."""
+    in_inventory = item.entry is not None and item.entry.inventory_id == loan_request.collection.inventory_id
+    return in_inventory and not item.is_over() and lending.can_book()
 
 
 class LoanRequestActions:
@@ -273,23 +422,25 @@ class LoanRequestActions:
             raise api_error(ApiError.COLLECTION_DECIDERS_ONLY)
         # Before members_decide was switched on, visitors were told that only the owner sees their request.
         visible = Q() if permissions["is_owner"] else Q(members_told=True)
-        return collection.loan_requests.filter(visible).select_related("entry", "collection")
+        return collection.loan_requests.filter(visible).select_related("collection")
 
     def respond_with_request(self, loan_request):
-        loan_request = self.visible_requests().get(pk=loan_request.pk)
-        return Response(LoanRequestSerializer(loan_request, context={"states": request_states([loan_request])}).data)
+        loan_requests = load_states(self.visible_requests().filter(pk=loan_request.pk))
+        return Response(LoanRequestSerializer(loan_requests[0]).data)
 
     @action(detail=True, methods=("get",))
     def requests(self, request, pk=None):
         """All requests, the open ones first and of these the one that starts next."""
-        loan_requests = list(self.visible_requests())
-        states = request_states(loan_requests)
+        loan_requests = load_states(self.visible_requests())
         waiting = sorted(
-            (item for item in loan_requests if states[item.pk] == RequestState.OPEN),
-            key=lambda item: (item.starts_on, item.created_at),
+            (loan_request for loan_request in loan_requests if loan_request.state == RequestState.OPEN),
+            key=lambda loan_request: (
+                min(item.starts_on for item in loan_request.items.all() if item.state == RequestState.OPEN),
+                loan_request.created_at,
+            ),
         )
-        others = [item for item in loan_requests if states[item.pk] != RequestState.OPEN]
-        return Response(LoanRequestSerializer(waiting + others, many=True, context={"states": states}).data)
+        others = [loan_request for loan_request in loan_requests if loan_request.state != RequestState.OPEN]
+        return Response(LoanRequestSerializer(waiting + others, many=True).data)
 
     @contextmanager
     def deciding(self, request, request_uuid, status, **changes):
@@ -313,15 +464,35 @@ class LoanRequestActions:
 
     @action(detail=True, methods=("post",), url_path=f"{REQUEST_UUID}/accept")
     def accept_request(self, request, pk=None, request_uuid=None):
-        """Reserve the entry in the name of the user: {"answer": "..."} is shown to the visitor."""
+        """Reserve entries in the name of the user: {"answer": "...", "items": [<id>, ...]}.
+
+        The items that aren't named are declined; without ``items``, everything is accepted. The visitor sees the answer.
+        """
+        serializer = AcceptSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        ids = serializer.validated_data.get("items")
         with self.deciding(request, request_uuid, LoanRequest.Status.ACCEPTED) as loan_request:
-            if not is_bookable(loan_request):
+            items = {item.pk: item for item in loan_request.items.select_related("entry")}
+            if ids is None:
+                ids = list(items)
+            if len(set(ids)) != len(ids) or not items.keys() >= set(ids):
+                raise serializers.ValidationError({"items": "Name items of this request, each only once."})
+            if loan_request.needs_everything and len(ids) < len(items):
+                raise api_error(ApiError.COLLECTION_REQUEST_ALL_OR_NOTHING)
+            chosen = [items[pk] for pk in ids]
+            if not all(is_bookable(loan_request, item) for item in chosen):
                 raise api_error(ApiError.COLLECTION_REQUEST_NOT_BOOKABLE)
-            loan_request.booking_reference = lending.book(
-                loan_request.entry, request.user, loan_request.starts_on, loan_request.ends_on, loan_request.quantity,
-                notes=f"Requested by {loan_request.name}",
-            )
-            loan_request.save(update_fields=("booking_reference",))
+            notes = f"Requested by {loan_request.name}"
+            if len(chosen) == 1:
+                [item] = chosen
+                references = [
+                    lending.book(item.entry, request.user, item.starts_on, item.ends_on, item.quantity, notes=notes),
+                ]
+            else:
+                references = lending.book_several(request.user, [booking_line(item) for item in chosen], notes=notes)
+            for item, reference in zip(chosen, references, strict=True):
+                item.booking_reference = reference
+            LoanRequestItem.objects.bulk_update(chosen, ["booking_reference"])
         return self.respond_with_request(loan_request)
 
     @action(detail=True, methods=("post",), url_path=f"{REQUEST_UUID}/decline")
@@ -333,9 +504,9 @@ class LoanRequestActions:
 
     @action(detail=True, methods=("delete",), url_path=REQUEST_UUID)
     def delete_request(self, request, pk=None, request_uuid=None):
-        """Delete a finished request before its time. While the entry is out, the contact data is needed."""
+        """Delete a finished request before its time. While an entry is out, the contact data is needed."""
         loan_request = get_object_or_404(self.visible_requests(), pk=request_uuid)
-        if request_states([loan_request])[loan_request.pk] not in RequestState.FINISHED:
+        if load_states([loan_request])[0].state not in RequestState.FINISHED:
             raise api_error(ApiError.COLLECTION_REQUEST_NOT_FINISHED)
         loan_request.delete()
         return Response(status=204)
@@ -350,16 +521,19 @@ def delete_old_requests():
     Also while the module is disabled, because the contact data is still there then.
     """
     now = timezone.now()
-    unfinished = list(LoanRequest.objects.filter(closed_at__isnull=True))
-    states = request_states(unfinished)
-    finished = [item.pk for item in unfinished if states[item.pk] in RequestState.FINISHED]
+    finished = [
+        loan_request.pk for loan_request in load_states(LoanRequest.objects.filter(closed_at__isnull=True))
+        if loan_request.state in RequestState.FINISHED
+    ]
     LoanRequest.objects.filter(pk__in=finished).update(closed_at=now)
 
     for days in LoanRequest.objects.order_by().values_list("retention_days", flat=True).distinct():
         LoanRequest.objects.filter(retention_days=days, closed_at__lte=now - timedelta(days=days)).delete()
 
     if not lending.can_book():
+        recent = LoanRequestItem.objects.filter(
+            request=OuterRef("pk"), ends_on__gte=timezone.localdate() - UNKNOWN_BOOKING_RETENTION,
+        ).exclude(booking_reference="")
         LoanRequest.objects.filter(
-            status=LoanRequest.Status.ACCEPTED, closed_at__isnull=True,
-            ends_on__lt=timezone.localdate() - UNKNOWN_BOOKING_RETENTION,
+            ~Exists(recent), status=LoanRequest.Status.ACCEPTED, closed_at__isnull=True,
         ).delete()

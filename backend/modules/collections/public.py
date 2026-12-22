@@ -23,7 +23,9 @@ from .loan_requests import (
     accepts_requests,
     busy_days,
     create_request,
+    create_request_for_several,
     get_request_by_token,
+    load_states,
     withdraw_request,
 )
 from .models import Collection, CollectionEntry, PeriodInfo
@@ -189,6 +191,18 @@ class PublicEntryRequestView(PublicView):
         return Response({"token": create_request(collection, item.entry, request.data)}, status=201)
 
 
+class PublicRequestsView(PublicView):
+    """The same for several entries at once: contact data once, and in ``items`` the entries with their periods."""
+
+    throttle_classes = (RequestThrottle,)
+
+    def post(self, request, token):
+        collection = self.get_collection(token)
+        if not accepts_requests(collection):
+            raise Http404
+        return Response({"token": create_request_for_several(collection, request.data)}, status=201)
+
+
 class PublicEntryBusyView(PublicView):
     """The days on which no piece of an entry is free, without a reason. Only if the owner shows them."""
 
@@ -204,7 +218,7 @@ class PublicRequestStatusView(PublicView):
     """The visitor's private link: GET shows what became of the request, DELETE withdraws it while it is open."""
 
     def get(self, request, token):
-        return Response(RequestStatusSerializer(get_request_by_token(token)).data)
+        return Response(RequestStatusSerializer(load_states([get_request_by_token(token)])[0]).data)
 
     def delete(self, request, token):
         withdraw_request(get_request_by_token(token))

@@ -5,10 +5,11 @@ import { useParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { ApiError, getApiUrl } from "@/utils/api/base"
 
-import { collectionsApi, type PublicCollection, type PublicCollectionEntry } from "./api"
+import { collectionsApi, type PublicCollection } from "./api"
 import LoanRequestDialog from "./LoanRequestDialog"
 import PublicEntryCard from "./PublicEntryCard"
 import RememberedRequests from "./RememberedRequests"
+import { EMPTY_DRAFT, MAX_ITEMS, useBusyPeriods, withEntry, withoutEntry } from "./request-draft"
 
 /** The public view of a collection at /public/collections/<token>, the same for everyone, signed in or not. */
 export default function PublicCollectionPage() {
@@ -22,7 +23,10 @@ function PublicCollectionView({ token }: { token: string }) {
   const [collection, setCollection] = useState<PublicCollection | null>(null)
   const [failure, setFailure] = useState<"notFound" | "error" | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [asking, setAsking] = useState<PublicCollectionEntry | null>(null)
+  const [draft, setDraft] = useState(EMPTY_DRAFT)
+  const [formOpen, setFormOpen] = useState(false)
+  const chosen = draft.lines.map((line) => line.entry.id)
+  const busyPeriods = useBusyPeriods(token, collection?.requests?.period_info === "calendar" ? chosen : [])
 
   useEffect(() => {
     let active = true
@@ -41,6 +45,11 @@ function PublicCollectionView({ token }: { token: string }) {
     document.title = name
     return () => { document.title = previous }
   }, [name])
+
+  function discard() {
+    setDraft(EMPTY_DRAFT)
+    setFormOpen(false)
+  }
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
@@ -70,12 +79,41 @@ function PublicCollectionView({ token }: { token: string }) {
           ) : (
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {collection.entries.map((entry) => (
-                <PublicEntryCard key={entry.id} entry={entry} onAsk={collection.requests ? () => setAsking(entry) : undefined} />
+                <PublicEntryCard
+                  key={entry.id}
+                  entry={entry}
+                  requesting={!collection.requests ? undefined : {
+                    collecting: chosen.length > 0,
+                    chosen: chosen.includes(entry.id),
+                    full: chosen.length >= MAX_ITEMS,
+                    onChange: (add) => {
+                      setDraft(add ? withEntry(draft, entry) : withoutEntry(draft, entry.id))
+                      // The first entry opens the form; more are only chosen on purpose, from there.
+                      if (chosen.length === 0) setFormOpen(true)
+                    },
+                  }}
+                />
               ))}
             </ul>
           )}
-          {collection.requests && asking && (
-            <LoanRequestDialog token={token} entry={asking} info={collection.requests} onClose={() => setAsking(null)} />
+          {collection.requests && chosen.length > 0 && !formOpen && (
+            <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+              <p className="mr-auto text-sm font-medium" role="status">{t("collections.requests.chosen", { count: chosen.length })}</p>
+              <Button type="button" onClick={() => setFormOpen(true)}>{t("collections.requests.continue")}</Button>
+              <Button type="button" variant="ghost" onClick={discard}>{t("collections.requests.discard")}</Button>
+            </div>
+          )}
+          {collection.requests && formOpen && (
+            <LoanRequestDialog
+              token={token}
+              draft={draft}
+              busyPeriods={busyPeriods}
+              info={collection.requests}
+              canChooseMore={collection.entries.length > 1}
+              onChange={setDraft}
+              onChooseMore={() => setFormOpen(false)}
+              onClose={discard}
+            />
           )}
         </>
       )}

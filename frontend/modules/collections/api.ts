@@ -69,9 +69,12 @@ export type CollectionDetail = Collection & {
   request_settings: RequestSettings & { can_lend: boolean }
 }
 
-/** A visitor's request to borrow an entry, for the people who decide on it. */
-export type LoanRequest = {
-  uuid: string
+// "accepted" until it is lent out.
+export type RequestState = "open" | "accepted" | "declined" | "lent" | "returned" | "cancelled" | "expired"
+
+/** One entry of a request. */
+export type LoanRequestItem = {
+  id: number
   // null once the entry was deleted.
   entry: string | null
   entry_name: string
@@ -79,18 +82,29 @@ export type LoanRequest = {
   // Whole days, both included.
   starts_on: string
   ends_on: string
+  state: RequestState
+  can_accept: boolean
+  // Pieces that are free on every day, next to the items before it, or null if it can't be accepted.
+  free_pieces: number | null
+}
+
+/** A visitor's request to borrow entries, for the people who decide on it. */
+export type LoanRequest = {
+  uuid: string
+  items: LoanRequestItem[]
+  // It can only be accepted as a whole.
+  needs_everything: boolean
   name: string
   email: string
   contact: string
   message: string
   created_at: string
-  // "accepted" until it is lent out.
-  state: "open" | "accepted" | "declined" | "lent" | "returned" | "cancelled" | "expired"
+  // Finished only once all items are.
+  state: RequestState
   answer: string
   decided_at: string | null
+  // Whether at least one item can be accepted, or all of them if the visitor needs everything.
   can_accept: boolean
-  // Pieces that are free on every day, or null if it can't be accepted.
-  free_pieces: number | null
 }
 
 export type Candidate = { uuid: string; name: string; type: "article" | "box" }
@@ -121,14 +135,17 @@ export type PublicRequestInfo = { members_decide: boolean; period_info: PeriodIn
 /** Whole days on which no piece is free, both included. */
 export type BusyPeriod = { starts_on: string; ends_on: string }
 
-export type NewLoanRequest = Pick<LoanRequest, "quantity" | "starts_on" | "ends_on" | "name" | "email" | "contact" | "message"> & {
+export type NewLoanRequest = Pick<LoanRequest, "needs_everything" | "name" | "email" | "contact" | "message"> & {
+  // The entries by their id in the public view.
+  items: (Pick<LoanRequestItem, "quantity" | "starts_on" | "ends_on"> & { entry: string })[]
   // Hidden from people; whoever fills it in is a bot.
   homepage: string
 }
 
 /** What a visitor's private link shows. */
-export type LoanRequestStatus = Pick<LoanRequest, "entry_name" | "quantity" | "starts_on" | "ends_on" | "answer" | "created_at"> & {
-  state: Exclude<LoanRequest["state"], "lent">
+export type LoanRequestStatus = Pick<LoanRequest, "needs_everything" | "answer" | "created_at"> & {
+  items: (Pick<LoanRequestItem, "entry_name" | "quantity" | "starts_on" | "ends_on"> & { state: Exclude<RequestState, "lent"> })[]
+  state: Exclude<RequestState, "lent">
   retention_days: number
 }
 
@@ -158,8 +175,9 @@ export const collectionsApi = {
   updateRequestSettings: (uuid: string, settings: Partial<RequestSettings>) =>
     patchData<CollectionDetail>(`${base}${uuid}/public/requests/`, settings),
   requests: (uuid: string) => fetchData<LoanRequest[]>(`${base}${uuid}/requests/`),
-  acceptRequest: (uuid: string, request: string, answer: string) =>
-    postData<LoanRequest>(`${base}${uuid}/requests/${request}/accept/`, { answer }),
+  // The items that aren't named are declined.
+  acceptRequest: (uuid: string, request: string, items: number[], answer: string) =>
+    postData<LoanRequest>(`${base}${uuid}/requests/${request}/accept/`, { items, answer }),
   declineRequest: (uuid: string, request: string, answer: string) =>
     postData<LoanRequest>(`${base}${uuid}/requests/${request}/decline/`, { answer }),
   removeRequest: (uuid: string, request: string) => deleteData<void>(`${base}${uuid}/requests/${request}/`),
@@ -179,8 +197,8 @@ export const collectionsApi = {
 
   // Public, for people who are not signed in. 404 while the collection isn't public.
   publicView: (token: string) => fetchData<PublicCollection>(`${base}public/${encodeURIComponent(token)}/`),
-  askToBorrow: (token: string, entry: string, request: NewLoanRequest) =>
-    postData<{ token: string }>(`${base}public/${encodeURIComponent(token)}/entries/${entry}/requests/`, request),
+  askToBorrow: (token: string, request: NewLoanRequest) =>
+    postData<{ token: string }>(`${base}public/${encodeURIComponent(token)}/requests/`, request),
   busyPeriods: (token: string, entry: string) =>
     fetchData<BusyPeriod[]>(`${base}public/${encodeURIComponent(token)}/entries/${entry}/busy/`),
   requestStatus: (token: string) => fetchData<LoanRequestStatus>(`${base}public-requests/${encodeURIComponent(token)}/`),
@@ -197,13 +215,27 @@ export function publicRequestUrl(token: string) {
   return `${window.location.origin}/public/collections/requests/${token}`
 }
 
+type ErrorPayload = { code?: unknown; params?: Record<string, unknown> }
+
+function errorPayload(error: unknown): ErrorPayload | null {
+  return error instanceof ApiError && error.payload && typeof error.payload === "object" ? error.payload : null
+}
+
+/** One of several items that couldn't be requested or booked. The index is its place in the call. */
+export type RefusedItem = { index: number; available?: number }
+
+/** The items an error names, or an empty list. */
+export function refusedItems(error: unknown): RefusedItem[] {
+  const items = errorPayload(error)?.params?.items
+  return Array.isArray(items) ? items as RefusedItem[] : []
+}
+
+export const isNotAvailable = (error: unknown) => errorPayload(error)?.code === "entries_not_available"
+
 /** The translated text for an error of the collections API, by its code; otherwise the given fallback. */
 export function collectionErrorMessage(error: unknown, t: TFunction, fallbackKey: string) {
-  if (error instanceof ApiError && error.payload && typeof error.payload === "object") {
-    const { code, params } = error.payload as { code?: unknown; params?: Record<string, unknown> }
-    if (typeof code === "string") {
-      return t(`collections.errors.${code}`, { ...params, defaultValue: t(fallbackKey) })
-    }
-  }
-  return t(fallbackKey)
+  const payload = errorPayload(error)
+  return typeof payload?.code === "string"
+    ? t(`collections.errors.${payload.code}`, { ...payload.params, defaultValue: t(fallbackKey) })
+    : t(fallbackKey)
 }

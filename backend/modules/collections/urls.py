@@ -8,6 +8,7 @@ from .public import (
     PublicEntryImageView,
     PublicEntryRequestView,
     PublicRequestStatusView,
+    PublicRequestsView,
 )
 from .views import CollectionViewSet
 
@@ -17,6 +18,7 @@ router.register("", CollectionViewSet, basename="collection")
 urlpatterns = [
     # Public: the token of a collection's public link.
     path("public/<str:token>/", PublicCollectionView.as_view(), name="collection-public-view"),
+    path("public/<str:token>/requests/", PublicRequestsView.as_view(), name="collection-public-requests"),
     path("public/<str:token>/cover/", PublicCoverView.as_view(), name="collection-public-cover"),
     path("public/<str:token>/entries/<uuid:public_id>/image/", PublicEntryImageView.as_view(),
          name="collection-public-entry-image"),

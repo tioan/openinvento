@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button"
 import { ApiError } from "@/utils/api/base"
 
 import { collectionsApi, type LoanRequestStatus } from "./api"
-import { formatDays } from "./dates"
 import { forgetAllRequests, forgetRequest, useRememberedRequests } from "./remembered-requests"
+import { allDays, itemNames, requestState } from "./request-items"
 
 /** The requests a visitor chose to remember in this browser, also those to other collections. */
 export default function RememberedRequests() {
@@ -54,17 +54,17 @@ function RememberedRequest({ token }: { token: string }) {
     return () => { active = false }
   }, [token])
 
-  const forgetLabel = request ? t("collections.requests.forgetNamed", { name: request.entry_name }) : t("collections.requests.forget")
+  const forgetLabel = request ? t("collections.requests.forgetNamed", { name: itemNames(i18n.language, request.items) }) : t("collections.requests.forget")
 
   return (
     <li className="flex items-center justify-between gap-3 py-3 last:pb-0">
       <div className="min-w-0 text-sm">
         <Link to={`/public/collections/requests/${token}`} className="font-medium break-words text-primary underline underline-offset-4">
-          {request ? `${request.entry_name}${request.quantity > 1 ? ` × ${request.quantity}` : ""}` : t("collections.requests.page.title")}
+          {request ? itemNames(i18n.language, request.items) : t("collections.requests.page.title")}
         </Link>
         <p className="text-muted-foreground">
           {request
-            ? `${formatDays(i18n.language, request.starts_on, request.ends_on)} · ${t(`collections.requests.state.${request.state}`)}`
+            ? `${allDays(i18n.language, request.items)} · ${t(`collections.requests.state.${requestState(request)}`)}`
             : t(failed ? "collections.requests.page.error" : "collections.loading")}
         </p>
       </div>

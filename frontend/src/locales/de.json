@@ -433,7 +433,8 @@
         "entry_not_available_quantity": "Davon sind in diesem Zeitraum nur {{available}} frei.",
         "entry_reserved": "Dieses Objekt ist ab {{date}} reserviert. Wähle ein früheres Fälligkeitsdatum oder eine kleinere Anzahl.",
         "reservation_closed": "Diese Reservierung wurde storniert, schon verliehen oder ist vorbei.",
-        "reservation_not_due": "Diese Reservierung hat noch nicht begonnen."
+        "reservation_not_due": "Diese Reservierung hat noch nicht begonnen.",
+        "entries_not_available": "In diesem Zeitraum nicht frei: {{items}}."
       }
     },
     "history": "Deine Ausleihen",
@@ -473,6 +474,26 @@
     "settings": {
       "showNames": "Zeigen, wer verleiht und reserviert",
       "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen und Reservierungen anderer. Notizen bleiben immer privat."
+    },
+    "addItem": "Weiteres Objekt hinzufügen",
+    "lines": {
+      "quantityOf": "Anzahl von {{name}}",
+      "remove": "{{name}} entfernen"
+    },
+    "missing": {
+      "title": "Nicht alles ist frei",
+      "description": "Es wurde noch nichts gebucht. Diese Objekte sind in diesem Zeitraum nicht frei:",
+      "some": "nur {{available}} frei",
+      "rest": "Du kannst den Rest ohne sie buchen: {{items}}.",
+      "bookRest": "Teilbuchung"
+    },
+    "selection": {
+      "count": "Ausgewählt: {{count}}",
+      "select": "{{name}} auswählen",
+      "clear": "Auswahl aufheben",
+      "returnSelected": "Auswahl zurückgeben",
+      "lendSelected": "Auswahl verleihen",
+      "cancelSelected": "Auswahl stornieren"
     }
   },
   "collections": {
@@ -612,7 +633,8 @@
         "lent": "Ausgeliehen",
         "returned": "Zurückgegeben",
         "cancelled": "Storniert",
-        "expired": "Abgelaufen"
+        "expired": "Abgelaufen",
+        "partly": "Teilweise angenommen"
       },
       "page": {
         "title": "Deine Anfrage",
@@ -626,7 +648,9 @@
         "notFoundHint": "Der Link ist falsch, oder die Anfrage wurde zurückgezogen oder gelöscht.",
         "withdrawn": "Anfrage zurückgezogen",
         "withdrawnHint": "Die Anfrage und deine Angaben wurden gelöscht.",
-        "error": "Die Anfrage konnte nicht geladen werden"
+        "error": "Die Anfrage konnte nicht geladen werden",
+        "partly": "Nur ein Teil davon ist für dich reserviert.",
+        "needsEverything": "Du brauchst alles zusammen, deshalb wird die Anfrage nur als Ganzes oder gar nicht angenommen."
       },
       "answer": "Nachricht an dich",
       "withdraw": "Anfrage zurückziehen",
@@ -656,7 +680,9 @@
         "subject": "Deine Anfrage: {{entry}}",
         "greeting": "Hallo {{name}},",
         "accepted": "ja, du kannst {{entry}} ausleihen ({{days}}).",
-        "declined": "leider kannst du {{entry}} nicht ausleihen ({{days}})."
+        "declined": "leider kannst du {{entry}} nicht ausleihen ({{days}}).",
+        "acceptedItems": "ja, das kannst du ausleihen:",
+        "declinedItems": "Leider nicht ausleihen kannst du:"
       },
       "periodInfo": "Was Besucher über freie Tage erfahren",
       "period": {
@@ -673,7 +699,38 @@
       "taken": "nicht frei",
       "calendarHint": "Durchgestrichene Tage sind nicht frei.",
       "previousMonth": "Voriger Monat",
-      "nextMonth": "Nächster Monat"
+      "nextMonth": "Nächster Monat",
+      "askForSeveral": "{{count}} Objekte zum Ausleihen anfragen",
+      "itemCount_one": "{{count}} Objekt",
+      "itemCount_other": "{{count}} Objekte",
+      "items": "Angefragte Objekte",
+      "add": "Zur Anfrage hinzufügen",
+      "addNamed": "{{name}} zur Anfrage hinzufügen",
+      "added": "In deiner Anfrage",
+      "chosen_one": "{{count}} Objekt in deiner Anfrage",
+      "chosen_other": "{{count}} Objekte in deiner Anfrage",
+      "continue": "Weiter",
+      "discard": "Verwerfen",
+      "discardConfirm": "Diese Anfrage verwerfen?",
+      "chooseMore": "Weitere Objekte auswählen",
+      "removeItem": "{{name}} aus der Anfrage entfernen",
+      "quantityOf": "Anzahl: {{name}}",
+      "samePeriod": "Gleicher Zeitraum für alle Objekte",
+      "needsEverything": "Ich brauche alles zusammen",
+      "needsEverythingHint": "Deine Anfrage wird dann nur als Ganzes oder gar nicht angenommen.",
+      "needsEverythingNote": "Braucht alles zusammen. Du kannst nur alles annehmen.",
+      "showCalendar": "Freie Tage anzeigen",
+      "refused": "{{items}}: {{reason}}",
+      "acceptHintSeveral": "Alles wird auf deinen Namen reserviert. Nur du kannst es auf der Seite „Ausleihen“ ausgeben oder die Reservierungen stornieren.",
+      "acceptHintItems": "Was du ankreuzt, wird auf deinen Namen reserviert, der Rest wird abgelehnt. Nur du kannst es auf der Seite „Ausleihen“ ausgeben oder die Reservierungen stornieren.",
+      "missing": {
+        "title": "Nicht mehr alles ist frei",
+        "description": "Es wurde noch nichts angenommen. Diese Objekte sind an den gewünschten Tagen nicht frei:",
+        "some": "nur {{available}} frei",
+        "rest": "Du kannst den Rest ohne sie annehmen: {{items}}.",
+        "acceptRest": "Teilbuchung",
+        "needsEverything": "Die anfragende Person braucht alles zusammen. Ein Teil davon lässt sich nicht annehmen."
+      }
     },
     "errors": {
       "load": "Die Kollektionen konnten nicht geladen werden.",
@@ -710,7 +767,8 @@
       "collection_request_not_finished": "Nur erledigte Anfragen können gelöscht werden.",
       "entry_not_available": "An diesen Tagen sind nicht genug Stück frei (noch verfügbar: {{available}}).",
       "too_many_requests": "Zu viele Anfragen von deinem Anschluss. Versuche es in einer Stunde noch einmal.",
-      "collection_request_period_taken": "An diesen Tagen ist es nicht oder nicht in dieser Anzahl frei. Versuche es mit anderen Tagen."
+      "collection_request_period_taken": "An diesen Tagen ist es nicht oder nicht in dieser Anzahl frei. Versuche es mit anderen Tagen.",
+      "collection_request_all_or_nothing": "Die anfragende Person braucht alles zusammen."
     }
   },
   "publicpage": {
