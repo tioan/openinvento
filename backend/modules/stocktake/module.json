@@ -1,0 +1,5 @@
+{
+  "name": "Stocktake",
+  "description": "Checks what is really there: scan or tick off everything in an area, a shelf, a box or the whole inventory, and keep the result.",
+  "uses": ["page"]
+}

@@ -1,0 +1,163 @@
+from datetime import timedelta
+
+from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from account_auth.api_key_scopes import READ_WRITE
+from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from inventory.params import validate_inventory_uuid_param
+from openinvento.api_errors import invalid_parameter, required_parameter
+
+from .checking import finish, is_elsewhere, mark_found, mark_not_found, start
+from .models import Line, Stocktake
+from .serializers import (
+    EntrySerializer,
+    FoundSerializer,
+    Overview,
+    RenameSerializer,
+    StartSerializer,
+    line_data,
+    stocktake_data,
+)
+
+# A change gets its time a moment before others can see it. Sending a few lines twice does no harm.
+OVERLAP = timedelta(seconds=10)
+
+
+class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
+    """Stocktakes of the inventories the user is a member of. ?inventory=<uuid> lists those of one inventory.
+
+    A finished one can only be renamed and deleted: everything else answers 409 stocktake_finished.
+    """
+
+    api_key_scope = READ_WRITE
+    permission_classes = (IsAuthenticated,)
+    lookup_value_converter = "uuid"
+
+    def get_queryset(self):
+        return (
+            Stocktake.objects.filter(inventory__in=self.request.user.inventories.all())
+            .select_related("started_by", "finished_by")
+        )
+
+    def read(self, serializer_class):
+        serializer = serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        return serializer.validated_data
+
+    def answer(self, stocktake, status=200):
+        return Response(stocktake_data(stocktake, Overview(stocktake).counts()), status=status)
+
+    def list(self, request):
+        inventory = validate_inventory_uuid_param(request.query_params.get("inventory"))
+        if inventory is None:
+            raise required_parameter("inventory")
+        # Without a look at each entry, so what is lent out or moved away counts as missing while one is running.
+        expected = Q(lines__expected=True)
+        rows = self.get_queryset().filter(inventory=inventory).annotate(
+            expected=Count("lines", filter=expected),
+            found=Count("lines", filter=expected & Q(lines__found_at__isnull=False)),
+            unexpected=Count("lines", filter=Q(lines__expected=False)),
+            missing=Count("lines", filter=expected & Q(lines__found_at=None) & Q(
+                lines__outcome__in=("", Line.Outcome.MISSING),
+            )),
+            # Django leaves out the ordering of the model in a query that counts.
+        ).order_by(*Stocktake._meta.ordering)
+        return Response([
+            stocktake_data(row, {name: getattr(row, name) for name in ("expected", "found", "unexpected", "missing")})
+            for row in rows
+        ])
+
+    def create(self, request):
+        data = self.read(StartSerializer)
+        inventory = get_object_or_404(request.user.inventories, pk=data["inventory"])
+        return self.answer(start(inventory, data["place"], data["name"].strip(), request.user, data["anyway"]), status=201)
+
+    def retrieve(self, request, pk):
+        return self.answer(self.get_object())
+
+    def partial_update(self, request, pk):
+        stocktake = self.get_object()
+        stocktake.name = self.read(RenameSerializer)["name"]
+        stocktake.save(update_fields=("name",))
+        return self.answer(stocktake)
+
+    def destroy(self, request, pk):
+        self.get_object().delete()
+        return Response(status=204)
+
+    @action(detail=True)
+    def lines(self, request, pk):
+        """The list. With ?since=<as_of of the last answer>, only the lines that could have changed since then.
+
+        Then states has the state of all lines that nobody has found and that aren't open, by their ID, and unexpected
+        the IDs of all unexpected lines. Both can change without a change of the line. full says whether all lines are in the
+        answer, which is also the case when a place was changed.
+        """
+        as_of = timezone.now() - OVERLAP
+        stocktake = self.get_object()
+        since = None
+        if request.query_params.get("since"):
+            try:
+                since = parse_datetime(request.query_params["since"])
+            except ValueError:
+                since = None
+            if since is None or timezone.is_naive(since):
+                raise invalid_parameter("since")
+        overview = Overview(stocktake)
+        lines, full = overview.lines, True
+        # Another name or place of a box also changes where its contents are.
+        if since and stocktake.finished_at is None and not any(
+            entry.type != "article" and entry.updated_at >= since for entry in overview.tree.entries.values()
+        ):
+            full = False
+            changed = {entry.pk for entry in overview.tree.entries.values() if entry.updated_at >= since}
+            lines = [line for line in lines if line.updated_at >= since or line.entry_id in changed]
+        return Response({
+            "as_of": as_of,
+            "full": full,
+            "stocktake": stocktake_data(stocktake, overview.counts()),
+            "lines": overview.data(lines),
+            "states": {pk: state for pk, state in overview.states.items() if state != "open"},
+            "unexpected": [line.pk for line in overview.lines if not line.expected],
+        })
+
+    @action(detail=True, methods=["post"])
+    def found(self, request, pk):
+        """Tick entries off: {"entries": [<uuid>], "seen_in": <uuid or null>, "how": "scan", "hand" or "place"}.
+
+        already says that an entry was ticked off before, then its line is as it was. elsewhere compares it with seen_in
+        of this request.
+        """
+        stocktake, data = self.get_object(), self.read(FoundSerializer)
+        results, tree = mark_found(stocktake, data["entries"], data["seen_in"], data["how"], request.user)
+        return Response({"results": [
+            {
+                "line": line_data(line, tree),
+                "already": already,
+                "elsewhere": is_elsewhere(line.entry_id, data["seen_in"], tree),
+            }
+            for line, already in results
+        ]})
+
+    @action(detail=True, methods=["post"], url_path="not-found")
+    def not_found(self, request, pk):
+        """Take a tick back: {"entry": <uuid>}. The line is null if the entry wasn't on the list."""
+        stocktake = self.get_object()
+        line = mark_not_found(stocktake, self.read(EntrySerializer)["entry"])
+        if line is None:
+            return Response({"line": None})
+        overview = Overview(stocktake)
+        return Response({"line": overview.data([line])[0]})
+
+    @action(detail=True, methods=["post"])
+    def finish(self, request, pk):
+        stocktake = self.get_object()
+        finish(stocktake, request.user)
+        return self.answer(stocktake)
