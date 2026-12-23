@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, t } from '../support.ts'
+import { has, hasText, t } from '../support.ts'
 import { button, createArticle as createPlainArticle, expectFitsOnPhone, expectNoSidewaysScrolling } from './helpers.ts'
 
 test.skip(!has('src/components/inventory/article-pieces.tsx'), 'no pieces')
@@ -241,6 +241,8 @@ test('search and scan open the article and mark the piece', async ({ page }) => 
   await expect(matches).toHaveCount(2)
   await expectFitsOnPhone(page)
   await matches.filter({ hasText: t('articles.pieces.noLongerInStock') }).getByRole('button').click()
+  // Since the actions after a scan, a sheet asks first.
+  if (hasText('scanActions.open')) await inDialog(page, 'scanActions.open').click()
   await expect(card(page).locator('details [aria-current=true]')).toContainText('SCOPE-2')
   await expect(card(page).locator('details [aria-current=true]')).toBeVisible()
 })
