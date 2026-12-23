@@ -57,23 +57,27 @@ export function EntrySelection({ entries, matching, children }: { entries: ListA
       {active && <>
         {/* Keeps the last cards clear of the bar. */}
         <div className="h-28" aria-hidden="true" />
-        <div role="toolbar" aria-label={t("inventory.selection.label")} className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border bg-popover p-3 shadow-lg">
-          <p role="status" className="mr-auto text-sm font-medium">{t("inventory.selection.count", { count: selected.length })}</p>
-          <Button type="button" variant="ghost" size="sm" disabled={notYetSelected.length === 0} onClick={() => setChosen(new Set([...selected, ...notYetSelected].map(({ uuid }) => uuid)))}>
-            {t("inventory.selection.all")}
-          </Button>
-          {actions.map(({ module, id, labelKey, icon: Icon, entryTypes }) => (
-            <Button
-              key={`${module}:${id}`}
-              type="button"
-              size="sm"
-              disabled={selected.length === 0 || selected.some(({ type }) => !entryTypes.includes(type))}
-              onClick={() => setRunning(`${module}:${id}`)}
-            >
-              <Icon />{t(labelKey)}
+        <div data-entry-selection role="toolbar" aria-label={t("inventory.selection.label")} className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl border bg-popover p-3 shadow-lg">
+          <div className="flex items-center gap-1">
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("inventory.selection.stop")} title={t("inventory.selection.stop")} onClick={stop}><X /></Button>
+            <p role="status" className="text-sm font-medium">{t("inventory.selection.count", { count: selected.length })}</p>
+          </div>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <Button type="button" variant="ghost" size="sm" disabled={notYetSelected.length === 0} onClick={() => setChosen(new Set([...selected, ...notYetSelected].map(({ uuid }) => uuid)))}>
+              {t("inventory.selection.all")}
             </Button>
-          ))}
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={t("inventory.selection.stop")} title={t("inventory.selection.stop")} onClick={stop}><X /></Button>
+            {actions.map(({ module, id, labelKey, icon: Icon, entryTypes }) => (
+              <Button
+                key={`${module}:${id}`}
+                type="button"
+                size="sm"
+                disabled={selected.length === 0 || selected.some(({ type }) => !entryTypes.includes(type))}
+                onClick={() => setRunning(`${module}:${id}`)}
+              >
+                <Icon />{t(labelKey)}
+              </Button>
+            ))}
+          </div>
         </div>
       </>}
       {action && <action.component
