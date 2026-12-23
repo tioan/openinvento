@@ -486,7 +486,19 @@ class FindingTests(PiecesTestCase):
         })
         self.assertEqual(self.search("radio"), {"Radio": []})
         self.assertEqual(self.search("abc", self.other_inventory), {})
-        self.assertEqual(self.search(" "), {"Abc book": []})
+        # Several words, a number without its hyphen, and a number that isn't the one that was looked for.
+        found = [match["serial_number"] for match in self.search("radio abc123")["Radio"]]
+        self.assertEqual(found, ["ABC-123"])
+        self.assertEqual(self.search("radio nothing"), {})
+
+    def test_all_inventories_and_pages_have_the_numbers_too(self):
+        self.add("ABC-123")
+        self.add("ABC-9", entry=self.article("Amplifier", inventory=self.other_inventory))
+        response = self.client.get("/api/search/", {"q": "abc", "inventory": "all", "limit": 10})
+        found = {entry["name"]: [m["serial_number"] for m in entry["serial_numbers"]] for entry in response.json()["results"]}
+        self.assertEqual(found, {"Radio": ["ABC-123"], "Amplifier": ["ABC-9"]})
+        response = self.client.get("/api/search/", {"inventory": str(self.inventory.pk), "limit": 10})
+        self.assertEqual([entry["serial_numbers"] for entry in response.json()["results"]], [[]])
 
     def test_scan_finds_pieces_and_the_field(self):
         self.add("ABC-123")
@@ -519,7 +531,8 @@ class FindingTests(PiecesTestCase):
         manufacturer = CategoryField.objects.get(inventory=self.inventory, key="manufacturer")
         self.set_field("SN-1", entry=lamp, field=manufacturer)
         self.scan("SN-1", status=404)
-        self.assertEqual(self.search("SN-1"), {})
+        # The manufacturer is found as a text, not as a serial number.
+        self.assertEqual(self.search("SN-1"), {"Lamp": []})
 
     def test_a_number_on_several_articles(self):
         self.add("SN-1")

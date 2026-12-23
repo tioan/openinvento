@@ -45,14 +45,14 @@ def _within(entries, root):
     return found
 
 
-def _is_number(value):
+def is_number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def _low_stock(entries):
     """Articles with stock tracking that have no more than their minimum quantity."""
     values = visible_field_values(entries).filter(field__key=MINIMUM_FIELD, entry__type="article", entry__stock_tracking=True)
-    return {pk for pk, quantity, minimum in values.values_list("entry", "entry__quantity", "value") if _is_number(minimum) and quantity <= minimum}
+    return {pk for pk, quantity, minimum in values.values_list("entry", "entry__quantity", "value") if is_number(minimum) and quantity <= minimum}
 
 
 def _stock(entries, value):
@@ -92,7 +92,7 @@ def _field_test(name, operation, wanted):
         first = timezone.localdate()
         last = first + timedelta(days=int(text))
         return lambda kind, value: kind == "date" and (day := _date(value)) is not None and first <= day <= last
-    kind_wanted, limit, read = ("date", _date(text), _date) if _date(text) else ("number", _number(text), lambda value: value if _is_number(value) else None)
+    kind_wanted, limit, read = ("date", _date(text), _date) if _date(text) else ("number", _number(text), lambda value: value if is_number(value) else None)
     if limit is None:
         raise invalid_parameter(name)
 
@@ -165,10 +165,13 @@ def filter_entries(user, inventories, entries, params):
 
 def available_filters(user, inventories):
     """What the search page offers besides the filters with counts. Fields with the same key count as one."""
-    fields = {}
+    fields, columns = {}, {}
     names = {field["key"] for field in DEFAULT_FIELDS}
     categories = dict(ArticleCategory.objects.filter(inventory__in=inventories).values_list("pk", "name"))
-    for field in CategoryField.objects.filter(inventory__in=inventories, field_type__in=("date", "number", "boolean", "select")).order_by("label", "pk"):
+    for field in CategoryField.objects.filter(inventory__in=inventories).order_by("label", "pk"):
+        columns.setdefault(field.key, field.label)
+        if field.field_type not in ("date", "number", "boolean", "select"):
+            continue
         shown = fields.setdefault((field.key, field.field_type), {
             "key": field.key, "label": field.label, "field_type": field.field_type, "options": [], "categories": set(),
         })
@@ -182,6 +185,8 @@ def available_filters(user, inventories):
             {**field, "categories": [] if None in field["categories"] else sorted(field["categories"])}
             for field in sorted(fields.values(), key=lambda field: field["key"] not in names)
         ],
+        # All fields, as columns of the table.
+        "columns": [{"key": key, "label": label} for key, label in columns.items()],
         "modules": [
             {"name": name, "choices": [{"value": str(value), "name": label} for value, label in entry_filter.choices(user, inventories)]}
             for name, entry_filter in search_filters().items()

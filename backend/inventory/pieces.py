@@ -228,6 +228,17 @@ def find_serial_numbers(inventories, text, exact=True):
     return matches
 
 
+def serial_numbers_of(entries):
+    """All serial numbers of these entries (a queryset or ids), by the id of the entry, like find_serial_numbers."""
+    numbers = {}
+    pieces = Piece.objects.filter(entry__in=entries).exclude(serial_number="")
+    for piece in pieces.order_by(F("gone_at").asc(nulls_first=True), "created_at"):
+        numbers.setdefault(piece.entry_id, []).append(_match(piece.serial_number, piece))
+    for field_value in _with_serial_number(_visible_field_values().filter(entry__in=entries)):
+        numbers.setdefault(field_value.entry_id, []).append(_match(field_value.serial_number))
+    return numbers
+
+
 def same_numbers_elsewhere(entry, pieces):
     """Other articles of the inventory with a serial number of these pieces, in pieces or in the field, by its key.
 

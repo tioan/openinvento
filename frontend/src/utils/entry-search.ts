@@ -21,14 +21,21 @@ export function removeMoreFilters(page: URLSearchParams) {
 export const isSearch = (page: URLSearchParams) =>
   Boolean(page.get("q")?.trim()) || FILTER_PARAMS.some((param) => page.has(param)) || moreFilters(page).size > 0
 
-/** The parameters of the search API for an address of the search page. */
-export function searchRequest(page: URLSearchParams, inventory: string) {
+export const isTable = (page: URLSearchParams) => page.get("view") === "table"
+
+/** The parameters of the search API for an address of the search page. The columns are only used by the table. */
+export function searchRequest(page: URLSearchParams, inventory: string, columns: string[]) {
   const request = new URLSearchParams({ inventory })
   const text = page.get("q")?.trim()
   if (text) request.set("q", text)
   for (const param of FILTER_PARAMS) for (const name of page.getAll(param)) request.append(API_NAMES[param], name)
   for (const [name, value] of page) {
     if (value && isMoreFilter(name)) request.append(name === "kind" ? "type" : name.replace(/^module\./, ""), value)
+  }
+  if (isTable(page)) {
+    const sort = page.get("sort")
+    if (sort) request.set("sort", sort)
+    for (const column of columns) request.append("columns", column)
   }
   return request.toString()
 }

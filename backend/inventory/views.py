@@ -48,6 +48,7 @@ from .code_utils import (
     qr_code_value,
     scan_base_url,
 )
+from .entry_columns import column_values, entries_csv, is_column, sort_by_column
 from .entry_filters import available_filters, filter_entries
 from .export_utils import generate_inventory_csv_export
 from .importers import import_inventory
@@ -95,8 +96,9 @@ from .pieces import (
     mark_back,
     mark_gone,
     same_numbers_elsewhere,
+    serial_numbers_of,
 )
-from .search import FILTERS, search_entries
+from .search import FILTERS, Words, search_entries
 from .serializers import (
     AddPiecesSerializer,
     ArticleAttachmentSerializer,
@@ -686,8 +688,8 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     Search for entries of all types.
 
     - inventory: the UUID of an inventory, or "all" for every inventory of the user. Required.
-    - q: words that all have to be in the name, description, identifier, label code, a barcode or a text field of an
-      entry, in any order. Capitals and umlauts don't matter. Required without a filter and without limit.
+    - q: words that all have to be in the name, description, identifier, label code, a barcode, a serial number or a
+      text field of an entry, in any order. Capitals and umlauts don't matter. Required without a filter and without limit.
     - manufacturer, category, tag: names to filter by. Each can be there several times: more manufacturers or
       categories widen the choice, more tags narrow it. An empty name stands for entries without one.
     - type: area, shelf, box or article. More types widen the choice.
@@ -697,23 +699,44 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     - field.<key>.from, field.<key>.to: a date or number, included. field.<key>.days: dates from today to this many
       days from now. field.<key>.is: true, false or an option of a select field; more options widen the choice.
     - The filters of enabled modules, see modules/entry_filters.py.
+    - sort: a column to sort by, or -column for the other direction. See entry_columns.py for the columns. Without it,
+      entries with all words in their name come first, then it goes by name.
+    - columns: columns to add to each result as {"columns": {column: value}}. Can be there several times.
     - limit (up to 100) and offset: answer with {"count", "results", "filters"} instead of a list. filters has the
       choices for each filter as [{key, name, count}], where count is the number of entries it leaves.
+
+    Each result has serial_numbers: those with one of the words, as {serial_number, piece, gone}. piece is null for a
+    number in the category field. The list is empty if only other texts match.
     """
     api_key_scope = "read"
     MAX_LIMIT = 100
-    PARAMETERS = frozenset(("inventory", "q", "limit", "offset", *FILTERS))
+    PARAMETERS = frozenset(("inventory", "q", "limit", "offset", "sort", "columns", *FILTERS))
+    MAX_COLUMNS = 100
 
     def get(self, request, *args, **kwargs):
-        params = request.query_params
+        paged = "limit" in request.query_params
+        entries, found, choices = self.find(paged)
+        if not paged:
+            return Response(self.serialize(entries, found))
+        limit = self.get_number("limit", 1, self.MAX_LIMIT)
+        offset = self.get_number("offset", 0)
+        return Response({
+            "count": len(found), "results": self.serialize(entries, found[offset:offset + limit]), "filters": choices,
+        })
+
+    def find(self, paged):
+        """The queryset that was searched, the ids of what was found and the choices of the filters."""
+        params = self.request.query_params
         text = params.get("q", "").strip()
         filters = {name: params.getlist(name) for name in FILTERS}
-        paged = "limit" in params
         if any(value not in InventoryEntryType.values for value in filters["type"]):
             raise invalid_parameter("type")
+        sort = params.get("sort", "")
+        if sort and not is_column(sort.removeprefix("-")):
+            raise invalid_parameter("sort")
         inventories = self.get_searched_inventories()
         entries = InventoryEntry.objects.filter(inventory__in=inventories)
-        only, used = filter_entries(request.user, inventories, entries, params)
+        only, used = filter_entries(self.request.user, inventories, entries, params)
         for name in params:
             # Without the filter of a disabled module, for example, there would be more results than asked for.
             if name not in self.PARAMETERS and name not in used and any(params.getlist(name)):
@@ -721,13 +744,15 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if not text and not paged and only is None and not any(filters.values()):
             raise required_parameter("q")
         found, choices = search_entries(entries, text, filters, with_choices=paged, only=only)
-        if not paged:
-            return Response(self.serialize(found))
-        limit = self.get_number("limit", 1, self.MAX_LIMIT)
-        offset = self.get_number("offset", 0)
-        return Response({
-            "count": len(found), "results": self.serialize(found[offset:offset + limit]), "filters": choices,
-        })
+        if sort:
+            found = sort_by_column(entries, found, sort.removeprefix("-"), descending=sort.startswith("-"))
+        return entries, found, choices
+
+    def get_columns(self):
+        columns = list(dict.fromkeys(self.request.query_params.getlist("columns")))
+        if len(columns) > self.MAX_COLUMNS or not all(map(is_column, columns)):
+            raise invalid_parameter("columns")
+        return columns
 
     def get_searched_inventories(self):
         inventory = self.request.query_params.get("inventory")
@@ -745,9 +770,12 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             raise invalid_parameter(name, minimum=minimum, **({"maximum": maximum} if maximum else {}))
         return int(value)
 
-    def serialize(self, ids):
+    def serialize(self, searched, ids):
         viewset = InventoryEntryViewSet
+        columns = self.get_columns()
+        words = Words(self.request.query_params.get("q", ""))
         entries = {}
+        serial_numbers = {}
         # SQLite allows a limited number of values in a query.
         for start in range(0, len(ids), 500):
             entries.update(
@@ -755,9 +783,33 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
                 .select_related(*viewset.select_related_fields).prefetch_related(*viewset.prefetch_related_fields)
                 .in_bulk()
             )
+            if words:
+                serial_numbers.update(serial_numbers_of(ids[start:start + 500]))
         # An entry may have been deleted since the search.
         found = [entries[pk] for pk in ids if pk in entries]
-        return InventoryEntrySerializer(found, many=True, context={"request": self.request}).data
+        results = InventoryEntrySerializer(found, many=True, context={"request": self.request}).data
+        for entry, result in zip(found, results, strict=True):
+            result["serial_numbers"] = [
+                match for match in serial_numbers.get(entry.pk, []) if words.any_in(match["serial_number"])
+            ]
+        if columns:
+            values = column_values(searched, columns)
+            for entry, result in zip(found, results, strict=True):
+                result["columns"] = {column: values[column].get(entry.pk) for column in columns}
+        return results
+
+
+class SearchExportView(SearchView):
+    """All results of a search as CSV. Takes the parameters of the search; columns has at least one column."""
+
+    def get(self, request, *args, **kwargs):
+        columns = self.get_columns()
+        if not columns:
+            raise required_parameter("columns")
+        entries, found, _ = self.find(paged=False)
+        response = HttpResponse(entries_csv(entries, found, columns), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="entries-{timezone.localdate().isoformat()}.csv"'
+        return response
 
 
 class SearchFiltersView(SearchView):

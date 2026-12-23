@@ -2055,12 +2055,35 @@
       "yes": "Ja"
     },
     "noInventory": "Kein Inventar verfügbar.",
-    "placeholder": "Nach Name, Beschreibung oder Code suchen",
+    "placeholder": "Nach Name, Beschreibung, Code oder Seriennummer suchen",
     "quantity": "{{count}} auf Lager",
     "searchDescription": "Einträge über ihre Texte und Codes finden oder filtern",
     "searchTitle": "Suche",
     "serialNumbers": "Seriennummer: {{numbers}}",
     "submit": "Suche",
+    "table": {
+      "cards": "Karten",
+      "choose": "Spalten",
+      "columns": {
+        "barcodes": "Barcodes",
+        "category": "Kategorie",
+        "created": "Angelegt",
+        "description": "Beschreibung",
+        "identifier": "Kennung",
+        "inventory": "Inventar",
+        "label_code": "Etikettencode",
+        "location": "Ort",
+        "name": "Name",
+        "quantity": "Menge",
+        "tags": "Tags",
+        "type": "Typ",
+        "updated": "Geändert"
+      },
+      "export": "CSV exportieren",
+      "exportHint": "Erst suchen oder filtern. Alles exportieren kannst du in den Inventareinstellungen.",
+      "table": "Tabelle",
+      "view": "Ergebnisse als"
+    },
     "types": {
       "area": "Bereich",
       "article": "Artikel",

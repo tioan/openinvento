@@ -1094,12 +1094,35 @@
       "yes": "Sí"
     },
     "noInventory": "No hay inventario disponible.",
-    "placeholder": "Buscar por nombre, descripción o código",
+    "placeholder": "Buscar por nombre, descripción, código o número de serie",
     "quantity": "{{count}} en existencias",
     "searchDescription": "Encuentra entradas por sus textos y códigos, o fíltralas",
     "searchTitle": "Buscar",
     "submit": "Buscar",
     "serialNumbers": "Número de serie: {{numbers}}",
+    "table": {
+      "cards": "Tarjetas",
+      "choose": "Columnas",
+      "columns": {
+        "barcodes": "Códigos de barras",
+        "category": "Categoría",
+        "created": "Creado",
+        "description": "Descripción",
+        "identifier": "Identificador",
+        "inventory": "Inventario",
+        "label_code": "Código de etiqueta",
+        "location": "Lugar",
+        "name": "Nombre",
+        "quantity": "Cantidad",
+        "tags": "Etiquetas",
+        "type": "Tipo",
+        "updated": "Modificado"
+      },
+      "export": "Exportar CSV",
+      "exportHint": "Primero busca o filtra. En los ajustes del inventario puedes exportar todo.",
+      "table": "Tabla",
+      "view": "Resultados como"
+    },
     "types": {
       "area": "área",
       "article": "Artículo",

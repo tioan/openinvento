@@ -2055,12 +2055,35 @@
       "yes": "Yes"
     },
     "noInventory": "No inventory available.",
-    "placeholder": "Search by name, description or code",
+    "placeholder": "Search by name, description, code or serial number",
     "quantity": "{{count}} in stock",
     "searchDescription": "Find entries by their texts and codes, or filter them",
     "searchTitle": "Search",
     "serialNumbers": "Serial number: {{numbers}}",
     "submit": "Search",
+    "table": {
+      "cards": "Cards",
+      "choose": "Columns",
+      "columns": {
+        "barcodes": "Barcodes",
+        "category": "Category",
+        "created": "Created",
+        "description": "Description",
+        "identifier": "Identifier",
+        "inventory": "Inventory",
+        "label_code": "Label code",
+        "location": "Place",
+        "name": "Name",
+        "quantity": "Quantity",
+        "tags": "Tags",
+        "type": "Type",
+        "updated": "Changed"
+      },
+      "export": "Export CSV",
+      "exportHint": "Search or filter first. The inventory settings export everything.",
+      "table": "Table",
+      "view": "Results as"
+    },
     "types": {
       "area": "Area",
       "article": "Article",
