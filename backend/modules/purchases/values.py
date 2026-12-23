@@ -32,6 +32,17 @@ class Note(StrEnum):
     WITHOUT_REPLACEMENT = "without_replacement"
 
 
+def notes_of(cost):
+    """What a cost has to say about itself."""
+    notes = {
+        Note.WITHOUT_PRICE: not cost.amounts,
+        Note.AT_LEAST: cost.unknown,
+        Note.ESTIMATED: cost.estimated,
+        Note.WITHOUT_SHARES: cost.without_shares,
+    }
+    return {note for note, applies in notes.items() if applies}
+
+
 @dataclass(frozen=True)
 class ArticleValue:
     entry: InventoryEntry
@@ -54,15 +65,7 @@ class ArticleValue:
         """An article that isn't in stock is worth nothing, so nothing is missing either."""
         if not self.stock:
             return set()
-        notes = set()
-        if not self.cost.amounts:
-            notes.add(Note.WITHOUT_PRICE)
-        if self.cost.unknown:
-            notes.add(Note.AT_LEAST)
-        if self.cost.estimated:
-            notes.add(Note.ESTIMATED)
-        if self.cost.without_shares:
-            notes.add(Note.WITHOUT_SHARES)
+        notes = notes_of(self.cost)
         if self.replacement is None:
             notes.add(Note.WITHOUT_REPLACEMENT)
         return notes

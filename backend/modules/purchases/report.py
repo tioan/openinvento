@@ -17,7 +17,7 @@ from inventory.pieces import serial_numbers_in_stock
 from modules.costs import Basis
 
 from .costs import to_cent
-from .models import PurchasedPiece, PurchaseLine
+from .models import Disposal, PurchasedPiece, PurchaseLine
 from .values import Note, load_values
 
 
@@ -42,6 +42,11 @@ class Options:
     area: InventoryEntry | None = None
     # Articles whose pieces are worth less together are left out. 0 leaves nothing out.
     lowest: Decimal = Decimal(0)
+    # Also list what was disposed of from the first to the second day.
+    period: tuple[date, date] | None = None
+    # Both can name people, so the report leaves them out unless somebody wants them.
+    with_notes: bool = False
+    with_recipients: bool = False
 
 
 @dataclass(frozen=True)
@@ -65,6 +70,31 @@ class Row:
     notes: list[Note]
     # The name of the file with its first photo, or None.
     photo: str | None
+
+    @property
+    def at_least(self):
+        return Note.AT_LEAST in self.notes
+
+
+@dataclass(frozen=True)
+class DisposalRow:
+    """Pieces that were disposed of, with the value that was saved then."""
+
+    day: date
+    reason: str
+    name: str
+    # With the area.
+    place: list[str]
+    serial_numbers: list[str]
+    pieces: int
+    # By currency. Empty if the value is unknown.
+    amounts: dict
+    notes: list[Note]
+    # By currency, empty if there was nothing.
+    received: dict
+    # Empty if there is none or the report leaves it out.
+    note: str
+    recipient: str
 
     @property
     def at_least(self):
@@ -110,6 +140,10 @@ class Report:
     left_out: Sums = field(default_factory=Sums)
     # Left out as well, because nobody knows whether they reach it.
     left_out_unknown: int = 0
+    # The earliest first, whatever the lowest value is. Their sums count disposals instead of articles.
+    disposals: list[DisposalRow] = field(default_factory=list)
+    disposed: Sums = field(default_factory=Sums)
+    received: Sums = field(default_factory=Sums)
 
     def notes(self):
         """[(note, how many articles)] for the whole report."""
@@ -145,7 +179,37 @@ def build_report(settings, options, day):
         if group.rows:
             group.rows.sort(key=lambda row: ([name.casefold() for name in row.place], row.name.casefold(), row.number))
             report.groups.append(group)
+    if options.period is not None:
+        _add_disposals(report, settings.inventory_id)
     return report
+
+
+def _add_disposals(report, inventory):
+    options = report.options
+    disposals = Disposal.objects.filter(inventory=inventory, disposed_on__range=options.period)
+    if options.area is not None:
+        # Where the articles were at that time.
+        disposals = disposals.filter(area=options.area)
+    for disposal in disposals.order_by("disposed_on", "created_at", "pk").select_related("entry").prefetch_related("pieces"):
+        if options.kind == Kind.PURCHASE:
+            amounts = {currency: Decimal(amount) for currency, amount in disposal.amounts.items()}
+            notes = [note for note in _NOTES[options.kind] if note in disposal.notes]
+        elif disposal.replacement is None:
+            amounts, notes = {}, [Note.WITHOUT_REPLACEMENT]
+        else:
+            amounts, notes = {disposal.replacement_currency: disposal.replacement}, []
+        entry = disposal.current_entry
+        row = DisposalRow(
+            day=disposal.disposed_on, reason=disposal.reason, name=entry.name if entry else disposal.entry_name,
+            place=disposal.place, serial_numbers=[each.serial_number for each in disposal.pieces.all() if each.serial_number],
+            pieces=disposal.quantity, amounts=amounts, notes=notes,
+            received={disposal.received_currency: disposal.received} if disposal.received else {},
+            note=disposal.note if options.with_notes else "",
+            recipient=disposal.recipient if options.with_recipients else "",
+        )
+        report.disposals.append(row)
+        report.disposed.add(row.amounts, row.notes)
+        report.received.add(row.received)
 
 
 def _amounts(value, kind):

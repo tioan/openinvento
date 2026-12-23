@@ -167,6 +167,8 @@ class ApiError(Enum):
     PURCHASES_TOO_MANY_PIECES = (400, "These are more recorded pieces than the number they belong to.")
     PURCHASES_PIECE_LISTED = (400, "This piece is in the purchase already.")
     PURCHASES_PIECE_RETURNED = (400, "This piece was returned to the shop. Delete the return first.")
+    PURCHASES_PIECE_DISPOSED = (400, "This piece is in another disposal already.")
+    PURCHASES_ARTICLE_GONE = (409, "The article isn't in this inventory any more.")
 
     def __init__(self, status, detail):
         self.status = status

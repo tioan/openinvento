@@ -19,7 +19,10 @@ from inventory.models import Inventory, InventoryEntry
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
 from .access import Level, can_name_owner, can_take_over, level_of, settings_of
+from .disposals import change_disposal, dispose, undo_disposal, value_again
 from .models import (
+    Disposal,
+    DisposalReason,
     MemberAccess,
     Purchase,
     PurchaseAccess,
@@ -45,13 +48,15 @@ from .recording import (
     unlink_piece,
 )
 from .report import Kind, Options, build_report
-from .report_csv import report_csv
+from .report_csv import disposals_csv, report_csv
 from .report_pdf import report_pdf
 from .report_texts import Texts
 from .serializers import (
     ChangedPurchaseSerializer,
+    DisposalSerializer,
     GonePiecesSerializer,
     LinePiecesSerializer,
+    NewDisposalSerializer,
     NewLineSerializer,
     NewOwnerSerializer,
     NewPurchaseSerializer,
@@ -63,6 +68,7 @@ from .serializers import (
     SettingsSerializer,
     SetUpSerializer,
     access_data,
+    disposal_data,
     entry_data,
     pieces_in_stock,
     purchase_data,
@@ -101,7 +107,7 @@ class PurchasesView(APIView):
         return settings
 
     def require_for(self, purchase, level):
-        """The same for one purchase. Whoever can't see it gets the 404 of a purchase that doesn't exist."""
+        """The same for one purchase or disposal. Whoever can't see it gets the 404 of a purchase that doesn't exist."""
         if level_of(self.request.user, settings_of(purchase.inventory)) < Level.SEE:
             raise Http404
         self.require(purchase.inventory, level)
@@ -435,6 +441,68 @@ class EntryView(PurchasesView):
         return Response(data)
 
 
+class DisposalListView(PurchasesView):
+    """What was given away, broke, got lost or was stolen, the latest first, in pages."""
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        self.require(inventory, Level.SEE)
+        disposals = Disposal.objects.filter(inventory=inventory)
+        if reason := request.query_params.get("reason"):
+            if reason not in DisposalReason.values:
+                raise invalid_parameter("reason")
+            disposals = disposals.filter(reason=reason)
+        disposals = disposals.select_related("entry").prefetch_related("pieces")
+        page = Paginator(disposals, PAGE_SIZE).get_page(request.query_params.get("page"))
+        return Response({
+            "count": page.paginator.count,
+            "page": page.number,
+            "pages": page.paginator.num_pages,
+            "disposals": [disposal_data(disposal) for disposal in page.object_list],
+        })
+
+    def post(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        settings = self.require(inventory, Level.RECORD)
+        serializer = NewDisposalSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fields = {"received_currency": settings.currency, **serializer.validated_data}
+        entry, remove_stock, pieces = (fields.pop(name) for name in ("entry", "remove_stock", "pieces"))
+        disposal = dispose(settings, entry, fields, remove_stock, pieces, request.user)
+        return Response(disposal_data(disposal), status=201)
+
+
+class DisposalView(PurchasesView):
+    """Change or undo one disposal. Undoing puts its pieces back into the stock."""
+
+    http_method_names = ("patch", "delete", "options")
+
+    def get_disposal(self, disposal_id):
+        disposal = get_object_or_404(Disposal.objects.select_related("inventory"), pk=disposal_id)
+        self.require_for(disposal, Level.RECORD)
+        return disposal
+
+    def patch(self, request, disposal_id):
+        disposal = self.get_disposal(disposal_id)
+        serializer = DisposalSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        return Response(disposal_data(change_disposal(disposal, serializer.validated_data)))
+
+    def delete(self, request, disposal_id):
+        undo_disposal(self.get_disposal(disposal_id))
+        return Response(status=204)
+
+
+class DisposalValueView(DisposalView):
+    """Calculate the value of a disposal again with the purchases as they are now."""
+
+    http_method_names = ("post", "options")
+
+    def post(self, request, disposal_id):
+        disposal = self.get_disposal(disposal_id)
+        return Response(disposal_data(value_again(disposal, settings_of(disposal.inventory).currency)))
+
+
 class InventoryValueView(PurchasesView):
     """What everything in an inventory is worth, with its areas. Together they are the total."""
 
@@ -500,14 +568,20 @@ class ReportView(PurchasesView):
         serializer.is_valid(raise_exception=True)
         chosen = serializer.validated_data
         texts = Texts(chosen["language"])
-        options = Options(Kind(chosen["value"]), chosen["area"], chosen["lowest"])
+        options = Options(
+            Kind(chosen["value"]), chosen["area"], chosen["lowest"], chosen["period"], chosen["notes"], chosen["recipients"],
+        )
         report = build_report(settings, options, timezone.localdate())
+        name = f"{texts('file_name')}-{report.day.isoformat()}"
         if chosen["file"] == "pdf":
-            content, content_type = report_pdf(report, texts, chosen["photos"]), "application/pdf"
+            content, content_type, name = report_pdf(report, texts, chosen["photos"]), "application/pdf", f"{name}.pdf"
+        elif chosen["file"] == "csv":
+            content, content_type, name = report_csv(report, texts), "text/csv; charset=utf-8", f"{name}.csv"
         else:
-            content, content_type = report_csv(report, texts), "text/csv; charset=utf-8"
+            first, last = (day.isoformat() for day in chosen["period"])
+            name = f"{texts('disposals_file')}-{first}-{last}.csv"
+            content, content_type = disposals_csv(report, texts), "text/csv; charset=utf-8"
         response = HttpResponse(content, content_type=content_type)
-        name = f"{texts('file_name')}-{report.day.isoformat()}.{chosen['file']}"
         response["Content-Disposition"] = content_disposition_header(True, name)
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"

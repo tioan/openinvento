@@ -91,13 +91,13 @@ class RecordingTests(PurchasesTestCase):
 
     def test_a_change_of_the_article_in_between_is_kept(self):
         """Someone saves the article while a purchase is recorded. Only the quantity is written, on top of theirs."""
-        original = recording._lock_articles
+        original = recording.lock_articles
 
         def changed_first(*args):
             InventoryEntry.objects.filter(pk=self.article.pk).update(quantity=20, name="Big clamp")
             return original(*args)
 
-        with mock.patch.object(recording, "_lock_articles", changed_first):
+        with mock.patch.object(recording, "lock_articles", changed_first):
             self.purchase(self.line(quantity=2, kind="stock"))
         self.assertEqual(self.quantity(), 22)
         self.assertEqual(self.article.name, "Big clamp")

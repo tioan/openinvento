@@ -6,7 +6,7 @@ from django.dispatch import receiver
 from account_auth.models import CustomUser
 from inventory.models import InventoryEntry, Piece
 
-from .models import PurchaseAccess, PurchasedPiece, Receipt
+from .models import DisposedPiece, PurchaseAccess, PurchasedPiece, Receipt
 
 
 @receiver(post_delete, sender=Receipt)
@@ -34,16 +34,20 @@ def forget_access_of_former_members(sender, instance, action, reverse, pk_set, *
 
 
 def _remember_names(**pieces):
-    """Purchases keep what their pieces are called, but only while the article is in the inventory of the purchase.
+    """Purchases and disposals keep what their pieces are called, but only while the article is in their inventory.
 
     What somebody writes on a piece in another inventory is none of the members' business here.
     """
-    here = PurchasedPiece.objects.filter(line__purchase__inventory=F("piece__entry__inventory"), **pieces)
-    for purchased in here.select_related("piece"):
-        piece = purchased.piece
-        if (purchased.serial_number, purchased.note) != (piece.serial_number, piece.note):
-            purchased.serial_number, purchased.note = piece.serial_number, piece.note
-            purchased.save(update_fields=("serial_number", "note"))
+    here = F("piece__entry__inventory")
+    known = [
+        *PurchasedPiece.objects.filter(line__purchase__inventory=here, **pieces).select_related("piece"),
+        *DisposedPiece.objects.filter(disposal__inventory=here, **pieces).select_related("piece"),
+    ]
+    for row in known:
+        piece = row.piece
+        if (row.serial_number, row.note) != (piece.serial_number, piece.note):
+            row.serial_number, row.note = piece.serial_number, piece.note
+            row.save(update_fields=("serial_number", "note"))
 
 
 @receiver(post_save, sender=Piece)
