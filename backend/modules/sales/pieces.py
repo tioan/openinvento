@@ -23,6 +23,16 @@ def held_for_buyers(entry_ids):
     return {pk: pieces for pk, pieces in held.items() if pieces}
 
 
+def sold_pieces(piece_ids):
+    """Answers modules/sold.py. Only sales in the inventory the article is in now count.
+
+    A piece leaves the stock just before its sale is saved. If it is gone since a later time, it had come back.
+    """
+    return SalePiece.objects.filter(
+        piece__in=piece_ids, piece__gone_at__lte=F("sale__sold_at"), sale__inventory=F("piece__entry__inventory"),
+    ).values_list("piece", flat=True)
+
+
 def holdable(entry, unheld):
     """How many of the pieces that aren't held can be held now: those that are lent out too, but not the reserved ones."""
     unheld = max(unheld, 0)

@@ -2058,7 +2058,8 @@
       "undo": "Das konnte nicht entfernt werden.",
       "warrantyDate": "Artikel {{line}}: Gib das Kaufdatum an oder statt der Monate den letzten Tag der Garantie.",
       "purchases_article_gone": "Der Artikel ist nicht mehr in diesem Inventar.",
-      "purchases_piece_disposed": "Eines dieser Stücke gehört schon zu einem anderen Abgang."
+      "purchases_piece_disposed": "Eines dieser Stücke gehört schon zu einem anderen Abgang.",
+      "purchases_piece_sold": "Eines dieser Stücke wurde verkauft. Mach zuerst den Verkauf rückgängig."
     },
     "fields": {
       "addDiscount": "Rabatt hinzufügen",

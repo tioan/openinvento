@@ -158,6 +158,19 @@ held_for_buyers([entry.pk])  # {entry.pk: 2}, empty if nothing is held
 Sales answers through `register_holds_provider()`, and only while it is enabled.
 Loans counts these pieces as taken from today on without an end.
 
+## Pieces that were sold
+
+A module that records why recorded pieces are gone asks which of them were sold:
+
+```python
+from modules.sold import sold_pieces
+
+sold_pieces([piece.pk])  # {piece.pk}, empty if it wasn't sold or is in stock again
+```
+
+Sales answers through `register_sold_provider()`, and only while it is enabled.
+Purchases doesn't offer these pieces for a disposal.
+
 ## Columns in the export
 
 A module can add columns to `entries.csv` in the export of an inventory:
