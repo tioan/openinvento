@@ -2025,6 +2025,35 @@
     },
     "inventory": "Inventory",
     "loading": "Loading...",
+    "moduleFilters": {
+      "loan": {
+        "label": "Loans",
+        "lent": "On loan",
+        "overdue": "Overdue (lent by you)"
+      }
+    },
+    "more": {
+      "addField": "Filter by a field",
+      "area": "Area",
+      "attachment": "Attachments",
+      "days": "In the next days",
+      "from": "From",
+      "no": "No",
+      "photo": "Photo",
+      "stock": "Stock",
+      "stocks": {
+        "low": "At or below the minimum",
+        "tracked": "Tracked",
+        "untracked": "Not tracked",
+        "zero": "None left"
+      },
+      "title": "More filters",
+      "to": "To",
+      "type": "Type",
+      "with": "With",
+      "without": "Without",
+      "yes": "Yes"
+    },
     "noInventory": "No inventory available.",
     "placeholder": "Search by name, description or code",
     "quantity": "{{count}} in stock",

@@ -1,11 +1,12 @@
-import { useEffect, useState, type FormEvent } from "react"
-import { LoaderCircle, Search } from "lucide-react"
+import { useEffect, useId, useState, type FormEvent } from "react"
+import { LoaderCircle, Search, SlidersHorizontalIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router"
 
 import FilterFields from "@/components/filtered-list/FilterFields"
 import ShowMore from "@/components/filtered-list/ShowMore"
 import { FILTER_PARAMS, writeFilters, type FilterOption, type FilterParam, type Filters } from "@/components/filtered-list/filters"
+import MoreFilters from "@/components/inventory/MoreFilters"
 import { AreaCard, ArticleCard, BoxCard, ShelfCard } from "@/components/inventory/entity-cards"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,12 +14,8 @@ import { useEntrySearch } from "@/hooks/use-entry-search"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import type { SearchResult } from "@/utils/api/inventory"
+import { ALL_INVENTORIES, API_NAMES, isSearch, moreFilters, removeMoreFilters, searchRequest } from "@/utils/entry-search"
 import { openInventoryOfEntry } from "@/utils/scan-code"
-
-const ALL_INVENTORIES = "all"
-
-// The page calls the category "type" in its address, like the public pages with the same filters.
-const API_NAMES: Record<FilterParam, "manufacturer" | "category" | "tag"> = { manufacturer: "manufacturer", type: "category", tag: "tag" }
 
 /** Searches and filters entries. Everything that was chosen is in the address, so a search can be bookmarked or sent. */
 export default function SearchPage() {
@@ -41,27 +38,33 @@ export default function SearchPage() {
   const filters = Object.fromEntries(
     FILTER_PARAMS.map((param) => [param, [...new Set(searchParams.getAll(param).map((name) => name.trim().toLowerCase()))]]),
   ) as Filters
-  const isSearch = text !== "" || FILTER_PARAMS.some((param) => filters[param].length > 0)
+  const chosenMore = moreFilters(searchParams).size
+  // Opens when the address brings filters, and stays open when they are reset.
+  const [moreOpen, setMoreOpen] = useState(chosenMore > 0)
+  const [hadMore, setHadMore] = useState(chosenMore > 0)
+  if (hadMore !== chosenMore > 0) {
+    setHadMore(chosenMore > 0)
+    if (chosenMore > 0) setMoreOpen(true)
+  }
+  const moreId = useId()
 
-  const request = inventory === null ? null : new URLSearchParams([
-    ["inventory", inventory], ["q", text],
-    ...FILTER_PARAMS.flatMap((param) => filters[param].map((name) => [API_NAMES[param], name])),
-  ]).toString()
+  const request = inventory === null ? null : searchRequest(searchParams, inventory)
   const { found, error, loading, loadMore } = useEntrySearch(request)
   const options = Object.fromEntries(
     FILTER_PARAMS.map((param) => [param, found?.filters[API_NAMES[param]] ?? []]),
   ) as Record<FilterParam, FilterOption[]>
   const [openError, setOpenError] = useState("")
 
+  const searches = isSearch(searchParams)
   // Whoever opens the link of a search may have selected another inventory.
   useEffect(() => {
-    if (!isSearch || !inventory || named === inventory) return
+    if (!searches || !inventory || named === inventory) return
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       next.set("inventory", inventory)
       return next
     }, { replace: true })
-  }, [inventory, isSearch, named, setSearchParams])
+  }, [inventory, searches, named, setSearchParams])
 
   function change(update: (params: URLSearchParams) => void) {
     const next = new URLSearchParams(searchParams)
@@ -111,7 +114,11 @@ export default function SearchPage() {
         {inventories.length > 1 && (
           <select
             value={inventory ?? ""}
-            onChange={(event) => change((params) => params.set("inventory", event.target.value))}
+            onChange={(event) => change((params) => {
+              params.set("inventory", event.target.value)
+              // An area, for example, only exists in one of them.
+              removeMoreFilters(params)
+            })}
             className="h-10 rounded-lg border bg-background px-3 text-sm"
             aria-label={t("search.inventory")}
           >
@@ -133,9 +140,18 @@ export default function SearchPage() {
       ) : (
         <div className="mt-6 grid gap-6" aria-busy={loading}>
           <FilterFields
-            options={options} filters={filters} count={loading ? null : found.count} typeLabel={t("search.category")}
+            options={options} filters={filters} count={null} typeLabel={t("search.category")}
             onChange={(next) => change((params) => writeFilters(params, next, options))}
           />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <Button type="button" variant="outline" aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen(!moreOpen)}>
+              <SlidersHorizontalIcon />{chosenMore > 0 ? `${t("search.more.title")} (${chosenMore})` : t("search.more.title")}
+            </Button>
+            <p className="text-muted-foreground" role="status">{!loading && t("filteredList.found", { count: found.count })}</p>
+          </div>
+          <div id={moreId} hidden={!moreOpen}>
+            {moreOpen && inventory && <MoreFilters params={searchParams} inventory={inventory} inventories={inventories} types={found.filters.type} onChange={change} />}
+          </div>
           {found.results.length === 0 ? (
             <p className="mt-4 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
           ) : (

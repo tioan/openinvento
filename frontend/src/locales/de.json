@@ -2025,6 +2025,35 @@
     },
     "inventory": "Inventar",
     "loading": "Wird geladen...",
+    "moduleFilters": {
+      "loan": {
+        "label": "Ausleihe",
+        "lent": "Verliehen",
+        "overdue": "Überfällig (von dir verliehen)"
+      }
+    },
+    "more": {
+      "addField": "Nach einem Feld filtern",
+      "area": "Bereich",
+      "attachment": "Anhänge",
+      "days": "In den nächsten Tagen",
+      "from": "Von",
+      "no": "Nein",
+      "photo": "Foto",
+      "stock": "Bestand",
+      "stocks": {
+        "low": "Am oder unter dem Mindestbestand",
+        "tracked": "Wird überwacht",
+        "untracked": "Wird nicht überwacht",
+        "zero": "Nichts mehr da"
+      },
+      "title": "Weitere Filter",
+      "to": "Bis",
+      "type": "Typ",
+      "with": "Mit",
+      "without": "Ohne",
+      "yes": "Ja"
+    },
     "noInventory": "Kein Inventar verfügbar.",
     "placeholder": "Nach Name, Beschreibung oder Code suchen",
     "quantity": "{{count}} auf Lager",

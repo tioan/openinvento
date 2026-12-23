@@ -122,7 +122,14 @@ export type SearchChoice = { key: string; name: string; count: number }
 export type SearchPageResult = {
   count: number
   results: SearchResult[]
-  filters: Record<"manufacturer" | "category" | "tag", SearchChoice[]>
+  filters: Record<"manufacturer" | "category" | "tag" | "type", SearchChoice[]>
+}
+// A field to filter by. Without categories, all entries have it.
+export type SearchField = Pick<CategoryField, "key" | "label" | "options"> & { field_type: "date" | "number" | "boolean" | "select"; categories: string[] }
+export type SearchFilters = {
+  areas: { uuid: string; name: string; inventory: string }[]
+  fields: SearchField[]
+  modules: { name: string; choices: { value: string; name: string }[] }[]
 }
 
 export type ArticleAttachment = {
@@ -580,6 +587,8 @@ export const inventoryApi = {
     deleteData<void>(`/api/inventories/${inventory}/members/${userUuid}/`),
   // inventory is a uuid or "all". Names to filter by can be there several times.
   search: (params: URLSearchParams) => fetchData<SearchPageResult>(`/api/search/?${params.toString()}`),
+  // What the search page offers besides the filters with counts.
+  searchFilters: (inventory: string) => fetchData<SearchFilters>(`/api/search/filters/?inventory=${encodeURIComponent(inventory)}`),
   update: async <T>(kind: EntityPath, uuid: string, payload: CreatePayload) => {
     const result = await patchData<EntryRecord>(`${entryEndpoint(kind)}${uuid}/`, toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T

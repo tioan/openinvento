@@ -1064,6 +1064,35 @@
     },
     "inventory": "Inventaire",
     "loading": "Chargement…",
+    "moduleFilters": {
+      "loan": {
+        "label": "Prêts",
+        "lent": "Prêté",
+        "overdue": "En retard (prêté par vous)"
+      }
+    },
+    "more": {
+      "addField": "Filtrer par un champ",
+      "area": "Zone",
+      "attachment": "Pièces jointes",
+      "days": "Dans les prochains jours",
+      "from": "De",
+      "no": "Non",
+      "photo": "Photo",
+      "stock": "Stock",
+      "stocks": {
+        "low": "Au minimum ou en dessous",
+        "tracked": "Suivi",
+        "untracked": "Non suivi",
+        "zero": "Plus rien"
+      },
+      "title": "Plus de filtres",
+      "to": "À",
+      "type": "Type",
+      "with": "Avec",
+      "without": "Sans",
+      "yes": "Oui"
+    },
     "noInventory": "Aucun inventaire disponible.",
     "placeholder": "Rechercher par nom, description ou code",
     "quantity": "{{count}} en stock",

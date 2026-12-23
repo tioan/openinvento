@@ -17,7 +17,7 @@ from .models import ArticleFieldValue, Barcode, InventoryEntry
 # The key of the default field in category_defaults.py.
 MANUFACTURER_FIELD = "manufacturer"
 # What can be filtered by, as the names of the request parameters and of the attributes of _Entry.
-FILTERS = ("manufacturer", "category", "tag")
+FILTERS = ("manufacturer", "category", "tag", "type")
 
 _LETTERS = str.maketrans({"ø": "o", "æ": "ae", "œ": "oe", "ł": "l", "đ": "d"})
 _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue"})
@@ -68,11 +68,12 @@ class _Entry:
     texts: list
     codes: list
     category: tuple
+    type: tuple
     manufacturer: tuple = ("",)
     tag: list = field(default_factory=list)
 
     def fits(self, filters, name):
-        """Several manufacturers or categories widen the choice, each tag narrows it."""
+        """Several manufacturers, categories or types widen the choice, each tag narrows it."""
         wanted = filters.get(name)
         if not wanted:
             return True
@@ -88,10 +89,10 @@ def visible_field_values(entries):
 
 
 def _load(entries, with_texts):
-    columns = entries.order_by().values_list("pk", "name", "description", "identifier", "label__code", "category__name")
+    columns = entries.order_by().values_list("pk", "name", "description", "identifier", "label__code", "category__name", "type")
     found = {
-        pk: _Entry(pk, name, [name, description or ""], [identifier, label_code or ""], (category or "",))
-        for pk, name, description, identifier, label_code, category in columns
+        pk: _Entry(pk, name, [name, description or ""], [identifier, label_code or ""], (category or "",), (kind,))
+        for pk, name, description, identifier, label_code, category, kind in columns
     }
     if with_texts:
         for pk, code in Barcode.objects.filter(entry__in=entries).order_by().values_list("entry", "value"):
@@ -143,15 +144,17 @@ def _choices(name, everything, searched, filters):
     return sorted(choices, key=lambda choice: (not choice["key"], -choice["count"], choice["key"]))
 
 
-def search_entries(entries, text="", filters=None, with_choices=False):
+def search_entries(entries, text="", filters=None, with_choices=False, only=None):
     """The ids of the entries that fit, and the choices for each filter, or None without with_choices.
 
     entries is a queryset with what the user may see. filters has a list of names for each of FILTERS; "" stands for
-    entries without one. Entries with all words in their name come first, then it goes by name.
+    entries without one. only has the ids that are left by other filters, or is None. Entries with all words in their name come first, then it goes by name.
     """
     words = Words(text)
     filters = {name: {_key(value) for value in values} for name, values in (filters or {}).items() if values}
     everything = _load(entries, bool(words))
+    if only is not None:
+        everything = [entry for entry in everything if entry.pk in only]
     searched = [entry for entry in everything if words.fit(entry.texts, entry.codes)] if words else everything
     found = [entry for entry in searched if all(entry.fits(filters, name) for name in FILTERS)]
     found.sort(key=lambda entry: (bool(words) and not words.fit([entry.name]), _spellings(entry.name)[0], entry.pk))

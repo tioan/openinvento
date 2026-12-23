@@ -1064,6 +1064,35 @@
     },
     "inventory": "Inventario",
     "loading": "Cargando...",
+    "moduleFilters": {
+      "loan": {
+        "label": "Préstamos",
+        "lent": "Prestado",
+        "overdue": "Con retraso (prestado por ti)"
+      }
+    },
+    "more": {
+      "addField": "Filtrar por un campo",
+      "area": "Área",
+      "attachment": "Archivos adjuntos",
+      "days": "En los próximos días",
+      "from": "Desde",
+      "no": "No",
+      "photo": "Foto",
+      "stock": "Existencias",
+      "stocks": {
+        "low": "En el mínimo o por debajo",
+        "tracked": "Con control",
+        "untracked": "Sin control",
+        "zero": "No queda nada"
+      },
+      "title": "Más filtros",
+      "to": "Hasta",
+      "type": "Tipo",
+      "with": "Con",
+      "without": "Sin",
+      "yes": "Sí"
+    },
     "noInventory": "No hay inventario disponible.",
     "placeholder": "Buscar por nombre, descripción o código",
     "quantity": "{{count}} en existencias",

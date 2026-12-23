@@ -48,6 +48,7 @@ from .code_utils import (
     qr_code_value,
     scan_base_url,
 )
+from .entry_filters import available_filters, filter_entries
 from .export_utils import generate_inventory_csv_export
 from .importers import import_inventory
 from .label_codes import (
@@ -77,6 +78,7 @@ from .models import (
     EntryPhoto,
     Inventory,
     InventoryEntry,
+    InventoryEntryType,
     Label,
     LabelCodeGrouping,
     Piece,
@@ -688,21 +690,37 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
       entry, in any order. Capitals and umlauts don't matter. Required without a filter and without limit.
     - manufacturer, category, tag: names to filter by. Each can be there several times: more manufacturers or
       categories widen the choice, more tags narrow it. An empty name stands for entries without one.
+    - type: area, shelf, box or article. More types widen the choice.
+    - within: the UUID of an entry. Finds it and everything below it.
+    - stock: low, zero, tracked or untracked.
+    - image, attachment: true or false.
+    - field.<key>.from, field.<key>.to: a date or number, included. field.<key>.days: dates from today to this many
+      days from now. field.<key>.is: true, false or an option of a select field; more options widen the choice.
+    - The filters of enabled modules, see modules/entry_filters.py.
     - limit (up to 100) and offset: answer with {"count", "results", "filters"} instead of a list. filters has the
       choices for each filter as [{key, name, count}], where count is the number of entries it leaves.
     """
     api_key_scope = "read"
     MAX_LIMIT = 100
+    PARAMETERS = frozenset(("inventory", "q", "limit", "offset", *FILTERS))
 
     def get(self, request, *args, **kwargs):
         params = request.query_params
         text = params.get("q", "").strip()
         filters = {name: params.getlist(name) for name in FILTERS}
         paged = "limit" in params
-        if not text and not paged and not any(filters.values()):
+        if any(value not in InventoryEntryType.values for value in filters["type"]):
+            raise invalid_parameter("type")
+        inventories = self.get_searched_inventories()
+        entries = InventoryEntry.objects.filter(inventory__in=inventories)
+        only, used = filter_entries(request.user, inventories, entries, params)
+        for name in params:
+            # Without the filter of a disabled module, for example, there would be more results than asked for.
+            if name not in self.PARAMETERS and name not in used and any(params.getlist(name)):
+                raise invalid_parameter(name)
+        if not text and not paged and only is None and not any(filters.values()):
             raise required_parameter("q")
-        entries = InventoryEntry.objects.filter(inventory__in=self.get_searched_inventories())
-        found, choices = search_entries(entries, text, filters, with_choices=paged)
+        found, choices = search_entries(entries, text, filters, with_choices=paged, only=only)
         if not paged:
             return Response(self.serialize(found))
         limit = self.get_number("limit", 1, self.MAX_LIMIT)
@@ -740,6 +758,13 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         # An entry may have been deleted since the search.
         found = [entries[pk] for pk in ids if pk in entries]
         return InventoryEntrySerializer(found, many=True, context={"request": self.request}).data
+
+
+class SearchFiltersView(SearchView):
+    """What the search can filter by besides names: areas, fields and the filters of modules. inventory as there."""
+
+    def get(self, request, *args, **kwargs):
+        return Response(available_filters(request.user, self.get_searched_inventories()))
 
 
 # region QR/ BARCODE VIEWS

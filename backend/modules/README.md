@@ -172,6 +172,24 @@ passed as `run_at`. After a start it runs once right away if that time has
 passed, so it must do no harm when it runs twice a day. It also runs while the
 module is disabled, because the module's data is kept.
 
+## Filters for the search
+
+A module can add a filter to the search over entries. Describe it with an `EntryFilter` from `modules/entry_filters.py`
+and register it in `ready()` of the `AppConfig`:
+
+```python
+def ready(self):
+    from modules.entry_filters import register_entry_filter
+
+    from .entry_filter import loan_filter
+
+    register_entry_filter("loans", loan_filter)
+```
+
+The filter is only there while the module is enabled. The search calls `find()` only with a value that `choices()`
+returned for the user. Neither may tell something that the user can't see elsewhere. The frontend takes its texts from
+`search.moduleFilters.<name>` in the locale files. `modules/loans/entry_filter.py` is an example.
+
 ## Frontend
 
 A module's frontend lives in `frontend/modules/<module-name>/`. To show a
