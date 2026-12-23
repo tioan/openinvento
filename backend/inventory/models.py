@@ -590,3 +590,23 @@ class Piece(models.Model):
         if update_fields is not None and "serial_number" in update_fields:
             kwargs["update_fields"] = {*update_fields, "serial_number_key"}
         super().save(*args, **kwargs)
+
+
+class SavedFilter(models.Model):
+    """A search that somebody has stored under a name, for themselves or for all members of the inventory."""
+    uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
+    # Where it is listed. The search itself can also be over all inventories.
+    inventory = models.ForeignKey(Inventory, on_delete=models.CASCADE, related_name="saved_filters")
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_filters")
+    name = models.CharField(max_length=100)
+    # The part after the "?" in the address of the search page. Only the frontend reads it.
+    query = models.CharField(max_length=4000)
+    is_shared = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("name", "pk")
+        constraints = (models.UniqueConstraint(fields=("inventory", "owner", "name"), name="unique_saved_filter_name"),)
+
+    def __str__(self):
+        return self.name

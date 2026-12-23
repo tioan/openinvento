@@ -135,6 +135,21 @@ export type SearchFilters = {
   modules: { name: string; choices: { value: string; name: string }[] }[]
 }
 
+/** A search that was stored under a name. */
+export type SavedFilter = {
+  uuid: string
+  inventory: string
+  name: string
+  // The parameters of the address of the search page.
+  query: string
+  // Whether all members of the inventory see it.
+  is_shared: boolean
+  is_own: boolean
+  owner_name: string
+  // The person who created it has left the inventory, so any member may delete it.
+  is_orphaned: boolean
+}
+
 export type ArticleAttachment = {
   id: number
   original_name: string
@@ -590,6 +605,10 @@ export const inventoryApi = {
     deleteData<void>(`/api/inventories/${inventory}/members/${userUuid}/`),
   // inventory is a uuid or "all". Names to filter by can be there several times.
   search: (params: URLSearchParams) => fetchData<SearchPageResult>(`/api/search/?${params.toString()}`),
+  listSavedFilters: (inventory: string) => fetchData<SavedFilter[]>(`/api/saved-filters/?inventory=${encodeURIComponent(inventory)}`),
+  createSavedFilter: (payload: Pick<SavedFilter, "inventory" | "name" | "query" | "is_shared">) => postData<SavedFilter>("/api/saved-filters/", payload),
+  updateSavedFilter: (uuid: string, payload: Partial<Pick<SavedFilter, "name" | "query" | "is_shared">>) => patchData<SavedFilter>(`/api/saved-filters/${uuid}/`, payload),
+  removeSavedFilter: (uuid: string) => deleteData<void>(`/api/saved-filters/${uuid}/`),
   // request has the parameters of the search and the columns.
   exportSearch: (request: string) => downloadFile(`/api/search/export/?${request}`, "entries.csv"),
   // What the search page offers besides the filters with counts.

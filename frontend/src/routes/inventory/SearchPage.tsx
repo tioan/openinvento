@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from "react"
-import { DownloadIcon, LayoutGridIcon, LoaderCircle, Search, SlidersHorizontalIcon, TableIcon } from "lucide-react"
+import { BookmarkIcon, DownloadIcon, LayoutGridIcon, LoaderCircle, Search, SlidersHorizontalIcon, TableIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router"
 
@@ -8,6 +8,7 @@ import ShowMore from "@/components/filtered-list/ShowMore"
 import { FILTER_PARAMS, writeFilters, type FilterOption, type FilterParam, type Filters } from "@/components/filtered-list/filters"
 import { ColumnChooser, EntryTable } from "@/components/inventory/EntryTable"
 import MoreFilters from "@/components/inventory/MoreFilters"
+import { SavedFilterDialog } from "@/components/inventory/SavedFilterDialog"
 import { AreaCard, ArticleCard, BoxCard, ShelfCard } from "@/components/inventory/entity-cards"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -19,6 +20,7 @@ import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type SearchResult } from "@/utils/api/inventory"
 import { ALL_INVENTORIES, API_NAMES, isSearch, isTable, moreFilters, removeMoreFilters, searchRequest } from "@/utils/entry-search"
 import { openInventoryOfEntry } from "@/utils/scan-code"
+import { queryToSave } from "@/utils/saved-filters"
 
 /** Searches and filters entries. Everything that was chosen is in the address, so a search can be bookmarked or sent. */
 export default function SearchPage() {
@@ -55,6 +57,9 @@ export default function SearchPage() {
   const { columns, setColumns } = useTableColumns()
   const fieldColumns = useSearchFilters(table ? inventory : null).filters?.columns ?? []
   const [exporting, setExporting] = useState(false)
+  const [saving, setSaving] = useState(false)
+  // The inventory in whose sidebar the filter is. For a search in all of them, it's the selected one.
+  const savedIn = inventory === ALL_INVENTORIES ? selectedInventoryUuid : inventory
 
   const request = inventory === null ? null : searchRequest(searchParams, inventory, columns)
   const { found, error, loading, loadMore } = useEntrySearch(request)
@@ -186,6 +191,7 @@ export default function SearchPage() {
             </Button>
             <p className="text-muted-foreground" role="status">{!loading && t("filteredList.found", { count: found.count })}</p>
             <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+              {searches && <Button type="button" variant="outline" onClick={() => setSaving(true)}><BookmarkIcon />{t("search.saved.save")}</Button>}
               {table && <ColumnChooser columns={columns} fields={fieldColumns} onChange={setColumns} />}
               {table && (
                 // The search API needs something to search for, or it would export everything by mistake.
@@ -227,6 +233,12 @@ export default function SearchPage() {
             <ShowMore key={`${found.request} ${found.results.length}`} onMore={loadMore} />
           )}
         </div>
+      )}
+      {saving && savedIn && (
+        <SavedFilterDialog
+          inventory={savedIn} query={queryToSave(searchParams)} onClose={() => setSaving(false)}
+          inventoryName={inventories.find(({ uuid }) => uuid === savedIn)?.name ?? ""}
+        />
       )}
     </BaseScreen>
   )
