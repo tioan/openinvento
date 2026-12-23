@@ -35,8 +35,8 @@ test('a visitor asks for several items, and a part of them is accepted', async (
   await expectNoSidewaysScrolling(visitor)
   await look(visitor, 'request-own-periods')
   await form.locator('button[type=submit]').click()
-  await form.getByRole('switch', { name: t('collections.requests.remember') }).click()
-  await button(visitor, 'collections.requests.done').click()
+  await form.getByRole('switch', { name: t('visitorRequests.remember') }).click()
+  await button(visitor, 'visitorRequests.done').click()
   await expect(button(visitor, 'collections.requests.continue')).toHaveCount(0)
   await expect(visitor.getByRole('link', { name: 'Battery pack 18 V × 2' })).toBeVisible()
 
@@ -45,7 +45,7 @@ test('a visitor asks for several items, and a part of them is accepted', async (
   await expect(request.getByText(t('collections.requests.free'))).toHaveCount(3)
   await expectFitsOnPhone(page)
   await look(page, 'request-list')
-  await request.getByRole('button', { name: t('collections.requests.accept'), exact: true }).click()
+  await request.getByRole('button', { name: t('visitorRequests.accept'), exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('checkbox', { checked: true })).toHaveCount(3)
 
@@ -62,7 +62,7 @@ test('a visitor asks for several items, and a part of them is accepted', async (
   await dialog.getByRole('checkbox', { name: 'Bicycle pump' }).uncheck()
   await expectFitsOnPhone(page)
   await look(page, 'request-accept')
-  await dialog.getByRole('button', { name: t('collections.requests.accept'), exact: true }).click()
+  await dialog.getByRole('button', { name: t('visitorRequests.accept'), exact: true }).click()
   await expect(dialog).toContainText(t('collections.requests.missing.title'))
   await expect(dialog.getByRole('listitem')).toHaveText('Stapler')
   await look(page, 'request-missing')
