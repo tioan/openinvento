@@ -451,6 +451,9 @@
     "addCover": "Añadir imagen de portada",
     "replaceCover": "Reemplazar imagen de portada",
     "removeCover": "Quitar imagen de portada",
+    "partOf": "Parte de",
+    "partOfNone": "Ninguna otra colección",
+    "partOfHint": "La colección superior muestra entonces también las entradas de esta.",
     "entries": "Entradas",
     "noEntries": "Esta colección todavía no tiene entradas.",
     "addEntry": "Añadir",
@@ -460,6 +463,7 @@
     "boxes": "Cajas",
     "noLocation": "Sin ubicación",
     "removeEntry": "Quitar {{name}} de la colección",
+    "fromCollection": "De {{name}}",
     "ownership": "Propietario y edición",
     "ownedBy": "Propietario: {{name}}",
     "noOwner": "Esta colección no tiene propietario. Cualquier miembro puede asumirla.",
@@ -497,6 +501,7 @@
       "confirmTitle": "¿Hacer pública esta colección?",
       "confirmText": "Cualquiera que tenga el enlace ve, sin iniciar sesión, el nombre, la descripción y la portada, además del nombre y la foto de cada entrada. Puedes ocultar entradas concretas en la vista pública.",
       "sharedWarning": "Todos los miembros del inventario pueden editar esta colección. Si un miembro añade una entrada, su nombre y su foto pasan a ser públicos.",
+      "aboveHint": "Sus entradas aparecen entonces también en la colección pública «{{name}}», de la que esta forma parte.",
       "confirm": "Hacer pública",
       "modeConfirm": "¿Permitir que todos los miembros la editen?",
       "transferHint": "Seguirá siendo pública y solo el nuevo propietario podrá cambiarlo.",
@@ -532,7 +537,19 @@
       "collection_entry_wrong_inventory": "Las entradas deben pertenecer al inventario de la colección.",
       "collection_entry_not_found": "La entrada no existe o no tienes acceso a ella.",
       "collection_owner_not_member": "El nuevo propietario debe ser miembro del inventario.",
-      "collection_has_owner": "La colección ya tiene propietario."
+      "collection_has_owner": "La colección ya tiene propietario.",
+      "collection_parent_wrong_inventory": "Una colección solo puede formar parte de otra del mismo inventario.",
+      "collection_parent_read_only": "No puedes cambiar la colección de la que esta debe formar parte.",
+      "collection_parent_loop": "Una colección no puede formar parte de sí misma ni de una colección que contiene.",
+      "collection_too_deep": "Las colecciones se pueden anidar en un máximo de 5 niveles."
+    },
+    "below": {
+      "title": "Colecciones dentro de esta",
+      "newName": "Nombre de una colección nueva",
+      "create": "Crear aquí",
+      "takeOut": "Sacar {{name}} de esta colección",
+      "private": "Privada",
+      "privateHint": "Los visitantes de la vista pública no ven las entradas de estas colecciones privadas: {{names}}"
     }
   },
   "publicpage": {

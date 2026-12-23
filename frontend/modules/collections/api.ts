@@ -13,12 +13,15 @@ export type CollectionPermissions = {
 export type Collection = {
   uuid: string
   inventory: string
+  // The collection this one is part of, or null.
+  parent: string | null
   name: string
   description: string
   // API path of the cover image, or null.
   cover: string | null
   owner: { uuid: string; username: string; name: string } | null
   edit_mode: EditMode
+  // With the entries of the collections below it, each once.
   entry_count: number
   permissions: CollectionPermissions
   // Whether the public link works right now; false without an owner.
@@ -43,9 +46,15 @@ export type CollectionItem = {
   added_at: string
   // Left out of the public view.
   hidden: boolean
+  // The collection below this one that the entry comes from; null for its own entries.
+  from_collection: { uuid: string; name: string } | null
 }
 
-export type CollectionDetail = Collection & { entries: CollectionItem[] }
+export type CollectionDetail = Collection & {
+  entries: CollectionItem[]
+  // The collections above it, the top one first.
+  path: { uuid: string; name: string }[]
+}
 
 export type Candidate = { uuid: string; name: string; type: "article" | "box" }
 
@@ -72,9 +81,9 @@ export const collectionsApi = {
   // The collections of the entry's inventory, each with has_entry.
   forEntry: (entry: string) => fetchData<Collection[]>(`${base}?entry=${encodeURIComponent(entry)}`),
   get: (uuid: string) => fetchData<CollectionDetail>(`${base}${uuid}/`),
-  create: (payload: { inventory: string; name: string; description: string }) =>
+  create: (payload: { inventory: string; name: string; description: string; parent?: string }) =>
     postData<CollectionDetail>(base, payload),
-  update: (uuid: string, payload: Partial<Pick<Collection, "name" | "description" | "edit_mode">>) =>
+  update: (uuid: string, payload: Partial<Pick<Collection, "name" | "description" | "edit_mode" | "parent">>) =>
     patchData<CollectionDetail>(`${base}${uuid}/`, payload),
   remove: (uuid: string) => deleteData<void>(`${base}${uuid}/`),
   addEntries: (uuid: string, entries: string[]) => postData<CollectionDetail>(`${base}${uuid}/entries/`, { entries }),

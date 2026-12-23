@@ -10,10 +10,12 @@ import BaseScreen from "@/layouts/BaseScreen"
 import { ApiError } from "@/utils/api/base"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
-import { collectionErrorMessage, collectionsApi, type Candidate, type CollectionDetail, type EditMode } from "./api"
+import { collectionErrorMessage, collectionsApi, type Candidate, type Collection, type CollectionDetail, type EditMode } from "./api"
+import CollectionsBelow from "./CollectionsBelow"
 import EntryPicker from "./EntryPicker"
 import PublicViewSection from "./PublicViewSection"
 import TakeOverButton from "./TakeOverButton"
+import { descendantsOf, inTreeOrder, pathName } from "./tree"
 
 const selectClass = "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
 
@@ -33,6 +35,10 @@ function CollectionView({ uuid }: { uuid: string }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
+  const [parent, setParent] = useState("")
+  // All collections of the inventory, for the ones below this one and to choose the one above.
+  const [collections, setCollections] = useState<Collection[]>([])
+  const [collectionsError, setCollectionsError] = useState<unknown>(null)
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [picked, setPicked] = useState<Candidate | null>(null)
   const [members, setMembers] = useState<InventoryUser[]>([])
@@ -69,6 +75,18 @@ function CollectionView({ uuid }: { uuid: string }) {
       .catch((err: unknown) => { if (active) setCandidatesError(err) })
     return () => { active = false }
   }, [inventory, canEdit, candidatesAttempt])
+
+  // Loaded again with every change of this collection, which can move it or one below it.
+  useEffect(() => {
+    if (!inventory) return
+    let active = true
+    collectionsApi.list(inventory).then((loaded) => {
+      if (!active) return
+      setCollections(loaded)
+      setCollectionsError(null)
+    }).catch((err: unknown) => { if (active) setCollectionsError(err) })
+    return () => { active = false }
+  }, [inventory, collection])
 
   const ownerUuid = collection?.owner?.uuid
 
@@ -116,19 +134,43 @@ function CollectionView({ uuid }: { uuid: string }) {
 
   const current = collection
   const cover = collectionsApi.coverUrl(current)
-  const inCollection = new Set(current.entries.map((entry) => entry.uuid))
+  // An entry that shows because of a collection below can still be added to this one itself.
+  const inCollection = new Set(current.entries.filter((entry) => !entry.from_collection).map((entry) => entry.uuid))
+  const below = new Set([current.uuid, ...descendantsOf(collections, current.uuid).map((collection) => collection.uuid)])
+  const possibleParents = inTreeOrder(collections).filter(({ collection: candidate }) =>
+    candidate.uuid === current.parent || (candidate.permissions.can_edit && !below.has(candidate.uuid)))
   const freeCandidates = candidates.filter((candidate) => !inCollection.has(candidate.uuid))
 
   function startEditing() {
     setName(current.name)
     setDescription(current.description)
+    setParent(current.parent ?? "")
     setEditing(true)
   }
 
   async function saveDetails(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const saved = await run(() => collectionsApi.update(current.uuid, { name: name.trim(), description: description.trim() }), "collections.errors.save")
+    const saved = await run(() => collectionsApi.update(current.uuid, {
+      name: name.trim(),
+      description: description.trim(),
+      ...(parent === (current.parent ?? "") ? {} : { parent: parent || null }),
+    }), "collections.errors.save")
     if (saved) setEditing(false)
+  }
+
+  async function takeOut(child: Collection) {
+    await run(async () => {
+      await collectionsApi.update(child.uuid, { parent: null })
+      return collectionsApi.get(current.uuid)
+    }, "collections.errors.save")
+  }
+
+  async function createBelow(childName: string) {
+    let created: string | null = null
+    const done = await run(async () => {
+      created = (await collectionsApi.create({ inventory: current.inventory, name: childName, description: "", parent: current.uuid })).uuid
+    }, "collections.errors.create")
+    if (done && created) navigate(`/app/collections/${created}`)
   }
 
   async function addPicked() {
@@ -181,6 +223,18 @@ function CollectionView({ uuid }: { uuid: string }) {
       ) : undefined}
     >
       <div className="flex w-full flex-col gap-8">
+        {current.path.length > 0 && (
+          <nav aria-label={t("collections.partOf")} className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
+            <span>{t("collections.partOf")}:</span>
+            {current.path.map((above, index) => (
+              <span key={above.uuid} className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                {index > 0 && <span aria-hidden="true">›</span>}
+                <Link to={`/app/collections/${above.uuid}`} className="truncate text-primary underline-offset-4 hover:underline">{above.name}</Link>
+              </span>
+            ))}
+          </nav>
+        )}
+
         {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
 
         {cover && <img src={cover} alt="" className="max-h-72 w-full rounded-xl border object-cover" />}
@@ -195,6 +249,16 @@ function CollectionView({ uuid }: { uuid: string }) {
               {t("collections.description")}
               <Textarea value={description} maxLength={750} onChange={(event) => setDescription(event.target.value)} />
             </label>
+            {possibleParents.length > 0 && (
+              <label className="grid min-w-0 gap-1.5 text-sm">
+                {t("collections.partOf")}
+                <select name="parent" className={`${selectClass} w-full min-w-0`} value={parent} onChange={(event) => setParent(event.target.value)}>
+                  <option value="">{t("collections.partOfNone")}</option>
+                  {possibleParents.map((node) => <option key={node.collection.uuid} value={node.collection.uuid}>{pathName(node)}</option>)}
+                </select>
+                <span className="text-muted-foreground">{t("collections.partOfHint")}</span>
+              </label>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <input ref={coverInput} type="file" accept="image/png,image/jpeg" className="hidden" onChange={(event) => void uploadCover(event.target.files?.[0])} />
               <Button type="button" variant="outline" disabled={busy} onClick={() => coverInput.current?.click()}><ImageIcon />{cover ? t("collections.replaceCover") : t("collections.addCover")}</Button>
@@ -208,6 +272,9 @@ function CollectionView({ uuid }: { uuid: string }) {
         ) : current.description && (
           <p className="whitespace-pre-line text-muted-foreground">{current.description}</p>
         )}
+
+        {collectionsError !== null && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{collectionErrorMessage(collectionsError, t, "collections.errors.load")}</p>}
+        <CollectionsBelow collection={current} collections={collections} busy={busy} onTakeOut={(child) => void takeOut(child)} onCreate={(childName) => void createBelow(childName)} />
 
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t("collections.entries")}</h2>
@@ -244,30 +311,36 @@ function CollectionView({ uuid }: { uuid: string }) {
                       {entry.hidden && <span className="block text-xs text-muted-foreground">{t("collections.public.hidden")}</span>}
                     </span>
                   </Link>
-                  <span className="flex shrink-0">
-                    {isOwner && (
-                      <Button
-                        type="button" variant="ghost" size="icon" disabled={busy}
-                        title={t(entry.hidden ? "collections.public.show" : "collections.public.hide", { name: entry.name })}
-                        aria-label={t(entry.hidden ? "collections.public.show" : "collections.public.hide", { name: entry.name })}
-                        onClick={() => void run(() => collectionsApi.setHidden(current.uuid, entry.uuid, !entry.hidden), "collections.errors.hide")}
-                      >
-                        {entry.hidden ? <EyeOffIcon /> : <EyeIcon />}
-                      </Button>
-                    )}
-                    {canEdit && (
-                      <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("collections.removeEntry", { name: entry.name })} onClick={() => void removeEntry(entry.uuid)}>
-                        <XIcon />
-                      </Button>
-                    )}
-                  </span>
+                  {entry.from_collection ? (
+                    <Link to={`/app/collections/${entry.from_collection.uuid}`} className="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground underline-offset-4 hover:underline">
+                      {t("collections.fromCollection", { name: entry.from_collection.name })}
+                    </Link>
+                  ) : (
+                    <span className="flex shrink-0">
+                      {isOwner && (
+                        <Button
+                          type="button" variant="ghost" size="icon" disabled={busy}
+                          title={t(entry.hidden ? "collections.public.show" : "collections.public.hide", { name: entry.name })}
+                          aria-label={t(entry.hidden ? "collections.public.show" : "collections.public.hide", { name: entry.name })}
+                          onClick={() => void run(() => collectionsApi.setHidden(current.uuid, entry.uuid, !entry.hidden), "collections.errors.hide")}
+                        >
+                          {entry.hidden ? <EyeOffIcon /> : <EyeIcon />}
+                        </Button>
+                      )}
+                      {canEdit && (
+                        <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("collections.removeEntry", { name: entry.name })} onClick={() => void removeEntry(entry.uuid)}>
+                          <XIcon />
+                        </Button>
+                      )}
+                    </span>
+                  )}
                 </div>
               ))}
             </div>
           )}
         </section>
 
-        <PublicViewSection collection={current} busy={busy} run={run} />
+        <PublicViewSection collection={current} collections={collections} busy={busy} run={run} />
 
         <section className="grid gap-4 rounded-xl border bg-muted/15 p-5 text-sm">
           <h2 className="font-semibold">{t("collections.ownership")}</h2>

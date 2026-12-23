@@ -451,6 +451,9 @@
     "addCover": "Add cover image",
     "replaceCover": "Replace cover image",
     "removeCover": "Remove cover image",
+    "partOf": "Part of",
+    "partOfNone": "No other collection",
+    "partOfHint": "The collection above then also shows the entries of this one.",
     "entries": "Entries",
     "noEntries": "No entries in this collection yet.",
     "addEntry": "Add",
@@ -460,6 +463,7 @@
     "boxes": "Boxes",
     "noLocation": "No location",
     "removeEntry": "Remove {{name}} from the collection",
+    "fromCollection": "From {{name}}",
     "ownership": "Owner and editing",
     "ownedBy": "Owner: {{name}}",
     "noOwner": "This collection has no owner. Any member can take it over.",
@@ -497,6 +501,7 @@
       "confirmTitle": "Make this collection public?",
       "confirmText": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry, without signing in. You can hide single entries from the public view.",
       "sharedWarning": "All members of the inventory can edit this collection. Any member who adds an entry makes its name and photo public.",
+      "aboveHint": "Its entries then also show in the public collection “{{name}}”, which this one is part of.",
       "confirm": "Make public",
       "modeConfirm": "Let all members edit it?",
       "transferHint": "It stays public, and only the new owner can change that.",
@@ -532,7 +537,19 @@
       "collection_entry_wrong_inventory": "Entries must belong to the collection's inventory.",
       "collection_entry_not_found": "The entry doesn't exist or isn't accessible.",
       "collection_owner_not_member": "The new owner must be a member of the inventory.",
-      "collection_has_owner": "The collection already has an owner."
+      "collection_has_owner": "The collection already has an owner.",
+      "collection_parent_wrong_inventory": "A collection can only be part of one from the same inventory.",
+      "collection_parent_read_only": "You can’t change the collection that this one should be part of.",
+      "collection_parent_loop": "A collection can’t be part of itself or of a collection below it.",
+      "collection_too_deep": "Collections can be nested at most 5 levels deep."
+    },
+    "below": {
+      "title": "Collections in this one",
+      "newName": "Name of a new collection",
+      "create": "Create here",
+      "takeOut": "Take {{name}} out of this collection",
+      "private": "Private",
+      "privateHint": "Visitors of the public view don’t see the entries of these private collections: {{names}}"
     }
   },
   "publicpage": {

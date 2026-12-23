@@ -7,21 +7,24 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 
-import { collectionsApi, publicCollectionUrl, type CollectionDetail } from "./api"
+import { collectionsApi, publicCollectionUrl, type Collection, type CollectionDetail } from "./api"
 
 type PublicViewSectionProps = {
   collection: CollectionDetail
+  // All collections of the inventory.
+  collections: Collection[]
   busy: boolean
   run: (action: () => Promise<CollectionDetail | void>, fallbackKey: string) => Promise<boolean>
 }
 
 /** The public view of a collection: the owner switches it, the other members see the link while it works. */
-export default function PublicViewSection({ collection, busy, run }: PublicViewSectionProps) {
+export default function PublicViewSection({ collection, collections, busy, run }: PublicViewSectionProps) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
   const [copiedLink, setCopiedLink] = useState<string | null>(null)
   const isOwner = collection.permissions.is_owner
   const link = collection.is_public && collection.public_token ? publicCollectionUrl(collection.public_token) : null
+  const above = collections.find((candidate) => candidate.uuid === collection.parent)
   const copied = link !== null && copiedLink === link
 
   if (!isOwner && !link) return null
@@ -95,6 +98,7 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
           {collection.edit_mode === "shared" && (
             <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">{t("collections.public.sharedWarning")}</p>
           )}
+          {above?.is_public && <p>{t("collections.public.aboveHint", { name: above.name })}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setConfirming(false)}>{t("collections.cancel")}</Button>
             <Button type="button" onClick={() => void publish()}>{t("collections.public.confirm")}</Button>

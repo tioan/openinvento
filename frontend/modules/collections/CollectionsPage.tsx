@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import BaseScreen from "@/layouts/BaseScreen"
 
 import { collectionErrorMessage, collectionsApi, type Collection } from "./api"
+import { inTreeOrder } from "./tree"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
 
 /** The collections of the selected inventory, with a form to create one. */
@@ -74,7 +75,7 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
             <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.empty")}</div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {collections.map((collection) => {
+              {inTreeOrder(collections).map(({ collection, above }) => {
                 const cover = collectionsApi.coverUrl(collection)
                 return (
                   <Link key={collection.uuid} to={`/app/collections/${collection.uuid}`} className="group overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/50">
@@ -85,6 +86,7 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
                     )}
                     <div className="grid gap-1 p-4">
                       <p className="truncate font-medium group-hover:text-primary">{collection.name}</p>
+                      {above.length > 0 && <p className="truncate text-xs text-muted-foreground">{t("collections.partOf")}: {above.map((parent) => parent.name).join(" › ")}</p>}
                       {collection.description && <p className="line-clamp-2 text-sm text-muted-foreground">{collection.description}</p>}
                       <p className="flex items-center gap-2 text-xs text-muted-foreground">
                         {t("collections.entryCount", { count: collection.entry_count })}
