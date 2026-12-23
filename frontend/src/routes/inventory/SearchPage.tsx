@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { inventoryApi, type SearchResult } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
+import { articlePath } from "@/utils/scan-code"
 
 export default function SearchPage() {
   const { t } = useTranslation()
@@ -108,10 +109,18 @@ export default function SearchPage() {
               <ArticleCard
                 key={`${article.type}-${article.uuid}`}
                 name={article.name}
-                subtitle={`${article.identifier} · ${t("search.quantity", { count: article.quantity })}`}
+                subtitle={[
+                  article.identifier,
+                  t("search.quantity", { count: article.quantity }),
+                  article.serial_numbers.length > 0 && t("search.serialNumbers", {
+                    numbers: article.serial_numbers
+                      .map((found) => found.gone ? `${found.serial_number} (${t("articles.pieces.noLongerInStock")})` : found.serial_number)
+                      .join(", "),
+                  }),
+                ].filter(Boolean).join(" · ")}
                 articleIcon={article.icon}
                 articleImage={article.image}
-                onOpen={() => navigate(`/app/articles/${article.uuid}`)}
+                onOpen={() => navigate(articlePath(article.uuid, article.serial_numbers.length === 1 ? article.serial_numbers[0].piece : null))}
               />
             )
           ))}

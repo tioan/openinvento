@@ -24,7 +24,7 @@ function EntityCard({ name, subtitle = null, icon: Icon, onOpen, onRename, onDel
         <div className={list ? "min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4" : ""}>
           <div className="min-w-0">
             <h3 className="truncate font-medium">{name}</h3>
-            {subtitle && !compact && <p className={`${viewMode === "list" ? "" : "mt-1"} text-sm text-muted-foreground`}>{subtitle}</p>}
+            {subtitle && !compact && <p className={`${viewMode === "list" ? "" : "mt-1"} text-sm wrap-anywhere text-muted-foreground`}>{subtitle}</p>}
             {compact && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">{subtitle && <span className="text-sm text-muted-foreground">{subtitle}</span>}{showTags && tags.map((tag) => <span key={tag.uuid} className="rounded-full border px-1.5 py-0.5 text-xs leading-4" style={{ borderColor: tag.color, backgroundColor: `${tag.color}18` }}>{tag.name}</span>)}</div>}
             {!compact && showTags && (tags.length > 0 || viewMode === "grid") && <div className={`flex flex-wrap gap-1 ${viewMode === "grid" ? "mt-1 min-h-3" : "mt-1"}`}>{tags.map((tag) => <span key={tag.uuid} className="rounded-full border px-1.5 py-0.5 text-[10px] leading-3" style={{ borderColor: tag.color, backgroundColor: `${tag.color}18` }}>{tag.name}</span>)}</div>}
           </div>
