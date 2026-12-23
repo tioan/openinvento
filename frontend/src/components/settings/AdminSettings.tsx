@@ -326,6 +326,11 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
                     {t(`settings.admin.modules.problems.${module.problem.code}`)}
                     {module.problem.missing.length > 0 && ` ${t("settings.admin.modules.problems.missing", { names: module.problem.missing.join(", ") })}`}
                   </p>}
+                  {module.external && <p>
+                    {t("settings.admin.modules.external.details", { version: module.external.version })}
+                    {module.external.license && ` · ${t("settings.admin.modules.external.license", { license: module.external.license })}`}
+                    {module.external.source && <>{" · "}<a href={module.external.source} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{t("settings.admin.modules.external.source")}</a></>}
+                  </p>}
                   {module.uses.length > 0 && (
                     <ul className="list-disc pl-5">
                       {module.uses.map((use) => (

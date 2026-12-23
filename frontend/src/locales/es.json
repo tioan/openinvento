@@ -888,11 +888,22 @@
         },
         "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?",
         "problems": {
+          "files_changed": "Este módulo no está en funcionamiento: sus archivos han cambiado desde la instalación.",
+          "files_missing": "Este módulo no está en funcionamiento: faltan sus archivos. Vuelve a instalarlo.",
+          "import_failed": "Este módulo no está en funcionamiento: contiene un error. Los detalles están en el registro del servidor.",
           "missing": "Falta: {{names}}.",
+          "name_taken": "Este módulo no está en funcionamiento: OpenInvento ya usa su nombre.",
           "needs_newer_core": "Este módulo no está en marcha: necesita una versión más reciente de OpenInvento.",
-          "needs_newer_module": "Este módulo no está en marcha: se escribió para una versión anterior de OpenInvento y necesita una actualización."
+          "needs_newer_module": "Este módulo no está en marcha: se escribió para una versión anterior de OpenInvento y necesita una actualización.",
+          "not_trusted": "Este módulo no está en funcionamiento: no está firmado por un catálogo de confianza y la instancia tampoco lo permite.",
+          "switched_off": "Este módulo no está en funcionamiento: los módulos externos están desactivados en esta instancia."
         },
-        "outboundConfirm": "{{name}} envía datos de esta instancia a otros servidores. ¿Activarlo?"
+        "outboundConfirm": "{{name}} envía datos de esta instancia a otros servidores. ¿Activarlo?",
+        "external": {
+          "details": "Módulo externo, versión {{version}}",
+          "license": "Licencia: {{license}}",
+          "source": "Código fuente"
+        }
       },
       "name": "Nombre",
       "newUser": "Nuevo usuario",

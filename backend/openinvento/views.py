@@ -26,6 +26,7 @@ from account_auth.permissions import (
 )
 from account_auth.serializers import InstanceSettingsSerializer, users_have_email
 from inventory.models import ArticleAttachment, InventoryEntry
+from modules.external import STATE_FILE
 from modules.registry import get_available_modules, get_incompatible_modules
 
 from .api_errors import ApiError, api_error, field_error
@@ -131,11 +132,16 @@ class InstanceBackupView(APIView):
             copy_database(database_copy)
             archive.write(database_copy, BACKUP_DATABASE_NAME)
             # The cache holds throttle counters, which must not be restored from a backup.
-            cache_path = os.path.join(data_dir, "cache")
+            # Of the external modules only the list belongs into a backup: it has names and versions, but no code.
+            modules_path = str(os.path.realpath(settings.EXTERNAL_MODULES_DIR))
+            left_out = {os.path.join(data_dir, "cache"), modules_path}
+            modules_state = os.path.join(modules_path, STATE_FILE)
+            if os.path.isfile(modules_state):
+                archive.write(modules_state, os.path.relpath(modules_state, data_dir))
             for root, directories, filenames in os.walk(data_dir, followlinks=False):
                 directories[:] = [
                     name for name in directories
-                    if not os.path.islink(os.path.join(root, name)) and os.path.join(root, name) != cache_path
+                    if not os.path.islink(os.path.join(root, name)) and os.path.join(root, name) not in left_out
                 ]
                 for filename in filenames:
                     source_path = os.path.join(root, filename)
@@ -166,6 +172,10 @@ def _module_details(module):
         # Why the module can't run here, with the names of what is missing, or None.
         "problem": {"code": problem.code, "missing": list(problem.missing)} if problem else None,
         "has_settings": bool(module.manifest.instance_settings),
+        # For modules from outside of the image: which version is installed and where it comes from.
+        "external": {
+            "version": module.manifest.version, "license": module.manifest.license, "source": module.manifest.source,
+        } if module.external else None,
     }
 
 

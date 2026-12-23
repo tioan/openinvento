@@ -920,12 +920,23 @@
       "member": "Member",
       "modules": {
         "description": "Choose which optional modules are available in this instance",
+        "external": {
+          "details": "External module, version {{version}}",
+          "license": "License: {{license}}",
+          "source": "Source code"
+        },
         "noAvailableModules": "No optional modules are installed.",
         "outboundConfirm": "{{name}} sends data from this instance to other servers. Enable it?",
         "problems": {
+          "files_changed": "This module isn't running: its files have been changed since the installation.",
+          "files_missing": "This module isn't running: its files are missing. Install it again.",
+          "import_failed": "This module isn't running: it is broken. The log of the server has the details.",
           "missing": "Missing: {{names}}.",
+          "name_taken": "This module isn't running: OpenInvento itself uses its name.",
           "needs_newer_core": "This module isn't running: it needs a newer version of OpenInvento.",
-          "needs_newer_module": "This module isn't running: it was written for an older version of OpenInvento and needs an update."
+          "needs_newer_module": "This module isn't running: it was written for an older version of OpenInvento and needs an update.",
+          "not_trusted": "This module isn't running: it isn't signed by a trusted catalog, and the instance doesn't allow it either.",
+          "switched_off": "This module isn't running: external modules are switched off on this instance."
         },
         "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?",
         "title": "Modules",

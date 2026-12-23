@@ -5,10 +5,17 @@ An administrator decides whether to enable a module from what the instance setti
 aren't signed in has to say so, and this check makes sure it does. The same goes for "notify" and modules that
 register kinds of notifications.
 
-Another check warns about modules that don't fit the module API of this version (see contract.py).
+Another check warns about modules that can't run here (see contract.py and external.py). The last one is about the
+foreign keys of external modules, whose tables stay when they aren't loaded.
 """
 
+from importlib import import_module
+
+from django.apps import apps
+from django.conf import settings
 from django.core import checks
+from django.db import models
+from django.db.models.deletion import DatabaseOnDelete
 from django.urls import URLPattern, URLResolver, include
 from rest_framework.permissions import (
     AND,
@@ -144,11 +151,93 @@ def check_incompatible_modules(app_configs=None, **kwargs):
     """Only a warning: the instance runs without these modules."""
     from modules.registry import get_incompatible_modules
 
+    # The checks run in any order, and the URLs of an external module are only imported here.
+    import_module(settings.ROOT_URLCONF)
     return [
         checks.Warning(
             f"Module {module.name!r} is not loaded. {module.manifest.problem.text}",
-            hint="Install a version of the module that fits this version of OpenInvento.",
+            hint=(
+                "See the instance settings, or run: manage.py module list" if module.external
+                else "Install a version of the module that fits this version of OpenInvento."
+            ),
             id="modules.W001",
         )
         for module in get_incompatible_modules()
     ]
+
+
+def _foreign_keys(model):
+    return [field for field in model._meta.local_fields if isinstance(field, models.ForeignKey)]
+
+
+def _deleted_by_database(model):
+    """Whether the database deletes rows of a model without Django noticing."""
+    return any(field.remote_field.on_delete is models.DB_CASCADE for field in _foreign_keys(model))
+
+
+def check_foreign_keys(module_name, module_models, where=""):
+    """Return the check errors for foreign keys that get in the way while the module isn't loaded.
+
+    Its tables stay then, but Django doesn't know them. If their rows point to something of core with a constraint,
+    deleting that would fail, for example an inventory. So the database has to take care of these rows itself, and of
+    everything in the module that belongs to them.
+    """
+    errors = []
+    for model in module_models:
+        for field in _foreign_keys(model):
+            target, on_delete = field.remote_field.model, field.remote_field.on_delete
+            outside = target._meta.app_label != model._meta.app_label
+            if on_delete in (models.DB_CASCADE, models.DB_SET_NULL):
+                continue
+            if not outside and not _deleted_by_database(target):
+                continue
+            name = f"{model._meta.object_name}.{field.name}"
+            reason = "a model outside of the module" if outside else "a model whose rows the database deletes"
+            errors.append(checks.Error(
+                f"Module {module_name!r}: {name} points to {reason} ({target._meta.label}){where}.",
+                hint=(
+                    "Use on_delete=models.DB_CASCADE or models.DB_SET_NULL. A ManyToManyField needs a model of its own "
+                    "for that, given as through."
+                ),
+                obj=f"modules.{module_name}",
+                id="modules.E003",
+            ))
+    return errors
+
+
+def check_python_references(all_models, external_labels):
+    """The harmful half of Django's fields.E323, which is silenced while external modules are loaded (settings.py).
+
+    Rows that the database deletes must not have others that only Django would delete.
+    """
+    return [
+        checks.Error(
+            f"{field} leaves deleting to Django, but the database deletes rows of {field.remote_field.model._meta.label}.",
+            hint="Use either database or Python on_delete variants uniformly from there on.",
+            obj=field,
+            id="modules.E004",
+        )
+        for model in all_models if model._meta.app_label not in external_labels
+        for field in _foreign_keys(model)
+        if not isinstance(field.remote_field.on_delete, DatabaseOnDelete) and _deleted_by_database(field.remote_field.model)
+    ]
+
+
+@checks.register(checks.Tags.models)
+def check_external_modules(app_configs=None, **kwargs):
+    from django.db.migrations.loader import MigrationLoader
+
+    from modules.registry import get_available_modules
+
+    names = [module.name for module in get_available_modules() if module.external and apps.is_installed(f"modules.{module.name}")]
+    if not names:
+        return []
+    loader = MigrationLoader(None, ignore_no_migrations=True)
+    # What the migrations create counts, and it can differ from the models.
+    state = loader.project_state().apps
+    errors = check_python_references(apps.get_models(include_auto_created=True), names)
+    for name in names:
+        installed = [model for model in apps.get_models(include_auto_created=True) if model._meta.app_label == name]
+        migrated = [model for model in state.get_models(include_auto_created=True) if model._meta.app_label == name]
+        errors += check_foreign_keys(name, installed) or check_foreign_keys(name, migrated, " in its migrations")
+    return errors

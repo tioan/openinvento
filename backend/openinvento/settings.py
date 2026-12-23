@@ -14,6 +14,8 @@ from .settings_utils import (
     _host_from_url,
     _normalize_app_url,
     _normalize_scan_base_url,
+    allowed_modules_env,
+    catalog_keys_env,
     group_inventories_env,
     networks_env,
     smtp_mailer_env,
@@ -143,7 +145,23 @@ INSTALLED_APPS = [
 # example OPENINVENTO_MODULES=loans,other_module. The environment variable can
 # override the default AI assistant and MCP modules and modules can register
 # models, migrations, signals, admin, and optional URLs.
+from modules.external import load_external_modules
 from modules.registry import get_available_modules, get_enabled_modules
+
+# Modules from outside of the image, see modules/external.py. What may run is only decided by the environment and the
+# image, never by anything in the data directory.
+EXTERNAL_MODULES_ENABLED = os.getenv("EXTERNAL_MODULES", "true").strip().lower() in {"1", "true", "yes", "on"}
+EXTERNAL_MODULES_DIR = DATA_DIR / "modules"
+CORE_APPS = tuple(INSTALLED_APPS)
+EXTERNAL_MODULES_ALLOWED = allowed_modules_env("EXTERNAL_MODULES_ALLOWED")
+MODULE_CATALOG_KEYS = catalog_keys_env("MODULE_CATALOG_KEYS")
+load_external_modules(
+    EXTERNAL_MODULES_DIR,
+    enabled=EXTERNAL_MODULES_ENABLED,
+    allowed=EXTERNAL_MODULES_ALLOWED,
+    keys=MODULE_CATALOG_KEYS,
+    core_apps=CORE_APPS,
+)
 
 # Both modules also have a migration file in their module directory, so they are activated for existing installations too
 DEFAULT_ENABLED_MODULE_NAMES = ("ai_assistant", "mcp")
@@ -153,6 +171,10 @@ DEFAULT_ENABLED_MODULES = get_enabled_modules(
 AVAILABLE_MODULES = get_available_modules()
 # Install all discovered modules so instance admins can activate them without a restart.
 INSTALLED_APPS.extend(module.app_config for module in AVAILABLE_MODULES)
+
+# External modules have to let the database delete their rows, also for entries, whose own foreign keys leave that to
+# Django. Django refuses every mix of the two; modules/checks.py only refuses the ones that lose or block something.
+SILENCED_SYSTEM_CHECKS = ["fields.E323"] if any(module.external for module in AVAILABLE_MODULES) else []
 
 if HAS_CORSHEADERS:
     INSTALLED_APPS.append("corsheaders")

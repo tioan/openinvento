@@ -888,11 +888,22 @@
         },
         "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?",
         "problems": {
+          "files_changed": "Ce module n'est pas actif : ses fichiers ont été modifiés depuis l'installation.",
+          "files_missing": "Ce module n'est pas actif : ses fichiers sont manquants. Installez-le à nouveau.",
+          "import_failed": "Ce module n'est pas actif : il contient une erreur. Les détails se trouvent dans le journal du serveur.",
           "missing": "Il manque : {{names}}.",
+          "name_taken": "Ce module n'est pas actif : OpenInvento utilise déjà son nom.",
           "needs_newer_core": "Ce module ne fonctionne pas : il a besoin d'une version plus récente d'OpenInvento.",
-          "needs_newer_module": "Ce module ne fonctionne pas : il a été écrit pour une version plus ancienne d'OpenInvento et doit être mis à jour."
+          "needs_newer_module": "Ce module ne fonctionne pas : il a été écrit pour une version plus ancienne d'OpenInvento et doit être mis à jour.",
+          "not_trusted": "Ce module n'est pas actif : il n'est pas signé par un catalogue de confiance et l'instance ne l'autorise pas non plus.",
+          "switched_off": "Ce module n'est pas actif : les modules externes sont désactivés sur cette instance."
         },
-        "outboundConfirm": "{{name}} envoie des données de cette instance à d'autres serveurs. L'activer ?"
+        "outboundConfirm": "{{name}} envoie des données de cette instance à d'autres serveurs. L'activer ?",
+        "external": {
+          "details": "Module externe, version {{version}}",
+          "license": "Licence : {{license}}",
+          "source": "Code source"
+        }
       },
       "name": "Nom",
       "newUser": "Nouvel utilisateur",

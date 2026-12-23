@@ -13,10 +13,16 @@ export type InstanceSettings = {
 }
 
 /** A module as its module.json describes it; label and description are the English fallback texts. */
-export type AvailableModule = { name: string; label: string; description: string; uses: ModuleUse[]; has_settings: boolean; problem: ModuleProblem | null }
+export type AvailableModule = { name: string; label: string; description: string; uses: ModuleUse[]; has_settings: boolean; problem: ModuleProblem | null; external: ExternalModuleDetails | null }
 
-/** Why a module can't run in this version. The code is translated below settings.admin.modules.problems. */
-export type ModuleProblem = { code: "needs_newer_core" | "needs_newer_module"; missing: string[] }
+/** Only for modules from outside of the image. */
+export type ExternalModuleDetails = { version: string; license: string; source: string }
+
+/** Why a module can't run on this instance. The code is translated below settings.admin.modules.problems. */
+export type ModuleProblem = {
+  code: "needs_newer_core" | "needs_newer_module" | "switched_off" | "files_missing" | "files_changed" | "not_trusted" | "name_taken" | "import_failed"
+  missing: string[]
+}
 
 
 export async function getInstanceSettings() {

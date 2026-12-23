@@ -168,3 +168,30 @@ def _host_from_url(value):
     if ":" in hostname:
         return f"[{hostname}]"
     return hostname
+
+
+def _list_env(name):
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+def allowed_modules_env(name):
+    """External modules that may run without a signature, as (module, hash)."""
+    from modules.external import parse_allowed
+
+    try:
+        return parse_allowed(_list_env(name))
+    except ValueError as error:
+        raise ImproperlyConfigured(f"{name}: {error}") from None
+
+
+def catalog_keys_env(name):
+    """The public keys that signed entries of external modules are checked with."""
+    from modules.signing import CATALOG_KEYS, load_public_key
+
+    keys = _list_env(name)
+    for key in keys:
+        try:
+            load_public_key(key)
+        except ValueError:
+            raise ImproperlyConfigured(f"{name}: {key!r} is not an Ed25519 public key in base64.") from None
+    return tuple(keys) or CATALOG_KEYS

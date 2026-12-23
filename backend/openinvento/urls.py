@@ -3,7 +3,7 @@ from django.urls import include, path, re_path
 
 from account_auth import urls as auth_urls
 from inventory import urls as inventory_api_urls
-from modules.registry import get_available_modules
+from modules.registry import get_available_modules, include_urls
 from modules.views import InstanceModuleSettingsView, InventoryModuleSettingsView
 from third_party_providers import urls as third_party_provider_urls
 
@@ -37,12 +37,9 @@ urlpatterns = [
 
 for module in get_available_modules():
     if module.urlpatterns is not None:
-        urlpatterns.append(
-            path(
-                f"api/{module.url_prefix}",
-                include(module.urlconf),
-            )
-        )
+        module_urls = include_urls(module)
+        if module_urls is not None:
+            urlpatterns.append(path(f"api/{module.url_prefix}", module_urls))
 
 urlpatterns += [
     re_path(r'^media/(?P<path>.*)$', protected_media_view, name='media'),

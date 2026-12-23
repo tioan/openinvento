@@ -920,12 +920,23 @@
       "member": "Mitglied",
       "modules": {
         "description": "Wähle aus, welche optionalen Module in dieser Instanz verfügbar sind.",
+        "external": {
+          "details": "Externes Modul, Version {{version}}",
+          "license": "Lizenz: {{license}}",
+          "source": "Quellcode"
+        },
         "noAvailableModules": "Es sind keine optionalen Module installiert.",
         "outboundConfirm": "{{name}} sendet Daten dieser Instanz an andere Server. Aktivieren?",
         "problems": {
+          "files_changed": "Dieses Modul läuft nicht: Seine Dateien wurden seit der Installation verändert.",
+          "files_missing": "Dieses Modul läuft nicht: Seine Dateien fehlen. Installiere es erneut.",
+          "import_failed": "Dieses Modul läuft nicht: Es ist fehlerhaft. Einzelheiten stehen im Protokoll des Servers.",
           "missing": "Es fehlt: {{names}}.",
+          "name_taken": "Dieses Modul läuft nicht: OpenInvento verwendet seinen Namen selbst.",
           "needs_newer_core": "Dieses Modul läuft nicht: Es braucht eine neuere Version von OpenInvento.",
-          "needs_newer_module": "Dieses Modul läuft nicht: Es wurde für eine ältere Version von OpenInvento geschrieben und braucht ein Update."
+          "needs_newer_module": "Dieses Modul läuft nicht: Es wurde für eine ältere Version von OpenInvento geschrieben und braucht ein Update.",
+          "not_trusted": "Dieses Modul läuft nicht: Es ist nicht von einem vertrauenswürdigen Katalog signiert und auch nicht für diese Instanz erlaubt.",
+          "switched_off": "Dieses Modul läuft nicht: Externe Module sind auf dieser Instanz abgeschaltet."
         },
         "publicPageConfirm": "{{name}} macht Seiten oder Daten für Personen ohne Anmeldung zugänglich. Einschalten?",
         "title": "Module",
