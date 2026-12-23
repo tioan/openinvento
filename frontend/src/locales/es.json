@@ -587,6 +587,10 @@
     "publicpage": {
       "name": "Página pública",
       "description": "Muestra una página de contacto a quien escanee una etiqueta sin iniciar sesión, para que pueda avisar de un objeto encontrado."
+    },
+    "notifications": {
+      "description": "Envía las notificaciones de la aplicación también al correo electrónico de la cuenta. Cada persona elige lo que recibe.",
+      "name": "Notificaciones por correo"
     }
   },
   "navActions": {
@@ -747,9 +751,11 @@
           "page": "Añade su propia página a la barra lateral.",
           "notify": "Envía notificaciones.",
           "setting-page": "Añade una página de ajustes a cada inventario.",
-          "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión."
+          "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión.",
+          "outbound": "Envía datos de esta instancia a otros servidores."
         },
-        "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?"
+        "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?",
+        "outboundConfirm": "{{name}} envía datos de esta instancia a otros servidores. ¿Activarlo?"
       },
       "name": "Nombre",
       "newUser": "Nuevo usuario",

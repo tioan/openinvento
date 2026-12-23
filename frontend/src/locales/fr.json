@@ -587,6 +587,10 @@
     "publicpage": {
       "name": "Page publique",
       "description": "Affiche une page de contact aux personnes qui scannent une étiquette sans être connectées, pour qu’elles puissent signaler un objet trouvé."
+    },
+    "notifications": {
+      "description": "Envoie aussi les notifications de l'application à l'adresse e-mail du compte. Chaque personne choisit ce qu'elle reçoit.",
+      "name": "Notifications par e-mail"
     }
   },
   "navActions": {
@@ -747,9 +751,11 @@
           "page": "Ajoute sa propre page à la barre latérale.",
           "notify": "Envoie des notifications.",
           "setting-page": "Ajoute une page de réglages à chaque inventaire.",
-          "public-page": "Rend des pages ou des données accessibles aux personnes non connectées."
+          "public-page": "Rend des pages ou des données accessibles aux personnes non connectées.",
+          "outbound": "Envoie des données de cette instance à d'autres serveurs."
         },
-        "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?"
+        "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?",
+        "outboundConfirm": "{{name}} envoie des données de cette instance à d'autres serveurs. L'activer ?"
       },
       "name": "Nom",
       "newUser": "Nouvel utilisateur",

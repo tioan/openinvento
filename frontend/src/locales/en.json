@@ -601,6 +601,10 @@
       "description": "Provides counts of inventories, entries, members and users for Prometheus at /api/metrics/. Scrapers sign in with an API key.",
       "name": "Prometheus metrics"
     },
+    "notifications": {
+      "description": "Sends the notifications of the app to the email address of the account as well. Everybody chooses for themselves what they get.",
+      "name": "Notifications by email"
+    },
     "publicpage": {
       "description": "Shows a contact page to people who scan a label without signing in, so they can report a found item.",
       "name": "Public page"
@@ -782,11 +786,13 @@
       "modules": {
         "description": "Choose which optional modules are available in this instance",
         "noAvailableModules": "No optional modules are installed.",
+        "outboundConfirm": "{{name}} sends data from this instance to other servers. Enable it?",
         "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?",
         "title": "Modules",
         "uses": {
           "entry-card": "Shows a card on the pages of entries.",
           "notify": "Sends notifications.",
+          "outbound": "Sends data from this instance to other servers.",
           "page": "Adds its own page to the sidebar.",
           "public-page": "Makes pages or data available to people who are not signed in.",
           "setting-page": "Adds a settings page for each inventory."

@@ -7,6 +7,7 @@ from django.test import SimpleTestCase
 
 from modules import daily_jobs
 from openinvento.daily_scheduler import DailyScheduler
+from openinvento.interval_runner import IntervalRunner
 
 
 class ModuleDailyJobTests(SimpleTestCase):
@@ -18,7 +19,11 @@ class ModuleDailyJobTests(SimpleTestCase):
     def run_scheduler_command(self):
         """The jobs the command schedules, and what it prints, without running anything."""
         output = io.StringIO()
-        with patch.object(DailyScheduler, "run_forever", autospec=True) as run_forever:
+        with (
+            patch.object(DailyScheduler, "run_forever", autospec=True) as run_forever,
+            # Modules may have interval jobs, which would go on in the background of the other tests.
+            patch.object(IntervalRunner, "start", autospec=True),
+        ):
             call_command("run_daily_scheduler", stdout=output)
         return run_forever.call_args.args[0].jobs, output.getvalue()
 

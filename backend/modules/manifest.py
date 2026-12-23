@@ -33,6 +33,8 @@ USES = (
     "public-page",
     # Creates notifications of its own kinds.
     "notify",
+    # Sends data from the instance to other servers.
+    "outbound",
 )
 
 _KEYS = {"name", "description", "uses"}

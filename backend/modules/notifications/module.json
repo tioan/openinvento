@@ -1,0 +1,5 @@
+{
+  "name": "Notifications by email",
+  "description": "Sends the notifications of the app to the email address of the account as well. Everybody chooses for themselves what they get.",
+  "uses": ["outbound"]
+}

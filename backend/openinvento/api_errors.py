@@ -78,6 +78,12 @@ class ApiError(Enum):
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")
     TARGET_UNRESOLVABLE = (400, "The host name of the target cannot be resolved.")
 
+    # Notifications outside the app
+    EMAIL_NOT_CONFIGURED = (400, "This instance has no mail server.")
+    ACCOUNT_WITHOUT_EMAIL = (400, "Your account has no email address.")
+    CHANNEL_EXISTS = (400, "You already get notifications by email.")
+    TOO_MANY_CHANNELS = (400, "You can't add more channels.")
+
     def __init__(self, status, detail):
         self.status = status
         self.detail = detail

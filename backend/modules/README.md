@@ -33,10 +33,10 @@ without running the module's code:
 - `uses` lists the extension points: `entry-card` (a card in the
   `entry-details` slot), `page` (its own page with a sidebar entry),
   `setting-page` (a per-inventory settings page), `notify` (notifications of its
-  own kinds), and `public-page` (pages or API endpoints for people who aren't
-  signed in). The
-  instance settings show a fixed sentence for each, and enabling a module with
-  `public-page` asks for confirmation.
+  own kinds), `outbound` (sends data to other servers), and `public-page` (pages
+  or API endpoints for people who aren't signed in). The instance settings show
+  a fixed sentence for each, and enabling a module with `public-page` or
+  `outbound` asks for confirmation.
 
 The manifest is read strictly: a missing file, unknown keys, unknown `uses`
 values or a missing `name` stop the start with a message that names the module
