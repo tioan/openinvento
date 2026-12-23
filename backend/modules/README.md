@@ -107,6 +107,37 @@ It gets a `NotificationEvent` with the notifications that are new, in the same
 transaction. It must not send anything itself, because it runs inside the request
 or job. If it fails, the error is logged and the notifications in the app stay.
 
+## Daily jobs
+
+A module can run a job once a day. It registers the job in the `ready()` of its
+app config:
+
+```python
+from modules.daily_jobs import register_module_daily_job
+
+register_module_daily_job("<module-name>: delete old data", delete_old_data)
+```
+
+The job runs in the scheduler process at midnight server time, or at the time
+passed as `run_at`. After a start it runs once right away if that time has
+passed, so it must do no harm when it runs twice a day. It also runs while the
+module is disabled, because the module's data is kept.
+
+## Interval jobs
+
+A job that has to run more often than once a day is registered the same way,
+with the pause between two runs in seconds:
+
+```python
+from modules.interval_jobs import register_module_interval_job
+
+register_module_interval_job("<module-name>: send messages", send_messages, seconds=5)
+```
+
+It runs in the scheduler process in a thread of its own, so it may wait for the
+network. If it fails, the error is logged and it runs again after the pause. It
+doesn't run if the instance sets `ENABLE_TASK_SCHEDULER=false`.
+
 ## Frontend
 
 A module's frontend lives in `frontend/modules/<module-name>/`. To show a
