@@ -15,6 +15,10 @@ from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from inventory.models import InventoryEntry
+from modules.ai_assistant.inventory_tools import (
+    execute_inventory_tool,
+    inventory_tool_specs,
+)
 from modules.costs import Basis, Cost
 from modules.loans.models import KitItem
 from modules.purchases.models import (
@@ -408,6 +412,32 @@ class HiddenCostTests(CostsMixin, SalesTestCase):
         self.assertEqual({(other.cost, other.cost_basis) for other in others}, {(None, "")})
         InstanceSettings.objects.update(enabled_modules=["sales", "purchases"])
         self.assertCost(self.sales()[-1], "31.41", "price", "-26.41")
+
+    def test_the_tools_of_the_ai_chat_and_mcp_do_not_know_it(self):
+        def use(tool, **arguments):
+            answer = execute_inventory_tool(self.inventory, self.user, tool, arguments)
+            for secret in ("31.41", "26.41", "cost", "Example Shop"):
+                self.assertNotIn(secret, json.dumps(answer))
+            return answer
+
+        area = InventoryEntry.objects.create(name="Garage", inventory=self.inventory, type="area")
+        InventoryEntry.objects.filter(pk=self.article.pk).update(parent=area)
+        sale = self.sell().json()
+        article = str(self.article.pk)
+        self.assertEqual(use("get_entry", identifier=article)["quantity"], 9)
+        self.assertEqual(len(use("search_entries", query="Clamp")), 1)
+        self.assertEqual(len(use("list_contents", identifier=str(area.pk))["entries"]), 1)
+        use("create_entry", name="Saw", entry_type="article")
+        if "create_entries" in {tool["function"]["name"] for tool in inventory_tool_specs()}:
+            use("create_entries", entries=[
+                {"ref": "box", "name": "Box", "entry_type": "box", "parent": str(area.pk)},
+                {"ref": "vise", "name": "Vise", "entry_type": "article", "parent_ref": "box"},
+            ])
+        # The cost of a sale doesn't depend on what happens to the article.
+        self.assertEqual(use("update_entry", identifier=article, name="Big clamp", quantity=4)["quantity"], 4)
+        self.assertEqual(self.sales(), [sale])
+        use("delete_entry", identifier=article)
+        self.assertEqual(self.sales(), [{**sale, "entry": None, "can_restore": False}])
 
     def test_the_export_and_the_admin_site_do_not_know_it(self):
         self.sell()
