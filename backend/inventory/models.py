@@ -6,7 +6,11 @@ from io import BytesIO
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
-from django.core.validators import FileExtensionValidator, RegexValidator
+from django.core.validators import (
+    FileExtensionValidator,
+    RegexValidator,
+    URLValidator,
+)
 from django.db import models
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
@@ -308,9 +312,22 @@ class Label(models.Model):
         return f"{self.code} ({self.entry})"
 
 
+class AttachmentKind(models.TextChoices):
+    MANUAL = "manual", "Manual"
+    RECEIPT = "receipt", "Receipt"
+    WARRANTY = "warranty", "Warranty"
+    PHOTO = "photo", "Photo"
+    OTHER = "other", "Other"
+
+
 class ArticleAttachment(models.Model):
+    """A file or a link of an entry of any type."""
     entry = models.ForeignKey(InventoryEntry, on_delete=models.CASCADE, related_name="attachments")
+    kind = models.CharField(max_length=10, choices=AttachmentKind.choices, default=AttachmentKind.OTHER)
+    # An address instead of a file. It is only shown; the server never opens it.
+    link = models.URLField(max_length=2000, blank=True, default="", validators=[URLValidator(schemes=["http", "https"])])
     file = models.FileField(
+        blank=True,
         upload_to=article_attachment_upload_path,
         validators=[
             FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png", "pdf", "doc", "docx", "odt", "txt", "rtf", "xls", "xlsx", "csv", "ppt", "pptx", "zip"]), 
@@ -322,8 +339,20 @@ class ArticleAttachment(models.Model):
     name = models.CharField(max_length=255, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(file="") ^ models.Q(link=""), name="attachment_has_a_file_or_a_link",
+            ),
+        )
+
     def __str__(self):
         return self.name or os.path.basename(self.file.name)
+
+    def clean(self):
+        super().clean()
+        if self.link and not self.name:
+            raise ValidationError({"name": "A link needs a name."})
 
     @property
     def extension(self):

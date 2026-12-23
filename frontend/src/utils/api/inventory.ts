@@ -92,13 +92,19 @@ export type MagicArticleDraft = Pick<Article, "name" | "description" | "quantity
 
 export type SearchResult = (Article & { type: "article" }) | (Box & { type: "box" })
 
+export const ATTACHMENT_KINDS = ["manual", "receipt", "warranty", "photo", "other"] as const
+export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number]
+
 export type ArticleAttachment = {
   id: number
   // Empty if nobody has given it one.
   name: string
+  kind: AttachmentKind
+  // The address of a link. Empty for a file.
+  link: string
   extension: string
   url: string
-  size: number
+  size: number | null
   is_image: boolean
   created_at: string
 }
@@ -516,8 +522,10 @@ export const inventoryApi = {
     deleteData<void>(`/api/article-attachments/?id=${id}`),
   removeMember: (inventory: string, userUuid: string) =>
     deleteData<void>(`/api/inventories/${inventory}/members/${userUuid}/`),
-  renameArticleAttachment: (id: number, name: string) =>
-    patchData<ArticleAttachment>(`/api/article-attachments/?id=${id}`, { name }),
+  changeArticleAttachment: (id: number, changes: { name: string; kind: AttachmentKind }) =>
+    patchData<ArticleAttachment>(`/api/article-attachments/?id=${id}`, changes),
+  addArticleLink: (entry: string, link: { link: string; name: string; kind: AttachmentKind }) =>
+    postData<ArticleAttachment>(`/api/article-attachments/?entry=${encodeURIComponent(entry)}`, link),
   searchInventory: (query: string, inventory: string) =>
     fetchData<SearchResult[]>(`/api/search/?q=${encodeURIComponent(query)}&inventory=${encodeURIComponent(inventory)}`),
   update: async <T>(kind: EntityPath, uuid: string, payload: CreatePayload) => {
@@ -529,10 +537,11 @@ export const inventoryApi = {
   updateThirdPartyProvider: (uuid: string, payload: { name?: string; api_key?: string }) =>
     patchData<ThirdPartyProvider>(`/api/third-party-providers/${uuid}/`, payload),
   // Only the extension of the file name is sent, because the name itself can contain personal data.
-  uploadArticleAttachment: (entry: string, file: File, name: string) => {
+  uploadArticleAttachment: (entry: string, file: File, name: string, kind: AttachmentKind) => {
     const payload = new FormData()
     payload.append("file", file, `file${file.name.match(/\.[^.]+$/)?.[0] ?? ""}`)
     payload.append("name", name)
+    payload.append("kind", kind)
     return postData<ArticleAttachment>(`/api/article-attachments/?entry=${encodeURIComponent(entry)}`, payload)
   },
 }

@@ -71,6 +71,7 @@ from .labels import (
 from .models import (
     ArticleAttachment,
     ArticleCategory,
+    AttachmentKind,
     CategoryField,
     Inventory,
     InventoryEntry,
@@ -432,11 +433,12 @@ class TagViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 
 
 class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
-    """The attachments of an entry of any type.
+    """The attachments of an entry of any type: files, or links to other sites.
 
+    POST takes either a file or a link with a name, and optionally a kind (AttachmentKind).
     An upload can carry a name for people to read. Without one, a document gets the name of its file, but an image
     stays without a name, because names like IMG_4770.jpeg say nothing and can still be personal. An empty name is
-    kept empty. PATCH changes the name later.
+    kept empty. PATCH changes name and kind later.
     """
     parser_classes = (JSONParser, MultiPartParser, FormParser)
 
@@ -460,12 +462,16 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if entry is None:
             raise required_parameter("entry")
         uploaded = request.FILES.get("file")
-        if uploaded is None:
+        link = str(request.data.get("link") or "").strip()
+        if uploaded is None and not link:
             raise api_error(ApiError.FILE_REQUIRED, fields={"file": field_error(ApiError.FILE_REQUIRED)})
-        attachment = ArticleAttachment(entry=entry, file=uploaded)
+        if uploaded is not None and link:
+            raise ValidationError({"link": "An attachment is either a file or a link."})
+        attachment = ArticleAttachment(entry=entry, file=uploaded or "", link=link)
+        attachment.kind = request.data.get("kind") or (AttachmentKind.PHOTO if attachment.is_image else AttachmentKind.OTHER)
         if "name" in request.data:
             attachment.name = clean_attachment_name(request.data["name"])
-        elif not attachment.is_image:
+        elif uploaded is not None and not attachment.is_image:
             attachment.name = clean_attachment_name(uploaded.name)[:255]
         try:
             attachment.full_clean()

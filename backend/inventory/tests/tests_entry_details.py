@@ -129,7 +129,11 @@ class HomeboxPlacesTests(TestCase):
         inventory = Inventory.objects.create(name="Home")
         tree = [{"id": "place", "name": "Workshop", "type": "location", "children": []}]
         details = {
-            "attachments": [{"id": "plan", "title": "Floor plan.pdf", "type": "manual"}],
+            "attachments": [
+                {"id": "plan", "title": "Floor plan.pdf", "type": "manual"},
+                {"id": "shop", "title": "Shop", "type": "attachment", "mimeType": "link/url", "path": "https://shop.example/1"},
+                {"id": "bad", "title": "Bad", "type": "attachment", "mimeType": "link/url", "path": "javascript:alert(1)"},
+            ],
             "fields": [{"name": "Key number", "type": "text", "textValue": "12"}],
         }
         with (
@@ -141,5 +145,8 @@ class HomeboxPlacesTests(TestCase):
             import_inventory("homebox", inventory, {"base_url": "https://homebox.example", "token": "token"})
         area = InventoryEntry.objects.get(inventory=inventory, name="Workshop")
         self.assertEqual(area.type, "area")
-        self.assertEqual([attachment.name for attachment in area.attachments.all()], ["Floor_plan.pdf"])
+        self.assertEqual(
+            sorted(area.attachments.values_list("name", "kind", "link")),
+            [("Floor_plan.pdf", "manual", ""), ("Shop", "other", "https://shop.example/1")],
+        )
         self.assertEqual([value.value for value in area.field_values.all()], ["12"])

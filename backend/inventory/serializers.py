@@ -399,19 +399,29 @@ class TagSerializer(InventoryScopedSerializer):
 
 class ArticleAttachmentSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
-    size = serializers.IntegerField(source="file.size", read_only=True)
+    size = serializers.SerializerMethodField()
     # The former name of the field, for clients that still read it.
     original_name = serializers.CharField(source="name", read_only=True)
 
     class Meta:
         model = ArticleAttachment
-        fields = ("id", "name", "original_name", "url", "size", "extension", "is_image", "created_at")
-        read_only_fields = ("id", "extension", "is_image", "created_at")
+        fields = ("id", "name", "original_name", "kind", "link", "url", "size", "extension", "is_image", "created_at")
+        # Another link is another attachment, like another file.
+        read_only_fields = ("id", "link", "extension", "is_image", "created_at")
 
     def validate_name(self, value):
-        return clean_attachment_name(value)
+        name = clean_attachment_name(value)
+        if not name and self.instance is not None and self.instance.link:
+            raise serializers.ValidationError("A link needs a name.")
+        return name
+
+    def get_size(self, obj):
+        return obj.file.size if obj.file else None
 
     def get_url(self, obj):
+        """Where to open the attachment: the file on this server, or the link."""
+        if obj.link:
+            return obj.link
         media_path = reverse("media", kwargs={"path": obj.file.name})
         return _trusted_media_url(self.context.get("request"), media_path)
 
