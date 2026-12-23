@@ -711,6 +711,35 @@
       "article": "Article",
       "box": "Boîte",
       "shelf": "Étagère"
+    },
+    "more": {
+      "title": "Plus de filtres",
+      "type": "Type",
+      "area": "Zone",
+      "stock": "Stock",
+      "stocks": {
+        "low": "Au minimum ou en dessous",
+        "zero": "Plus rien",
+        "tracked": "Suivi",
+        "untracked": "Non suivi"
+      },
+      "photo": "Photo",
+      "attachment": "Pièces jointes",
+      "with": "Avec",
+      "without": "Sans",
+      "addField": "Filtrer par un champ",
+      "from": "De",
+      "to": "À",
+      "days": "Dans les prochains jours",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "moduleFilters": {
+      "loan": {
+        "label": "Prêts",
+        "lent": "Prêté",
+        "overdue": "En retard (prêté par vous)"
+      }
     }
   },
   "settings": {

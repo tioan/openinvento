@@ -737,6 +737,35 @@
       "article": "Article",
       "box": "Box",
       "shelf": "Shelf"
+    },
+    "more": {
+      "title": "More filters",
+      "type": "Type",
+      "area": "Area",
+      "stock": "Stock",
+      "stocks": {
+        "low": "At or below the minimum",
+        "zero": "None left",
+        "tracked": "Tracked",
+        "untracked": "Not tracked"
+      },
+      "photo": "Photo",
+      "attachment": "Attachments",
+      "with": "With",
+      "without": "Without",
+      "addField": "Filter by a field",
+      "from": "From",
+      "to": "To",
+      "days": "In the next days",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "moduleFilters": {
+      "loan": {
+        "label": "Loans",
+        "lent": "On loan",
+        "overdue": "Overdue (lent by you)"
+      }
     }
   },
   "settings": {

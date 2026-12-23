@@ -737,6 +737,35 @@
       "article": "Artikel",
       "box": "Kiste",
       "shelf": "Regal"
+    },
+    "more": {
+      "title": "Weitere Filter",
+      "type": "Typ",
+      "area": "Bereich",
+      "stock": "Bestand",
+      "stocks": {
+        "low": "Am oder unter dem Mindestbestand",
+        "zero": "Nichts mehr da",
+        "tracked": "Wird überwacht",
+        "untracked": "Wird nicht überwacht"
+      },
+      "photo": "Foto",
+      "attachment": "Anhänge",
+      "with": "Mit",
+      "without": "Ohne",
+      "addField": "Nach einem Feld filtern",
+      "from": "Von",
+      "to": "Bis",
+      "days": "In den nächsten Tagen",
+      "yes": "Ja",
+      "no": "Nein"
+    },
+    "moduleFilters": {
+      "loan": {
+        "label": "Ausleihe",
+        "lent": "Verliehen",
+        "overdue": "Überfällig (von dir verliehen)"
+      }
     }
   },
   "settings": {

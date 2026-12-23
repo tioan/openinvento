@@ -711,6 +711,35 @@
       "article": "Artículo",
       "box": "Caja",
       "shelf": "Estante"
+    },
+    "more": {
+      "title": "Más filtros",
+      "type": "Tipo",
+      "area": "Área",
+      "stock": "Existencias",
+      "stocks": {
+        "low": "En el mínimo o por debajo",
+        "zero": "No queda nada",
+        "tracked": "Con control",
+        "untracked": "Sin control"
+      },
+      "photo": "Foto",
+      "attachment": "Archivos adjuntos",
+      "with": "Con",
+      "without": "Sin",
+      "addField": "Filtrar por un campo",
+      "from": "Desde",
+      "to": "Hasta",
+      "days": "En los próximos días",
+      "yes": "Sí",
+      "no": "No"
+    },
+    "moduleFilters": {
+      "loan": {
+        "label": "Préstamos",
+        "lent": "Prestado",
+        "overdue": "Con retraso (prestado por ti)"
+      }
     }
   },
   "settings": {
