@@ -56,3 +56,14 @@ class TakenPiecesTests(PurchasesTestCase):
         self.give_back(self.recorded, quantity=3)
         self.give_back(self.recorded, quantity=1, remove_stock=False)
         self.assertEqual(self.quantity(), 12)
+
+    def test_only_free_pieces_can_be_chosen(self):
+        """With 14 of 15 reserved one can go, so two chosen ones are too many."""
+        ids = list(self.record_pieces("SN-1", "SN-2").values())
+        self.reserve(14)
+        path = f"purchases/{self.recorded['uuid']}/?remove_stock=true"
+        self.assertError(self.call(self.recorder, "delete", path, {"pieces": ids}), 400, "purchases_too_many_pieces")
+        self.assertError(self.return_pieces(self.recorded, quantity=2, pieces=ids), 409, "purchases_pieces_taken")
+        self.assertEqual((self.quantity(), self.pieces_of()), (15, (["SN-1", "SN-2"], [])))
+        self.assertEqual(self.call(self.recorder, "delete", path, {"pieces": ids[:1]}).status_code, 204)
+        self.assertEqual((self.quantity(), self.pieces_of()), (14, (["SN-2"], ["SN-1"])))

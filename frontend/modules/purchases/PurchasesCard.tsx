@@ -4,10 +4,12 @@ import { Link } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import type { SlotProps } from "@/slots/slot-manager"
+import { pieceName } from "@/utils/pieces"
 
-import { purchasesApi, purchasesErrorMessage, type EntryPurchases } from "./api"
+import { purchasesApi, purchasesErrorMessage, type CardLine, type EntryPurchases } from "./api"
 import { formatDay, formatMoney } from "./money"
 import RecordDialog from "./RecordDialog"
+import { warrantyText } from "./warranty"
 
 /** The purchases of an article, shown in the entry-details slot to members who may see them. */
 export default function PurchasesCard({ entryUuid, entryType }: SlotProps["entry-details"]) {
@@ -64,12 +66,15 @@ function ArticlePurchases({ entryUuid }: { entryUuid: string }) {
               {line.left > 0 && line.left < line.quantity && (
                 <p className="basis-full text-muted-foreground">{t("purchases.returns.some", { count: line.quantity - line.left })}</p>
               )}
+              {line.left > 0 && line.warranty_until && <p className="basis-full text-muted-foreground">{warrantyText(t, line.warranty_until, i18n.language)}</p>}
+              <LinePieceNames line={line} />
             </li>
           ))}
         </ul>
       )}
       {lines.some((line) => line.share !== line.amount) && <p className="text-muted-foreground">{t("purchases.card.shareHint")}</p>}
       {data.date_differs && data.article_date && <p>{t("purchases.card.dateDiffers", { date: formatDay(data.article_date, i18n.language) })}</p>}
+      {data.warranty_differs && data.article_warranty_months && <p>{t("purchases.card.warrantyDiffers", { count: data.article_warranty_months })}</p>}
       {error !== null && <p role="alert" className="text-destructive">{purchasesErrorMessage(error, t, "purchases.errors.load")}</p>}
       {data.can_record && <Button type="button" variant="outline" className="justify-self-start" onClick={() => setRecording(true)}>{t("purchases.record")}</Button>}
       {recording && (
@@ -79,5 +84,27 @@ function ArticlePurchases({ entryUuid }: { entryUuid: string }) {
         />
       )}
     </section>
+  )
+}
+
+/** The pieces of a line that weren't returned or bought again later. Many of them stay closed. */
+function LinePieceNames({ line }: { line: CardLine }) {
+  const { t, i18n } = useTranslation()
+  const pieces = line.pieces.filter((piece) => piece.returned === null && !piece.bought_again)
+  if (pieces.length === 0) return null
+  return (
+    <details className="basis-full" open={pieces.length <= 5}>
+      <summary className="cursor-pointer text-muted-foreground">{t("purchases.pieces.title")}</summary>
+      <ul className="mt-1 grid gap-1 border-l-2 pl-3">
+        {pieces.map((piece) => (
+          <li key={piece.id} className="wrap-anywhere">
+            {[
+              pieceName(piece), piece.gone && t("articles.pieces.noLongerInStock"),
+              piece.warranty_until && warrantyText(t, piece.warranty_until, i18n.language),
+            ].filter(Boolean).join(" · ")}
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }

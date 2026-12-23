@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Trash2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { pieceName } from "@/utils/pieces"
 
 import { purchasesApi, purchasesErrorMessage, type Purchase, type PurchaseLine, type PurchaseReturn } from "./api"
 import { formatDay, formatMoney } from "./money"
@@ -42,6 +43,9 @@ export default function ReturnList({ line, currency, canRecord, onChanged }: Pro
                 {t("purchases.returns.some", { count: returned.quantity })}
                 {Number(returned.refund) > 0 && <>, {t("purchases.returns.withRefund", { refund: formatMoney(returned.refund, currency, i18n.language) })}</>}
               </p>
+              {line.pieces.some((piece) => piece.returned === returned.id) && (
+                <p className="wrap-anywhere">{line.pieces.filter((piece) => piece.returned === returned.id).map(pieceName).join(", ")}</p>
+              )}
               {(returned.returned_on || returned.note) && (
                 <p className="break-words text-muted-foreground">
                   {[returned.returned_on && formatDay(returned.returned_on, i18n.language), returned.note].filter(Boolean).join(" · ")}

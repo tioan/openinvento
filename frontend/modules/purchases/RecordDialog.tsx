@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { announceArticleQuantity } from "@/utils/article-quantity"
 
 import { purchasesApi, purchasesErrorMessage, type Purchase, type PurchaseFields } from "./api"
-import { cleanFields, isComplete, lineCents, newLine, toNewLine, totalCents, type LineDraft } from "./drafts"
+import { cleanFields, isComplete, lacksWarrantyDate, lineCents, newLine, toNewLine, totalCents, type LineDraft } from "./drafts"
 import { ReceiptFootFields, ReceiptHeadFields } from "./FieldsEditor"
 import LineEditor from "./LineEditor"
 import { formatMoney, today } from "./money"
@@ -53,15 +53,20 @@ export default function RecordDialog({ inventory, currency, article, onClose }: 
       setError(t("purchases.errors.lineIncomplete", { line: missing + 1 }))
       return
     }
+    const undated = lines.findIndex((line) => lacksWarrantyDate(line, fields.purchased_on))
+    if (undated >= 0) {
+      setError(t("purchases.errors.warrantyDate", { line: undated + 1 }))
+      return
+    }
     setBusy(true)
     setError("")
     let purchase = saved
     try {
       if (!purchase) {
-        purchase = await purchasesApi.record(inventory, { ...cleanFields(fields), lines: lines.map(toNewLine) })
+        purchase = await purchasesApi.record(inventory, { ...cleanFields(fields), lines: lines.map((line) => toNewLine(line, fields.purchased_on)) })
         setSaved(purchase)
         for (const line of purchase.lines) {
-          if (line.entry && line.stock !== null && line.stock_added > 0) announceArticleQuantity({ article: line.entry, quantity: line.stock })
+          if (line.entry && line.stock !== null && (line.stock_added > 0 || line.pieces.length > 0)) announceArticleQuantity({ article: line.entry, quantity: line.stock })
         }
       }
     } catch (err) {
@@ -99,7 +104,7 @@ export default function RecordDialog({ inventory, currency, article, onClose }: 
                   <ReceiptHeadFields fields={fields} shops={choices.shops} disabled={busy} onChange={changeFields} />
                   {lines.map((line, index) => (
                     <LineEditor
-                      key={line.key} line={line} number={index + 1} currency={fields.currency} choices={choices} disabled={busy}
+                      key={line.key} line={line} number={index + 1} currency={fields.currency} purchasedOn={fields.purchased_on} choices={choices} disabled={busy}
                       onChange={(changes) => changeLine(line.key, changes)}
                       onRemove={lines.length > 1 ? () => setLines((current) => current.filter(({ key }) => key !== line.key)) : undefined}
                     />

@@ -166,6 +166,9 @@ class ApiError(Enum):
     PURCHASES_RETURN_TOO_MANY = (400, "More pieces than this purchase still has can't be returned.")
     PURCHASES_REFUND_TOO_HIGH = (400, "The refunds are higher than the total of the purchase.")
     PURCHASES_PIECES_TAKEN = (409, "Some of these pieces are lent out, reserved or held for a buyer.")
+    PURCHASES_TOO_MANY_PIECES = (400, "These are more recorded pieces than the number they belong to.")
+    PURCHASES_PIECE_LISTED = (400, "This piece is in the purchase already.")
+    PURCHASES_PIECE_RETURNED = (400, "This piece was returned to the shop. Delete the return first.")
 
     def __init__(self, status, detail):
         self.status = status

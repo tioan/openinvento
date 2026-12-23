@@ -1,5 +1,9 @@
-import type { EntryOption, LineKind, NewLine, PurchaseFields } from "./api"
+import type { EntryOption, LineKind, NewLine, NewLinePiece, PieceName, PurchaseFields } from "./api"
 import { fromCents, toCents } from "./money"
+import { warrantyEnd, type WarrantyDraft } from "./warranty"
+
+/** A piece of a line: a recorded one, or a new one without an id. */
+export type PieceDraft = { key: string; piece: string | null; serial_number: string; note: string; gone: boolean; warranty: string }
 
 /** A line of the form. Numbers stay texts until it is sent, so half-typed ones aren't changed. */
 export type LineDraft = {
@@ -14,6 +18,10 @@ export type LineDraft = {
   priceFor: "line" | "piece"
   price: string
   priceUnknown: boolean
+  pieces: PieceDraft[]
+  warranty: WarrantyDraft
+  // The warranty comes from the article and not from the member.
+  warrantyFilled: boolean
 }
 
 let lastKey = 0
@@ -22,7 +30,7 @@ export function newLine(changes: Partial<LineDraft> = {}): LineDraft {
   lastKey += 1
   return {
     key: lastKey, kind: "new", entry: "", name: "", parent: "", category: "", quantity: "1", priceFor: "line", price: "",
-    priceUnknown: false, ...changes,
+    priceUnknown: false, pieces: [], warranty: { unit: "months", value: "" }, warrantyFilled: false, ...changes,
   }
 }
 
@@ -36,9 +44,25 @@ export function isComplete(line: LineDraft) {
   return line.kind === "new" ? line.name.trim() !== "" : line.entry !== ""
 }
 
-export function toNewLine(line: LineDraft): NewLine {
+export function toNewPieces(pieces: PieceDraft[]): NewLinePiece[] {
+  return pieces.map(({ piece, serial_number, note, warranty }) => ({
+    ...(piece ? { piece } : { serial_number, note }), warranty_until: warranty || null,
+  }))
+}
+
+/** Months of warranty the member has typed, but no date to count them from. */
+export function lacksWarrantyDate(line: LineDraft, purchasedOn: string | null) {
+  return !line.warrantyFilled && line.warranty.value !== "" && warrantyEnd(line.warranty, purchasedOn) === null
+}
+
+export function toNewLine(line: LineDraft, purchasedOn: string | null): NewLine {
   const cents = lineCents(line)
-  const common = { kind: line.kind, quantity: Number(line.quantity), amount: cents === null ? null : fromCents(cents) }
+  const common = {
+    kind: line.kind, quantity: Number(line.quantity), amount: cents === null ? null : fromCents(cents),
+    warranty_until: warrantyEnd(line.warranty, purchasedOn), pieces: toNewPieces(line.pieces),
+    // The form has said that the number in the field of the article becomes a piece too.
+    take_field: line.kind !== "new" && line.pieces.length > 0,
+  }
   return line.kind === "new"
     ? { ...common, article: { name: line.name.trim(), parent: line.parent || null, category: line.category || null } }
     : { ...common, entry: line.entry }
@@ -73,4 +97,10 @@ export function placeOptions(entries: EntryOption[]) {
   return entries.filter(({ type }) => type !== "article")
     .map((entry) => ({ uuid: entry.uuid, label: path(entry) }))
     .sort((a, b) => a.label.localeCompare(b.label))
+}
+
+/** The pieces of the purchase, if all of them have to go. Otherwise nobody but the member knows which ones. */
+export function suggestedPieces(pieces: PieceName[], bought: Set<string>, count: number) {
+  const own = pieces.map(({ uuid }) => uuid).filter((uuid) => bought.has(uuid))
+  return own.length <= count ? own : []
 }

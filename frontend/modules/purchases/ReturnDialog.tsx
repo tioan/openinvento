@@ -6,21 +6,33 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 
 import { purchasesApi, purchasesErrorMessage, type Purchase, type PurchaseLine } from "./api"
+import { suggestedPieces } from "./drafts"
+import GoingPieces from "./GoingPieces"
 import { today } from "./money"
 import { dialogClass, errorClass } from "./styles"
 
-type Props = { line: PurchaseLine; currency: string; onReturned: (purchase: Purchase) => void; onClose: () => void }
+type Props = { line: PurchaseLine; purchase: Purchase; onReturned: (purchase: Purchase) => void; onClose: () => void }
 
 /** Pieces go back to the shop: how many, when, and how much money came back. */
-export default function ReturnDialog({ line, currency, onReturned, onClose }: Props) {
+export default function ReturnDialog({ line, purchase, onReturned, onClose }: Props) {
   const { t } = useTranslation()
   const [quantity, setQuantity] = useState(String(line.left))
   const [refund, setRefund] = useState("")
   const [day, setDay] = useState(today)
   const [note, setNote] = useState("")
   const [removeStock, setRemoveStock] = useState(true)
+  // Null until the member changes what is suggested.
+  const [chosen, setChosen] = useState<string[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+
+  const bought = new Set(line.pieces.flatMap(({ piece }) => piece ?? []))
+  // Another piece can only be from this line while not all of its pieces are known, and not if it is from another line.
+  const known = new Set(purchase.lines.flatMap((other) => other.pieces.flatMap(({ piece }) => piece ?? [])))
+  const pieces = (purchase.pieces_in_stock?.[line.entry ?? ""] ?? [])
+    .filter(({ uuid }) => bought.has(uuid) || (line.pieces.length < line.quantity && !known.has(uuid)))
+  const count = Math.min(Number(quantity) || 0, line.left)
+  const selected = chosen ?? suggestedPieces(pieces, bought, count)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -28,7 +40,7 @@ export default function ReturnDialog({ line, currency, onReturned, onClose }: Pr
     setError("")
     try {
       onReturned(await purchasesApi.returnPieces(line.id, {
-        quantity: Number(quantity), refund: refund || "0", returned_on: day || null, note: note.trim(), remove_stock: removeStock,
+        quantity: Number(quantity), refund: refund || "0", returned_on: day || null, note: note.trim(), remove_stock: removeStock, pieces: selected,
       }))
     } catch (err) {
       setError(purchasesErrorMessage(err, t, "purchases.errors.save"))
@@ -47,10 +59,10 @@ export default function ReturnDialog({ line, currency, onReturned, onClose }: Pr
           <div className="grid grid-cols-2 gap-3">
             <label className="grid content-start gap-1.5 font-medium">
               {t("purchases.returns.quantity", { left: line.left })}
-              <Input type="number" min={1} max={line.left} step={1} required value={quantity} disabled={busy} onChange={(event) => setQuantity(event.target.value)} />
+              <Input type="number" min={1} max={line.left} step={1} required value={quantity} disabled={busy} onChange={(event) => { setQuantity(event.target.value); setChosen(null) }} />
             </label>
             <label className="grid content-start gap-1.5 font-medium">
-              {t("purchases.returns.refund", { currency })}
+              {t("purchases.returns.refund", { currency: purchase.currency })}
               <Input type="number" min={0} max={99999999.99} step="0.01" value={refund} disabled={busy} onChange={(event) => setRefund(event.target.value)} />
             </label>
           </div>
@@ -63,6 +75,9 @@ export default function ReturnDialog({ line, currency, onReturned, onClose }: Pr
             {t("purchases.fields.note")}
             <Input maxLength={500} value={note} disabled={busy} onChange={(event) => setNote(event.target.value)} />
           </label>
+          {pieces.length > 0 && count > 0 && (
+            <GoingPieces title={t("purchases.pieces.whichReturned")} pieces={pieces} bought={bought} count={count} selected={selected} onChange={setChosen} />
+          )}
           {line.stock !== null && (
             <label className="flex items-start gap-2">
               <input type="checkbox" className="mt-1" checked={removeStock} disabled={busy} onChange={(event) => setRemoveStock(event.target.checked)} />

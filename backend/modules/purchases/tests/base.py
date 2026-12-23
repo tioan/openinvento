@@ -1,11 +1,12 @@
 import shutil
 import tempfile
 
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser, InstanceSettings
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import Inventory, InventoryEntry, Piece
 
 PDF = b"%PDF-1.7\nAn invoice of the Example Shop\n%%EOF\n"
 
@@ -14,6 +15,8 @@ class PurchasesTestCase(TestCase):
     """An inventory with an owner of the purchases, one member per kind of access, and a stranger."""
 
     def setUp(self):
+        # The rate limit counts in the cache, together with all other tests of the process.
+        cache.clear()
         media = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, media, ignore_errors=True)
         override = override_settings(MEDIA_ROOT=media)
@@ -91,6 +94,21 @@ class PurchasesTestCase(TestCase):
 
     def card(self, user=None, entry=None):
         return self.call(user or self.viewer, "get", f"entries/{(entry or self.article).pk}/").json()
+
+    def record_pieces(self, *numbers, entry=None):
+        """Pieces recorded in the article without a purchase, as their ids by the number."""
+        entry = entry or self.article
+        return {
+            number: str(Piece.objects.create(entry=entry, serial_number=number).pk) for number in numbers
+        }
+
+    def pieces_of(self, entry=None):
+        """The numbers in stock and those that are gone."""
+        pieces = (entry or self.article).pieces.all()
+        return (
+            sorted(piece.serial_number or piece.note for piece in pieces if piece.gone_at is None),
+            sorted(piece.serial_number or piece.note for piece in pieces if piece.gone_at is not None),
+        )
 
     def quantity(self, entry=None):
         entry = entry or self.article
