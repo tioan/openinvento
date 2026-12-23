@@ -1,0 +1,381 @@
+import os
+from datetime import date
+
+from django.core.paginator import Paginator
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from account_auth.models import CustomUser
+from inventory.models import Inventory, InventoryEntry
+from openinvento.api_errors import ApiError, api_error, invalid_parameter
+
+from .access import Level, can_name_owner, can_take_over, level_of, settings_of
+from .models import (
+    MemberAccess,
+    Purchase,
+    PurchaseAccess,
+    PurchaseLine,
+    PurchaseReturn,
+    PurchaseSettings,
+    Receipt,
+)
+from .recording import (
+    add_line,
+    change,
+    delete_return,
+    free_pieces,
+    locked,
+    locked_purchase,
+    record,
+    remove_line,
+    return_pieces,
+    undo,
+)
+from .serializers import (
+    ChangedPurchaseSerializer,
+    NewLineSerializer,
+    NewOwnerSerializer,
+    NewPurchaseSerializer,
+    ReceiptSerializer,
+    ReturnSerializer,
+    SettingsSerializer,
+    SetUpSerializer,
+    access_data,
+    entry_data,
+    purchase_data,
+    receipt_data,
+)
+
+PAGE_SIZE = 50
+
+_LEVEL_ERRORS = {
+    Level.SEE: ApiError.PURCHASES_ACCESS_REQUIRED,
+    Level.RECORD: ApiError.PURCHASES_RECORD_REQUIRED,
+    Level.OWNER: ApiError.PURCHASES_OWNER_REQUIRED,
+}
+
+
+def flag(request, name):
+    return request.query_params.get(name, "false").lower() in ("true", "1", "on")
+
+
+class PurchasesView(APIView):
+    """Purchases are private, so API keys don't work here: these views only know the session."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def get_inventory(self, inventory_uuid):
+        return get_object_or_404(Inventory, uuid=inventory_uuid, users=self.request.user)
+
+    def require(self, inventory, level):
+        """The settings of the inventory if the user may do this there, otherwise an error."""
+        settings = settings_of(inventory)
+        own = level_of(self.request.user, settings)
+        if own < level:
+            # Whoever can't see purchases only learns that, whatever they tried.
+            raise api_error(ApiError.PURCHASES_ACCESS_REQUIRED if own < Level.SEE else _LEVEL_ERRORS[level])
+        return settings
+
+    def require_for(self, purchase, level):
+        """The same for one purchase. Whoever can't see it gets the 404 of a purchase that doesn't exist."""
+        if level_of(self.request.user, settings_of(purchase.inventory)) < Level.SEE:
+            raise Http404
+        self.require(purchase.inventory, level)
+
+    def get_purchase(self, purchase_uuid, level):
+        purchase = get_object_or_404(Purchase.objects.select_related("inventory"), pk=purchase_uuid)
+        self.require_for(purchase, level)
+        return purchase
+
+    def get_line(self, line_id, level):
+        line = get_object_or_404(PurchaseLine.objects.select_related("purchase__inventory"), pk=line_id)
+        self.require_for(line.purchase, level)
+        return line
+
+    def get_return(self, return_id, level):
+        returned = get_object_or_404(
+            PurchaseReturn.objects.select_related("line__purchase__inventory"), pk=return_id,
+        )
+        self.require_for(returned.line.purchase, level)
+        return returned
+
+    def get_receipt(self, receipt_uuid, level):
+        receipt = get_object_or_404(Receipt.objects.select_related("purchase__inventory"), pk=receipt_uuid)
+        self.require_for(receipt.purchase, level)
+        return receipt
+
+    @staticmethod
+    def loaded(purchases):
+        return purchases.prefetch_related("lines__entry", "lines__purchase", "lines__returns", "receipts")
+
+    def purchase_response(self, purchase, status=200):
+        data = purchase_data(self.loaded(Purchase.objects).get(pk=purchase.pk))
+        # Only for a single purchase: the dialogs that take pieces out of the stock need it, lists don't.
+        ids = [line["entry"] for line in data["lines"] if line["entry"]]
+        free = {str(pk): pieces for pk, pieces in free_pieces(InventoryEntry.objects.filter(pk__in=ids)).items()}
+        for line in data["lines"]:
+            line["free"] = free.get(line["entry"])
+        return Response(data, status=status)
+
+
+class SettingsView(PurchasesView):
+    """What the user may do here. POST sets purchases up, PATCH changes them for the owner."""
+
+    def respond(self, inventory, status=200):
+        return Response(access_data(self.request.user, inventory, settings_of(inventory)), status=status)
+
+    def get(self, request, inventory_uuid):
+        return self.respond(self.get_inventory(inventory_uuid))
+
+    def post(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        serializer = SetUpSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            with transaction.atomic():
+                PurchaseSettings.objects.create(inventory=inventory, owner=request.user, **serializer.validated_data)
+        except IntegrityError:
+            raise api_error(ApiError.PURCHASES_ALREADY_SET_UP) from None
+        return self.respond(inventory, status=201)
+
+    def patch(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        self.require(inventory, Level.OWNER)
+        serializer = SettingsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fields = serializer.validated_data
+        with locked(inventory.pk):
+            settings = self.require(inventory, Level.OWNER)
+            for name in ("currency", "all_members"):
+                if name in fields:
+                    setattr(settings, name, fields[name])
+            settings.save()
+            self.set_access(settings, {row["user"]: row["access"] for row in fields.get("members", ())})
+        return self.respond(inventory)
+
+    @staticmethod
+    def set_access(settings, chosen):
+        members = CustomUser.objects.filter(uuid__in=chosen, inventories=settings.inventory_id).exclude(
+            pk=settings.owner_id
+        )
+        if len(members) != len(chosen):
+            raise invalid_parameter("members")
+        for member in members:
+            access = chosen[member.uuid]
+            if access == MemberAccess.NONE:
+                PurchaseAccess.objects.filter(settings=settings, user=member).delete()
+            else:
+                PurchaseAccess.objects.update_or_create(
+                    settings=settings, user=member, defaults={"can_record": access == MemberAccess.RECORD},
+                )
+
+
+class TransferView(SettingsView):
+    """Make another member the owner. The old one may still record until the new one decides otherwise."""
+
+    http_method_names = ("post", "options")
+
+    def post(self, request, inventory_uuid):
+        # An instance administrator doesn't have to be a member to help an inventory without an owner.
+        inventory = get_object_or_404(Inventory, uuid=inventory_uuid)
+        by_admin = can_name_owner(request.user, settings_of(inventory))
+        if not by_admin:
+            self.require(self.get_inventory(inventory_uuid), Level.OWNER)
+        serializer = NewOwnerSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        member = CustomUser.objects.filter(
+            uuid=serializer.validated_data["user"], inventories=inventory, is_active=True,
+        ).first()
+        if member is None:
+            raise invalid_parameter("user")
+        with locked(inventory.pk):
+            settings = settings_of(inventory)
+            if by_admin and not can_name_owner(request.user, settings):
+                raise api_error(ApiError.PURCHASES_CANNOT_TAKE_OVER)
+            if not by_admin:
+                settings = self.require(inventory, Level.OWNER)
+                if member != request.user:
+                    PurchaseAccess.objects.update_or_create(
+                        settings=settings, user=request.user, defaults={"can_record": True},
+                    )
+            settings.owner = member
+            settings.save(update_fields=("owner",))
+        return self.respond(inventory)
+
+
+class TakeOverView(SettingsView):
+    """A member who may record becomes the owner after the old one has left."""
+
+    http_method_names = ("post", "options")
+
+    def post(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        with locked(inventory.pk):
+            settings = self.require(inventory, Level.RECORD)
+            if not can_take_over(request.user, settings):
+                raise api_error(ApiError.PURCHASES_CANNOT_TAKE_OVER)
+            settings.owner = request.user
+            settings.save(update_fields=("owner",))
+        return self.respond(inventory)
+
+
+class PurchaseListView(PurchasesView):
+    """The purchases of an inventory in pages, the latest first, with a search and filters. POST records one."""
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        self.require(inventory, Level.SEE)
+        everything = Purchase.objects.filter(inventory=inventory)
+        page = Paginator(self.filtered(everything, inventory), PAGE_SIZE).get_page(request.query_params.get("page"))
+        page.object_list = self.loaded(page.object_list)
+        dates = everything.filter(purchased_on__isnull=False)
+        return Response({
+            "count": page.paginator.count,
+            "page": page.number,
+            "pages": page.paginator.num_pages,
+            "purchases": [purchase_data(purchase) for purchase in page.object_list],
+            # For the filters and, while recording, as suggestions.
+            "shops": sorted(everything.order_by().values_list("shop", flat=True).distinct(), key=str.casefold),
+            "years": sorted({day.year for day in dates.order_by().dates("purchased_on", "year")}, reverse=True),
+        })
+
+    def filtered(self, purchases, inventory):
+        parameters = self.request.query_params
+        if year := parameters.get("year"):
+            try:
+                first = date(int(year), 1, 1)
+            except (ValueError, OverflowError):
+                raise invalid_parameter("year") from None
+            purchases = purchases.filter(purchased_on__gte=first, purchased_on__lte=first.replace(month=12, day=31))
+        if shop := parameters.get("shop"):
+            purchases = purchases.filter(shop=shop)
+        if query := parameters.get("search", "").strip():
+            lines = PurchaseLine.objects.filter(
+                # The name in another inventory is none of the members' business here.
+                Q(entry_name__icontains=query) | Q(entry__name__icontains=query, entry__inventory=inventory),
+            )
+            purchases = purchases.filter(
+                Q(shop__icontains=query) | Q(order_number__icontains=query) | Q(note__icontains=query)
+                | Q(pk__in=lines.values("purchase")),
+            )
+        return purchases
+
+    def post(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        settings = self.require(inventory, Level.RECORD)
+        serializer = NewPurchaseSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fields = {"currency": settings.currency, **serializer.validated_data}
+        lines = fields.pop("lines")
+        return self.purchase_response(record(inventory.pk, fields, lines, request), status=201)
+
+
+class PurchaseView(PurchasesView):
+    """One purchase. DELETE undoes it, with ?remove_stock=true together with the pieces it had added."""
+
+    def get(self, request, purchase_uuid):
+        return self.purchase_response(self.get_purchase(purchase_uuid, Level.SEE))
+
+    def patch(self, request, purchase_uuid):
+        purchase = self.get_purchase(purchase_uuid, Level.RECORD)
+        serializer = ChangedPurchaseSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fields = dict(serializer.validated_data)
+        amounts = {line["id"]: line["amount"] for line in fields.pop("lines", ())}
+        return self.purchase_response(change(purchase, fields, amounts))
+
+    def delete(self, request, purchase_uuid):
+        undo(self.get_purchase(purchase_uuid, Level.RECORD), flag(request, "remove_stock"))
+        return Response(status=204)
+
+
+class LineListView(PurchasesView):
+    """Add a line to a saved purchase."""
+
+    def post(self, request, purchase_uuid):
+        purchase = self.get_purchase(purchase_uuid, Level.RECORD)
+        serializer = NewLineSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return self.purchase_response(add_line(purchase, serializer.validated_data, request), status=201)
+
+
+class LineView(PurchasesView):
+    """Remove a line, with ?remove_stock=true together with the pieces it had added."""
+
+    def delete(self, request, line_id):
+        line = self.get_line(line_id, Level.RECORD)
+        return self.purchase_response(remove_line(line, flag(request, "remove_stock")))
+
+
+class ReturnListView(PurchasesView):
+    """Pieces of a line go back to the shop, all or some of them."""
+
+    def post(self, request, line_id):
+        line = self.get_line(line_id, Level.RECORD)
+        serializer = ReturnSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fields = dict(serializer.validated_data)
+        remove_stock = fields.pop("remove_stock")
+        return self.purchase_response(return_pieces(line, fields, remove_stock), status=201)
+
+
+class ReturnView(PurchasesView):
+    """Delete a return that was a mistake. The pieces it had taken out are back in the stock."""
+
+    def delete(self, request, return_id):
+        return self.purchase_response(delete_return(self.get_return(return_id, Level.RECORD)))
+
+
+class ReceiptListView(PurchasesView):
+    """Add a receipt: an uploaded file or a link."""
+
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
+
+    def post(self, request, purchase_uuid):
+        purchase = self.get_purchase(purchase_uuid, Level.RECORD)
+        serializer = ReceiptSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with locked_purchase(purchase) as current:
+            receipt = serializer.save(purchase=current)
+        return Response(receipt_data(receipt), status=201)
+
+
+class ReceiptView(PurchasesView):
+    """Download the file of a receipt, or delete the receipt."""
+
+    def get(self, request, receipt_uuid):
+        receipt = self.get_receipt(receipt_uuid, Level.SEE)
+        if not receipt.file or not receipt.file.storage.exists(receipt.file.name):
+            raise Http404
+        day = receipt.purchase.purchased_on
+        extension = os.path.splitext(receipt.file.name)[1]
+        name = "-".join(["receipt", *([day.isoformat()] if day else []), str(receipt.pk)[:8]])
+        response = FileResponse(receipt.file.open("rb"), as_attachment=True, filename=f"{name}{extension}")
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    def delete(self, request, receipt_uuid):
+        self.get_receipt(receipt_uuid, Level.RECORD).delete()
+        return Response(status=204)
+
+
+class EntryView(PurchasesView):
+    """The purchases of one article, for its card. Without access it only says so, the same for every article."""
+
+    def get(self, request, entry_uuid):
+        entry = get_object_or_404(
+            InventoryEntry.objects.select_related("inventory"),
+            uuid=entry_uuid, type="article", inventory__users=request.user,
+        )
+        data = access_data(request.user, entry.inventory, settings_of(entry.inventory))
+        if data["can_see"]:
+            purchases = Purchase.objects.filter(inventory=entry.inventory, lines__entry=entry).distinct()
+            data.update(entry_data(entry, list(self.loaded(purchases))))
+        return Response(data)

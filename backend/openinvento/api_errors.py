@@ -155,6 +155,18 @@ class ApiError(Enum):
     SALES_REQUEST_NOT_FINISHED = (409, "Only a finished request of a buyer can be deleted.")
     SALES_KIT_HAS_BOX = (400, "A kit with a box in it can't be for sale.")
 
+    # Purchases module
+    PURCHASES_ACCESS_REQUIRED = (403, "You can't see the purchases of this inventory.")
+    PURCHASES_RECORD_REQUIRED = (403, "You can't record or change purchases of this inventory.")
+    PURCHASES_OWNER_REQUIRED = (403, "Only the owner of the purchases can do this.")
+    PURCHASES_ALREADY_SET_UP = (409, "Someone else has set up purchases for this inventory already.")
+    PURCHASES_CANNOT_TAKE_OVER = (409, "The purchases of this inventory have an owner.")
+    PURCHASES_ARTICLE_UNAVAILABLE = (400, "An article isn't in this inventory any more.")
+    PURCHASES_DISCOUNT_TOO_HIGH = (400, "The discount is higher than the prices and the postage together.")
+    PURCHASES_RETURN_TOO_MANY = (400, "More pieces than this purchase still has can't be returned.")
+    PURCHASES_REFUND_TOO_HIGH = (400, "The refunds are higher than the total of the purchase.")
+    PURCHASES_PIECES_TAKEN = (409, "Some of these pieces are lent out, reserved or held for a buyer.")
+
     def __init__(self, status, detail):
         self.status = status
         self.detail = detail
