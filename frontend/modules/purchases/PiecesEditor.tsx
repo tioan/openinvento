@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { pieceName } from "@/utils/pieces"
 
 import type { ArticlePiece, LineKind } from "./api"
-import type { PieceDraft } from "./drafts"
+import type { PieceDraft, TypedPiece } from "./drafts"
 
 type Props = {
   // Bought pieces are new or were gone. Those of an older purchase can be recorded already.
@@ -20,16 +20,18 @@ type Props = {
   recorded: ArticlePiece[]
   // The serial number in the article's own field, which becomes a piece as well.
   fieldNumber: string | null
+  // Kept by the form, which doesn't save while something typed isn't added.
+  typed: TypedPiece
   onChange: (pieces: PieceDraft[]) => void
+  onType: (typed: TypedPiece) => void
 }
 
 const sameNumber = (first: string, second: string) => first.trim().toLowerCase() === second.trim().toLowerCase()
 
 /** Which pieces a line has: typed, scanned, or chosen from those the article has already. Saved with the form. */
-export default function PiecesEditor({ kind, pieces, max, recorded, fieldNumber, onChange }: Props) {
+export default function PiecesEditor({ kind, pieces, max, recorded, fieldNumber, typed, onChange, onType }: Props) {
   const { t } = useTranslation()
-  const [number, setNumber] = useState("")
-  const [note, setNote] = useState("")
+  const { number, note } = typed
   const [cameraOpen, setCameraOpen] = useState(false)
   const [error, setError] = useState("")
   const lastFromCamera = useRef("")
@@ -52,17 +54,16 @@ export default function PiecesEditor({ kind, pieces, max, recorded, fieldNumber,
   }
 
   function addTyped() {
-    const typed = number.trim()
-    if (!typed) return
-    const problem = add(typed)
-    setError(problem)
-    setNumber("")
+    const serialNumber = number.trim()
+    if (!serialNumber) return
+    setError(add(serialNumber))
+    onType({ ...typed, number: "" })
   }
 
   function addNote() {
     if (!note.trim()) return
     add("", note.trim())
-    setNote("")
+    onType({ ...typed, note: "" })
   }
 
   /** A keyboard scanner ends each number with Enter, which must not send the whole form. */
@@ -123,7 +124,7 @@ export default function PiecesEditor({ kind, pieces, max, recorded, fieldNumber,
           <div className="flex gap-2">
             <Input
               className="h-9 min-w-0 flex-1" aria-label={t("articles.pieces.serialNumber")} placeholder={t("articles.pieces.scanOrType")} maxLength={100} autoComplete="off"
-              value={number} onChange={(event) => { setNumber(event.target.value); setError("") }} onKeyDown={onEnter(addTyped)}
+              value={number} onChange={(event) => { onType({ ...typed, number: event.target.value }); setError("") }} onKeyDown={onEnter(addTyped)}
             />
             <Button type="button" variant="outline" className="h-9" disabled={!number.trim()} onClick={addTyped}><PlusIcon />{t("articles.pieces.add")}</Button>
           </div>
@@ -157,7 +158,7 @@ export default function PiecesEditor({ kind, pieces, max, recorded, fieldNumber,
             <div className="mt-2 flex gap-2">
               <Input
                 className="h-9 min-w-0 flex-1" aria-label={t("articles.pieces.note")} placeholder={t("articles.pieces.notePlaceholder")} maxLength={200}
-                value={note} onChange={(event) => setNote(event.target.value)} onKeyDown={onEnter(addNote)}
+                value={note} onChange={(event) => onType({ ...typed, note: event.target.value })} onKeyDown={onEnter(addNote)}
               />
               <Button type="button" variant="outline" className="h-9" disabled={!note.trim()} onClick={addNote}><PlusIcon />{t("articles.pieces.add")}</Button>
             </div>

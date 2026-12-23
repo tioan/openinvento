@@ -1094,6 +1094,8 @@
       "members": "No se han podido cargar los miembros. Vuelve a cargar la página.",
       "more_pieces_than_stock": "El artículo tiene {{quantity}} en existencias y {{recorded}} registradas. No hay sitio para estos números de serie.",
       "not_found": "Esta compra ya no existe.",
+      "pieceNotAdded": "«{{typed}}» aún no se ha añadido. Elige «Añadir» al lado o vacía el campo.",
+      "pieceNotAddedInLine": "Artículo {{line}}: «{{typed}}» aún no se ha añadido. Elige «Añadir» al lado o vacía el campo.",
       "purchases_access_required": "No puedes ver las compras de este inventario.",
       "purchases_already_set_up": "Alguien acaba de configurar las compras. Recarga la página.",
       "purchases_article_unavailable": "El artículo {{line}} ya no está en este inventario.",

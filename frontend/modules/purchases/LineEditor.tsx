@@ -119,7 +119,8 @@ export default function LineEditor({ line, number, currency, purchasedOn, choice
             {!existing || details ? (
               <PiecesEditor
                 kind={line.kind} pieces={line.pieces} max={quantity || 0} recorded={existing ? details?.pieces ?? [] : []}
-                fieldNumber={existing ? details?.field_serial_number ?? null : null} onChange={(pieces) => onChange({ pieces })}
+                fieldNumber={existing ? details?.field_serial_number ?? null : null} typed={line.typedPiece}
+                onChange={(pieces) => onChange({ pieces })} onType={(typedPiece) => onChange({ typedPiece })}
               />
             ) : <p className="text-muted-foreground">{t(failed ? "purchases.pieces.loadError" : "purchases.pieces.loading")}</p>}
           </div>

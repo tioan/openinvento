@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
 import { purchasesApi, purchasesErrorMessage, type Purchase, type PurchaseLine } from "./api"
-import { toNewPieces, type PieceDraft } from "./drafts"
+import { NOTHING_TYPED, notAddedYet, toNewPieces, type PieceDraft } from "./drafts"
 import PiecesEditor from "./PiecesEditor"
 import { dialogClass, errorClass } from "./styles"
 import { useArticleDetails } from "./useArticleDetails"
@@ -17,12 +17,19 @@ export default function LinkPiecesDialog({ line, onLinked, onClose }: Props) {
   const { t } = useTranslation()
   const { details, failed } = useArticleDetails(line.entry)
   const [pieces, setPieces] = useState<PieceDraft[]>([])
+  const [typed, setTyped] = useState(NOTHING_TYPED)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const max = line.quantity - line.pieces.length
+  const notAdded = notAddedYet(typed, pieces, max)
   const linked = new Set(line.pieces.map(({ piece }) => piece))
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (notAdded) {
+      setError(t("purchases.errors.pieceNotAdded", { typed: notAdded }))
+      return
+    }
     setBusy(true)
     setError("")
     try {
@@ -44,8 +51,8 @@ export default function LinkPiecesDialog({ line, onLinked, onClose }: Props) {
           {details ? (
             <fieldset className="min-w-0" disabled={busy}>
               <PiecesEditor
-                kind="document" pieces={pieces} max={line.quantity - line.pieces.length} fieldNumber={details.field_serial_number ?? null}
-                recorded={(details.pieces ?? []).filter(({ uuid }) => !linked.has(uuid))} onChange={(next) => { setPieces(next); setError("") }}
+                kind="document" pieces={pieces} max={max} fieldNumber={details.field_serial_number ?? null} typed={typed}
+                recorded={(details.pieces ?? []).filter(({ uuid }) => !linked.has(uuid))} onChange={(next) => { setPieces(next); setError("") }} onType={(next) => { setTyped(next); setError("") }}
               />
             </fieldset>
           ) : failed
@@ -54,7 +61,7 @@ export default function LinkPiecesDialog({ line, onLinked, onClose }: Props) {
           {error && <p role="alert" className={errorClass}>{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t("purchases.cancel")}</Button>
-            <Button type="submit" disabled={busy || pieces.length === 0}>{busy ? t("purchases.saving") : t("purchases.save")}</Button>
+            <Button type="submit" disabled={busy || (pieces.length === 0 && !notAdded)}>{busy ? t("purchases.saving") : t("purchases.save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
