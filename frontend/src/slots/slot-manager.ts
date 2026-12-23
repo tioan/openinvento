@@ -87,15 +87,18 @@ export function registerPage(page: PageRegistration) {
     return
   }
   pages.push(page)
+  if (corePaths.has(firstSegment(page.path))) reportCorePath(page)
+}
+
+function reportCorePath(page: PageRegistration) {
+  console.error(`Module "${page.module}" can't register the page "${page.path}": a core page uses this path.`)
 }
 
 /** Called with the paths of the core pages below /app, so a module page can't take one of them over. */
 export function reserveCorePaths(paths: (string | undefined)[]) {
   for (const path of paths) if (path) corePaths.add(firstSegment(path))
   for (const page of pages) {
-    if (corePaths.has(firstSegment(page.path))) {
-      console.error(`Module "${page.module}" can't register the page "${page.path}": a core page uses this path.`)
-    }
+    if (corePaths.has(firstSegment(page.path))) reportCorePath(page)
   }
 }
 

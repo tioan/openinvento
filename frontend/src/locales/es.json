@@ -1177,5 +1177,6 @@
     "open": "Abrir {{alt}} en pantalla completa",
     "close": "Cerrar la vista a pantalla completa",
     "title": "{{alt}} en pantalla completa"
-  }
+  },
+  "moduleFailed": "El módulo «{{name}}» tiene un problema y no puede mostrar esto."
 }

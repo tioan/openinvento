@@ -141,6 +141,8 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     try {
       const updated = await updateInstanceSettings({ enabled_modules: next })
       setEnabledModules(updated.enabled_modules)
+      // The page only has the frontends of external modules that were enabled when it was loaded.
+      if (module.external) window.location.reload()
     } catch {
       setEnabledModules(previous)
       setSettingsError("Could not update enabled modules.")

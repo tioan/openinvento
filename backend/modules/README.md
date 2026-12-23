@@ -139,8 +139,14 @@ here. The differences:
 While you develop such a module, link its folder into this directory (and its
 frontend into `frontend/modules/`). A module with a `version` follows the rules
 for external modules here too, but needs no hash, and `manage.py makemigrations`
-and `runserver` work as usual. `module-sdk/` has an example and the tool that
-builds the ZIP file.
+and `runserver` work as usual. [`module-sdk/`](../../module-sdk/README.md) has an example
+and the tool that builds the ZIP file.
+
+The frontend of an external module is prebuilt: `frontend/index.js`, and
+optionally `frontend/style.css` and `frontend/locales/<language>.json`. The page
+loads the ones of enabled modules before it shows anything, for at most five
+seconds. They import what core provides as usual, but only what
+`frontend/src/slots/module-api.ts` lists. That list is part of the module API.
 
 ## Django app
 

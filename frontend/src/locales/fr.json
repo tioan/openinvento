@@ -1177,5 +1177,6 @@
     "open": "Ouvrir {{alt}} en plein écran",
     "close": "Fermer l’aperçu en plein écran",
     "title": "{{alt}} en plein écran"
-  }
+  },
+  "moduleFailed": "Le module « {{name}} » a rencontré un problème et ne peut pas afficher ceci."
 }

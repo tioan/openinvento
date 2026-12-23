@@ -26,6 +26,7 @@ import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
 import EnabledModuleRoute from './components/EnabledModuleRoute.tsx'
 import MobileZoomControl from './components/MobileZoomControl.tsx'
 import { getPageRegistrations, reserveCorePaths } from './slots/slot-manager'
+import { loadExternalModules } from './slots/external-modules'
 import ScanRoute from './slots/ScanRoute.tsx'
 import BarcodeArticleImportPage from './routes/inventory/BarcodeArticleImport.tsx'
 import ScanCode from './routes/ScanCode.tsx'
@@ -129,17 +130,15 @@ const coreAppRoutes: RouteObject[] = [
 
 // Pages of modules, registered in frontend/modules/<name>/index.ts. A module can't take over a core page.
 reserveCorePaths(coreAppRoutes.map((route) => route.path))
-const modulePageRoutes: RouteObject[] = getPageRegistrations()
+const modulePageRoutes = (): RouteObject[] => getPageRegistrations()
   .map(({ module, path, component: Page }) => ({
     path,
     // The key makes the check start over when navigating from one module's page to another's.
     element: <EnabledModuleRoute key={module} name={module}><Page /></EnabledModuleRoute>,
   }))
 
-const appRoutes = [...coreAppRoutes, ...modulePageRoutes]
-
 /* Routes configuration */
-const router = createBrowserRouter([
+const createRouter = () => createBrowserRouter([
   {
     path: "/",
     element: <SessionGuard mode="guest" redirectUnauthenticated />,
@@ -151,7 +150,7 @@ const router = createBrowserRouter([
     children: [
       {
         element: <AppLayout />,
-        children: appRoutes,
+        children: [...coreAppRoutes, ...modulePageRoutes()],
       },
     ],
   },
@@ -190,11 +189,12 @@ const router = createBrowserRouter([
 ]);
 
 
-createRoot(document.getElementById('root')!).render(
+// Before the routes, so that the pages of external modules are among them.
+void loadExternalModules().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
   <TooltipProvider>
     <MobileZoomControl />
-    <RouterProvider router={router} />
+    <RouterProvider router={createRouter()} />
   </TooltipProvider>
   </StrictMode>,
-)
+))

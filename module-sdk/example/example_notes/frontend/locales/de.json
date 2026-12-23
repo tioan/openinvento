@@ -1,0 +1,9 @@
+{
+  "add": "Notiz hinzufügen",
+  "delete": "Notiz löschen",
+  "description": "Notizen zu Artikeln und Boxen, als Beispiel für ein externes Modul.",
+  "empty": "Noch keine Notizen.",
+  "error": "Die Notizen konnten nicht geladen oder gespeichert werden.",
+  "name": "Beispielnotizen",
+  "text": "Notiz"
+}
