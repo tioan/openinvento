@@ -1,3 +1,4 @@
+import re
 from contextlib import contextmanager
 from unittest.mock import patch
 
@@ -26,3 +27,8 @@ def notification_events():
     events = []
     with patch.dict(notify._handlers, {"test": events.append}, clear=True):
         yield events
+
+
+def without_times(text):
+    """The text without times of day. Otherwise a test that looks for an amount such as 12.34 also finds 19:42:12.340176."""
+    return re.sub(r"\d\d:\d\d:\d\d(\.\d+)?", "", text)

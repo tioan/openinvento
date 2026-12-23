@@ -11,6 +11,7 @@ from account_auth.models import CustomUser, InstanceSettings, UserAPIKey
 from inventory.export_utils import generate_inventory_csv_export
 from inventory.models import Inventory, InventoryEntry
 from modules import export_columns, more_metrics
+from test_support import without_times
 
 from ..exports import COLUMNS
 from ..models import PurchaseSettings
@@ -42,7 +43,7 @@ class ExportTests(ValuesTestCase):
     def assertHidden(self, files):
         for name, text in files.items():
             for secret in ("12.34", "113.56", "56.78", "purchase_value", "value_currency", "replacement_value"):
-                self.assertNotIn(secret, text, name)
+                self.assertNotIn(secret, without_times(text), name)
 
     def test_who_may_see_purchases_gets_the_values(self):
         self.entry("Garage", entry_type="area")
