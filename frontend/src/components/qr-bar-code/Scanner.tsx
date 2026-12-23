@@ -5,6 +5,7 @@ import { Camera, LoaderCircle, RotateCcw, Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
+import { codesFromMiddle, createCodeFilter } from "@/utils/repeated-codes"
 
 interface PrepareZXingOptions {
 	overrides?: {
@@ -36,14 +37,22 @@ const SLOW_START_MS = 8000
 type ScannerProps = {
 	onClose: () => void
 	onCodeDetected: (barcode: string) => Promise<void>
+	/**
+	 * For scanning several things in a row: another code counts at once, the same one again after it was out of the
+	 * picture for a moment. Without it, a code only counts after a picture without any.
+	 */
+	continuous?: boolean
+	/** The page asks something about the last code. Nothing is read until onCodeDetected is done. */
+	waiting?: boolean
 }
 
-export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
+export default function Scanner({ onClose, onCodeDetected, continuous = false, waiting = false }: ScannerProps) {
 	const { t } = useTranslation()
 	const videoRef = useRef<HTMLVideoElement>(null)
 	const streamRef = useRef<MediaStream | null>(null)
 	const frameRef = useRef<number | null>(null)
 	const hasDetectedCodeRef = useRef(false)
+	const [codeFilter] = useState(createCodeFilter)
 	const [status, setStatus] = useState<"starting" | "scanning" | "looking-up" | "error">("starting")
 	const [error, setError] = useState<string | null>(null)
 	const [isSlow, setIsSlow] = useState(false)
@@ -58,6 +67,15 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 	const translate = useEffectEvent((key: string) => t(key))
 	// A new function from the page must not restart the camera either, that would switch the light off.
 	const reportCode = useEffectEvent((code: string) => onCodeDetected(code))
+	/** The code in the picture that counts, or null. */
+	const readCode = useEffectEvent((codes: Awaited<ReturnType<BarcodeDetector["detect"]>>, video: HTMLVideoElement) => {
+		if (continuous) return codeFilter.accept(codesFromMiddle(codes, video.videoWidth, video.videoHeight), performance.now())
+		const [code] = codes
+		if (!code) hasDetectedCodeRef.current = false
+		if (!code || hasDetectedCodeRef.current) return null
+		hasDetectedCodeRef.current = true
+		return code.rawValue
+	})
 	useEffect(() => {
 		let isActive = true
 		let lightTimer: number | undefined
@@ -78,15 +96,16 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 			if (!isActive || !videoRef.current) return
 
 			try {
-				const detectedCodes = await detector.detect(videoRef.current)
-				const detectedCode = detectedCodes[0]
+				const video = videoRef.current
+				const detectedCodes = await detector.detect(video)
+				if (!isActive) return
+				const detectedCode = readCode(detectedCodes, video)
 
-				if (detectedCode && !hasDetectedCodeRef.current) {
-					hasDetectedCodeRef.current = true
+				if (detectedCode !== null) {
 					setError(null)
 					setStatus("looking-up")
 					try {
-						await reportCode(detectedCode.rawValue)
+						await reportCode(detectedCode)
 					} catch (lookupError) {
 						if (isActive) {
 							setStatus("scanning")
@@ -94,15 +113,12 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 						}
 					} finally {
 						if (isActive) {
+							codeFilter.resume(performance.now())
 							setStatus("scanning")
 							frameRef.current = requestAnimationFrame(() => void scan(detector))
 						}
 					}
 					return
-				}
-
-				if (!detectedCode) {
-					hasDetectedCodeRef.current = false
 				}
 			} catch {
 				if (isActive) {
@@ -162,7 +178,7 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 			isActive = false
 			stopScanner()
 		}
-	}, [attempt])
+	}, [attempt, codeFilter])
 
 	const startAgain = () => {
 		setIsSlow(false)
@@ -201,7 +217,7 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 
 			<div className="relative mx-auto aspect-square w-full max-w-2xl overflow-hidden rounded-lg bg-slate-950">
 				<video ref={videoRef} className="size-full object-cover" muted playsInline />
-				{(status === "starting" || status === "looking-up") && (
+				{(status === "starting" || (status === "looking-up" && !waiting)) && (
 					<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950/80 text-white">
 						<LoaderCircle className="size-7 animate-spin" />
 						<span className="text-sm">{status === "looking-up" ? t("scanner.lookingUp") : t("scanner.starting")}</span>
@@ -230,6 +246,7 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 							onClick={() => {
 								setError(null)
 								hasDetectedCodeRef.current = false
+								codeFilter.forget()
 							}}
 						>
 							<RotateCcw />

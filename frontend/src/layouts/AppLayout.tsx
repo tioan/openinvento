@@ -2,6 +2,7 @@ import { Outlet, useLocation } from "react-router"
 import { AppSidebar } from "@/components/app-sidebar"
 import { InventoryDndBoundary } from "@/components/inventory/inventory-dnd"
 import { NavActions } from "@/components/nav-actions"
+import { ScannedEntryBar } from "@/components/scan/ScannedEntryBar"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -59,6 +60,7 @@ export default function DashboardLayout() {
         
         {/* Use react-router <Outlet> to display the content of the current route inside the layout.  */}
         <div className="flex flex-1 flex-col gap-4 p-6">
+          <ScannedEntryBar />
           <Outlet /> 
         </div>
       </SidebarInset>

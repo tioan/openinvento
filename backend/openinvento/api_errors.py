@@ -86,6 +86,12 @@ class ApiError(Enum):
     SERIAL_NUMBER_IN_FIELD = (400, "The article has a serial number in its category field, which has to be taken over.")
     SERIAL_NUMBER_IN_PIECES = (400, "The serial numbers of this article belong to its pieces.")
 
+    # Taking, adding and moving after a scan
+    STOCK_ONLY_FOR_ARTICLES = (400, "Only articles have a stock.")
+    NOT_ENOUGH_STOCK = (409, "There are not that many in stock.")
+    PARENT_NOT_ALLOWED = (400, "This entry can't be put there.")
+    ENTRY_MOVED_MEANWHILE = (409, "The entry is somewhere else by now.")
+
     # Inventories and uploads
     INVITES_DISABLED = (403, "Inventory user invites are disabled.")
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")

@@ -106,6 +106,7 @@ from .pieces import (
     same_numbers_elsewhere,
     serial_numbers_of,
 )
+from .quick_changes import ANYWHERE, adjust_stock, move_entry
 from .search import FILTERS, Words, search_entries
 from .serializers import (
     AddPiecesSerializer,
@@ -117,8 +118,10 @@ from .serializers import (
     InventoryCreateSerializer,
     InventoryEntrySerializer,
     InventorySerializer,
+    MoveSerializer,
     PieceSerializer,
     SavedFilterSerializer,
+    StockChangeSerializer,
     TagSerializer,
 )
 
@@ -799,6 +802,46 @@ class PieceBackView(PiecesAPIView):
             return self.state(entry)
 
 # endregion Pieces
+
+
+class EntryStockView(PiecesAPIView):
+    """Take or add pieces of an article: {"change": -2, "gone": [<piece uuid>], "back": []}.
+
+    The change is relative, so two people who take one at the same moment take two. gone names recorded pieces among
+    those taken, back recorded pieces among those added; both are optional. Taking more than there is changes nothing
+    and answers 409 with the current quantity. The answer is the state of the article, see PiecesAPIView.
+    """
+
+    def post(self, request, entry_uuid):
+        entry_id = self.get_entry_id(entry_uuid)
+        serializer = StockChangeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with entry_changes_by(request.user), self.locked_entry(entry_id) as entry:
+            adjust_stock(entry, **serializer.validated_data)
+            return self.state(entry)
+
+
+class EntryMoveView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Move an entry with everything in it: {"parent": <uuid or null>, "expected_parent": <uuid or null>}.
+
+    With expected_parent, which is optional, the entry only moves if it is there now; otherwise the answer is a 409.
+    Moving it to where it is already changes nothing. The answer is {"uuid", "parent", "previous_parent"}.
+    """
+    api_key_scope = READ_WRITE
+
+    def post(self, request, entry_uuid):
+        serializer = MoveSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        target = serializer.validated_data["parent"]
+        entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories())
+        with entry_changes_by(request.user), locked_entries([entry_uuid]):
+            entry = get_object_or_404(entries, pk=entry_uuid)
+            parent = entries.filter(pk=target).first() if target else None
+            if target and parent is None:
+                raise invalid_parameter("parent")
+            previous = entry.parent_id
+            move_entry(entry, parent, serializer.validated_data.get("expected_parent", ANYWHERE))
+        return Response({"uuid": entry.pk, "parent": target, "previous_parent": previous})
 
 
 class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):

@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useNavigate } from "react-router"
+import { useLocation, useNavigate } from "react-router"
 import { ScanBarcode, ScanLine } from "lucide-react"
 
-import Scanner from "@/components/qr-bar-code/Scanner"
-import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
-import ExternalBarcodeScannerModal from "@/components/qr-bar-code/ExternalBarcodeScannerModal"
+import ScanFlow from "@/components/scan/ScanFlow"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type QrCodeSettings } from "@/utils/api/inventory"
-import { lookupScannedCode, openInventoryOfEntry } from "@/utils/scan-code"
+import type { ScanRequest } from "@/utils/scan-actions"
+import { openInventoryOfEntry } from "@/utils/scan-code"
 import { formatLabelCode, groupingPattern } from "@/utils/label-code"
 import CodeSheetPanel, { type CodeSheetOptions } from "@/components/inventory/CodeSheetPanel"
 import LabelPrinterPanel, { type LabelSettings } from "@/components/inventory/LabelPrinterPanel"
@@ -76,8 +75,9 @@ export default function ManageCodes() {
 	const labelOptions = useLabelPrinterOptions()
 	const [labelSettings, setLabelSettings] = useState<LabelSettings>({ mediaId: "", layout: "large", printName: false })
 
-	const [isScannerOpen, setIsScannerOpen] = useState(false)
-	const [matchChoices, setMatchChoices] = useState<CodeLookupMatch[] | null>(null)
+	// The page of a scanned entry sends the entry here to scan its new place, or to scan what goes into it.
+	const scanRequest = useLocation().state as ScanRequest | null
+	const [isScannerOpen, setIsScannerOpen] = useState(scanRequest !== null)
 
 	// A barcode scanner in keyboard (HID) mode types into the field of this dialog, like a person would.
 	const [useExternalBarcodeScanner, setUseExternalBarcodeScanner] = useState(false)
@@ -90,14 +90,10 @@ export default function ManageCodes() {
 	// The grouping can suit the label size, so it can be changed per print job without changing the default.
 	const grouping = options.grouping ?? defaultGrouping
 
-	// Camera and external scanner both end up here, with a bare identifier, a scan URL or a product barcode.
-	async function handleCodeDetected(code: string) {
-		const { matches } = await lookupScannedCode(code.trim(), selectedInventory)
-		if (matches.length === 1) return openMatch(matches[0])
-		// The same product can be stored in several places, so opening the first match could pick the wrong one.
+	function closeScanner() {
 		setIsScannerOpen(false)
-		setUseExternalBarcodeScanner(false)
-		setMatchChoices(matches)
+		// Opening the scanner again, or reloading the page, starts without the entry.
+		if (scanRequest) void navigate(".", { replace: true, state: null })
 	}
 
 	async function openMatch(match: CodeLookupMatch) {
@@ -165,7 +161,7 @@ export default function ManageCodes() {
 				</Button>
             </div>
 			{isScannerOpen ? (
-				<Scanner onClose={() => setIsScannerOpen(false)} onCodeDetected={handleCodeDetected} />
+				<ScanFlow input="camera" selectedInventory={selectedInventory} request={scanRequest} onOpen={openMatch} onClose={closeScanner} />
 			) : (
 				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
 					<section className="min-w-0 rounded-xl border bg-card">
@@ -265,10 +261,8 @@ export default function ManageCodes() {
 			)}
 			
 			{useExternalBarcodeScanner && (
-				<ExternalBarcodeScannerModal onClose={() => setUseExternalBarcodeScanner(false)} onSubmit={handleCodeDetected} />
+				<ScanFlow input="external" selectedInventory={selectedInventory} onOpen={openMatch} onClose={() => setUseExternalBarcodeScanner(false)} />
 			)}
-
-			{matchChoices && <ScanMatchesModal matches={matchChoices} onClose={() => setMatchChoices(null)} onSelect={openMatch} />}
 		</BaseScreen>
 	)
 }
