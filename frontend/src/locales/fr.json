@@ -727,12 +727,23 @@
       "attachment": "Pièces jointes",
       "with": "Avec",
       "without": "Sans",
-      "addField": "Filtrer par un champ",
+      "addField": "Filtrer par champ, date ou quantité",
       "from": "De",
       "to": "À",
       "days": "Dans les prochains jours",
       "yes": "Oui",
-      "no": "Non"
+      "no": "Non",
+      "place": "Emplacement",
+      "places": {
+        "no_box": "Dans aucune boîte",
+        "direct": "Directement dans une zone",
+        "none": "Sans emplacement"
+      },
+      "quantity": "Quantité",
+      "created": "Créé",
+      "updated": "Modifié",
+      "lastDays": "Dans les derniers jours",
+      "empty": "Non rempli"
     },
     "moduleFilters": {
       "loan": {

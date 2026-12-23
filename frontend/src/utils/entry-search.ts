@@ -8,11 +8,11 @@ export const ALL_INVENTORIES = "all"
 
 export const API_NAMES: Record<FilterParam, "manufacturer" | "category" | "tag"> = { manufacturer: "manufacturer", type: "category", tag: "tag" }
 
-const isMoreFilter = (name: string) => ["kind", "within", "stock", "image", "attachment"].includes(name) || /^(field|module)\./.test(name)
+const isMoreFilter = (name: string) => ["kind", "within", "place", "stock", "image", "attachment"].includes(name) || /^(field|module|created|updated|quantity)\./.test(name)
 
-/** The names of the chosen filters that have no counts. From and to of a field are one filter. */
+/** The names of the chosen filters that have no counts. From and to are one filter. */
 export const moreFilters = (page: URLSearchParams) =>
-  new Set([...page].filter(([name, value]) => value && isMoreFilter(name)).map(([name]) => name.replace(/^(field\..+)\.\w+$/, "$1")))
+  new Set([...page].filter(([name, value]) => value && isMoreFilter(name)).map(([name]) => name.replace(/^(field\..+|created|updated|quantity)\.\w+$/, "$1")))
 
 export function removeMoreFilters(page: URLSearchParams) {
   for (const name of new Set(page.keys())) if (isMoreFilter(name)) page.delete(name)

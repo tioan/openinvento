@@ -727,12 +727,23 @@
       "attachment": "Archivos adjuntos",
       "with": "Con",
       "without": "Sin",
-      "addField": "Filtrar por un campo",
+      "addField": "Filtrar por campo, fecha o cantidad",
       "from": "Desde",
       "to": "Hasta",
       "days": "En los próximos días",
       "yes": "Sí",
-      "no": "No"
+      "no": "No",
+      "place": "Lugar",
+      "places": {
+        "no_box": "En ninguna caja",
+        "direct": "Directamente en un área",
+        "none": "Sin lugar"
+      },
+      "quantity": "Cantidad",
+      "created": "Creado",
+      "updated": "Modificado",
+      "lastDays": "En los últimos días",
+      "empty": "Sin rellenar"
     },
     "moduleFilters": {
       "loan": {

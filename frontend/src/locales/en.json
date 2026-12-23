@@ -753,12 +753,23 @@
       "attachment": "Attachments",
       "with": "With",
       "without": "Without",
-      "addField": "Filter by a field",
+      "addField": "Filter by a field, date or quantity",
       "from": "From",
       "to": "To",
       "days": "In the next days",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "place": "Place",
+      "places": {
+        "no_box": "In no box",
+        "direct": "Directly in an area",
+        "none": "Without a place"
+      },
+      "quantity": "Quantity",
+      "created": "Created",
+      "updated": "Changed",
+      "lastDays": "In the last days",
+      "empty": "Not filled in"
     },
     "moduleFilters": {
       "loan": {

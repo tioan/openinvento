@@ -527,10 +527,14 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
       categories widen the choice, more tags narrow it. An empty name stands for entries without one.
     - type: area, shelf, box or article. More types widen the choice.
     - within: the UUID of an entry. Finds it and everything below it.
+    - place: articles that are in no box (no_box), directly in an area (direct) or nowhere (none).
     - stock: low, zero, tracked or untracked.
+    - quantity.from, quantity.to: the quantity of articles, included.
+    - created.from, created.to, updated.from, updated.to: days, included. created.days, updated.days: the last days.
     - image, attachment: true or false.
     - field.<key>.from, field.<key>.to: a date or number, included. field.<key>.days: dates from today to this many
       days from now. field.<key>.is: true, false or an option of a select field; more options widen the choice.
+      field.<key>.empty: true finds articles that have this field but no value.
     - The filters of enabled modules, see modules/entry_filters.py.
     - sort: a column to sort by, or -column for the other direction. See entry_columns.py for the columns. Without it,
       entries with all words in their name come first, then it goes by name.

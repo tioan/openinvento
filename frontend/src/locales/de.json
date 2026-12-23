@@ -753,12 +753,23 @@
       "attachment": "Anhänge",
       "with": "Mit",
       "without": "Ohne",
-      "addField": "Nach einem Feld filtern",
+      "addField": "Nach Feld, Datum oder Menge filtern",
       "from": "Von",
       "to": "Bis",
       "days": "In den nächsten Tagen",
       "yes": "Ja",
-      "no": "Nein"
+      "no": "Nein",
+      "place": "Platz",
+      "places": {
+        "no_box": "In keiner Kiste",
+        "direct": "Direkt im Bereich",
+        "none": "Ohne Ort"
+      },
+      "quantity": "Menge",
+      "created": "Angelegt",
+      "updated": "Geändert",
+      "lastDays": "In den letzten Tagen",
+      "empty": "Nicht ausgefüllt"
     },
     "moduleFilters": {
       "loan": {
