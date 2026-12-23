@@ -692,21 +692,26 @@
     "title": "Escanear un código"
   },
   "search": {
-    "box": "Caja",
-    "empty": "No se encontraron artículos.",
+    "allInventories": "Todos los inventarios",
+    "category": "Categoría",
+    "empty": "No se encontró nada.",
     "errors": {
-      "load": "No se pudieron cargar los inventarios.",
-      "search": "No se pudieron buscar los artículos."
+      "search": "No se pudieron cargar las entradas."
     },
     "inventory": "Inventario",
-    "loading": "Cargando inventarios...",
+    "loading": "Cargando...",
     "noInventory": "No hay inventario disponible.",
-    "placeholder": "Buscar elementos por nombre",
-    "prompt": "Introduce un término de búsqueda para encontrar artículos.",
+    "placeholder": "Buscar por nombre, descripción o código",
     "quantity": "{{count}} en existencias",
-    "searchDescription": "Buscar tu inventario",
+    "searchDescription": "Encuentra entradas por sus textos y códigos, o fíltralas",
     "searchTitle": "Buscar",
-    "submit": "Buscar"
+    "submit": "Buscar",
+    "types": {
+      "area": "área",
+      "article": "Artículo",
+      "box": "Caja",
+      "shelf": "Estante"
+    }
   },
   "settings": {
     "UISettings": "Configuración de la interfaz de usuario",
@@ -954,5 +959,19 @@
     "name": "Nombre del inventario",
     "creating": "Creando…",
     "createError": "No se pudo crear el inventario."
+  },
+  "filteredList": {
+    "label": "Filtros",
+    "manufacturer": "Fabricante",
+    "type": "Tipo de producto",
+    "tag": "Etiquetas",
+    "all": "Todos",
+    "addMore": "Añadir más",
+    "none": "Sin especificar",
+    "remove": "Quitar el filtro {{name}}",
+    "reset": "Restablecer filtros",
+    "found_one": "{{count}} resultado",
+    "found_other": "{{count}} resultados",
+    "showMore": "Mostrar más"
   }
 }

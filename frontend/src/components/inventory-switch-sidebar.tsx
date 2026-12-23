@@ -90,6 +90,10 @@ export function AccountSidebarManager({
                   key={inventory.uuid}
                   onClick={() => {
                     setSelectedInventory(inventory.uuid)
+                    // The address of a search names its inventory, which would win over the chosen one.
+                    const url = new URL(window.location.href)
+                    url.searchParams.delete("inventory")
+                    window.history.replaceState(window.history.state, "", url)
                     navigate(0)
                   }}
                   aria-current={

@@ -718,21 +718,26 @@
     "title": "Scan a code"
   },
   "search": {
-    "box": "Box",
-    "empty": "No articles found.",
+    "allInventories": "All inventories",
+    "category": "Category",
+    "empty": "Nothing found.",
     "errors": {
-      "load": "Could not load inventories.",
-      "search": "Could not search articles."
+      "search": "Could not load the entries."
     },
     "inventory": "Inventory",
-    "loading": "Loading inventories...",
+    "loading": "Loading...",
     "noInventory": "No inventory available.",
-    "placeholder": "Search items by name",
-    "prompt": "Enter a search term to find articles.",
+    "placeholder": "Search by name, description or code",
     "quantity": "{{count}} in stock",
-    "searchDescription": "Search your inventory",
+    "searchDescription": "Find entries by their texts and codes, or filter them",
     "searchTitle": "Search",
-    "submit": "Search"
+    "submit": "Search",
+    "types": {
+      "area": "Area",
+      "article": "Article",
+      "box": "Box",
+      "shelf": "Shelf"
+    }
   },
   "settings": {
     "UISettings": "UI Settings",
@@ -985,5 +990,19 @@
     "removeFavorite": "Remove from Favorites",
     "search": "Search",
     "settings": "Settings"
+  },
+  "filteredList": {
+    "label": "Filters",
+    "manufacturer": "Manufacturer",
+    "type": "Product type",
+    "tag": "Tags",
+    "all": "All",
+    "addMore": "Add more",
+    "none": "Not specified",
+    "remove": "Remove the filter {{name}}",
+    "reset": "Reset filters",
+    "found_one": "{{count}} found",
+    "found_other": "{{count}} found",
+    "showMore": "Show more"
   }
 }

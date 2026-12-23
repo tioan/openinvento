@@ -90,7 +90,14 @@ export type Article = InventoryEntry & {
 
 export type MagicArticleDraft = Pick<Article, "name" | "description" | "quantity" | "icon" | "area" | "shelf" | "box" | "category" | "stock_tracking">
 
-export type SearchResult = (Article & { type: "article" }) | (Box & { type: "box" })
+export type SearchResult = InventoryEntry
+// A manufacturer, category or tag, and how many entries are left with it. The key "" stands for entries without one.
+export type SearchChoice = { key: string; name: string; count: number }
+export type SearchPageResult = {
+  count: number
+  results: SearchResult[]
+  filters: Record<"manufacturer" | "category" | "tag", SearchChoice[]>
+}
 
 export type ArticleAttachment = {
   id: number
@@ -514,8 +521,8 @@ export const inventoryApi = {
     deleteData<void>(`/api/article-attachments/?id=${id}`),
   removeMember: (inventory: string, userUuid: string) =>
     deleteData<void>(`/api/inventories/${inventory}/members/${userUuid}/`),
-  searchInventory: (query: string, inventory: string) =>
-    fetchData<SearchResult[]>(`/api/search/?q=${encodeURIComponent(query)}&inventory=${encodeURIComponent(inventory)}`),
+  // inventory is a uuid or "all". Names to filter by can be there several times.
+  search: (params: URLSearchParams) => fetchData<SearchPageResult>(`/api/search/?${params.toString()}`),
   update: async <T>(kind: EntityPath, uuid: string, payload: CreatePayload) => {
     const result = await patchData<EntryRecord>(`${entryEndpoint(kind)}${uuid}/`, toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T
