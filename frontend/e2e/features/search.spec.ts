@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { has, hasText, t } from '../support.ts'
+import { day, has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { button, expectFitsOnPhone } from './helpers.ts'
 
@@ -67,7 +68,7 @@ test('filter with and without a text, and share the address', async ({ page, bro
   await page.goto('/app/search')
   await choose(page, t('search.category'), `Tools ${id} (2)`)
   await expect(results(page)).toHaveText([`Drill ${id}`, `Saw ${id}`])
-  await expect(page.getByRole('status')).toHaveText(t('filteredList.found_other', { count: 2 }))
+  await expect(page.getByRole('status').filter({ hasText: t('filteredList.found_other', { count: 2 }) })).toBeVisible()
   await choose(page, t('search.category'), `Toys ${id} (1)`)
   await expect(results(page)).toHaveCount(3)
   await chip(page, `Garden ${id} (1)`).click()
@@ -184,5 +185,102 @@ test.describe('in lists', () => {
     await expect(page.getByRole('main').getByRole('heading', { level: 3 })).toHaveCount(13)
     await page.getByRole('searchbox').fill(`shed ${id}`)
     await expect(page.getByRole('main').getByRole('heading', { level: 3 })).toHaveText([`Shed ${id}`])
+  })
+})
+
+test.describe('more filters', () => {
+  test.skip(!hasText('search.more.title'), 'the search has no further filters')
+
+  test('filter by place, stock, fields and loans', async ({ page }) => {
+    const id = stamp()
+    const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
+    const box = await fixtures.entry(`Box ${id}`, { type: 'box', parent: area })
+    const [bought, minimum] = [await fixtures.field('purchase_date'), await fixtures.field('minimum_quantity')]
+    const drill = await fixtures.entry(`Drill ${id}`, {
+      parent: box, quantity: 1, stock_tracking: true, field_values_input: [{ field: bought, value: day(5) }, { field: minimum, value: 2 }],
+    })
+    await fixtures.entry(`Saw ${id}`, { parent: area, field_values_input: [{ field: bought, value: day(60) }] })
+    await fixtures.entry(`Loose ${id}`)
+
+    await page.goto(`/app/search?q=${id}`)
+    await expect(results(page)).toHaveCount(5)
+    await button(page, 'search.more.title').click()
+    await chip(page, `${t('search.types.article')} (3)`).click()
+    await expect(results(page)).toHaveCount(3)
+    await page.getByLabel(t('search.more.area'), { exact: true }).selectOption({ label: `Shed ${id}` })
+    await expect(results(page)).toHaveText([`Drill ${id}`, `Saw ${id}`])
+    await page.getByLabel(t('search.more.addField')).selectOption('purchase_date')
+    await page.getByLabel(t('search.more.days')).fill('30')
+    await page.getByLabel(t('search.more.days')).press('Enter')
+    await expect(results(page)).toHaveText([`Drill ${id}`])
+    await expectFitsOnPhone(page)
+    await expect(page).toHaveURL(/kind=article.*within=.*field\.purchase_date\.days=30/)
+
+    // The address has all of it.
+    await page.reload()
+    await expect(results(page)).toHaveText([`Drill ${id}`])
+    await expect(page.getByLabel(t('search.more.days'))).toHaveValue('30')
+    await button(page, 'filteredList.reset').click()
+    await expect(results(page)).toHaveCount(5)
+    await page.getByLabel(t('search.more.stock'), { exact: true }).selectOption('low')
+    await expect(results(page)).toHaveText([`Drill ${id}`])
+    await page.getByLabel(t('search.more.stock'), { exact: true }).selectOption('')
+
+    if (!hasText('loans.title')) return
+    const loan = await call(page, 'POST', '/api/loans/', { entry: drill, quantity: 1 })
+    await page.reload()
+    // Nothing is chosen any more, so the filters are closed again.
+    await button(page, 'search.more.title').click()
+    await page.getByLabel(t('search.moduleFilters.loan.label'), { exact: true }).selectOption('lent')
+    await expect(results(page)).toHaveText([`Drill ${id}`])
+    await call(page, 'POST', `/api/loans/${loan.id}/return/`)
+  })
+})
+
+test.describe('table', () => {
+  test.skip(!hasText('search.table.table'), 'the search has no table')
+
+  test('show, sort and export results as a table', async ({ page }) => {
+    const id = stamp()
+    const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
+    await fixtures.entry(`Drill ${id}`, { parent: area, quantity: 2, manufacturer: 'Bosch' })
+    await fixtures.entry(`Saw ${id}`, { quantity: 10, manufacturer: 'Disston' })
+    await page.goto(`/app/search?q=${id}&kind=article`)
+    await button(page, 'search.table.table').click()
+    const names = page.getByRole('main').getByRole('rowheader')
+    await expect(names).toHaveText([`Drill ${id}`, `Saw ${id}`])
+    await expect(page.getByRole('cell', { name: `Shed ${id}` })).toBeVisible()
+
+    const heading = (key: string) => page.getByRole('columnheader', { name: t(key), exact: true })
+    await heading('search.table.columns.quantity').getByRole('button').click()
+    await heading('search.table.columns.quantity').getByRole('button').click()
+    await expect(names).toHaveText([`Saw ${id}`, `Drill ${id}`])
+    await expect(heading('search.table.columns.quantity')).toHaveAttribute('aria-sort', 'descending')
+
+    await button(page, 'search.table.choose').click()
+    await page.getByRole('checkbox', { name: t('inventory.fields.manufacturer'), exact: true }).check()
+    await page.getByRole('checkbox', { name: t('search.table.columns.tags'), exact: true }).uncheck()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('cell', { name: 'Disston' })).toBeVisible()
+    await expect(heading('search.table.columns.tags')).toHaveCount(0)
+    await expectFitsOnPhone(page)
+
+    const waiting = page.waitForEvent('download')
+    await button(page, 'search.table.export').click()
+    const download = await waiting
+    expect(download.suggestedFilename()).toMatch(/^entries-[-\d]+\.csv$/)
+    const lines = readFileSync(await download.path(), 'utf8').replace('\ufeff', '').trim().split('\r\n')
+    expect(lines).toEqual([
+      'name,type,location,category,quantity,field.manufacturer',
+      `Saw ${id},article,,,10,Disston`,
+      `Drill ${id},article,Shed ${id},,2,Bosch`,
+    ])
+
+    // The order and the table are in the address, the columns are kept on this device.
+    await page.reload()
+    await expect(names).toHaveText([`Saw ${id}`, `Drill ${id}`])
+    await expect(page.getByRole('cell', { name: 'Disston' })).toBeVisible()
+    await names.first().getByRole('button').click()
+    await expect(page.locator('input[name=quantity]')).toHaveValue('10')
   })
 })
