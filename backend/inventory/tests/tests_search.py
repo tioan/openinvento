@@ -159,6 +159,7 @@ class SearchTextTests(SearchTestCase):
 
         category = ArticleCategory.objects.create(inventory=self.inventory, name="Tools")
         self.add("Drill", tags=["a"], manufacturer="Bosch", category=category)
+        count()  # The first request also creates the settings of the instance.
         few = count()
         for number in range(10):
             self.add(f"Drill {number}", tags=["a", "b"], manufacturer="Makita", category=category)

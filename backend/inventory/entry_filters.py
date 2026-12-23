@@ -1,0 +1,189 @@
+"""The filters of the search that have no counts: place, stock, photo, attachments, field values and those of modules.
+
+Each parameter narrows the choice. A value that makes no sense is an error, because ignoring it would show more
+entries than were asked for.
+"""
+
+import re
+from datetime import date, timedelta
+
+from django.utils import timezone
+
+from modules.entry_filters import search_filters
+from openinvento.api_errors import invalid_parameter
+
+from .category_defaults import DEFAULT_FIELDS
+from .models import ArticleAttachment, ArticleCategory, CategoryField, InventoryEntry
+from .params import validate_inventory_uuid_param
+from .search import visible_field_values
+
+STOCK = ("low", "zero", "tracked", "untracked")
+MINIMUM_FIELD = "minimum_quantity"
+# field.<key>.<operation>, see _field_test().
+FIELD_PARAMETER = re.compile(r"field\.([-\w]+)\.(from|to|days|is)")
+# Longer periods are typing errors, and the date has to stay in the calendar.
+MAX_DAYS = 36500
+
+
+def _one_of(params, name, allowed):
+    value = params[name]
+    if value not in allowed:
+        raise invalid_parameter(name)
+    return value
+
+
+def _within(entries, root):
+    """The entry and everything below it."""
+    children = {}
+    for pk, parent in entries.order_by().values_list("pk", "parent"):
+        children.setdefault(parent, []).append(pk)
+    found, waiting = {root}, [root]
+    while waiting:
+        new = [pk for pk in children.get(waiting.pop(), ()) if pk not in found]
+        found.update(new)
+        waiting.extend(new)
+    return found
+
+
+def _is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _low_stock(entries):
+    """Articles with stock tracking that have no more than their minimum quantity."""
+    values = visible_field_values(entries).filter(field__key=MINIMUM_FIELD, entry__type="article", entry__stock_tracking=True)
+    return {pk for pk, quantity, minimum in values.values_list("entry", "entry__quantity", "value") if _is_number(minimum) and quantity <= minimum}
+
+
+def _stock(entries, value):
+    if value == "low":
+        return _low_stock(entries)
+    articles = entries.filter(type="article")
+    articles = articles.filter(quantity=0) if value == "zero" else articles.filter(stock_tracking=value == "tracked")
+    return set(articles.values_list("pk", flat=True))
+
+
+def _date(text):
+    try:
+        return date.fromisoformat(text) if len(text) == 10 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _number(text):
+    # float() also reads "nan", "1_000" and digits of other scripts.
+    return float(text) if re.fullmatch(r"-?[0-9]{1,15}(\.[0-9]{1,10})?", text) else None
+
+
+def _field_test(name, operation, wanted):
+    """A function that says whether a value of this type fits.
+
+    from and to are dates or numbers and include the limit, days=30 are dates from today to 30 days from now, and is
+    has true, false or the options of a select field, of which one has to fit.
+    """
+    if operation == "is":
+        return lambda kind, value: (
+            value in wanted if kind == "select" else kind == "boolean" and isinstance(value, bool) and str(value).lower() in wanted
+        )
+    text = wanted[-1]
+    if operation == "days":
+        if not re.fullmatch(r"[0-9]{1,5}", text) or int(text) > MAX_DAYS:
+            raise invalid_parameter(name)
+        first = timezone.localdate()
+        last = first + timedelta(days=int(text))
+        return lambda kind, value: kind == "date" and (day := _date(value)) is not None and first <= day <= last
+    kind_wanted, limit, read = ("date", _date(text), _date) if _date(text) else ("number", _number(text), lambda value: value if _is_number(value) else None)
+    if limit is None:
+        raise invalid_parameter(name)
+
+    def fits(kind, value):
+        found = read(value) if kind == kind_wanted else None
+        return found is not None and (found >= limit if operation == "from" else found <= limit)
+
+    return fits
+
+
+def _by_fields(entries, tests):
+    """tests is a list of (key, function)."""
+    fitting = [set() for _ in tests]
+    # The value of a field of the category comes later and wins over that of the global field with the same key.
+    values = {}
+    rows = visible_field_values(entries).filter(field__key__in={key for key, _ in tests}).order_by("field__category")
+    for pk, key, category, kind, value in rows.values_list("entry", "field__key", "field__category", "field__field_type", "value"):
+        if category is not None or (pk, key) not in values:
+            values[pk, key] = (kind, value)
+    for (pk, key), (kind, value) in values.items():
+        for number, (wanted_key, fits) in enumerate(tests):
+            if key == wanted_key and fits(kind, value):
+                fitting[number].add(pk)
+    return fitting
+
+
+def filter_entries(user, inventories, entries, params):
+    """The ids of the entries that fit all parameters of this module, or None if there are none of them.
+
+    params is a QueryDict. Returns the names of the parameters it has used as well.
+    """
+    found, used = [], set()
+
+    if params.get("within"):
+        used.add("within")
+        root = validate_inventory_uuid_param(params["within"], "within")
+        found.append(_within(entries, root) if entries.filter(pk=root).exists() else set())
+    if params.get("stock"):
+        used.add("stock")
+        found.append(_stock(entries, _one_of(params, "stock", STOCK)))
+    if params.get("image"):
+        used.add("image")
+        without = entries.filter(image=None) | entries.filter(image="")
+        chosen = without if _one_of(params, "image", ("true", "false")) == "false" else entries.exclude(pk__in=without)
+        found.append(set(chosen.values_list("pk", flat=True)))
+    if params.get("attachment"):
+        used.add("attachment")
+        attached = set(ArticleAttachment.objects.filter(entry__in=entries).values_list("entry", flat=True))
+        if _one_of(params, "attachment", ("true", "false")) == "false":
+            attached = set(entries.values_list("pk", flat=True)) - attached
+        found.append(attached)
+
+    tests = []
+    for name in params:
+        if (match := FIELD_PARAMETER.fullmatch(name)) and (wanted := [value for value in params.getlist(name) if value]):
+            used.add(name)
+            tests.append((match[1], _field_test(name, match[2], wanted)))
+    if tests:
+        found.extend(_by_fields(entries, tests))
+
+    for name, entry_filter in search_filters().items():
+        for value in filter(None, params.getlist(name)):
+            used.add(name)
+            if value not in {str(choice) for choice, _ in entry_filter.choices(user, inventories)}:
+                raise invalid_parameter(name)
+            found.append(entry_filter.find(user, inventories, value))
+
+    return (set.intersection(*found) if found else None), used
+
+
+def available_filters(user, inventories):
+    """What the search page offers besides the filters with counts. Fields with the same key count as one."""
+    fields = {}
+    names = {field["key"] for field in DEFAULT_FIELDS}
+    categories = dict(ArticleCategory.objects.filter(inventory__in=inventories).values_list("pk", "name"))
+    for field in CategoryField.objects.filter(inventory__in=inventories, field_type__in=("date", "number", "boolean", "select")).order_by("label", "pk"):
+        shown = fields.setdefault((field.key, field.field_type), {
+            "key": field.key, "label": field.label, "field_type": field.field_type, "options": [], "categories": set(),
+        })
+        shown["options"] += [option for option in field.options or [] if isinstance(option, str) and option not in shown["options"]]
+        shown["categories"].add(categories.get(field.category_id))
+    areas = InventoryEntry.objects.filter(inventory__in=inventories, type="area").order_by("name", "pk")
+    return {
+        "areas": list(areas.values("uuid", "name", "inventory")),
+        "fields": [
+            # A field for all categories needs no names of categories.
+            {**field, "categories": [] if None in field["categories"] else sorted(field["categories"])}
+            for field in sorted(fields.values(), key=lambda field: field["key"] not in names)
+        ],
+        "modules": [
+            {"name": name, "choices": [{"value": str(value), "name": label} for value, label in entry_filter.choices(user, inventories)]}
+            for name, entry_filter in search_filters().items()
+        ],
+    }

@@ -19,6 +19,7 @@ from .views import (
     LabelPrinterView,
     MagicArticleImportView,
     QrCodeSettingsView,
+    SearchFiltersView,
     SearchView,
     TagViewSet,
 )
@@ -40,6 +41,7 @@ urlpatterns = [
     path("inventories/<uuid:inventory_uuid>/import/", ImportInventoryView.as_view(), name="inventory-import"),
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
     path("search/", SearchView.as_view(), name="search"),
+    path("search/filters/", SearchFiltersView.as_view(), name="search-filters"),
     path("codes/lookup/", CodeLookupView.as_view(), name="code-lookup"),
     path("barcodes/lookup/", BarcodeProductLookupView.as_view(), name="barcode-product-lookup"),
     path("codes/pdf/", CodePdfView.as_view(), name="code-pdf"),
