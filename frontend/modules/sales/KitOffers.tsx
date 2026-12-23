@@ -127,8 +127,8 @@ export default function KitOffers({ inventory, kits, views, currency, busy, canO
       {editing && <KitOfferDialog kit={editing} inventory={inventory} currency={currency} onSaved={done} onClose={() => setEditing(null)} />}
       {selling && (
         <SellDialog
+          target={selling.hold ? `holds/${selling.hold.id}` : `kits/${selling.kit.id}`}
           group="sales.kits" offer={selling.kit.offer} hold={selling.hold} currency={currency} name={selling.kit.name}
-          sell={(data) => selling.hold ? salesApi.sellHold(selling.hold.id, data) : salesApi.sellKit(selling.kit.id, data)}
           onSold={done} onClose={() => setSelling(null)}
         />
       )}

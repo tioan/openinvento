@@ -266,6 +266,17 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
     typedQuantity.current = null
   }, [article?.quantity])
 
+  // A module that changes the quantity can also have recorded pieces or marked some as gone.
+  const reloadPieces = useEffectEvent(async (changed: string) => {
+    if (article?.uuid !== changed) return
+    try {
+      changePieces(await inventoryApi.getPieces(changed))
+    } catch {
+      // The card keeps the old pieces until the page is loaded again.
+    }
+  })
+  useEffect(() => subscribeToArticleQuantity((change) => void reloadPieces(change.article)), [])
+
   /** What is typed into a field of the form, or null if the form doesn't show it. */
   const typed = (name: string) =>
     formRef.current ? new FormData(formRef.current).get(name)?.toString().trim() ?? null : null

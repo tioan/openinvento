@@ -2,6 +2,7 @@ import type { TFunction } from "i18next"
 
 import type { FilterChoices, FilterValues, ReleasedFilters } from "@/components/filtered-list/filters"
 import { ApiError, deleteData, fetchData, patchData, postData, putData } from "@/utils/api/base"
+import type { Piece } from "@/utils/api/inventory"
 
 export type StockMode = "keep" | "fixed"
 
@@ -64,8 +65,28 @@ export type ListedKit = {
   offer: (KitOfferInput & SavedOffer) | null
 }
 
-export type NewSale = { quantity: number; price: string }
+/** What is sold: an article, a kit or what is held of one of them. */
+export type SaleTarget = `${"entries" | "kits" | "holds"}/${string | number}`
+
+/** An article of a sale that has recorded pieces, to choose those that are sold. */
+export type RecordedPieces = {
+  entry: string
+  entry_name: string
+  // For each one that is sold: 1, or the pieces in a kit.
+  quantity: number
+  pieces: Pick<Piece, "uuid" | "serial_number" | "note">[]
+}
+
+export type NewSale = {
+  quantity: number
+  price: string
+  // The recorded ones among what is sold.
+  pieces: string[]
+}
 export type NewHold = { quantity: number; note: string }
+
+/** A recorded piece that was sold, also after it is deleted. */
+export type SoldPiece = Pick<Piece, "serial_number" | "note">
 
 export type Sale = {
   id: number
@@ -79,7 +100,9 @@ export type Sale = {
   sold_at: string
   // Whether undoing it can put pieces back.
   can_restore: boolean
-  items: ItemOfKit[]
+  items: (ItemOfKit & { pieces: SoldPiece[] })[]
+  // Those of a kit are in its items.
+  pieces: SoldPiece[]
 }
 
 export type EntrySales = {
@@ -237,15 +260,14 @@ export const salesApi = {
   entry: (entry: string) => fetchData<EntrySales>(`${base}entries/${entry}/`),
   offer: (entry: string, offer: OfferInput) => putData<EntrySales>(`${base}entries/${entry}/`, offer),
   withdraw: (entry: string) => deleteData<void>(`${base}entries/${entry}/`),
-  sell: (entry: string, sale: NewSale) => postData<Sale>(`${base}entries/${entry}/sell/`, sale),
+  recordedPieces: (target: SaleTarget) => fetchData<RecordedPieces[]>(`${base}${target}/sell/`),
+  sell: (target: SaleTarget, sale: NewSale) => postData<Sale>(`${base}${target}/sell/`, sale),
   hold: (entry: string, hold: NewHold) => postData<Hold>(`${base}entries/${entry}/holds/`, hold),
   kits: (inventory: string) => fetchData<ListedKit[]>(`${base}inventories/${inventory}/kits/`),
   offerKit: (kit: number, offer: KitOfferInput) => putData<ListedKit>(`${base}kits/${kit}/`, offer),
   withdrawKit: (kit: number) => deleteData<void>(`${base}kits/${kit}/`),
-  sellKit: (kit: number, sale: NewSale) => postData<Sale>(`${base}kits/${kit}/sell/`, sale),
   holdKit: (kit: number, hold: NewHold) => postData<Hold>(`${base}kits/${kit}/holds/`, hold),
   release: (hold: number) => deleteData<void>(`${base}holds/${hold}/`),
-  sellHold: (hold: number, sale: NewSale) => postData<Sale>(`${base}holds/${hold}/sell/`, sale),
   undo: (sale: number) => postData<void>(`${base}sales/${sale}/undo/`),
   settings: (inventory: string) => fetchData<SalesSettings>(`${base}inventories/${inventory}/`),
   changeSettings: (inventory: string, changes: ChangedSettings) =>

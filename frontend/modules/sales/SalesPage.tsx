@@ -21,6 +21,7 @@ import { kitContents, paidLabel, priceLabel } from "./prices"
 import PublicSection from "./PublicSection"
 import PurchaseRequests from "./PurchaseRequests"
 import SellDialog from "./SellDialog"
+import { soldPieces } from "./sold-pieces"
 import { selectClass } from "./styles"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
 import ViewCount from "./ViewCount"
@@ -211,6 +212,7 @@ function InventorySales({ inventory }: { inventory: string }) {
                     {t(sale.kit_id === null ? "sales.saleLine" : "sales.kits.saleLine", { count: sale.quantity, price: paidLabel(sale.price, sale.currency, t, i18n.language), date: date.format(new Date(sale.sold_at)) })}
                   </p>
                   {sale.items.length > 0 && <p className="break-words text-muted-foreground">{kitContents(sale.items)}</p>}
+                  {soldPieces(sale).count > 0 && <p className="wrap-anywhere text-muted-foreground">{t("sales.whichSold.sold", soldPieces(sale))}</p>}
                 </div>
                 {canOffer && <Button type="button" variant="ghost" disabled={busy} aria-label={t("sales.undoTitle", { name: sale.entry_name })} onClick={() => undo(sale)}>{t("sales.undo")}</Button>}
               </li>
@@ -230,8 +232,8 @@ function InventorySales({ inventory }: { inventory: string }) {
 
       {selling && (
         <SellDialog
+          target={selling.hold ? `holds/${selling.hold.id}` : `entries/${selling.offer.entry}`}
           offer={selling.offer} hold={selling.hold} kits={selling.offer.kits} currency={currency} name={selling.offer.entry_name}
-          sell={(data) => selling.hold ? salesApi.sellHold(selling.hold.id, data) : salesApi.sell(selling.offer.entry, data)}
           onSold={reload} onClose={() => setSelling(null)}
         />
       )}

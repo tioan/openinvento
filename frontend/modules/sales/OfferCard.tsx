@@ -246,8 +246,8 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {selling && offer && (
         <SellDialog
+          target={selling === true ? `entries/${entryUuid}` : `holds/${selling.id}`}
           offer={offer} hold={selling === true ? undefined : selling} kits={kits} currency={current.currency}
-          sell={(data) => selling === true ? salesApi.sell(entryUuid, data) : salesApi.sellHold(selling.id, data)}
           onSold={handleChanged} onClose={() => setSelling(false)}
         />
       )}
