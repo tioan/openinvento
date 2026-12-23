@@ -85,6 +85,10 @@ class ApiError(Enum):
     COLLECTION_ENTRY_TYPE = (400, "Only articles and boxes can be in a collection.")
     COLLECTION_OWNER_NOT_MEMBER = (400, "The new owner must be a member of the inventory.")
     COLLECTION_HAS_OWNER = (409, "The collection already has an owner.")
+    COLLECTION_PARENT_WRONG_INVENTORY = (400, "A collection can only be part of one from the same inventory.")
+    COLLECTION_PARENT_READ_ONLY = (403, "You can't change the collection that this one should be part of.")
+    COLLECTION_PARENT_LOOP = (400, "A collection can't be part of itself or of a collection below it.")
+    COLLECTION_TOO_DEEP = (400, "Collections can be nested at most 5 levels deep.")
 
     def __init__(self, status, detail):
         self.status = status

@@ -38,7 +38,8 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     def get_image(self, item):
         if not item.entry.image:
             return None
-        return reverse("collection-public-entry-image", args=(item.collection.public_token, item.public_id))
+        # The link of the page, also for an entry of a collection below: that one's link is not for these visitors.
+        return reverse("collection-public-entry-image", args=(self.context["public_token"], item.public_id))
 
 
 class PublicCollectionSerializer(serializers.ModelSerializer):
@@ -56,8 +57,9 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
         return reverse("collection-public-cover", args=(collection.public_token,)) if collection.cover else None
 
     def get_entries(self, collection):
-        items = collection.public_items().select_related("entry", "collection")
-        return PublicEntrySerializer(items, many=True, context=self.context).data
+        items = collection.public_items().select_related("entry")
+        context = {**self.context, "public_token": collection.public_token}
+        return PublicEntrySerializer(items, many=True, context=context).data
 
 
 def image_response(image_file):

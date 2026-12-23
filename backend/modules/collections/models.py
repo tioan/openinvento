@@ -6,7 +6,9 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.db.models import F
 
+from account_auth.models import CustomUser
 from inventory.models import validate_file_size, validate_pure_image
 
 # Entry types a collection can hold.
@@ -31,6 +33,15 @@ class EditMode(models.TextChoices):
     OWNER = "owner", "Owner only"
 
 
+class CollectionQuerySet(models.QuerySet):
+    def publicly_visible(self):
+        """Those whose public link works, see is_publicly_visible()."""
+        members = CustomUser.inventories.through.objects.filter(
+            inventory_id=models.OuterRef("inventory_id"), customuser_id=models.OuterRef("owner_id"),
+        )
+        return self.filter(models.Exists(members), is_public=True, public_token__isnull=False)
+
+
 class Collection(models.Model):
     """A group of articles and boxes of one inventory, wherever they are stored.
 
@@ -41,7 +52,7 @@ class Collection(models.Model):
 
     uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
     inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="collections")
-    # For nesting later; not used by the API yet.
+    # The collection above this one, which also shows the entries of this one, see tree.py.
     parent = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="children")
     name = models.CharField(max_length=100)
     description = models.CharField(max_length=750, blank=True)
@@ -63,6 +74,8 @@ class Collection(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    objects = CollectionQuerySet.as_manager()
+
     class Meta:
         ordering = ("name",)
 
@@ -82,15 +95,24 @@ class Collection(models.Model):
         return bool(self.is_public and self.public_token and self.current_owner_id() is not None)
 
     def visible_items(self):
-        """Its entries that are still in its inventory; an entry moved to another inventory drops out."""
-        return self.items.filter(entry__inventory_id=self.inventory_id)
+        """Its own entries that are still in its inventory; an entry moved to another inventory drops out."""
+        return self.items.current()
 
     def public_items(self):
-        """The entries visitors see: the visible ones the owner didn't hide."""
-        return self.visible_items().filter(hidden=False)
+        """What visitors see: the entries that aren't hidden, also those of public collections below it, each once."""
+        from .tree import CollectionTree
+
+        tree = CollectionTree([self.inventory_id], public_from=self.pk)
+        return CollectionEntry.objects.filter(pk__in=tree.items(self.pk))
 
     def __str__(self):
         return self.name
+
+
+class CollectionEntryQuerySet(models.QuerySet):
+    def current(self):
+        """Without entries that were moved to another inventory."""
+        return self.filter(entry__inventory=F("collection__inventory"))
 
 
 class CollectionEntry(models.Model):
@@ -104,6 +126,8 @@ class CollectionEntry(models.Model):
     hidden = models.BooleanField(default=False)
     # Names the entry in the public view, so visitors never learn the entry's own uuid.
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+
+    objects = CollectionEntryQuerySet.as_manager()
 
     class Meta:
         ordering = ("entry__name",)

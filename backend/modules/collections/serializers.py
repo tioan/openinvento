@@ -3,7 +3,8 @@ from rest_framework import serializers
 from inventory.models import Inventory, InventoryEntry
 from inventory.serializers import ProtectedImageField
 
-from .models import Collection, EditMode
+from .models import Collection, CollectionEntry, EditMode
+from .tree import CollectionTree
 
 
 def has_current_owner(collection):
@@ -39,9 +40,11 @@ class ChangedFieldsMixin:
 
 class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
+    # Checked in the view, where other changes are locked out.
+    parent = serializers.PrimaryKeyRelatedField(queryset=Collection.objects.none(), required=False, allow_null=True)
     owner = serializers.SerializerMethodField()
     cover = serializers.SerializerMethodField()
-    entry_count = serializers.IntegerField(read_only=True, default=0)
+    entry_count = serializers.SerializerMethodField()
     permissions = serializers.SerializerMethodField()
     is_public = serializers.SerializerMethodField()
     public_token = serializers.SerializerMethodField()
@@ -50,7 +53,7 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = Collection
         fields = (
-            "uuid", "inventory", "name", "description", "cover", "owner", "edit_mode", "entry_count",
+            "uuid", "inventory", "parent", "name", "description", "cover", "owner", "edit_mode", "entry_count",
             "permissions", "is_public", "public_token", "has_public_link", "created_at", "updated_at",
         )
         read_only_fields = ("uuid", "created_at", "updated_at")
@@ -60,9 +63,20 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
         request = self.context.get("request")
         if request is not None and request.user.is_authenticated:
             self.fields["inventory"].queryset = request.user.inventories.all()
+            self.fields["parent"].queryset = Collection.objects.filter(inventory__in=request.user.inventories.all())
         if self.instance is not None and not isinstance(self.instance, (list, tuple)) and hasattr(self.instance, "pk"):
             # A collection stays in the inventory it was created in.
             self.fields["inventory"].read_only = True
+
+    def get_tree(self, collection):
+        """For a list, the view loads the tree once for all collections."""
+        if "tree" not in self.context:
+            self.context["tree"] = CollectionTree([collection.inventory_id])
+        return self.context["tree"]
+
+    def get_entry_count(self, collection):
+        """With the entries of the collections below it, each entry once."""
+        return len(self.get_tree(collection).items(collection.pk))
 
     def get_owner(self, collection):
         if not has_current_owner(collection):
@@ -101,12 +115,20 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
 
 class CollectionDetailSerializer(CollectionSerializer):
     entries = serializers.SerializerMethodField()
+    # The collections above it, the top one first.
+    path = serializers.SerializerMethodField()
 
     class Meta(CollectionSerializer.Meta):
-        fields = CollectionSerializer.Meta.fields + ("entries",)
+        fields = CollectionSerializer.Meta.fields + ("entries", "path")
+
+    def get_path(self, collection):
+        tree = self.get_tree(collection)
+        return [{"uuid": str(pk), "name": tree.nodes[pk][0]} for pk in tree.path(collection.pk)]
 
     def get_entries(self, collection):
-        items = list(collection.visible_items().select_related("entry"))
+        """Its own entries and those of the collections below it, which are named with them."""
+        tree = self.get_tree(collection)
+        items = list(CollectionEntry.objects.filter(pk__in=tree.items(collection.pk)).select_related("entry"))
         # Names of the places, to show where each entry is without a query per level.
         places = {
             pk: (name, parent_id)
@@ -132,6 +154,10 @@ class CollectionDetailSerializer(CollectionSerializer):
                 "location": location,
                 "added_at": item.added_at,
                 "hidden": item.hidden,
+                # Null for its own entries. The others can only be removed or hidden there.
+                "from_collection": None if item.collection_id == collection.pk else {
+                    "uuid": str(item.collection_id), "name": tree.nodes[item.collection_id][0],
+                },
             })
         return result
 
