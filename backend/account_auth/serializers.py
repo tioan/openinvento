@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import password_validation
 from rest_framework import serializers
 
@@ -27,6 +28,11 @@ class NotificationSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+def users_have_email():
+    """Whether administrators can enter the email addresses of users: to sign in or to get notifications."""
+    return InstanceSettings.get_solo().allow_email_login or settings.EMAIL_CONFIGURED
+
+
 class AdminUserSerializer(serializers.ModelSerializer):
     """ AdminUserSerializer is used for admin operations on CustomUser instances. It allows for the creation and updating of users, including setting passwords and superuser status. The serializer also handles validation for unique usernames and emails, as well as password strength requirements."""
     name = serializers.CharField(max_length=35, required=False)
@@ -39,7 +45,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if not InstanceSettings.get_solo().allow_email_login:
+        if not users_have_email():
             self.fields.pop('email', None)
 
     def validate_password(self, value):

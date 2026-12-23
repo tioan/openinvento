@@ -98,7 +98,7 @@ export default function ChannelSettings() {
 
         {data.own_targets_allowed ? <form onSubmit={(event) => void addService(event)} className="grid gap-4 rounded-lg border p-4">
           <Field>
-            <FieldLabel htmlFor="channel-name">{t("modules.notifications.name")}</FieldLabel>
+            <FieldLabel htmlFor="channel-name">{t("modules.notifications.nameLabel")}</FieldLabel>
             <Input id="channel-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} placeholder={t("modules.notifications.namePlaceholder")} />
           </Field>
           <Field>
