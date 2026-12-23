@@ -87,7 +87,9 @@ class ApiError(Enum):
     CHECKLIST_INCOMPLETE = (409, "Required items of the checklist are open.")
     CHECKLIST_CHANGED = (409, "The checklist was changed in the meantime.")
     CHECKLIST_EXISTS = (409, "There already is a checklist for this.")
-    LOAN_ENTRY_FIXED = (409, "The item of this loan can't be changed because of a checklist.")
+    LOAN_ENTRY_FIXED = (409, "The item of this loan can't be changed because of a checklist or a return note.")
+    LOAN_NOT_RETURNED = (409, "The loan is not returned yet.")
+    LOAN_TOO_MANY_PHOTOS = (409, "The loan has the highest number of photos already.")
 
     # Targets of outgoing requests
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")

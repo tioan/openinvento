@@ -53,7 +53,7 @@ def open_problems(entries):
     problems = {}
     for check in LoanCheck.objects.open_problems().filter(
         loan__entry__in=[entry.pk for entry in entries],
-    ).select_related("loan__entry", "recorded_by").order_by("-recorded_at", "position"):
+    ).select_related("loan__entry", "recorded_by").prefetch_related("loan__photos").order_by("-recorded_at", "position"):
         problems.setdefault(check.loan.entry_id, []).append(check)
     return problems
 

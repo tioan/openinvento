@@ -9,20 +9,31 @@ import { Input } from "@/components/ui/input"
 import type { ApplicableChecklist, ChecklistAnswer, ChecklistKind } from "./api"
 import ProblemList from "./ProblemList"
 import { answersOf, questionsOf, type Draft, type Question } from "./checklists"
+import { EMPTY_DRAFT, type ReturnDraft, type ReturnNote } from "./return-notes"
+import ReturnNoteFields from "./ReturnNoteFields"
+
+const groupKey = (group: ApplicableChecklist) => `${group.loan ?? group.entry}`
 
 type ChecklistDialogProps = {
   kind: ChecklistKind
   groups: ApplicableChecklist[]
   busy: boolean
   error: string | null
-  onSubmit: (answers: ChecklistAnswer[]) => void
+  onSubmit: (answers: ChecklistAnswer[], notes: ReturnNote[]) => void
   onCancel: () => void
 }
 
-/** Asks what is on the checklists before something is lent out or returned, and warns of open problems. On a phone it fills the screen. */
+/**
+ * Asks what is on the checklists before something is lent out or returned, and warns of open problems. A return can
+ * have a note and photos too. On a phone it fills the screen.
+ */
 export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, onCancel }: ChecklistDialogProps) {
   const { t } = useTranslation()
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
+  const [notes, setNotes] = useState<Record<string, ReturnDraft>>({})
+  const [openNotes, setOpenNotes] = useState<string[]>([])
+  // How many of the notes are reading pictures right now.
+  const [readingCount, setReadingCount] = useState(0)
   const [showMissing, setShowMissing] = useState(false)
   const questions = questionsOf(groups)
   const isMissing = ({ key, item }: Question) => item.required && (drafts[key]?.state ?? "open") === "open"
@@ -40,21 +51,33 @@ export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, o
       event.currentTarget.querySelectorAll<HTMLElement>("[data-question]")[missing]?.querySelector<HTMLElement>("input, button")?.focus()
       return
     }
-    onSubmit(answersOf(questions, drafts))
+    onSubmit(answersOf(questions, drafts), groups.flatMap((group) => {
+      const draft = notes[groupKey(group)] ?? EMPTY_DRAFT
+      const note = draft.note.trim()
+      return note || draft.photos.length > 0 ? [{ entry: group.entry, loan: group.loan, note, photos: draft.photos }] : []
+    }))
   }
+
+  const texts = questions.length > 0
+    ? { title: `loans.checklists.dialog.${kind}.title`, description: `loans.checklists.dialog.${kind}.description` }
+    : kind === "return"
+      ? { title: "loans.returnNote.dialog", description: "loans.returnNote.optional" }
+      : { title: "loans.problems.title", description: "loans.problems.lendAnyway" }
+  // With nothing else to ask, the fields are what the dialog was opened for.
+  const showNote = (group: ApplicableChecklist) => (questions.length === 0 && groups.length === 1) || openNotes.includes(groupKey(group))
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onCancel() }}>
       <DialogContent showCloseButton={false} className="flex max-h-[85dvh] flex-col max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-0 max-sm:rounded-none sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t(questions.length > 0 ? `loans.checklists.dialog.${kind}.title` : "loans.problems.title")}</DialogTitle>
-          <DialogDescription>{t(questions.length > 0 ? `loans.checklists.dialog.${kind}.description` : "loans.problems.lendAnyway")}</DialogDescription>
+          <DialogTitle>{t(texts.title)}</DialogTitle>
+          <DialogDescription>{t(texts.description)}</DialogDescription>
         </DialogHeader>
         <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={handleSubmit}>
           {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive" role="alert">{error}</p>}
           <div className="-mx-4 min-h-0 flex-1 overflow-y-auto px-4">
             {groups.map((group) => (
-              <section key={group.loan ?? group.entry} className="mb-4 last:mb-0">
+              <section key={groupKey(group)} className="mb-4 last:mb-0">
                 <h3 className="mb-1 font-medium break-words">{group.entry_name}</h3>
                 {group.problems.length > 0 && (
                   <div className="mb-2 grid gap-1">
@@ -74,13 +97,28 @@ export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, o
                     />
                   ))}
                 </ul>}
+                {kind === "return" && (showNote(group) ? (
+                  <div className="mt-2">
+                    <ReturnNoteFields
+                      name={group.entry_name}
+                      draft={notes[groupKey(group)] ?? EMPTY_DRAFT}
+                      disabled={busy}
+                      onChange={(draft) => setNotes((current) => ({ ...current, [groupKey(group)]: draft }))}
+                      onReading={(reading) => setReadingCount((count) => count + (reading ? 1 : -1))}
+                    />
+                  </div>
+                ) : (
+                  <Button type="button" variant="ghost" className="mt-1 min-h-11" aria-label={t("loans.returnNote.addFor", { name: group.entry_name })} onClick={() => setOpenNotes((current) => [...current, groupKey(group)])}>
+                    <MessageSquarePlusIcon />{t("loans.returnNote.add")}
+                  </Button>
+                ))}
               </section>
             ))}
           </div>
           <DialogFooter className="max-sm:rounded-none">
             {openCount > 0 && <p className="mr-auto self-center text-muted-foreground" role="status">{t("loans.checklists.dialog.open", { count: openCount })}</p>}
             <Button type="button" variant="outline" className="max-sm:min-h-11" disabled={busy} onClick={onCancel}>{t("actions.cancel")}</Button>
-            <Button type="submit" className="max-sm:min-h-11" disabled={busy}>{t(busy ? "loans.saving" : `loans.checklists.dialog.${kind}.confirm`)}</Button>
+            <Button type="submit" className="max-sm:min-h-11" disabled={busy || readingCount > 0}>{t(busy ? "loans.saving" : `loans.checklists.dialog.${kind}.confirm`)}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
