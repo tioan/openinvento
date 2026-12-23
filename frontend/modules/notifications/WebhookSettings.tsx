@@ -70,7 +70,7 @@ export default function WebhookSettings({ inventoryUuid }: SettingPageProps) {
         <h3 className="text-lg font-semibold">{t("modules.notifications.webhooks.add")}</h3>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Field>
-          <FieldLabel htmlFor="webhook-name">{t("modules.notifications.name")}</FieldLabel>
+          <FieldLabel htmlFor="webhook-name">{t("modules.notifications.nameLabel")}</FieldLabel>
           <Input id="webhook-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} placeholder="Home Assistant" />
         </Field>
         <Field>

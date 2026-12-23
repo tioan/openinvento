@@ -674,7 +674,7 @@
         "leftOutEvent": "Zusammenfassung ausgelassener Ereignisse",
         "newKey": "Neuer Signaturschlüssel",
         "newKeyConfirm": "Neuen Signaturschlüssel erzeugen? Der alte gilt dann sofort nicht mehr.",
-        "noDeliveries": "Keine Anfragen in den letzten 7 Tagen.",
+        "noDeliveries": "Keine Anfragen in letzter Zeit.",
         "sendAgain": "Erneut senden",
         "showDeliveries": "Letzte Anfragen anzeigen",
         "testEvent": "Test",

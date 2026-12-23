@@ -661,7 +661,7 @@
         "leftOutEvent": "Resumen de eventos omitidos",
         "newKey": "Nueva clave de firma",
         "newKeyConfirm": "¿Crear una nueva clave de firma? La anterior deja de funcionar al instante.",
-        "noDeliveries": "Ninguna solicitud en los últimos 7 días.",
+        "noDeliveries": "Ninguna solicitud reciente.",
         "sendAgain": "Enviar de nuevo",
         "showDeliveries": "Mostrar las últimas solicitudes",
         "testEvent": "Prueba",

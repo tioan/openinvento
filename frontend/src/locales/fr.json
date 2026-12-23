@@ -661,7 +661,7 @@
         "leftOutEvent": "Résumé des événements omis",
         "newKey": "Nouvelle clé de signature",
         "newKeyConfirm": "Créer une nouvelle clé de signature ? L'ancienne cesse aussitôt de fonctionner.",
-        "noDeliveries": "Aucune requête ces 7 derniers jours.",
+        "noDeliveries": "Aucune requête récente.",
         "sendAgain": "Renvoyer",
         "showDeliveries": "Afficher les dernières requêtes",
         "testEvent": "Test",
