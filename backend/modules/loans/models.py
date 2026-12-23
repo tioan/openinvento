@@ -1,11 +1,14 @@
 import hashlib
 import secrets
+import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils import timezone
 
 # Entry types that can be lent out and reserved.
@@ -77,6 +80,8 @@ class Loan(models.Model):
     due_at = models.DateTimeField(null=True, blank=True)
     returned_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True)
+    # What was noticed when it came back, next to the photos.
+    return_note = models.TextField(blank=True)
     # Set when the entry was lent out as part of a kit.
     kit_loan = models.ForeignKey(KitLoan, on_delete=models.SET_NULL, null=True, blank=True, related_name="loans")
 
@@ -99,6 +104,35 @@ class Loan(models.Model):
 
     def __str__(self):
         return f"{self.entry} lent by {self.lent_by}"
+
+
+def loan_photo_path(photo, filename):
+    # Without the uploaded name, which can tell something about the person.
+    extension = "png" if filename.lower().endswith(".png") else "jpg"
+    return f"loan-photos/{uuid.uuid4()}.{extension}"
+
+
+class LoanPhoto(models.Model):
+    """A photo of how something came back. LoanPhotoView decides who sees it, the media URL never serves it."""
+
+    MAX_PER_LOAN = 5
+
+    loan = models.ForeignKey(Loan, on_delete=models.CASCADE, related_name="photos")
+    # Without metadata: photos.py cleans it before it is stored.
+    image = models.ImageField(upload_to=loan_photo_path)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("pk",)
+
+    def __str__(self):
+        return f"Photo of {self.loan}"
+
+
+@receiver(post_delete, sender=LoanPhoto)
+def delete_photo_file(sender, instance, **kwargs):
+    # A rollback would bring the row back, but not the file.
+    transaction.on_commit(lambda: instance.image.storage.delete(instance.image.name))
 
 
 class ReservationQuerySet(models.QuerySet):
@@ -157,6 +191,16 @@ class Reservation(models.Model):
         return f"{self.entry} reserved from {self.starts_on} to {self.ends_on}"
 
 
+class ReminderDays(models.IntegerChoices):
+    """How many days before the start of a reservation and before the due date of a loan its member is reminded."""
+
+    OFF = 0, "Off"
+    ONE = 1, "1 day before"
+    TWO = 2, "2 days before"
+    THREE = 3, "3 days before"
+    WEEK = 7, "7 days before"
+
+
 class LoanSettings(models.Model):
     """The loan settings of one inventory. An inventory without a row uses the defaults."""
 
@@ -168,6 +212,10 @@ class LoanSettings(models.Model):
     # Whether the checklists for lending and for returning are used. Switching them off keeps the lists.
     lending_checklists = models.BooleanField(default=False)
     return_checklists = models.BooleanField(default=False)
+    # Whether every return asks for a note and photos. Otherwise a return without a checklist is one tap.
+    ask_on_return = models.BooleanField(default=False)
+    # Off also turns off the notice that a loan is overdue.
+    reminder_days = models.PositiveSmallIntegerField(choices=ReminderDays.choices, default=ReminderDays.ONE)
 
     class Meta:
         verbose_name_plural = "Loan settings"

@@ -570,6 +570,8 @@
     "dueDate": "Due date (optional)",
     "empty": "No loans recorded yet.",
     "errors": {
+      "photos": "It is returned, but not every photo could be saved. You can add the photos again in your loans.",
+      "returnNote": "Not everything could be saved. Please try again.",
       "create": "Error during creating a loan.",
       "inventoryLoad": "Error during loading inventory items.",
       "load": "Error during loading loans.",
@@ -644,7 +646,14 @@
     },
     "settings": {
       "showNames": "Show who lends and reserves",
-      "showNamesHint": "Members of this inventory see the names behind the loans, reservations and problems of others. Notes on loans and reservations always stay private."
+      "showNamesHint": "Members of this inventory see the names behind the loans, reservations and problems of others. Notes on loans and reservations always stay private.",
+      "askOnReturn": "Ask on every return",
+      "askOnReturnHint": "A dialog asks for a note and photos whenever something is returned. Otherwise returning takes one tap, and \"With note\" opens the dialog.",
+      "reminders": "Reminders",
+      "remindersHint": "You get a notification before the first day of your reservation and before your loan is due, and one when it is overdue. This applies to every member of this inventory.",
+      "remindersOff": "Off",
+      "reminderDays_one": "{{count}} day before",
+      "reminderDays_other": "{{count}} days before"
     },
     "calendar": {
       "title": "Calendar",
@@ -781,6 +790,24 @@
       },
       "blocksLending": "A problem blocks lending until it is resolved",
       "blocks": "Blocks lending"
+    },
+    "returnNote": {
+      "dialog": "Return with a note",
+      "optional": "Both are optional. You can also add them later in your loans.",
+      "edit": "Note and photos of the return",
+      "editFor": "Note and photos of the return: {{name}}",
+      "add": "Add note or photos",
+      "addFor": "Add note or photos: {{name}}",
+      "withNote": "With note",
+      "returnWith": "Return with a note: {{name}}",
+      "label": "Return note",
+      "placeholder": "What did you notice? For example its condition or missing parts",
+      "noteFor": "Note on the return of {{name}}",
+      "addPhotos": "Add photos",
+      "photoOf": "Photo of {{name}}",
+      "removePhoto": "Remove photo of {{name}}",
+      "unreadable": "This picture can't be used. Choose a JPEG or PNG.",
+      "hint": "At most {{count}} photos. Other members only see the note and the photos while a problem from this return is open."
     },
     "problems": {
       "title": "Open problems",

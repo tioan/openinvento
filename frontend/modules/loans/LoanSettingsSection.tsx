@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 
-import { loansApi, type LoanSettings } from "./api"
+import { loansApi, REMINDER_DAYS, type LoanSettings } from "./api"
 
 type LoanSettingsSectionProps = {
   inventory: string
@@ -18,16 +19,16 @@ export default function LoanSettingsSection({ inventory, onError }: LoanSettings
 
   useEffect(() => {
     let active = true
-    // Without the settings the switch stays hidden; the rest of the page works without them.
+    // Without the settings the section stays hidden; the rest of the page works without them.
     loansApi.getSettings(inventory).then((loaded) => { if (active) setSettings(loaded) }).catch(() => undefined)
     return () => { active = false }
   }, [inventory])
 
-  async function save(show_names: boolean) {
+  async function save(change: Partial<LoanSettings>) {
     setSaving(true)
     onError(null)
     try {
-      setSettings(await loansApi.updateSettings(inventory, { show_names }))
+      setSettings(await loansApi.updateSettings(inventory, change))
     } catch {
       onError(t("loans.errors.settings"))
     } finally {
@@ -37,13 +38,39 @@ export default function LoanSettingsSection({ inventory, onError }: LoanSettings
 
   if (!settings) return null
 
+  const reminders = REMINDER_DAYS.map((days) => ({
+    value: String(days),
+    label: days === 0 ? t("loans.settings.remindersOff") : t("loans.settings.reminderDays", { count: days }),
+  }))
+
   return (
-    <div className="flex items-start justify-between gap-4 rounded-xl border p-4 text-sm">
-      <label htmlFor="loans-show-names">
-        <span className="block font-medium">{t("loans.settings.showNames")}</span>
-        <span className="block text-muted-foreground">{t("loans.settings.showNamesHint")}</span>
-      </label>
-      <Switch id="loans-show-names" checked={settings.show_names} disabled={saving} onCheckedChange={(checked: boolean) => void save(checked)} />
+    <div className="divide-y rounded-xl border text-sm">
+      <div className="flex items-start justify-between gap-4 p-4">
+        <label htmlFor="loans-show-names">
+          <span className="block font-medium">{t("loans.settings.showNames")}</span>
+          <span className="block text-muted-foreground">{t("loans.settings.showNamesHint")}</span>
+        </label>
+        <Switch id="loans-show-names" checked={settings.show_names} disabled={saving} onCheckedChange={(checked: boolean) => void save({ show_names: checked })} />
+      </div>
+      <div className="flex items-start justify-between gap-4 p-4">
+        <label htmlFor="loans-ask-on-return">
+          <span className="block font-medium">{t("loans.settings.askOnReturn")}</span>
+          <span className="block text-muted-foreground">{t("loans.settings.askOnReturnHint")}</span>
+        </label>
+        <Switch id="loans-ask-on-return" checked={settings.ask_on_return} disabled={saving} onCheckedChange={(checked: boolean) => void save({ ask_on_return: checked })} />
+      </div>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4">
+        <div className="min-w-0 flex-1 basis-60">
+          <p className="font-medium">{t("loans.settings.reminders")}</p>
+          <p className="text-muted-foreground">{t("loans.settings.remindersHint")}</p>
+        </div>
+        <Select value={String(settings.reminder_days)} disabled={saving} items={reminders} onValueChange={(value) => void save({ reminder_days: Number(value) as LoanSettings["reminder_days"] })}>
+          <SelectTrigger aria-label={t("loans.settings.reminders")}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {reminders.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
     </div>
   )
 }

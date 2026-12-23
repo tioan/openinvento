@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import { ArchiveIcon, CalendarDaysIcon, PackageIcon, HandCoinsIcon, ListChecksIcon, RotateCcwIcon } from "lucide-react"
+import { ArchiveIcon, CalendarDaysIcon, PackageIcon, HandCoinsIcon, ListChecksIcon, MessageSquarePlusIcon, RotateCcwIcon } from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
-import { loanErrorMessage, loansApi, partialBooking, severalPayload, type ChecklistAnswer, type ItemLine, type Kit, type Loan, type MissingItem, type Problem, type Reservation } from "./api"
+import { loanErrorMessage, loansApi, partialBooking, severalPayload, type ChecklistAnswer, type ChecklistTarget, type ItemLine, type Kit, type Loan, type MissingItem, type Problem, type Reservation } from "./api"
 import { today } from "./dates"
 import ItemLines from "./ItemLines"
 import KitLoanGroup from "./KitLoanGroup"
@@ -17,6 +17,9 @@ import LoanSettingsSection from "./LoanSettingsSection"
 import MissingItemsDialog from "./MissingItemsDialog"
 import ProblemList from "./ProblemList"
 import ReservationList from "./ReservationList"
+import { addPhotos, type ReturnNote } from "./return-notes"
+import ReturnNoteDialog from "./ReturnNoteDialog"
+import ReturnNoteView from "./ReturnNoteView"
 import { SelectBox, SelectionBar } from "./Selection"
 import { useChecklist } from "./use-checklist"
 import { useSelection } from "./use-selection"
@@ -55,10 +58,13 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const [saving, setSaving] = useState(false)
   const [returningId, setReturningId] = useState<number | null>(null)
   const [returningSelected, setReturningSelected] = useState(false)
+  // The returned loan whose note and photos are being changed.
+  const [notedId, setNotedId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { withChecklist, dialog } = useChecklist()
   const openLoans = loans.filter((loan) => loan.returned_at === null)
   const selection = useSelection(openLoans)
+  const noted = loans.find((loan) => loan.id === notedId)
   const busy = saving || returningId !== null || returningSelected
 
   const itemNames = useMemo(() => new Map([
@@ -170,52 +176,40 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     }
   }
 
-  async function handleReturn({ id, entry }: Loan) {
-    setReturningId(id)
+  /** Returns something and shows the result. False if the user cancelled or it failed. */
+  async function returnLoans(target: ChecklistTarget, withNote: boolean, send: (answers: ChecklistAnswer[], notes: ReturnNote[]) => Promise<Loan[]>) {
     setError(null)
     try {
-      const updated = await withChecklist("return", { entry }, "loans.errors.return", (checklist) => loansApi.return(id, checklist))
-      if (!updated) return
-      setLoans((current) => current.map((loan) => loan.id === id ? updated : loan))
-      if (updated.checks.some((check) => check.state === "problem")) await load()
+      const result = await withChecklist("return", target, "loans.errors.return", async (answers, notes) => addPhotos(await send(answers, notes), notes), withNote)
+      if (!result) return false
+      setLoans((current) => current.map((loan) => result.loans.find((other) => other.id === loan.id) ?? loan))
+      if (result.loans.some((loan) => loan.checks.some((check) => check.state === "problem"))) await load()
+      if (result.failed) setError(t("loans.errors.photos"))
+      return true
     } catch {
       setError(t("loans.errors.return"))
-    } finally {
-      setReturningId(null)
+      return false
     }
   }
 
-  async function handleReturnKit({ id, kit_loan }: Loan) {
+  async function handleReturn({ id, entry }: Loan, withNote: boolean) {
+    setReturningId(id)
+    await returnLoans({ entry }, withNote, async (answers, notes) => [await loansApi.return(id, answers, notes)])
+    setReturningId(null)
+  }
+
+  async function handleReturnKit({ id, kit_loan }: Loan, withNote: boolean) {
     if (kit_loan === null) return
     setReturningId(id)
-    setError(null)
-    try {
-      const returned = await withChecklist("return", { kit_loan }, "loans.errors.return", (checklist) => loansApi.returnKit(kit_loan, checklist))
-      if (!returned) return
-      setLoans((current) => current.map((loan) => returned.find((other) => other.id === loan.id) ?? loan))
-      if (returned.some((loan) => loan.checks.some((check) => check.state === "problem"))) await load()
-    } catch {
-      setError(t("loans.errors.return"))
-    } finally {
-      setReturningId(null)
-    }
+    await returnLoans({ kit_loan }, withNote, (answers, notes) => loansApi.returnKit(kit_loan, answers, notes))
+    setReturningId(null)
   }
 
-  async function handleReturnSelected() {
+  async function handleReturnSelected(withNote: boolean) {
     setReturningSelected(true)
-    setError(null)
-    try {
-      const ids = selection.selected.map((loan) => loan.id)
-      const returned = await withChecklist("return", { loan: ids }, "loans.errors.return", (checklist) => loansApi.returnSeveral(ids, checklist))
-      if (!returned) return
-      setLoans((current) => current.map((loan) => returned.find((other) => other.id === loan.id) ?? loan))
-      selection.clear()
-      if (returned.some((loan) => loan.checks.some((check) => check.state === "problem"))) await load()
-    } catch {
-      setError(t("loans.errors.return"))
-    } finally {
-      setReturningSelected(false)
-    }
+    const ids = selection.selected.map((loan) => loan.id)
+    if (await returnLoans({ loan: ids }, withNote, (answers, notes) => loansApi.returnSeveral(ids, answers, notes))) selection.clear()
+    setReturningSelected(false)
   }
 
   function formatDate(value: string | null) {
@@ -310,7 +304,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                   // The whole kit is shown in the place of its first loan.
                   const kitLoans = loans.filter((other) => other.kit_loan === loan.kit_loan)
                   return loans.findIndex((other) => other.kit_loan === loan.kit_loan) === index
-                    ? <KitLoanGroup key={`kit-${loan.kit_loan}`} loans={kitLoans} selection={selection} busy={busy} onReturn={(item) => void handleReturn(item)} onReturnAll={() => void handleReturnKit(loan)} />
+                    ? <KitLoanGroup key={`kit-${loan.kit_loan}`} loans={kitLoans} selection={selection} busy={busy} onReturn={(item, withNote) => void handleReturn(item, withNote)} onReturnAll={(withNote) => void handleReturnKit(loan, withNote)} onEditNote={(item) => setNotedId(item.id)} />
                     : null
                 }
                 const itemLabel = loan.entry_name || itemNames.get(`${loan.entry_type}:${loan.entry}`) || t("loans.unknownItem")
@@ -325,14 +319,25 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                         <p className="text-sm text-muted-foreground">{t("loans.due")}: {formatDate(loan.due_at)}</p>
                         {loan.notes && <p className="text-sm text-muted-foreground">{t("loans.notesLabel")}: {loan.notes}</p>}
                         <LoanChecks checks={loan.checks} />
+                        <ReturnNoteView name={itemLabel} note={loan.return_note} photos={loan.photos} />
                       </div>
                     </div>
                     {loan.returned_at ? (
-                      <span className="text-sm text-muted-foreground">{t("loans.returned", { date: formatDate(loan.returned_at) })}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">{t("loans.returned", { date: formatDate(loan.returned_at) })}</span>
+                        <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("loans.returnNote.editFor", { name: itemLabel })} title={t("loans.returnNote.edit")} onClick={() => setNotedId(loan.id)}>
+                          <MessageSquarePlusIcon />
+                        </Button>
+                      </div>
                     ) : (
-                      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void handleReturn(loan)}>
-                        <RotateCcwIcon />{returningId === loan.id ? t("loans.returning") : t("loans.markReturned")}
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void handleReturn(loan, false)}>
+                          <RotateCcwIcon />{returningId === loan.id ? t("loans.returning") : t("loans.markReturned")}
+                        </Button>
+                        <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={t("loans.returnNote.returnWith", { name: itemLabel })} onClick={() => void handleReturn(loan, true)}>
+                          <MessageSquarePlusIcon />{t("loans.returnNote.withNote")}
+                        </Button>
+                      </div>
                     )}
                   </div>
                 )
@@ -340,13 +345,25 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
             </div>
           )}
           <SelectionBar count={selection.selected.length} disabled={busy} onClear={selection.clear}>
-            <Button type="button" size="sm" disabled={busy} onClick={() => void handleReturnSelected()}>
+            <Button type="button" size="sm" disabled={busy} onClick={() => void handleReturnSelected(false)}>
               <RotateCcwIcon />{t(returningSelected ? "loans.returning" : "loans.selection.returnSelected")}
+            </Button>
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void handleReturnSelected(true)}>
+              <MessageSquarePlusIcon />{t("loans.returnNote.withNote")}
             </Button>
           </SelectionBar>
         </section>
       </div>
       {dialog}
+      {noted && (
+        <ReturnNoteDialog
+          key={noted.id}
+          loan={noted}
+          onChange={(changed) => setLoans((current) => current.map((loan) => loan.id === changed.id ? changed : loan))}
+          // Problems of this return show its note and photos too.
+          onClose={() => { setNotedId(null); if (problems.some((problem) => problem.loan === noted.id)) void load() }}
+        />
+      )}
       {partial && (
         <MissingItemsDialog missing={partial.missing} rest={partial.rest} busy={saving} onBookRest={() => void book(partial.rest, partial.answers)} onCancel={() => setPartial(null)} />
       )}

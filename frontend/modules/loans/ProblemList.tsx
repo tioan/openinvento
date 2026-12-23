@@ -5,6 +5,7 @@ import { CheckIcon, TriangleAlertIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 import { loansApi, type Problem } from "./api"
+import ReturnNoteView from "./ReturnNoteView"
 
 type ProblemListProps = {
   problems: Problem[]
@@ -36,7 +37,7 @@ export default function ProblemList({ problems, onResolved, showEntry = false }:
 
   return (
     <ul className="divide-y rounded-xl border text-sm">
-      {problems.map((problem) => {
+      {problems.map((problem, index) => {
         const who = problem.is_own ? t("loans.problems.byYou") : problem.recorded_by_name
         return (
           <li key={problem.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
@@ -51,6 +52,8 @@ export default function ProblemList({ problems, onResolved, showEntry = false }:
                 <p className="text-muted-foreground">
                   {[format.format(new Date(problem.recorded_at)), who, problem.blocks_lending && t("loans.problems.blocked", { count: problem.quantity })].filter(Boolean).join(" · ")}
                 </p>
+                {/* Once for all problems of the same return. */}
+                {problems.findIndex((other) => other.loan === problem.loan) === index && <ReturnNoteView name={problem.entry_name} note={problem.return_note} photos={problem.photos} />}
                 {failedId === problem.id && <p className="text-destructive" role="alert">{t("loans.errors.resolve")}</p>}
               </div>
             </div>

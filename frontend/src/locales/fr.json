@@ -545,6 +545,8 @@
     "dueDate": "Date d’échéance (facultative)",
     "empty": "Aucun prêt enregistré pour le moment.",
     "errors": {
+      "photos": "Le retour est enregistré, mais pas toutes les photos. Vous pouvez les ajouter de nouveau dans vos prêts.",
+      "returnNote": "Tout n'a pas pu être enregistré. Veuillez réessayer.",
       "create": "Erreur lors de la création du prêt.",
       "inventoryLoad": "Erreur lors du chargement des éléments de l’inventaire.",
       "load": "Erreur lors du chargement des prêts.",
@@ -619,7 +621,14 @@
     },
     "settings": {
       "showNames": "Afficher qui prête et réserve",
-      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts, réservations et problèmes des autres. Les notes des prêts et des réservations restent toujours privées."
+      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts, réservations et problèmes des autres. Les notes des prêts et des réservations restent toujours privées.",
+      "askOnReturn": "Demander à chaque retour",
+      "askOnReturnHint": "À chaque retour, une fenêtre demande une note et des photos. Sinon, un seul geste suffit et « Avec note » ouvre la fenêtre.",
+      "reminders": "Rappels",
+      "remindersHint": "Vous recevez une notification avant le premier jour de votre réservation et avant l'échéance de votre prêt, puis une autre s'il est en retard. Cela vaut pour tous les membres de cet inventaire.",
+      "remindersOff": "Désactivés",
+      "reminderDays_one": "{{count}} jour avant",
+      "reminderDays_other": "{{count}} jours avant"
     },
     "calendar": {
       "title": "Calendrier",
@@ -756,6 +765,24 @@
       },
       "blocksLending": "Un problème empêche le prêt jusqu’à sa résolution",
       "blocks": "Empêche le prêt"
+    },
+    "returnNote": {
+      "dialog": "Retour avec une note",
+      "optional": "Les deux sont facultatifs. Vous pouvez aussi les ajouter plus tard dans vos prêts.",
+      "edit": "Note et photos du retour",
+      "editFor": "Note et photos du retour : {{name}}",
+      "add": "Ajouter une note ou des photos",
+      "addFor": "Ajouter une note ou des photos : {{name}}",
+      "withNote": "Avec note",
+      "returnWith": "Rendre avec une note : {{name}}",
+      "label": "Note du retour",
+      "placeholder": "Qu'avez-vous remarqué ? Par exemple l'état ou des pièces manquantes",
+      "noteFor": "Note sur le retour de {{name}}",
+      "addPhotos": "Ajouter des photos",
+      "photoOf": "Photo de {{name}}",
+      "removePhoto": "Supprimer la photo de {{name}}",
+      "unreadable": "Cette image ne convient pas. Choisissez un fichier JPEG ou PNG.",
+      "hint": "{{count}} photos au maximum. Les autres membres ne voient la note et les photos que tant qu'un problème de ce retour est ouvert."
     },
     "problems": {
       "title": "Problèmes ouverts",

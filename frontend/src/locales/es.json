@@ -545,6 +545,8 @@
     "dueDate": "Fecha de vencimiento (opcional)",
     "empty": "Todavía no se han registrado préstamos.",
     "errors": {
+      "photos": "La devolución está guardada, pero no todas las fotos. Puedes volver a añadirlas en tus préstamos.",
+      "returnNote": "No se ha podido guardar todo. Inténtalo de nuevo.",
       "create": "Error al crear un préstamo.",
       "inventoryLoad": "Error al cargar los elementos del inventario.",
       "load": "Error al cargar los préstamos.",
@@ -619,7 +621,14 @@
     },
     "settings": {
       "showNames": "Mostrar quién presta y reserva",
-      "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos, las reservas y los problemas de los demás. Las notas de los préstamos y las reservas siempre son privadas."
+      "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos, las reservas y los problemas de los demás. Las notas de los préstamos y las reservas siempre son privadas.",
+      "askOnReturn": "Preguntar en cada devolución",
+      "askOnReturnHint": "En cada devolución, un diálogo pide una nota y fotos. Si no, basta un toque y «Con nota» abre el diálogo.",
+      "reminders": "Recordatorios",
+      "remindersHint": "Recibes una notificación antes del primer día de tu reserva y antes de que venza tu préstamo, y otra cuando está vencido. Se aplica a todos los miembros de este inventario.",
+      "remindersOff": "Desactivados",
+      "reminderDays_one": "{{count}} día antes",
+      "reminderDays_other": "{{count}} días antes"
     },
     "calendar": {
       "title": "Calendario",
@@ -756,6 +765,24 @@
       },
       "blocksLending": "Un problema impide prestar hasta que se resuelva",
       "blocks": "Impide prestar"
+    },
+    "returnNote": {
+      "dialog": "Devolución con nota",
+      "optional": "Ambas cosas son opcionales. También puedes añadirlas más tarde en tus préstamos.",
+      "edit": "Nota y fotos de la devolución",
+      "editFor": "Nota y fotos de la devolución: {{name}}",
+      "add": "Añadir nota o fotos",
+      "addFor": "Añadir nota o fotos: {{name}}",
+      "withNote": "Con nota",
+      "returnWith": "Devolver con nota: {{name}}",
+      "label": "Nota de la devolución",
+      "placeholder": "¿Qué has notado? Por ejemplo, el estado o piezas que faltan",
+      "noteFor": "Nota sobre la devolución de {{name}}",
+      "addPhotos": "Añadir fotos",
+      "photoOf": "Foto de {{name}}",
+      "removePhoto": "Quitar la foto de {{name}}",
+      "unreadable": "Esta imagen no sirve. Elige un archivo JPEG o PNG.",
+      "hint": "Como máximo {{count}} fotos. Los demás miembros solo ven la nota y las fotos mientras haya abierto un problema de esta devolución."
     },
     "problems": {
       "title": "Problemas pendientes",

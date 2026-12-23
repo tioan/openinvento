@@ -570,6 +570,8 @@
     "dueDate": "Fälligkeitsdatum (optional)",
     "empty": "Bisher wurden keine Ausleihen erfasst.",
     "errors": {
+      "photos": "Die Rückgabe ist gespeichert, aber nicht jedes Foto. Du kannst die Fotos in deinen Ausleihen noch einmal hinzufügen.",
+      "returnNote": "Es konnte nicht alles gespeichert werden. Bitte versuche es noch einmal.",
       "create": "Fehler beim Erfassen der Ausleihe.",
       "inventoryLoad": "Fehler beim Laden der Inventarobjekte.",
       "load": "Fehler beim Laden der Ausleihen.",
@@ -644,7 +646,14 @@
     },
     "settings": {
       "showNames": "Zeigen, wer verleiht und reserviert",
-      "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat."
+      "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat.",
+      "askOnReturn": "Bei jeder Rückgabe nachfragen",
+      "askOnReturnHint": "Bei jeder Rückgabe fragt ein Dialog nach einer Notiz und Fotos. Sonst genügt ein Tipp, und „Mit Notiz“ öffnet den Dialog.",
+      "reminders": "Erinnerungen",
+      "remindersHint": "Du bekommst eine Benachrichtigung vor dem ersten Tag deiner Reservierung und bevor deine Ausleihe fällig ist, und eine, wenn sie überfällig ist. Das gilt für alle Mitglieder dieses Inventars.",
+      "remindersOff": "Aus",
+      "reminderDays_one": "{{count}} Tag vorher",
+      "reminderDays_other": "{{count}} Tage vorher"
     },
     "calendar": {
       "title": "Kalender",
@@ -781,6 +790,24 @@
       },
       "blocksLending": "Ein Problem sperrt das Verleihen, bis es erledigt ist",
       "blocks": "Sperrt das Verleihen"
+    },
+    "returnNote": {
+      "dialog": "Rückgabe mit Notiz",
+      "optional": "Beides ist freiwillig. Du kannst es auch später in deinen Ausleihen ergänzen.",
+      "edit": "Notiz und Fotos zur Rückgabe",
+      "editFor": "Notiz und Fotos zur Rückgabe: {{name}}",
+      "add": "Notiz oder Fotos hinzufügen",
+      "addFor": "Notiz oder Fotos hinzufügen: {{name}}",
+      "withNote": "Mit Notiz",
+      "returnWith": "Mit Notiz zurückgeben: {{name}}",
+      "label": "Notiz zur Rückgabe",
+      "placeholder": "Was ist dir aufgefallen? Zum Beispiel der Zustand oder fehlende Teile",
+      "noteFor": "Notiz zur Rückgabe von {{name}}",
+      "addPhotos": "Fotos hinzufügen",
+      "photoOf": "Foto von {{name}}",
+      "removePhoto": "Foto von {{name}} entfernen",
+      "unreadable": "Dieses Bild geht nicht. Wähle ein JPEG oder PNG.",
+      "hint": "Höchstens {{count}} Fotos. Andere Mitglieder sehen Notiz und Fotos nur, solange ein Problem aus dieser Rückgabe offen ist."
     },
     "problems": {
       "title": "Offene Probleme",

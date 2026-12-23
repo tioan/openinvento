@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, RotateCcwIcon } from "lucide-react"
+import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, MessageSquarePlusIcon, RotateCcwIcon } from "lucide-react"
 import { cn } from "cn"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -11,6 +11,7 @@ import BaseScreen from "@/layouts/BaseScreen"
 import { loansApi, type CalendarItem } from "./api"
 import CalendarFeedSection from "./CalendarFeedSection"
 import { addDays, addMonths, firstWeekday, formatDays, today, visibleDays } from "./dates"
+import { addPhotos } from "./return-notes"
 import { useChecklist } from "./use-checklist"
 
 type View = "month" | "week"
@@ -54,6 +55,8 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
   // Counts up to load the shown days again.
   const [reloads, setReloads] = useState(0)
   const [returning, setReturning] = useState(false)
+  // Apart from the other errors, because the next successful load clears those.
+  const [photosFailed, setPhotosFailed] = useState(false)
   const { withChecklist, dialog } = useChecklist()
 
   const days = visibleDays(selected, view, firstWeekday(i18n.language))
@@ -69,11 +72,16 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
     return () => { active = false }
   }, [inventory, first, last, reloads])
 
-  async function handleReturn({ id, entry }: CalendarItem) {
+  async function handleReturn({ id, entry }: CalendarItem, withNote: boolean) {
     setReturning(true)
     try {
-      const returned = await withChecklist("return", { entry }, "loans.errors.return", (checklist) => loansApi.return(id, checklist))
-      if (returned) setReloads((count) => count + 1)
+      const returned = await withChecklist(
+        "return", { entry }, "loans.errors.return",
+        async (checklist, notes) => addPhotos([await loansApi.return(id, checklist, notes)], notes), withNote,
+      )
+      if (!returned) return
+      setPhotosFailed(returned.failed)
+      setReloads((count) => count + 1)
     } catch {
       setErrorKey("loans.errors.return")
     } finally {
@@ -89,6 +97,7 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
   return (
     <div className="flex w-full flex-col gap-6">
       {errorKey && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{t(errorKey)}</p>}
+      {photosFailed && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{t("loans.errors.photos")}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -169,9 +178,14 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
                     {item.notes && <p className="text-sm break-words text-muted-foreground">{t("loans.notesLabel")}: {item.notes}</p>}
                   </div>
                   {item.kind === "loan" && item.can_change && (
-                    <Button type="button" variant="outline" size="sm" disabled={returning} onClick={() => void handleReturn(item)}>
-                      <RotateCcwIcon />{t("loans.markReturned")}
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" variant="outline" size="sm" disabled={returning} onClick={() => void handleReturn(item, false)}>
+                        <RotateCcwIcon />{t("loans.markReturned")}
+                      </Button>
+                      <Button type="button" variant="ghost" size="sm" disabled={returning} aria-label={t("loans.returnNote.returnWith", { name: item.entry_name })} onClick={() => void handleReturn(item, true)}>
+                        <MessageSquarePlusIcon />{t("loans.returnNote.withNote")}
+                      </Button>
+                    </div>
                   )}
                 </div>
               )
