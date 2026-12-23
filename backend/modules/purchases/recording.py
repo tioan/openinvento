@@ -284,9 +284,11 @@ def delete_return(returned):
             raise Http404
         entry = _lock_articles(current.inventory_id, [now.line.entry_id]).get(now.line.entry_id)
         if entry is not None:
-            # A piece that came back in another way in the meantime is there already.
-            back = now.pieces.filter(piece__gone_at__isnull=False).values_list("piece", flat=True)
-            change_stock(entry, now.stock_removed, back=back)
+            taken = now.pieces.filter(piece__isnull=False)
+            # One that came back in another way in the meantime is counted already, also if it left the stock again:
+            # then it is gone since a later time than the return.
+            back = list(taken.filter(piece__gone_at__lte=now.created_at).values_list("piece", flat=True))
+            change_stock(entry, max(now.stock_removed - (taken.count() - len(back)), 0), back=back)
         now.delete()
         current.save(update_fields=("updated_at",))
         return current
