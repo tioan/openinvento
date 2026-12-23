@@ -78,6 +78,15 @@ class ApiError(Enum):
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")
     TARGET_UNRESOLVABLE = (400, "The host name of the target cannot be resolved.")
 
+    # Purchases module
+    PURCHASES_ACCESS_REQUIRED = (403, "You can't see the purchases of this inventory.")
+    PURCHASES_RECORD_REQUIRED = (403, "You can't record or change purchases of this inventory.")
+    PURCHASES_OWNER_REQUIRED = (403, "Only the owner of the purchases can do this.")
+    PURCHASES_ALREADY_SET_UP = (409, "Someone else has set up purchases for this inventory already.")
+    PURCHASES_CANNOT_TAKE_OVER = (409, "The purchases of this inventory have an owner.")
+    PURCHASES_ARTICLE_UNAVAILABLE = (400, "An article isn't in this inventory any more.")
+    PURCHASES_DISCOUNT_TOO_HIGH = (400, "The discount is higher than the prices and the postage together.")
+
     def __init__(self, status, detail):
         self.status = status
         self.detail = detail

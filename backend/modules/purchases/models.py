@@ -1,0 +1,183 @@
+import os
+import uuid
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import (
+    FileExtensionValidator,
+    MaxValueValidator,
+    MinValueValidator,
+    RegexValidator,
+    URLValidator,
+)
+from django.db import models
+from django.db.models import F, Q
+
+from inventory.models import validate_file_size, validate_pure_image
+
+CURRENCY_PATTERN = r"^[A-Z]{3}\Z"
+MONEY = {"max_digits": 10, "decimal_places": 2, "validators": [MinValueValidator(0)]}
+MAX_PIECES = 1_000_000
+USER_MODEL = settings.AUTH_USER_MODEL
+
+
+class MemberAccess(models.TextChoices):
+    """What a member may do with the purchases of an inventory. Recording includes seeing."""
+
+    NONE = "none", "Nothing"
+    SEE = "see", "See"
+    RECORD = "record", "Record"
+
+
+class PurchaseSettings(models.Model):
+    """The purchases of one inventory are set up. The row decides who may see and record them (access.py)."""
+
+    inventory = models.OneToOneField(
+        "inventory.Inventory", on_delete=models.CASCADE, primary_key=True, related_name="purchase_settings",
+    )
+    # Whoever set it up. Null if the account was deleted; an owner who left the inventory doesn't count either.
+    owner = models.ForeignKey(
+        USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    # At least this for every member. Members can have more through PurchaseAccess.
+    all_members = models.CharField(max_length=6, choices=MemberAccess.choices, default=MemberAccess.NONE)
+    # ISO 4217, for new purchases. Nothing is converted when it changes.
+    currency = models.CharField(
+        max_length=3, validators=[RegexValidator(CURRENCY_PATTERN, "Use a currency code of three letters.")],
+    )
+
+    class Meta:
+        verbose_name_plural = "Purchase settings"
+
+    def __str__(self):
+        return f"Purchase settings: {self.inventory}"
+
+
+class PurchaseAccess(models.Model):
+    """A member who may see the purchases, and record them with can_record."""
+
+    settings = models.ForeignKey(PurchaseSettings, on_delete=models.CASCADE, related_name="access")
+    user = models.ForeignKey(USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    can_record = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name_plural = "Purchase access"
+        constraints = (
+            models.UniqueConstraint(fields=("settings", "user"), name="unique_purchase_access"),
+        )
+
+    def __str__(self):
+        return f"{self.user}: {'record' if self.can_record else 'see'}"
+
+
+class Purchase(models.Model):
+    """Something that was bought, with everything on the receipt."""
+
+    uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
+    # Where it was recorded. The purchase stays there when an article moves, because other people decide elsewhere.
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="purchases")
+    shop = models.CharField(max_length=200)
+    # Null for old purchases whose date nobody knows.
+    purchased_on = models.DateField(null=True, blank=True)
+    order_number = models.CharField(max_length=100, blank=True)
+    currency = models.CharField(
+        max_length=3, validators=[RegexValidator(CURRENCY_PATTERN, "Use a currency code of three letters.")],
+    )
+    # Both for the whole purchase. costs.py splits them among the lines.
+    postage = models.DecimalField(default=0, **MONEY)
+    discount = models.DecimalField(default=0, **MONEY)
+    note = models.TextField(blank=True, max_length=2000)
+    created_by = models.ForeignKey(
+        USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = (F("purchased_on").desc(nulls_last=True), "-created_at", "pk")
+
+    def __str__(self):
+        return f"{self.shop} ({self.purchased_on or 'no date'})"
+
+
+class PurchaseLine(models.Model):
+    """One article of a purchase. Quantity and article never change, so the effect on the stock stays clear."""
+
+    purchase = models.ForeignKey(Purchase, on_delete=models.CASCADE, related_name="lines")
+    entry = models.ForeignKey(
+        "inventory.InventoryEntry", on_delete=models.SET_NULL, null=True, blank=True, related_name="purchase_lines",
+    )
+    # Shown once the article is deleted or in another inventory.
+    entry_name = models.CharField(max_length=255)
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1), MaxValueValidator(MAX_PIECES)])
+    # For all pieces together, because three pieces for 10 have no exact price each. Null is unknown, 0 is free.
+    amount = models.DecimalField(null=True, blank=True, **MONEY)
+    # How many pieces this line put into the stock: all of them or, if it only documents the purchase, none.
+    stock_added = models.PositiveIntegerField(default=0)
+    # Whether the article was created together with this line.
+    entry_created = models.BooleanField(default=False)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ("position", "pk")
+
+    def __str__(self):
+        return f"{self.quantity} × {self.entry_name}"
+
+    @property
+    def current_entry(self):
+        """The article, or None if it is deleted or in another inventory, where other people decide who sees it."""
+        if self.entry is not None and self.entry.inventory_id == self.purchase.inventory_id:
+            return self.entry
+        return None
+
+
+def receipt_upload_path(instance, filename):
+    """Only a UUID: the original name can say what was bought and where."""
+    return f"purchase-receipts/{uuid.uuid4()}{os.path.splitext(filename)[1].lower()}"
+
+
+def validate_receipt_content(value):
+    if os.path.splitext(value.name)[1].lower() != ".pdf":
+        validate_pure_image(value)
+        return
+    value.seek(0)
+    start = value.read(1024)
+    value.seek(0)
+    if b"%PDF-" not in start:
+        raise ValidationError("Invalid PDF file.")
+
+
+class Receipt(models.Model):
+    """An invoice, warranty card or the like: an uploaded file or a link.
+
+    A file stays exactly as it was uploaded, because it is evidence. It is only sent through ReceiptView, which
+    checks the access. The media view doesn't know it.
+    """
+
+    uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
+    purchase = models.ForeignKey(Purchase, on_delete=models.CASCADE, related_name="receipts")
+    file = models.FileField(
+        # The length is that of the uploaded name, which the serializer checks before the UUID replaces it.
+        blank=True, max_length=255, upload_to=receipt_upload_path,
+        validators=[
+            FileExtensionValidator(allowed_extensions=["pdf", "jpg", "jpeg", "png"]),
+            validate_file_size,
+            validate_receipt_content,
+        ],
+    )
+    # Never opened by the server.
+    link = models.CharField(blank=True, max_length=2000, validators=[URLValidator(schemes=["http", "https"])])
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("created_at", "pk")
+        constraints = (
+            models.CheckConstraint(
+                condition=(Q(file="") & ~Q(link="")) | (~Q(file="") & Q(link="")),
+                name="purchase_receipt_file_or_link",
+            ),
+        )
+
+    def __str__(self):
+        return self.link or self.file.name
