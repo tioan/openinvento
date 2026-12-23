@@ -432,7 +432,7 @@ class TagViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 
 
 class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
-    """The attachments of an article.
+    """The attachments of an entry of any type.
 
     An upload can carry a name for people to read. Without one, a document gets the name of its file, but an image
     stays without a name, because names like IMG_4770.jpeg say nothing and can still be personal. An empty name is
@@ -445,8 +445,7 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if not entry_uuid:
             return None
         return get_object_or_404(
-            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories(), type="article"),
-            uuid=entry_uuid,
+            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories()), uuid=entry_uuid,
         )
 
     def get(self, request):

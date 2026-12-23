@@ -5,9 +5,18 @@ from account_auth.models import Notification
 from account_auth.permissions import is_instance_admin
 from inventory.models import ArticleFieldValue, Inventory
 
+ENTRY_PAGES = {"area": "areas", "box": "boxes", "article": "articles"}
+
+
+def entry_link(entry):
+    """The page that shows an entry. A shelf is shown on the page of its area."""
+    if entry.type == "shelf":
+        return f"/app/areas/{entry.parent_id}"
+    return f"/app/{ENTRY_PAGES[entry.type]}/{entry.uuid}"
+
 
 def sync_date_field_notifications(user):
-    """Create reminders for enabled article date fields due today."""
+    """Create reminders for enabled date fields due today."""
     inventories = Inventory.objects.all() if is_instance_admin(user) else user.inventories.all()
     today = timezone.localdate().isoformat()
     field_values = ArticleFieldValue.objects.filter(
@@ -18,24 +27,24 @@ def sync_date_field_notifications(user):
     ).select_related("entry__inventory", "entry__category", "field")
     
     for field_value in field_values:
-        article = field_value.entry
+        entry = field_value.entry
         field = field_value.field
-        if field.category_id not in (None, article.category_id):
+        if field.category_id not in (None, entry.category_id):
             continue
 
-        source_key = f"date-field:article:{article.uuid}:field:{field.uuid}:{today}"
+        source_key = f"date-field:article:{entry.uuid}:field:{field.uuid}:{today}"
         Notification.objects.update_or_create(
             user=user,
             source_key=source_key,
             defaults={
                 "kind": "date_reminder",
                 "title": f"Date reminder: {field.label}",
-                "message": f"{article.inventory.name}: {article.name} - {today}",
-                "link": f"/app/articles/{article.uuid}",
+                "message": f"{entry.inventory.name}: {entry.name} - {today}",
+                "link": entry_link(entry),
                 "metadata": {
-                    "article_name": article.name,
-                    "inventory_name": article.inventory.name,
-                    "inventory_uuid": str(article.inventory_id),
+                    "article_name": entry.name,
+                    "inventory_name": entry.inventory.name,
+                    "inventory_uuid": str(entry.inventory_id),
                     "field_key": field.key,
                     "field_label": field.label,
                     "date": today,

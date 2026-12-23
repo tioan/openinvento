@@ -1,4 +1,9 @@
 {
+  "entryFields": {
+    "loadError": "No se pudieron cargar los campos.",
+    "saveError": "No se pudieron guardar los campos.",
+    "title": "Campos"
+  },
   "inventoryTags": {
     "label": "Etiquetas",
     "addTags": "Añadir etiquetas",

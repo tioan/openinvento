@@ -1,4 +1,9 @@
 {
+  "entryFields": {
+    "loadError": "Impossible de charger les champs.",
+    "saveError": "Impossible d’enregistrer les champs.",
+    "title": "Champs"
+  },
   "inventoryTags": {
     "label": "Étiquettes",
     "addTags": "Ajouter des étiquettes",

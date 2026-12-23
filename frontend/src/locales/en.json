@@ -382,6 +382,11 @@
     "viewAll": "View all",
     "viewCategories": "Categories"
   },
+  "entryFields": {
+    "loadError": "Could not load the fields.",
+    "saveError": "Could not save the fields.",
+    "title": "Fields"
+  },
   "errorPage": {
     "back": "Back to the start page",
     "message": "Something went wrong.",

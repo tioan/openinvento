@@ -10,6 +10,8 @@ import { useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { InventoryDraggable } from "@/components/inventory/inventory-dnd"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
 import { inventoryApi, type Area, type Article, type Box, type Shelf } from "@/utils/api/inventory"
+import { EntryAttachments } from "@/components/inventory/entry-attachments"
+import { EntryFields } from "@/components/inventory/entry-fields"
 import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
@@ -178,6 +180,10 @@ export default function BoxPage() {
             </InventoryDraggable>)}
           </div>
         )}
+        <div className="mt-8 grid gap-4">
+          <EntryFields key={`fields-${box.uuid}`} entry={box.uuid} />
+          <EntryAttachments key={`attachments-${box.uuid}`} entry={box.uuid} />
+        </div>
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
       </>}
       {area && box && !identifierOpen && !editOpen && <FloatingCreateButton areaId={area.uuid} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}

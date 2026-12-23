@@ -116,7 +116,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         self.fields["category"].queryset = ArticleCategory.objects.filter(inventory__in=inventories)
 
     def validate(self, attrs):
-        """Validate the inventory entry, ensuring that the parent and type are consistent with the inventory and that field values are valid for articles."""
+        """Validate the inventory entry, ensuring that the parent and type are consistent with the inventory and that field values are valid."""
         if self.instance is not None: # self.instance is the current db object
             if "type" in attrs and attrs["type"] != self.instance.type:
                 raise serializers.ValidationError({"type": "The entry type cannot be changed."})
@@ -173,8 +173,6 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"field_values_input": "Expected a JSON list."})
             if fields_to_remove is not None and not isinstance(fields_to_remove, list):
                 raise serializers.ValidationError({"field_values_remove_input": "Expected a JSON list."})
-            if entry_type_key != "article":
-                raise serializers.ValidationError({"field_values_input": "Only articles can have field values."})
             fields = {str(field.pk): field for field in CategoryField.objects.filter(inventory=inventory)}
             seen_fields = set()
             for value in values or []:
@@ -238,11 +236,9 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     def get_field_values(self, obj):
         return [{"field": str(row.field_id), "key": row.field.key, "value": row.value,
                  "notify_on_date": row.notify_on_date}
-                for row in obj.field_values.all()] if obj.type == "article" else []
+                for row in obj.field_values.all()]
 
     def get_category_fields(self, obj):
-        if obj.type != "article":
-            return []
         fields = getattr(obj.inventory, "_category_fields", None)
         if fields is None:
             fields = CategoryField.objects.filter(inventory=obj.inventory)
@@ -254,7 +250,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         return CategoryFieldSerializer(fields, many=True).data
 
     def create(self, validated_data):
-        """Save field values for an article entry. This method is called during create operations."""
+        """Save field values for an entry. This method is called during create operations."""
         values = validated_data.pop("_field_values", None)
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
@@ -268,7 +264,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         return entry
 
     def update(self, instance, validated_data):
-        """Save field values for an article entry. This method is called during update operations."""
+        """Save field values for an entry. This method is called during update operations."""
         values = validated_data.pop("_field_values", None)
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
@@ -289,11 +285,9 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         Barcode.objects.bulk_create(Barcode(entry=entry, kind=kind, value=value) for kind, value in barcodes)
 
     def _save_field_values(self, entry, values):
-        """Save field values for an article entry. This method is called during create and update operations."""
+        """Save field values for an entry. This method is called during create and update operations."""
         if values is None:
             return
-        if entry.type != "article":
-            raise serializers.ValidationError({"field_values_input": "Only articles can have field values."})
         allowed = {str(field.uuid): field for field in CategoryField.objects.filter(inventory=entry.inventory)}
         seen = set()
         for item in values:

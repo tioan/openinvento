@@ -382,6 +382,11 @@
     "viewAll": "Alle anzeigen",
     "viewCategories": "Kategorien"
   },
+  "entryFields": {
+    "loadError": "Felder konnten nicht geladen werden.",
+    "saveError": "Felder konnten nicht gespeichert werden.",
+    "title": "Felder"
+  },
   "errorPage": {
     "back": "Zurück zur Startseite",
     "message": "Etwas ist schiefgelaufen.",

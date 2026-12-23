@@ -630,7 +630,7 @@ def _save_primary_image(entry, filename, content):
 def _save_attachments(
     entry, base_url, token, entity_id, attachments, remaining_attachments, remaining_attachment_bytes
 ):
-    if entry.type != "article" or not isinstance(attachments, list):
+    if not isinstance(attachments, list):
         return
     if len(attachments) > MAX_ATTACHMENTS_PER_ITEM or len(attachments) > remaining_attachments[0]:
         raise ValueError("HomeBox import exceeds the attachment limit.")

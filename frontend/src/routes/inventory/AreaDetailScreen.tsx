@@ -19,6 +19,8 @@ import {
   type Shelf,
 } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { EntryAttachments } from "@/components/inventory/entry-attachments"
+import { EntryFields } from "@/components/inventory/entry-fields"
 import Slot from "@/slots/Slot"
 
 type CreateKind = "box" | "shelf"
@@ -408,6 +410,10 @@ export default function AreaDetailScreen() {
       </fieldset>
     </InventoryModal>
 
+    {area && <div className="mt-8 grid gap-4">
+      <EntryFields key={`fields-${area.uuid}`} entry={area.uuid} />
+      <EntryAttachments key={`attachments-${area.uuid}`} entry={area.uuid} />
+    </div>}
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
     {area && !modal && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
 

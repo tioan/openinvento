@@ -85,6 +85,10 @@ def generate_inventory_csv_export(inventory):
             ArticleAttachmentSerializer,
             attachments,
             excluded=("id",),
+            extras={
+                "entry": lambda attachment, _record: str(attachment.entry_id),
+                "archive_file": lambda attachment, _record: archive_media(attachment.file),
+            },
         )
 
     archive_file.seek(0)

@@ -103,7 +103,7 @@ export function EntryAttachments({ entry }: { entry: string }) {
   }
 
   return (
-    <section className="mt-8 grid gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby={`${id}-heading`}>
+    <section className="grid gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby={`${id}-heading`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id={`${id}-heading`} className="flex items-center gap-2 text-sm font-semibold"><Paperclip className="size-4" />{t("articles.page.attachments.title")}</h2>
         <input id={`${id}-documents`} type="file" accept={DOCUMENT_TYPES} multiple onChange={chooseDocuments} className="peer sr-only" disabled={busy} />
