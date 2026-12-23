@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, hasText, t } from '../support.ts'
-import { addPhotos, button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, photoSection, picture, publicLinkField, takeScreenshot } from './helpers.ts'
+import { hasText, t } from '../support.ts'
+import { addPhotos, button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, hasOne, listText, offerKit, openAsVisitor, photoSection, picture, publicLinkField, takeScreenshot } from './helpers.ts'
 
-test.skip(!has('modules/sales/PublicPhotos.tsx'), 'one photo per offer')
+test.skip(!hasOne('modules/sales/PublicPhotos.tsx', 'src/components/filtered-list/CardPhotos.tsx'), 'one photo per offer')
 
 const pageSwitch = (page: Page) => page.getByRole('switch', { name: t('sales.public.enable') })
 
@@ -52,7 +52,7 @@ test('visitors see the photos that members show', async ({ page, browser }) => {
 
   const link = await publishSales(page)
   const visitor = await openAsVisitor(browser, link)
-  const photos = visitor.getByRole('button', { name: t('sales.public.openPhotos_other', { name, count: 2 }), exact: true })
+  const photos = visitor.getByRole('button', { name: t(listText('openPhotos_other'), { name, count: 2 }), exact: true })
   const small = photos.getByRole('presentation').or(photos.locator('img'))
   await expect(small).toHaveCount(1)
   await expect(small).toHaveJSProperty('naturalWidth', 480)
@@ -98,11 +98,11 @@ test('visitors see the photos that members show', async ({ page, browser }) => {
   await button(page, 'sales.photos.showAll').click()
   await visible(3)
   await visitor.reload()
-  await expect(button(visitor, 'sales.public.openPhotos_other', { name, count: 4 })).toBeVisible()
+  await expect(button(visitor, listText('openPhotos_other'), { name, count: 4 })).toBeVisible()
   await button(page, 'sales.photos.hideAll').click()
   await visible(0)
   await visitor.reload()
-  await expect(button(visitor, 'sales.public.openPhotos_one', { name, count: 1 })).toBeVisible()
+  await expect(button(visitor, listText('openPhotos_one'), { name, count: 1 })).toBeVisible()
   await expect(photoSection(page).getByRole('listitem')).toHaveCount(3)
 })
 
@@ -125,7 +125,7 @@ test('a kit shows the photos of its articles, and a finger moves between them', 
   await expectFitsOnPhone(page)
 
   const visitor = await openAsVisitor(browser, await publishSales(page))
-  await button(visitor, 'sales.public.openPhotos_other', { name, count: 2 }).click()
+  await button(visitor, listText('openPhotos_other'), { name, count: 2 }).click()
   if (hasOverview) {
     // The kit has no photo of its own, so each tile says from which article it is.
     await expect(visitor.getByRole('dialog').getByText(clamp, { exact: true })).toHaveCount(2)

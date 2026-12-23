@@ -84,10 +84,19 @@ test('people who scan an article see the photos that members show', async ({ pag
   await photos(visitor).focus()
   await visitor.keyboard.press('Enter')
   const viewer = visitor.getByRole('dialog')
+  // Several photos open as tiles first.
+  const overview = has('src/components/filtered-list/photo-url.ts')
+  if (overview) {
+    const tiles = viewer.getByRole('listitem').getByRole('button')
+    await expect(tiles).toHaveCount(2)
+    for (const index of [0, 1]) await expect(tiles.nth(index).locator('img')).toHaveJSProperty('naturalWidth', 480)
+    await takeScreenshot(visitor)
+    await tiles.first().click()
+  }
   const position = (number: number, count: number) => viewer.getByText(t('photoViewer.position', { number, count }), { exact: true })
   await expect(position(1, 2)).toBeVisible()
   // The keys work once the focus has moved into the viewer, a moment after it is visible.
-  await expect(button(visitor, 'photoViewer.close')).toBeFocused()
+  if (!overview) await expect(button(visitor, 'photoViewer.close')).toBeFocused()
   await visitor.keyboard.press('ArrowRight')
   await expect(position(2, 2)).toBeVisible()
   await expect(viewer.getByRole('img')).toHaveJSProperty('naturalWidth', 1200)
@@ -95,7 +104,25 @@ test('people who scan an article see the photos that members show', async ({ pag
   await expect(position(1, 2)).toBeVisible()
   await takeScreenshot(visitor)
   await visitor.keyboard.press('Escape')
+  if (overview) {
+    await expect(viewer.getByRole('listitem')).toHaveCount(2)
+    await visitor.keyboard.press('Escape')
+  }
   await expect(viewer).toHaveCount(0)
+
+  // A single one opens in full size at once.
+  if (overview) {
+    await button(page, 'publicPhotos.toggle', { number: 3 }).click()
+    await visible(1)
+    await visitor.reload()
+    await button(visitor, 'publicpage.view.openPhotos_one', { count: 1 }).click()
+    await expect(viewer.getByRole('img')).toHaveJSProperty('naturalWidth', 1200)
+    await expect(viewer.getByRole('listitem')).toHaveCount(0)
+    await visitor.keyboard.press('Escape')
+    await expect(viewer).toHaveCount(0)
+    await button(page, 'publicPhotos.toggle', { number: 3 }).click()
+    await visible(2)
+  }
 
   // With a main photo, that one comes first.
   await page.locator('form input[type=file]').first().setInputFiles(await picture(page, 'main.jpg', 'black', 1000, 750))

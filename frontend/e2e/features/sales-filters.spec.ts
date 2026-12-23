@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, t } from '../support.ts'
-import { button, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, takeScreenshot } from './helpers.ts'
+import { t } from '../support.ts'
+import { button, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, hasOne, listText, offerKit, openAsVisitor, publicLinkField, takeScreenshot } from './helpers.ts'
 
-test.skip(!has('modules/sales/OfferFilters.tsx'), 'the sales page has no filters')
+test.skip(!hasOne('modules/sales/OfferFilters.tsx', 'src/components/filtered-list/FilterFields.tsx'), 'the sales page has no filters')
 
 /** Call the API with the session of the page. */
 async function call(page: Page, method: string, url: string, data?: object) {
@@ -63,7 +63,28 @@ test('the owner releases filters, and visitors combine them', async ({ page, bro
     await call(page, 'PUT', `/api/sales/entries/${entry}/`, { price: null })
   }
 
+  // Members filter by everything, before anything is released.
   await page.goto('/app/sales')
+  const rows = page.locator('section[aria-labelledby=sales-offers] > ul > li').filter({ hasText: String(stamp) })
+  await expect(rows).toHaveCount(7)
+  const memberList = page.getByRole('combobox', { name: t(listText('manufacturer')) })
+  if (await memberList.count()) {
+    await memberList.click()
+    await page.getByRole('option', { name: 'Hue' }).click()
+    await page.keyboard.press('Escape')
+    await expect(rows).toHaveCount(2)
+    await page.getByRole('button', { name: tagNames[3] }).click()
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toContainText(name('bulb'))
+    await expectFitsOnPhone(page)
+    // Still there on the way back from the article.
+    await rows.getByRole('link', { name: name('bulb') }).click()
+    await expect(page).toHaveURL(/articles/)
+    await page.goBack()
+    await expect(rows).toHaveCount(1)
+    await button(page, listText('reset')).click()
+    await expect(rows).toHaveCount(7)
+  }
   await page.getByRole('switch', { name: t('sales.public.enable') }).click()
   await page.getByRole('dialog').getByRole('button', { name: t('sales.public.confirm'), exact: true }).click()
   const link = await publicLinkField(page).inputValue()
@@ -76,12 +97,12 @@ test('the owner releases filters, and visitors combine them', async ({ page, bro
   const cards = visitor.locator('main section h3')
   const mine = cards.filter({ hasText: String(stamp) })
   await expect(mine).toHaveCount(8)
-  await expect(visitor.getByRole('group', { name: t('sales.filters.label') })).toHaveCount(0)
+  await expect(visitor.getByRole('group', { name: t(listText('label')) })).toHaveCount(0)
 
   const box = (text: string) => page.getByRole('checkbox', { name: text })
-  const save = button(page, 'sales.filters.save')
+  const save = button(page, listText('save'))
   await expect(save).toBeDisabled()
-  await page.getByRole('switch', { name: t('sales.filters.manufacturer') }).click()
+  await page.getByRole('switch', { name: t(listText('manufacturer')) }).click()
   await box(lamps).check()
   await box(tools).check()
   // The first one, then the third one with Shift: also the one between them.
@@ -101,19 +122,19 @@ test('the owner releases filters, and visitors combine them', async ({ page, bro
 
   const [answer] = await Promise.all([visitor.waitForResponse((response) => /\/api\/sales\/public\/[^/]+\/$/.test(response.url())), visitor.reload()])
   expect(await answer.text()).not.toContain('internal')
-  const list = (key: string) => visitor.getByRole('combobox', { name: t(`sales.filters.${key}`) })
+  const list = (key: string) => visitor.getByRole('combobox', { name: t(listText(key)) })
   const option = (text: string) => visitor.getByRole('option', { name: text })
-  await expect(list('manufacturer')).toContainText(t('sales.filters.all'))
+  await expect(list('manufacturer')).toContainText(t(listText('all')))
   await list('manufacturer').click()
   // Two spellings of one manufacturer.
   await expect(visitor.getByRole('option').filter({ hasText: /hue/i })).toHaveCount(1)
-  await expect(visitor.getByRole('option').last()).toContainText(t('sales.filters.none'))
+  await expect(visitor.getByRole('option').last()).toContainText(t(listText('none')))
   await takeScreenshot(visitor)
   await option('Hue').click()
   await option('Ikea').click()
   await visitor.keyboard.press('Escape')
   await expect(mine).toHaveCount(4)
-  await expect(list('manufacturer')).toContainText(t('sales.filters.addMore'))
+  await expect(list('manufacturer')).toContainText(t(listText('addMore')))
   await expectNoSidewaysScrolling(visitor)
   await takeScreenshot(visitor)
 
@@ -136,7 +157,7 @@ test('the owner releases filters, and visitors combine them', async ({ page, bro
   await expect(mine).toHaveCount(2)
   await tag(1).click()
   await expect(mine).toHaveText([name('shade')])
-  await expect(visitor.getByText(t('sales.found_one', { count: 1 }), { exact: true })).toBeVisible()
+  await expect(visitor.getByText(t(listText('found_one'), { count: 1 }), { exact: true })).toBeVisible()
   await expect(visitor.getByText(t('sales.requests.chosen_one', { count: 1 }))).toBeVisible()
 
   // The address opens the same, on another device too.
@@ -150,10 +171,10 @@ test('the owner releases filters, and visitors combine them', async ({ page, bro
   await expect(mine).toHaveCount(2)
 
   // Taking one back keeps the focus at the list.
-  await visitor.getByRole('button', { name: t('sales.filters.remove', { name: 'Ikea' }) }).click()
+  await visitor.getByRole('button', { name: t(listText('remove'), { name: 'Ikea' }) }).click()
   await expect(list('manufacturer')).toBeFocused()
   await expect(mine).toHaveText([name('bulb')])
-  await button(visitor, 'sales.filters.reset').click()
+  await button(visitor, listText('reset')).click()
   await expect(mine).toHaveCount(8)
   await expect(visitor).toHaveURL(link)
 
@@ -165,7 +186,7 @@ test('the owner releases filters, and visitors combine them', async ({ page, bro
   // The kit links to an article that the filter hides, so the link switches it off.
   await visitor.getByRole('link', { name: saw, exact: true }).click()
   await expect(visitor.getByRole('heading', { name: saw, exact: true })).toBeInViewport()
-  await expect(button(visitor, 'sales.filters.reset')).toHaveCount(0)
+  await expect(button(visitor, listText('reset'))).toHaveCount(0)
   const search = visitor.getByRole('searchbox', { name: t('sales.search') })
   if (await search.count()) {
     await search.fill(`bessey ${stamp}`)
@@ -178,5 +199,5 @@ test('the owner releases filters, and visitors combine them', async ({ page, bro
   await expect(mine).toHaveText([kit, name('nail'), clamp])
   await visitor.goto(`${link}?manufacturer=Nobody&tag=${encodeURIComponent(tagNames[3])}`)
   await expect(mine).toHaveCount(8)
-  await expect(button(visitor, 'sales.filters.reset')).toHaveCount(0)
+  await expect(button(visitor, listText('reset'))).toHaveCount(0)
 })

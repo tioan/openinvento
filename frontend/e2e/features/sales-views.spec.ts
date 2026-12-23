@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createArticle, expectFitsOnPhone, expectNoSidewaysScrolling, openAsVisitor, picture, publicLinkField, takeScreenshot } from './helpers.ts'
+import { button, createArticle, expectFitsOnPhone, expectNoSidewaysScrolling, listText, openAsVisitor, picture, publicLinkField, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('modules/sales/ViewCount.tsx'), 'views of the sales page are not counted')
 
@@ -61,7 +61,7 @@ test('members see how often the page and an offer were looked at', async ({ page
   await Promise.all([counted(visitor), visitor.reload()])
   await expect(notice).toBeVisible()
   await Promise.all([counted(visitor), visitor.reload()])
-  await Promise.all([counted(visitor), button(visitor, 'sales.public.openPhotos_one', { name, count: 1 }).click()])
+  await Promise.all([counted(visitor), button(visitor, listText('openPhotos_one'), { name, count: 1 }).click()])
   await visitor.keyboard.press('Escape')
   await notice.scrollIntoViewIfNeeded()
   await expectNoSidewaysScrolling(visitor)

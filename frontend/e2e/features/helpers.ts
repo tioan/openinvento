@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { hasText, locale, t } from '../support.ts'
+import { has, hasText, locale, t } from '../support.ts'
 
 /** The page may not be wider than the screen. Waits a moment, because the layout changes after a resize. */
 export async function expectNoSidewaysScrolling(page: Page) {
@@ -74,6 +74,16 @@ export const publicLinkField = (page: Page) =>
 
 /** The key of a text about requests of visitors. They moved once other modules used them too. */
 export const visitorText = (key: string) => hasText(`visitorRequests.${key}`) ? `visitorRequests.${key}` : `collections.requests.${key}`
+
+/** Whether one of these files is there. A part of the pages moved once other pages used it too. */
+export const hasOne = (...paths: string[]) => paths.some(has)
+
+/** The key of a text about filters, search results and photos of a list. They moved once other pages used them too. */
+export function listText(key: string) {
+  if (hasText('filteredList.label')) return `filteredList.${key}`
+  if (key.startsWith('openPhotos')) return `sales.public.${key}`
+  return key.startsWith('found') || key === 'showMore' ? `sales.${key}` : `sales.filters.${key}`
+}
 
 /** Switch the public view on and return its address. */
 export async function publish(page: Page): Promise<string> {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasText, t } from '../support.ts'
-import { addPhotos, button, createArticle, expectNoSidewaysScrolling, openAsVisitor, publicLinkField, takeScreenshot } from './helpers.ts'
+import { addPhotos, button, createArticle, expectNoSidewaysScrolling, listText, openAsVisitor, publicLinkField, takeScreenshot } from './helpers.ts'
 
 test.skip(!hasText('photoViewer.overview'), 'no overview of the photos')
 
@@ -42,7 +42,7 @@ test('several photos open as tiles, a single one in full size', async ({ page, b
   const count = colors.length
   const requests: string[] = []
   visitor.on('request', (request) => { if (/\/photos\//.test(request.url())) requests.push(request.url()) })
-  const card = button(visitor, 'sales.public.openPhotos_other', { name: several, count })
+  const card = button(visitor, listText('openPhotos_other'), { name: several, count })
   await card.click()
   const viewer = visitor.getByRole('dialog', { name: several, exact: true })
   const tiles = viewer.getByRole('listitem').getByRole('button')
@@ -86,7 +86,7 @@ test('several photos open as tiles, a single one in full size', async ({ page, b
   await expect(visitor.getByRole('dialog')).toHaveCount(0)
 
   // One photo needs no overview.
-  await button(visitor, 'sales.public.openPhotos_one', { name: single, count: 1 }).click()
+  await button(visitor, listText('openPhotos_one'), { name: single, count: 1 }).click()
   await expect(visitor.getByRole('dialog').getByRole('img', { name: single })).toHaveJSProperty('naturalWidth', 1200)
   await expect(button(visitor, 'photoViewer.overview')).toHaveCount(0)
   await visitor.keyboard.press('Escape')

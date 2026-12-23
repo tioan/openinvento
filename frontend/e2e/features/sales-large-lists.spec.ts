@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, t } from '../support.ts'
-import { button, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, takeScreenshot } from './helpers.ts'
+import { t } from '../support.ts'
+import { button, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, hasOne, listText, offerKit, openAsVisitor, publicLinkField, takeScreenshot } from './helpers.ts'
 
-test.skip(!has('modules/sales/ShowMore.tsx'), 'long lists of offers are shown at once')
+test.skip(!hasOne('modules/sales/ShowMore.tsx', 'src/components/filtered-list/ShowMore.tsx'), 'long lists of offers are shown at once')
 
 const STEP = 24
 const COUNT = 30
@@ -51,7 +51,7 @@ test('members search a long list and see more of it as they scroll', async ({ pa
   await page.reload()
   const offers = page.locator('section[aria-labelledby=sales-offers] > ul > li')
   await expect(offers).toHaveCount(STEP)
-  await page.locator('section[aria-labelledby=sales-offers]').getByRole('button', { name: t('sales.showMore') }).scrollIntoViewIfNeeded()
+  await page.locator('section[aria-labelledby=sales-offers]').getByRole('button', { name: t(listText('showMore')) }).scrollIntoViewIfNeeded()
   await expect(offers.filter({ hasText: `${name} ${label(COUNT)}` })).toBeVisible()
 
   const search = page.getByRole('searchbox', { name: t('sales.search') })
@@ -59,7 +59,7 @@ test('members search a long list and see more of it as they scroll', async ({ pa
   await search.fill(`${label(COUNT)} lamp ${name.split(' ').at(-1)}`)
   await expect(offers).toHaveCount(1)
   await expect(offers).toContainText(`${name} ${label(COUNT)}`)
-  await expect(page.getByText(t('sales.found_one', { count: 1 }), { exact: true })).toBeVisible()
+  await expect(page.getByText(t(listText('found_one'), { count: 1 }), { exact: true })).toBeVisible()
   await expectFitsOnPhone(page)
   await search.fill('nothing is called like this')
   await expect(offers).toHaveCount(0)
@@ -95,6 +95,6 @@ test('visitors search a long list, and links lead to what is not shown yet', asy
   await expect(visitor.getByRole('heading', { name: kitName, exact: true })).toBeVisible()
   await search.fill('')
   await expect(articles).toHaveCount(STEP)
-  await button(visitor, 'sales.showMore').scrollIntoViewIfNeeded()
+  await button(visitor, listText('showMore')).scrollIntoViewIfNeeded()
   await expect(articles.filter({ hasText: `${name} ${label(COUNT)}` })).toHaveCount(1)
 })
