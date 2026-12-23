@@ -10,7 +10,10 @@ class LoansConfig(AppConfig):
 
     def ready(self):
         from modules.availability import register_availability_provider
+        from modules.daily_jobs import register_module_daily_job
 
         from .availability_provider import loan_availability
+        from .reminders import reminder_time, send_reminders
 
         register_availability_provider("loans", loan_availability)
+        register_module_daily_job("loans: reminders", send_reminders, reminder_time())

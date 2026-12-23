@@ -491,7 +491,12 @@
     },
     "settings": {
       "showNames": "Show who lends and reserves",
-      "showNamesHint": "Members of this inventory see the names behind the loans, reservations and problems of others. Notes on loans and reservations always stay private."
+      "showNamesHint": "Members of this inventory see the names behind the loans, reservations and problems of others. Notes on loans and reservations always stay private.",
+      "reminders": "Reminders",
+      "remindersHint": "You get a notification before the first day of your reservation and before your loan is due, and one when it is overdue. This applies to every member of this inventory.",
+      "remindersOff": "Off",
+      "reminderDays_one": "{{count}} day before",
+      "reminderDays_other": "{{count}} days before"
     },
     "calendar": {
       "title": "Calendar",

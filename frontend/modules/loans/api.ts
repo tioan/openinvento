@@ -164,7 +164,15 @@ export type CalendarItem = {
   user_name: string | null
 }
 
-export type LoanSettings = { show_names: boolean; lending_checklists: boolean; return_checklists: boolean }
+/** How many days before the first day or the due date members are reminded. 0 turns the reminders off. */
+export const REMINDER_DAYS = [0, 1, 2, 3, 7] as const
+
+export type LoanSettings = {
+  show_names: boolean
+  lending_checklists: boolean
+  return_checklists: boolean
+  reminder_days: (typeof REMINDER_DAYS)[number]
+}
 
 /** The switch for each kind of checklist. */
 export const CHECKLIST_SETTINGS = { lend: "lending_checklists", return: "return_checklists" } as const satisfies Record<ChecklistKind, keyof LoanSettings>

@@ -491,7 +491,12 @@
     },
     "settings": {
       "showNames": "Zeigen, wer verleiht und reserviert",
-      "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat."
+      "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat.",
+      "reminders": "Erinnerungen",
+      "remindersHint": "Du bekommst eine Benachrichtigung vor dem ersten Tag deiner Reservierung und bevor deine Ausleihe fällig ist, und eine, wenn sie überfällig ist. Das gilt für alle Mitglieder dieses Inventars.",
+      "remindersOff": "Aus",
+      "reminderDays_one": "{{count}} Tag vorher",
+      "reminderDays_other": "{{count}} Tage vorher"
     },
     "calendar": {
       "title": "Kalender",
