@@ -73,7 +73,7 @@ def start(inventory, place_id, name, user, anyway=False):
             name=name or (place or inventory).name[:100], started_by=user, started_at=now, updated_at=now,
         )
         Line.objects.bulk_create((
-            _new_line(stocktake, entry, tree, now, expected=True)
+            new_line(stocktake, entry, tree, now, expected=True)
             for entry in tree.inside(place and place.pk)
             # Nobody can find an article without any stock.
             if entry.type == "box" or (entry.type == "article" and entry.quantity > 0)
@@ -81,7 +81,8 @@ def start(inventory, place_id, name, user, anyway=False):
         return stocktake
 
 
-def _new_line(stocktake, entry, tree, now, expected):
+def new_line(stocktake, entry, tree, now, expected):
+    """A line that isn't stored yet."""
     return Line(
         stocktake=stocktake, entry_id=entry.pk, entry_uuid=entry.pk, name=entry.name, type=entry.type,
         identifier=entry.identifier, expected=expected, expected_in=entry.parent_id, expected_path=tree.path(entry.pk),
@@ -151,13 +152,13 @@ def mark_found(stocktake, entry_ids, seen_in, how, user):
         ]
         if not entries:
             raise api_error(ApiError.STOCKTAKE_ENTRY_NOT_FOUND)
-        lines = {line.entry_uuid: line for line in stocktake.lines.select_related("found_by")}
+        lines = {line.entry_uuid: line for line in stocktake.lines.select_related(*Line.PEOPLE)}
         results, new, changed = [], [], []
         for entry in entries:
             line = lines.get(entry.pk)
             before = line is not None and line.found_at is not None
             if line is None:
-                line = _new_line(stocktake, entry, tree, now, expected=False)
+                line = new_line(stocktake, entry, tree, now, expected=False)
                 new.append(line)
             elif not before:
                 changed.append(line)
@@ -173,11 +174,16 @@ def mark_found(stocktake, entry_ids, seen_in, how, user):
 
 
 def mark_not_found(stocktake, entry_id):
-    """Take a tick back. An entry that wasn't on the list leaves it again, then there is no line any more."""
+    """Take a tick back. An entry that wasn't on the list leaves it again, then there is no line any more.
+
+    What was moved or counted was seen, so that has to be undone before. Otherwise the result wouldn't tell of it.
+    """
     with running(stocktake) as now:
         line = stocktake.lines.filter(entry_uuid=entry_id).first()
         if line is None:
             raise api_error(ApiError.STOCKTAKE_ENTRY_NOT_FOUND)
+        if line.moved_at is not None or line.counted is not None:
+            raise api_error(ApiError.STOCKTAKE_UNDO_FIRST)
         if not line.expected:
             line.delete()
             return None

@@ -83,11 +83,36 @@ class Line(models.Model):
     seen_in = models.UUIDField(null=True, blank=True)
     seen_in_name = models.CharField(max_length=255, blank=True)
 
+    # The last move by this stocktake, from where it was before the first one. Empty again after moving it back.
+    moved_from = models.UUIDField(null=True, blank=True)
+    moved_from_name = models.CharField(max_length=255, blank=True)
+    moved_to = models.UUIDField(null=True, blank=True)
+    moved_to_name = models.CharField(max_length=255, blank=True)
+    moved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    moved_at = models.DateTimeField(null=True, blank=True)
+
+    # How many pieces of an article were here, and how many were lent out at that time. Both together are the new stock.
+    counted = models.PositiveIntegerField(null=True, blank=True)
+    lent = models.PositiveIntegerField(default=0)
+    # The stock before the first count, and what all counts together changed. Other changes in between aren't part of it.
+    quantity_before = models.IntegerField(null=True, blank=True)
+    quantity_change = models.IntegerField(default=0)
+    # The IDs of the recorded pieces that the count marked as gone.
+    gone_pieces = models.JSONField(default=list, blank=True)
+    counted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    counted_at = models.DateTimeField(null=True, blank=True)
+
     # Both are only set when the stocktake is finished. Until then they follow from the entry as it is now.
     # elsewhere: found, but in another place than where it belongs.
     elsewhere = models.BooleanField(default=False)
     outcome = models.CharField(max_length=20, choices=Outcome.choices, blank=True)
     updated_at = models.DateTimeField(default=timezone.now)
+
+    PEOPLE = ("found_by", "moved_by", "counted_by")
 
     class Meta:
         ordering = ("name", "pk")
@@ -98,3 +123,12 @@ class Line(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.stocktake})"
+
+    def clear_move(self):
+        self.moved_from = self.moved_to = self.moved_by = self.moved_at = None
+        self.moved_from_name = self.moved_to_name = ""
+
+    def clear_count(self):
+        self.counted = self.quantity_before = self.counted_by = self.counted_at = None
+        self.lent = self.quantity_change = 0
+        self.gone_pieces = []

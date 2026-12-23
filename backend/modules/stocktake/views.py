@@ -15,14 +15,18 @@ from inventory.params import validate_inventory_uuid_param
 from openinvento.api_errors import invalid_parameter, required_parameter
 
 from .checking import finish, is_elsewhere, mark_found, mark_not_found, start
+from .correcting import count, move, piece_back, undo_count
 from .models import Line, Stocktake
 from .serializers import (
+    CountSerializer,
     EntrySerializer,
     FoundSerializer,
+    MoveEntrySerializer,
     Overview,
+    PieceSerializer,
     RenameSerializer,
     StartSerializer,
-    line_data,
+    lines_data,
     stocktake_data,
 )
 
@@ -137,24 +141,60 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
         """
         stocktake, data = self.get_object(), self.read(FoundSerializer)
         results, tree = mark_found(stocktake, data["entries"], data["seen_in"], data["how"], request.user)
+        lines = lines_data([line for line, _ in results], tree)
         return Response({"results": [
-            {
-                "line": line_data(line, tree),
-                "already": already,
-                "elsewhere": is_elsewhere(line.entry_id, data["seen_in"], tree),
-            }
-            for line, already in results
+            {"line": line, "already": already, "elsewhere": is_elsewhere(row.entry_id, data["seen_in"], tree)}
+            for line, (row, already) in zip(lines, results, strict=True)
         ]})
 
     @action(detail=True, methods=["post"], url_path="not-found")
     def not_found(self, request, pk):
-        """Take a tick back: {"entry": <uuid>}. The line is null if the entry wasn't on the list."""
+        """Take a tick back: {"entry": <uuid>}. The line is null if the entry wasn't on the list.
+
+        409 stocktake_undo_first if it was moved or counted.
+        """
         stocktake = self.get_object()
         line = mark_not_found(stocktake, self.read(EntrySerializer)["entry"])
         if line is None:
             return Response({"line": None})
         overview = Overview(stocktake)
         return Response({"line": overview.data([line])[0]})
+
+    def corrected(self, correction):
+        return Response({"line": lines_data([correction.line], correction.tree)[0]})
+
+    @action(detail=True, methods=["post"])
+    def move(self, request, pk):
+        """Move an entry with everything in it: {"entry": <uuid>, "parent": <uuid or null>, "expected_parent": <uuid or null>}.
+
+        It is ticked off with it. Moving it back to moved.from of its line undoes it. With expected_parent, which is
+        optional, it only moves if it is there now; otherwise the answer is 409 entry_moved_meanwhile.
+        """
+        stocktake, data = self.get_object(), self.read(MoveEntrySerializer)
+        return self.corrected(move(stocktake, data.pop("entry"), data.pop("parent"), request.user, **data))
+
+    @action(detail=True, methods=["post"])
+    def count(self, request, pk):
+        """Set how many pieces of an article are here: {"entry": <uuid>, "counted": 7, "previous": null, "expected": 8, "gone": []}.
+
+        previous is the count of the line that the person sees, or null. If somebody else has counted in between, the answer
+        is 409 stocktake_counted_meanwhile with their name and number. expected, which is optional, is now.here of the
+        line. If it isn't true any more, the answer is 409 stocktake_stock_changed with the right number. gone names recorded
+        pieces that are missing. The same count again changes nothing.
+        """
+        stocktake, data = self.get_object(), self.read(CountSerializer)
+        return self.corrected(count(stocktake, data.pop("entry"), data.pop("counted"), request.user, **data))
+
+    @action(detail=True, methods=["post"], url_path="count/undo")
+    def undo_count(self, request, pk):
+        """Take back what the count of an article changed: {"entry": <uuid>}."""
+        return self.corrected(undo_count(self.get_object(), self.read(EntrySerializer)["entry"], request.user))
+
+    @action(detail=True, methods=["post"], url_path="piece-back")
+    def piece_back(self, request, pk):
+        """A recorded piece that is marked as gone is there: {"entry": <uuid>, "piece": <uuid>}. Raises the stock."""
+        stocktake, data = self.get_object(), self.read(PieceSerializer)
+        return self.corrected(piece_back(stocktake, data["entry"], data["piece"], request.user))
 
     @action(detail=True, methods=["post"])
     def finish(self, request, pk):
