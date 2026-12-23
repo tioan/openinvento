@@ -6,7 +6,8 @@ import { DownloadIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-import { purchasesApi, purchasesErrorMessage, type ReportOptions } from "./api"
+import { purchasesApi, purchasesErrorMessage, type ReportFile, type ReportOptions } from "./api"
+import { today } from "./money"
 import { errorClass, selectClass } from "./styles"
 import { useReloading } from "./useReloading"
 
@@ -14,7 +15,7 @@ import { useReloading } from "./useReloading"
 export default function ReportForm({ inventory }: { inventory: string }) {
   const { t, i18n } = useTranslation()
   const { data, error: loadError } = useReloading(() => purchasesApi.value(inventory), inventory)
-  const [options, setOptions] = useState<ReportOptions>({ value: "purchase", area: "", lowest: "", photos: true })
+  const [options, setOptions] = useState<ReportOptions>({ value: "purchase", area: "", lowest: "", photos: true, period: null, notes: false, recipients: false })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const change = (changes: Partial<ReportOptions>) => { setError(""); setOptions((current) => ({ ...current, ...changes })) }
@@ -26,7 +27,7 @@ export default function ReportForm({ inventory }: { inventory: string }) {
     setBusy(true)
     setError("")
     try {
-      await purchasesApi.downloadReport(inventory, submitter?.getAttribute("value") === "csv" ? "csv" : "pdf", i18n.resolvedLanguage ?? "en", options)
+      await purchasesApi.downloadReport(inventory, (submitter?.getAttribute("value") ?? "pdf") as ReportFile, i18n.resolvedLanguage ?? "en", options)
     } catch (err) {
       setError(purchasesErrorMessage(err, t, "purchases.report.error"))
     } finally {
@@ -69,12 +70,42 @@ export default function ReportForm({ inventory }: { inventory: string }) {
             <span className="block text-muted-foreground">{t("purchases.report.photosHint")}</span>
           </span>
         </label>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" className="mt-1" checked={options.period !== null} disabled={busy} onChange={(event) => change({ period: event.target.checked ? [`${today().slice(0, 4)}-01-01`, today()] : null })} />
+          <span>
+            {t("purchases.report.disposals")}
+            <span className="block text-muted-foreground">{t("purchases.report.disposalsHint")}</span>
+          </span>
+        </label>
+        {options.period && (
+          <fieldset className="grid min-w-0 gap-3 border-l-2 pl-3" disabled={busy} aria-label={t("purchases.report.disposals")}>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="grid min-w-0 gap-1.5 font-medium">
+                {t("purchases.report.from")}
+                <Input type="date" required max={options.period[1]} value={options.period[0]} onChange={(event) => change({ period: [event.target.value, options.period![1]] })} />
+              </label>
+              <label className="grid min-w-0 gap-1.5 font-medium">
+                {t("purchases.report.to")}
+                <Input type="date" required min={options.period[0]} value={options.period[1]} onChange={(event) => change({ period: [options.period![0], event.target.value] })} />
+              </label>
+            </div>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={options.notes} onChange={(event) => change({ notes: event.target.checked })} />
+              {t("purchases.report.notes")}
+            </label>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={options.recipients} onChange={(event) => change({ recipients: event.target.checked })} />
+              {t("purchases.report.recipients")}
+            </label>
+          </fieldset>
+        )}
         <p className="text-muted-foreground">{t("purchases.report.private")}</p>
         {error && <p role="alert" className={errorClass}>{error}</p>}
         {busy && <p role="status">{t("purchases.report.creating")}</p>}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" value="pdf" disabled={busy}><DownloadIcon />{t("purchases.report.pdf")}</Button>
           <Button type="submit" value="csv" variant="outline" disabled={busy}><DownloadIcon />{t("purchases.report.csv")}</Button>
+          {options.period && <Button type="submit" value="disposals" variant="outline" disabled={busy}><DownloadIcon />{t("purchases.report.disposalsCsv")}</Button>}
         </div>
       </form>
     </div>

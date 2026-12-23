@@ -2056,7 +2056,9 @@
       "serial_number_exists": "Dieser Artikel hat schon ein Stück mit der Seriennummer {{serial_number}}.",
       "serial_number_in_field": "Dieser Artikel hat die Seriennummer {{serial_number}} in einem Feld, die übernommen werden muss. Schließe das hier und versuche es noch einmal.",
       "undo": "Das konnte nicht entfernt werden.",
-      "warrantyDate": "Artikel {{line}}: Gib das Kaufdatum an oder statt der Monate den letzten Tag der Garantie."
+      "warrantyDate": "Artikel {{line}}: Gib das Kaufdatum an oder statt der Monate den letzten Tag der Garantie.",
+      "purchases_article_gone": "Der Artikel ist nicht mehr in diesem Inventar.",
+      "purchases_piece_disposed": "Eines dieser Stücke gehört schon zu einem anderen Abgang."
     },
     "fields": {
       "addDiscount": "Rabatt hinzufügen",
@@ -2350,7 +2352,58 @@
       "pdf": "PDF herunterladen",
       "csv": "CSV herunterladen",
       "creating": "Der Bericht wird erstellt…",
-      "error": "Der Bericht konnte nicht erstellt werden."
+      "error": "Der Bericht konnte nicht erstellt werden.",
+      "disposals": "Abgänge auflisten",
+      "disposalsHint": "Was in einem Zeitraum verschenkt wurde, defekt oder verloren ging oder gestohlen wurde, mit dem damaligen Wert.",
+      "from": "Von",
+      "to": "Bis",
+      "notes": "Mit Notizen",
+      "recipients": "Mit Empfängern",
+      "disposalsCsv": "Abgänge als CSV"
+    },
+    "disposals": {
+      "title": "Abgänge",
+      "add": "Abgang erfassen",
+      "titleOf": "{{name}}: Abgang",
+      "hint": "Für Stücke, die verschenkt wurden, defekt oder verloren sind oder gestohlen wurden. Ihr Wert wird dabei gespeichert.",
+      "changeHint": "Anzahl, Stücke und Wert bleiben, wie sie sind. Um sie zu ändern, mache den Abgang rückgängig und erfasse ihn neu.",
+      "listHint": "Was verschenkt wurde, defekt oder verloren ist oder gestohlen wurde, mit dem Wert, den es hatte. Verkaufen gehört zu den Verkäufen.",
+      "none": "Es sind keine Abgänge erfasst.",
+      "reason": "Grund",
+      "chooseReason": "Grund wählen",
+      "allReasons": "Alle Gründe",
+      "reasons": {
+        "given_away": "Verschenkt",
+        "broken": "Defekt",
+        "lost": "Verloren",
+        "stolen": "Gestohlen"
+      },
+      "date": "Datum",
+      "which": "Welche Stücke sind es?",
+      "removeStockHint": "Jetzt sind es {{stock}}. Lass das weg, wenn die Stücke schon nicht mehr mitgezählt sind. Stücke, die schon vorher als weg markiert waren, werden nie noch einmal abgezogen.",
+      "recipient": "Empfänger (optional)",
+      "to": "An: {{name}}",
+      "received": "Erhalten (optional)",
+      "receivedHint": "Für alle Stücke zusammen, zum Beispiel von der Versicherung. Du kannst es später nachtragen. Es wird nicht vom Wert abgezogen.",
+      "receivedAmount": "Erhalten: {{amount}}",
+      "value": "Damaliger Wert: {{amount}}",
+      "valueUnknown": "Damaliger Wert: unbekannt",
+      "estimated": "Teilweise geschätzt, weil nicht für jedes Stück ein Preis erfasst ist.",
+      "withoutShares": "Ohne Versand und Rabatt.",
+      "pieces_one": "{{count}} Stück",
+      "pieces_other": "{{count}} Stück",
+      "change": "Ändern",
+      "changeName": "Abgang von {{name}} ändern",
+      "valueAgain": "Wert neu berechnen",
+      "valueAgainName": "Wert von {{name}} neu berechnen",
+      "undo": "Rückgängig machen",
+      "undoName": "Abgang von {{name}} rückgängig machen",
+      "undoConfirm": "Diesen Abgang löschen? Der Bestand bleibt, wie er ist.",
+      "undoConfirmStock_one": "Diesen Abgang löschen? {{count}} Stück kommt zurück in den Bestand.",
+      "undoConfirmStock_other": "Diesen Abgang löschen? {{count}} Stück kommen zurück in den Bestand.",
+      "chooseArticle": "Wähle einen Artikel.",
+      "articlesError": "Die Artikel konnten nicht geladen werden.",
+      "loadError": "Die Abgänge konnten nicht geladen werden."
     }
   }
 }

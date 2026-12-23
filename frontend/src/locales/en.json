@@ -2056,7 +2056,9 @@
       "serial_number_exists": "This article already has a piece with the serial number {{serial_number}}.",
       "serial_number_in_field": "This article has the serial number {{serial_number}} in a field, which has to be taken over. Close this and try again.",
       "undo": "It couldn’t be removed.",
-      "warrantyDate": "Article {{line}}: enter the date of purchase, or the last day of the warranty instead of months."
+      "warrantyDate": "Article {{line}}: enter the date of purchase, or the last day of the warranty instead of months.",
+      "purchases_article_gone": "The article isn’t in this inventory any more.",
+      "purchases_piece_disposed": "One of these pieces is in another disposal already."
     },
     "fields": {
       "addDiscount": "Add discount",
@@ -2350,7 +2352,58 @@
       "pdf": "Download PDF",
       "csv": "Download CSV",
       "creating": "The report is being created…",
-      "error": "The report couldn’t be created."
+      "error": "The report couldn’t be created.",
+      "disposals": "List disposed pieces",
+      "disposalsHint": "What was given away, broke, got lost or was stolen in a period, with the value it had.",
+      "from": "From",
+      "to": "To",
+      "notes": "With notes",
+      "recipients": "With recipients",
+      "disposalsCsv": "Disposed pieces as CSV"
+    },
+    "disposals": {
+      "title": "Disposed pieces",
+      "add": "Record a disposal",
+      "titleOf": "{{name}}: disposal",
+      "hint": "For pieces that were given away, broke, got lost or were stolen. What they were worth is saved with it.",
+      "changeHint": "Number, pieces and value stay as they are. To change those, undo the disposal and record it again.",
+      "listHint": "What was given away, broke, got lost or was stolen, with the value it had. Selling belongs to sales.",
+      "none": "No disposals are recorded.",
+      "reason": "Reason",
+      "chooseReason": "Choose a reason",
+      "allReasons": "All reasons",
+      "reasons": {
+        "given_away": "Given away",
+        "broken": "Broken",
+        "lost": "Lost",
+        "stolen": "Stolen"
+      },
+      "date": "Date",
+      "which": "Which pieces are they?",
+      "removeStockHint": "There are {{stock}} now. Leave this out if the pieces aren’t counted any more. Pieces marked as gone before are never subtracted again.",
+      "recipient": "Recipient (optional)",
+      "to": "To: {{name}}",
+      "received": "Received (optional)",
+      "receivedHint": "For all pieces together, for example from the insurer. You can add it later. It isn’t subtracted from the value.",
+      "receivedAmount": "Received: {{amount}}",
+      "value": "Value then: {{amount}}",
+      "valueUnknown": "Value then: unknown",
+      "estimated": "Partly estimated, because not every piece has a recorded price.",
+      "withoutShares": "Without postage and discount.",
+      "pieces_one": "{{count}} piece",
+      "pieces_other": "{{count}} pieces",
+      "change": "Change",
+      "changeName": "Change the disposal of {{name}}",
+      "valueAgain": "Calculate the value again",
+      "valueAgainName": "Calculate the value of {{name}} again",
+      "undo": "Undo",
+      "undoName": "Undo the disposal of {{name}}",
+      "undoConfirm": "Delete this disposal? The stock stays as it is.",
+      "undoConfirmStock_one": "Delete this disposal? {{count}} piece returns to the stock.",
+      "undoConfirmStock_other": "Delete this disposal? {{count}} pieces return to the stock.",
+      "chooseArticle": "Choose an article.",
+      "articlesError": "The articles couldn’t be loaded.",
+      "loadError": "The disposals couldn’t be loaded."
     }
   }
 }
