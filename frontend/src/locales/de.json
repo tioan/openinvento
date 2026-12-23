@@ -2054,7 +2054,8 @@
     "loading": "Wird geladen...",
     "moduleFilters": {
       "collection": {
-        "label": "Kollektion"
+        "label": "Kollektion",
+        "none": "In keiner Kollektion"
       },
       "loan": {
         "label": "Ausleihe",

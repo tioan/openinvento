@@ -2054,7 +2054,8 @@
     "loading": "Loading...",
     "moduleFilters": {
       "collection": {
-        "label": "Collection"
+        "label": "Collection",
+        "none": "In no collection"
       },
       "loan": {
         "label": "Loans",

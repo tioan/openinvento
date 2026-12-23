@@ -23,7 +23,19 @@ class CollectionFilterTests(CollectionTestCase):
         response = self.as_user(user).get("/api/search/filters/", {"inventory": str(inventory)})
         [module] = response.data["modules"]
         self.assertEqual(module["name"], "collection")
-        return module["choices"]
+        # "In no collection" comes first, if there are any.
+        self.assertEqual([choice["value"] for choice in module["choices"][:1]], ["none"] if module["choices"] else [])
+        return module["choices"][1:]
+
+    def test_articles_in_no_collection(self):
+        saw = InventoryEntry.objects.create(name="Saw", inventory=self.inventory, type="article")
+        found = self.names(self.member, collection="none")
+        self.assertIn("Saw", found)
+        self.assertNotIn("Drill", found)
+        CollectionEntry.objects.create(collection=self.tools, entry=saw)
+        self.assertNotIn("Saw", self.names(self.member, collection="none"))
+        InventoryEntry.objects.filter(pk=saw.pk).update(inventory=self.other_inventory)
+        self.assertIn("Saw", self.names(self.owner, collection="none"))
 
     def test_find_the_entries_of_a_collection(self):
         self.assertEqual(self.names(self.member, collection=str(self.tools.pk)), ["Bits", "Drill"])
