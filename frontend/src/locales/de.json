@@ -1871,6 +1871,8 @@
   },
   "photoViewer": {
     "open": "{{name}} öffnen",
+    "openNumber": "Foto {{number}} von {{count}} öffnen: {{name}}",
+    "overview": "Alle Fotos",
     "close": "Schließen",
     "previous": "Vorheriges Foto",
     "next": "Nächstes Foto",
