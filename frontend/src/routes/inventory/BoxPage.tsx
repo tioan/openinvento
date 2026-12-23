@@ -3,9 +3,11 @@ import { ArrowLeft, Pencil } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard } from "@/components/inventory/entity-cards"
+import { EntryListFilter } from "@/components/inventory/EntryListFilter"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
+import { useEntryListFilter } from "@/hooks/use-entry-list-filter"
 import { useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { InventoryDraggable } from "@/components/inventory/inventory-dnd"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
@@ -37,6 +39,7 @@ export default function BoxPage() {
   const [saving, setSaving] = useState(false)
   const [tags, setTags] = useState<Tag[]>([])
   const [selectedTags, setSelectedTags] = useState<string[]>([])
+  const listFilter = useEntryListFilter(articles)
 
   // State is set only when the requests settle, never synchronously in the effect. The error is cleared
   // when a load succeeds instead of before it starts.
@@ -160,11 +163,12 @@ export default function BoxPage() {
             </Button>
           </div>
         </div>
-        {articles.length === 0 ? (
-          <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("boxes.empty")}</p>
+        <EntryListFilter state={listFilter} />
+        {listFilter.found.size === 0 ? (
+          <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t(articles.length === 0 ? "boxes.empty" : "search.empty")}</p>
         ) : (
           <div className={viewMode === "list" ? "flex flex-col gap-2" : "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6"}>
-            {articles.map((article) => 
+            {articles.filter(({ uuid }) => listFilter.found.has(uuid)).map((article) => 
             <InventoryDraggable key={article.uuid} item={{ kind: "article", id: article.uuid }}>
                 <ArticleCard viewMode={viewMode} name={article.name} articleIcon={article.icon} articleImage={article.image}
                   subtitle={t("areas.detail.inStock", { count: article.quantity })} 

@@ -59,11 +59,13 @@ type FilterFieldsProps = {
   filters: Filters
   // How many items were found, or null while the search says it.
   count: number | null
+  // Visitors read "product type". Members know it as the category.
+  typeLabel?: string
   onChange: (filters: Filters) => void
 }
 
 /** Filters a list by manufacturer, product type and tags. Those without any value aren't shown. */
-export default function FilterFields({ options, filters, count, onChange }: FilterFieldsProps) {
+export default function FilterFields({ options, filters, count, typeLabel, onChange }: FilterFieldsProps) {
   const { t } = useTranslation()
   const active = FILTER_PARAMS.some((param) => filters[param].length > 0)
   if (FILTER_PARAMS.every((param) => options[param].length === 0)) return null
@@ -73,7 +75,7 @@ export default function FilterFields({ options, filters, count, onChange }: Filt
       <div className="grid gap-4 sm:grid-cols-2">
         {(["manufacturer", "type"] as const).map((param) => options[param].length > 0 && (
           <FilterList
-            key={param} label={t(`filteredList.${param}`)} options={options[param]} chosen={filters[param]} nameOf={nameOf(param)}
+            key={param} label={(param === "type" && typeLabel) || t(`filteredList.${param}`)} options={options[param]} chosen={filters[param]} nameOf={nameOf(param)}
             onChange={(keys) => onChange({ ...filters, [param]: keys })}
           />
         ))}

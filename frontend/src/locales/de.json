@@ -2017,22 +2017,27 @@
     "title": "Code scannen"
   },
   "search": {
-    "box": "Kiste",
-    "empty": "Keine Artikel gefunden.",
+    "allInventories": "Alle Inventare",
+    "category": "Kategorie",
+    "empty": "Nichts gefunden.",
     "errors": {
-      "load": "Inventare konnten nicht geladen werden.",
-      "search": "Artikel konnten nicht gesucht werden."
+      "search": "Einträge konnten nicht geladen werden."
     },
     "inventory": "Inventar",
-    "loading": "Inventare werden geladen...",
+    "loading": "Wird geladen...",
     "noInventory": "Kein Inventar verfügbar.",
-    "placeholder": "Elemente nach Namen oder Seriennummer suchen",
-    "prompt": "Gib einen Suchbegriff ein, um Artikel zu finden.",
+    "placeholder": "Nach Name, Beschreibung oder Code suchen",
     "quantity": "{{count}} auf Lager",
-    "searchDescription": "Inventar durchsuchen",
+    "searchDescription": "Einträge über ihre Texte und Codes finden oder filtern",
     "searchTitle": "Suche",
     "serialNumbers": "Seriennummer: {{numbers}}",
-    "submit": "Suche"
+    "submit": "Suche",
+    "types": {
+      "area": "Bereich",
+      "article": "Artikel",
+      "box": "Kiste",
+      "shelf": "Regal"
+    }
   },
   "settings": {
     "UISettings": "UI Einstellungen",

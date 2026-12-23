@@ -3,11 +3,13 @@ import { ArrowLeft, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
+import { EntryListFilter } from "@/components/inventory/EntryListFilter"
 import { ShelfSection } from "@/components/inventory/ShelfSection"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { InventoryDisplayOptions } from "@/components/inventory/InventoryDisplayOptions"
+import { useEntryListFilter, withAncestors } from "@/hooks/use-entry-list-filter"
 import { useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/inventory-dnd"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
@@ -57,6 +59,13 @@ export default function AreaDetailScreen() {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [openShelves, setOpenShelves] = useState<Record<string, boolean>>({})
+  // While the list is filtered, the shelves and boxes of what was found stay, to show where it is.
+  const contents = [...shelves, ...boxes, ...articles]
+  const listFilter = useEntryListFilter(contents)
+  const shown = withAncestors(contents, listFilter.found)
+  const shownShelves = shelves.filter(({ uuid }) => shown.has(uuid))
+  const shownBoxes = boxes.filter(({ uuid }) => shown.has(uuid))
+  const shownArticles = articles.filter(({ uuid }) => shown.has(uuid))
 
   // State is set only when the requests settle, never synchronously in the effect. The error is cleared
   // when a load succeeds instead of before it starts.
@@ -211,15 +220,19 @@ export default function AreaDetailScreen() {
       </div>
     </div>
 
+    <EntryListFilter state={listFilter} />
+    {listFilter.active && listFilter.found.size === 0 && (
+      <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
+    )}
     <InventoryDropTarget target={{ kind: "area", id: areaId ?? "" }}>
 
     <div className="space-y-6">
       {/* Articles can live directly in an area without a shelf. */}
-      {articles.filter((article) => article.shelf === null && article.box === null).length > 0 && (
+      {shownArticles.filter((article) => article.shelf === null && article.box === null).length > 0 && (
         <div>
           <h2 className="mb-3 text-lg font-semibold">{t("areas.detail.articles")}</h2>
           <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
-            {articles.filter((article) => article.shelf === null && article.box === null).map((article) => (
+            {shownArticles.filter((article) => article.shelf === null && article.box === null).map((article) => (
               <InventoryDraggable key={article.uuid} item={{ kind: "article", id: article.uuid }}>
                 <ArticleCard
                   viewMode={viewMode}
@@ -241,16 +254,16 @@ export default function AreaDetailScreen() {
       )}
 
       {/* Shelves are optional containers for grouped inventory. */}
-      {shelves.map((shelf) => (
+      {shownShelves.map((shelf) => (
         <ShelfSection
           key={shelf.uuid}
           shelf={shelf}
           viewMode={viewMode}
           showTags={showTags}
           showStockCount={showStockCount}
-          boxes={boxes}
-          articles={articles}
-          isOpen={openShelves[shelf.uuid] !== false}
+          boxes={shownBoxes}
+          articles={shownArticles}
+          isOpen={listFilter.active || openShelves[shelf.uuid] !== false}
           onToggle={() =>
             setOpenShelves((state) => ({
               ...state,
@@ -281,11 +294,11 @@ export default function AreaDetailScreen() {
         />
       ))}
 
-      {boxes.filter((box) => box.shelf === null).length > 0 && (
+      {shownBoxes.filter((box) => box.shelf === null).length > 0 && (
         <div>
           <h2 className="mb-3 text-lg font-semibold">{t("areas.detail.otherItems")}</h2>
           <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
-            {boxes
+            {shownBoxes
               .filter((box) => box.shelf === null)
               .map((box) => (
                 <InventoryDraggable
@@ -299,7 +312,7 @@ export default function AreaDetailScreen() {
                       viewMode={viewMode}
                       name={box.name}
                       subtitle={t("areas.detail.articleCount", {
-                        count: articles.filter(
+                        count: shownArticles.filter(
                           (article) => article.box === box.uuid,
                         ).length,
                       })}

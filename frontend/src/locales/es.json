@@ -1056,22 +1056,27 @@
     "title": "Escanear un código"
   },
   "search": {
-    "box": "Caja",
-    "empty": "No se encontraron artículos.",
+    "allInventories": "Todos los inventarios",
+    "category": "Categoría",
+    "empty": "No se encontró nada.",
     "errors": {
-      "load": "No se pudieron cargar los inventarios.",
-      "search": "No se pudieron buscar los artículos."
+      "search": "No se pudieron cargar las entradas."
     },
     "inventory": "Inventario",
-    "loading": "Cargando inventarios...",
+    "loading": "Cargando...",
     "noInventory": "No hay inventario disponible.",
-    "placeholder": "Buscar por nombre o número de serie",
-    "prompt": "Introduce un término de búsqueda para encontrar artículos.",
+    "placeholder": "Buscar por nombre, descripción o código",
     "quantity": "{{count}} en existencias",
-    "searchDescription": "Buscar tu inventario",
+    "searchDescription": "Encuentra entradas por sus textos y códigos, o fíltralas",
     "searchTitle": "Buscar",
     "submit": "Buscar",
-    "serialNumbers": "Número de serie: {{numbers}}"
+    "serialNumbers": "Número de serie: {{numbers}}",
+    "types": {
+      "area": "área",
+      "article": "Artículo",
+      "box": "Caja",
+      "shelf": "Estante"
+    }
   },
   "settings": {
     "UISettings": "Configuración de la interfaz de usuario",

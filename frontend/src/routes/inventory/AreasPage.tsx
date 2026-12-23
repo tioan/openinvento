@@ -3,10 +3,12 @@ import { Plus, Warehouse } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 import { AreaCard, ArticleCard } from "@/components/inventory/entity-cards"
+import { EntryListFilter } from "@/components/inventory/EntryListFilter"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Area, type Article } from "@/utils/api/inventory"
+import { useEntryListFilter } from "@/hooks/use-entry-list-filter"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 
 export default function AreasPage() {
@@ -18,6 +20,9 @@ export default function AreasPage() {
   const [modal, setModal] = useState<{ area?: Area } | null>(null)
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
+  const listFilter = useEntryListFilter([...areas, ...articlesWithoutArea])
+  const shownAreas = areas.filter(({ uuid }) => listFilter.found.has(uuid))
+  const shownArticles = articlesWithoutArea.filter(({ uuid }) => listFilter.found.has(uuid))
 
   // State is set only when the requests settle, never synchronously in the effect. The error is cleared
   // when a load succeeds instead of before it starts.
@@ -82,7 +87,10 @@ export default function AreasPage() {
         </p>
       )}
 
-      {!inventory && !error ? (
+      <EntryListFilter state={listFilter} />
+      {listFilter.active && listFilter.found.size === 0 ? (
+        <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
+      ) : !inventory && !error ? (
         <Empty
           title={t("areas.empty.noInventory.title")}
           text={t("areas.empty.noInventory.text")}
@@ -95,7 +103,7 @@ export default function AreasPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {areas.map((area) => (
+          {shownAreas.map((area) => (
             <AreaCard 
               key={area.uuid} 
               name={area.name} 
@@ -107,11 +115,11 @@ export default function AreasPage() {
         </div>
       )}
 
-      {articlesWithoutArea.length > 0 && (
+      {shownArticles.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 text-lg font-semibold">{t("articles.page.noArea")}</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6">
-            {articlesWithoutArea.map((article) => (
+            {shownArticles.map((article) => (
               <ArticleCard
                 key={article.uuid}
                 name={article.name}

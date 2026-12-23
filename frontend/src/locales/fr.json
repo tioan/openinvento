@@ -1056,22 +1056,27 @@
     "title": "Scanner un code"
   },
   "search": {
-    "box": "Boîte",
-    "empty": "Aucun article trouvé.",
+    "allInventories": "Tous les inventaires",
+    "category": "Catégorie",
+    "empty": "Aucun résultat.",
     "errors": {
-      "load": "Impossible de charger les inventaires.",
-      "search": "Impossible de rechercher des articles."
+      "search": "Impossible de charger les éléments."
     },
     "inventory": "Inventaire",
-    "loading": "Chargement des inventaires…",
+    "loading": "Chargement…",
     "noInventory": "Aucun inventaire disponible.",
-    "placeholder": "Rechercher par nom ou numéro de série",
-    "prompt": "Saisissez un terme pour rechercher des articles.",
+    "placeholder": "Rechercher par nom, description ou code",
     "quantity": "{{count}} en stock",
-    "searchDescription": "Rechercher votre inventaire",
+    "searchDescription": "Trouvez des éléments par leurs textes et leurs codes, ou filtrez-les",
     "searchTitle": "Rechercher",
     "submit": "Rechercher",
-    "serialNumbers": "Numéro de série : {{numbers}}"
+    "serialNumbers": "Numéro de série : {{numbers}}",
+    "types": {
+      "area": "Zone",
+      "article": "Article",
+      "box": "Boîte",
+      "shelf": "Étagère"
+    }
   },
   "settings": {
     "UISettings": "Paramètres de l'interface utilisateur",
