@@ -15,6 +15,8 @@ test('first sign-in asks for a new password', async ({ page }) => {
   await page.locator('button[type=submit]').click()
   await expect(page).toHaveURL(/\/app\/dashboard$/)
 
+  // The other tests start with this inventory. Without it, they would open the first one by name, also one that a test made.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('selectedInventoryUuid'))).not.toBeNull()
   await page.context().storageState({ path: sessionFile })
 })
 
