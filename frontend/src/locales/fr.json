@@ -1,5 +1,4 @@
 {
-  "poweredBy": "Propulsé par",
   "inventoryTags": {
     "label": "Étiquettes",
     "addTags": "Ajouter des étiquettes",
@@ -304,13 +303,6 @@
       "whichGone_other": "Quels {{count}} exemplaires ne sont plus là ?",
       "withoutNumber": "Numéro illisible ? Enregistrez l’exemplaire avec une note."
     }
-  },
-  "ssoLogin": {
-    "title": "Votre session a expiré",
-    "description": "Votre session d'authentification unique a expiré. Reconnectez-vous pour continuer. Les saisies non enregistrées sur cette page seront perdues.",
-    "signIn": "Se reconnecter",
-    "stay": "Rester sur cette page",
-    "error": "Votre session d'authentification unique a expiré. Reconnectez-vous pour continuer."
   },
   "auth": {
     "errors": {
@@ -788,6 +780,631 @@
     },
     "itemOrKit": "Élément ou kit"
   },
+  "publicpage": {
+    "card": {
+      "title": "Page de contact publique",
+      "enable": "Afficher la page de contact lors du scan",
+      "enableHint": "Toute personne qui scanne le code QR sans être connectée voit une page avec les informations activées ci-dessous.",
+      "showName": "Afficher le nom",
+      "showPhoto": "Afficher la photo",
+      "allowContact": "Autoriser les visiteurs à envoyer un message",
+      "note": "Note pour les visiteurs",
+      "notePlaceholder": "Par exemple comment le rendre, qui contacter ou une récompense",
+      "saveNote": "Enregistrer la note"
+    },
+    "view": {
+      "title": "Détails",
+      "photo": "Photo",
+      "description": "Envoyez un message au propriétaire. Il est averti dans OpenInvento et ne sait pas qui vous êtes, sauf si vous le lui dites.",
+      "message": "Message",
+      "messagePlaceholder": "Par exemple où vous l'avez trouvé",
+      "contact": "Comment le propriétaire peut-il vous joindre ? (facultatif)",
+      "contactHint": "Par exemple un numéro de téléphone ou une adresse e-mail. Seuls les membres de l'inventaire le voient.",
+      "send": "Envoyer au propriétaire",
+      "sent": "Merci ! Le propriétaire a été averti.",
+      "error": "Le message n'a pas pu être envoyé.",
+      "openPhotos_one": "Ouvrir la photo",
+      "openPhotos_other": "Ouvrir {{count}} photos"
+    }
+  },
+  "manageCodes": {
+    "urlHint": "Ces codes QR renvoient vers {{url}}. Si l’instance change d’adresse, les étiquettes imprimées n’ouvrent plus leurs entrées. Les administrateurs peuvent désactiver les liens dans les paramètres de l’instance.",
+    "clearSelection": "Effacer la sélection",
+    "errorCorrection": "Correction d’erreurs",
+    "errorCorrections": {
+      "L": "Faible (code plus petit, moins tolérant aux dommages)",
+      "M": "Moyenne (recommandée)"
+    },
+    "identifierPrintedHint": "Les étiquettes imprimées avec l’identifiant conservent l’ancien et n’ouvrent plus cette entrée tant qu’elles ne sont pas réimprimées. Les étiquettes avec un code d’étiquette continuent de fonctionner.",
+    "content": "Contenu",
+    "contents": {
+      "label_code": "Code d’étiquette (recommandé)",
+      "identifier": "Identifiant"
+    },
+    "labelCodeHint": "Un code fixe qui continue de fonctionner si l’identifiant change ou si l’entrée est déplacée. Imprimé sous la forme {{grouping}}.",
+    "identifierHint": "Les étiquettes avec l’identifiant ne fonctionnent plus lorsqu’il change.",
+    "advanced": "Avancé",
+    "grouping": "Regroupement",
+    "defaultGrouping": "Par défaut de l’inventaire ({{grouping}})",
+    "groupingHint": "S’applique uniquement à cette impression, par exemple selon la taille de l’étiquette. Le scan n’est pas affecté.",
+    "changeDefaultGrouping": "Modifier la valeur par défaut",
+    "codeType": "Type de code",
+    "codeTypes": {
+      "barcode": "Code-barres",
+      "qr": "Code QR"
+    },
+    "description": "Sélectionnez les éléments de l’inventaire pour imprimer des codes QR et des codes-barres.",
+    "errors": {
+      "generate": "Impossible de générer les codes.",
+      "load": "Impossible de charger les éléments de l’inventaire.",
+      "selectItem": "Sélectionnez d’abord au moins un élément.",
+      "label": "Impossible de créer les étiquettes.",
+      "tooManyLabels": "{{max}} étiquettes au maximum à la fois. {{count}} éléments sont sélectionnés.",
+      "label_name_unprintable": "Le nom contient des caractères que la police de l’étiquette ne peut pas dessiner : {{characters}}",
+      "invalid_parameter": "La requête contient une option non valide."
+    },
+    "externalScanner": {
+      "close": "Fermer le scanner",
+      "errors": {
+        "lookup": "Impossible de trouver l’élément correspondant au code scanné."
+      },
+      "ready": "Scannez avec un lecteur de codes-barres en mode clavier, ou saisissez un code et appuyez sur Entrée.",
+      "title": "Scanner de codes-barres externe"
+    },
+    "inventoryItems": "Éléments de l’inventaire",
+    "layout": "Disposition",
+    "loading": "Chargement des éléments de l’inventaire…",
+    "matches": {
+      "close": "Fermer",
+      "description": "Le même numéro peut appartenir à plusieurs éléments. Choisissez celui que vous cherchez.",
+      "title": "{{count}} éléments ont ce code"
+    },
+    "noItems": "Aucun élément d’inventaire trouvé.",
+    "options": "Options du code",
+    "paperSize": "Format du papier",
+    "print": "Imprimer les codes",
+    "scan": "Scanner un code",
+    "searchPlaceholder": "Rechercher des éléments",
+    "selectAll": "Tout sélectionner",
+    "selectedCount": "{{selected}} sur {{total}} sélectionnés",
+    "title": "Codes QR et codes-barres",
+    "types": {
+      "area": "Zone",
+      "article": "Article",
+      "box": "Boîte",
+      "shelf": "Étagère"
+    },
+    "useExternalBarcodeScanner": "Scanner de codes-barres externe",
+    "output": "Sortie",
+    "outputs": {
+      "sheet": "Planche d’étiquettes (PDF)",
+      "tape": "Étiquette pour imprimantes d’étiquettes (PNG)"
+    },
+    "labelMedia": "Ruban",
+    "labelMediaName": "TZe {{width}} mm ({{dpi}} ppp)",
+    "labelLayout": "Disposition de l’étiquette",
+    "labelLayouts": {
+      "large": {
+        "name": "Grand code",
+        "description": "Code QR sur toute la largeur du ruban, code tourné à côté"
+      },
+      "compact": {
+        "name": "Compact",
+        "description": "Code QR plus petit, code en dessous"
+      },
+      "narrow": {
+        "name": "Côte à côte",
+        "description": "Code QR sur toute la largeur du ruban, code droit à côté sur deux lignes"
+      }
+    },
+    "labelDetails": "{{length}} mm de long · correction d’erreurs {{level}}",
+    "labelPreview": "Aperçu de {{identifier}}",
+    "labelPreviewEmpty": "Sélectionnez un élément pour voir un aperçu.",
+    "labelPreviewSampleCode": "Le code d’étiquette est créé au premier téléchargement ; d’ici là, l’aperçu montre un code d’exemple.",
+    "printName": "Imprimer le nom de l’entrée",
+    "printNameHint": "L’étiquette s’allonge pour le nom, sur deux lignes au maximum.",
+    "printNameSheetHint": "Le nom est imprimé au-dessus du code avec la police de l’étiquette et abrégé avec… s’il ne tient pas. Un nom contenant des caractères que la police ne peut pas dessiner est omis.",
+    "nameWarningTitle": "Certains noms ne peuvent pas être imprimés",
+    "nameWarningBody_one": "La police de l’étiquette ne peut pas dessiner tous les caractères de {{count}} entrée sélectionnée. Son nom est omis de la planche, le code est tout de même imprimé.",
+    "nameWarningBody_other": "La police de l’étiquette ne peut pas dessiner tous les caractères de {{count}} entrées sélectionnées. Leurs noms sont omis de la planche, les codes sont tout de même imprimés.",
+    "nameWarningEntry": "{{name}} : {{characters}}",
+    "nameWarningMore": "et {{count}} autres",
+    "nameWarningContinue": "Continuer",
+    "nameWarningCancel": "Annuler",
+    "labelHint": "L’image a les {{dpi}} ppp de l’imprimante. Imprimez-la à 100 % sur un ruban de {{width}} mm, par exemple avec le logiciel de l’imprimante.",
+    "downloadLabels": "Télécharger les étiquettes",
+    "layoutVertical": "Portrait",
+    "layoutHorizontal": "Paysage"
+  },
+  "modules": {
+    "ai_assistant": {
+      "name": "Assistant IA",
+      "description": "Fournit un chat IA et la création rapide d’articles avec un LLM configuré."
+    },
+    "mcp": {
+      "name": "MCP",
+      "description": "Active les intégrations Model Context Protocol pour cet inventaire."
+    },
+    "loans": {
+      "name": "Prêts",
+      "description": "Enregistre les articles et les boîtes prêtés et la date à laquelle ils doivent revenir."
+    },
+    "metrics": {
+      "name": "Métriques Prometheus",
+      "description": "Fournit le nombre d’inventaires, d’entrées, de membres et d’utilisateurs pour Prometheus sur /api/metrics/. Les scrapers se connectent avec une clé d’API."
+    },
+    "publicpage": {
+      "name": "Page publique",
+      "description": "Affiche une page de contact aux personnes qui scannent une étiquette sans être connectées, pour qu’elles puissent signaler un objet trouvé."
+    },
+    "purchases": {
+      "description": "Enregistre ce qui a été acheté, où et à quel prix, avec les justificatifs. Seuls les membres autorisés le voient.",
+      "name": "Achats"
+    },
+    "collections": {
+      "name": "Collections",
+      "description": "Regroupe des articles et des boîtes de différents emplacements en collections avec un nom, une description et une image de couverture. Les propriétaires peuvent partager une collection par un lien public."
+    },
+    "sales": {
+      "name": "Ventes",
+      "description": "Marque des articles comme à vendre, avec un prix et le nombre de pièces à garder, et enregistre ce qui a été vendu. Sur une page publique, les personnes sans compte peuvent voir les offres et faire une demande."
+    }
+  },
+  "navActions": {
+    "area": "zone",
+    "box": "boîte",
+    "confirmDelete": "Supprimer {{name}} ? Son contenu peut également être supprimé.",
+    "delete": "Supprimer",
+    "dismiss": "Fermer",
+    "editIdentifier": "Modifier identifiant",
+    "errors": {
+      "delete": "Impossible de supprimer cet élément.",
+      "identifier": "Impossible de mettre à jour l’identifiant.",
+      "rename": "Impossible de renommer cet élément."
+    },
+    "identifier": "Identifiant",
+    "identifierTitle": "Modifier l’identifiant de {{kind}}",
+    "lowStock": "Stock faible : {{name}}",
+    "moreActions": "Plus d’actions",
+    "name": "Nom",
+    "noActions": "Aucune action disponible.",
+    "noNotifications": "Aucune notification.",
+    "notifications": "Notifications",
+    "rename": "Renommer",
+    "renameTitle": "Renommer {{kind}}",
+    "stockLevel": "{{quantity}} restant(s) (minimum : {{minimum}})",
+    "favorite": "Favori",
+    "addFavorite": "Ajouter {{name}} aux favoris",
+    "removeFavorite": "Retirer {{name}} des favoris"
+  },
+  "providerSelection": {
+    "addProvider": "Ajouter un fournisseur",
+    "barcodeLabel": "Fournisseur de recherche de codes-barres",
+    "choose": "Sélectionnez un fournisseur",
+    "magicLabel": "Fournisseur de détection d'objets",
+    "noneConfigured": "Aucun fournisseur configuré. \nAjoutez un fournisseur dans les paramètres d'inventaire.",
+    "noneSelected": "Aucun fournisseur sélectionné."
+  },
+  "quickActions": {
+    "barcodeImport": "Importer des articles à partir d'un code-barres",
+    "close": "Fermer les actions rapides",
+    "createArticle": "Créer un article",
+    "createArticleFromBarcode": "Créer un article à partir d'un code-barres",
+    "title": "Créer un article",
+    "magicComingSoonMessage": "L’import d’articles assisté par IA arrive bientôt.",
+    "magicImport": "Import magique d’article",
+    "magicImportPage": {
+      "analyzing": "Analyse en cours…",
+      "chooseArticleImage": "Choisissez une image pour cet article",
+      "chooseImage": "Choisir une image",
+      "createArticles": "Créer {{count}} articles",
+      "createdMany": "{{saved}} articles créés.",
+      "createdManyWithFailures": "{{saved}} articles créés ; {{failed}} n’ont pas pu être enregistrés.",
+      "createdOne": "{{saved}} article créé.",
+      "createdOneWithFailures": "{{saved}} article créé ; {{failed}} n’a pas pu être enregistré.",
+      "description": "Prenez une photo et transformez les éléments qu’elle contient en articles modifiables.",
+      "descriptionLabel": "Description",
+      "errors": {
+        "analyze": "Impossible d’analyser cette photo.",
+        "invalidImage": "Choisissez une image JPEG ou PNG.",
+        "loadInventories": "Impossible de charger les inventaires.",
+        "saveSome": "Certains articles n’ont pas pu être enregistrés."
+      },
+      "identifyItems": "Identifier les éléments",
+      "importFromPhoto": "Importer depuis une photo",
+      "instructions": "Nous identifierons les éléments visibles et préparerons un article pour chacun. Vérifiez les noms, les quantités et les descriptions avant de les créer.",
+      "name": "Nom",
+      "noInventory": "Créez ou sélectionnez un inventaire pour continuer.",
+      "noObjects": "Aucun objet reconnaissable trouvé. Essayez une autre photo.",
+      "previewPlaceholder": "L’aperçu de votre photo apparaîtra ici",
+      "quantity": "Quantité",
+      "removeItem": "Supprimer l’élément {{count}}",
+      "reviewArticles": "Vérifier les articles",
+      "reviewDescription": "Modifiez les détails, supprimez les éléments, puis créez-les ensemble.",
+      "saving": "Enregistrement…",
+      "selectedPhoto": "Photo sélectionnée",
+      "takePhoto": "Prendre une photo"
+    },
+    "open": "Ouvrir les actions rapides"
+  },
+  "errorPage": {
+    "back": "Retour à la page d’accueil",
+    "message": "Un problème est survenu.",
+    "title": "Erreur"
+  },
+  "save": "Enregistrer",
+  "saving": "Enregistrement",
+  "scanCode": {
+    "backToDashboard": "Aller au tableau de bord",
+    "loading": "Ouverture du code...",
+    "notFoundDescription": "Ce code n’existe pas, ou vous n’avez pas accès à son inventaire.",
+    "notFoundTitle": "Code introuvable"
+  },
+  "scanner": {
+    "access": "Impossible d’accéder à la caméra.",
+    "cancel": "Annuler",
+    "close": "Fermer le scanner",
+    "description": "Pointez votre caméra vers un code-barres ou un code QR.",
+    "errors": {
+      "lookup": "Impossible de trouver l’élément correspondant au code scanné.",
+      "unavailable": "L’accès à la caméra n’est pas disponible dans ce navigateur."
+    },
+    "lookingUp": "Recherche de l’élément dans l’inventaire...",
+    "preparing": "Préparation de la caméra...",
+    "retry": "Réessayer la recherche",
+    "starting": "Démarrage de la caméra...",
+    "title": "Scanner un code"
+  },
+  "search": {
+    "box": "Boîte",
+    "empty": "Aucun article trouvé.",
+    "errors": {
+      "load": "Impossible de charger les inventaires.",
+      "search": "Impossible de rechercher des articles."
+    },
+    "inventory": "Inventaire",
+    "loading": "Chargement des inventaires…",
+    "noInventory": "Aucun inventaire disponible.",
+    "placeholder": "Rechercher par nom ou numéro de série",
+    "prompt": "Saisissez un terme pour rechercher des articles.",
+    "quantity": "{{count}} en stock",
+    "searchDescription": "Rechercher votre inventaire",
+    "searchTitle": "Rechercher",
+    "submit": "Rechercher",
+    "serialNumbers": "Numéro de série : {{numbers}}"
+  },
+  "settings": {
+    "UISettings": "Paramètres de l'interface utilisateur",
+    "accountLoadError": "Impossible de charger les informations du compte.",
+    "accountName": "Nom d’affichage",
+    "accountPassword": "Nouveau mot de passe",
+    "accountPasswordConfirm": "Confirmer le nouveau mot de passe",
+    "accountPasswordManagedBySso": "Votre compte se connecte via l'authentification unique et n'a donc pas de mot de passe ici.",
+    "accountSave": "Enregistrer le compte personnel",
+    "accountSaving": "Enregistrement…",
+    "accountUsername": "Nom d’utilisateur",
+    "admin": {
+      "actions": "Actions",
+      "addUser": "Ajouter un utilisateur",
+      "administrator": "Administrateur",
+      "backupDescription": "Télécharger la base de données et tous les fichiers stockés par cette instance.",
+      "backupError": "Impossible de télécharger la sauvegarde de l’instance.",
+      "backupLoading": "Préparation de la sauvegarde…",
+      "backupTitle": "Sauvegarde de l’instance",
+      "cancel": "Annuler",
+      "confirmDelete": "Supprimer {{name}} ?",
+      "deleteUser": "Supprimer l’utilisateur",
+      "deleteUserError": "Impossible de supprimer l’utilisateur.",
+      "downloadBackup": "Télécharger la sauvegarde",
+      "editUser": "Modifier l’utilisateur",
+      "email": "E-mail",
+      "enableQrCodesIncludeUrl": "Activer les URL dans les codes QR",
+      "enableEmailLogin": "Activer la connexion par e-mail",
+      "loadUsersError": "Impossible de charger les utilisateurs.",
+      "loadingUsers": "Chargement des utilisateurs…",
+      "member": "Membre",
+      "modules": {
+        "description": "Choisissez les modules facultatifs disponibles dans cette instance.",
+        "noAvailableModules": "Aucun module facultatif n’est installé.",
+        "title": "Modules",
+        "uses": {
+          "entry-card": "Affiche une carte sur les pages des entrées.",
+          "page": "Ajoute sa propre page à la barre latérale.",
+          "setting-page": "Ajoute une page de réglages à chaque inventaire.",
+          "public-page": "Rend des pages ou des données accessibles aux personnes non connectées."
+        },
+        "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?",
+        "updateError": "Impossible de mettre à jour les modules activés."
+      },
+      "name": "Nom",
+      "newUser": "Nouvel utilisateur",
+      "noEmail": "Aucune adresse e-mail",
+      "noUsers": "Aucun utilisateur trouvé.",
+      "password": "Mot de passe temporaire",
+      "passwordHint": "Laissez vide pour conserver le mot de passe actuel.",
+      "passwordRequired": "Un mot de passe est obligatoire pour les nouveaux utilisateurs.",
+      "role": "Rôle",
+      "saveUser": "Enregistrer l’utilisateur",
+      "saveUserError": "Impossible d’enregistrer l’utilisateur.",
+      "userManagement": "Gestion des utilisateurs",
+      "username": "Nom d’utilisateur",
+      "version": {
+        "checkButton": "Rechercher des mises à jour",
+        "checkError": "Impossible de récupérer les informations de version.",
+        "checking": "Vérification…",
+        "description": "Recherchez une nouvelle version et consultez son journal des modifications.",
+        "noChangelog": "Aucune entrée de journal des modifications depuis cette version.",
+        "noNotes": "Aucune note de version n’a été fournie.",
+        "title": "Mises à jour OpenInvento",
+        "upToDate": "Cette instance utilise la dernière version ({{version}}).",
+        "updateAvailable": "Version {{version}} est disponible."
+      },
+      "settingsDescription": "Gérez les paramètres de l’instance, les modules, la maintenance et les utilisateurs.",
+      "generalSettings": "Paramètres généraux",
+      "generalSettingsDescription": "Connexion par e-mail et URL dans les codes QR.",
+      "maintenance": "Maintenance",
+      "maintenanceDescription": "Sauvegardez cette instance ou recherchez des mises à jour.",
+      "userManagementDescription": "Créez, modifiez et supprimez des comptes utilisateur."
+    },
+    "adminTab": "Paramètres d’administration (instance)",
+    "qrCodesIncludeUrl": "URL dans les codes QR",
+    "qrCodesIncludeUrlDescription": "Les codes QR contiennent un lien vers l’entrée, que toute application d’appareil photo peut ouvrir. Ils utilisent SCAN_BASE_URL si elle est définie, sinon APP_URL. Sans aucune des deux, ils ne contiennent que le code choisi à l’impression (code d’étiquette ou identifiant). Les codes-barres ne contiennent jamais de lien, seulement ce code.",
+    "allowEmailLogin": "Autoriser la connexion par adresse e-mail",
+    "allowEmailLoginDescription": "Lorsqu’elle est activée, les utilisateurs peuvent se connecter avec leur adresse e-mail en plus de leur nom d’utilisateur.",
+    "apiKeys": {
+      "copy": "Copier la clé",
+      "create": "Créer une clé API",
+      "createError": "Impossible de créer la clé API.",
+      "createdOnce": "Copiez cette clé maintenant. Elle ne sera plus affichée.",
+      "creating": "Création…",
+      "description": "Utilisez une clé pour accéder à votre inventaire via l’API. Une clé a au plus les accès de votre compte. Donnez-lui seulement le niveau dont le script a besoin.",
+      "menuDescription": "Gérez les clés API.",
+      "dismiss": "Fermer",
+      "empty": "Aucune clé API pour le moment.",
+      "loadError": "Impossible de charger les clés API.",
+      "loading": "Chargement des clés API…",
+      "nameLabel": "Nom de la clé API",
+      "namePlaceholder": "Nom de la clé",
+      "prefix": "Préfixe de la clé : {{prefix}}",
+      "rename": "Renommer",
+      "renamePrompt": "Saisir un nouveau nom",
+      "revoke": "Révoquer",
+      "revokeConfirm": "Révoquer la clé API {{name}} ? Cette action est irréversible.",
+      "revokeError": "Impossible de révoquer la clé API.",
+      "revoked": "révoquée",
+      "title": "Clés API",
+      "updateError": "Impossible de renommer la clé API.",
+      "scopeLabel": "Niveau d’accès",
+      "scopeShown": "Niveau d’accès : {{scope}}",
+      "scopes": {
+        "read": {
+          "name": "Lecture",
+          "description": "Peut lire les entrées, rechercher, exporter et consulter des codes. Ne peut rien modifier."
+        },
+        "write": {
+          "name": "Écriture",
+          "description": "Peut aussi créer, modifier et supprimer des entrées, catégories, champs, pièces jointes et réglages de fournisseurs, ainsi qu’importer."
+        },
+        "admin": {
+          "name": "Administration",
+          "description": "Peut aussi gérer les membres et les réglages d’un inventaire, y compris le supprimer."
+        }
+      }
+    },
+    "description": "Choisissez l’apparence de l’interface utilisateur.",
+    "disableMobileZoom": "Désactiver le zoom sur les appareils mobiles",
+    "instanceSettingsLoadError": "Impossible de charger les paramètres de l’instance.",
+    "instanceSettingsSaveError": "Impossible d’enregistrer les paramètres de l’instance.",
+    "inventory": {
+      "addMember": "Ajouter une personne",
+      "copyInventoryId": "Copier l’ID de l’inventaire",
+      "dangerZone": "Zone de danger",
+      "deleteConfirm": "Supprimer {{name}} ? Tout le contenu de l’inventaire sera définitivement supprimé.",
+      "deleteError": "Impossible de supprimer l’inventaire.",
+      "deleteInventory": "Supprimer l’inventaire",
+      "deleteManagedAdminWarning": "Cet inventaire est géré par l’authentification unique. Supprimez ou renommez d’abord le groupe chez le fournisseur d’identité, sinon la prochaine connexion d’un membre du groupe peut le recréer, vide.",
+      "deleteManagedHint": "Seuls les administrateurs de l’instance peuvent supprimer un inventaire géré par l’authentification unique.",
+      "exportCsv": "Exporter les fichiers CSV",
+      "exportDescription": "Télécharger les données de l’inventaire et les fichiers associés sous forme d’archive ZIP contenant des fichiers CSV.",
+      "exportError": "Impossible d’exporter cet inventaire.",
+      "exportTitle": "Exporter les données de l’inventaire",
+      "exporting": "Préparation des fichiers CSV…",
+      "importTitle": "Importer les données de l’inventaire",
+      "importDescription": "Importez un inventaire complet depuis HomeBox. Les entrées seront ajoutées à cet inventaire.",
+      "importSource": "Source d’importation",
+      "homeboxUrl": "URL HomeBox",
+      "homeboxToken": "Jeton API HomeBox",
+      "importConfirm": "Importer toutes les entrées HomeBox dans cet inventaire ? Les entrées existantes ne seront pas modifiées.",
+      "importAction": "Importer",
+      "importing": "Importation…",
+      "importError": "Impossible d’importer cet inventaire.",
+      "importSuccess": "{{count}} entrées importées.",
+      "manageInventoryData": "Gérer les données de l’inventaire",
+      "settingsOverview": "Paramètres de l’inventaire",
+      "generalMenuDescription": "Nom et identifiant de l’inventaire.",
+      "dataMenuDescription": "Importez ou exportez les données de l’inventaire.",
+      "tags": {
+        "title": "Gérer les étiquettes",
+        "description": "Créer et gérer les étiquettes de cet inventaire.",
+        "menuDescription": "Créer des étiquettes colorées pour organiser les entrées.",
+        "nameLabel": "Nom de l’étiquette",
+        "namePlaceholder": "Nom de l’étiquette",
+        "colorLabel": "Couleur de l’étiquette",
+        "randomColor": "Couleur aléatoire",
+        "create": "Créer l’étiquette",
+        "save": "Enregistrer l’étiquette",
+        "edit": "Modifier",
+        "delete": "Supprimer",
+        "deleteConfirm": "Supprimer cette étiquette ? Les autres étiquettes des entrées seront conservées.",
+        "empty": "Aucune étiquette. Créez-en une pour commencer."
+      },
+      "membersMenuDescription": "Gérez les personnes ayant accès à cet inventaire.",
+      "ai": {
+        "title": "Chat IA et création rapide par IA",
+        "description": "Configurez le chat IA et la création rapide par IA pour cet inventaire.",
+        "menuDescription": "Activer et configurer le chat IA et la création rapide par IA.",
+        "enable": "Activer le chat IA",
+        "enableDescription": "Afficher le chat IA dans la barre latérale.",
+        "provider": "Fournisseur LLM",
+        "providerRequired": "Choisissez un fournisseur ici pour terminer la configuration du chat IA.",
+        "chooseProvider": "Choisir un LLM configuré",
+        "addProvider": "Ajoutez un LLM dans les fournisseurs tiers pour activer le chat IA ou la création rapide.",
+        "quickCreationDescription": "Générez les détails d’un article à partir d’une description textuelle.",
+        "quickCreationEnable": "Activer la création rapide par IA",
+        "quickCreationEnableDescription": "Afficher un champ IA sur la page de création d’article.",
+        "quickCreationProvider": "Fournisseur LLM pour la création rapide par IA",
+        "quickCreationProviderRequired": "Choisissez un fournisseur ici pour terminer la configuration de la création rapide par IA.",
+        "quickCreationTitle": "Création rapide par IA"
+      },
+      "mcp": {
+        "title": "MCP",
+        "description": "Configurez l’accès Model Context Protocol pour cet inventaire.",
+        "enable": "Activer MCP",
+        "enableDescription": "Autoriser les intégrations MCP à accéder à cet inventaire."
+      },
+      "dangerMenuDescription": "Supprimez cet inventaire et son contenu.",
+      "sectionNotFound": "Cette page de paramètres est introuvable.",
+      "general": "Général",
+      "inventoryId": "ID de l’inventaire",
+      "invitesDisabled": "L’ajout de personnes est désactivé pour cette instance.",
+      "labelCodes": {
+        "title": "Codes d’étiquette",
+        "menuDescription": "Définissez le format par défaut des codes imprimés sur les étiquettes.",
+        "description": "Les codes d’étiquette sont créés lors de la première impression d’une entrée avec un tel code et ne changent jamais. Choisissez leur regroupement par défaut dans le texte des étiquettes ; chaque impression peut le modifier. Le scan n’est pas affecté.",
+        "grouping": "Regroupement par défaut",
+        "saveError": "Impossible d’enregistrer le regroupement."
+      },
+      "loadError": "Impossible de charger les paramètres de l’inventaire.",
+      "loading": "Chargement des paramètres de l’inventaire…",
+      "managedBySso": "Les membres de cet inventaire sont gérés par l’authentification unique. Ils changent lorsqu’une personne rejoint ou quitte le groupe chez le fournisseur d’identité et se reconnecte. Les membres qui ne se connectent pas par l’authentification unique peuvent être retirés ici.",
+      "members": "Partagé avec",
+      "name": "Nom",
+      "noMembers": "Aucun membre trouvé.",
+      "providers": {
+        "addKey": "Ajouter la clé",
+        "addProvider": "Ajouter un fournisseur",
+        "configurationLabel": "Configuration du fournisseur",
+        "menuDescription": "Configurez des services externes pour cet inventaire.",
+        "description": "Les identifiants Gemini sont stockés pour cet inventaire et utilisés par l’import magique d’articles.",
+        "keyLabel": "Clé API Gemini",
+        "keyPlaceholder": "Clé API Gemini",
+        "keySaved": "Clé API enregistrée",
+        "modelLabel": "Modèle",
+        "modelPlaceholder": "ex. llava",
+        "nameLabel": "Nom du fournisseur",
+        "namePlaceholder": "Nom du fournisseur",
+        "noConfigurations": "Aucune configuration de fournisseur disponible.",
+        "remove": "Supprimer le fournisseur",
+        "title": "Fournisseurs tiers",
+        "typeLabel": "Type de fournisseur",
+        "types": {
+          "barcode_lookup": "Recherche de code-barres",
+          "llm": "LLM",
+          "object_detection_llm": "LLM de détection d’objets"
+        },
+        "ollamaUrlNotice": "L’URL du serveur Ollama doit être configurée par l’administrateur de l’instance via la variable d’environnement OLLAMA_API_URL.",
+        "urlLabel": "URL du serveur Ollama (facultatif)",
+        "urlPlaceholder": "http://localhost:11434"
+      },
+      "removeMember": "Retirer une personne",
+      "removeMemberConfirm": "Retirer {{name}} de cet inventaire ?",
+      "saveError": "Impossible de mettre à jour les membres de l’inventaire.",
+      "selectPerson": "Sélectionner une personne",
+      "title": "Paramètres de l’inventaire"
+    },
+    "language": {
+      "description": "Sélectionnez la langue de votre choix"
+    },
+    "languageLabel": "Langue",
+    "mobileZoomDescription": "Empêcher le zoom par pincement et double toucher sur les appareils tactiles.",
+    "mobileZoomTitle": "Zoom mobile",
+    "personalAccount": "Compte personnel",
+    "personalAccountDescription": "Mettez à jour votre nom d’utilisateur, votre nom d’affichage ou votre mot de passe.",
+    "tabsLabel": "Sections des paramètres",
+    "themeDark": "Sombre",
+    "themeLabel": "Thème",
+    "themeLight": "Clair",
+    "themePlaceholder": "Sélectionner un thème",
+    "themeSystem": "Système",
+    "title": "Paramètres",
+    "userTab": "Paramètres utilisateur",
+    "userSettingsDescription": "Gérez votre compte, l’accès à l’API et les préférences d’interface.",
+    "uiSettingsDescription": "Choisissez la langue, le thème et les préférences d’accessibilité.",
+    "settingsOverview": "Aperçu des paramètres"
+  },
+  "aiChat": {
+    "title": "Chat IA",
+    "description": "Posez des questions sur votre inventaire et trouvez des articles.",
+    "welcome": "Comment puis-je aider ?",
+    "placeholder": "Message au chat IA...",
+    "send": "Envoyer",
+    "clear": "Effacer le chat",
+    "thinking": "Réflexion...",
+    "error": "Aucune réponse reçue.",
+    "notConfigured": "Le chat IA n’est pas configuré pour cet inventaire.",
+    "disclaimer": "Les réponses de l’IA peuvent être inexactes. Vérifiez les détails avant toute modification."
+  },
+  "aiQuickCreation": {
+    "error": "Impossible de générer le brouillon de l’article.",
+    "generate": "Remplir le formulaire",
+    "generating": "Génération...",
+    "open": "Création rapide avec l’IA",
+    "promptLabel": "Décrivez l’article",
+    "promptPlaceholder": "Par exemple : une perceuse sans fil avec deux batteries et une mallette",
+    "speechError": "Impossible de démarrer la reconnaissance vocale. Vérifiez l’autorisation du microphone et réessayez.",
+    "startListening": "Démarrer la dictée",
+    "stopListening": "Arrêter la dictée"
+  },
+  "sidebar": {
+    "aiChat": "Chat IA",
+    "areas": "Zones",
+    "article": "Article",
+    "categoriesAndFields": "Catégories et champs",
+    "codeManagement": "Gestion des codes",
+    "dashboard": "Tableau de bord",
+    "favorites": "Favoris",
+    "home": "Accueil",
+    "inventorySettings": "Paramètres de l’inventaire",
+    "loans": "Prêts",
+    "noAreas": "Aucune zone pour le moment.",
+    "noFavorites": "Aucun favori pour le moment.",
+    "removeFavorite": "Retirer des favoris",
+    "search": "Rechercher",
+    "settings": "Paramètres",
+    "areasRecent": "Zones - Récentes",
+    "more": "Plus",
+    "currentInventory": "Inventaire actuel",
+    "title": "Barre latérale",
+    "description": "Affiche la barre latérale pour mobile.",
+    "toggle": "Afficher ou masquer la barre latérale",
+    "help": "Aide"
+  },
+  "inventorySwitcher": {
+    "create": "Créer un inventaire",
+    "createTitle": "Créer un nouvel inventaire",
+    "createDescription": "Donnez un nom à votre inventaire. Vous pourrez inviter des membres dans les paramètres.",
+    "name": "Nom de l’inventaire",
+    "creating": "Création…",
+    "createError": "Impossible de créer l’inventaire."
+  },
+  "articleIconPicker": {
+    "choose": "Choisir une icône",
+    "search": "Rechercher des icônes",
+    "hide": "Masquer les icônes"
+  },
+  "imagePreview": {
+    "open": "Ouvrir {{alt}} en plein écran",
+    "close": "Fermer l’aperçu en plein écran",
+    "title": "{{alt}} en plein écran"
+  },
+  "poweredBy": "Propulsé par",
+  "ssoLogin": {
+    "title": "Votre session a expiré",
+    "description": "Votre session d'authentification unique a expiré. Reconnectez-vous pour continuer. Les saisies non enregistrées sur cette page seront perdues.",
+    "signIn": "Se reconnecter",
+    "stay": "Rester sur cette page",
+    "error": "Votre session d'authentification unique a expiré. Reconnectez-vous pour continuer."
+  },
   "purchases": {
     "allShops": "Tous les magasins",
     "allYears": "Toutes les années",
@@ -1002,595 +1619,6 @@
     "undone": "L’achat est supprimé.",
     "unsplit": "Un prix est inconnu : les frais de port et la remise ne sont donc pas répartis entre les articles.",
     "year": "Année"
-  },
-  "publicpage": {
-    "card": {
-      "title": "Page de contact publique",
-      "enable": "Afficher la page de contact lors du scan",
-      "enableHint": "Toute personne qui scanne le code QR sans être connectée voit une page avec les informations activées ci-dessous.",
-      "showName": "Afficher le nom",
-      "showPhoto": "Afficher la photo",
-      "allowContact": "Autoriser les visiteurs à envoyer un message",
-      "note": "Note pour les visiteurs",
-      "notePlaceholder": "Par exemple comment le rendre, qui contacter ou une récompense",
-      "saveNote": "Enregistrer la note"
-    },
-    "view": {
-      "title": "Détails",
-      "photo": "Photo",
-      "description": "Envoyez un message au propriétaire. Il est averti dans OpenInvento et ne sait pas qui vous êtes, sauf si vous le lui dites.",
-      "message": "Message",
-      "messagePlaceholder": "Par exemple où vous l'avez trouvé",
-      "contact": "Comment le propriétaire peut-il vous joindre ? (facultatif)",
-      "contactHint": "Par exemple un numéro de téléphone ou une adresse e-mail. Seuls les membres de l'inventaire le voient.",
-      "send": "Envoyer au propriétaire",
-      "sent": "Merci ! Le propriétaire a été averti.",
-      "error": "Le message n'a pas pu être envoyé.",
-      "openPhotos_one": "Ouvrir la photo",
-      "openPhotos_other": "Ouvrir {{count}} photos"
-    }
-  },
-  "manageCodes": {
-    "urlHint": "Ces codes QR renvoient vers {{url}}. Si l’instance change d’adresse, les étiquettes imprimées n’ouvrent plus leurs entrées. Les administrateurs peuvent désactiver les liens dans les paramètres de l’instance.",
-    "clearSelection": "Effacer la sélection",
-    "errorCorrection": "Correction d’erreurs",
-    "errorCorrections": {
-      "L": "Faible (code plus petit, moins tolérant aux dommages)",
-      "M": "Moyenne (recommandée)"
-    },
-    "identifierPrintedHint": "Les étiquettes imprimées avec l’identifiant conservent l’ancien et n’ouvrent plus cette entrée tant qu’elles ne sont pas réimprimées. Les étiquettes avec un code d’étiquette continuent de fonctionner.",
-    "content": "Contenu",
-    "contents": {
-      "label_code": "Code d’étiquette (recommandé)",
-      "identifier": "Identifiant"
-    },
-    "labelCodeHint": "Un code fixe qui continue de fonctionner si l’identifiant change ou si l’entrée est déplacée. Imprimé sous la forme {{grouping}}.",
-    "identifierHint": "Les étiquettes avec l’identifiant ne fonctionnent plus lorsqu’il change.",
-    "advanced": "Avancé",
-    "grouping": "Regroupement",
-    "defaultGrouping": "Par défaut de l’inventaire ({{grouping}})",
-    "groupingHint": "S’applique uniquement à cette impression, par exemple selon la taille de l’étiquette. Le scan n’est pas affecté.",
-    "changeDefaultGrouping": "Modifier la valeur par défaut",
-    "codeType": "Type de code",
-    "codeTypes": {
-      "barcode": "Code-barres",
-      "qr": "Code QR"
-    },
-    "description": "Sélectionnez les éléments de l’inventaire pour imprimer des codes QR et des codes-barres.",
-    "errors": {
-      "generate": "Impossible de générer les codes.",
-      "load": "Impossible de charger les éléments de l’inventaire.",
-      "selectItem": "Sélectionnez d’abord au moins un élément.",
-      "label": "Impossible de créer les étiquettes.",
-      "tooManyLabels": "{{max}} étiquettes au maximum à la fois. {{count}} éléments sont sélectionnés.",
-      "label_name_unprintable": "Le nom contient des caractères que la police de l’étiquette ne peut pas dessiner : {{characters}}",
-      "invalid_parameter": "La requête contient une option non valide."
-    },
-    "externalScanner": {
-      "close": "Fermer le scanner",
-      "errors": {
-        "lookup": "Impossible de trouver l’élément correspondant au code scanné."
-      },
-      "ready": "Scannez avec un lecteur de codes-barres en mode clavier, ou saisissez un code et appuyez sur Entrée.",
-      "title": "Scanner de codes-barres externe"
-    },
-    "inventoryItems": "Éléments de l’inventaire",
-    "layout": "Disposition",
-    "loading": "Chargement des éléments de l’inventaire…",
-    "matches": {
-      "close": "Fermer",
-      "description": "Le même numéro peut appartenir à plusieurs éléments. Choisissez celui que vous cherchez.",
-      "title": "{{count}} éléments ont ce code"
-    },
-    "noItems": "Aucun élément d’inventaire trouvé.",
-    "options": "Options du code",
-    "paperSize": "Format du papier",
-    "print": "Imprimer les codes",
-    "scan": "Scanner un code",
-    "searchPlaceholder": "Rechercher des éléments",
-    "selectAll": "Tout sélectionner",
-    "selectedCount": "{{selected}} sur {{total}} sélectionnés",
-    "title": "Codes QR et codes-barres",
-    "types": {
-      "area": "Zone",
-      "article": "Article",
-      "box": "Boîte",
-      "shelf": "Étagère"
-    },
-    "useExternalBarcodeScanner": "Scanner de codes-barres externe",
-    "output": "Sortie",
-    "outputs": {
-      "sheet": "Planche d’étiquettes (PDF)",
-      "tape": "Étiquette pour imprimantes d’étiquettes (PNG)"
-    },
-    "labelMedia": "Ruban",
-    "labelMediaName": "TZe {{width}} mm ({{dpi}} ppp)",
-    "labelLayout": "Disposition de l’étiquette",
-    "labelLayouts": {
-      "large": {
-        "name": "Grand code",
-        "description": "Code QR sur toute la largeur du ruban, code tourné à côté"
-      },
-      "compact": {
-        "name": "Compact",
-        "description": "Code QR plus petit, code en dessous"
-      },
-      "narrow": {
-        "name": "Côte à côte",
-        "description": "Code QR sur toute la largeur du ruban, code droit à côté sur deux lignes"
-      }
-    },
-    "labelDetails": "{{length}} mm de long · correction d’erreurs {{level}}",
-    "labelPreview": "Aperçu de {{identifier}}",
-    "labelPreviewEmpty": "Sélectionnez un élément pour voir un aperçu.",
-    "labelPreviewSampleCode": "Le code d’étiquette est créé au premier téléchargement ; d’ici là, l’aperçu montre un code d’exemple.",
-    "printName": "Imprimer le nom de l’entrée",
-    "printNameHint": "L’étiquette s’allonge pour le nom, sur deux lignes au maximum.",
-    "printNameSheetHint": "Le nom est imprimé au-dessus du code avec la police de l’étiquette et abrégé avec… s’il ne tient pas. Un nom contenant des caractères que la police ne peut pas dessiner est omis.",
-    "nameWarningTitle": "Certains noms ne peuvent pas être imprimés",
-    "nameWarningBody_one": "La police de l’étiquette ne peut pas dessiner tous les caractères de {{count}} entrée sélectionnée. Son nom est omis de la planche, le code est tout de même imprimé.",
-    "nameWarningBody_other": "La police de l’étiquette ne peut pas dessiner tous les caractères de {{count}} entrées sélectionnées. Leurs noms sont omis de la planche, les codes sont tout de même imprimés.",
-    "nameWarningEntry": "{{name}} : {{characters}}",
-    "nameWarningMore": "et {{count}} autres",
-    "nameWarningContinue": "Continuer",
-    "nameWarningCancel": "Annuler",
-    "labelHint": "L’image a les {{dpi}} ppp de l’imprimante. Imprimez-la à 100 % sur un ruban de {{width}} mm, par exemple avec le logiciel de l’imprimante.",
-    "downloadLabels": "Télécharger les étiquettes",
-    "layoutVertical": "Portrait",
-    "layoutHorizontal": "Paysage"
-  },
-  "modules": {
-    "ai_assistant": {
-      "name": "Assistant IA",
-      "description": "Fournit un chat d’inventaire alimenté par un LLM configuré."
-    },
-    "mcp": {
-      "name": "MCP",
-      "description": "Active les intégrations Model Context Protocol pour cet inventaire."
-    },
-    "loans": {
-      "name": "Prêts",
-      "description": "Enregistre les articles et les boîtes prêtés et la date à laquelle ils doivent revenir."
-    },
-    "metrics": {
-      "name": "Métriques Prometheus",
-      "description": "Fournit le nombre d’inventaires, d’entrées, de membres et d’utilisateurs pour Prometheus sur /api/metrics/. Les scrapers se connectent avec une clé d’API."
-    },
-    "purchases": {
-      "description": "Enregistre ce qui a été acheté, où et à quel prix, avec les justificatifs. Seuls les membres autorisés le voient.",
-      "name": "Achats"
-    },
-    "publicpage": {
-      "name": "Page publique",
-      "description": "Affiche une page de contact aux personnes qui scannent une étiquette sans être connectées, pour qu’elles puissent signaler un objet trouvé."
-    },
-    "collections": {
-      "name": "Collections",
-      "description": "Regroupe des articles et des boîtes de différents emplacements en collections avec un nom, une description et une image de couverture. Les propriétaires peuvent partager une collection par un lien public."
-    },
-    "sales": {
-      "name": "Ventes",
-      "description": "Marque des articles comme à vendre, avec un prix et le nombre de pièces à garder, et enregistre ce qui a été vendu. Sur une page publique, les personnes sans compte peuvent voir les offres et faire une demande."
-    }
-  },
-  "navActions": {
-    "area": "zone",
-    "box": "boîte",
-    "confirmDelete": "Supprimer {{name}} ? Son contenu peut également être supprimé.",
-    "delete": "Supprimer",
-    "dismiss": "Fermer",
-    "editIdentifier": "Modifier identifiant",
-    "errors": {
-      "delete": "Impossible de supprimer cet élément.",
-      "identifier": "Impossible de mettre à jour l’identifiant.",
-      "rename": "Impossible de renommer cet élément."
-    },
-    "identifier": "Identifiant",
-    "identifierTitle": "Modifier l’identifiant de {{kind}}",
-    "lowStock": "Stock faible : {{name}}",
-    "moreActions": "Plus d’actions",
-    "name": "Nom",
-    "noActions": "Aucune action disponible.",
-    "noNotifications": "Aucune notification.",
-    "notifications": "Notifications",
-    "rename": "Renommer",
-    "renameTitle": "Renommer {{kind}}",
-    "stockLevel": "{{quantity}} restant(s) (minimum : {{minimum}})",
-    "favorite": "Favori",
-    "addFavorite": "Ajouter {{name}} aux favoris",
-    "removeFavorite": "Retirer {{name}} des favoris"
-  },
-  "providerSelection": {
-    "addProvider": "Ajouter un fournisseur",
-    "barcodeLabel": "Fournisseur de recherche de codes-barres",
-    "choose": "Sélectionnez un fournisseur",
-    "magicLabel": "Fournisseur de détection d'objets",
-    "noneConfigured": "Aucun fournisseur configuré. \nAjoutez un fournisseur dans les paramètres d'inventaire.",
-    "noneSelected": "Aucun fournisseur sélectionné."
-  },
-  "quickActions": {
-    "barcodeImport": "Importer des articles à partir d'un code-barres",
-    "close": "Fermer les actions rapides",
-    "createArticle": "Créer un article",
-    "createArticleFromBarcode": "Créer un article à partir d'un code-barres",
-    "title": "Créer un article",
-    "magicComingSoonMessage": "L’import d’articles assisté par IA arrive bientôt.",
-    "magicImport": "Import magique d’article",
-    "magicImportPage": {
-      "analyzing": "Analyse en cours…",
-      "chooseArticleImage": "Choisissez une image pour cet article",
-      "chooseImage": "Choisir une image",
-      "createArticles": "Créer {{count}} articles",
-      "createdMany": "{{saved}} articles créés.",
-      "createdManyWithFailures": "{{saved}} articles créés ; {{failed}} n’ont pas pu être enregistrés.",
-      "createdOne": "{{saved}} article créé.",
-      "createdOneWithFailures": "{{saved}} article créé ; {{failed}} n’a pas pu être enregistré.",
-      "description": "Prenez une photo et transformez les éléments qu’elle contient en articles modifiables.",
-      "descriptionLabel": "Description",
-      "errors": {
-        "analyze": "Impossible d’analyser cette photo.",
-        "invalidImage": "Choisissez une image JPEG ou PNG.",
-        "loadInventories": "Impossible de charger les inventaires.",
-        "saveSome": "Certains articles n’ont pas pu être enregistrés."
-      },
-      "identifyItems": "Identifier les éléments",
-      "importFromPhoto": "Importer depuis une photo",
-      "instructions": "Nous identifierons les éléments visibles et préparerons un article pour chacun. Vérifiez les noms, les quantités et les descriptions avant de les créer.",
-      "name": "Nom",
-      "noInventory": "Créez ou sélectionnez un inventaire pour continuer.",
-      "noObjects": "Aucun objet reconnaissable trouvé. Essayez une autre photo.",
-      "previewPlaceholder": "L’aperçu de votre photo apparaîtra ici",
-      "quantity": "Quantité",
-      "removeItem": "Supprimer l’élément {{count}}",
-      "reviewArticles": "Vérifier les articles",
-      "reviewDescription": "Modifiez les détails, supprimez les éléments, puis créez-les ensemble.",
-      "saving": "Enregistrement…",
-      "selectedPhoto": "Photo sélectionnée",
-      "takePhoto": "Prendre une photo"
-    },
-    "open": "Ouvrir les actions rapides"
-  },
-  "errorPage": {
-    "back": "Retour à la page d’accueil",
-    "message": "Un problème est survenu.",
-    "title": "Erreur"
-  },
-  "save": "Enregistrer",
-  "saving": "Enregistrement",
-  "scanCode": {
-    "backToDashboard": "Aller au tableau de bord",
-    "loading": "Ouverture du code...",
-    "notFoundDescription": "Ce code n’existe pas, ou vous n’avez pas accès à son inventaire.",
-    "notFoundTitle": "Code introuvable"
-  },
-  "scanner": {
-    "access": "Impossible d’accéder à la caméra.",
-    "cancel": "Annuler",
-    "close": "Fermer le scanner",
-    "description": "Pointez votre caméra vers un code-barres ou un code QR.",
-    "errors": {
-      "lookup": "Impossible de trouver l’élément correspondant au code scanné.",
-      "unavailable": "L’accès à la caméra n’est pas disponible dans ce navigateur."
-    },
-    "lookingUp": "Recherche de l’élément dans l’inventaire...",
-    "preparing": "Préparation de la caméra...",
-    "retry": "Réessayer la recherche",
-    "starting": "Démarrage de la caméra...",
-    "title": "Scanner un code"
-  },
-  "search": {
-    "box": "Boîte",
-    "empty": "Aucun article trouvé.",
-    "errors": {
-      "load": "Impossible de charger les inventaires.",
-      "search": "Impossible de rechercher des articles."
-    },
-    "inventory": "Inventaire",
-    "loading": "Chargement des inventaires…",
-    "noInventory": "Aucun inventaire disponible.",
-    "placeholder": "Rechercher par nom ou numéro de série",
-    "prompt": "Saisissez un terme pour rechercher des articles.",
-    "quantity": "{{count}} en stock",
-    "searchDescription": "Rechercher votre inventaire",
-    "searchTitle": "Rechercher",
-    "serialNumbers": "Numéro de série : {{numbers}}",
-    "submit": "Rechercher"
-  },
-  "settings": {
-    "UISettings": "Paramètres de l'interface utilisateur",
-    "accountLoadError": "Impossible de charger les informations du compte.",
-    "accountName": "Nom d’affichage",
-    "accountPassword": "Nouveau mot de passe",
-    "accountPasswordConfirm": "Confirmer le nouveau mot de passe",
-    "accountPasswordManagedBySso": "Votre compte se connecte via l'authentification unique et n'a donc pas de mot de passe ici.",
-    "accountSave": "Enregistrer le compte personnel",
-    "accountSaving": "Enregistrement…",
-    "accountUsername": "Nom d’utilisateur",
-    "admin": {
-      "actions": "Actions",
-      "addUser": "Ajouter un utilisateur",
-      "administrator": "Administrateur",
-      "backupDescription": "Télécharger la base de données et tous les fichiers stockés par cette instance.",
-      "backupError": "Impossible de télécharger la sauvegarde de l’instance.",
-      "backupLoading": "Préparation de la sauvegarde…",
-      "backupTitle": "Sauvegarde de l’instance",
-      "cancel": "Annuler",
-      "confirmDelete": "Supprimer {{name}} ?",
-      "deleteUser": "Supprimer l’utilisateur",
-      "deleteUserError": "Impossible de supprimer l’utilisateur.",
-      "downloadBackup": "Télécharger la sauvegarde",
-      "editUser": "Modifier l’utilisateur",
-      "email": "E-mail",
-      "enableQrCodesIncludeUrl": "Activer les URL dans les codes QR",
-      "enableEmailLogin": "Activer la connexion par e-mail",
-      "loadUsersError": "Impossible de charger les utilisateurs.",
-      "loadingUsers": "Chargement des utilisateurs…",
-      "member": "Membre",
-      "modules": {
-        "description": "Choisissez les modules facultatifs disponibles dans cette instance.",
-        "noAvailableModules": "Aucun module facultatif n’est installé.",
-        "updateError": "Impossible de mettre à jour les modules activés.",
-        "title": "Modules",
-        "uses": {
-          "entry-card": "Affiche une carte sur les pages des entrées.",
-          "page": "Ajoute sa propre page à la barre latérale.",
-          "setting-page": "Ajoute une page de réglages à chaque inventaire.",
-          "public-page": "Rend des pages ou des données accessibles aux personnes non connectées."
-        },
-        "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?"
-      },
-      "name": "Nom",
-      "newUser": "Nouvel utilisateur",
-      "noEmail": "Aucune adresse e-mail",
-      "noUsers": "Aucun utilisateur trouvé.",
-      "password": "Mot de passe temporaire",
-      "passwordHint": "Laissez vide pour conserver le mot de passe actuel.",
-      "passwordRequired": "Un mot de passe est obligatoire pour les nouveaux utilisateurs.",
-      "role": "Rôle",
-      "saveUser": "Enregistrer l’utilisateur",
-      "saveUserError": "Impossible d’enregistrer l’utilisateur.",
-      "userManagement": "Gestion des utilisateurs",
-      "username": "Nom d’utilisateur",
-      "version": {
-        "checkButton": "Rechercher des mises à jour",
-        "checkError": "Impossible de récupérer les informations de version.",
-        "checking": "Vérification…",
-        "description": "Recherchez une nouvelle version et consultez son journal des modifications.",
-        "noChangelog": "Aucune entrée de journal des modifications depuis cette version.",
-        "noNotes": "Aucune note de version n’a été fournie.",
-        "title": "Mises à jour OpenInvento",
-        "upToDate": "Cette instance utilise la dernière version ({{version}}).",
-        "updateAvailable": "Version {{version}} est disponible."
-      },
-      "settingsDescription": "Gérez les paramètres de l’instance, les modules, la maintenance et les utilisateurs.",
-      "generalSettings": "Paramètres généraux",
-      "generalSettingsDescription": "Connexion par e-mail et URL dans les codes QR.",
-      "maintenance": "Maintenance",
-      "maintenanceDescription": "Sauvegardez cette instance ou recherchez des mises à jour.",
-      "userManagementDescription": "Créez, modifiez et supprimez des comptes utilisateur."
-    },
-    "adminTab": "Paramètres d’administration (instance)",
-    "qrCodesIncludeUrl": "URL dans les codes QR",
-    "qrCodesIncludeUrlDescription": "Les codes QR contiennent un lien vers l’entrée, que toute application d’appareil photo peut ouvrir. Ils utilisent SCAN_BASE_URL si elle est définie, sinon APP_URL. Sans aucune des deux, ils ne contiennent que le code choisi à l’impression (code d’étiquette ou identifiant). Les codes-barres ne contiennent jamais de lien, seulement ce code.",
-    "allowEmailLogin": "Autoriser la connexion par adresse e-mail",
-    "allowEmailLoginDescription": "Lorsqu’elle est activée, les utilisateurs peuvent se connecter avec leur adresse e-mail en plus de leur nom d’utilisateur.",
-    "apiKeys": {
-      "copy": "Copier la clé",
-      "create": "Créer une clé API",
-      "createError": "Impossible de créer la clé API.",
-      "createdOnce": "Copiez cette clé maintenant. Elle ne sera plus affichée.",
-      "creating": "Création…",
-      "description": "Utilisez une clé pour accéder à votre inventaire via l’API. Une clé a au plus les accès de votre compte. Donnez-lui seulement le niveau dont le script a besoin.",
-      "dismiss": "Fermer",
-      "empty": "Aucune clé API pour le moment.",
-      "loadError": "Impossible de charger les clés API.",
-      "loading": "Chargement des clés API…",
-      "menuDescription": "Gérez les clés API.",
-      "nameLabel": "Nom de la clé API",
-      "namePlaceholder": "Nom de la clé",
-      "prefix": "Préfixe de la clé : {{prefix}}",
-      "rename": "Renommer",
-      "renamePrompt": "Saisir un nouveau nom",
-      "revoke": "Révoquer",
-      "revokeConfirm": "Révoquer la clé API {{name}} ? Cette action est irréversible.",
-      "revokeError": "Impossible de révoquer la clé API.",
-      "revoked": "révoquée",
-      "scopeLabel": "Niveau d’accès",
-      "scopeShown": "Niveau d’accès : {{scope}}",
-      "scopes": {
-        "read": {
-          "name": "Lecture",
-          "description": "Peut lire les entrées, rechercher, exporter et consulter des codes. Ne peut rien modifier."
-        },
-        "write": {
-          "name": "Écriture",
-          "description": "Peut aussi créer, modifier et supprimer des entrées, catégories, champs, pièces jointes et réglages de fournisseurs, ainsi qu’importer."
-        },
-        "admin": {
-          "name": "Administration",
-          "description": "Peut aussi gérer les membres et les réglages d’un inventaire, y compris le supprimer."
-        }
-      },
-      "title": "Clés API",
-      "updateError": "Impossible de renommer la clé API."
-    },
-    "description": "Choisissez l’apparence de l’interface utilisateur.",
-    "disableMobileZoom": "Désactiver le zoom sur les appareils mobiles",
-    "instanceSettingsLoadError": "Impossible de charger les paramètres de l’instance.",
-    "instanceSettingsSaveError": "Impossible d’enregistrer les paramètres de l’instance.",
-    "inventory": {
-      "addMember": "Ajouter une personne",
-      "copyInventoryId": "Copier l’ID de l’inventaire",
-      "dangerZone": "Zone de danger",
-      "deleteConfirm": "Supprimer {{name}} ? Tout le contenu de l’inventaire sera définitivement supprimé.",
-      "deleteError": "Impossible de supprimer l’inventaire.",
-      "deleteInventory": "Supprimer l’inventaire",
-      "deleteManagedAdminWarning": "Cet inventaire est géré par l’authentification unique. Supprimez ou renommez d’abord le groupe chez le fournisseur d’identité, sinon la prochaine connexion d’un membre du groupe peut le recréer, vide.",
-      "deleteManagedHint": "Seuls les administrateurs de l’instance peuvent supprimer un inventaire géré par l’authentification unique.",
-      "exportCsv": "Exporter les fichiers CSV",
-      "exportDescription": "Télécharger les données de l’inventaire et les fichiers associés sous forme d’archive ZIP contenant des fichiers CSV.",
-      "exportError": "Impossible d’exporter cet inventaire.",
-      "exportTitle": "Exporter les données de l’inventaire",
-      "exporting": "Préparation des fichiers CSV…",
-      "importTitle": "Importer les données de l’inventaire",
-      "importDescription": "Importez un inventaire complet depuis HomeBox. Les entrées seront ajoutées à cet inventaire.",
-      "importSource": "Source d’importation",
-      "homeboxUrl": "URL HomeBox",
-      "homeboxToken": "Jeton API HomeBox",
-      "importConfirm": "Importer toutes les entrées HomeBox dans cet inventaire ? Les entrées existantes ne seront pas modifiées.",
-      "importAction": "Importer",
-      "importing": "Importation…",
-      "importError": "Impossible d’importer cet inventaire.",
-      "importSuccess": "{{count}} entrées importées.",
-      "manageInventoryData": "Gérer les données de l’inventaire",
-      "settingsOverview": "Paramètres de l’inventaire",
-      "generalMenuDescription": "Nom et identifiant de l’inventaire.",
-      "dataMenuDescription": "Importez ou exportez les données de l’inventaire.",
-      "tags": {
-        "title": "Gérer les étiquettes",
-        "description": "Créer et gérer les étiquettes de cet inventaire.",
-        "menuDescription": "Créer des étiquettes colorées pour organiser les entrées.",
-        "nameLabel": "Nom de l’étiquette",
-        "namePlaceholder": "Nom de l’étiquette",
-        "colorLabel": "Couleur de l’étiquette",
-        "randomColor": "Couleur aléatoire",
-        "create": "Créer l’étiquette",
-        "save": "Enregistrer l’étiquette",
-        "edit": "Modifier",
-        "delete": "Supprimer",
-        "deleteConfirm": "Supprimer cette étiquette ? Les autres étiquettes des entrées seront conservées.",
-        "empty": "Aucune étiquette. Créez-en une pour commencer."
-      },
-      "membersMenuDescription": "Gérez les personnes ayant accès à cet inventaire.",
-      "ai": {
-        "title": "Assistant IA",
-        "description": "Configurez un chat LLM pour cet inventaire.",
-        "menuDescription": "Activer et configurer le chat IA.",
-        "enable": "Activer le chat IA",
-        "enableDescription": "Afficher le chat IA dans la barre latérale.",
-        "provider": "Fournisseur LLM",
-        "chooseProvider": "Choisir un LLM configuré",
-        "addProvider": "Ajoutez un LLM dans les fournisseurs tiers pour activer le chat."
-      },
-      "mcp": {
-        "title": "MCP",
-        "description": "Configurez l’accès Model Context Protocol pour cet inventaire.",
-        "enable": "Activer MCP",
-        "enableDescription": "Autoriser les intégrations MCP à accéder à cet inventaire."
-      },
-      "dangerMenuDescription": "Supprimez cet inventaire et son contenu.",
-      "sectionNotFound": "Cette page de paramètres est introuvable.",
-      "general": "Général",
-      "inventoryId": "ID de l’inventaire",
-      "invitesDisabled": "L’ajout de personnes est désactivé pour cette instance.",
-      "labelCodes": {
-        "title": "Codes d’étiquette",
-        "menuDescription": "Définissez le format par défaut des codes imprimés sur les étiquettes.",
-        "description": "Les codes d’étiquette sont créés lors de la première impression d’une entrée avec un tel code et ne changent jamais. Choisissez leur regroupement par défaut dans le texte des étiquettes ; chaque impression peut le modifier. Le scan n’est pas affecté.",
-        "grouping": "Regroupement par défaut",
-        "saveError": "Impossible d’enregistrer le regroupement."
-      },
-      "loadError": "Impossible de charger les paramètres de l’inventaire.",
-      "loading": "Chargement des paramètres de l’inventaire…",
-      "managedBySso": "Les membres de cet inventaire sont gérés par l’authentification unique. Ils changent lorsqu’une personne rejoint ou quitte le groupe chez le fournisseur d’identité et se reconnecte. Les membres qui ne se connectent pas par l’authentification unique peuvent être retirés ici.",
-      "members": "Partagé avec",
-      "name": "Nom",
-      "noMembers": "Aucun membre trouvé.",
-      "providers": {
-        "addKey": "Ajouter la clé",
-        "addProvider": "Ajouter un fournisseur",
-        "configurationLabel": "Configuration du fournisseur",
-        "menuDescription": "Configurez des services externes pour cet inventaire.",
-        "description": "Les identifiants Gemini sont stockés pour cet inventaire et utilisés par l’import magique d’articles.",
-        "keyLabel": "Clé API Gemini",
-        "keyPlaceholder": "Clé API Gemini",
-        "keySaved": "Clé API enregistrée",
-        "modelLabel": "Modèle",
-        "modelPlaceholder": "ex. llava",
-        "nameLabel": "Nom du fournisseur",
-        "namePlaceholder": "Nom du fournisseur",
-        "noConfigurations": "Aucune configuration de fournisseur disponible.",
-        "remove": "Supprimer le fournisseur",
-        "title": "Fournisseurs tiers",
-        "typeLabel": "Type de fournisseur",
-        "types": {
-          "barcode_lookup": "Recherche de code-barres",
-          "llm": "LLM",
-          "object_detection_llm": "LLM de détection d’objets"
-        },
-        "ollamaUrlNotice": "L’URL du serveur Ollama doit être configurée par l’administrateur de l’instance via la variable d’environnement OLLAMA_API_URL.",
-        "urlLabel": "URL du serveur Ollama (facultatif)",
-        "urlPlaceholder": "http://localhost:11434"
-      },
-      "removeMember": "Retirer une personne",
-      "removeMemberConfirm": "Retirer {{name}} de cet inventaire ?",
-      "saveError": "Impossible de mettre à jour les membres de l’inventaire.",
-      "selectPerson": "Sélectionner une personne",
-      "title": "Paramètres de l’inventaire"
-    },
-    "language": {
-      "description": "Sélectionnez la langue de votre choix"
-    },
-    "languageLabel": "Langue",
-    "mobileZoomDescription": "Empêcher le zoom par pincement et double toucher sur les appareils tactiles.",
-    "mobileZoomTitle": "Zoom mobile",
-    "personalAccount": "Compte personnel",
-    "personalAccountDescription": "Mettez à jour votre nom d’utilisateur, votre nom d’affichage ou votre mot de passe.",
-    "tabsLabel": "Sections des paramètres",
-    "themeDark": "Sombre",
-    "themeLabel": "Thème",
-    "themeLight": "Clair",
-    "themePlaceholder": "Sélectionner un thème",
-    "themeSystem": "Système",
-    "title": "Paramètres",
-    "userTab": "Paramètres utilisateur",
-    "userSettingsDescription": "Gérez votre compte, l’accès à l’API et les préférences d’interface.",
-    "uiSettingsDescription": "Choisissez la langue, le thème et les préférences d’accessibilité.",
-    "settingsOverview": "Aperçu des paramètres"
-  },
-  "aiChat": {
-    "title": "Chat IA",
-    "description": "Posez des questions sur votre inventaire et trouvez des articles.",
-    "welcome": "Comment puis-je aider ?",
-    "placeholder": "Message au chat IA...",
-    "send": "Envoyer",
-    "clear": "Effacer le chat",
-    "thinking": "Réflexion...",
-    "error": "Aucune réponse reçue.",
-    "notConfigured": "Le chat IA n’est pas configuré pour cet inventaire.",
-    "disclaimer": "Les réponses de l’IA peuvent être inexactes. Vérifiez les détails avant toute modification."
-  },
-  "sidebar": {
-    "aiChat": "Chat IA",
-    "areas": "Zones",
-    "article": "Article",
-    "categoriesAndFields": "Catégories et champs",
-    "codeManagement": "Gestion des codes",
-    "dashboard": "Tableau de bord",
-    "favorites": "Favoris",
-    "home": "Accueil",
-    "inventorySettings": "Paramètres de l’inventaire",
-    "loans": "Prêts",
-    "noAreas": "Aucune zone pour le moment.",
-    "noFavorites": "Aucun favori pour le moment.",
-    "removeFavorite": "Retirer des favoris",
-    "search": "Rechercher",
-    "settings": "Paramètres",
-    "areasRecent": "Zones - Récentes",
-    "more": "Plus",
-    "currentInventory": "Inventaire actuel",
-    "title": "Barre latérale",
-    "description": "Affiche la barre latérale pour mobile.",
-    "toggle": "Afficher ou masquer la barre latérale",
-    "help": "Aide"
-  },
-  "inventorySwitcher": {
-    "create": "Créer un inventaire",
-    "createTitle": "Créer un nouvel inventaire",
-    "createDescription": "Donnez un nom à votre inventaire. Vous pourrez inviter des membres dans les paramètres.",
-    "name": "Nom de l’inventaire",
-    "creating": "Création…",
-    "createError": "Impossible de créer l’inventaire."
   },
   "collections": {
     "pageDescription": "Des articles et des boîtes regroupés au-delà des emplacements, par ex. « Outils électriques » ou « Matériel de camping ».",
@@ -2236,16 +2264,6 @@
       "byViews": "Vues des 30 derniers jours",
       "notice": "Cette page compte ses visiteurs. Pour ne vous compter qu’une fois par jour, le serveur garde jusqu’à minuit une clé calculée à partir de votre adresse et de votre navigateur. Aucun cookie n’est utilisé pour cela."
     }
-  },
-  "articleIconPicker": {
-    "choose": "Choisir une icône",
-    "search": "Rechercher des icônes",
-    "hide": "Masquer les icônes"
-  },
-  "imagePreview": {
-    "open": "Ouvrir {{alt}} en plein écran",
-    "close": "Fermer l’aperçu en plein écran",
-    "title": "{{alt}} en plein écran"
   },
   "articleCreate": {
     "save": "Enregistrer l’article"
