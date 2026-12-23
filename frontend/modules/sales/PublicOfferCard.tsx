@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next"
 import { CheckIcon, CircleCheckIcon, ClockIcon, ImageIcon, PackageOpenIcon, PlusIcon } from "lucide-react"
 
+import CardPhotos from "@/components/filtered-list/CardPhotos"
 import { Button } from "@/components/ui/button"
 
 import type { PublicArticle, PublicKit, PublicSales } from "./api"
 import { priceLabel } from "./prices"
-import PublicPhotos from "./PublicPhotos"
 
 const linkClass = "underline underline-offset-4 hover:text-primary"
 
@@ -38,7 +38,7 @@ export default function PublicOfferCard({ item, sales, keepPhotos, onLink, onOpe
   const StateIcon = item.state === "available" ? CircleCheckIcon : ClockIcon
   return (
     <li id={`offer-${item.id}`} className="flex scroll-mt-4 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground target:border-primary target:ring-2 target:ring-primary/40">
-      <PublicPhotos
+      <CardPhotos
         name={item.name} articles={articles} keep={keepPhotos} onOpen={onOpenPhotos}
         placeholder={<div className="flex aspect-[4/3] w-full items-center justify-center bg-muted/40"><PlaceholderIcon className="size-8 text-muted-foreground" /></div>}
       />

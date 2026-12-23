@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import FilterSettings from "@/components/filtered-list/FilterSettings"
 import PublicLink from "@/components/public-link/PublicLink"
 import TakeOverButton from "@/components/public-link/TakeOverButton"
 import { Button } from "@/components/ui/button"
@@ -12,7 +13,6 @@ import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
 import { publicSalesUrl, salesApi, type ListedKit, type ListedOffer, type SalesSettings, type ViewTotals } from "./api"
 import CollectionLink from "./CollectionLink"
-import FilterSettings from "./FilterSettings"
 import { selectClass } from "./styles"
 import ViewCount from "./ViewCount"
 
@@ -97,7 +97,12 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
             </label>
             <Button type="submit" variant="outline" className="justify-self-start" disabled={busy || description.trim() === settings.description}>{t("sales.public.saveDescription")}</Button>
           </form>
-          {settings.filter_choices && <FilterSettings settings={settings} choices={settings.filter_choices} busy={busy} onSave={change} />}
+          {settings.filter_choices && (
+            <FilterSettings
+              settings={settings} choices={settings.filter_choices} hint={t("sales.filters.hint")}
+              manufacturerHint={t("sales.filters.manufacturerHint", { count: settings.filter_choices.manufacturers })} busy={busy} onSave={change}
+            />
+          )}
           <div className="flex items-start justify-between gap-4">
             <label htmlFor="sales-members-offer">
               <span className="block font-medium">{t("sales.public.membersOffer")}</span>

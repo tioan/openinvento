@@ -900,6 +900,30 @@
       "nameHint": "Si la página de ventas es pública y algo de esta colección está en venta, los visitantes también pueden leer allí el nombre de la colección."
     }
   },
+  "filteredList": {
+    "label": "Filtros",
+    "manufacturer": "Fabricante",
+    "type": "Tipo de producto",
+    "tag": "Etiquetas",
+    "all": "Todos",
+    "addMore": "Añadir más",
+    "none": "Sin especificar",
+    "remove": "Quitar el filtro {{name}}",
+    "reset": "Restablecer filtros",
+    "title": "Filtros para visitantes",
+    "rangeHint": "Para elegir un intervalo, haz clic en el primero y luego en el último con Mayús.",
+    "types": "Tipos de producto (categorías)",
+    "selectAll": "Todos",
+    "selectNone": "Ninguno",
+    "allOf": "{{name}}: todos",
+    "noneOf": "{{name}}: ninguno",
+    "save": "Guardar filtros",
+    "found_one": "{{count}} resultado",
+    "found_other": "{{count}} resultados",
+    "showMore": "Mostrar más",
+    "openPhotos_one": "Abrir la foto de {{name}}",
+    "openPhotos_other": "Abrir {{count}} fotos de {{name}}"
+  },
   "publicLink": {
     "link": "Enlace público",
     "copy": "Copiar enlace",
@@ -1222,8 +1246,6 @@
       "pickCollection": "Elige una colección",
       "collectionLinkTo": "Enlace a la colección «{{name}}»",
       "forSale": "En venta: {{price}}",
-      "openPhotos_one": "Abrir la foto de {{name}}",
-      "openPhotos_other": "Abrir {{count}} fotos de {{name}}",
       "keepPhotos": "Guardar las fotos en este navegador",
       "keepPhotosHint_one": "Desactivado: las fotos se cargan de nuevo en cada visita. Activado: este navegador las guarda durante {{count}} día, así que la página carga más rápido y usa menos datos.",
       "keepPhotosHint_other": "Desactivado: las fotos se cargan de nuevo en cada visita. Activado: este navegador las guarda durante {{count}} días, así que la página carga más rápido y usa menos datos."
@@ -1311,31 +1333,11 @@
       }
     },
     "search": "Buscar en las ofertas",
-    "found_one": "{{count}} resultado",
-    "found_other": "{{count}} resultados",
     "filters": {
-      "label": "Filtros",
-      "manufacturer": "Fabricante",
-      "type": "Tipo de producto",
-      "tag": "Etiquetas",
-      "all": "Todos",
-      "addMore": "Añadir más",
-      "none": "Sin especificar",
-      "remove": "Quitar el filtro {{name}}",
-      "reset": "Restablecer filtros",
-      "title": "Filtros para visitantes",
       "hint": "Cualquiera con el enlace ve los nombres que elijas aquí y qué ofertas los tienen. Si más tarde cambias un nombre, el nuevo será público. Las categorías y etiquetas nuevas son privadas hasta que las elijas.",
-      "rangeHint": "Para elegir un intervalo, haz clic en el primero y luego en el último con Mayús.",
       "manufacturerHint_one": "{{count}} fabricante en las ofertas",
-      "manufacturerHint_other": "{{count}} fabricantes en las ofertas",
-      "types": "Tipos de producto (categorías)",
-      "selectAll": "Todos",
-      "selectNone": "Ninguno",
-      "allOf": "{{name}}: todos",
-      "noneOf": "{{name}}: ninguno",
-      "save": "Guardar filtros"
+      "manufacturerHint_other": "{{count}} fabricantes en las ofertas"
     },
-    "showMore": "Mostrar más",
     "photos": {
       "title": "Más fotos para compradores",
       "showAll": "Mostrar todas",

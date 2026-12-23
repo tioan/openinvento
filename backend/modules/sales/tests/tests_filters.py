@@ -126,18 +126,18 @@ class SettingsTests(FiltersTestCase):
         self.assertEqual(data["filter_choices"], {
             "manufacturers": 1,
             "categories": [
-                {"uuid": str(self.attic.pk), "name": "Attic finds", "offers": 0},
-                {"uuid": str(self.tools.pk), "name": "Tools", "offers": 1},
+                {"uuid": str(self.attic.pk), "name": "Attic finds", "count": 0},
+                {"uuid": str(self.tools.pk), "name": "Tools", "count": 1},
             ],
             "tags": [
-                {"uuid": str(self.internal.pk), "name": "Advertised", "offers": 1},
-                {"uuid": str(self.boxed.pk), "name": "Original box", "offers": 1},
+                {"uuid": str(self.internal.pk), "name": "Advertised", "count": 1},
+                {"uuid": str(self.boxed.pk), "name": "Original box", "count": 1},
             ],
         })
         # Not what isn't for sale.
         self.client.delete(f"/api/sales/entries/{self.article.pk}/")
         choices = self.client.get(self.url()).json()["filter_choices"]
-        self.assertEqual((choices["manufacturers"], choices["categories"][1]["offers"], choices["tags"][1]["offers"]), (0, 0, 0))
+        self.assertEqual((choices["manufacturers"], choices["categories"][1]["count"], choices["tags"][1]["count"]), (0, 0, 0))
 
     def test_only_the_owner_changes_them(self):
         self.as_user(self.member)

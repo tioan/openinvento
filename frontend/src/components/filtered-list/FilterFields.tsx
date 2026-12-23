@@ -26,7 +26,7 @@ function FilterList({ label, options, chosen, nameOf, onChange }: ListProps) {
       <span id={id} className="font-medium">{label}</span>
       <Select multiple value={chosen} onValueChange={onChange}>
         <SelectTrigger ref={trigger} className="w-full" aria-labelledby={`${id} ${id}-choice`}>
-          <span id={`${id}-choice`} className="truncate">{t(chosen.length > 0 ? "sales.filters.addMore" : "sales.filters.all")}</span>
+          <span id={`${id}-choice`} className="truncate">{t(chosen.length > 0 ? "filteredList.addMore" : "filteredList.all")}</span>
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false} align="start" className="max-h-[min(var(--available-height),24rem)]">
           {options.map((option) => (
@@ -41,7 +41,7 @@ function FilterList({ label, options, chosen, nameOf, onChange }: ListProps) {
           {options.filter(({ key }) => chosen.includes(key)).map((option) => (
             <li key={option.key} className="max-w-full">
               <Button
-                type="button" size="sm" className="max-w-full" aria-label={t("sales.filters.remove", { name: nameOf(option) })}
+                type="button" size="sm" className="max-w-full" aria-label={t("filteredList.remove", { name: nameOf(option) })}
                 onClick={() => { onChange(chosen.filter((key) => key !== option.key)); trigger.current?.focus() }}
               >
                 <span className="truncate">{nameOf(option)} ({option.count})</span><XIcon />
@@ -54,32 +54,32 @@ function FilterList({ label, options, chosen, nameOf, onChange }: ListProps) {
   )
 }
 
-type OfferFiltersProps = {
+type FilterFieldsProps = {
   options: Record<FilterParam, FilterOption[]>
   filters: Filters
-  // How many offers were found, or null while the search says it.
+  // How many items were found, or null while the search says it.
   count: number | null
   onChange: (filters: Filters) => void
 }
 
-/** Filters the public page by manufacturer, product type and tags. Those without any value aren't shown. */
-export default function OfferFilters({ options, filters, count, onChange }: OfferFiltersProps) {
+/** Filters a list by manufacturer, product type and tags. Those without any value aren't shown. */
+export default function FilterFields({ options, filters, count, onChange }: FilterFieldsProps) {
   const { t } = useTranslation()
   const active = FILTER_PARAMS.some((param) => filters[param].length > 0)
   if (FILTER_PARAMS.every((param) => options[param].length === 0)) return null
-  const nameOf = (param: FilterParam) => ({ name }: FilterOption) => !name ? t("sales.filters.none") : param === "type" ? getCategoryLabel(name) : name
+  const nameOf = (param: FilterParam) => ({ name }: FilterOption) => !name ? t("filteredList.none") : param === "type" ? getCategoryLabel(name) : name
   return (
-    <div className="grid gap-4 text-sm" role="group" aria-label={t("sales.filters.label")}>
+    <div className="grid gap-4 text-sm" role="group" aria-label={t("filteredList.label")}>
       <div className="grid gap-4 sm:grid-cols-2">
         {(["manufacturer", "type"] as const).map((param) => options[param].length > 0 && (
           <FilterList
-            key={param} label={t(`sales.filters.${param}`)} options={options[param]} chosen={filters[param]} nameOf={nameOf(param)}
+            key={param} label={t(`filteredList.${param}`)} options={options[param]} chosen={filters[param]} nameOf={nameOf(param)}
             onChange={(keys) => onChange({ ...filters, [param]: keys })}
           />
         ))}
       </div>
       {options.tag.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("sales.filters.tag")}>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("filteredList.tag")}>
           {options.tag.map(({ key, name, count: tagged }) => {
             const chosen = filters.tag.includes(key)
             return (
@@ -94,8 +94,8 @@ export default function OfferFilters({ options, filters, count, onChange }: Offe
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
-        {active && <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ manufacturer: [], type: [], tag: [] })}><XIcon />{t("sales.filters.reset")}</Button>}
-        <p className="text-muted-foreground empty:hidden" role="status">{active && count !== null && t("sales.found", { count })}</p>
+        {active && <Button type="button" size="sm" variant="ghost" onClick={() => onChange({ manufacturer: [], type: [], tag: [] })}><XIcon />{t("filteredList.reset")}</Button>}
+        <p className="text-muted-foreground empty:hidden" role="status">{active && count !== null && t("filteredList.found", { count })}</p>
       </div>
     </div>
   )

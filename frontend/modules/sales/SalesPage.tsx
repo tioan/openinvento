@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import { ImageIcon } from "lucide-react"
 
+import { matches, SEARCH_FROM, STEP } from "@/components/filtered-list/search"
+import SearchField from "@/components/filtered-list/SearchField"
+import ShowMore from "@/components/filtered-list/ShowMore"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { getMediaUrl } from "@/utils/api/base"
@@ -15,10 +18,7 @@ import KitOffers from "./KitOffers"
 import { kitContents, paidLabel, priceLabel } from "./prices"
 import PublicSection from "./PublicSection"
 import PurchaseRequests from "./PurchaseRequests"
-import { matches, SEARCH_FROM, STEP } from "./search"
-import SearchField from "./SearchField"
 import SellDialog from "./SellDialog"
-import ShowMore from "./ShowMore"
 import { selectClass } from "./styles"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
 import ViewCount from "./ViewCount"
@@ -135,7 +135,7 @@ function InventorySales({ inventory }: { inventory: string }) {
       <section className="grid gap-3" aria-labelledby="sales-offers">
         <h2 id="sales-offers" className="text-base font-semibold">{t("sales.offers")}</h2>
         {(search || loaded.offers.length >= SEARCH_FROM) && (
-          <SearchField value={search} count={offers.length} onChange={(value) => { setSearch(value); setShownOffers(STEP) }} />
+          <SearchField label={t("sales.search")} value={search} count={offers.length} onChange={(value) => { setSearch(value); setShownOffers(STEP) }} />
         )}
         {settings.count_views && loaded.offers.length > 1 && (
           <label className="grid max-w-sm gap-1.5">

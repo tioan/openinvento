@@ -900,6 +900,30 @@
       "nameHint": "If the sales page is public and something in this collection is for sale, visitors can also read the name of the collection there."
     }
   },
+  "filteredList": {
+    "label": "Filters",
+    "manufacturer": "Manufacturer",
+    "type": "Product type",
+    "tag": "Tags",
+    "all": "All",
+    "addMore": "Add more",
+    "none": "Not specified",
+    "remove": "Remove the filter {{name}}",
+    "reset": "Reset filters",
+    "title": "Filters for visitors",
+    "rangeHint": "To choose a range, click the first one and then the last one with Shift.",
+    "types": "Product types (categories)",
+    "selectAll": "All",
+    "selectNone": "None",
+    "allOf": "{{name}}: all",
+    "noneOf": "{{name}}: none",
+    "save": "Save filters",
+    "found_one": "{{count}} found",
+    "found_other": "{{count}} found",
+    "showMore": "Show more",
+    "openPhotos_one": "Open the photo of {{name}}",
+    "openPhotos_other": "Open {{count}} photos of {{name}}"
+  },
   "publicLink": {
     "link": "Public link",
     "copy": "Copy link",
@@ -1222,8 +1246,6 @@
       "pickCollection": "Choose a collection",
       "collectionLinkTo": "Link to the collection “{{name}}”",
       "forSale": "For sale: {{price}}",
-      "openPhotos_one": "Open the photo of {{name}}",
-      "openPhotos_other": "Open {{count}} photos of {{name}}",
       "keepPhotos": "Keep photos in this browser",
       "keepPhotosHint_one": "Off: every visit loads the photos again. On: this browser keeps them for {{count}} day, so the page loads faster and uses less data.",
       "keepPhotosHint_other": "Off: every visit loads the photos again. On: this browser keeps them for {{count}} days, so the page loads faster and uses less data."
@@ -1311,31 +1333,11 @@
       }
     },
     "search": "Search what is for sale",
-    "found_one": "{{count}} found",
-    "found_other": "{{count}} found",
     "filters": {
-      "label": "Filters",
-      "manufacturer": "Manufacturer",
-      "type": "Product type",
-      "tag": "Tags",
-      "all": "All",
-      "addMore": "Add more",
-      "none": "Not specified",
-      "remove": "Remove the filter {{name}}",
-      "reset": "Reset filters",
-      "title": "Filters for visitors",
       "hint": "Everyone with the link sees the names you choose here, and which offers have them. If you rename one later, the new name is public. New categories and tags stay private until you choose them.",
-      "rangeHint": "To choose a range, click the first one and then the last one with Shift.",
       "manufacturerHint_one": "{{count}} manufacturer in the offers",
-      "manufacturerHint_other": "{{count}} manufacturers in the offers",
-      "types": "Product types (categories)",
-      "selectAll": "All",
-      "selectNone": "None",
-      "allOf": "{{name}}: all",
-      "noneOf": "{{name}}: none",
-      "save": "Save filters"
+      "manufacturerHint_other": "{{count}} manufacturers in the offers"
     },
-    "showMore": "Show more",
     "photos": {
       "title": "Further photos for buyers",
       "showAll": "Show all",

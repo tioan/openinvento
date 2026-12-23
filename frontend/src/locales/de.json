@@ -900,6 +900,30 @@
       "nameHint": "Ist die Verkaufsseite öffentlich und etwas aus dieser Kollektion zu verkaufen, können Besucher dort auch den Namen der Kollektion lesen."
     }
   },
+  "filteredList": {
+    "label": "Filter",
+    "manufacturer": "Hersteller",
+    "type": "Produktart",
+    "tag": "Tags",
+    "all": "Alle",
+    "addMore": "Weitere hinzufügen",
+    "none": "Ohne Angabe",
+    "remove": "Filter {{name}} entfernen",
+    "reset": "Filter zurücksetzen",
+    "title": "Filter für Besucher",
+    "rangeHint": "Für einen Bereich den ersten anklicken, dann den letzten mit Umschalt.",
+    "types": "Produktarten (Kategorien)",
+    "selectAll": "Alle",
+    "selectNone": "Keine",
+    "allOf": "{{name}}: alle",
+    "noneOf": "{{name}}: keine",
+    "save": "Filter speichern",
+    "found_one": "{{count}} Treffer",
+    "found_other": "{{count}} Treffer",
+    "showMore": "Mehr anzeigen",
+    "openPhotos_one": "Foto von {{name}} öffnen",
+    "openPhotos_other": "{{count}} Fotos von {{name}} öffnen"
+  },
   "publicLink": {
     "link": "Öffentlicher Link",
     "copy": "Link kopieren",
@@ -1222,8 +1246,6 @@
       "pickCollection": "Kollektion wählen",
       "collectionLinkTo": "Link zur Kollektion „{{name}}“",
       "forSale": "Zu verkaufen: {{price}}",
-      "openPhotos_one": "Foto von {{name}} öffnen",
-      "openPhotos_other": "{{count}} Fotos von {{name}} öffnen",
       "keepPhotos": "Fotos in diesem Browser behalten",
       "keepPhotosHint_one": "Aus: Die Fotos werden bei jedem Besuch neu geladen. An: Dieser Browser behält sie {{count}} Tag lang. Die Seite lädt dann schneller und braucht weniger Daten.",
       "keepPhotosHint_other": "Aus: Die Fotos werden bei jedem Besuch neu geladen. An: Dieser Browser behält sie {{count}} Tage lang. Die Seite lädt dann schneller und braucht weniger Daten."
@@ -1311,31 +1333,11 @@
       }
     },
     "search": "Angebote durchsuchen",
-    "found_one": "{{count}} Treffer",
-    "found_other": "{{count}} Treffer",
     "filters": {
-      "label": "Filter",
-      "manufacturer": "Hersteller",
-      "type": "Produktart",
-      "tag": "Tags",
-      "all": "Alle",
-      "addMore": "Weitere hinzufügen",
-      "none": "Ohne Angabe",
-      "remove": "Filter {{name}} entfernen",
-      "reset": "Filter zurücksetzen",
-      "title": "Filter für Besucher",
       "hint": "Alle mit dem Link sehen die Namen, die du hier auswählst, und zu welchen Angeboten sie gehören. Benennst du später etwas um, ist der neue Name öffentlich. Neue Kategorien und Tags bleiben privat, bis du sie auswählst.",
-      "rangeHint": "Für einen Bereich den ersten anklicken, dann den letzten mit Umschalt.",
       "manufacturerHint_one": "{{count}} Hersteller in den Angeboten",
-      "manufacturerHint_other": "{{count}} Hersteller in den Angeboten",
-      "types": "Produktarten (Kategorien)",
-      "selectAll": "Alle",
-      "selectNone": "Keine",
-      "allOf": "{{name}}: alle",
-      "noneOf": "{{name}}: keine",
-      "save": "Filter speichern"
+      "manufacturerHint_other": "{{count}} Hersteller in den Angeboten"
     },
-    "showMore": "Mehr anzeigen",
     "photos": {
       "title": "Weitere Fotos für Käufer",
       "showAll": "Alle zeigen",

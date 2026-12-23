@@ -19,5 +19,5 @@ export default function ShowMore({ onMore }: { onMore: () => void }) {
     return () => observer.disconnect()
   }, [])
 
-  return <Button ref={button} type="button" variant="outline" className="justify-self-center" onClick={onMore}>{t("sales.showMore")}</Button>
+  return <Button ref={button} type="button" variant="outline" className="justify-self-center" onClick={onMore}>{t("filteredList.showMore")}</Button>
 }

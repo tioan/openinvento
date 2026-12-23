@@ -13,15 +13,15 @@ from django.utils.crypto import salted_hmac
 from rest_framework import serializers
 from rest_framework.response import Response
 
-from inventory.models import EntryPhoto
+from inventory.models import EntryPhoto, InventoryEntry
 from inventory.public_images import public_entry_image_response, public_photo_response
 from modules.availability import Availability, get_availability
+from modules.public_filters import released_values
 from modules.public_groups import public_groups
 from modules.public_links import PublicView
 from modules.public_offers import PublicOffers
 from openinvento.throttling import AnonRateThrottle
 
-from .filters import released_values
 from .kits import kits_by_entry, listed_kits
 from .models import KitOffer, Offer, SalesSettings
 from .pieces import held_for_buyers
@@ -42,6 +42,11 @@ class PublicState:
 def visible_kits(inventory_id):
     """The kits visitors see: offered, and at least one is for sale. No other kit is ever named to them."""
     return [kit for kit in listed_kits(inventory_id) if kit.is_offered() and kit.offer.stock.for_sale]
+
+
+def offered_entries(inventory_id):
+    """All articles that are for sale, also those that visitors don't see at the moment."""
+    return InventoryEntry.objects.filter(offer__in=Offer.objects.current().filter(inventory=inventory_id, ended_at=None))
 
 
 def visible_offer(inventory_id, public_id):
@@ -98,7 +103,7 @@ class PublicOfferSerializer(serializers.ModelSerializer):
     pieces = serializers.SerializerMethodField()
     state = serializers.SerializerMethodField()
     kits = serializers.SerializerMethodField()
-    # Only what the owner released, see filters.py. A category that isn't looks the same as none.
+    # Only what the owner released, see modules/public_filters.py. A category that isn't looks the same as none.
     manufacturer = serializers.SerializerMethodField()
     category = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
@@ -221,7 +226,7 @@ def _visible(sales):
     """The offers and kits visitors see, and what the serializers need for them."""
     kits = visible_kits(sales.inventory_id)
     offers = visible_offers(sales.inventory_id, kits)
-    manufacturers, categories, tags = released_values(sales)
+    manufacturers, categories, tags = released_values(sales, offered_entries(sales.inventory_id))
     context = {
         "manufacturers": manufacturers,
         "categories": categories,

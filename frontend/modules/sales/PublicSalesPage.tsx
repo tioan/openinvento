@@ -3,6 +3,11 @@ import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 import { useParams, useSearchParams } from "react-router"
 
+import FilterFields from "@/components/filtered-list/FilterFields"
+import { filterOptions, filterTexts, kitValues, matchesFilters, NO_FILTERS, readFilters, writeFilters, type Filters } from "@/components/filtered-list/filters"
+import { matches, SEARCH_FROM, STEP } from "@/components/filtered-list/search"
+import SearchField from "@/components/filtered-list/SearchField"
+import ShowMore from "@/components/filtered-list/ShowMore"
 import { VisitorLanguage } from "@/components/language-select"
 import PoweredBy from "@/components/powered-by"
 import { Button } from "@/components/ui/button"
@@ -12,24 +17,21 @@ import { ApiError } from "@/utils/api/base"
 
 import { ASK_PARAM, COLLECTION_PARAM, salesApi, type PublicArticle, type PublicKit, type PublicSales } from "./api"
 import CollectionFilter from "./CollectionFilter"
-import { FILTER_PARAMS, filterOptions, filterTexts, matchesFilters, readFilters, type FilterParam, type Filters } from "./filters"
-import OfferFilters from "./OfferFilters"
 import { useKeepPhotos } from "./photos"
 import PublicOfferCard from "./PublicOfferCard"
 import { EMPTY_DRAFT, MAX_ITEMS, withItem, withoutItem } from "./purchase-draft"
 import { itemName, listNames, requestState } from "./purchase-items"
 import { purchaseRequestStore } from "./purchase-request-store"
 import PurchaseRequestDialog from "./PurchaseRequestDialog"
-import { matches, SEARCH_FROM, STEP } from "./search"
-import SearchField from "./SearchField"
-import ShowMore from "./ShowMore"
 
 const FIRST_STEP = { kits: STEP, articles: STEP }
 
-const NO_FILTERS: Filters = { manufacturer: [], type: [], tag: [] }
+/** For the filters. A kit has the values of its articles on the page. */
+const valuesOf = (item: PublicArticle | PublicKit, articles: PublicArticle[]) =>
+  "items" in item ? kitValues(item.items.flatMap(({ offer }) => articles.find(({ id }) => id === offer) ?? [])) : [item]
 
 const textsOf = (item: PublicArticle | PublicKit, articles: PublicArticle[]) =>
-  [item.name, item.note, ...("items" in item ? item.items.map(({ name }) => name) : []), ...filterTexts(item, articles)]
+  [item.name, item.note, ...("items" in item ? item.items.map(({ name }) => name) : []), ...filterTexts(valuesOf(item, articles))]
 
 /** The visitor notices nothing if this fails. */
 const countView = (token: string, offer?: string) => void salesApi.countView(token, offer).catch(() => undefined)
@@ -95,28 +97,25 @@ function PublicSalesView({ token }: { token: string }) {
   }
   const articles = sales?.offers ?? []
   const everything = [...(sales?.kits ?? []), ...articles]
-  const filters = readFilters(searchParams, articles, sales?.kits ?? [])
+  const values = (items: (PublicArticle | PublicKit)[]) => items.map((item) => valuesOf(item, articles))
+  const filters = readFilters(searchParams, values(everything))
+  const fits = (item: PublicArticle | PublicKit) => matchesFilters(valuesOf(item, articles), filters)
   const searched = {
     kits: inCollection.kits.filter((kit) => matches(search, textsOf(kit, articles))),
     articles: inCollection.articles.filter((offer) => matches(search, textsOf(offer, articles))),
   }
   const found = {
-    kits: searched.kits.filter((kit) => matchesFilters(kit, articles, filters)),
-    articles: searched.articles.filter((offer) => matchesFilters(offer, articles, filters)),
+    kits: searched.kits.filter(fits),
+    articles: searched.articles.filter(fits),
   }
-  const optionsFor = (param: FilterParam) => filterOptions(param, [...searched.kits, ...searched.articles], everything, articles, filters)
-  const options = { manufacturer: optionsFor("manufacturer"), type: optionsFor("type"), tag: optionsFor("tag") }
+  const options = filterOptions(values([...searched.kits, ...searched.articles]), values(everything), filters)
 
   /** Change what the address says: only one collection, or everything for "", and filters. The request that is put together stays. */
   function show(changes: { collection?: string; filters?: Filters }, flush = false) {
     setSearchParams((before) => {
       if (changes.collection) before.set(COLLECTION_PARAM, changes.collection)
       else if (changes.collection === "") before.delete(COLLECTION_PARAM)
-      for (const param of changes.filters ? FILTER_PARAMS : []) {
-        before.delete(param)
-        // The name reads better than its key.
-        for (const key of changes.filters![param]) before.append(param, options[param].find((option) => option.key === key)?.name ?? key)
-      }
+      if (changes.filters) writeFilters(before, changes.filters, options)
       return before
     }, { preventScrollReset: true, flushSync: flush })
     setShown(FIRST_STEP)
@@ -129,9 +128,9 @@ function PublicSalesView({ token }: { token: string }) {
     if (!target) return
     // Whatever hides it is switched off.
     const leaves = collection && !collection.items.includes(id)
-    const filtered = !matchesFilters(target, articles, filters)
+    const filtered = !fits(target)
     if (leaves || filtered) show({ collection: leaves ? "" : undefined, filters: filtered ? NO_FILTERS : undefined }, true)
-    const visible = <Item extends PublicArticle | PublicKit>(items: Item[]) => filtered ? items : items.filter((item) => matchesFilters(item, articles, filters))
+    const visible = <Item extends PublicArticle | PublicKit>(items: Item[]) => filtered ? items : items.filter(fits)
     const now = {
       kits: visible(leaves ? sales?.kits ?? [] : inCollection.kits),
       articles: visible(leaves ? articles : inCollection.articles),
@@ -187,9 +186,9 @@ function PublicSalesView({ token }: { token: string }) {
             <CollectionFilter collections={sales.collections} value={collection?.id ?? ""} onChange={(id) => show({ collection: id })} />
           )}
           {(search || inCollection.articles.length + inCollection.kits.length >= SEARCH_FROM) && (
-            <SearchField value={search} count={found.kits.length + found.articles.length} onChange={(value) => { setSearch(value); setShown(FIRST_STEP) }} />
+            <SearchField label={t("sales.search")} value={search} count={found.kits.length + found.articles.length} onChange={(value) => { setSearch(value); setShown(FIRST_STEP) }} />
           )}
-          <OfferFilters options={options} filters={filters} count={search.trim() ? null : found.kits.length + found.articles.length} onChange={(next) => show({ filters: next })} />
+          <FilterFields options={options} filters={filters} count={search.trim() ? null : found.kits.length + found.articles.length} onChange={(next) => show({ filters: next })} />
           {(["kits", "articles"] as const).map((key) => found[key].length > 0 && (
             <section key={key} className="grid gap-3" aria-labelledby={`sales-public-${key}`}>
               {/* Without kits there is only one list, which needs no heading for the eye. */}
