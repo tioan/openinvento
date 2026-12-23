@@ -94,7 +94,9 @@ export type SearchResult = (Article & { type: "article" }) | (Box & { type: "box
 
 export type ArticleAttachment = {
   id: number
-  original_name: string
+  // Empty if nobody has given it one.
+  name: string
+  extension: string
   url: string
   size: number
   is_image: boolean
@@ -514,6 +516,8 @@ export const inventoryApi = {
     deleteData<void>(`/api/article-attachments/?id=${id}`),
   removeMember: (inventory: string, userUuid: string) =>
     deleteData<void>(`/api/inventories/${inventory}/members/${userUuid}/`),
+  renameArticleAttachment: (id: number, name: string) =>
+    patchData<ArticleAttachment>(`/api/article-attachments/?id=${id}`, { name }),
   searchInventory: (query: string, inventory: string) =>
     fetchData<SearchResult[]>(`/api/search/?q=${encodeURIComponent(query)}&inventory=${encodeURIComponent(inventory)}`),
   update: async <T>(kind: EntityPath, uuid: string, payload: CreatePayload) => {
@@ -524,9 +528,11 @@ export const inventoryApi = {
     patchData<Inventory>(`/api/inventories/${inventory}/`, changes),
   updateThirdPartyProvider: (uuid: string, payload: { name?: string; api_key?: string }) =>
     patchData<ThirdPartyProvider>(`/api/third-party-providers/${uuid}/`, payload),
-  uploadArticleAttachment: (entry: string, file: File) => {
+  // Only the extension of the file name is sent, because the name itself can contain personal data.
+  uploadArticleAttachment: (entry: string, file: File, name: string) => {
     const payload = new FormData()
-    payload.append("file", file)
+    payload.append("file", file, `file${file.name.match(/\.[^.]+$/)?.[0] ?? ""}`)
+    payload.append("name", name)
     return postData<ArticleAttachment>(`/api/article-attachments/?entry=${encodeURIComponent(entry)}`, payload)
   },
 }

@@ -16,6 +16,8 @@ export function ArticleImageGallery({ images, onRemove }: ArticleImageGalleryPro
 
   if (images.length === 0) return null
 
+  // Images usually have no name, because the names of files say little and can be personal.
+  const label = (index: number) => images[index].name || t("articles.page.attachments.imageNumber", { number: index + 1 })
   const selectedImage = selectedIndex === null ? null : images[selectedIndex]
   const showPrevious = () => setSelectedIndex((current) => current === null ? null : (current - 1 + images.length) % images.length)
   const showNext = () => setSelectedIndex((current) => current === null ? null : (current + 1) % images.length)
@@ -25,10 +27,10 @@ export function ArticleImageGallery({ images, onRemove }: ArticleImageGalleryPro
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
         {images.map((image, index) => (
           <div key={image.id} className="relative aspect-square overflow-hidden rounded-lg border bg-background">
-            <button type="button" className="size-full" onClick={() => setSelectedIndex(index)} aria-label={t("articles.page.attachments.openImage", { name: image.original_name })}>
-              <img src={image.url} alt={image.original_name} className="size-full object-cover" />
+            <button type="button" className="size-full" onClick={() => setSelectedIndex(index)} aria-label={t("articles.page.attachments.openImage", { name: label(index) })}>
+              <img src={image.url} alt={label(index)} className="size-full object-cover" />
             </button>
-            <button type="button" className="absolute right-1 top-1 rounded-md bg-black/60 p-1 text-white hover:bg-destructive" onClick={() => onRemove(image)} aria-label={t("articles.page.attachments.remove", { name: image.original_name })}>
+            <button type="button" className="absolute right-1 top-1 rounded-md bg-black/60 p-1 text-white hover:bg-destructive" onClick={() => onRemove(image)} aria-label={t("articles.page.attachments.remove", { name: label(index) })}>
               <X className="size-3.5" />
             </button>
           </div>
@@ -41,7 +43,7 @@ export function ArticleImageGallery({ images, onRemove }: ArticleImageGalleryPro
             <X className="size-5" />
           </DialogClose>
           {selectedImage && images.length > 1 && <Button type="button" className="absolute left-4 rounded-full bg-black/50 p-2 text-white hover:bg-black/70" size="icon" onClick={showPrevious} aria-label={t("articles.page.attachments.previousImage")}><ChevronLeft className="size-6" /></Button>}
-          {selectedImage && <img src={selectedImage.url} alt={selectedImage.original_name} className="max-h-[calc(100dvh-2rem)] max-w-full object-contain" />}
+          {selectedImage && <img src={selectedImage.url} alt={label(selectedIndex ?? 0)} className="max-h-[calc(100dvh-2rem)] max-w-full object-contain" />}
           {selectedImage && images.length > 1 && <Button type="button" className="absolute right-4 rounded-full bg-black/50 p-2 text-white hover:bg-black/70" size="icon" onClick={showNext} aria-label={t("articles.page.attachments.nextImage")}><ChevronRight className="size-6" /></Button>}
         </DialogContent>
       </Dialog>
