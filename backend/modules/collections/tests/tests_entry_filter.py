@@ -1,0 +1,58 @@
+from inventory.models import InventoryEntry
+
+from ..models import CollectionEntry, EditMode
+from .tests import CollectionTestCase
+
+
+class CollectionFilterTests(CollectionTestCase):
+    def setUp(self):
+        super().setUp()
+        self.tools = self.make_collection()
+        for entry in (self.drill, self.box):
+            CollectionEntry.objects.create(collection=self.tools, entry=entry)
+
+    def search(self, user, status=200, **params):
+        response = self.as_user(user).get("/api/search/", {"inventory": "all", **params})
+        self.assertEqual(response.status_code, status, response.data)
+        return response.data
+
+    def names(self, user, **params):
+        return [entry["name"] for entry in self.search(user, **params)]
+
+    def choices(self, user, inventory="all"):
+        response = self.as_user(user).get("/api/search/filters/", {"inventory": str(inventory)})
+        [module] = response.data["modules"]
+        self.assertEqual(module["name"], "collection")
+        return module["choices"]
+
+    def test_find_the_entries_of_a_collection(self):
+        self.assertEqual(self.names(self.member, collection=str(self.tools.pk)), ["Bits", "Drill"])
+        self.assertEqual(self.names(self.member, collection=str(self.tools.pk), q="dri"), ["Drill"])
+        self.assertEqual(self.names(self.member, collection=str(self.tools.pk), type="box"), ["Bits"])
+        empty = self.make_collection(name="Empty")
+        self.assertEqual(self.names(self.member, collection=str(empty.pk)), [])
+
+    def test_an_entry_moved_to_another_inventory_is_not_in_it_any_more(self):
+        InventoryEntry.objects.filter(pk=self.drill.pk).update(inventory=self.other_inventory, parent=None)
+        self.assertEqual(self.names(self.owner, collection=str(self.tools.pk)), ["Bits"])
+
+    def test_all_members_can_choose_every_collection(self):
+        mine = self.make_collection(name="adapters", edit_mode=EditMode.OWNER)
+        self.assertEqual(self.choices(self.member), [
+            {"value": str(mine.pk), "name": "adapters"}, {"value": str(self.tools.pk), "name": "Power tools"},
+        ])
+
+    def test_the_inventory_is_named_where_there_are_several(self):
+        other = self.make_collection(inventory=self.other_inventory)
+        self.assertEqual(self.choices(self.owner), [
+            {"value": str(other.pk), "name": "Power tools (Elsewhere)"},
+            {"value": str(self.tools.pk), "name": "Power tools (Workshop)"},
+        ])
+        self.assertEqual(self.choices(self.owner, self.inventory.pk), [{"value": str(self.tools.pk), "name": "Power tools"}])
+
+    def test_collections_of_other_inventories_stay_unknown(self):
+        self.assertEqual(self.choices(self.stranger), [])
+        for value in (str(self.tools.pk), "x"):
+            self.assertEqual(self.search(self.stranger, status=400, collection=value)["code"], "invalid_parameter")
+        # Also when the user is a member there but searches another inventory.
+        self.search(self.owner, status=400, inventory=str(self.other_inventory.pk), collection=str(self.tools.pk))
