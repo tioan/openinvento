@@ -1,6 +1,6 @@
 import re
 import uuid
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
@@ -20,6 +20,7 @@ from .models import (
     Inventory,
     InventoryEntry,
     InventoryEntryType,
+    SavedFilter,
     Tag,
 )
 
@@ -400,6 +401,45 @@ class TagSerializer(InventoryScopedSerializer):
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
             raise serializers.ValidationError("Enter a six digit hex color.")
         return value.lower()
+
+
+class SavedFilterSerializer(InventoryScopedSerializer):
+    is_own = serializers.SerializerMethodField()
+    owner_name = serializers.CharField(source="owner.username", read_only=True)
+    # Shared, but the person who created it is no longer a member, so any member may delete it.
+    is_orphaned = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SavedFilter
+        fields = ("uuid", "inventory", "name", "query", "is_shared", "is_own", "owner_name", "is_orphaned", "created_at")
+        read_only_fields = ("uuid", "created_at")
+
+    def get_is_own(self, obj):
+        return obj.owner_id == self.context["request"].user.pk
+
+    def get_is_orphaned(self, obj):
+        return not obj.has_member_owner
+
+    def validate_query(self, value):
+        try:
+            parameters = parse_qsl(value.removeprefix("?"), keep_blank_values=True, strict_parsing=True, max_num_fields=200)
+        except ValueError:
+            raise serializers.ValidationError("Not the parameters of an address.") from None
+        return urlencode(parameters)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if self.instance is not None and attrs.get("inventory", self.instance.inventory) != self.instance.inventory:
+            raise serializers.ValidationError({"inventory": "The inventory cannot be changed."})
+        # The owner isn't a field of the request, so DRF doesn't check the constraint.
+        same = SavedFilter.objects.filter(
+            inventory=attrs.get("inventory") or self.instance.inventory,
+            owner=self.instance.owner if self.instance else self.context["request"].user,
+            name=attrs.get("name") or self.instance.name,
+        )
+        if same.exclude(pk=self.instance.pk if self.instance else None).exists():
+            raise serializers.ValidationError({"name": "You already have a filter with this name."})
+        return attrs
 
 
 class ArticleAttachmentSerializer(serializers.ModelSerializer):

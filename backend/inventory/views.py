@@ -9,7 +9,7 @@ from venv import logger
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Case, Count, Prefetch, When
+from django.db.models import Case, Count, Exists, OuterRef, Prefetch, Q, When
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -79,6 +79,7 @@ from .models import (
     InventoryEntryType,
     Label,
     LabelCodeGrouping,
+    SavedFilter,
     Tag,
 )
 from .params import validate_inventory_uuid_param
@@ -91,6 +92,7 @@ from .serializers import (
     InventoryCreateSerializer,
     InventoryEntrySerializer,
     InventorySerializer,
+    SavedFilterSerializer,
     TagSerializer,
 )
 
@@ -432,6 +434,37 @@ class CategoryFieldViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 class TagViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     queryset = Tag.objects.all()
     serializer_class = TagSerializer
+
+
+class SavedFilterViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
+    """Searches stored under a name: the user's own and those that others share with the members of the inventory.
+
+    Only the person who created one can change or delete it. Once they have left the inventory, any member can delete
+    it.
+    """
+    queryset = SavedFilter.objects.all()
+    serializer_class = SavedFilterSerializer
+    select_related_fields = ("inventory", "owner")
+
+    def get_queryset(self):
+        membership = CustomUser.inventories.through.objects.filter(inventory=OuterRef("inventory"), customuser=OuterRef("owner"))
+        return super().get_queryset().filter(Q(owner=self.request.user) | Q(is_shared=True)).annotate(
+            has_member_owner=Exists(membership),
+        )
+
+    def perform_create(self, serializer):
+        saved = serializer.save(owner=self.request.user)
+        saved.has_member_owner = True
+
+    def perform_update(self, serializer):
+        if serializer.instance.owner_id != self.request.user.pk:
+            raise PermissionDenied("Only the person who created this filter can change it.")
+        super().perform_update(serializer)
+
+    def perform_destroy(self, instance):
+        if instance.owner_id != self.request.user.pk and instance.has_member_owner:
+            raise PermissionDenied("Only the person who created this filter can delete it.")
+        super().perform_destroy(instance)
 
 
 class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
