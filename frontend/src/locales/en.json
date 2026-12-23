@@ -1813,7 +1813,8 @@
       "collection_parent_loop": "A collection can’t be part of itself or of a collection below it.",
       "collection_too_deep": "Collections can be nested at most 5 levels deep.",
       "collection_tag_wrong_inventory": "The tags must belong to the collection’s inventory.",
-      "collection_entry_by_rule": "The entry is in the collection because of its tag. Remove the tag from the entry instead."
+      "collection_entry_by_rule": "The entry is in the collection because of its tag. Remove the tag from the entry instead.",
+      "assignOwner": "The owner could not be assigned."
     },
     "kits": {
       "title": "Kits",
@@ -1849,6 +1850,16 @@
       "hint": "All articles and boxes with one of these tags belong to the collection as well, also ones that get the tag later.",
       "shown": "Contains everything with the tag:",
       "through": "By tag: {{tags}}"
+    },
+    "owners": {
+      "open": "Assign owners",
+      "title": "Owners of collections",
+      "description": "As an administrator of this instance you can give any collection a new owner, also in inventories you are not a member of.",
+      "empty": "There are no collections on this instance yet.",
+      "none": "No owner",
+      "newOwner": "New owner of {{name}}",
+      "assign": "Assign",
+      "confirm": "Make {{user}} the owner of “{{name}}”? The collection becomes private until the new owner makes it public again."
     }
   },
   "publicLink": {

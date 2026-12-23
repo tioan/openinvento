@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .administration import CollectionAdministrationView, CollectionOwnerView
 from .public import (
     PublicCollectionView,
     PublicCoverView,
@@ -32,5 +33,8 @@ urlpatterns = [
     path("public/<str:token>/kits/<uuid:public_id>/busy/", PublicKitBusyView.as_view(), name="collection-public-kit-busy"),
     # The token of a visitor's private link to their request.
     path("public-requests/<str:token>/", PublicRequestStatusView.as_view(), name="collection-public-request"),
+    # For instance administrators. Before the router, which would take the word for the id of a collection.
+    path("administration/", CollectionAdministrationView.as_view(), name="collection-administration"),
+    path("administration/<uuid:uuid>/owner/", CollectionOwnerView.as_view(), name="collection-administration-owner"),
     *router.urls,
 ]

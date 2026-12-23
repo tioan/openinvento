@@ -1813,7 +1813,8 @@
       "collection_parent_loop": "Una colección no puede formar parte de sí misma ni de una colección que contiene.",
       "collection_too_deep": "Las colecciones se pueden anidar en un máximo de 5 niveles.",
       "collection_tag_wrong_inventory": "Las etiquetas deben pertenecer al inventario de la colección.",
-      "collection_entry_by_rule": "La entrada está en la colección por su etiqueta. Quita la etiqueta de la entrada."
+      "collection_entry_by_rule": "La entrada está en la colección por su etiqueta. Quita la etiqueta de la entrada.",
+      "assignOwner": "No se pudo asignar el propietario."
     },
     "kits": {
       "title": "Kits",
@@ -1849,6 +1850,16 @@
       "hint": "Todos los artículos y cajas con una de estas etiquetas también pertenecen a la colección, aunque reciban la etiqueta más tarde.",
       "shown": "Contiene todo lo que tiene la etiqueta:",
       "through": "Por etiqueta: {{tags}}"
+    },
+    "owners": {
+      "open": "Asignar propietarios",
+      "title": "Propietarios de las colecciones",
+      "description": "Como administrador de esta instancia puedes asignar un propietario nuevo a cualquier colección, también en inventarios de los que no eres miembro.",
+      "empty": "Todavía no hay colecciones en esta instancia.",
+      "none": "Sin propietario",
+      "newOwner": "Nuevo propietario de {{name}}",
+      "assign": "Asignar",
+      "confirm": "¿Hacer a {{user}} propietario de «{{name}}»? La colección pasa a ser privada hasta que el nuevo propietario la vuelva a hacer pública."
     }
   },
   "publicLink": {

@@ -1813,7 +1813,8 @@
       "collection_parent_loop": "Une collection ne peut pas faire partie d’elle-même ni d’une collection qu’elle contient.",
       "collection_too_deep": "Les collections peuvent être imbriquées sur 5 niveaux au maximum.",
       "collection_tag_wrong_inventory": "Les étiquettes doivent appartenir à l’inventaire de la collection.",
-      "collection_entry_by_rule": "L’entrée est dans la collection à cause de son étiquette. Retirez plutôt l’étiquette de l’entrée."
+      "collection_entry_by_rule": "L’entrée est dans la collection à cause de son étiquette. Retirez plutôt l’étiquette de l’entrée.",
+      "assignOwner": "Impossible d’attribuer le propriétaire."
     },
     "kits": {
       "title": "Kits",
@@ -1849,6 +1850,16 @@
       "hint": "Tous les articles et boîtes ayant une de ces étiquettes font aussi partie de la collection, même s’ils la reçoivent plus tard.",
       "shown": "Contient tout ce qui a l’étiquette :",
       "through": "Par étiquette : {{tags}}"
+    },
+    "owners": {
+      "open": "Attribuer les propriétaires",
+      "title": "Propriétaires des collections",
+      "description": "En tant qu’administrateur de cette instance, vous pouvez attribuer un nouveau propriétaire à toute collection, même dans les inventaires dont vous n’êtes pas membre.",
+      "empty": "Aucune collection sur cette instance pour l’instant.",
+      "none": "Pas de propriétaire",
+      "newOwner": "Nouveau propriétaire de {{name}}",
+      "assign": "Attribuer",
+      "confirm": "Faire de {{user}} le propriétaire de « {{name}} » ? La collection devient privée jusqu’à ce que le nouveau propriétaire la rende de nouveau publique."
     }
   },
   "publicLink": {

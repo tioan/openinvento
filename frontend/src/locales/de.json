@@ -1813,7 +1813,8 @@
       "collection_parent_loop": "Eine Kollektion kann nicht Teil von sich selbst oder einer darunterliegenden Kollektion sein.",
       "collection_too_deep": "Kollektionen können höchstens 5 Ebenen tief verschachtelt sein.",
       "collection_tag_wrong_inventory": "Die Schlagwörter müssen zum Inventar der Kollektion gehören.",
-      "collection_entry_by_rule": "Der Eintrag ist wegen seines Schlagworts in der Kollektion. Entferne stattdessen das Schlagwort am Eintrag."
+      "collection_entry_by_rule": "Der Eintrag ist wegen seines Schlagworts in der Kollektion. Entferne stattdessen das Schlagwort am Eintrag.",
+      "assignOwner": "Der Besitzer konnte nicht zugewiesen werden."
     },
     "kits": {
       "title": "Kits",
@@ -1849,6 +1850,16 @@
       "hint": "Alle Artikel und Kisten mit einem dieser Schlagwörter gehören ebenfalls zur Kollektion, auch wenn sie es erst später bekommen.",
       "shown": "Enthält alles mit dem Schlagwort:",
       "through": "Über Schlagwort: {{tags}}"
+    },
+    "owners": {
+      "open": "Besitzer zuweisen",
+      "title": "Besitzer der Kollektionen",
+      "description": "Als Administrator dieser Instanz kannst du jeder Kollektion einen neuen Besitzer geben, auch in Inventaren, in denen du kein Mitglied bist.",
+      "empty": "Auf dieser Instanz gibt es noch keine Kollektionen.",
+      "none": "Kein Besitzer",
+      "newOwner": "Neuer Besitzer von {{name}}",
+      "assign": "Zuweisen",
+      "confirm": "{{user}} zum Besitzer von „{{name}}“ machen? Die Kollektion wird privat, bis der neue Besitzer sie wieder öffentlich macht."
     }
   },
   "publicLink": {
