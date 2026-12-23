@@ -17,12 +17,13 @@ import { useNavigate } from "react-router"
 import { createAPIKey, getAPIKeys, renameAPIKey, revokeAPIKey, type APIKey } from "@/utils/api/settings"
 import { Switch } from "@/components/ui/switch"
 import { ArrowLeft, KeyRound, Palette, UserRound } from "lucide-react"
+import { LanguageSelect } from "@/components/language-select"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
 
 type ThemeOption = "light" | "dark" | "system"
 
 export default function UserSettings({ onSectionChange }: { onSectionChange?: (open: boolean) => void }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [menuSection, setMenuSection] = useState<string | null>(null)
   
@@ -161,21 +162,6 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
     setDisableMobileZoom(checked)
     localStorage.setItem("disableMobileZoom", String(checked))
     window.dispatchEvent(new Event("mobile-zoom-setting-changed"))
-  }
-
-  const languageName = (language: string) => {
-    switch (language) {
-      case "de":
-        return "Deutsch"
-      case "en":
-        return "English"
-      case "es":
-        return "Español"
-      case "fr":
-        return "Français"
-      default:
-        return language
-    }
   }
 
   const menuItems = [
@@ -333,17 +319,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
       <div className="flex flex-row justify-between gap-6 ">
         <div className="flex flex-1 flex-col gap-2">
           <label className="text-sm font-medium">{t("settings.languageLabel")}</label>
-          <Select value={i18n.resolvedLanguage ?? "en"} itemToStringLabel={() => (languageName(i18n.resolvedLanguage ?? "en"))} onValueChange={(language) => language && i18n.changeLanguage(language)}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="de">Deutsch</SelectItem>
-              <SelectItem value="en">English</SelectItem>
-              <SelectItem value="es">Español</SelectItem>
-              <SelectItem value="fr">Français</SelectItem>
-            </SelectContent>
-          </Select>
+          <LanguageSelect className="w-full" />
           <FieldDescription>{t("settings.language.description")}</FieldDescription>
         </div>
 

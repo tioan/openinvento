@@ -3,6 +3,7 @@ import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 import { useParams, useSearchParams } from "react-router"
 
+import { VisitorLanguage } from "@/components/language-select"
 import PoweredBy from "@/components/powered-by"
 import { Button } from "@/components/ui/button"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
@@ -150,6 +151,7 @@ function PublicSalesView({ token }: { token: string }) {
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
       {/* Whoever has the link can open the page, but search engines shouldn't list it. */}
       <meta name="robots" content="noindex" />
+      <VisitorLanguage />
       {failure ? (
         <div className="m-auto grid max-w-md justify-items-center gap-3 text-center">
           <h1 className="text-2xl font-bold">{t(failure === "notFound" ? "sales.public.notFound" : "sales.public.loadError")}</h1>
