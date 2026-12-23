@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 import { ImageIcon } from "lucide-react"
 
+import FilterFields from "@/components/filtered-list/FilterFields"
+import { filterOptions, filterTexts, matchesFilters, readFilters, writeFilters, type Filters } from "@/components/filtered-list/filters"
 import { matches, SEARCH_FROM, STEP } from "@/components/filtered-list/search"
 import SearchField from "@/components/filtered-list/SearchField"
 import ShowMore from "@/components/filtered-list/ShowMore"
@@ -57,6 +59,8 @@ function InventorySales({ inventory }: { inventory: string }) {
   const [holding, setHolding] = useState<ListedOffer | null>(null)
   const [search, setSearch] = useState("")
   const [byViews, setByViews] = useState(false)
+  // The filters are part of the address, so they are still there on the way back from an article.
+  const [searchParams, setSearchParams] = useSearchParams()
   const [shownOffers, setShownOffers] = useState(STEP)
   const [shownSales, setShownSales] = useState(STEP)
 
@@ -117,9 +121,18 @@ function InventorySales({ inventory }: { inventory: string }) {
   const { settings } = loaded
   const { currency, permissions } = settings
   const canOffer = permissions.can_offer
-  const offers = loaded.offers.filter((offer) => matches(search, [offer.entry_name, offer.note, ...offer.kits.map((kit) => kit.name)]))
+  const all = loaded.offers.map((offer) => [offer])
+  const filters = readFilters(searchParams, all)
+  const searched = loaded.offers.filter((offer) =>
+    matches(search, [offer.entry_name, offer.note, ...offer.kits.map((kit) => kit.name), ...filterTexts([offer])]))
+  const options = filterOptions(searched.map((offer) => [offer]), all, filters)
+  const offers = searched.filter((offer) => matchesFilters([offer], filters))
   const viewsOf = (offer: ListedOffer) => loaded.views.offers[offer.entry]?.month.views ?? 0
   if (byViews && settings.count_views) offers.sort((a, b) => viewsOf(b) - viewsOf(a))
+  function changeFilters(next: Filters) {
+    setSearchParams((before) => { writeFilters(before, next, options); return before }, { preventScrollReset: true })
+    setShownOffers(STEP)
+  }
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" })
 
   return (
@@ -137,6 +150,7 @@ function InventorySales({ inventory }: { inventory: string }) {
         {(search || loaded.offers.length >= SEARCH_FROM) && (
           <SearchField label={t("sales.search")} value={search} count={offers.length} onChange={(value) => { setSearch(value); setShownOffers(STEP) }} />
         )}
+        <FilterFields options={options} filters={filters} count={search.trim() ? null : offers.length} onChange={changeFilters} />
         {settings.count_views && loaded.offers.length > 1 && (
           <label className="grid max-w-sm gap-1.5">
             <span className="font-medium">{t("sales.views.sort")}</span>

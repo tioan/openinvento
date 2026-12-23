@@ -8,12 +8,14 @@ from rest_framework.views import APIView
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from inventory.models import Inventory, InventoryEntry
 from modules import lending
+from modules.public_filters import all_values
 from modules.public_links import TakeOverSerializer, TransferSerializer
 from openinvento.api_errors import ApiError, api_error
 
 from .kits import kits_by_entry, listed_kits
 from .models import Hold, KitOffer, Offer, Sale, SalesSettings
 from .pieces import free_now, held_for_buyers
+from .public import offered_entries
 from .purchase_requests import require_can_decide
 from .serializers import (
     EntryKitSerializer,
@@ -197,8 +199,12 @@ class OfferListView(SalesView):
         inventory = self.get_inventory(inventory_uuid)
         offers = Offer.objects.current().filter(inventory=inventory, ended_at__isnull=True)
         offers = offers.select_related("entry").prefetch_related("holds__created_by", "holds__request_item")
+        manufacturers, categories, tags = all_values(inventory.pk, offered_entries(inventory.pk))
         context = {
             "request": request,
+            "manufacturers": manufacturers,
+            "categories": categories,
+            "tags": tags,
             "held": held_for_buyers([offer.pk for offer in offers]),
             "free": free_now(offer.entry for offer in offers),
             "kits": kits_by_entry(listed_kits(inventory.pk)),

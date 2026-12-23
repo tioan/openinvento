@@ -1,5 +1,8 @@
 """Manufacturer, category and tags on the public sales page: nothing is public until the owner releases it."""
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
 from inventory.models import (
     ArticleCategory,
     ArticleFieldValue,
@@ -158,3 +161,33 @@ class SettingsTests(FiltersTestCase):
         self.change(public_tags=[self.boxed.pk], public_categories=[self.tools.pk])
         self.change(description="Pick up in the yard")
         self.assertEqual(self.values()[1:], ("Tools", ["Original box"]))
+
+
+class MemberListTests(FiltersTestCase):
+    """The list for members has everything, whatever is released."""
+
+    def listed(self, user):
+        self.as_user(user)
+        offers = self.client.get(f"/api/sales/inventories/{self.inventory.pk}/offers/").json()
+        return {offer["entry_name"]: (offer["manufacturer"], offer["category"], offer["tags"]) for offer in offers}
+
+    def test_members_see_all_values(self):
+        for user in (self.user, self.member):
+            self.assertEqual(self.listed(user), {
+                "Clamp": ("Bessey Tools", "Tools", ["Advertised", "Original box"]),
+                "Hammer": (None, None, []),
+            })
+        # And visitors still none of them.
+        self.assertEqual(self.values(), (None, None, []))
+
+    def test_queries_do_not_grow_with_the_offers(self):
+        with CaptureQueriesContext(connection) as before:
+            self.listed(self.user)
+        count = len(before)  # Later requests forget the queries.
+        for number in range(3):
+            entry = InventoryEntry.objects.create(name=f"New {number}", inventory=self.inventory, type="article", category=self.tools)
+            entry.tags.set([self.boxed])
+            self.make(entry, "Ikea")
+            self.offer(entry=entry, price="1")
+        with self.assertNumQueries(count):
+            self.listed(self.user)

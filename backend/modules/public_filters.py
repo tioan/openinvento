@@ -53,17 +53,27 @@ def _manufacturers(entries):
     return found
 
 
+def _tags(entries, tags):
+    """{entry id: [names]} with only these tags."""
+    found = defaultdict(list)
+    pairs = InventoryEntry.tags.through.objects.filter(inventoryentry__in=entries, tag__in=tags)
+    for entry_id, name in pairs.order_by("tag__name").values_list("inventoryentry", "tag__name"):
+        found[entry_id].append(name)
+    return found
+
+
+def all_values(inventory_id, entries):
+    """The same as released_values(), but everything there is. For members only."""
+    categories = dict(ArticleCategory.objects.filter(inventory=inventory_id).values_list("pk", "name"))
+    return _manufacturers(entries), categories, _tags(entries, Tag.objects.filter(inventory=inventory_id))
+
+
 def released_values(settings, entries):
     """What visitors may know: ({entry id: manufacturer}, {category id: name}, {entry id: [names of tags]}).
 
     settings has the fields of PublicFilters. entries is a queryset with at least the entries on the page.
     """
-    tags = defaultdict(list)
-    pairs = InventoryEntry.tags.through.objects.filter(
-        inventoryentry__in=entries, tag__in=settings.public_tags.filter(inventory=settings.inventory_id),
-    )
-    for entry_id, name in pairs.order_by("tag__name").values_list("inventoryentry", "tag__name"):
-        tags[entry_id].append(name)
+    tags = _tags(entries, settings.public_tags.filter(inventory=settings.inventory_id))
     categories = dict(settings.public_categories.filter(inventory=settings.inventory_id).values_list("pk", "name"))
     return _manufacturers(entries) if settings.show_manufacturer else {}, categories, tags
 

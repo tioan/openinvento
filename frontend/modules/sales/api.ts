@@ -47,7 +47,7 @@ export type Offer = OfferInput & SavedOffer
 /** A kit an article is in. */
 export type EntryKit = { id: number; name: string; is_offered: boolean }
 
-export type ListedOffer = Offer & { entry: string; entry_name: string; image: string | null; quantity: number; kits: EntryKit[] }
+export type ListedOffer = Offer & FilterValues & { entry: string; entry_name: string; image: string | null; quantity: number; kits: EntryKit[] }
 
 export type ItemOfKit = { entry: string | null; entry_name: string; quantity: number }
 
