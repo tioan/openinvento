@@ -176,3 +176,25 @@ test('members who may not see purchases see no cost', async ({ page }) => {
   await expect(costOf(page)).toHaveCount(0)
   await expect(dialogOf(page)).not.toContainText(money(17.23))
 })
+
+test('the sales card knows the stock after a purchase on the same page', async ({ page }) => {
+  await openPurchases(page)
+  await createArticle(page, `Antenna ${Date.now()}`, 2)
+  await offerArticle(page)
+  const summary = (count: number) => t('sales.summary', { forSale: count, quantity: count, rest: 0 })
+  await expect(offerCard(page)).toContainText(summary(2))
+  const priceField = offerCard(page).getByRole('spinbutton').first()
+  await priceField.fill('31')
+
+  await card(page).getByRole('button', { name: t('purchases.record') }).click()
+  const dialog = dialogOf(page)
+  await field(dialog, 'purchases.fields.shop').fill('Example Shop')
+  await field(dialog, 'purchases.line.kind').selectOption('stock')
+  await field(dialog, 'purchases.line.quantity').fill('4')
+  await price(line(dialog, 1)).fill('8')
+  await dialog.locator('button[type=submit]').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(offerCard(page)).toContainText(summary(6))
+  // What was typed but not saved is still there.
+  await expect(priceField).toHaveValue('31')
+})
