@@ -812,7 +812,8 @@
         "low": "At or below the minimum",
         "zero": "None left",
         "tracked": "Tracked",
-        "untracked": "Not tracked"
+        "untracked": "Not tracked",
+        "unnumbered": "Serial numbers missing"
       },
       "photo": "Photo",
       "attachment": "Attachments",

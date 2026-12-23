@@ -786,7 +786,8 @@
         "low": "Au minimum ou en dessous",
         "zero": "Plus rien",
         "tracked": "Suivi",
-        "untracked": "Non suivi"
+        "untracked": "Non suivi",
+        "unnumbered": "Numéros de série manquants"
       },
       "photo": "Photo",
       "attachment": "Pièces jointes",

@@ -812,7 +812,8 @@
         "low": "Am oder unter dem Mindestbestand",
         "zero": "Nichts mehr da",
         "tracked": "Wird überwacht",
-        "untracked": "Wird nicht überwacht"
+        "untracked": "Wird nicht überwacht",
+        "unnumbered": "Seriennummern fehlen"
       },
       "photo": "Foto",
       "attachment": "Anhänge",

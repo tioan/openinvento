@@ -786,7 +786,8 @@
         "low": "En el mínimo o por debajo",
         "zero": "No queda nada",
         "tracked": "Con control",
-        "untracked": "Sin control"
+        "untracked": "Sin control",
+        "unnumbered": "Faltan números de serie"
       },
       "photo": "Foto",
       "attachment": "Archivos adjuntos",

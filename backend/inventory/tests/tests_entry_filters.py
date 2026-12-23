@@ -7,7 +7,13 @@ from account_auth.models import CustomUser, InstanceSettings
 from modules.entry_filters import EntryFilter, register_entry_filter
 from modules.loans.models import Loan
 
-from ..models import ArticleAttachment, ArticleCategory, CategoryField, InventoryEntry
+from ..models import (
+    ArticleAttachment,
+    ArticleCategory,
+    CategoryField,
+    InventoryEntry,
+    Piece,
+)
 from .tests_search import SearchTestCase
 
 
@@ -48,6 +54,19 @@ class EntryFilterTests(SearchTestCase):
         self.assertEqual(self.names(stock="tracked"), ["Empty", "Enough", "Low"])
         self.assertEqual(self.names(stock="untracked"), ["Untracked"])
         self.refused(stock="much")
+
+    def test_stock_without_serial_numbers(self):
+        for name, quantity, pieces in (
+            ("All", 2, [{"serial_number": "1"}, {"serial_number": "2"}]),
+            ("Some", 2, [{"serial_number": "1"}]),
+            ("Gone", 1, [{"serial_number": "1", "gone_at": timezone.now()}]),
+            ("Note", 1, [{"note": "Scratched"}]),
+            ("Nothing left", 0, []),
+        ):
+            entry = self.add(name, quantity=quantity)
+            for piece in pieces:
+                Piece.objects.create(entry=entry, **piece)
+        self.assertEqual(self.names(stock="unnumbered"), ["Gone", "Note", "Some"])
 
     def test_photo_attachment_and_category(self):
         photo = self.add("Photo", category=ArticleCategory.objects.create(inventory=self.inventory, name="Tools"))
