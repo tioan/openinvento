@@ -589,8 +589,8 @@
       "description": "Muestra una página de contacto a quien escanee una etiqueta sin iniciar sesión, para que pueda avisar de un objeto encontrado."
     },
     "notifications": {
-      "description": "Envía las notificaciones de la aplicación también al correo electrónico de la cuenta. Cada persona elige lo que recibe.",
-      "name": "Notificaciones por correo"
+      "description": "Envía las notificaciones de la aplicación también por correo o a servicios de chat y push como ntfy, Matrix o Telegram. Cada persona elige lo que recibe.",
+      "name": "Notificaciones fuera de la aplicación"
     }
   },
   "navActions": {

@@ -4,6 +4,7 @@ import socket
 import subprocess  # nosec B404
 import threading
 import time
+from pathlib import Path
 from unittest.mock import patch
 
 from django.test import SimpleTestCase, override_settings
@@ -98,6 +99,16 @@ class GuardTests(SimpleTestCase):
                 threading.Thread(target=print).start()
             with self.assertRaises(BlockedError):
                 subprocess.run(["true"], check=False)  # nosec
+
+    def test_only_library_files_can_be_opened(self):
+        with guarded(seconds=5) as guard:
+            with open(ipaddress.__file__) as file:
+                self.assertTrue(file.read(1))
+            self.assertFalse(guard.blocked)
+            for path in ("/etc/passwd", b"/etc/passwd", __file__, Path(ipaddress.__file__).parent / "../../etc/passwd"):
+                with self.assertRaises(BlockedError):
+                    open(path)  # noqa: SIM115
+            self.assertTrue(guard.blocked)
 
     def test_a_slow_receiver_is_cut_off(self):
         server = start_http(self, "drip")

@@ -5,6 +5,9 @@ redirects, DNS answers that change between two lookups, and libraries that open 
 connections. It is an audit hook of Python, which can't be removed again, so it does nothing outside
 of guarded().
 
+The same goes for files: some services take the path of a template in their URL and would send the
+content of any file on the server. Only the files of Python and its packages can be opened.
+
 It only sees the thread that called guarded(). Starting a thread or a process in there is refused,
 because it would escape the check.
 """
@@ -14,7 +17,11 @@ import ipaddress
 import os
 import socket
 import sys
+import sysconfig
 import threading
+from functools import cache
+from importlib.util import find_spec
+from pathlib import Path
 
 from django.conf import settings
 
@@ -99,6 +106,22 @@ def is_allowed(host):
     )
 
 
+@cache
+def _library_directories():
+    directories = {Path(sysconfig.get_path(name)) for name in ("stdlib", "platstdlib", "purelib", "platlib")}
+    for package in ("apprise", "certifi"):
+        directories.add(Path(find_spec(package).origin).parent)
+    return tuple(directory.resolve() for directory in directories)
+
+
+def _may_open(path):
+    if isinstance(path, int):
+        # An already open file, like a socket that is read as a file.
+        return True
+    path = Path(os.fsdecode(path)).resolve()
+    return any(path.is_relative_to(directory) for directory in _library_directories())
+
+
 def _audit(event, args):
     guard = getattr(_local, "guard", None)
     if guard is None:
@@ -111,6 +134,12 @@ def _audit(event, args):
         if guard.check_addresses and not is_allowed(address[0] if isinstance(address, tuple) else None):
             guard.blocked = True
             raise BlockedError("Messages may not go to this address.")
+    elif guard.check_addresses and event == "open" and not _may_open(args[0]):
+        # requests looks for a login in ~/.netrc on its own and goes on without it. Everything else was
+        # asked for by the URL.
+        if os.path.basename(os.fsdecode(args[0])) not in {".netrc", "_netrc"}:
+            guard.blocked = True
+        raise BlockedError("Files can't be sent.")
     elif guard.check_addresses and event in _ESCAPE_EVENTS:
         guard.blocked = True
         raise BlockedError("Not possible while sending a message.")
@@ -132,6 +161,8 @@ def guarded(*, seconds, check_addresses=True):
     byte that arrives, so a slow receiver could hold a thread for hours.
     """
     _install()
+    # Looks for packages, which must not happen inside the hook.
+    _library_directories()
     guard = Guard(check_addresses)
     timer = threading.Timer(seconds, guard._abort)
     timer.daemon = True

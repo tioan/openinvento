@@ -1,9 +1,10 @@
 from rest_framework import serializers
 
 from modules.notify import get_notification_kinds
-from openinvento.api_errors import ApiError, api_error
+from openinvento.api_errors import ApiError, api_error, field_error, required_parameter
 
 from .models import Channel, Delivery
+from .services import UnknownServiceError
 
 MAX_CHANNELS = 10
 
@@ -25,11 +26,16 @@ class DeliverySerializer(serializers.ModelSerializer):
 
 class ChannelSerializer(serializers.ModelSerializer):
     kinds = serializers.ListField(child=serializers.CharField(max_length=40), required=False)
+    url = serializers.CharField(max_length=2000, write_only=True, required=False)
+    needs_url = serializers.BooleanField(read_only=True)
     last_delivery = serializers.SerializerMethodField()
 
     class Meta:
         model = Channel
-        fields = ("id", "name", "type", "kinds", "enabled", "last_delivery")
+        fields = (
+            "id", "name", "type", "url", "service", "host", "needs_url", "kinds", "enabled", "last_delivery",
+        )
+        read_only_fields = ("service", "host")
 
     def get_last_delivery(self, channel):
         # A row that still waits for its first attempt says nothing about the channel yet.
@@ -59,8 +65,27 @@ class ChannelSerializer(serializers.ModelSerializer):
                 raise api_error(reason)
             if channels.filter(type=Channel.Type.EMAIL).exists():
                 raise api_error(ApiError.CHANNEL_EXISTS)
+        elif "url" not in validated_data:
+            raise required_parameter("url")
         validated_data.setdefault("kinds", sorted(kind.kind for kind in available_kinds()))
-        return Channel.objects.create(user=user, **validated_data)
+        return self._save(Channel(user=user), validated_data)
+
+    def update(self, channel, validated_data):
+        return self._save(channel, validated_data)
+
+    def _save(self, channel, validated_data):
+        url = validated_data.pop("url", None)
+        for name, value in validated_data.items():
+            setattr(channel, name, value)
+        if url is not None and channel.type == Channel.Type.APPRISE:
+            try:
+                channel.set_url(url)
+            except UnknownServiceError:
+                raise api_error(
+                    ApiError.UNKNOWN_SERVICE, fields={"url": field_error(ApiError.UNKNOWN_SERVICE)},
+                ) from None
+        channel.save()
+        return channel
 
 
 def email_problem(user):

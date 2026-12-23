@@ -61,9 +61,9 @@ class _SMTPHandler(socketserver.StreamRequestHandler):
         while line := self.rfile.readline().decode().strip():
             command = line.split()[0].upper()
             if command == "EHLO":
-                self.reply("250-test\r\n250 AUTH PLAIN" if self.server.wrong_login else "250 test")
+                self.reply("250-test\r\n250 AUTH PLAIN")
             elif command == "AUTH":
-                self.reply("535 wrong password")
+                self.reply("535 wrong password" if self.server.wrong_login else "235 ok")
             elif command == "RCPT" and self.server.answers:
                 self.reply(self.server.answers.pop(0))
             elif command == "DATA":

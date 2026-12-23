@@ -82,6 +82,9 @@ class ApiError(Enum):
     EMAIL_NOT_CONFIGURED = (400, "This instance has no mail server.")
     ACCOUNT_WITHOUT_EMAIL = (400, "Your account has no email address.")
     CHANNEL_EXISTS = (400, "You already get notifications by email.")
+    UNKNOWN_SERVICE = (400, "This is not the URL of a supported service.")
+    SENDER_NOT_RUNNING = (503, "Nothing is sent at the moment, because the task scheduler isn't running.")
+    TOO_MANY_TESTS = (429, "Wait a minute before the next test.")
     TOO_MANY_CHANNELS = (400, "You can't add more channels.")
 
     def __init__(self, status, detail):

@@ -589,8 +589,8 @@
       "description": "Affiche une page de contact aux personnes qui scannent une étiquette sans être connectées, pour qu’elles puissent signaler un objet trouvé."
     },
     "notifications": {
-      "description": "Envoie aussi les notifications de l'application à l'adresse e-mail du compte. Chaque personne choisit ce qu'elle reçoit.",
-      "name": "Notifications par e-mail"
+      "description": "Envoie aussi les notifications de l'application par e-mail ou vers des services de chat et de push comme ntfy, Matrix ou Telegram. Chaque personne choisit ce qu'elle reçoit.",
+      "name": "Notifications hors de l'application"
     }
   },
   "navActions": {

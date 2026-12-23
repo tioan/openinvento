@@ -17,6 +17,9 @@ class NotificationsConfig(AppConfig):
 
         from .outbox import delete_old_deliveries, enqueue_event
         from .sending import send_due_deliveries
+        from .services import silence_loggers
+
+        silence_loggers()
 
         register_notification_handler("notifications", enqueue_event)
         register_module_interval_job("notifications: send", send_due_deliveries, seconds=5)

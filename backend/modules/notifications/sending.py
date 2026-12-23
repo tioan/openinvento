@@ -17,6 +17,7 @@ from . import results
 from .mail import prepare_email
 from .models import Channel, Delivery
 from .outbox import enqueue_summaries, module_enabled
+from .services import prepare_apprise
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +33,7 @@ EXPIRE_AFTER = timedelta(days=1)
 ALIVE_KEY = "notifications:sender-alive"
 ALIVE_SECONDS = 120
 
-_PREPARE = {Channel.Type.EMAIL: prepare_email}
+_PREPARE = {Channel.Type.EMAIL: prepare_email, Channel.Type.APPRISE: prepare_apprise}
 
 
 def sender_running():
@@ -112,7 +113,11 @@ def _claim_next(busy):
 def _still_wanted(delivery):
     """Between the notification and sending it, people can leave the inventory or switch a channel off."""
     user = delivery.channel.user
-    if not delivery.channel.enabled or not user.is_active:
+    if not user.is_active:
+        return False
+    if delivery.kind == Delivery.TEST:
+        return True
+    if not delivery.channel.enabled:
         return False
     return (
         delivery.inventory_id is None or user.is_superuser
@@ -143,7 +148,8 @@ def _log_error(pk, error):
 
 def _finish(delivery, result):
     values = {"status_code": result.status_code, "error": result.error}
-    if result.retry and delivery.attempts <= len(RETRY_DELAYS):
+    # Somebody waits for the result of a test, so it isn't tried again.
+    if result.retry and delivery.kind != Delivery.TEST and delivery.attempts <= len(RETRY_DELAYS):
         values |= {
             "state": Delivery.State.PENDING, "next_attempt_at": timezone.now() + RETRY_DELAYS[delivery.attempts - 1],
         }

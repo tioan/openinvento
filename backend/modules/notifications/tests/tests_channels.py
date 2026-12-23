@@ -8,8 +8,10 @@ from account_auth.models import CustomUser, UserAPIKey
 from modules.notify import get_notification_kinds
 from openinvento.settings_utils import networks_env, smtp_mailer_env
 from test_support import CREDENTIAL
+from third_party_providers.secrets import decrypt_secret
 
 from ..models import Channel, Delivery
+from ..serializers import ChannelSerializer
 from .tests_outbox import set_modules
 
 URL = "/api/outbound-notifications/channels/"
@@ -75,6 +77,44 @@ class ChannelTests(TestCase):
         last = self.client.get(URL).json()["channels"][0]["last_delivery"]
         self.assertEqual((last["state"], last["error"], last["status_code"]), ("failed", "rejected", 550))
         self.assertNotIn("payload", last)
+
+    def test_a_url_is_stored_encrypted_and_never_returned(self):
+        response = self.add(type="apprise", url="ntfy://user:SECRET@ntfy.example.org/topic")
+        self.assertEqual(response.status_code, 201)
+        data = response.json()
+        self.assertEqual((data["service"], data["host"], data["needs_url"]), ("ntfy", "ntfy.example.org", False))
+        channel = Channel.objects.get()
+        self.assertNotIn("SECRET", channel.url)
+        self.assertEqual(decrypt_secret(channel.url), "ntfy://user:SECRET@ntfy.example.org/topic")
+        for answer in (response, self.client.get(URL), self.patch(channel.pk, name="Phone")):
+            self.assertNotIn("SECRET", answer.content.decode())
+            self.assertNotIn(channel.url, answer.content.decode())
+        with override_settings(SECRET_KEY="another"):  # nosec B106
+            self.assertTrue(ChannelSerializer(channel).data["needs_url"])
+        self.assertEqual(self.patch(channel.pk, url="gotifys://gotify.example.org/token").json()["service"], "Gotify")
+
+    def test_urls_that_are_not_accepted(self):
+        for url in ("syslog://", "https://user:SECRET@example.org"):
+            response = self.add(type="apprise", url=url)
+            self.assertEqual((response.status_code, response.json()["code"]), (400, "unknown_service"))
+            self.assertNotIn("SECRET", response.content.decode())
+        self.assertEqual(self.add(type="apprise").json()["code"], "parameter_required")
+        self.assertEqual(Channel.objects.count(), 0)
+
+    def test_send_test(self):
+        pk = self.add(type="apprise", url="ntfy://ntfy.example.org/topic").json()["id"]
+        response = self.client.post(f"{URL}{pk}/test/")
+        self.assertEqual((response.status_code, response.json()["state"]), (201, "pending"))
+        address = f"{URL}{pk}/deliveries/{response.json()['uuid']}/"
+        self.assertEqual(self.client.get(address).json()["state"], "pending")
+        for _ in range(4):
+            self.assertEqual(self.client.post(f"{URL}{pk}/test/").status_code, 201)
+        self.assertEqual(self.client.post(f"{URL}{pk}/test/").json()["code"], "too_many_tests")
+        with patch("modules.notifications.views.sender_running", return_value=False):
+            self.assertEqual(self.client.post(f"{URL}{pk}/test/").json()["code"], "sender_not_running")
+        self.client.force_login(CustomUser.objects.create_user(username="ben", password=CREDENTIAL))
+        self.assertEqual(self.client.get(address).status_code, 404)
+        self.assertEqual(self.client.post(f"{URL}{pk}/test/").status_code, 404)
 
     def test_only_the_own_channels(self):
         ben = CustomUser.objects.create_user(username="ben", password=CREDENTIAL)

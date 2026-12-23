@@ -602,8 +602,8 @@
       "name": "Prometheus-Metriken"
     },
     "notifications": {
-      "description": "Schickt die Benachrichtigungen der App zusätzlich an die E-Mail-Adresse des Kontos. Jede Person wählt selbst aus, was sie bekommt.",
-      "name": "Benachrichtigungen per E-Mail"
+      "description": "Schickt die Benachrichtigungen der App zusätzlich per E-Mail oder an Chat- und Push-Dienste wie ntfy, Matrix oder Telegram. Jede Person wählt selbst aus, was sie bekommt.",
+      "name": "Benachrichtigungen außerhalb der App"
     },
     "publicpage": {
       "description": "Zeigt Personen, die ein Label ohne Anmeldung scannen, eine Kontaktseite, damit sie einen Fund melden können.",

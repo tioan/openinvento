@@ -25,6 +25,10 @@ NO_ADDRESS = Result("no_address")
 EMAIL_NOT_CONFIGURED = Result("email_not_configured")
 # The administrator has to correct the user name or password, which may well happen before the last attempt.
 EMAIL_LOGIN_FAILED = Result("email_login_failed", retry=True)
+# The service said no or couldn't be reached. Apprise doesn't tell which.
+NOT_ACCEPTED = Result("not_accepted", retry=True)
+UNKNOWN_SERVICE = Result("unknown_service")
+URL_UNREADABLE = Result("url_unreadable")
 EXPIRED = Result("expired")
 INTERNAL_ERROR = Result("internal_error", retry=True)
 

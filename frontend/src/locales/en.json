@@ -602,8 +602,8 @@
       "name": "Prometheus metrics"
     },
     "notifications": {
-      "description": "Sends the notifications of the app to the email address of the account as well. Everybody chooses for themselves what they get.",
-      "name": "Notifications by email"
+      "description": "Sends the notifications of the app by email or to chat and push services such as ntfy, Matrix or Telegram as well. Everybody chooses for themselves what they get.",
+      "name": "Notifications outside the app"
     },
     "publicpage": {
       "description": "Shows a contact page to people who scan a label without signing in, so they can report a found item.",
