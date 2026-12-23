@@ -107,7 +107,7 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
 
         <section className="rounded-xl border bg-card p-5">
           <div className="mb-5 flex items-center gap-3">
-            <PlusIcon className="size-5 text-primary" />
+            <PlusIcon className="size-5 shrink-0 text-primary" />
             <div>
               <h2 className="font-semibold">{t("collections.new")}</h2>
               <p className="text-sm text-muted-foreground">{t("collections.newHint")}</p>
