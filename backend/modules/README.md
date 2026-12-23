@@ -85,6 +85,22 @@ when or until when.
 Loans answers through `register_availability_provider()`, called in the
 `ready()` of its app config. Only one module can do that.
 
+## Daily jobs
+
+A module can run a job once a day. It registers the job in the `ready()` of its
+app config:
+
+```python
+from modules.daily_jobs import register_module_daily_job
+
+register_module_daily_job("<module-name>: delete old data", delete_old_data)
+```
+
+The job runs in the scheduler process at midnight server time, or at the time
+passed as `run_at`. After a start it runs once right away if that time has
+passed, so it must do no harm when it runs twice a day. It also runs while the
+module is disabled, because the module's data is kept.
+
 ## Frontend
 
 A module's frontend lives in `frontend/modules/<module-name>/`. To show a
