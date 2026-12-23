@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from unittest.mock import patch
 from uuid import uuid4
 
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -29,6 +30,8 @@ from ..pieces import change_stock, locked_entries
 
 class PiecesTestCase(TestCase):
     def setUp(self):
+        # The rate limit counts in the cache, together with all other tests of the process.
+        cache.clear()
         self.user = CustomUser.objects.create_user(username="member", password=CREDENTIAL)
         self.inventory = Inventory.objects.create(name="Home")
         self.other_inventory = Inventory.objects.create(name="Workshop")
