@@ -718,9 +718,11 @@
     "close": "Fermer le scanner",
     "description": "Pointez votre caméra vers un code-barres ou un code QR.",
     "errors": {
+      "light": "Impossible de changer l’état de la lampe de la caméra.",
       "lookup": "Impossible de trouver l’élément correspondant au code scanné.",
       "unavailable": "L’accès à la caméra n’est pas disponible dans ce navigateur."
     },
+    "light": "Lampe de la caméra",
     "lookingUp": "Recherche de l’élément dans l’inventaire...",
     "preparing": "Préparation de la caméra...",
     "retry": "Réessayer la recherche",

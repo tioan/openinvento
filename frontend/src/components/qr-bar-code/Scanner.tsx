@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { BarcodeDetector, prepareZXingModule } from "barcode-detector/ponyfill"
 import zxingReaderWasm from "zxing-wasm/reader/zxing_reader.wasm?url"
-import { Camera, LoaderCircle, RotateCcw } from "lucide-react"
+import { Camera, LoaderCircle, RotateCcw, Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -23,6 +23,13 @@ prepareZXingModule({
 	},
 } as PrepareZXingOptions);
 
+/** Whether the page can switch the light of the camera. The types of the DOM don't know "torch" yet. */
+function hasLight(track: MediaStreamTrack): boolean {
+	const { torch } = (track.getCapabilities?.() ?? {}) as { torch?: boolean | boolean[] }
+	// The specification has a list of the possible values, browsers report a plain true.
+	return Array.isArray(torch) ? torch.includes(true) && torch.includes(false) : torch === true
+}
+
 type ScannerProps = {
 	onClose: () => void
 	onCodeDetected: (barcode: string) => Promise<void>
@@ -36,13 +43,21 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 	const hasDetectedCodeRef = useRef(false)
 	const [status, setStatus] = useState<"starting" | "scanning" | "looking-up" | "error">("starting")
 	const [error, setError] = useState<string | null>(null)
+	const [lightAvailable, setLightAvailable] = useState(false)
+	// Kept here, because some versions of Safari report an old value in getSettings().
+	const [lightOn, setLightOn] = useState(false)
+	const [lightFailed, setLightFailed] = useState(false)
 
 	// Error texts only: a change of the language must not restart the camera.
 	const translate = useEffectEvent((key: string) => t(key))
+	// A new function from the page must not restart the camera either, that would switch the light off.
+	const reportCode = useEffectEvent((code: string) => onCodeDetected(code))
 	useEffect(() => {
 		let isActive = true
+		let lightTimer: number | undefined
 
 		const stopScanner = () => {
+			window.clearTimeout(lightTimer)
 			if (frameRef.current !== null) {
 				cancelAnimationFrame(frameRef.current)
 			}
@@ -62,7 +77,7 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 					setError(null)
 					setStatus("looking-up")
 					try {
-						await onCodeDetected(detectedCode.rawValue)
+						await reportCode(detectedCode.rawValue)
 					} catch (lookupError) {
 						if (isActive) {
 							setStatus("scanning")
@@ -109,6 +124,12 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 				await videoRef.current.play()
 				setStatus("scanning")
 
+				// Chrome only knows the capabilities a moment after the camera has started.
+				const [track] = stream.getVideoTracks()
+				const checkLight = () => setLightAvailable(hasLight(track))
+				checkLight()
+				lightTimer = window.setTimeout(checkLight, 1000)
+
 				const detector = new BarcodeDetector()
 				void scan(detector)
 			} catch (cameraError) {
@@ -124,7 +145,20 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 			isActive = false
 			stopScanner()
 		}
-	}, [onCodeDetected, onClose])
+	}, [])
+
+	const switchLight = async () => {
+		const track = streamRef.current?.getVideoTracks()[0]
+		if (!track) return
+		const next = !lightOn
+		try {
+			await track.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] })
+			setLightOn(next)
+			setLightFailed(false)
+		} catch {
+			setLightFailed(true)
+		}
+	}
 
 	return (
 		<div className="w-full">
@@ -172,12 +206,29 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 						</Button>
 					</div>
 				)}
+				{lightAvailable && status !== "error" && (
+					<Button
+						aria-label={t("scanner.light")}
+						aria-pressed={lightOn}
+						title={t("scanner.light")}
+						size="icon"
+						variant="ghost"
+						className={`absolute top-3 right-3 z-10 size-11 rounded-full ${lightOn
+							? "bg-white text-slate-950 hover:bg-white hover:text-slate-950 dark:hover:bg-white"
+							: "bg-slate-950/60 text-white hover:bg-slate-950/80 hover:text-white dark:hover:bg-slate-950/80"}`}
+						onClick={() => void switchLight()}
+					>
+						<Zap className="size-5" />
+					</Button>
+				)}
 				{status === "scanning" && (
 					<div className="pointer-events-none absolute inset-x-8 inset-y-10" aria-hidden="true">
 						<div className="absolute inset-x-0 top-0 h-1 animate-scanner-scan rounded-full bg-white/50" />
 					</div>
 				)}
 			</div>
+
+			{lightFailed && <p role="alert" className="mt-3 text-sm text-destructive">{t("scanner.errors.light")}</p>}
 
 			{status === "error" && (
 				<Button className="mt-4" variant="outline" onClick={onClose}>

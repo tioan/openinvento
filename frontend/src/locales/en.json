@@ -765,9 +765,11 @@
     "close": "Close scanner",
     "description": "Point your camera at a barcode or QR code.",
     "errors": {
+      "light": "The camera light could not be switched.",
       "lookup": "Unable to find the scanned item.",
       "unavailable": "Camera access is not available in this browser."
     },
+    "light": "Camera light",
     "lookingUp": "Finding the inventory item...",
     "preparing": "Preparing the camera...",
     "retry": "Retry lookup",
