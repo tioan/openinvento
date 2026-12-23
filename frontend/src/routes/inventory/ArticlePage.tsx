@@ -26,6 +26,7 @@ import type { PiecesState, Tag } from "@/utils/api/inventory"
 import { ArticlePieces } from "@/components/inventory/article-pieces"
 import { GonePiecesDialog } from "@/components/inventory/gone-pieces-dialog"
 import { pieceErrorMessage, piecesInStock, SERIAL_NUMBER_KEY } from "@/utils/pieces"
+import { getBoxOptions } from "@/utils/boxes"
 
 // A link can lead from one article to another. The key starts over then, because the form keeps its values otherwise.
 export default function ArticlePage() {
@@ -552,9 +553,9 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
                   onChange={(event) => setSelectedBox(event.target.value || null)}
                 >
                   <option value="">{t("articles.page.noBox")}</option>
-                  {relevantBoxes.map((box) => (
+                  {getBoxOptions(relevantBoxes).map(({ box, label }) => (
                     <option key={box.uuid} value={box.uuid}>
-                      {box.name}
+                      {label}
                     </option>
                   ))}
                 </select>

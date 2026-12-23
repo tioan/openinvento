@@ -7,6 +7,7 @@ import {
   InventoryDropTarget,
 } from "@/components/inventory/inventory-dnd"
 import type { Article, Box, Shelf } from "@/utils/api/inventory"
+import { getBoxSummary } from "@/utils/boxes"
 import { entryListClass, type InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 
 type ShelfSectionProps = {
@@ -50,7 +51,7 @@ export function ShelfSection({
   onDeleteArticle,
 }: ShelfSectionProps) {
   const { t } = useTranslation()
-  const sectionBoxes = boxes.filter((box) => box.shelf === shelf.uuid)
+  const sectionBoxes = boxes.filter((box) => box.shelf === shelf.uuid && box.parent_box === null)
   const sectionArticles = articles.filter(
     (article) => article.shelf === shelf.uuid && article.box === null,
   )
@@ -113,11 +114,7 @@ export function ShelfSection({
                       <BoxCard
                         viewMode={viewMode}
                         name={box.name}
-                        subtitle={t("areas.detail.articleCount", {
-                          count: articles.filter(
-                            (article) => article.box === box.uuid,
-                          ).length,
-                        })}
+                        subtitle={getBoxSummary(t, box.uuid, boxes, articles)}
                         onOpen={() => onOpenBox(box)}
                         onRename={() => onEditBox(box)}
                         onDelete={() => onDeleteBox(box)}
