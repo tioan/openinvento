@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { VisitorLanguage } from "@/components/language-select"
 import PoweredBy from "@/components/powered-by"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/utils/api/base"
@@ -75,6 +76,7 @@ export default function RequestStatusView<Request extends BaseRequest>({ token, 
       {/* The address is secret: keep it out of search engines and of the referrer sent to other sites. */}
       <meta name="robots" content="noindex" />
       <meta name="referrer" content="no-referrer" />
+      <VisitorLanguage />
       {failure ? (
         <div className="m-auto grid justify-items-center gap-3 text-center">
           <h1 className="text-2xl font-bold">{t(`visitorRequests.page.${failure}`)}</h1>
