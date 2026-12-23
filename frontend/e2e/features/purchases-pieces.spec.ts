@@ -190,3 +190,40 @@ test('a piece that was gone is bought back', async ({ page }) => {
   // Only the latest purchase shows it.
   await expect(card(page).getByText('LAMP-1')).toHaveCount(1)
 })
+
+test('the form shows the quantity of the latest purchase', async ({ page }) => {
+  await openPurchases(page)
+  await createArticle(page, `Relay ${Date.now()}`, 1)
+  const isPieces = (url: URL) => /\/pieces\/$/.test(url.pathname)
+  const buyOne = async () => save(await recordFromCard(page, 'stock', '1'))
+
+  let loaded = page.waitForResponse((response) => isPieces(new URL(response.url())))
+  await buyOne()
+  await (await loaded).finished()
+  await expect(quantity(page)).toHaveValue('2')
+  loaded = page.waitForResponse((response) => isPieces(new URL(response.url())))
+  await buyOne()
+  await (await loaded).finished()
+  await expect(quantity(page)).toHaveValue('3')
+
+  // An answer that arrives after a later one is old.
+  let release = () => {}
+  const released = new Promise<void>((resolve) => { release = resolve })
+  await page.route(isPieces, async (route) => {
+    const response = await route.fetch()
+    await released
+    await route.fulfill({ response })
+  }, { times: 1 })
+  const slow = page.waitForRequest((request) => isPieces(new URL(request.url())))
+  await buyOne()
+  const overtaken = (await slow).response()
+  await expect(quantity(page)).toHaveValue('4')
+  loaded = page.waitForResponse((response) => isPieces(new URL(response.url())))
+  await buyOne()
+  await (await loaded).finished()
+  await expect(quantity(page)).toHaveValue('5')
+  release()
+  await (await overtaken)?.finished()
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)))
+  await expect(quantity(page)).toHaveValue('5')
+})
