@@ -83,3 +83,32 @@ test('add the selected entries of an area to a collection', async ({ page }) => 
   await expect(links).toHaveCount(2)
   await expect(page.getByRole('link', { name: `Box ${id}` })).toHaveCount(0)
 })
+
+test('select entries in the gallery', async ({ page }) => {
+  test.skip(!hasText('collections.addSelected.title') || !hasText('inventory.view.gallery'), 'there is no gallery or no action')
+  const id = String(Date.now())
+  const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
+  const box = await fixtures.entry(`Box ${id}`, { type: 'box', parent: area })
+  await fixtures.entry(`Drill ${id}`, { parent: box })
+  await fixtures.entry(`Saw ${id}`, { parent: box })
+
+  await page.goto(`/app/boxes/${box}`)
+  await button(page, 'inventory.view.gallery').first().click()
+  await button(page, 'inventory.selection.start').click()
+  const drill = page.getByRole('checkbox', { name: `Drill ${id}` })
+  // The page of a box also has the checkboxes of its collections.
+  await expect(page.getByRole('checkbox', { name: id })).toHaveCount(2)
+  // A click on the card selects it, also with the shift key, which shows the photos otherwise.
+  await page.getByRole('heading', { name: `Drill ${id}` }).click()
+  await expect(drill).toBeChecked()
+  await page.getByRole('heading', { name: `Saw ${id}` }).click({ modifiers: ['Shift'] })
+  await expect(toolbar(page).getByRole('status')).toHaveText(count(2))
+  await drill.click()
+  await expect(drill).not.toBeChecked()
+  await expect(page).toHaveURL(new RegExp(`/app/boxes/${box}`))
+  await expectFitsOnBoth(page)
+
+  await toolbar(page).getByRole('button', { name: t('inventory.selection.stop') }).click()
+  await page.getByRole('heading', { name: `Drill ${id}` }).click()
+  await expect(page).toHaveURL(/\/app\/articles\//)
+})
