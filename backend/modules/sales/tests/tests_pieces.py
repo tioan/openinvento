@@ -8,11 +8,12 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import get_resolver
 from django.utils import timezone
 
-from account_auth.models import Notification
+from account_auth.models import InstanceSettings, Notification
 from inventory.models import EntryPhoto, InventoryEntry, Piece
 from modules.collections.tests.tests_public import photo_with_location
 from modules.loans.models import KitItem
 from modules.loans.tests.simultaneous import run_simultaneously
+from modules.sold import register_sold_provider, sold_pieces
 
 from ..models import Hold, Sale, SalePiece
 from .tests import SalesTestCase
@@ -53,6 +54,22 @@ class SellPiecesTests(PiecesMixin, SalesTestCase):
         self.offer(price="5")
         self.one, self.two = self.record("SN-1", "SN-2")
         self.url = f"/api/sales/entries/{self.article.pk}/sell/"
+
+    def test_other_modules_ask_which_pieces_were_sold(self):
+        gone = self.record("SN-0", gone_at=timezone.now())
+        self.assertEqual(sold_pieces([self.one.pk]), set())
+        sale = self.sold(self.one)
+        with self.assertNumQueries(2):
+            self.assertEqual(sold_pieces([self.one.pk, self.two.pk, gone[0].pk]), {self.one.pk})
+        self.client.post(f"/api/sales/sales/{sale['id']}/undo/")
+        self.assertEqual(sold_pieces([self.one.pk]), set())
+        self.sold(self.one)
+        InstanceSettings.objects.update(enabled_modules=[])
+        self.assertEqual(sold_pieces([self.one.pk]), set())
+
+    def test_only_one_module_sells_pieces(self):
+        with self.assertRaises(ValueError):
+            register_sold_provider("other", lambda ids: ())
 
     def test_the_pieces_to_choose_from(self):
         self.record("SN-0", gone_at=timezone.now())

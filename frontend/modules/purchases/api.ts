@@ -142,8 +142,8 @@ export type CardLine = Omit<PurchaseLine, "pieces"> & Pick<Purchase, "shop" | "p
   // Whether a later purchase has the same piece. That one counts then.
   pieces: (LinePiece & { bought_again: boolean })[]
 }
-/** A piece of an article, as the form needs it. purchased: it is in a purchase already. disposed: it is gone with a disposal. */
-export type ArticlePiece = PieceName & { gone: boolean; purchased: boolean; disposed: boolean }
+/** A piece of an article, as the form needs it. purchased: it is in a purchase already. The last three say why it is gone, if that is known. */
+export type ArticlePiece = PieceName & { gone: boolean; purchased: boolean; disposed: boolean; returned: boolean; sold: boolean }
 export type EntryPurchases = Access & {
   name?: string
   quantity?: number

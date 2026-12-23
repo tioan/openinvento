@@ -14,10 +14,12 @@ from inventory.models import (
     Piece,
 )
 from inventory.pieces import MAX_PIECES_PER_REQUEST, field_serial_numbers
+from modules.sold import sold_pieces
 from openinvento.api_errors import ApiError, api_error
 
 from .access import Level, can_name_owner, can_take_over, level_of, member_rows
 from .costs import exact_shares, price_per_piece, rounded_shares, total
+from .disposals import returned_pieces
 from .models import (
     CURRENCY_PATTERN,
     MAX_PIECES,
@@ -493,6 +495,9 @@ def entry_data(entry, purchases):
     field_numbers = field_serial_numbers(entry)
     disposals = list(entry.disposals.filter(inventory=entry.inventory_id).select_related("entry").prefetch_related("pieces"))
     disposed = {piece.piece_id for disposal in disposals for piece in disposal.pieces.all()}
+    pieces = list(entry.pieces.all())
+    gone = [piece.pk for piece in pieces if piece.gone_at is not None]
+    returned, sold = returned_pieces(gone), sold_pieces(gone)
     return {
         "name": entry.name,
         "quantity": entry.quantity,
@@ -512,7 +517,8 @@ def entry_data(entry, purchases):
                 "uuid": str(piece.pk), "serial_number": piece.serial_number, "note": piece.note,
                 "gone": piece.gone_at is not None, "purchased": str(piece.pk) in bought,
                 "disposed": piece.gone_at is not None and piece.pk in disposed,
+                "returned": piece.pk in returned, "sold": piece.pk in sold,
             }
-            for piece in entry.pieces.all()
+            for piece in pieces
         ],
     }

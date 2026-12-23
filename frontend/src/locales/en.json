@@ -1521,7 +1521,8 @@
       "undo": "It couldn’t be removed.",
       "warrantyDate": "Article {{line}}: enter the date of purchase, or the last day of the warranty instead of months.",
       "purchases_article_gone": "The article isn’t in this inventory any more.",
-      "purchases_piece_disposed": "One of these pieces is in another disposal already."
+      "purchases_piece_disposed": "One of these pieces is in another disposal already.",
+      "purchases_piece_sold": "One of these pieces was sold. Undo the sale first."
     },
     "fields": {
       "addDiscount": "Add discount",

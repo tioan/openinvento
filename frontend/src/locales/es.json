@@ -1713,7 +1713,8 @@
       "undo": "No se ha podido quitar.",
       "warrantyDate": "Artículo {{line}}: indica la fecha de compra o, en lugar de los meses, el último día de la garantía.",
       "purchases_article_gone": "El artículo ya no está en este inventario.",
-      "purchases_piece_disposed": "Una de estas unidades ya está en otra baja."
+      "purchases_piece_disposed": "Una de estas unidades ya está en otra baja.",
+      "purchases_piece_sold": "Una de estas unidades se vendió. Deshaz primero la venta."
     },
     "fields": {
       "addDiscount": "Añadir descuento",
