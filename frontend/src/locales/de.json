@@ -2333,6 +2333,24 @@
         "replacementEach_one": "{{count}} Stück zu {{price}}",
         "replacementEach_other": "{{count}} Stück zu je {{price}}"
       }
+    },
+    "report": {
+      "title": "Bericht für die Versicherung",
+      "hint": "Alle Artikel auf Lager mit Foto, Seriennummern, Einkauf und Wert, als Datei zum Drucken oder Verschicken.",
+      "private": "Die Datei zeigt die Preise allen, die sie bekommen, auch wenn sie die Einkäufe hier nicht sehen dürfen.",
+      "area": "Was darin steht",
+      "everything": "Das ganze Inventar",
+      "value": "Welcher Wert",
+      "valuePurchase": "Wert zum Kaufpreis",
+      "valueReplacement": "Wiederbeschaffungswert",
+      "lowest": "Mindestwert (optional)",
+      "lowestHint": "Lässt Artikel weg, deren Stücke zusammen weniger wert sind. Der Bericht sagt, wie viele das sind.",
+      "photos": "Mit Fotos",
+      "photosHint": "Nur in der PDF. Mit vielen Fotos dauert der Bericht länger.",
+      "pdf": "PDF herunterladen",
+      "csv": "CSV herunterladen",
+      "creating": "Der Bericht wird erstellt…",
+      "error": "Der Bericht konnte nicht erstellt werden."
     }
   }
 }

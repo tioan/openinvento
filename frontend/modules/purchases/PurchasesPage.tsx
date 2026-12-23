@@ -12,6 +12,7 @@ import NotedArticles from "./NotedArticles"
 import PurchaseDetails from "./PurchaseDetails"
 import PurchaseList from "./PurchaseList"
 import RecordDialog from "./RecordDialog"
+import ReportForm from "./ReportForm"
 import SetUpForm from "./SetUpForm"
 import { errorClass } from "./styles"
 import { useAccess } from "./useAccess"
@@ -70,6 +71,7 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
   }
 
   if (parameters.get("view") === "value") return <ValueOverview inventory={inventory} />
+  if (parameters.get("view") === "report") return <ReportForm inventory={inventory} />
 
   return (
     <div className="grid gap-4 text-sm">
@@ -85,6 +87,7 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {access.can_record && <Button type="button" onClick={() => setRecording(true)}><PlusIcon />{t("purchases.record")}</Button>}
         <Link to="/app/purchases?view=value" className="text-primary hover:underline">{t("purchases.value.toOverview")}</Link>
+        <Link to="/app/purchases?view=report" className="text-primary hover:underline">{t("purchases.report.title")}</Link>
       </div>
       <PurchaseList inventory={inventory} onOpen={open} onShops={setShops} />
       {recording && (

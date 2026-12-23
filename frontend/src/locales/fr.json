@@ -1388,6 +1388,24 @@
         "replacementEach_one": "{{count}} exemplaire à {{price}}",
         "replacementEach_other": "{{count}} exemplaires à {{price}} chacun"
       }
+    },
+    "report": {
+      "title": "Rapport pour l’assurance",
+      "hint": "Tous les articles en stock avec photo, numéros de série, achat et valeur, dans un fichier à imprimer ou à envoyer.",
+      "private": "Le fichier montre les prix à tous ceux qui le reçoivent, même s’ils ne peuvent pas voir les achats ici.",
+      "area": "Contenu",
+      "everything": "Tout l’inventaire",
+      "value": "Quelle valeur",
+      "valuePurchase": "Valeur au prix d’achat",
+      "valueReplacement": "Valeur de remplacement",
+      "lowest": "Valeur minimale (facultatif)",
+      "lowestHint": "Omet les articles dont les exemplaires valent ensemble moins que cela. Le rapport indique combien il y en a.",
+      "photos": "Avec photos",
+      "photosHint": "Seulement dans le PDF. Avec beaucoup de photos, le rapport prend plus de temps.",
+      "pdf": "Télécharger le PDF",
+      "csv": "Télécharger le CSV",
+      "creating": "Création du rapport…",
+      "error": "Le rapport n’a pas pu être créé."
     }
   },
   "publicpage": {

@@ -167,6 +167,15 @@ export type NotedArticles = {
   articles: { uuid: string; name: string; quantity: number; place: string[] }[]
 }
 
+export type ReportOptions = {
+  value: "purchase" | "replacement"
+  // Empty for the whole inventory.
+  area: string
+  // Empty for all articles.
+  lowest: string
+  photos: boolean
+}
+
 /** The entries of an inventory, as far as the form needs them. */
 export type EntryOption = { uuid: string; name: string; type: "area" | "shelf" | "box" | "article"; parent: string | null }
 
@@ -222,6 +231,10 @@ export const purchasesApi = {
     return fetchData<NotedArticles>(`${inventoryPath(inventory)}value/articles/?${parameters}`)
   },
   entryValue: (entry: string) => fetchData<EntryValue>(`${base}entries/${entry}/value/`),
+  downloadReport: (inventory: string, file: "pdf" | "csv", language: string, { value, area, lowest, photos }: ReportOptions) => {
+    const parameters = new URLSearchParams({ file, language, value, photos: String(photos), ...(area ? { area } : {}), ...(lowest ? { lowest } : {}) })
+    return downloadFile(`${inventoryPath(inventory)}report/?${parameters}`, `report.${file}`)
+  },
   // For one piece.
   setReplacementValue: (entry: string, value: Money) => putData<EntryValue>(`${base}entries/${entry}/replacement-value/`, value),
   removeReplacementValue: (entry: string) => deleteData<EntryValue>(`${base}entries/${entry}/replacement-value/`),

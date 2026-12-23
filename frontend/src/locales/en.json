@@ -2333,6 +2333,24 @@
         "replacementEach_one": "{{count}} piece at {{price}}",
         "replacementEach_other": "{{count}} pieces at {{price}} each"
       }
+    },
+    "report": {
+      "title": "Insurance report",
+      "hint": "All articles in stock with photo, serial numbers, purchase and value, as a file to print or send.",
+      "private": "The file shows prices to everybody who gets it, also if they can’t see purchases here.",
+      "area": "What is in it",
+      "everything": "The whole inventory",
+      "value": "Which value",
+      "valuePurchase": "Purchase value",
+      "valueReplacement": "Replacement value",
+      "lowest": "Lowest value (optional)",
+      "lowestHint": "Leaves out articles whose pieces are worth less than this together. The report says how many that are.",
+      "photos": "With photos",
+      "photosHint": "Only in the PDF. A report with many photos takes longer.",
+      "pdf": "Download PDF",
+      "csv": "Download CSV",
+      "creating": "The report is being created…",
+      "error": "The report couldn’t be created."
     }
   }
 }

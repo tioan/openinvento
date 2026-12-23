@@ -1388,6 +1388,24 @@
         "replacementEach_one": "{{count}} unidad a {{price}}",
         "replacementEach_other": "{{count}} unidades a {{price}} cada una"
       }
+    },
+    "report": {
+      "title": "Informe para el seguro",
+      "hint": "Todos los artículos en existencias con foto, números de serie, compra y valor, en un archivo para imprimir o enviar.",
+      "private": "El archivo muestra los precios a todos los que lo reciban, aunque aquí no puedan ver las compras.",
+      "area": "Qué incluye",
+      "everything": "Todo el inventario",
+      "value": "Qué valor",
+      "valuePurchase": "Valor a precio de compra",
+      "valueReplacement": "Valor de reposición",
+      "lowest": "Valor mínimo (opcional)",
+      "lowestHint": "Omite los artículos cuyas unidades valen juntas menos que esto. El informe indica cuántos son.",
+      "photos": "Con fotos",
+      "photosHint": "Solo en el PDF. Con muchas fotos, el informe tarda más.",
+      "pdf": "Descargar PDF",
+      "csv": "Descargar CSV",
+      "creating": "Creando el informe…",
+      "error": "No se pudo crear el informe."
     }
   },
   "publicpage": {
