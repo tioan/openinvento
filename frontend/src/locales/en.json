@@ -647,6 +647,99 @@
       "description": "Provides counts of inventories, entries, members and users for Prometheus at /api/metrics/. Scrapers sign in with an API key.",
       "name": "Prometheus metrics"
     },
+    "notifications": {
+      "add": "Add a channel",
+      "addEmail": "Get emails",
+      "addEmailHint": "To {{address}}, the address of your account.",
+      "addService": "Add service",
+      "changeUrl": "Change URL",
+      "channels": {
+        "description": "Get your notifications by email or in a chat or push service as well.",
+        "title": "Notifications outside the app"
+      },
+      "deleteConfirm": "Delete {{name}}? You won't get notifications there any more.",
+      "description": "Sends the notifications of the app by email or to chat and push services such as ntfy, Matrix or Telegram as well. Everybody chooses for themselves what they get. Inventories can call webhooks.",
+      "emailName": "Email",
+      "enableChannel": "Send notifications to {{name}}",
+      "errors": {
+        "account_without_email": "Your account has no email address.",
+        "channel_exists": "You already get notifications by email.",
+        "connection_failed": "The server couldn't be reached.",
+        "email_login_failed": "The mail server didn't accept the login of this instance.",
+        "email_not_configured": "This instance has no mail server.",
+        "expired": "It was too old to be sent.",
+        "internal_error": "Something went wrong on this instance. The log of the server says more.",
+        "invalid_webhook_url": "Enter an address that starts with https:// or http://.",
+        "no_address": "Your account has no email address.",
+        "not_accepted": "The service couldn't be reached or didn't accept the message. Check the URL.",
+        "own_targets_disabled": "An administrator has switched off adding services and webhooks.",
+        "rejected": "The server refused the message.",
+        "sender_not_running": "Nothing is sent at the moment, because the task scheduler of this instance isn't running.",
+        "target_not_allowed": "Messages may not go to this address. An administrator can allow networks with NOTIFICATIONS_ALLOWED_NETWORKS.",
+        "timed_out": "The server took too long to answer.",
+        "too_many_channels": "You can't have more than {{limit}} channels.",
+        "too_many_tests": "Wait a minute before the next test.",
+        "too_many_webhooks": "An inventory can't have more than {{limit}} webhooks.",
+        "unknown_service": "This is not the URL of a supported service.",
+        "url_unreadable": "The stored URL can't be read any more. Enter it again."
+      },
+      "kinds": {
+        "date_reminder": "Reminders of dates",
+        "low_stock": "Low stock",
+        "publicpage": "Messages from people who found something",
+        "update_available": "New versions of OpenInvento (administrators)"
+      },
+      "kindsTitle": "What you get here",
+      "lastFailed": "The last notification couldn't be sent: {{error}}",
+      "lastRetry": "The last notification couldn't be sent yet and is tried again: {{error}}",
+      "name": "Notifications outside the app",
+      "nameLabel": "Name",
+      "namePlaceholder": "My phone",
+      "newUrl": "New URL",
+      "requestFailed": "That didn't work. Please try again.",
+      "sendTest": "Send test",
+      "servicesLink": "Services and their URLs",
+      "settings": {
+        "allow_own_targets": {
+          "description": "Otherwise only emails to the address of the account can be added. Services and webhooks that are there already keep working.",
+          "label": "Everybody may add services and webhooks"
+        },
+        "keep_days": {
+          "description": "Only when and how they were sent, not what they said.",
+          "label": "Days to keep the list of sent messages"
+        }
+      },
+      "states": {
+        "failed": "Failed",
+        "pending": "Waiting",
+        "sending": "Being sent",
+        "sent": "Sent"
+      },
+      "testRunning": "Sending the test…",
+      "testSent": "The test was sent.",
+      "testTimeout": "The test hasn't been sent yet. Maybe the task scheduler of this instance isn't running.",
+      "url": "URL of the service",
+      "urlHint": "In the format of Apprise. It is stored encrypted and never shown again.",
+      "webhooks": {
+        "add": "Add webhook",
+        "deleteConfirm": "Delete {{name}}? It won't be called any more.",
+        "description": "Call another server when something happens in this inventory.",
+        "enable": "Call {{name}}",
+        "events": "Events",
+        "hideDeliveries": "Hide the last requests",
+        "keyOnce": "Signing key, only shown now. The receiver uses it to check that a request comes from here:",
+        "leftOutEvent": "Summary of left out events",
+        "newKey": "New signing key",
+        "newKeyConfirm": "Create a new signing key? The old one stops working at once.",
+        "noDeliveries": "No recent requests.",
+        "sendAgain": "Send again",
+        "showDeliveries": "Show the last requests",
+        "testEvent": "Test",
+        "title": "Webhooks",
+        "url": "Address",
+        "urlHint": "It is stored encrypted, and only the server name is shown again."
+      }
+    },
     "publicpage": {
       "description": "Shows a contact page to people who scan a label without signing in, so they can report a found item.",
       "name": "Public page"
@@ -828,6 +921,7 @@
       "modules": {
         "description": "Choose which optional modules are available in this instance",
         "noAvailableModules": "No optional modules are installed.",
+        "outboundConfirm": "{{name}} sends data from this instance to other servers. Enable it?",
         "problems": {
           "missing": "Missing: {{names}}.",
           "needs_newer_core": "This module isn't running: it needs a newer version of OpenInvento.",
@@ -837,9 +931,12 @@
         "title": "Modules",
         "uses": {
           "entry-card": "Shows a card on the pages of entries.",
+          "notify": "Sends notifications.",
+          "outbound": "Sends data from this instance to other servers.",
           "page": "Adds its own page to the sidebar.",
           "public-page": "Makes pages or data available to people who are not signed in.",
-          "setting-page": "Adds a settings page for each inventory."
+          "setting-page": "Adds a settings page for each inventory.",
+          "user-setting-page": "Adds a page to the personal settings of each user."
         }
       },
       "name": "Name",
@@ -1022,6 +1119,19 @@
     "languageLabel": "Language",
     "mobileZoomDescription": "Prevent pinch and double-tap zoom in the app on touch devices.",
     "mobileZoomTitle": "Mobile zoom",
+    "moduleSettings": {
+      "description": "Settings of the module {{name}} for this inventory.",
+      "failed": "That didn't work. Please try again.",
+      "invalid": "Check the value of \"{{label}}\".",
+      "loading": "Loading settings…",
+      "notSet": "Not set",
+      "removeSecret": "Remove {{label}}",
+      "save": "Save settings",
+      "saved": "Saved.",
+      "secretSaved": "Saved. Enter a new one to replace it.",
+      "secretUnreadable": "The stored value can't be read any more. Enter it again.",
+      "title": "Settings of {{name}}"
+    },
     "personalAccount": "Personal account",
     "personalAccountDescription": "Update your username, display name, or password.",
     "qrCodesIncludeUrl": "URLs in QR codes",

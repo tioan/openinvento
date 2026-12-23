@@ -68,6 +68,36 @@ class InstanceSettings(models.Model):
         return settings
 
 
+class ModuleSetting(models.Model):
+    """A setting of a module that somebody changed. Its module.json says which there are and their defaults.
+
+    Read and written with modules/module_settings.py.
+    """
+
+    module = models.CharField(max_length=100)
+    # Empty for a setting of the whole instance.
+    inventory = models.ForeignKey(
+        "inventory.Inventory", on_delete=models.CASCADE, null=True, blank=True, related_name="module_settings",
+    )
+    key = models.CharField(max_length=50)
+    # The value of a secret is encrypted.
+    value = models.JSONField()
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("module", "key"), condition=Q(inventory__isnull=True), name="unique_module_setting_of_instance",
+            ),
+            models.UniqueConstraint(
+                fields=("module", "inventory", "key"), condition=Q(inventory__isnull=False),
+                name="unique_module_setting_of_inventory",
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.module}.{self.key}"
+
+
 class Notification(models.Model):
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="notifications")

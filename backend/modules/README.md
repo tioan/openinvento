@@ -32,10 +32,14 @@ without running the module's code:
   `modules.<module-name>.description`, and falls back to these texts.
 - `uses` lists the extension points: `entry-card` (a card in the
   `entry-details` slot), `page` (its own page with a sidebar entry),
-  `setting-page` (a per-inventory settings page), and `public-page` (pages or
-  API endpoints for people who aren't signed in). The
-  instance settings show a fixed sentence for each, and enabling a module with
-  `public-page` asks for confirmation.
+  `setting-page` (a per-inventory settings page), `user-setting-page` (a page in
+  the personal settings), `notify` (notifications of its
+  own kinds), `outbound` (sends data to other servers), and `public-page` (pages
+  or API endpoints for people who aren't signed in). The instance settings show
+  a fixed sentence for each, and enabling a module with `public-page` or
+  `outbound` asks for confirmation.
+
+- `settings` (optional) lists typed settings, see [Settings](#settings).
 
 - `api` and `requires` are only for modules from outside of this repository, see
   [Version of the module API](#version-of-the-module-api).
@@ -93,6 +97,117 @@ Set `url_prefix` or `urlconf` on the app config to customize those defaults.
 Apply module migrations with `python manage.py migrate` after installing a new
 module. Disabling a module hides its frontend and API routes; its database
 tables and data are retained.
+
+## Settings
+
+A module that only needs a few settings doesn't need a model, an API or a form
+for them. It lists them in `module.json`, for the whole instance
+(administrators change them in the instance settings, next to the module) or for
+each inventory (its members change them in the inventory settings):
+
+```json
+"settings": {
+  "instance": [
+    {"key": "keep_days", "label": "Days to keep messages", "type": "number", "default": 7, "min": 1, "max": 90}
+  ],
+  "inventory": [
+    {"key": "public_default", "label": "New collections are public", "type": "bool"},
+    {"key": "size", "label": "Size", "type": "select", "options": [{"value": "s", "label": "Small"}]}
+  ]
+}
+```
+
+- `key`, `label` and `type` are required, `description` and `default` are
+  optional. Types: `string`, `secret`, `bool`, `number` (with optional `min` and
+  `max`) and `select` (with `options`).
+- Without a `default`, a `bool` is `false` and everything else is `None`.
+- A `secret` is stored encrypted. The frontend only learns whether there is one.
+- The texts are English. Translations are in the locale files, below
+  `modules.<module-name>.settings.<key>`: `label`, `description` and
+  `options.<value>`.
+
+```python
+from modules.module_settings import get_module_setting
+
+get_module_setting("<module-name>", "keep_days")
+get_module_setting("<module-name>", "public_default", inventory=inventory)
+```
+
+A stored value that doesn't fit any more, for example after an update with a lower
+`max`, counts as not set. The settings of an inventory are shown on the module's
+settings page if it has one, otherwise on a page of their own. They can only be
+changed by people who are signed in, not with an API key.
+
+## Notifications
+
+A module notifies people with `notify_users()`. It registers its kinds of
+notifications in the `ready()` of its app config and lists `notify` in its
+`module.json`; a system check (`modules.E002`) fails if it doesn't:
+
+```python
+from modules.notify import register_notification_kind
+
+register_notification_kind("<kind>", module="<module-name>")
+```
+
+A kind that concerns the whole instance and not one inventory is registered with
+`about_inventory=False`, so the webhooks of inventories don't offer it.
+
+```python
+from account_auth.services import notify_users
+
+notify_users(
+    inventory.users.all(), kind="<kind>", title="...", message="...", link="/app/...",
+    inventory=inventory, entry=entry,
+)
+```
+
+Call it once for everyone, not once per person, so that it counts as one event.
+With a `source_key`, people who already have the notification get it updated
+instead of a second one. `create_notification()` is for a single person.
+
+A module that passes notifications on registers a handler:
+
+```python
+from modules.notify import register_notification_handler
+
+register_notification_handler("<module-name>", store_for_sending)
+```
+
+It gets a `NotificationEvent` with the notifications that are new, in the same
+transaction. It must not send anything itself, because it runs inside the request
+or job. If it fails, the error is logged and the notifications in the app stay.
+
+## Daily jobs
+
+A module can run a job once a day. It registers the job in the `ready()` of its
+app config:
+
+```python
+from modules.daily_jobs import register_module_daily_job
+
+register_module_daily_job("<module-name>: delete old data", delete_old_data)
+```
+
+The job runs in the scheduler process at midnight server time, or at the time
+passed as `run_at`. After a start it runs once right away if that time has
+passed, so it must do no harm when it runs twice a day. It also runs while the
+module is disabled, because the module's data is kept.
+
+## Interval jobs
+
+A job that has to run more often than once a day is registered the same way,
+with the pause between two runs in seconds:
+
+```python
+from modules.interval_jobs import register_module_interval_job
+
+register_module_interval_job("<module-name>: send messages", send_messages, seconds=5)
+```
+
+It runs in the scheduler process in a thread of its own, so it may wait for the
+network. If it fails, the error is logged and it runs again after the pause. It
+doesn't run if the instance sets `ENABLE_TASK_SCHEDULER=false`.
 
 ## Frontend
 
@@ -154,6 +269,10 @@ registerSettingPage({
 
 The component receives the active `inventoryUuid` and can use a module-owned
 settings API and model for its configuration.
+
+`registerUserSettingPage` does the same for the personal settings of a user. It
+takes the same fields, its component gets no props, and the module lists
+`user-setting-page`.
 
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the

@@ -5,13 +5,15 @@ import { refreshEnabledModules, type ModuleUse } from "./modules"
 export type InstanceSettings = {
   allow_email_login: boolean
   allow_signup: boolean
+  /** Also true without the login by email, if the instance has a mail server for notifications. */
+  users_have_email: boolean
   qr_codes_include_url: boolean
   enabled_modules: string[]
   available_modules: AvailableModule[]
 }
 
 /** A module as its module.json describes it; label and description are the English fallback texts. */
-export type AvailableModule = { name: string; label: string; description: string; uses: ModuleUse[]; problem: ModuleProblem | null }
+export type AvailableModule = { name: string; label: string; description: string; uses: ModuleUse[]; has_settings: boolean; problem: ModuleProblem | null }
 
 /** Why a module can't run in this version. The code is translated below settings.admin.modules.problems. */
 export type ModuleProblem = { code: "needs_newer_core" | "needs_newer_module"; missing: string[] }

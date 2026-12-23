@@ -24,7 +24,7 @@ from account_auth.permissions import (
     instance_admin_required_error,
     is_instance_admin,
 )
-from account_auth.serializers import InstanceSettingsSerializer
+from account_auth.serializers import InstanceSettingsSerializer, users_have_email
 from inventory.models import ArticleAttachment, InventoryEntry
 from modules.registry import get_available_modules, get_incompatible_modules
 
@@ -49,8 +49,15 @@ def modules_view(request):
     enabled = InstanceSettings.get_solo().enabled_modules
     incompatible = {module.name for module in get_incompatible_modules()}
     enabled = [name for name in enabled if name not in incompatible]
-    uses = {module.name: list(module.manifest.uses) for module in get_available_modules() if module.name in enabled}
-    return Response({"modules": enabled, "uses": uses})
+    modules = [module for module in get_available_modules() if module.name in enabled]
+    return Response({
+        "modules": enabled,
+        "uses": {module.name: list(module.manifest.uses) for module in modules},
+        # Modules with settings for each inventory, and their English names as a fallback.
+        "inventory_settings": {
+            module.name: module.manifest.name for module in modules if module.manifest.inventory_settings
+        },
+    })
 
 
 # General Endpoints for instance settings
@@ -158,6 +165,7 @@ def _module_details(module):
         "uses": list(module.manifest.uses),
         # Why the module can't run here, with the names of what is missing, or None.
         "problem": {"code": problem.code, "missing": list(problem.missing)} if problem else None,
+        "has_settings": bool(module.manifest.instance_settings),
     }
 
 
@@ -183,6 +191,7 @@ class InstanceSettingsView(APIView):
         return Response({
             **InstanceSettingsSerializer(InstanceSettings.get_solo()).data,
             "allow_signup": settings.ENABLE_SIGNUP and not settings.DISABLE_LOCAL_LOGIN,
+            "users_have_email": users_have_email(),
             "enabled_modules": InstanceSettings.get_solo().enabled_modules,
             "available_modules": _module_list(),
         })
@@ -204,6 +213,7 @@ class InstanceSettingsView(APIView):
             return Response({
                 **serializer.data,
                 "allow_signup": settings.ENABLE_SIGNUP and not settings.DISABLE_LOCAL_LOGIN,
+                "users_have_email": users_have_email(),
                 "enabled_modules": instance_settings.enabled_modules,
                 "available_modules": _module_list(),
             })

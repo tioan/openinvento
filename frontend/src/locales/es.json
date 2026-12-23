@@ -610,8 +610,14 @@
     "layoutHorizontal": "Horizontal"
   },
   "modules": {
-    "ai_assistant": { "name": "Asistente de IA", "description": "Ofrece chat de IA y creación rápida de artículos con un LLM configurado." },
-    "mcp": { "name": "MCP", "description": "Activa integraciones de Model Context Protocol para este inventario." },
+    "ai_assistant": {
+      "name": "Asistente de IA",
+      "description": "Ofrece chat de IA y creación rápida de artículos con un LLM configurado."
+    },
+    "mcp": {
+      "name": "MCP",
+      "description": "Activa integraciones de Model Context Protocol para este inventario."
+    },
     "loans": {
       "name": "Préstamos",
       "description": "Registra qué artículos y cajas están prestados y cuándo deben devolverse."
@@ -623,6 +629,99 @@
     "publicpage": {
       "name": "Página pública",
       "description": "Muestra una página de contacto a quien escanee una etiqueta sin iniciar sesión, para que pueda avisar de un objeto encontrado."
+    },
+    "notifications": {
+      "add": "Añadir un canal",
+      "addEmail": "Recibir correos",
+      "addEmailHint": "A {{address}}, la dirección de tu cuenta.",
+      "addService": "Añadir servicio",
+      "changeUrl": "Cambiar URL",
+      "channels": {
+        "description": "Recibe tus notificaciones también por correo o en un servicio de chat o push.",
+        "title": "Notificaciones fuera de la aplicación"
+      },
+      "deleteConfirm": "¿Eliminar {{name}}? Ya no recibirás notificaciones allí.",
+      "description": "Envía las notificaciones de la aplicación también por correo o a servicios de chat y push como ntfy, Matrix o Telegram. Cada persona elige lo que recibe. Los inventarios pueden llamar a webhooks.",
+      "emailName": "Correo",
+      "enableChannel": "Enviar notificaciones a {{name}}",
+      "errors": {
+        "account_without_email": "Tu cuenta no tiene dirección de correo.",
+        "channel_exists": "Ya recibes notificaciones por correo.",
+        "connection_failed": "No se pudo contactar con el servidor.",
+        "email_login_failed": "El servidor de correo no aceptó el inicio de sesión de esta instancia.",
+        "email_not_configured": "Esta instancia no tiene servidor de correo.",
+        "expired": "Era demasiado antigua para enviarla.",
+        "internal_error": "Algo falló en esta instancia. El registro del servidor dice más.",
+        "invalid_webhook_url": "Introduce una dirección que empiece por https:// o http://.",
+        "no_address": "Tu cuenta no tiene dirección de correo.",
+        "not_accepted": "No se pudo contactar con el servicio o no aceptó el mensaje. Comprueba la URL.",
+        "own_targets_disabled": "Un administrador ha desactivado la opción de añadir servicios y webhooks.",
+        "rejected": "El servidor rechazó el mensaje.",
+        "sender_not_running": "Ahora mismo no se envía nada, porque el planificador de tareas de esta instancia no está en marcha.",
+        "target_not_allowed": "No se pueden enviar mensajes a esta dirección. Un administrador puede permitir redes con NOTIFICATIONS_ALLOWED_NETWORKS.",
+        "timed_out": "El servidor tardó demasiado en responder.",
+        "too_many_channels": "No puedes tener más de {{limit}} canales.",
+        "too_many_tests": "Espera un minuto antes de la siguiente prueba.",
+        "too_many_webhooks": "Un inventario no puede tener más de {{limit}} webhooks.",
+        "unknown_service": "Esta no es la URL de un servicio compatible.",
+        "url_unreadable": "La URL guardada ya no se puede leer. Introdúcela de nuevo."
+      },
+      "kinds": {
+        "date_reminder": "Recordatorios de fechas",
+        "low_stock": "Existencias bajas",
+        "publicpage": "Mensajes de personas que encontraron algo",
+        "update_available": "Nuevas versiones de OpenInvento (administradores)"
+      },
+      "kindsTitle": "Lo que recibes aquí",
+      "lastFailed": "No se pudo enviar la última notificación: {{error}}",
+      "lastRetry": "La última notificación aún no se pudo enviar y se volverá a intentar: {{error}}",
+      "name": "Notificaciones fuera de la aplicación",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "Mi teléfono",
+      "newUrl": "Nueva URL",
+      "requestFailed": "No ha funcionado. Inténtalo de nuevo.",
+      "sendTest": "Enviar prueba",
+      "servicesLink": "Servicios y sus URL",
+      "settings": {
+        "allow_own_targets": {
+          "description": "Si no, solo se pueden añadir correos a la dirección de la cuenta. Los servicios y webhooks existentes siguen funcionando.",
+          "label": "Todos pueden añadir servicios y webhooks"
+        },
+        "keep_days": {
+          "description": "Solo cuándo y cómo se enviaron, no lo que decían.",
+          "label": "Días que se conserva la lista de mensajes enviados"
+        }
+      },
+      "states": {
+        "failed": "Fallido",
+        "pending": "En espera",
+        "sending": "Enviando",
+        "sent": "Enviado"
+      },
+      "testRunning": "Enviando la prueba…",
+      "testSent": "La prueba se envió.",
+      "testTimeout": "La prueba aún no se ha enviado. Quizá el planificador de tareas de esta instancia no esté en marcha.",
+      "url": "URL del servicio",
+      "urlHint": "En el formato de Apprise. Se guarda cifrada y no se vuelve a mostrar.",
+      "webhooks": {
+        "add": "Añadir webhook",
+        "deleteConfirm": "¿Eliminar {{name}}? Ya no se llamará.",
+        "description": "Llama a otro servidor cuando ocurra algo en este inventario.",
+        "enable": "Llamar a {{name}}",
+        "events": "Eventos",
+        "hideDeliveries": "Ocultar las últimas solicitudes",
+        "keyOnce": "Clave de firma, solo se muestra ahora. El receptor comprueba con ella que una solicitud viene de aquí:",
+        "leftOutEvent": "Resumen de eventos omitidos",
+        "newKey": "Nueva clave de firma",
+        "newKeyConfirm": "¿Crear una nueva clave de firma? La anterior deja de funcionar al instante.",
+        "noDeliveries": "Ninguna solicitud reciente.",
+        "sendAgain": "Enviar de nuevo",
+        "showDeliveries": "Mostrar las últimas solicitudes",
+        "testEvent": "Prueba",
+        "title": "Webhooks",
+        "url": "Dirección",
+        "urlHint": "Se guarda cifrada y solo se vuelve a mostrar el nombre del servidor."
+      }
     }
   },
   "navActions": {
@@ -782,14 +881,18 @@
           "entry-card": "Muestra una tarjeta en las páginas de las entradas.",
           "page": "Añade su propia página a la barra lateral.",
           "setting-page": "Añade una página de ajustes a cada inventario.",
-          "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión."
+          "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión.",
+          "notify": "Envía notificaciones.",
+          "outbound": "Envía datos de esta instancia a otros servidores.",
+          "user-setting-page": "Añade una página a los ajustes personales de cada persona."
         },
         "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?",
         "problems": {
           "missing": "Falta: {{names}}.",
           "needs_newer_core": "Este módulo no está en marcha: necesita una versión más reciente de OpenInvento.",
           "needs_newer_module": "Este módulo no está en marcha: se escribió para una versión anterior de OpenInvento y necesita una actualización."
-        }
+        },
+        "outboundConfirm": "{{name}} envía datos de esta instancia a otros servidores. ¿Activarlo?"
       },
       "name": "Nombre",
       "newUser": "Nuevo usuario",
@@ -898,8 +1001,29 @@
         "empty": "Todavía no hay etiquetas. Crea una para empezar."
       },
       "membersMenuDescription": "Gestiona quién puede acceder a este inventario.",
-      "ai": { "title": "Chat de IA y creación rápida con IA", "description": "Configura el chat de IA y la creación rápida con IA para este inventario.", "menuDescription": "Activa y configura el chat de IA y la creación rápida con IA.", "enable": "Activar chat de IA", "enableDescription": "Mostrar el chat de IA en la barra lateral.", "provider": "Proveedor LLM", "providerRequired": "Elige un proveedor aquí para completar la configuración del chat de IA.", "chooseProvider": "Elige un LLM configurado", "addProvider": "Añade un LLM en proveedores externos para activar el chat de IA o la creación rápida.", "quickCreationDescription": "Genera los detalles de un artículo a partir de una descripción.", "quickCreationEnable": "Activar creación rápida con IA", "quickCreationEnableDescription": "Mostrar un campo de IA en la página de creación de artículos.", "quickCreationProvider": "Proveedor LLM para la creación rápida con IA", "quickCreationProviderRequired": "Elige un proveedor aquí para completar la configuración de creación rápida con IA.", "quickCreationTitle": "Creación rápida con IA" },
-      "mcp": { "title": "MCP", "description": "Configura el acceso de Model Context Protocol para este inventario.", "enable": "Activar MCP", "enableDescription": "Permitir que las integraciones MCP accedan a este inventario." },
+      "ai": {
+        "title": "Chat de IA y creación rápida con IA",
+        "description": "Configura el chat de IA y la creación rápida con IA para este inventario.",
+        "menuDescription": "Activa y configura el chat de IA y la creación rápida con IA.",
+        "enable": "Activar chat de IA",
+        "enableDescription": "Mostrar el chat de IA en la barra lateral.",
+        "provider": "Proveedor LLM",
+        "providerRequired": "Elige un proveedor aquí para completar la configuración del chat de IA.",
+        "chooseProvider": "Elige un LLM configurado",
+        "addProvider": "Añade un LLM en proveedores externos para activar el chat de IA o la creación rápida.",
+        "quickCreationDescription": "Genera los detalles de un artículo a partir de una descripción.",
+        "quickCreationEnable": "Activar creación rápida con IA",
+        "quickCreationEnableDescription": "Mostrar un campo de IA en la página de creación de artículos.",
+        "quickCreationProvider": "Proveedor LLM para la creación rápida con IA",
+        "quickCreationProviderRequired": "Elige un proveedor aquí para completar la configuración de creación rápida con IA.",
+        "quickCreationTitle": "Creación rápida con IA"
+      },
+      "mcp": {
+        "title": "MCP",
+        "description": "Configura el acceso de Model Context Protocol para este inventario.",
+        "enable": "Activar MCP",
+        "enableDescription": "Permitir que las integraciones MCP accedan a este inventario."
+      },
       "dangerMenuDescription": "Elimina este inventario y su contenido.",
       "sectionNotFound": "No se encontró esta página de configuración.",
       "general": "General",
@@ -968,10 +1092,44 @@
     "userTab": "Configuración de usuario",
     "userSettingsDescription": "Gestiona tu cuenta, acceso a la API y preferencias de interfaz.",
     "uiSettingsDescription": "Elige el idioma, tema y preferencias de accesibilidad.",
-    "settingsOverview": "Resumen de configuración"
+    "settingsOverview": "Resumen de configuración",
+    "moduleSettings": {
+      "description": "Ajustes del módulo {{name}} para este inventario.",
+      "failed": "No ha funcionado. Inténtalo de nuevo.",
+      "invalid": "Comprueba el valor de «{{label}}».",
+      "loading": "Cargando ajustes…",
+      "notSet": "Sin definir",
+      "removeSecret": "Eliminar {{label}}",
+      "save": "Guardar ajustes",
+      "saved": "Guardado.",
+      "secretSaved": "Guardado. Introduce uno nuevo para reemplazarlo.",
+      "secretUnreadable": "El valor guardado ya no se puede leer. Introdúcelo de nuevo.",
+      "title": "Ajustes de {{name}}"
+    }
   },
-  "aiChat": { "title": "Chat de IA", "description": "Pregunta sobre tu inventario y encuentra artículos.", "welcome": "¿Cómo puedo ayudarte?", "placeholder": "Mensaje para el chat de IA...", "send": "Enviar", "clear": "Borrar chat", "thinking": "Pensando...", "error": "No se pudo obtener una respuesta.", "notConfigured": "El chat de IA no está configurado para este inventario.", "disclaimer": "Las respuestas de la IA pueden ser inexactas. Revisa los detalles antes de realizar cambios." },
-  "aiQuickCreation": { "error": "No se pudo generar el borrador del artículo.", "generate": "Completar formulario", "generating": "Generando...", "open": "Creación rápida con IA", "promptLabel": "Describe el artículo", "promptPlaceholder": "Por ejemplo: un taladro inalámbrico con dos baterías y un maletín", "speechError": "No se pudo iniciar el reconocimiento de voz. Comprueba los permisos del micrófono e inténtalo de nuevo.", "startListening": "Iniciar dictado", "stopListening": "Detener dictado" },
+  "aiChat": {
+    "title": "Chat de IA",
+    "description": "Pregunta sobre tu inventario y encuentra artículos.",
+    "welcome": "¿Cómo puedo ayudarte?",
+    "placeholder": "Mensaje para el chat de IA...",
+    "send": "Enviar",
+    "clear": "Borrar chat",
+    "thinking": "Pensando...",
+    "error": "No se pudo obtener una respuesta.",
+    "notConfigured": "El chat de IA no está configurado para este inventario.",
+    "disclaimer": "Las respuestas de la IA pueden ser inexactas. Revisa los detalles antes de realizar cambios."
+  },
+  "aiQuickCreation": {
+    "error": "No se pudo generar el borrador del artículo.",
+    "generate": "Completar formulario",
+    "generating": "Generando...",
+    "open": "Creación rápida con IA",
+    "promptLabel": "Describe el artículo",
+    "promptPlaceholder": "Por ejemplo: un taladro inalámbrico con dos baterías y un maletín",
+    "speechError": "No se pudo iniciar el reconocimiento de voz. Comprueba los permisos del micrófono e inténtalo de nuevo.",
+    "startListening": "Iniciar dictado",
+    "stopListening": "Detener dictado"
+  },
   "sidebar": {
     "aiChat": "Chat de IA",
     "areas": "áreas",
