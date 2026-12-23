@@ -613,6 +613,7 @@
         "invalid_webhook_url": "Saisissez une adresse commençant par https:// ou http://.",
         "no_address": "Votre compte n'a pas d'adresse e-mail.",
         "not_accepted": "Le service n'a pas pu être joint ou n'a pas accepté le message. Vérifiez l'URL.",
+        "own_targets_disabled": "Un administrateur a désactivé l'ajout de services et de webhooks.",
         "rejected": "Le serveur a refusé le message.",
         "sender_not_running": "Rien n'est envoyé pour le moment, car le planificateur de tâches de cette instance n'est pas actif.",
         "target_not_allowed": "L'envoi à cette adresse n'est pas autorisé. Un administrateur peut autoriser des réseaux avec NOTIFICATIONS_ALLOWED_NETWORKS.",
@@ -638,6 +639,16 @@
       "requestFailed": "Cela n'a pas fonctionné. Veuillez réessayer.",
       "sendTest": "Envoyer un test",
       "servicesLink": "Services et leurs URL",
+      "settings": {
+        "allow_own_targets": {
+          "description": "Sinon, seuls les e-mails à l'adresse du compte peuvent être ajoutés. Les services et webhooks existants continuent de fonctionner.",
+          "label": "Tout le monde peut ajouter des services et des webhooks"
+        },
+        "keep_days": {
+          "description": "Seulement quand et comment ils ont été envoyés, pas leur contenu.",
+          "label": "Jours de conservation de la liste des messages envoyés"
+        }
+      },
       "states": {
         "failed": "Échec",
         "pending": "En attente",
@@ -1012,7 +1023,20 @@
     "userTab": "Paramètres utilisateur",
     "userSettingsDescription": "Gérez votre compte, l’accès à l’API et les préférences d’interface.",
     "uiSettingsDescription": "Choisissez la langue, le thème et les préférences d’accessibilité.",
-    "settingsOverview": "Aperçu des paramètres"
+    "settingsOverview": "Aperçu des paramètres",
+    "moduleSettings": {
+      "description": "Paramètres du module {{name}} pour cet inventaire.",
+      "failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+      "invalid": "Vérifiez la valeur de « {{label}} ».",
+      "loading": "Chargement des paramètres…",
+      "notSet": "Non défini",
+      "removeSecret": "Supprimer {{label}}",
+      "save": "Enregistrer les paramètres",
+      "saved": "Enregistré.",
+      "secretSaved": "Enregistré. Saisissez une nouvelle valeur pour la remplacer.",
+      "secretUnreadable": "La valeur enregistrée n'est plus lisible. Saisissez-la à nouveau.",
+      "title": "Paramètres de {{name}}"
+    }
   },
   "aiChat": { "title": "Chat IA", "description": "Posez des questions sur votre inventaire et trouvez des articles.", "welcome": "Comment puis-je aider ?", "placeholder": "Message au chat IA...", "send": "Envoyer", "clear": "Effacer le chat", "thinking": "Réflexion...", "error": "Aucune réponse reçue.", "notConfigured": "Le chat IA n’est pas configuré pour cet inventaire.", "disclaimer": "Les réponses de l’IA peuvent être inexactes. Vérifiez les détails avant toute modification." },
   "aiQuickCreation": { "error": "Impossible de générer le brouillon de l’article.", "generate": "Remplir le formulaire", "generating": "Génération...", "open": "Création rapide avec l’IA", "promptLabel": "Décrivez l’article", "promptPlaceholder": "Par exemple : une perceuse sans fil avec deux batteries et une mallette", "speechError": "Impossible de démarrer la reconnaissance vocale. Vérifiez l’autorisation du microphone et réessayez.", "startListening": "Démarrer la dictée", "stopListening": "Arrêter la dictée" },

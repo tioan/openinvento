@@ -39,6 +39,8 @@ without running the module's code:
   a fixed sentence for each, and enabling a module with `public-page` or
   `outbound` asks for confirmation.
 
+- `settings` (optional) lists typed settings, see [Settings](#settings).
+
 The manifest is read strictly: a missing file, unknown keys, unknown `uses`
 values or a missing `name` stop the start with a message that names the module
 and the problem.
@@ -70,6 +72,46 @@ Set `url_prefix` or `urlconf` on the app config to customize those defaults.
 Apply module migrations with `python manage.py migrate` after installing a new
 module. Disabling a module hides its frontend and API routes; its database
 tables and data are retained.
+
+## Settings
+
+A module that only needs a few settings doesn't need a model, an API or a form
+for them. It lists them in `module.json`, for the whole instance
+(administrators change them in the instance settings, next to the module) or for
+each inventory (its members change them in the inventory settings):
+
+```json
+"settings": {
+  "instance": [
+    {"key": "keep_days", "label": "Days to keep messages", "type": "number", "default": 7, "min": 1, "max": 90}
+  ],
+  "inventory": [
+    {"key": "public_default", "label": "New collections are public", "type": "bool"},
+    {"key": "size", "label": "Size", "type": "select", "options": [{"value": "s", "label": "Small"}]}
+  ]
+}
+```
+
+- `key`, `label` and `type` are required, `description` and `default` are
+  optional. Types: `string`, `secret`, `bool`, `number` (with optional `min` and
+  `max`) and `select` (with `options`).
+- Without a `default`, a `bool` is `false` and everything else is `None`.
+- A `secret` is stored encrypted. The frontend only learns whether there is one.
+- The texts are English. Translations are in the locale files, below
+  `modules.<module-name>.settings.<key>`: `label`, `description` and
+  `options.<value>`.
+
+```python
+from modules.module_settings import get_module_setting
+
+get_module_setting("<module-name>", "keep_days")
+get_module_setting("<module-name>", "public_default", inventory=inventory)
+```
+
+A stored value that doesn't fit any more, for example after an update with a lower
+`max`, counts as not set. The settings of an inventory are shown on the module's
+settings page if it has one, otherwise on a page of their own. They can only be
+changed by people who are signed in, not with an API key.
 
 ## Notifications
 

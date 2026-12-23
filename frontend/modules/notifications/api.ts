@@ -33,6 +33,8 @@ export type ChannelList = {
   channels: Channel[]
   kinds: NotificationKind[]
   email: { address: string | null; problem: string | null }
+  /** False: an administrator only allows emails, no services and webhooks. */
+  own_targets_allowed: boolean
   sender_running: boolean | null
 }
 
@@ -61,7 +63,13 @@ export type Webhook = {
   last_delivery: Delivery | null
 }
 
-export type WebhookList = { webhooks: Webhook[]; kinds: NotificationKind[]; sender_running: boolean | null }
+export type WebhookList = {
+  webhooks: Webhook[]
+  kinds: NotificationKind[]
+  /** False: an administrator doesn't allow new webhooks. */
+  own_targets_allowed: boolean
+  sender_running: boolean | null
+}
 
 const webhooksPath = (inventory: string) => `/api/outbound-notifications/inventories/${inventory}/webhooks/`
 

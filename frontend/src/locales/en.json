@@ -626,6 +626,7 @@
         "invalid_webhook_url": "Enter an address that starts with https:// or http://.",
         "no_address": "Your account has no email address.",
         "not_accepted": "The service couldn't be reached or didn't accept the message. Check the URL.",
+        "own_targets_disabled": "An administrator has switched off adding services and webhooks.",
         "rejected": "The server refused the message.",
         "sender_not_running": "Nothing is sent at the moment, because the task scheduler of this instance isn't running.",
         "target_not_allowed": "Messages may not go to this address. An administrator can allow networks with NOTIFICATIONS_ALLOWED_NETWORKS.",
@@ -651,6 +652,16 @@
       "requestFailed": "That didn't work. Please try again.",
       "sendTest": "Send test",
       "servicesLink": "Services and their URLs",
+      "settings": {
+        "allow_own_targets": {
+          "description": "Otherwise only emails to the address of the account can be added. Services and webhooks that are there already keep working.",
+          "label": "Everybody may add services and webhooks"
+        },
+        "keep_days": {
+          "description": "Only when and how they were sent, not what they said.",
+          "label": "Days to keep the list of sent messages"
+        }
+      },
       "states": {
         "failed": "Failed",
         "pending": "Waiting",
@@ -1056,6 +1067,19 @@
     "languageLabel": "Language",
     "mobileZoomDescription": "Prevent pinch and double-tap zoom in the app on touch devices.",
     "mobileZoomTitle": "Mobile zoom",
+    "moduleSettings": {
+      "description": "Settings of the module {{name}} for this inventory.",
+      "failed": "That didn't work. Please try again.",
+      "invalid": "Check the value of \"{{label}}\".",
+      "loading": "Loading settings…",
+      "notSet": "Not set",
+      "removeSecret": "Remove {{label}}",
+      "save": "Save settings",
+      "saved": "Saved.",
+      "secretSaved": "Saved. Enter a new one to replace it.",
+      "secretUnreadable": "The stored value can't be read any more. Enter it again.",
+      "title": "Settings of {{name}}"
+    },
     "personalAccount": "Personal account",
     "personalAccountDescription": "Update your username, display name, or password.",
     "qrCodesIncludeUrl": "URLs in QR codes",

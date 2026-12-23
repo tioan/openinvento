@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from modules.module_settings import get_module_setting
 from modules.notify import get_notification_kinds
 from openinvento.api_errors import ApiError, api_error, field_error, required_parameter
 
@@ -22,6 +23,11 @@ def available_kinds(*, webhooks=False):
     ]
 
 
+def own_targets_allowed():
+    """Whether people may have messages sent to addresses that they enter themselves."""
+    return get_module_setting("notifications", "allow_own_targets")
+
+
 class DeliverySerializer(serializers.ModelSerializer):
     class Meta:
         model = Delivery
@@ -36,6 +42,12 @@ class TargetSerializer(serializers.ModelSerializer):
     needs_url = serializers.BooleanField(read_only=True)
     kinds = serializers.ListField(child=serializers.CharField(max_length=40), required=False)
     last_delivery = serializers.SerializerMethodField()
+
+    def validate_url(self, value):
+        # Also for a target that is there already: with a new URL it is another one.
+        if not own_targets_allowed():
+            raise api_error(ApiError.OWN_TARGETS_DISABLED)
+        return value
 
     def get_last_delivery(self, target):
         # A row that still waits for its first attempt says nothing about the target yet.

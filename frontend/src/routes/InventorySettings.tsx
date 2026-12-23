@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router"
-import { ArrowLeft, Copy, Download, KeyRound, Plus, Settings2, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus, Users, Database, QrCode, Plug, Tags } from "lucide-react"
+import { ArrowLeft, Blocks, Copy, Download, KeyRound, Plus, Settings2, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus, Users, Database, QrCode, Plug, Tags } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
 import { Button } from "@/components/ui/button"
@@ -31,7 +31,8 @@ import { getCurrentSession } from "@/utils/api/auth"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { LABEL_CODE_GROUPINGS, formatLabelCode } from "@/utils/label-code"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
-import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
+import { ModuleSettingsForm } from "@/components/settings/ModuleSettingsForm"
+import { getModulesUsing, getModulesWithInventorySettings, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 import { getSettingPageRegistrations } from "@/slots/slot-manager"
 
 export default function InventorySettingsPage() {
@@ -61,8 +62,12 @@ export default function InventorySettingsPage() {
   const [tagColor, setTagColor] = useState("#6b7280")
   const [editingTag, setEditingTag] = useState<string | null>(null)
   const [enabledSettingModules, setEnabledSettingModules] = useState<string[]>([])
+  const [modulesWithSettings, setModulesWithSettings] = useState<Record<string, string>>({})
   useEffect(() => {
-    const load = () => void getModulesUsing("setting-page", true).then(setEnabledSettingModules).catch(() => setEnabledSettingModules([]))
+    const load = () => {
+      void getModulesUsing("setting-page", true).then(setEnabledSettingModules).catch(() => setEnabledSettingModules([]))
+      void getModulesWithInventorySettings().then(setModulesWithSettings).catch(() => setModulesWithSettings({}))
+    }
     load()
     window.addEventListener(MODULES_CHANGED_EVENT, load)
     return () => window.removeEventListener(MODULES_CHANGED_EVENT, load)
@@ -268,6 +273,11 @@ export default function InventorySettingsPage() {
     }
   }
 
+  const settingPages = getSettingPageRegistrations().filter((page) => enabledSettingModules.includes(page.module))
+  // The settings from module.json are on the module's own settings page, or on one that core adds for them.
+  const settingsOnlyModules = Object.entries(modulesWithSettings)
+    .filter(([module]) => !settingPages.some((page) => page.module === module))
+    .map(([module, name]) => ({ module, id: `module-${module}`, label: t(`modules.${module}.name`, { defaultValue: name }) }))
 
   const sections = [
     { id: "general", label: t("settings.inventory.general"), description: t("settings.inventory.generalMenuDescription"), icon: Settings2 },
@@ -275,12 +285,17 @@ export default function InventorySettingsPage() {
     { id: "tags", label: t("settings.inventory.tags.title"), description: t("settings.inventory.tags.description"), menuDescription: t("settings.inventory.tags.menuDescription"), icon: Tags, count: tags.length },
     { id: "data", label: t("settings.inventory.manageInventoryData"), description: t("settings.inventory.dataMenuDescription"), icon: Database },
     { id: "providers", label: t("settings.inventory.providers.title"), description: t("settings.inventory.providers.description"), menuDescription: t("settings.inventory.providers.menuDescription"), icon: Plug, count: providers.length },
-    ...getSettingPageRegistrations().filter((page) => enabledSettingModules.includes(page.module)).map((page) => ({ id: page.path, label: t(page.titleKey), description: t(page.descriptionKey), icon: page.icon })),
+    ...settingPages.map((page) => ({ id: page.path, label: t(page.titleKey), description: t(page.descriptionKey), icon: page.icon })),
+    ...settingsOnlyModules.map(({ id, label }) => ({ id, label, description: t("settings.moduleSettings.description", { name: label }), icon: Blocks })),
     { id: "members", label: t("settings.inventory.members"), description: t("settings.inventory.membersMenuDescription"), icon: Users, count: membership?.members.length ?? 0 },
     { id: "danger", label: t("settings.inventory.dangerZone"), description: t("settings.inventory.dangerMenuDescription"), icon: TriangleAlert },
   ]
   const currentSection = sections.find((item) => item.id === section)
-  const currentSettingPage = getSettingPageRegistrations().find((page) => page.path === section && enabledSettingModules.includes(page.module))
+  const currentSettingPage = settingPages.find((page) => page.path === section)
+  // A module with several pages has the form on the first one.
+  const moduleWithForm = settingsOnlyModules.find((item) => item.id === section)?.module
+    ?? (currentSettingPage && currentSettingPage.module in modulesWithSettings
+      && settingPages.find((page) => page.module === currentSettingPage.module) === currentSettingPage ? currentSettingPage.module : undefined)
 
   return (
     <BaseScreen title={t("settings.inventory.title")} description={membership?.inventory.name} headingless={Boolean(section)}>
@@ -469,6 +484,7 @@ export default function InventorySettingsPage() {
 
               </div>
             </section>}
+            {moduleWithForm && <ModuleSettingsForm key={`${moduleWithForm}:${membership.inventory.uuid}`} module={moduleWithForm} inventoryUuid={membership.inventory.uuid} />}
             {currentSettingPage && <currentSettingPage.component inventoryUuid={membership.inventory.uuid} />}
 
             {section === "members" && <>

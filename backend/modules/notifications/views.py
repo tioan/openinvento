@@ -18,6 +18,7 @@ from .serializers import (
     WebhookSerializer,
     available_kinds,
     email_problem,
+    own_targets_allowed,
 )
 
 TESTS_PER_MINUTE = 5
@@ -41,6 +42,7 @@ class ChannelListView(SessionOnlyView):
             "channels": ChannelSerializer(channels, many=True).data,
             "kinds": [{"kind": kind.kind, "module": kind.module} for kind in available_kinds()],
             "email": {"address": request.user.email, "problem": problem.code if problem else None},
+            "own_targets_allowed": own_targets_allowed(),
             # False: nothing is sent at the moment. None: unknown.
             "sender_running": sender_running(),
         })
@@ -105,6 +107,7 @@ class WebhookListView(InventoryView):
         return Response({
             "webhooks": WebhookSerializer(webhooks, many=True).data,
             "kinds": [{"kind": kind.kind, "module": kind.module} for kind in available_kinds(webhooks=True)],
+            "own_targets_allowed": own_targets_allowed(),
             "sender_running": sender_running(),
         })
 

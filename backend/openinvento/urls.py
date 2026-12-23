@@ -4,6 +4,7 @@ from django.urls import include, path, re_path
 from account_auth import urls as auth_urls
 from inventory import urls as inventory_api_urls
 from modules.registry import get_available_modules
+from modules.views import InstanceModuleSettingsView, InventoryModuleSettingsView
 from third_party_providers import urls as third_party_provider_urls
 
 from .views import (
@@ -18,6 +19,11 @@ from .views import (
 urlpatterns = [
     path("api/health", health_view, name="health"),
     path("api/modules/", modules_view, name="modules"),
+    path("api/modules/<str:module>/settings/", InstanceModuleSettingsView.as_view(), name="module-settings"),
+    path(
+        "api/modules/<str:module>/settings/<uuid:inventory_uuid>/", InventoryModuleSettingsView.as_view(),
+        name="module-inventory-settings",
+    ),
     path("api/instance-settings/backup/", InstanceBackupView.as_view(), name="instance-backup"),
     path("api/instance-settings/version-check/", VersionCheckView.as_view(), name="version-check"),
     path("api/instance-settings/", InstanceSettingsView.as_view(), name="instance-settings"),

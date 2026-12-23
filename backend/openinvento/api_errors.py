@@ -88,6 +88,7 @@ class ApiError(Enum):
     INVALID_WEBHOOK_URL = (400, "Enter an address that starts with https:// or http://.")
     TOO_MANY_WEBHOOKS = (400, "You can't add more webhooks to this inventory.")
     TOO_MANY_CHANNELS = (400, "You can't add more channels.")
+    OWN_TARGETS_DISABLED = (403, "Adding services and webhooks is switched off on this instance.")
 
     def __init__(self, status, detail):
         self.status = status

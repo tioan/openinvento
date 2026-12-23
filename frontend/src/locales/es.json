@@ -613,6 +613,7 @@
         "invalid_webhook_url": "Introduce una dirección que empiece por https:// o http://.",
         "no_address": "Tu cuenta no tiene dirección de correo.",
         "not_accepted": "No se pudo contactar con el servicio o no aceptó el mensaje. Comprueba la URL.",
+        "own_targets_disabled": "Un administrador ha desactivado la opción de añadir servicios y webhooks.",
         "rejected": "El servidor rechazó el mensaje.",
         "sender_not_running": "Ahora mismo no se envía nada, porque el planificador de tareas de esta instancia no está en marcha.",
         "target_not_allowed": "No se pueden enviar mensajes a esta dirección. Un administrador puede permitir redes con NOTIFICATIONS_ALLOWED_NETWORKS.",
@@ -638,6 +639,16 @@
       "requestFailed": "No ha funcionado. Inténtalo de nuevo.",
       "sendTest": "Enviar prueba",
       "servicesLink": "Servicios y sus URL",
+      "settings": {
+        "allow_own_targets": {
+          "description": "Si no, solo se pueden añadir correos a la dirección de la cuenta. Los servicios y webhooks existentes siguen funcionando.",
+          "label": "Todos pueden añadir servicios y webhooks"
+        },
+        "keep_days": {
+          "description": "Solo cuándo y cómo se enviaron, no lo que decían.",
+          "label": "Días que se conserva la lista de mensajes enviados"
+        }
+      },
       "states": {
         "failed": "Fallido",
         "pending": "En espera",
@@ -1012,7 +1023,20 @@
     "userTab": "Configuración de usuario",
     "userSettingsDescription": "Gestiona tu cuenta, acceso a la API y preferencias de interfaz.",
     "uiSettingsDescription": "Elige el idioma, tema y preferencias de accesibilidad.",
-    "settingsOverview": "Resumen de configuración"
+    "settingsOverview": "Resumen de configuración",
+    "moduleSettings": {
+      "description": "Ajustes del módulo {{name}} para este inventario.",
+      "failed": "No ha funcionado. Inténtalo de nuevo.",
+      "invalid": "Comprueba el valor de «{{label}}».",
+      "loading": "Cargando ajustes…",
+      "notSet": "Sin definir",
+      "removeSecret": "Eliminar {{label}}",
+      "save": "Guardar ajustes",
+      "saved": "Guardado.",
+      "secretSaved": "Guardado. Introduce uno nuevo para reemplazarlo.",
+      "secretUnreadable": "El valor guardado ya no se puede leer. Introdúcelo de nuevo.",
+      "title": "Ajustes de {{name}}"
+    }
   },
   "aiChat": { "title": "Chat de IA", "description": "Pregunta sobre tu inventario y encuentra artículos.", "welcome": "¿Cómo puedo ayudarte?", "placeholder": "Mensaje para el chat de IA...", "send": "Enviar", "clear": "Borrar chat", "thinking": "Pensando...", "error": "No se pudo obtener una respuesta.", "notConfigured": "El chat de IA no está configurado para este inventario.", "disclaimer": "Las respuestas de la IA pueden ser inexactas. Revisa los detalles antes de realizar cambios." },
   "aiQuickCreation": { "error": "No se pudo generar el borrador del artículo.", "generate": "Completar formulario", "generating": "Generando...", "open": "Creación rápida con IA", "promptLabel": "Describe el artículo", "promptPlaceholder": "Por ejemplo: un taladro inalámbrico con dos baterías y un maletín", "speechError": "No se pudo iniciar el reconocimiento de voz. Comprueba los permisos del micrófono e inténtalo de nuevo.", "startListening": "Iniciar dictado", "stopListening": "Detener dictado" },

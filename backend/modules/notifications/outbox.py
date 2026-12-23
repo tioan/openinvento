@@ -6,6 +6,7 @@ from django.db.models import Count, F, Q
 from django.utils import timezone
 
 from account_auth.models import InstanceSettings
+from modules.module_settings import get_module_setting
 
 from .models import Channel, Delivery, Webhook
 from .webhooks import event_payload
@@ -14,7 +15,6 @@ from .webhooks import event_payload
 MAX_PER_HOUR = 30
 # Programs cope with more than people.
 MAX_PER_HOUR_WEBHOOK = 300
-KEEP_DAYS = 7
 
 
 def module_enabled():
@@ -114,4 +114,5 @@ def _summary(target):
 
 
 def delete_old_deliveries():
-    Delivery.objects.filter(finished_at__lt=timezone.now() - timedelta(days=KEEP_DAYS)).delete()
+    days = get_module_setting("notifications", "keep_days")
+    Delivery.objects.filter(finished_at__lt=timezone.now() - timedelta(days=days)).delete()

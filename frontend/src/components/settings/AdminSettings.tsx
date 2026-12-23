@@ -19,8 +19,10 @@ import {
 } from "@/utils/api/settings"
 import { Button } from "../ui/button"
 import { getAuthErrorMessage } from "@/utils/api/auth-errors"
+import { ModuleSettingsForm } from "@/components/settings/ModuleSettingsForm"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
 import { Switch } from "../ui/switch"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 
 type UserForm = {
@@ -326,6 +328,14 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
                       ))}
                     </ul>
                   )}
+                  {module.has_settings && <Collapsible className="mt-2 text-foreground">
+                    <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" />}>
+                      <Settings2 />{t("settings.moduleSettings.title", { name: moduleLabel(module) })}
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="mt-4">
+                      <ModuleSettingsForm module={module.name} />
+                    </CollapsibleContent>
+                  </Collapsible>}
                 </div>
               </Field>
             ))}

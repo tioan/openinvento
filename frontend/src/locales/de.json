@@ -626,6 +626,7 @@
         "invalid_webhook_url": "Gib eine Adresse ein, die mit https:// oder http:// beginnt.",
         "no_address": "Dein Konto hat keine E-Mail-Adresse.",
         "not_accepted": "Der Dienst war nicht erreichbar oder hat die Nachricht nicht angenommen. Prüfe die URL.",
+        "own_targets_disabled": "Ein Administrator hat das Hinzufügen von Diensten und Webhooks abgeschaltet.",
         "rejected": "Der Server hat die Nachricht abgelehnt.",
         "sender_not_running": "Zurzeit wird nichts gesendet, weil der Aufgabenplaner dieser Instanz nicht läuft.",
         "target_not_allowed": "An diese Adresse darf nichts gesendet werden. Netze kann ein Administrator mit NOTIFICATIONS_ALLOWED_NETWORKS erlauben.",
@@ -651,6 +652,16 @@
       "requestFailed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
       "sendTest": "Test senden",
       "servicesLink": "Dienste und ihre URLs",
+      "settings": {
+        "allow_own_targets": {
+          "description": "Sonst lassen sich nur E-Mails an die Adresse des Kontos hinzufügen. Vorhandene Dienste und Webhooks funktionieren weiter.",
+          "label": "Alle dürfen Dienste und Webhooks hinzufügen"
+        },
+        "keep_days": {
+          "description": "Nur wann und wie sie gesendet wurden, nicht was darin stand.",
+          "label": "Tage, die die Liste gesendeter Nachrichten aufbewahrt wird"
+        }
+      },
       "states": {
         "failed": "Fehlgeschlagen",
         "pending": "Wartet",
@@ -1056,6 +1067,19 @@
     "languageLabel": "Sprache",
     "mobileZoomDescription": "Pinch- und Doppeltipp-Zoom in der App auf Touchgeräten verhindern.",
     "mobileZoomTitle": "Mobiler Zoom",
+    "moduleSettings": {
+      "description": "Einstellungen des Moduls {{name}} für dieses Inventar.",
+      "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      "invalid": "Prüfe den Wert von „{{label}}“.",
+      "loading": "Einstellungen werden geladen…",
+      "notSet": "Nicht festgelegt",
+      "removeSecret": "{{label}} entfernen",
+      "save": "Einstellungen speichern",
+      "saved": "Gespeichert.",
+      "secretSaved": "Gespeichert. Gib einen neuen Wert ein, um ihn zu ersetzen.",
+      "secretUnreadable": "Der gespeicherte Wert ist nicht mehr lesbar. Gib ihn noch einmal ein.",
+      "title": "Einstellungen von {{name}}"
+    },
     "personalAccount": "Persönliches Konto",
     "personalAccountDescription": "Benutzername, Anzeigename oder Passwort aktualisieren.",
     "qrCodesIncludeUrl": "URLs in QR-Codes",

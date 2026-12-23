@@ -96,7 +96,7 @@ export default function ChannelSettings() {
           </p>
         </div>}
 
-        <form onSubmit={(event) => void addService(event)} className="grid gap-4 rounded-lg border p-4">
+        {data.own_targets_allowed ? <form onSubmit={(event) => void addService(event)} className="grid gap-4 rounded-lg border p-4">
           <Field>
             <FieldLabel htmlFor="channel-name">{t("modules.notifications.name")}</FieldLabel>
             <Input id="channel-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} placeholder={t("modules.notifications.namePlaceholder")} />
@@ -110,7 +110,7 @@ export default function ChannelSettings() {
             </FieldDescription>
           </Field>
           <Button type="submit" className="w-fit" disabled={saving || !name.trim() || !url.trim()}><Plus />{t("modules.notifications.addService")}</Button>
-        </form>
+        </form> : <p className="text-sm text-muted-foreground">{t("modules.notifications.errors.own_targets_disabled")}</p>}
       </section>
     </div>
   )

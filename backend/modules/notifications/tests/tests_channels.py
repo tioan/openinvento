@@ -5,6 +5,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from account_auth.models import CustomUser, UserAPIKey
+from modules.module_settings import store_values
 from modules.notify import get_notification_kinds
 from openinvento.settings_utils import networks_env, smtp_mailer_env
 from test_support import CREDENTIAL
@@ -41,6 +42,17 @@ class ChannelTests(TestCase):
         self.assertNotIn("publicpage", listed["channels"][0]["kinds"])
         self.assertEqual(listed["email"], {"address": "anna@example.org", "problem": None})
         self.assertIsNone(listed["sender_running"])
+
+    def test_only_email_while_own_targets_are_switched_off(self):
+        service = self.add(type="apprise", name="Phone", url="ntfy://ntfy.example.org/topic").json()["id"]
+        store_values("notifications", {"allow_own_targets": False})
+        self.assertFalse(self.client.get(URL).json()["own_targets_allowed"])
+        refused = self.add(type="apprise", name="Other", url="ntfy://ntfy.example.org/other")
+        self.assertEqual((refused.status_code, refused.json()["code"]), (403, "own_targets_disabled"))
+        self.assertEqual(self.patch(service, url="ntfy://ntfy.example.org/other").status_code, 403)
+        # What is there already stays, and email always works.
+        self.assertEqual(self.patch(service, enabled=False, name="Old phone").status_code, 200)
+        self.assertEqual(self.add().status_code, 201)
 
     def test_change_and_delete(self):
         pk = self.add().json()["id"]

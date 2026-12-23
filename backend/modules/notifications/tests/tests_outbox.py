@@ -12,6 +12,7 @@ from django.utils import timezone
 from account_auth.models import CustomUser, InstanceSettings, Notification
 from account_auth.services import create_notification, notify_users
 from inventory.models import Inventory
+from modules.module_settings import store_values
 from test_support import CREDENTIAL
 
 from .. import outbox, results, sending
@@ -100,6 +101,10 @@ class EnqueueTests(OutboxTestCase):
         outbox.delete_old_deliveries()
         self.assertEqual(Delivery.objects.count(), 2)
         Delivery.objects.filter(state="sent").update(finished_at=timezone.now() - timedelta(days=8))
+        store_values("notifications", {"keep_days": 30})
+        outbox.delete_old_deliveries()
+        self.assertTrue(Delivery.objects.filter(state="sent").exists())
+        store_values("notifications", {"keep_days": None})
         outbox.delete_old_deliveries()
         self.assertEqual(Delivery.objects.get().state, "pending")
 

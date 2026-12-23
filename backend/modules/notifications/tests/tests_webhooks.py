@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from account_auth.models import CustomUser, UserAPIKey
 from inventory.models import Inventory, InventoryEntry
+from modules.module_settings import store_values
 from test_support import CREDENTIAL
 
 from .. import outbox, webhooks
@@ -155,6 +156,14 @@ class WebhookAPITests(OutboxTestCase):
 
     def patch(self, pk, **values):
         return self.client.patch(f"{self.url}{pk}/", values, content_type="application/json")
+
+    def test_no_new_webhooks_while_own_targets_are_switched_off(self):
+        pk = self.add().json()["id"]
+        store_values("notifications", {"allow_own_targets": False})
+        self.assertFalse(self.client.get(self.url).json()["own_targets_allowed"])
+        self.assertEqual(self.add().json()["code"], "own_targets_disabled")
+        self.assertEqual(self.patch(pk, url="https://example.org/other").status_code, 403)
+        self.assertEqual(self.patch(pk, name="Old").status_code, 200)
 
     def test_the_key_is_shown_once_and_the_url_never(self):
         response = self.add()

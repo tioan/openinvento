@@ -66,7 +66,7 @@ export default function WebhookSettings({ inventoryUuid }: SettingPageProps) {
           />
         ))}
       </ul>}
-      <form onSubmit={(event) => void add(event)} className="grid gap-4 rounded-lg border p-4">
+      {data.own_targets_allowed ? <form onSubmit={(event) => void add(event)} className="grid gap-4 rounded-lg border p-4">
         <h3 className="text-lg font-semibold">{t("modules.notifications.webhooks.add")}</h3>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Field>
@@ -79,7 +79,7 @@ export default function WebhookSettings({ inventoryUuid }: SettingPageProps) {
           <FieldDescription>{t("modules.notifications.webhooks.urlHint")}</FieldDescription>
         </Field>
         <Button type="submit" className="w-fit" disabled={saving || !name.trim() || !url.trim()}><Plus />{t("modules.notifications.webhooks.add")}</Button>
-      </form>
+      </form> : <p className="text-sm text-muted-foreground">{t("modules.notifications.errors.own_targets_disabled")}</p>}
     </div>
   )
 }
