@@ -12,6 +12,7 @@ from account_auth.authentication import (
 from account_auth.models import CustomUser
 from account_auth.permissions import is_instance_admin
 from inventory.models import Inventory, InventoryEntry, InventoryEntryType
+from modules.more_metrics import module_metrics
 from openinvento.instance_notifications import get_current_version
 
 CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
@@ -73,6 +74,8 @@ def render_metrics(user):
         "Number of users with access to the inventory.",
         [({"inventory_uuid": uuid}, count) for uuid, count in members.items()],
     )
+    for gauge in module_metrics(user):
+        lines += _metric(gauge.name, gauge.help, gauge.samples)
     return "\n".join(lines) + "\n"
 
 

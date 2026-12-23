@@ -10,8 +10,13 @@ class PurchasesConfig(AppConfig):
 
     def ready(self):
         from modules.costs import register_costs_provider
+        from modules.export_columns import register_export_columns
+        from modules.more_metrics import register_metrics
 
         from . import signals  # noqa: F401 - registers the receivers
+        from .exports import COLUMNS, entry_columns, gauges
         from .prices import answer_costs, can_see
 
         register_costs_provider("purchases", answer_costs, can_see)
+        register_export_columns("purchases", COLUMNS, entry_columns)
+        register_metrics("purchases", gauges)

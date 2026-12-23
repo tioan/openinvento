@@ -158,6 +158,34 @@ held_for_buyers([entry.pk])  # {entry.pk: 2}, empty if nothing is held
 Sales answers through `register_holds_provider()`, and only while it is enabled.
 Loans counts these pieces as taken from today on without an end.
 
+## Columns in the export
+
+A module can add columns to `entries.csv` in the export of an inventory:
+
+```python
+from modules.export_columns import register_export_columns
+
+register_export_columns("<module-name>", ("weight",), weights)
+```
+
+`weights(user, inventory)` returns `{entry.pk: {"weight": 2}}`, or `None` if this
+user may not have the columns. Every member can export an inventory, so check the
+access there. An export with an API key has no columns of modules.
+
+## Metrics
+
+A module can add its own numbers to `/api/metrics/`:
+
+```python
+from modules.more_metrics import Gauge, register_metrics
+
+register_metrics("<module-name>", my_gauges)  # my_gauges(user) returns a list of Gauge
+```
+
+Return only what the user may see. The module `metrics` shows instance
+administrators the counts of every inventory, so decide whether being one is
+enough for your numbers.
+
 ## Daily jobs
 
 A module can run a job once a day. It registers the job in the `ready()` of its

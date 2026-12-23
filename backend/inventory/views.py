@@ -340,7 +340,8 @@ class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 
     def get(self, request, inventory_uuid):
         inventory = self.get_inventory(request, inventory_uuid)
-        archive_file = generate_inventory_csv_export(inventory)
+        # With an API key, nobody is there to look at what the file contains, so modules add nothing private to it.
+        archive_file = generate_inventory_csv_export(inventory, request.user if request.auth is None else None)
         archive_file.seek(0)
         response = FileResponse(archive_file, content_type="application/zip")
         response["Content-Disposition"] = f'attachment; filename="inventory-{inventory.uuid}-csv-export.zip"'

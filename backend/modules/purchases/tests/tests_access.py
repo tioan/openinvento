@@ -191,7 +191,7 @@ class SilenceTests(PurchasesTestCase):
 
     def test_export_of_the_inventory(self):
         client = APIClient()
-        # Not even the owner's export has them, because it is the same for everybody.
+        # Not even the owner's export has them, only the value of the articles (tests_exports.py).
         for user in (self.member, self.owner):
             client.force_authenticate(user)
             response = client.get(f"/api/inventories/{self.inventory.pk}/export/")
