@@ -21,6 +21,7 @@ from .models import (
     InventoryEntry,
     InventoryEntryType,
     Tag,
+    clean_attachment_name,
 )
 
 
@@ -405,19 +406,20 @@ class TagSerializer(InventoryScopedSerializer):
 class ArticleAttachmentSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
     size = serializers.IntegerField(source="file.size", read_only=True)
-    is_image = serializers.SerializerMethodField()
+    # The former name of the field, for clients that still read it.
+    original_name = serializers.CharField(source="name", read_only=True)
 
     class Meta:
         model = ArticleAttachment
-        fields = ("id", "original_name", "url", "size", "is_image", "created_at")
-        read_only_fields = fields
+        fields = ("id", "name", "original_name", "url", "size", "extension", "is_image", "created_at")
+        read_only_fields = ("id", "extension", "is_image", "created_at")
+
+    def validate_name(self, value):
+        return clean_attachment_name(value)
 
     def get_url(self, obj):
         media_path = reverse("media", kwargs={"path": obj.file.name})
         return _trusted_media_url(self.context.get("request"), media_path)
-
-    def get_is_image(self, obj):
-        return obj.file.name.lower().endswith((".jpg", ".jpeg", ".png"))
 
 
 class CategoryFieldSerializer(InventoryScopedSerializer):

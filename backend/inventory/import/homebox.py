@@ -660,7 +660,9 @@ def _save_attachments(
             continue
         if os.path.splitext(filename)[1].lower() not in {".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx", ".odt", ".txt", ".rtf", ".xls", ".xlsx", ".csv", ".ppt", ".pptx", ".zip"}:
             continue
-        attachment = ArticleAttachment(entry=entry, original_name=filename, file=SimpleUploadedFile(filename, content))
+        attachment = ArticleAttachment(entry=entry, file=SimpleUploadedFile(filename, content))
+        # As for uploads, images don't keep the name of their file.
+        attachment.name = "" if attachment.is_image else filename
         try:
             attachment.full_clean()
         except DjangoValidationError:

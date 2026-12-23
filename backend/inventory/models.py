@@ -18,6 +18,7 @@ from openinvento.api_errors import ApiError
 from .barcodes import BarcodeKind
 
 MAX_IMAGE_PIXELS = 40_000_000
+ATTACHMENT_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png"}
 
 INVENTORY_ENTRY_TYPE_CONFIG = {
     "area": {
@@ -114,9 +115,13 @@ def article_image_upload_path(instance, filename):
     return os.path.join("articles", new_filename)
 
 def article_attachment_upload_path(instance, filename):
-    file_ext = os.path.splitext(os.path.basename(filename))[1].lower()
-    safe_name = slugify(os.path.splitext(os.path.basename(filename))[0])[:80] or "attachment"
-    return os.path.join("article-attachments", str(instance.entry.uuid), f"{uuid.uuid4()}-{safe_name}{file_ext}")
+    """Only a random name and the extension: the name of the uploaded file can tell more than its owner wants."""
+    return os.path.join("attachments", f"{uuid.uuid4()}{os.path.splitext(filename)[1].lower()}")
+
+def clean_attachment_name(value):
+    """A name in one line, without characters that a download can't have in its name."""
+    printable = "".join(character if character.isprintable() else " " for character in str(value or ""))
+    return " ".join(printable.split())
 
 # Crockford Base32: without I, L, O and U, so 0 and 1 can't be mistaken for letters on a label.
 # Uppercase only, because QR codes store that in alphanumeric mode, which takes 5.5 instead of 8 bits per character.
@@ -313,15 +318,33 @@ class ArticleAttachment(models.Model):
             validate_attachment_content
         ],
     )
-    original_name = models.CharField(max_length=255)
+    # What members call it, not necessarily the name of the uploaded file. Empty for images unless somebody types one.
+    name = models.CharField(max_length=255, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return self.original_name
+        return self.name or os.path.basename(self.file.name)
+
+    @property
+    def extension(self):
+        """The type of the file in lowercase and without a dot, such as "pdf"."""
+        return os.path.splitext(self.file.name)[1].lower().lstrip(".")
+
+    @property
+    def is_image(self):
+        return self.extension in ATTACHMENT_IMAGE_EXTENSIONS
+
+    @property
+    def download_name(self):
+        """The name with the extension of the file, or without a name that of the stored file."""
+        name = clean_attachment_name(self.name).replace("/", "-").replace("\\", "-")
+        if not name:
+            return os.path.basename(self.file.name)
+        return name if name.lower().endswith(f".{self.extension}") else f"{name}.{self.extension}"
 
     def save(self, *args, **kwargs):
         stored_name = type(self).objects.filter(pk=self.pk).values_list("file", flat=True).first() if self.pk else None
-        if self.file and self.file.name != stored_name and os.path.splitext(self.file.name)[1].lower() in {".jpg", ".jpeg", ".png"}:
+        if self.file and self.file.name != stored_name and self.is_image:
             self.file = strip_image_metadata(self.file)
         super().save(*args, **kwargs)
 

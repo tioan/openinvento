@@ -16,7 +16,7 @@ from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.fields import get_error_detail
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -77,6 +77,7 @@ from .models import (
     Label,
     LabelCodeGrouping,
     Tag,
+    clean_attachment_name,
 )
 from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
@@ -431,8 +432,13 @@ class TagViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 
 
 class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
-    """ API view for managing attachments for inventory entries of type 'article'."""
-    parser_classes = (MultiPartParser, FormParser)
+    """The attachments of an article.
+
+    An upload can carry a name for people to read. Without one, a document gets the name of its file, but an image
+    stays without a name, because names like IMG_4770.jpeg say nothing and can still be personal. An empty name is
+    kept empty. PATCH changes the name later.
+    """
+    parser_classes = (JSONParser, MultiPartParser, FormParser)
 
     def get_entry(self, request):
         entry_uuid = request.query_params.get("entry")
@@ -457,7 +463,11 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         uploaded = request.FILES.get("file")
         if uploaded is None:
             raise api_error(ApiError.FILE_REQUIRED, fields={"file": field_error(ApiError.FILE_REQUIRED)})
-        attachment = ArticleAttachment(entry=entry, original_name=uploaded.name[:255], file=uploaded)
+        attachment = ArticleAttachment(entry=entry, file=uploaded)
+        if "name" in request.data:
+            attachment.name = clean_attachment_name(request.data["name"])
+        elif not attachment.is_image:
+            attachment.name = clean_attachment_name(uploaded.name)[:255]
         try:
             attachment.full_clean()
         except DjangoValidationError as error:
@@ -465,15 +475,25 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         attachment.save()
         return Response(ArticleAttachmentSerializer(attachment, context={"request": request}).data, status=201)
 
-
-    def delete(self, request):
+    def get_attachment(self, request):
         attachment_id = request.query_params.get("id")
         if not attachment_id:
             raise required_parameter("id")
-        attachment = get_object_or_404(
+        return get_object_or_404(
             ArticleAttachment.objects.filter(entry__inventory__in=self.get_accessible_inventories()),
             pk=attachment_id,
         )
+
+    def patch(self, request):
+        serializer = ArticleAttachmentSerializer(
+            self.get_attachment(request), data=request.data, partial=True, context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request):
+        attachment = self.get_attachment(request)
         attachment.file.delete(save=False)
         attachment.delete()
         return Response(status=204)
