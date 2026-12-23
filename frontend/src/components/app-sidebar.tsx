@@ -18,7 +18,7 @@ import { SearchIcon, HomeIcon, DoorClosedIcon, Settings2Icon, MessageCircleQuest
 import { FAVORITES_CHANGED_EVENT, getFavorites, removeFavorite, type Favorite } from "@/utils/favorites"
 import i18n from "@/i18n"
 import { getSidebarData, type SidebarData } from "@/utils/api/general"
-import { inventoryApi, setAvailableInventories, type Area } from "@/utils/api/inventory"
+import { inventoryApi, isSelectedInventoryUnknown, setAvailableInventories, type Area } from "@/utils/api/inventory"
 import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 import { getPageRegistrations } from "@/slots/slot-manager"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
@@ -193,11 +193,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   }, [])
 
   React.useEffect(() => {
-    void getSidebarData().then((nextSidebar) => {
+    const loadSidebar = () => void getSidebarData().then((nextSidebar) => {
       setSidebar(nextSidebar)
       // Update available inventories in the global state
       setAvailableInventories(nextSidebar.inventories)
     }).catch(() => setSidebar(null))
+    const loadNewInventories = () => {
+      if (isSelectedInventoryUnknown()) loadSidebar()
+    }
+    loadSidebar()
+    window.addEventListener("storage", loadNewInventories)
+    return () => window.removeEventListener("storage", loadNewInventories)
   }, [])
 
   React.useEffect(() => {
