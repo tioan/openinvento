@@ -387,3 +387,15 @@ def finish_installations(**kwargs):
                 state[name] = {"version": version}
     for name, version in new.items():
         store.prune(name, keep={version})
+
+
+def abandon_new_modules():
+    """After a failed start: leave the modules out that were installed since the last good one. Returns their names.
+
+    They stay installed, so that the instance settings can say what happened, until they are removed or updated.
+    """
+    with _store().change_state() as state:
+        names = [name for name, installed in state.items() if installed.get("started") is False and not installed.get("failed")]
+        for name in names:
+            state[name]["failed"] = True
+    return names

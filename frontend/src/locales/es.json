@@ -897,6 +897,7 @@
           "needs_newer_core": "Este módulo no está en marcha: necesita una versión más reciente de OpenInvento.",
           "needs_newer_module": "Este módulo no está en marcha: se escribió para una versión anterior de OpenInvento y necesita una actualización.",
           "not_trusted": "Este módulo no está en funcionamiento: no está firmado por un catálogo de confianza y la instancia tampoco lo permite.",
+          "start_failed": "Este módulo no está en funcionamiento: su primer inicio falló, así que OpenInvento se inició sin él. Los detalles están en el registro del servidor. Elimina el módulo o instala una actualización.",
           "switched_off": "Este módulo no está en funcionamiento: los módulos externos están desactivados en esta instancia."
         },
         "outboundConfirm": "{{name}} envía datos de esta instancia a otros servidores. ¿Activarlo?",
@@ -955,6 +956,7 @@
           "module_not_loaded": "Los datos solo se pueden eliminar mientras el módulo está en funcionamiento.",
           "module_older_version": "Hay instalada una versión más reciente.",
           "module_package_invalid": "El archivo descargado no es el que describe el catálogo.",
+          "module_restart_unavailable": "OpenInvento no puede reiniciarse solo aquí. Reinícialo tú.",
           "module_still_enabled": "Desactiva primero el módulo.",
           "module_trial_failed": "La prueba ha fallado. No se ha cambiado nada."
         },
@@ -977,6 +979,10 @@
         "removeTitle": "¿Eliminar {{name}}?",
         "removeWithData": "Eliminar con todos los datos",
         "removed": "Eliminado, pero sigue en funcionamiento",
+        "restartConfirm": "OpenInvento se reinicia y no estará disponible para nadie durante un momento, normalmente menos de un minuto. ¿Reiniciar ahora?",
+        "restartLate": "OpenInvento aún no ha vuelto. Los detalles están en el registro del servidor.",
+        "restartNow": "Reiniciar ahora",
+        "restarting": "OpenInvento se está reiniciando. Esta página se recarga en cuanto vuelva a estar disponible.",
         "steps": {
           "download": "Descargando {{name}} {{version}}…",
           "trial": "Probando {{name}} {{version}} con una copia de tu base de datos. Puede tardar unos minutos…"

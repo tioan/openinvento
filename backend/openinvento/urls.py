@@ -8,6 +8,7 @@ from modules.external_views import (
     ExternalModulesView,
     InstalledModuleView,
     ModuleCatalogView,
+    RestartView,
 )
 from modules.registry import get_available_modules, include_urls
 from modules.views import InstanceModuleSettingsView, InventoryModuleSettingsView
@@ -26,6 +27,7 @@ urlpatterns = [
     path("api/health", health_view, name="health"),
     path("api/modules/", modules_view, name="modules"),
     path("api/external-modules/", ExternalModulesView.as_view(), name="external-modules"),
+    path("api/external-modules/restart/", RestartView.as_view(), name="external-modules-restart"),
     path("api/external-modules/catalog/", ModuleCatalogView.as_view(), name="module-catalog"),
     path("api/external-modules/installed/<str:name>/", InstalledModuleView.as_view(), name="installed-module"),
     path("api/modules/external/", external_frontends_view, name="external-frontends"),

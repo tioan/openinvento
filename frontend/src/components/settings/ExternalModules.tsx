@@ -105,7 +105,7 @@ export function ExternalModules({ enabledModules, moduleName }: { enabledModules
         <p className="text-sm text-muted-foreground">{t("settings.admin.externalModules.description")}</p>
       </div>
 
-      {status.restart_needed && <RestartNotice />}
+      {status.restart_needed && <RestartNotice start={status.start} disabled={busy || running} reasonText={reasonText} />}
       {actionError !== null && <p role="alert" className="text-sm text-destructive">{reasonText(actionError)}</p>}
       {showsJob && <div role="status" className="grid gap-2 text-sm">
         <p className={job.state === "failed" ? "text-destructive" : undefined}>

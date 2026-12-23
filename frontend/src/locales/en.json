@@ -933,6 +933,7 @@
           "module_not_loaded": "The data can only be deleted while the module is running.",
           "module_older_version": "A newer version is installed.",
           "module_package_invalid": "The downloaded file isn't the one the catalog describes.",
+          "module_restart_unavailable": "OpenInvento can't restart itself here. Restart it yourself.",
           "module_still_enabled": "Disable the module first.",
           "module_trial_failed": "The trial run failed. Nothing was changed."
         },
@@ -955,6 +956,10 @@
         "removeTitle": "Remove {{name}}?",
         "removeWithData": "Remove with all data",
         "removed": "Removed, but still running",
+        "restartConfirm": "OpenInvento restarts and is not available to anybody for a short time, usually less than a minute. Restart now?",
+        "restartLate": "OpenInvento hasn't come back yet. The log of the server has the details.",
+        "restartNow": "Restart now",
+        "restarting": "OpenInvento is restarting. This page loads again as soon as it is back.",
         "steps": {
           "download": "Downloading {{name}} {{version}} …",
           "trial": "Trying {{name}} {{version}} with a copy of your database. This can take a few minutes …"
@@ -994,6 +999,7 @@
           "needs_newer_core": "This module isn't running: it needs a newer version of OpenInvento.",
           "needs_newer_module": "This module isn't running: it was written for an older version of OpenInvento and needs an update.",
           "not_trusted": "This module isn't running: it isn't signed by a trusted catalog, and the instance doesn't allow it either.",
+          "start_failed": "This module isn't running: its first start failed, so OpenInvento started without it. The log of the server has the details. Remove the module or install an update.",
           "switched_off": "This module isn't running: external modules are switched off on this instance."
         },
         "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?",

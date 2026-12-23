@@ -53,6 +53,7 @@ class ApiError(Enum):
     MODULE_OLDER_VERSION = (400, "A newer version of the module is installed.")
     MODULE_TRIAL_FAILED = (400, "The module doesn't run on this instance.")
     MODULE_BUSY = (409, "Another module is being installed.")
+    MODULE_RESTART_UNAVAILABLE = (409, "OpenInvento can't restart itself here. Restart it yourself.")
     MODULE_STILL_ENABLED = (400, "Disable the module first.")
     MODULE_NOT_LOADED = (400, "The data can only be deleted while the module is loaded.")
     RELEASE_INFO_UNAVAILABLE = (503, "Could not fetch release information.")

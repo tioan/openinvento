@@ -58,6 +58,7 @@ PROBLEMS = {
     "not_trusted": "It is neither signed by a trusted catalog nor listed in EXTERNAL_MODULES_ALLOWED.",
     "name_taken": "OpenInvento itself has something with this name.",
     "import_failed": "It could not be imported. The log has the details.",
+    "start_failed": "The first start with this version failed. The log has the details.",
 }
 
 
@@ -324,6 +325,8 @@ def load_external_modules(root, *, enabled=True, allowed=(), keys=(), core_apps=
         version = entry["version"]
         if enabled and not is_reserved(name, core_apps):
             _loaded[name] = store.check(name, version, allowed, keys)
+            if entry.get("failed") and not _loaded[name].problem:
+                _loaded[name].fail("start_failed")
             continue
         module = ExternalModule(name, ModuleManifest(name=name, description="", uses=(), version=version), store.directory(name, version) / name)
         module.fail("name_taken" if enabled else "switched_off")

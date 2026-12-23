@@ -117,9 +117,13 @@ python manage.py module remove my_module [--delete-data]
 Before a module is installed, it is tried in a process of its own, against a
 copy of the database: loading, system checks, migrations. If that fails, nothing
 changes. An installation, an update or a removal takes effect with the next
-start, which also runs the migrations. Before those of a new version, a copy of
+start, which also runs the migrations. In the container, the instance settings
+have a button for it: `docker/entrypoint.sh` starts everything again without
+ending the container. Before those of a new version, a copy of
 the database is kept in `DATA_DIRECTORY/modules/backups/`, the last three of
 them. An older version can't replace a newer one.
+If the migrations fail at that start all the same, the entrypoint starts without
+the modules that were just installed, and the instance settings say so.
 
 With `MODULE_CATALOG_URL`, administrators can do all of this in the instance
 settings. It names a signed index (`modules/catalog.py`) with the reviewed

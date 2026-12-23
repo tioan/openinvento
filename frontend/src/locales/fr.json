@@ -897,6 +897,7 @@
           "needs_newer_core": "Ce module ne fonctionne pas : il a besoin d'une version plus récente d'OpenInvento.",
           "needs_newer_module": "Ce module ne fonctionne pas : il a été écrit pour une version plus ancienne d'OpenInvento et doit être mis à jour.",
           "not_trusted": "Ce module n'est pas actif : il n'est pas signé par un catalogue de confiance et l'instance ne l'autorise pas non plus.",
+          "start_failed": "Ce module n'est pas actif : son premier démarrage a échoué, OpenInvento a donc démarré sans lui. Les détails se trouvent dans le journal du serveur. Supprimez le module ou installez une mise à jour.",
           "switched_off": "Ce module n'est pas actif : les modules externes sont désactivés sur cette instance."
         },
         "outboundConfirm": "{{name}} envoie des données de cette instance à d'autres serveurs. L'activer ?",
@@ -955,6 +956,7 @@
           "module_not_loaded": "Les données ne peuvent être supprimées que lorsque le module est actif.",
           "module_older_version": "Une version plus récente est installée.",
           "module_package_invalid": "Le fichier téléchargé n'est pas celui décrit par le catalogue.",
+          "module_restart_unavailable": "OpenInvento ne peut pas se redémarrer lui-même ici. Redémarrez-le vous-même.",
           "module_still_enabled": "Désactivez d'abord le module.",
           "module_trial_failed": "L'essai a échoué. Rien n'a été modifié."
         },
@@ -977,6 +979,10 @@
         "removeTitle": "Supprimer {{name}} ?",
         "removeWithData": "Supprimer avec toutes les données",
         "removed": "Supprimé, mais encore actif",
+        "restartConfirm": "OpenInvento redémarre et sera brièvement indisponible pour tout le monde, en général moins d'une minute. Redémarrer maintenant ?",
+        "restartLate": "OpenInvento n'est pas encore de retour. Le journal du serveur contient les détails.",
+        "restartNow": "Redémarrer maintenant",
+        "restarting": "OpenInvento redémarre. Cette page se recharge dès qu'il est de retour.",
         "steps": {
           "download": "Téléchargement de {{name}} {{version}}…",
           "trial": "Essai de {{name}} {{version}} avec une copie de votre base de données. Cela peut prendre quelques minutes…"

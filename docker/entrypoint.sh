@@ -30,13 +30,24 @@ for bind_address in $gunicorn_binds; do
 done
 set +f
 echo "Running database migrations..."
-python manage.py migrate --noinput
+if ! python manage.py migrate --noinput; then
+    # Maybe because of an external module that was just installed. Without one, this stops the start as well.
+    EXTERNAL_MODULES=false python manage.py module abandon
+    python manage.py migrate --noinput
+fi
 python manage.py create_initial_admin
 
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
 export DJANGO_ASGI_MODULE=openinvento.asgi:application
+
+# Django sends USR2 to this script after modules were installed, updated or removed (modules/external_views.py).
+restart=false
+trap 'restart=true' USR2
+export ENTRYPOINT_PID=$$
+ENTRYPOINT_START=$(date +%s)
+export ENTRYPOINT_START
 
 echo "Starting Django..."
 gunicorn \
@@ -65,14 +76,17 @@ echo "Starting nginx..."
 nginx -g "daemon off;" &
 nginx_pid=$!
 
-trap 'kill "$backend_pid" "$nginx_pid" 2>/dev/null || true; if [ -n "$scheduler_pid" ]; then kill "$scheduler_pid" 2>/dev/null || true; fi' INT TERM EXIT
+# Whoever stops the container means it, also during a restart.
+trap 'restart=false; kill "$backend_pid" "$nginx_pid" 2>/dev/null || true; if [ -n "$scheduler_pid" ]; then kill "$scheduler_pid" 2>/dev/null || true; fi' INT TERM EXIT
 
 status=$?
-while kill -0 "$backend_pid" 2>/dev/null && kill -0 "$nginx_pid" 2>/dev/null; do
+while [ "$restart" = false ] && kill -0 "$backend_pid" 2>/dev/null && kill -0 "$nginx_pid" 2>/dev/null; do
     sleep 1
 done
 
-if ! kill -0 "$backend_pid" 2>/dev/null; then
+if [ "$restart" = true ]; then
+    echo "Restarting..."
+elif ! kill -0 "$backend_pid" 2>/dev/null; then
     wait "$backend_pid" || status=$?
 else
     wait "$nginx_pid" || status=$?
@@ -84,4 +98,6 @@ if [ -n "$scheduler_pid" ]; then
     wait "$scheduler_pid" 2>/dev/null || true
 fi
 wait "$backend_pid" "$nginx_pid" 2>/dev/null || true
+# The same process starts again from the top, so the container keeps running.
+[ "$restart" = false ] || exec "$0"
 exit "$status"

@@ -1,5 +1,7 @@
 import http.server
 import json
+import os
+import signal
 import tempfile
 import threading
 from pathlib import Path
@@ -17,7 +19,7 @@ from account_auth.models import (
 from test_support import CREDENTIAL
 
 from .. import catalog, external
-from ..external import ModuleStore, load_external_modules
+from ..external import ModuleStore, load_external_modules, write_json
 from ..package import read_package
 from ..signing import ENTRY, INDEX, sign
 from ..trial import TrialError
@@ -168,6 +170,7 @@ class CatalogTests(TestCase):
 
     def test_only_administrators_with_a_session(self):
         urls = (("get", "/api/external-modules/"), ("get", "/api/external-modules/catalog/"), ("post", "/api/external-modules/catalog/"),
+                ("post", "/api/external-modules/restart/"),
                 ("delete", f"/api/external-modules/installed/{NAME}/"))
         from account_auth.models import UserAPIKey
 
@@ -275,6 +278,22 @@ class CatalogTests(TestCase):
             self.assert_error(self.install(), 409, "module_busy")
         self.assertEqual(self.status()["job"]["error"]["code"], "module_installation_interrupted")
 
+    def test_restart(self):
+        with patch.dict("os.environ"), patch("os.kill") as kill:
+            for variable in ("ENTRYPOINT_PID", "ENTRYPOINT_START"):
+                os.environ.pop(variable, None)
+            self.assertIsNone(self.status()["start"])
+            self.assert_error(self.client.post("/api/external-modules/restart/"), 409, "module_restart_unavailable")
+            os.environ.update(ENTRYPOINT_PID="1", ENTRYPOINT_START="1766500000")
+            self.assertEqual(self.status()["start"], "1766500000")
+            self.store.root.mkdir(parents=True, exist_ok=True)
+            with self.store.try_lock(catalog.JOB_FILE):
+                write_json(self.store.root / catalog.JOB_FILE, {"name": NAME, "version": "1.0.0", "state": "running", "step": "trial"})
+                self.assert_error(self.client.post("/api/external-modules/restart/"), 409, "module_busy")
+            kill.assert_not_called()
+            self.assertEqual(self.client.post("/api/external-modules/restart/").status_code, 202)
+            kill.assert_called_once_with(1, signal.SIGUSR2)
+
     def test_withdrawn_version(self):
         self.catalog.add(module_files())
         self.install()
@@ -343,3 +362,27 @@ class StartTests(ProcessTestCase):
         start(module_files(version="1.1.0"))
         self.assertEqual(len(list((modules / "backups").iterdir())), 1)
         self.assertEqual(sorted(path.name for path in (modules / NAME).iterdir()), ["1.1.0"])
+
+    def test_a_start_that_fails_goes_on_without_the_new_module(self):
+        """Like docker/entrypoint.sh. The trial went well, for example because the disk is full only now."""
+        broken = {**module_files(), "migrations/0002_more.py": (
+            "from pathlib import Path\nfrom django.conf import settings\nfrom django.db import migrations\n\n\n"
+            "def fail(apps, schema_editor):\n    if Path(settings.DATA_DIR, 'fail').exists():\n        raise RuntimeError('not now')\n\n\n"
+            f"class Migration(migrations.Migration):\n    dependencies = [('{NAME}', '0001_initial')]\n"
+            "    operations = [migrations.RunPython(fail)]\n"
+        )}
+        path, module = self.write(broken)
+        allowed = {"EXTERNAL_MODULES_ALLOWED": f"{NAME}:sha256:{module.digest}"}
+        self.run_manage("module", "install", path)
+        (self.data / "fail").touch()
+        self.run_manage("migrate", "-v0", code=1, **allowed)
+        self.assertIn(NAME, self.run_manage("module", "abandon", EXTERNAL_MODULES="false", **allowed))
+        self.run_manage("migrate", "-v0", **allowed)
+        self.assertIn("The first start with this version failed", self.run_manage("module", "list", **allowed))
+        # Nothing new any more, so the next failure is one of OpenInvento itself.
+        self.run_manage("module", "abandon", code=1, **allowed)
+        # Installed again, it gets another chance.
+        (self.data / "fail").unlink()
+        self.run_manage("module", "install", path)
+        self.run_manage("migrate", "-v0", **allowed)
+        self.assertIn(": loaded", self.run_manage("module", "list", **allowed))

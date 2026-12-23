@@ -14,7 +14,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
-from modules.catalog import CatalogError, install_package
+from modules.catalog import CatalogError, abandon_new_modules, install_package
 from modules.external import ModuleStore, get_external_modules, is_reserved
 from modules.package import PackageError, read_package
 from modules.signing import ENTRY, SignatureError, read_signed
@@ -39,6 +39,7 @@ class Command(BaseCommand):
         remove.add_argument("name")
         remove.add_argument("--delete-data", action="store_true", help="Delete the tables of the module and its settings too.")
         actions.add_parser("list", help="List the installed external modules.")
+        actions.add_parser("abandon", help="Used by the entrypoint after a failed start: leave the newly installed modules out.")
         trial = actions.add_parser("trial", help="Used by an installation, against a copy of the database.")
         trial.add_argument("name")
 
@@ -123,6 +124,12 @@ class Command(BaseCommand):
             try_module(name)
         except TrialError as error:
             raise CommandError(str(error)) from None
+
+    def run_abandon(self, **options):
+        names = abandon_new_modules()
+        if not names:
+            raise CommandError("No module was installed since the last start.")
+        self.stdout.write(f"Starting without the modules that were just installed: {', '.join(names)}")
 
     def run_list(self, **options):
         modules = get_external_modules()

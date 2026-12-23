@@ -1,12 +1,15 @@
 """API for administrators to install, update and remove external modules, see catalog.py."""
 
+import os
+import signal
+
 from django.conf import settings
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.permissions import IsInstanceAdmin
-from openinvento.api_errors import api_error, invalid_parameter
+from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
 from . import catalog
 from .external import ModuleStore, get_external_module, get_external_modules, newer_than
@@ -56,7 +59,23 @@ class ExternalModulesView(ExternalModuleView):
             # Changes only take effect with the next start, because Django can't add or remove apps while it runs.
             "restart_needed": any(module["version"] != module["running_version"] for module in installed),
             "job": catalog.job_status(),
+            # Changes with every start. None if docker/entrypoint.sh didn't start this process: then it can't restart either.
+            "start": os.environ.get("ENTRYPOINT_START"),
         })
+
+
+class RestartView(ExternalModuleView):
+    """Makes docker/entrypoint.sh start everything again, inside the running container."""
+
+    def post(self, request):
+        process = os.environ.get("ENTRYPOINT_PID")
+        if not process:
+            raise api_error(ApiError.MODULE_RESTART_UNAVAILABLE)
+        if (catalog.job_status() or {}).get("state") == "running":
+            raise api_error(ApiError.MODULE_BUSY)
+        # It lets running requests finish, so this answer still arrives.
+        os.kill(int(process), signal.SIGUSR2)
+        return Response(status=202)
 
 
 def describe_entry(entry, installed_version):

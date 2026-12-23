@@ -933,6 +933,7 @@
           "module_not_loaded": "Die Daten können nur gelöscht werden, während das Modul läuft.",
           "module_older_version": "Eine neuere Version ist installiert.",
           "module_package_invalid": "Die heruntergeladene Datei ist nicht die, die der Katalog beschreibt.",
+          "module_restart_unavailable": "OpenInvento kann sich hier nicht selbst neu starten. Starte es selbst neu.",
           "module_still_enabled": "Schalte das Modul zuerst aus.",
           "module_trial_failed": "Der Probelauf ist fehlgeschlagen. Es wurde nichts geändert."
         },
@@ -955,6 +956,10 @@
         "removeTitle": "{{name}} entfernen?",
         "removeWithData": "Mit allen Daten entfernen",
         "removed": "Entfernt, läuft aber noch",
+        "restartConfirm": "OpenInvento startet neu und ist kurz für niemanden erreichbar, meist weniger als eine Minute. Jetzt neu starten?",
+        "restartLate": "OpenInvento ist noch nicht wieder da. Einzelheiten stehen im Log des Servers.",
+        "restartNow": "Jetzt neu starten",
+        "restarting": "OpenInvento startet neu. Diese Seite wird neu geladen, sobald es wieder da ist.",
         "steps": {
           "download": "{{name}} {{version}} wird heruntergeladen …",
           "trial": "{{name}} {{version}} wird mit einer Kopie deiner Datenbank ausprobiert. Das kann einige Minuten dauern …"
@@ -994,6 +999,7 @@
           "needs_newer_core": "Dieses Modul läuft nicht: Es braucht eine neuere Version von OpenInvento.",
           "needs_newer_module": "Dieses Modul läuft nicht: Es wurde für eine ältere Version von OpenInvento geschrieben und braucht ein Update.",
           "not_trusted": "Dieses Modul läuft nicht: Es ist nicht von einem vertrauenswürdigen Katalog signiert und auch nicht für diese Instanz erlaubt.",
+          "start_failed": "Dieses Modul läuft nicht: Sein erster Start ist fehlgeschlagen, deshalb ist OpenInvento ohne es gestartet. Einzelheiten stehen im Protokoll des Servers. Entferne das Modul oder installiere eine Aktualisierung.",
           "switched_off": "Dieses Modul läuft nicht: Externe Module sind auf dieser Instanz abgeschaltet."
         },
         "publicPageConfirm": "{{name}} macht Seiten oder Daten für Personen ohne Anmeldung zugänglich. Einschalten?",

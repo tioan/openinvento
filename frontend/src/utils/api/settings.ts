@@ -20,7 +20,7 @@ export type ExternalModuleDetails = { version: string; license: string; source: 
 
 /** Why a module can't run on this instance. The code is translated below settings.admin.modules.problems. */
 export type ModuleProblem = {
-  code: "needs_newer_core" | "needs_newer_module" | "switched_off" | "files_missing" | "files_changed" | "not_trusted" | "name_taken" | "import_failed"
+  code: "needs_newer_core" | "needs_newer_module" | "switched_off" | "files_missing" | "files_changed" | "not_trusted" | "name_taken" | "import_failed" | "start_failed"
   missing: string[]
 }
 
