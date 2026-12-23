@@ -1,6 +1,9 @@
 import requests
 from django.conf import settings
 
+# Seconds for one reply. On hardware without a fast GPU a model needs more than a minute.
+REPLY_TIMEOUT = 300
+
 
 def generate_reply(model: str, messages: list[dict], tools=None) -> dict:
     base_url = getattr(settings, "OLLAMA_API_URL", "http://localhost:11434").rstrip("/")
@@ -10,7 +13,7 @@ def generate_reply(model: str, messages: list[dict], tools=None) -> dict:
     response = requests.post(
         f"{base_url}/chat/completions",
         json={"model": model, "messages": messages, **({"tools": tools, "tool_choice": "auto"} if tools else {})},
-        timeout=60,
+        timeout=REPLY_TIMEOUT,
         allow_redirects=False,
     )
     if 300 <= response.status_code < 400:
