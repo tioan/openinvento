@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { day, has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnPhone } from './helpers.ts'
+import { button, expectFitsOnPhone, picture } from './helpers.ts'
 
 test.skip(!hasText('search.allInventories'), 'the search has no filters')
 
@@ -15,6 +15,9 @@ test.beforeEach(async ({ page }) => {
   fixtures = new Fixtures(page, (await selectedInventory(page)).uuid)
 })
 test.afterEach(() => fixtures.remove())
+
+// The switch had texts of its own before the gallery.
+const TABLE = hasText('inventory.view.table') ? 'inventory.view.table' : 'search.table.table'
 
 const results = (page: Page) => page.getByRole('main').getByRole('heading', { level: 3 })
 const chip = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name, exact: true })
@@ -101,7 +104,7 @@ test('search all inventories and open a result of another one', async ({ page })
 
   await page.goto(`/app/search?q=${id}`)
   await expect(results(page)).toHaveText([`Tent at home ${id}`])
-  await page.getByRole('main').getByLabel(t('search.inventory')).selectOption({ label: t('search.allInventories') })
+  await page.getByRole('main').getByLabel(t('search.inventory'), { exact: true }).selectOption({ label: t('search.allInventories') })
   await expect(results(page)).toHaveCount(2)
   await expect(page.getByText(`Club ${id}`).last()).toBeVisible()
   await results(page).filter({ hasText: `Tent ${id}` }).click()
@@ -240,7 +243,7 @@ test.describe('more filters', () => {
     await expect(results(page)).toHaveCount(3)
     await page.getByLabel(t('search.more.area'), { exact: true }).selectOption({ label: `Shed ${id}` })
     await expect(results(page)).toHaveText([`Drill ${id}`, `Saw ${id}`])
-    await page.getByLabel(t('search.more.addField')).selectOption('purchase_date')
+    await page.getByLabel(t('search.more.addField')).selectOption(hasText('search.more.places.no_box') ? 'field.purchase_date' : 'purchase_date')
     await page.getByLabel(t('search.more.days')).fill('30')
     await page.getByLabel(t('search.more.days')).press('Enter')
     await expect(results(page)).toHaveText([`Drill ${id}`])
@@ -269,7 +272,7 @@ test.describe('more filters', () => {
 })
 
 test.describe('table', () => {
-  test.skip(!hasText('search.table.table'), 'the search has no table')
+  test.skip(!hasText(TABLE), 'the search has no table')
 
   test('show, sort and export results as a table', async ({ page }) => {
     const id = stamp()
@@ -277,7 +280,7 @@ test.describe('table', () => {
     await fixtures.entry(`Drill ${id}`, { parent: area, quantity: 2, manufacturer: 'Bosch' })
     await fixtures.entry(`Saw ${id}`, { quantity: 10, manufacturer: 'Disston' })
     await page.goto(`/app/search?q=${id}&kind=article`)
-    await button(page, 'search.table.table').click()
+    await button(page, TABLE).click()
     const names = page.getByRole('main').getByRole('rowheader')
     await expect(names).toHaveText([`Drill ${id}`, `Saw ${id}`])
     await expect(page.getByRole('cell', { name: `Shed ${id}` })).toBeVisible()
@@ -325,7 +328,7 @@ test.describe('saved filters', () => {
     await fixtures.entry(`Shed ${id}`, { type: 'area' })
     await page.goto('/app/search')
     // Without a search, there is nothing to save.
-    await expect(button(page, 'search.table.table')).toBeVisible()
+    await expect(button(page, TABLE)).toBeVisible()
     await expect(button(page, 'search.saved.save')).toHaveCount(0)
     await page.goto(`/app/search?q=${id}&kind=article&view=table`)
     await button(page, 'search.saved.save').click()
@@ -399,4 +402,153 @@ test('filter by collection', async ({ page }) => {
   await page.getByLabel(t('search.moduleFilters.collection.label'), { exact: true }).selectOption({ label: `Tools ${id}` })
   await expect(results(page)).toHaveText([`Drill ${id}`])
   await expect(page).toHaveURL(new RegExp(`module\\.collection=${collection}`))
+})
+
+test('filter by what is missing: a box, tags, a value, and by dates and quantity', async ({ page }) => {
+  test.skip(!hasText('search.more.places.no_box'), 'the search has no filter for the place')
+  const id = stamp()
+  const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
+  const box = await fixtures.entry(`Box ${id}`, { type: 'box', parent: area })
+  const bought = await fixtures.field('purchase_date')
+  await fixtures.entry(`Drill ${id}`, { parent: box, quantity: 5, field_values_input: [{ field: bought, value: day(0) }] })
+  await fixtures.entry(`Saw ${id}`, { parent: area })
+  await fixtures.entry(`Loose ${id}`)
+  await page.goto(`/app/search?q=${id}&kind=article`)
+  await expect(results(page)).toHaveCount(3)
+
+  const place = page.getByLabel(t('search.more.place'), { exact: true })
+  await place.selectOption('no_box')
+  await expect(results(page)).toHaveText([`Loose ${id}`, `Saw ${id}`])
+  await place.selectOption('direct')
+  await expect(results(page)).toHaveText([`Saw ${id}`])
+  await place.selectOption('none')
+  await expect(results(page)).toHaveText([`Loose ${id}`])
+  await place.selectOption('')
+
+  const add = page.getByLabel(t('search.more.addField'))
+  await add.selectOption('field.purchase_date')
+  await button(page, 'search.more.empty').click()
+  await expect(results(page)).toHaveText([`Loose ${id}`, `Saw ${id}`])
+  await expect(page).toHaveURL(/field\.purchase_date\.empty=true/)
+  await button(page, 'search.more.empty').click()
+  await expect(results(page)).toHaveCount(3)
+
+  await add.selectOption('quantity')
+  const quantity = page.getByRole('group', { name: t('search.more.quantity'), exact: true })
+  await quantity.getByLabel(t('search.more.from'), { exact: true }).fill('2')
+  await quantity.getByLabel(t('search.more.from'), { exact: true }).press('Enter')
+  await expect(results(page)).toHaveText([`Drill ${id}`])
+  await add.selectOption('created')
+  await page.getByLabel(t('search.more.lastDays')).fill('1')
+  await page.getByLabel(t('search.more.lastDays')).press('Enter')
+  await expect(page).toHaveURL(/created\.days=1/)
+  await expect(results(page)).toHaveText([`Drill ${id}`])
+  await expectFitsOnPhone(page)
+  await page.reload()
+  await expect(quantity.getByLabel(t('search.more.from'), { exact: true })).toHaveValue('2')
+  await expect(results(page)).toHaveText([`Drill ${id}`])
+})
+
+test.describe('gallery', () => {
+  test.skip(!hasText('inventory.view.gallery'), 'there is no gallery')
+
+  const setPhoto = async (page: Page, method: string, url: string, color: string) => {
+    const token = (await page.context().cookies()).find((cookie) => cookie.name === 'csrftoken')?.value ?? ''
+    const response = await page.request.fetch(url, {
+      method, multipart: { image: await picture(page, `${color}.jpg`, color) }, headers: { 'X-CSRFToken': token, Referer: page.url() },
+    })
+    expect(response.ok(), `${method} ${url}: ${response.status()} ${await response.text()}`).toBe(true)
+  }
+
+  test('search results, the same views in the same order, and the photos', async ({ page }) => {
+    const id = stamp()
+    const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
+    const box = await fixtures.entry(`Box ${id}`, { type: 'box', parent: area })
+    const several = await fixtures.entry(`Drill ${id}`, { parent: box })
+    const one = await fixtures.entry(`Saw ${id}`, { parent: box })
+    await setPhoto(page, 'PATCH', `/api/entries/${several}/`, 'red')
+    await setPhoto(page, 'POST', `/api/entries/${several}/photos/`, 'blue')
+    await setPhoto(page, 'PATCH', `/api/entries/${one}/`, 'green')
+
+    await page.goto(`/app/search?q=${id}`)
+    const views = page.getByRole('group', { name: t('inventory.view.label'), exact: true }).getByRole('button')
+    const names = (...keys: string[]) => keys.map((key) => t(`inventory.view.${key}`))
+    await expect.poll(() => views.evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))).toEqual(names('grid', 'list', 'gallery', 'table'))
+    await button(page, 'inventory.view.list').click()
+    await expect(page).toHaveURL(/view=list/)
+    await button(page, 'inventory.view.gallery').click()
+    await expect(page).toHaveURL(/view=gallery/)
+    const card = (name: string) => page.getByRole('main').getByRole('article').filter({ hasText: `${name} ${id}` }).first()
+    await expect(card('Drill')).toContainText(`Shed ${id} / Box ${id}`)
+    const photo = card('Drill').locator('img')
+    await expect(photo).toHaveAttribute('src', /small=1/)
+    await expect.poll(() => photo.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    await expectFitsOnPhone(page)
+
+    // With the shift key the photos, several as tiles first.
+    await card('Drill').locator('img').click({ modifiers: ['Shift'] })
+    const viewer = page.getByRole('dialog')
+    await expect(viewer.getByRole('listitem')).toHaveCount(2)
+    await button(page, 'photoViewer.close').click()
+    await expect(viewer).toHaveCount(0)
+    await card('Saw').locator('img').click({ modifiers: ['Shift'] })
+    await expect(viewer.locator('img')).toHaveCount(1)
+    await button(page, 'photoViewer.close').click()
+    await expect(viewer).toHaveCount(0)
+    await expect(page).toHaveURL(/view=gallery/)
+    // Without a shift key, the menu has them too.
+    await page.getByRole('button', { name: t('actions.actionsFor', { label: `Saw ${id}` }), exact: true }).click({ force: true })
+    await page.getByRole('main').getByRole('button', { name: t('actions.showPhotos'), exact: true }).click()
+    await expect(viewer.locator('img')).toHaveCount(1)
+    await button(page, 'photoViewer.close').click()
+    await expect(viewer).toHaveCount(0)
+
+    await card('Drill').locator('img').click()
+    await expect(page).toHaveURL(new RegExp(`/app/articles/${several}`))
+  })
+
+  test('areas, boxes and the overview share the chosen view', async ({ page }) => {
+    const id = stamp()
+    const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
+    const box = await fixtures.entry(`Box ${id}`, { type: 'box', parent: area })
+    const inArea = await fixtures.entry(`Drill ${id}`, { parent: area })
+    const inBox = await fixtures.entry(`Saw ${id}`, { parent: box })
+    const loose = await fixtures.entry(`Loose ${id}`)
+    for (const entry of [inArea, inBox, loose]) await setPhoto(page, 'PATCH', `/api/entries/${entry}/`, 'red')
+    const width = async (name: string) => (await page.getByRole('article').filter({ hasText: `${name} ${id}` }).first().locator('img').boundingBox())?.width ?? 0
+
+    await page.goto(`/app/areas/${area}`)
+    await expect.poll(() => width('Drill')).toBeLessThan(50)
+    await button(page, 'inventory.view.gallery').first().click()
+    await expect.poll(() => width('Drill')).toBeGreaterThan(100)
+    // Dragging doesn't get in the way.
+    await page.getByRole('article').filter({ hasText: `Drill ${id}` }).first().locator('img').click({ modifiers: ['Shift'] })
+    await expect(page.getByRole('dialog').locator('img')).toHaveCount(1)
+    await button(page, 'photoViewer.close').click()
+    await expectFitsOnPhone(page)
+    await page.goto(`/app/boxes/${box}`)
+    await expect.poll(() => width('Saw')).toBeGreaterThan(100)
+    await page.goto('/app/areas')
+    await expect.poll(() => width('Loose')).toBeGreaterThan(100)
+    await button(page, 'inventory.view.grid').click()
+    await expect.poll(() => width('Loose')).toBeLessThan(50)
+  })
+})
+
+test('filter by sales and kits', async ({ page }) => {
+  test.skip(!hasText('search.moduleFilters.sale.label'), 'the search has no filter for sales')
+  const id = stamp()
+  const offered = await fixtures.entry(`Drill ${id}`)
+  await fixtures.entry(`Saw ${id}`)
+  await call(page, 'PUT', `/api/sales/entries/${offered}/`, { price: null })
+  await page.goto(`/app/search?q=${id}`)
+  await button(page, 'search.more.title').click()
+  const sale = page.getByLabel(t('search.moduleFilters.sale.label'), { exact: true })
+  await sale.selectOption('not_offered')
+  await expect(results(page)).toHaveText([`Saw ${id}`])
+  await sale.selectOption('no_price')
+  await expect(results(page)).toHaveText([`Drill ${id}`])
+  await expect(page).toHaveURL(/module\.sale=no_price/)
+  await page.getByLabel(t('search.moduleFilters.kit.label'), { exact: true }).selectOption('any')
+  await expect(page.getByText(t('search.empty'))).toBeVisible()
 })
