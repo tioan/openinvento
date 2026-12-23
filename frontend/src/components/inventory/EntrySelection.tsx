@@ -12,8 +12,11 @@ import type { EntryType, ListActionEntry } from "@/slots/slot-manager"
  *
  * `entries` are the ones whose cards are shown at the moment. An action never gets one that somebody can't see,
  * for example because of a filter that was set afterwards.
+ *
+ * `matching` has the IDs of those that "Select all" takes. With a filter, a list also shows boxes that don't match, as
+ * the place of an entry that does. They can only be selected one by one.
  */
-export function EntrySelection({ entries, children }: { entries: ListActionEntry[]; children: ReactNode }) {
+export function EntrySelection({ entries, matching, children }: { entries: ListActionEntry[]; matching?: ReadonlySet<string>; children: ReactNode }) {
   const { t } = useTranslation()
   const actions = useListActions()
   const [active, setActive] = useState(false)
@@ -23,6 +26,7 @@ export function EntrySelection({ entries, children }: { entries: ListActionEntry
   const types = new Set(actions.flatMap(({ entryTypes }) => entryTypes))
   const selectable = entries.filter(({ type }) => types.has(type))
   const selected = selectable.filter(({ uuid }) => chosen.has(uuid))
+  const notYetSelected = selectable.filter(({ uuid }) => !chosen.has(uuid) && (!matching || matching.has(uuid)))
   const action = actions.find(({ module, id }) => `${module}:${id}` === running)
 
   const typeKey = [...types].sort().join()
@@ -55,7 +59,7 @@ export function EntrySelection({ entries, children }: { entries: ListActionEntry
         <div className="h-28" aria-hidden="true" />
         <div role="toolbar" aria-label={t("inventory.selection.label")} className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-xl border bg-popover p-3 shadow-lg">
           <p role="status" className="mr-auto text-sm font-medium">{t("inventory.selection.count", { count: selected.length })}</p>
-          <Button type="button" variant="ghost" size="sm" disabled={selected.length === selectable.length} onClick={() => setChosen(new Set(selectable.map(({ uuid }) => uuid)))}>
+          <Button type="button" variant="ghost" size="sm" disabled={notYetSelected.length === 0} onClick={() => setChosen(new Set([...selected, ...notYetSelected].map(({ uuid }) => uuid)))}>
             {t("inventory.selection.all")}
           </Button>
           {actions.map(({ module, id, labelKey, icon: Icon, entryTypes }) => (

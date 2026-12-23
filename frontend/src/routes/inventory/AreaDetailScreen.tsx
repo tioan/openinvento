@@ -233,7 +233,7 @@ export default function AreaDetailScreen() {
     {listFilter.active && listFilter.found.size === 0 && (
       <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
     )}
-    <EntrySelection key={areaId} entries={listedEntries}>
+    <EntrySelection key={areaId} entries={listedEntries} matching={listFilter.found}>
     <InventoryDropTarget target={{ kind: "area", id: areaId ?? "" }}>
 
     <div className="space-y-6">
