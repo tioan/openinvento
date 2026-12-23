@@ -1065,6 +1065,9 @@
     "inventory": "Inventario",
     "loading": "Cargando...",
     "moduleFilters": {
+      "collection": {
+        "label": "Colección"
+      },
       "loan": {
         "label": "Préstamos",
         "lent": "Prestado",
@@ -1781,6 +1784,7 @@
     "modeOwner": "Solo el propietario",
     "modeSharedHint": "Todos los miembros del inventario pueden editarla y añadir o quitar entradas.",
     "modeOwnerHint": "Solo el propietario puede editarla y añadir o quitar entradas.",
+    "takeOver": "Asumir",
     "transfer": "Pasar a",
     "pickMember": "Elige un miembro",
     "noOtherMembers": "No hay otros miembros",

@@ -705,6 +705,7 @@
     "retry": "Erneut versuchen",
     "save": "Speichern",
     "saving": "Wird gespeichert …",
+    "takeOver": "Übernehmen",
     "transfer": "Weitergeben an",
     "transferButton": "Weitergeben",
     "transferConfirm": "Kollektion an {{name}} weitergeben? Du bist dann nicht mehr ihr Besitzer."
@@ -2026,6 +2027,9 @@
     "inventory": "Inventar",
     "loading": "Wird geladen...",
     "moduleFilters": {
+      "collection": {
+        "label": "Kollektion"
+      },
       "loan": {
         "label": "Ausleihe",
         "lent": "Verliehen",

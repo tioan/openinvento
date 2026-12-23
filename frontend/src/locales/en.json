@@ -705,6 +705,7 @@
     "retry": "Try again",
     "save": "Save",
     "saving": "Saving…",
+    "takeOver": "Take over",
     "transfer": "Pass on to",
     "transferButton": "Pass on",
     "transferConfirm": "Pass the collection on to {{name}}? You won't be its owner any more."
@@ -2026,6 +2027,9 @@
     "inventory": "Inventory",
     "loading": "Loading...",
     "moduleFilters": {
+      "collection": {
+        "label": "Collection"
+      },
       "loan": {
         "label": "Loans",
         "lent": "On loan",
