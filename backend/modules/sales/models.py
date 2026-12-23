@@ -49,6 +49,10 @@ class SalesSettings(OwnedPublicLink, models.Model):
     )
     # Whether the page counts how often it is looked at, see view_counts.py.
     count_views = models.BooleanField(default=False)
+    # What visitors can filter the page by, see filters.py. Its names are public, so nothing is until it is chosen.
+    show_manufacturer = models.BooleanField(default=False)
+    public_categories = models.ManyToManyField("inventory.ArticleCategory", blank=True, related_name="+")
+    public_tags = models.ManyToManyField("inventory.Tag", blank=True, related_name="+")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
@@ -91,9 +92,14 @@ class SettingsView(SalesView):
             if not serializer.validated_data.get("currency", sales.currency):
                 raise api_error(ApiError.SALES_CURRENCY_REQUIRED)
         # Only what was sent: a full save could undo what someone else changes at the same moment.
-        for field, value in serializer.validated_data.items():
+        changes = dict(serializer.validated_data)
+        lists = {field: changes.pop(field) for field in ("public_categories", "public_tags") if field in changes}
+        for field, value in changes.items():
             setattr(sales, field, value)
-        sales.save(update_fields=(*serializer.validated_data, "updated_at"))
+        with transaction.atomic():
+            sales.save(update_fields=(*changes, "updated_at"))
+            for field, value in lists.items():
+                getattr(sales, field).set(value)
         return self.respond_with(inventory)
 
 

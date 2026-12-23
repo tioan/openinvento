@@ -72,7 +72,7 @@ class PublicPageTests(PublicTestCase):
             "offers": [{
                 "id": str(offer.public_id), "name": "Clamp", "photos": [], "price": "5.00", "negotiable": False,
                 "note": "Hardly used", "only_in_kits": False, "pieces": 7, "state": "available",
-                "kits": [{"id": str(kit.public_id), "name": "Bench"}],
+                "kits": [{"id": str(kit.public_id), "name": "Bench"}], "manufacturer": None, "category": None, "tags": [],
             }],
             "kits": [{
                 "id": str(kit.public_id), "name": "Bench", "price": "40.00", "negotiable": False, "note": "", "pieces": 3,

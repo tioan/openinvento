@@ -21,6 +21,7 @@ from modules.public_links import PublicView
 from modules.public_offers import PublicOffers
 from openinvento.throttling import AnonRateThrottle
 
+from .filters import released_values
 from .kits import kits_by_entry, listed_kits
 from .models import KitOffer, Offer, SalesSettings
 from .pieces import held_for_buyers
@@ -97,10 +98,17 @@ class PublicOfferSerializer(serializers.ModelSerializer):
     pieces = serializers.SerializerMethodField()
     state = serializers.SerializerMethodField()
     kits = serializers.SerializerMethodField()
+    # Only what the owner released, see filters.py. A category that isn't looks the same as none.
+    manufacturer = serializers.SerializerMethodField()
+    category = serializers.SerializerMethodField()
+    tags = serializers.SerializerMethodField()
 
     class Meta:
         model = Offer
-        fields = ("id", "name", "photos", "price", "negotiable", "note", "only_in_kits", "pieces", "state", "kits")
+        fields = (
+            "id", "name", "photos", "price", "negotiable", "note", "only_in_kits", "pieces", "state", "kits",
+            "manufacturer", "category", "tags",
+        )
         read_only_fields = fields
 
     def _unheld(self, offer):
@@ -122,6 +130,15 @@ class PublicOfferSerializer(serializers.ModelSerializer):
 
     def get_kits(self, offer):
         return [{"id": str(kit.offer.public_id), "name": kit.name} for kit in self.context["kits"].get(offer.pk, [])]
+
+    def get_manufacturer(self, offer):
+        return self.context["manufacturers"].get(offer.pk)
+
+    def get_category(self, offer):
+        return self.context["categories"].get(offer.entry.category_id)
+
+    def get_tags(self, offer):
+        return self.context["tags"].get(offer.pk, [])
 
 
 class PublicKitSerializer(serializers.ModelSerializer):
@@ -204,7 +221,11 @@ def _visible(sales):
     """The offers and kits visitors see, and what the serializers need for them."""
     kits = visible_kits(sales.inventory_id)
     offers = visible_offers(sales.inventory_id, kits)
+    manufacturers, categories, tags = released_values(sales)
     context = {
+        "manufacturers": manufacturers,
+        "categories": categories,
+        "tags": tags,
         "token": sales.public_token,
         "held": held_for_buyers([offer.pk for offer in offers]),
         "availability": get_availability(offer.entry for offer in offers),
