@@ -20,6 +20,7 @@ from modules.ai_assistant.inventory_tools import (
     inventory_tool_specs,
 )
 from modules.collections.models import Collection, CollectionEntry
+from test_support import without_times
 
 from ..models import Disposal, DisposedPiece
 from ..report import DisposalRow, Options, Report
@@ -361,7 +362,7 @@ class DisposalAccessTests(DisposalsTestCase):
 
     def assertSilent(self, text):
         for secret in self.SECRETS:
-            self.assertNotIn(secret, text)
+            self.assertNotIn(secret, without_times(text))
 
     def test_what_each_level_may_do(self):
         for user, status in ((self.member, 403), (self.viewer, 403), (self.recorder, 201), (self.owner, 201)):

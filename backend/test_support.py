@@ -1,3 +1,5 @@
+import re
+
 CREDENTIAL = "StrongPassword!123"
 ALTERNATE_CREDENTIAL = "AnotherStrongPassword!123"
 WRONG_CREDENTIAL = "wrong"
@@ -13,3 +15,8 @@ HTTP_ENDPOINT = "http://idp.example.test/token"
 SPECIAL_CLIENT_VALUE = "se:cret/ä"
 HMAC_CLIENT_VALUE = "a-client-secret-that-is-long-enough-for-hmac"
 SETTINGS_SIGNING_VALUE = "test-settings-signing-key"
+
+
+def without_times(text):
+    """The text without times of day. Otherwise a test that looks for an amount such as 12.34 also finds 19:42:12.340176."""
+    return re.sub(r"\d\d:\d\d:\d\d(\.\d+)?", "", text)

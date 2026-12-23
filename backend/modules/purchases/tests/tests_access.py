@@ -11,6 +11,7 @@ from rest_framework.test import APIClient
 from account_auth.models import InstanceSettings, UserAPIKey
 from inventory.models import InventoryEntry
 from modules.ai_assistant.inventory_tools import execute_inventory_tool
+from test_support import without_times
 
 from ..models import (
     Purchase,
@@ -69,7 +70,7 @@ class PermissionTableTests(PurchasesTestCase):
                 response = self.call(user, method, path, data)
                 self.assertIn(response.json()["code"], codes)
                 self.assertNotIn("Secret", response.content.decode())
-                self.assertNotIn("12.34", response.content.decode())
+                self.assertNotIn("12.34", without_times(response.content.decode()))
         # Nothing has changed.
         self.assertEqual(PurchaseReturn.objects.count(), 1)
         self.assertEqual(Purchase.objects.get().note, "Secret note")
@@ -160,7 +161,7 @@ class SilenceTests(PurchasesTestCase):
 
     def assertSilent(self, text):
         for word in ("Secret", "12.34", "6.17", "purchase-receipts", self.recorded["uuid"], self.receipt["uuid"]):
-            self.assertNotIn(word, text)
+            self.assertNotIn(word, without_times(text))
 
     def test_card_says_the_same_with_and_without_purchases(self):
         other = InventoryEntry.objects.create(name="Vise", inventory=self.inventory, type="article")
