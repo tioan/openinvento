@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { show, useDrawnCamera } from './camera.ts'
 import { button, expectFitsOnBoth, expectFitsOnPhone, pickEntry } from './helpers.ts'
+import { openPurchases } from './purchases.ts'
 
 test.skip(!has('modules/stocktake/index.ts'), 'no stocktakes')
 
@@ -251,6 +253,110 @@ test('which recorded pieces are missing, and one that is there after all', async
   await inCard(page, 'stocktake.piece.back').click()
   await expect(lastScan(page).locator('[data-counted="2"]')).toBeVisible()
   await expect(inCard(page, 'stocktake.piece.back')).toHaveCount(0)
+})
+
+const dialog = (page: Page) => page.getByRole('dialog')
+const choose = async (page: Page, ...entries: Entry[]) => {
+  for (const { name } of entries) await dialog(page).getByRole('checkbox', { name }).check()
+}
+const correct = (page: Page, entry: Entry) => line(page, entry).getByRole('button', { name: t('stocktake.correct', { name: entry.name }) }).click()
+
+test('move what is missing or give it up, and take both back', async ({ page }) => {
+  await open(page)
+  await button(page, 'stocktake.finish.open').click()
+  await expect(dialog(page).getByRole('checkbox')).toHaveCount(5)
+  await choose(page, drill)
+  await pickEntry(page, attic.name)
+  await button(page, 'stocktake.missing.move_one', { count: 1 }).click()
+  // It is still missing, only somewhere else.
+  await expect(dialog(page).getByRole('listitem').filter({ hasText: drill.name })).toContainText(attic.name)
+  await expect(dialog(page).getByRole('listitem')).toHaveCount(4)
+  await dialog(page).getByRole('checkbox', { name: t('stocktake.missing.all') }).check()
+  // Boxes can't be given up.
+  await expect(button(page, 'stocktake.missing.lost_other', { count: 3 })).toBeVisible()
+  await expectFitsOnBoth(page)
+  await dialog(page).getByRole('checkbox', { name: t('stocktake.missing.all') }).uncheck()
+  await choose(page, screws, nails)
+  page.once('dialog', (question) => question.accept())
+  await button(page, 'stocktake.missing.lost_other', { count: 2 }).click()
+  await expect(dialog(page).locator('[data-lost="2"]')).toBeVisible()
+  await expect(dialog(page).getByRole('listitem')).toHaveCount(2)
+  await expectFitsOnPhone(page)
+  for (const entry of [screws, nails]) expect((await stored(page, entry)).quantity).toBe(0)
+  await button(page, 'stocktake.finish.goOn').click()
+
+  await filter(page, 'lost')
+  await expect(page.locator('[data-line]')).toHaveCount(2)
+  await correct(page, screws)
+  await expectFitsOnPhone(page)
+  await line(page, screws).getByRole('button', { name: t('stocktake.lost.undo') }).click()
+  await expect(line(page, screws)).toHaveAttribute('data-state', 'open')
+  expect((await stored(page, screws)).quantity).toBe(8)
+  await filter(page, 'open')
+  await correct(page, drill)
+  await line(page, drill).getByRole('button', { name: t('stocktake.move.undo') }).click()
+  await expect(group(page, cellar).locator(`[data-line="${drill.uuid}"]`)).toBeVisible()
+  expect((await stored(page, drill)).parent).toBe(cellar.uuid)
+  // Neither ticks it off.
+  await expectProgress(page, '0/4')
+  await expect(line(page, drill)).toHaveAttribute('data-state', 'open')
+
+  await button(page, 'stocktake.finish.open').click()
+  await button(page, 'stocktake.finish.button').click()
+  await expect(page.getByRole('status')).toContainText(t('stocktake.lostCount_one', { count: 1 }))
+  const download = page.waitForEvent('download')
+  await button(page, 'stocktake.download').click()
+  const file = await (await download).path()
+  expect(readFileSync(file, 'utf8').split('\r\n').find((row) => row.startsWith(nails.name))).toContain(',lost,')
+})
+
+test('what was given up is there after all', async ({ page }) => {
+  const uuid = await open(page)
+  await call(page, 'POST', `${api}${uuid}/missing/lost/`, { entries: [screws.uuid] })
+  await button(page, 'stocktake.scan.external').click()
+  await type(page, screws)
+  await expect(lastScan(page).locator('[data-lost="8"]')).toBeVisible()
+  // The number is asked once the stock is back.
+  await expect(lastScan(page).getByRole('spinbutton')).toHaveCount(0)
+  await expectFitsOnPhone(page)
+  await inCard(page, 'stocktake.lost.isThere').click()
+  await inCard(page, 'stocktake.count.right', { count: 8 }).click()
+  await expect(lastScan(page).locator('[data-counted="8"]')).toBeVisible()
+  expect((await stored(page, screws)).quantity).toBe(8)
+})
+
+test('somebody finds it while it is given up', async ({ page }) => {
+  const uuid = await open(page)
+  await button(page, 'stocktake.finish.open').click()
+  await choose(page, drill, nails)
+  await call(page, 'POST', `${api}${uuid}/found/`, { entries: [drill.uuid] })
+  page.once('dialog', (question) => question.accept())
+  await dialog(page).getByRole('button', { name: t('stocktake.missing.lost_other', { count: 2 }) }).click()
+  await expect(dialog(page).getByRole('status')).toContainText(t('stocktake.missing.skipped_one', { count: 1 }))
+  await expect(dialog(page).locator('[data-lost="1"]')).toBeVisible()
+  expect((await stored(page, drill)).quantity).toBe(1)
+})
+
+test('the purchases record what is lost', async ({ page }) => {
+  test.skip(!has('modules/purchases/DisposalDialog.tsx'), 'no disposals')
+  await openPurchases(page)
+  await open(page)
+  await button(page, 'stocktake.finish.open').click()
+  await choose(page, drill)
+  page.once('dialog', async (question) => {
+    expect(question.message()).toContain(t('stocktake.missing.lostRecorded'))
+    await question.accept()
+  })
+  await button(page, 'stocktake.missing.lost_one', { count: 1 }).click()
+  await expect(dialog(page).locator('[data-lost="1"]')).toBeVisible()
+  const disposals = async () => (await call(page, 'GET', `/api/purchases/inventories/${made.inventory}/disposals/`)).disposals
+  expect((await disposals())[0]).toMatchObject({ reason: 'lost', quantity: 1 })
+  await button(page, 'stocktake.finish.goOn').click()
+  await filter(page, 'lost')
+  await correct(page, drill)
+  await line(page, drill).getByRole('button', { name: t('stocktake.lost.undo') }).click()
+  await expect(line(page, drill)).toHaveAttribute('data-state', 'open')
+  expect(await disposals()).toHaveLength(0)
 })
 
 test('a scan without an answer can be sent again', async ({ page }) => {
