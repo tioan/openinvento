@@ -5,8 +5,10 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.utils.http import content_disposition_header
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -42,6 +44,10 @@ from .recording import (
     undo,
     unlink_piece,
 )
+from .report import Kind, Options, build_report
+from .report_csv import report_csv
+from .report_pdf import report_pdf
+from .report_texts import Texts
 from .serializers import (
     ChangedPurchaseSerializer,
     GonePiecesSerializer,
@@ -52,6 +58,7 @@ from .serializers import (
     PieceWarrantySerializer,
     ReceiptSerializer,
     ReplacementValueSerializer,
+    ReportSerializer,
     ReturnSerializer,
     SettingsSerializer,
     SetUpSerializer,
@@ -481,6 +488,30 @@ class ValuedArticlesView(PurchasesView):
                 for value in page.object_list
             ],
         })
+
+
+class ReportView(PurchasesView):
+    """The insurance report as a file, see report.py. It is made for every request and not stored."""
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        settings = self.require(inventory, Level.SEE)
+        serializer = ReportSerializer(data=request.query_params, context={"inventory": inventory})
+        serializer.is_valid(raise_exception=True)
+        chosen = serializer.validated_data
+        texts = Texts(chosen["language"])
+        options = Options(Kind(chosen["value"]), chosen["area"], chosen["lowest"])
+        report = build_report(settings, options, timezone.localdate())
+        if chosen["file"] == "pdf":
+            content, content_type = report_pdf(report, texts, chosen["photos"]), "application/pdf"
+        else:
+            content, content_type = report_csv(report, texts), "text/csv; charset=utf-8"
+        response = HttpResponse(content, content_type=content_type)
+        name = f"{texts('file_name')}-{report.day.isoformat()}.{chosen['file']}"
+        response["Content-Disposition"] = content_disposition_header(True, name)
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 class EntryValueView(PurchasesView):

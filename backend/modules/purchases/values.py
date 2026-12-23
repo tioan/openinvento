@@ -122,10 +122,12 @@ class Values:
     def total(self, entry_id=None):
         return add_up(self.inside(entry_id))
 
+    def outside_areas(self):
+        """The values of all articles that are in no area."""
+        return [value for entry in self._children[None] if entry.type != "area" for value in self.inside(entry.pk)]
+
     def total_outside_areas(self):
-        return add_up(
-            value for entry in self._children[None] if entry.type != "area" for value in self.inside(entry.pk)
-        )
+        return add_up(self.outside_areas())
 
     def place(self, entry):
         """The names of everything the entry is in, from the outside in."""

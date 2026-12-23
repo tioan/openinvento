@@ -1,12 +1,18 @@
 import re
 from calendar import monthrange
 from datetime import date
+from decimal import Decimal
 from typing import ClassVar
 
 from django.db.models import F, Q
 from rest_framework import serializers
 
-from inventory.models import SERIAL_NUMBER_MAX_LENGTH, ArticleFieldValue, Piece
+from inventory.models import (
+    SERIAL_NUMBER_MAX_LENGTH,
+    ArticleFieldValue,
+    InventoryEntry,
+    Piece,
+)
 from inventory.pieces import MAX_PIECES_PER_REQUEST, field_serial_numbers
 from openinvento.api_errors import ApiError, api_error
 
@@ -21,8 +27,11 @@ from .models import (
     Receipt,
     ReplacementValue,
 )
+from .report import Kind
+from .report_texts import LANGUAGES
 
 MAX_LINES = 200
+MONEY_LIMITS = {"max_digits": 10, "decimal_places": 2, "min_value": 0}
 # The core's own field for the date an article was bought (inventory/category_defaults.py).
 DATE_FIELD_KEY = "purchase_date"
 # And the one for the length of its warranty.
@@ -64,7 +73,7 @@ class AmountField(serializers.DecimalField):
     """The price of a whole line. Null means unknown and has to be said, so a forgotten price isn't taken for one."""
 
     def __init__(self, **kwargs):
-        super().__init__(max_digits=10, decimal_places=2, min_value=0, allow_null=True, **kwargs)
+        super().__init__(allow_null=True, **MONEY_LIMITS, **kwargs)
 
 
 class NewArticleSerializer(serializers.Serializer):
@@ -188,6 +197,28 @@ class ReplacementValueSerializer(serializers.ModelSerializer):
     class Meta:
         model = ReplacementValue
         fields = ("amount", "currency")
+
+
+class ReportSerializer(serializers.Serializer):
+    """What the insurance report is about, from the address."""
+
+    file = serializers.ChoiceField(choices=("pdf", "csv"))
+    language = serializers.ChoiceField(choices=LANGUAGES, default="en")
+    value = serializers.ChoiceField(choices=[kind.value for kind in Kind], default=Kind.PURCHASE.value)
+    # Only what is in it. Without one, the whole inventory.
+    area = serializers.UUIDField(default=None)
+    lowest = serializers.DecimalField(default=Decimal(0), **MONEY_LIMITS)
+    photos = serializers.BooleanField(default=True)
+
+    def validate_area(self, uuid):
+        if uuid is None:
+            return None
+        area = InventoryEntry.objects.filter(
+            pk=uuid, inventory=self.context["inventory"], type="area", parent=None,
+        ).first()
+        if area is None:
+            raise serializers.ValidationError("This area isn't in the inventory.")
+        return area
 
 
 class ReceiptSerializer(serializers.ModelSerializer):
