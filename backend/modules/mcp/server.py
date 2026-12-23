@@ -108,6 +108,12 @@ def create_server(inventory):
         })
 
     @server.tool()
+    async def change_stock(identifier: str, change: int) -> dict:
+        """Take pieces of an article out of the stock (a negative change) or add some. The change is relative, so
+        use this and not update_entry when something was taken or added. Refused if there are not that many."""
+        return await run_tool("change_stock", {"identifier": identifier, "change": change})
+
+    @server.tool()
     async def delete_entry(identifier: str) -> dict:
         """Delete an entry and its descendants. This action cannot be undone."""
         return await run_tool("delete_entry", {"identifier": identifier})
