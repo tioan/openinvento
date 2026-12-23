@@ -1,9 +1,11 @@
 // Starts a backend with an empty database in a temporary folder and deletes the folder at the end.
-import { execFileSync, spawn } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { admin, backendDirectory, incompatibleModule, python } from './support.ts'
+import { fileURLToPath } from 'node:url'
+import { admin, appDirectory, backendDirectory, incompatibleModule, python } from './support.ts'
 
 const dataDirectory = mkdtempSync(path.join(tmpdir(), 'openinvento-e2e-'))
 process.on('exit', () => rmSync(dataDirectory, { recursive: true, force: true }))
@@ -27,6 +29,15 @@ function copyWithIncompatibleModule() {
   return copy
 }
 
+/** Builds and signs the modules of the catalog tests, and returns the variables that make the backend use them. */
+function buildCatalog(folder: string) {
+  const script = fileURLToPath(new URL('build-catalog.py', import.meta.url))
+  const key = execFileSync(python, [script, appDirectory, folder], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
+  return { MODULE_CATALOG_URL: `http://127.0.0.1:${process.env.E2E_CATALOG_PORT}/index.json`, MODULE_CATALOG_KEYS: key }
+}
+const catalogDirectory = path.join(dataDirectory, 'catalog')
+const catalog = hasModule('catalog.py') ? buildCatalog(catalogDirectory) : {}
+
 const options = {
   cwd: hasModule('contract.py') ? copyWithIncompatibleModule() : backendDirectory,
   stdio: 'inherit' as const,
@@ -48,6 +59,7 @@ const options = {
     EMAIL_PORT: process.env.E2E_SMTP_PORT,
     EMAIL_FROM: 'openinvento@example.org',
     ENABLE_UPDATE_CHECKER: 'false',
+    ...catalog,
     // The tests send more requests per minute than a person.
     DRF_ANON_RATE: '10000/minute',
     DRF_USER_RATE: '10000/minute',
@@ -58,8 +70,47 @@ const options = {
 execFileSync(python, ['manage.py', 'migrate'], options)
 execFileSync(python, ['manage.py', 'create_initial_admin'], options)
 
-const server = spawn(python, ['manage.py', 'runserver', `127.0.0.1:${process.env.E2E_BACKEND_PORT}`, '--noreload'], options)
-// Sends what is in the outbox of the notifications.
-const scheduler = hasModule('notifications') ? spawn(python, ['manage.py', 'run_daily_scheduler'], options) : null
-server.on('exit', (code) => { scheduler?.kill(); process.exit(code ?? 0) })
-for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => server.kill(signal))
+let server: ChildProcess
+let scheduler: ChildProcess | null
+let restarting = false
+let starts = 0
+
+/** What docker/entrypoint.sh does after the signal USR2. */
+function restart() {
+  restarting = true
+  server.kill('SIGTERM')
+}
+
+function start() {
+  starts += 1
+  const env = { ...options.env, ENTRYPOINT_PID: String(process.pid), ENTRYPOINT_START: String(starts) }
+  server = spawn(python, ['manage.py', 'runserver', `127.0.0.1:${process.env.E2E_BACKEND_PORT}`, '--noreload'], { ...options, env })
+  // Sends what is in the outbox of the notifications.
+  scheduler = hasModule('notifications') ? spawn(python, ['manage.py', 'run_daily_scheduler'], options) : null
+  server.on('exit', (code) => {
+    scheduler?.kill()
+    if (!restarting) process.exit(code ?? 0)
+    restarting = false
+    execFileSync(python, ['manage.py', 'migrate'], options)
+    start()
+  })
+}
+start()
+process.on('SIGUSR2', restart)
+for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => { restarting = false; server.kill(signal) })
+
+if (hasModule('catalog.py')) {
+  let index = 'index-1.json'
+  createServer((request, response) => {
+    const file = path.basename(request.url ?? '')
+    if (request.method === 'POST') {
+      // POST /index-2.json for the next state of the catalog.
+      index = file
+      response.end()
+      return
+    }
+    const target = path.join(catalogDirectory, file === 'index.json' ? index : file)
+    if (!existsSync(target)) { response.writeHead(404).end(); return }
+    response.end(readFileSync(target))
+  }).listen(Number(process.env.E2E_CATALOG_PORT), '127.0.0.1')
+}
