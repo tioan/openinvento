@@ -152,3 +152,26 @@ class InventoryToolTests(TestCase):
     def test_unknown_identifier_is_reported(self):
         with self.assertRaisesMessage(ValueError, "Entry not found in this inventory."):
             execute_inventory_tool(self.inventory, self.user, "get_entry", {"identifier": "NOPE123"})
+
+    def test_search_finds_what_the_search_page_finds(self):
+        def tool(tool_name, **arguments):
+            return execute_inventory_tool(self.inventory, self.user, tool_name, arguments)
+
+        area = tool("create_entry", name="Müllers Keller", entry_type="area")
+        drill = tool("create_entry", name="Cordless drill", description="Blue, by Bosch", entry_type="article", parent=area["uuid"])
+        other = Inventory.objects.create(name="Other inventory")
+        InventoryEntry.objects.create(inventory=other, name="Bosch drill of others", type="article")
+
+        def found(query, **arguments):
+            return [entry["name"] for entry in tool("search_entries", query=query, **arguments)]
+
+        self.assertEqual(found("bosch drill"), ["Cordless drill"])
+        self.assertEqual(found("mueller"), ["Müllers Keller"])
+        self.assertEqual(found(drill["identifier"]), ["Cordless drill"])
+        self.assertEqual(found("bosch saw"), [])
+        self.assertEqual(found(""), ["Cordless drill", "Müllers Keller"])
+        self.assertEqual(found("", limit=1), ["Cordless drill"])
+        self.assertEqual(found("", entry_type="area"), ["Müllers Keller"])
+        tool("update_entry", identifier=drill["uuid"], name="Impact driver")
+        self.assertEqual(found("impact bosch"), ["Impact driver"])
+        self.assertEqual([entry["name"] for entry in tool("list_contents", identifier=area["uuid"])["entries"]], ["Impact driver"])

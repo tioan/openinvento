@@ -45,7 +45,10 @@ def create_server(inventory):
 
     @server.tool()
     async def search_entries(query: str = "", entry_type: str = "", limit: int = 20) -> list[dict]:
-        """Find entries or locations by name or description. Use list_contents to see everything inside a location."""
+        """Find entries or locations by words in their name, description, codes or text fields. All words have to match, in any order, so use few.
+
+        Use list_contents to see everything inside a location.
+        """
         return await run_tool("search_entries", {"query": query, "entry_type": entry_type, "limit": limit})
 
     @server.tool()
