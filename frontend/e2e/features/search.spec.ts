@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { hasText, t } from '../support.ts'
+import { has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { button, expectFitsOnPhone } from './helpers.ts'
 
@@ -119,4 +119,70 @@ test('load more results while scrolling', async ({ page }) => {
   await results(page).last().scrollIntoViewIfNeeded()
   await expect(results(page)).toHaveCount(30)
   await expect(results(page).last()).toHaveText(`Screw 30 ${id}`)
+})
+
+test.describe('in lists', () => {
+  test.skip(!has('src/components/inventory/EntryListFilter.tsx'), 'the lists have no filters')
+
+  const listFilter = (page: Page) => page.getByRole('main').getByRole('button', { name: new RegExp(`^${t('filteredList.label')}`) })
+
+  test('filter an area and still see where things are', async ({ page }) => {
+    const id = stamp()
+    const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
+    const shelf = await fixtures.entry(`Shelf ${id}`, { type: 'shelf', parent: area })
+    const emptyShelf = await fixtures.entry(`Empty shelf ${id}`, { type: 'shelf', parent: area })
+    const box = await fixtures.entry(`Box ${id}`, { type: 'box', parent: shelf })
+    const loud = await fixtures.create('tags', { name: `Loud ${id}`, color: '#ff0000' })
+    const tools = await fixtures.create('article-categories', { name: `Tools ${id}` })
+    await fixtures.entry(`Drill ${id}`, { parent: box, tags: [loud], category: tools, manufacturer: `Müller ${id}` })
+    await fixtures.entry(`Saw ${id}`, { parent: area, tags: [loud] })
+    for (let number = 1; number <= 8; number++) await fixtures.entry(`Screw ${number} ${id}`, { parent: emptyShelf })
+
+    await page.goto(`/app/areas/${area}`)
+    const headings = page.getByRole('main').getByRole('heading', { level: 3 })
+    await expect(headings).toHaveCount(10)
+    await expect(listFilter(page)).toHaveAttribute('aria-expanded', 'false')
+    await page.getByRole('searchbox').fill('mueller drill')
+    // The drill is in the box, which the page of the area shows.
+    await expect(headings).toHaveText([`Box ${id}`])
+    await expect(page.getByText(`Empty shelf ${id}`)).toHaveCount(0)
+    await page.getByRole('searchbox').fill('')
+    await listFilter(page).click()
+    await chip(page, `Loud ${id} (2)`).click()
+    await expect(headings).toHaveText([`Saw ${id}`, `Box ${id}`])
+    await expect(listFilter(page)).toHaveText(`${t('filteredList.label')} (1)`)
+    await expectFitsOnPhone(page)
+    await choose(page, t('search.category'), `Tools ${id} (1)`)
+    await expect(headings).toHaveText([`Box ${id}`])
+
+    // It is still there after going back.
+    await headings.first().click()
+    await expect(page.getByRole('heading', { name: `Drill ${id}` })).toBeVisible()
+    // One article is too few for a search field.
+    await expect(page.getByRole('searchbox')).toHaveCount(0)
+    await page.goBack()
+    await expect(headings).toHaveText([`Box ${id}`])
+    await page.getByRole('searchbox').fill('nothing')
+    await expect(page.getByText(t('search.empty'))).toBeVisible()
+  })
+
+  test('filter a box and the areas', async ({ page }) => {
+    const id = stamp()
+    const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
+    const box = await fixtures.entry(`Box ${id}`, { type: 'box', parent: area })
+    for (let number = 1; number <= 12; number++) {
+      await fixtures.entry(`Lamp ${number} ${id}`, { parent: box, ...(number < 4 ? { manufacturer: 'Hue' } : {}) })
+      await fixtures.entry(`Loose ${number} ${id}`)
+    }
+    await page.goto(`/app/boxes/${box}`)
+    await listFilter(page).click()
+    await choose(page, t('filteredList.manufacturer'), 'Hue (3)')
+    await expect(page.getByRole('main').getByRole('heading', { level: 3 })).toHaveCount(3)
+
+    await page.goto('/app/areas')
+    await page.getByRole('searchbox').fill(id)
+    await expect(page.getByRole('main').getByRole('heading', { level: 3 })).toHaveCount(13)
+    await page.getByRole('searchbox').fill(`shed ${id}`)
+    await expect(page.getByRole('main').getByRole('heading', { level: 3 })).toHaveText([`Shed ${id}`])
+  })
 })
