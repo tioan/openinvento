@@ -619,7 +619,12 @@
     },
     "settings": {
       "showNames": "Mostrar quién presta y reserva",
-      "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos, las reservas y los problemas de los demás. Las notas de los préstamos y las reservas siempre son privadas."
+      "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos, las reservas y los problemas de los demás. Las notas de los préstamos y las reservas siempre son privadas.",
+      "reminders": "Recordatorios",
+      "remindersHint": "Recibes una notificación antes del primer día de tu reserva y antes de que venza tu préstamo, y otra cuando está vencido. Se aplica a todos los miembros de este inventario.",
+      "remindersOff": "Desactivados",
+      "reminderDays_one": "{{count}} día antes",
+      "reminderDays_other": "{{count}} días antes"
     },
     "calendar": {
       "title": "Calendario",

@@ -619,7 +619,12 @@
     },
     "settings": {
       "showNames": "Afficher qui prête et réserve",
-      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts, réservations et problèmes des autres. Les notes des prêts et des réservations restent toujours privées."
+      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts, réservations et problèmes des autres. Les notes des prêts et des réservations restent toujours privées.",
+      "reminders": "Rappels",
+      "remindersHint": "Vous recevez une notification avant le premier jour de votre réservation et avant l'échéance de votre prêt, puis une autre s'il est en retard. Cela vaut pour tous les membres de cet inventaire.",
+      "remindersOff": "Désactivés",
+      "reminderDays_one": "{{count}} jour avant",
+      "reminderDays_other": "{{count}} jours avant"
     },
     "calendar": {
       "title": "Calendrier",
