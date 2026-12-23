@@ -78,7 +78,7 @@ export default function MoreFilters({ params, inventory, inventories, types, onC
           area.uuid,
           inventory === "all" ? `${area.name} (${inventories.find(({ uuid }) => uuid === area.inventory)?.name ?? ""})` : area.name,
         ]))}
-        {choice("stock", t("search.more.stock"), (["low", "zero", "tracked", "untracked"] as const).map((value) => [value, t(`search.more.stocks.${value}`)]))}
+        {choice("stock", t("search.more.stock"), (["low", "zero", "tracked", "untracked", "unnumbered"] as const).map((value) => [value, t(`search.more.stocks.${value}`)]))}
         {choice("image", t("search.more.photo"), yesOrNo)}
         {choice("attachment", t("search.more.attachment"), yesOrNo)}
         {modules.filter(({ choices }) => choices.length > 0).map(({ name, choices }) => choice(

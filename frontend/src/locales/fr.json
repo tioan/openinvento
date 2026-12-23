@@ -1111,7 +1111,8 @@
         "low": "Au minimum ou en dessous",
         "tracked": "Suivi",
         "untracked": "Non suivi",
-        "zero": "Plus rien"
+        "zero": "Plus rien",
+        "unnumbered": "Numéros de série manquants"
       },
       "title": "Plus de filtres",
       "to": "À",

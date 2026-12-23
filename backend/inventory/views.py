@@ -728,7 +728,7 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
       categories widen the choice, more tags narrow it. An empty name stands for entries without one.
     - type: area, shelf, box or article. More types widen the choice.
     - within: the UUID of an entry. Finds it and everything below it.
-    - stock: low, zero, tracked or untracked.
+    - stock: low, zero, tracked, untracked or unnumbered, with more in stock than there are serial numbers.
     - image, attachment: true or false.
     - field.<key>.from, field.<key>.to: a date or number, included. field.<key>.days: dates from today to this many
       days from now. field.<key>.is: true, false or an option of a select field; more options widen the choice.

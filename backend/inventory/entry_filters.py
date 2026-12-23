@@ -7,6 +7,7 @@ entries than were asked for.
 import re
 from datetime import date, timedelta
 
+from django.db.models import Count, F, Q
 from django.utils import timezone
 
 from modules.entry_filters import search_filters
@@ -17,7 +18,7 @@ from .models import ArticleAttachment, ArticleCategory, CategoryField, Inventory
 from .params import validate_inventory_uuid_param
 from .search import visible_field_values
 
-STOCK = ("low", "zero", "tracked", "untracked")
+STOCK = ("low", "zero", "tracked", "untracked", "unnumbered")
 MINIMUM_FIELD = "minimum_quantity"
 # field.<key>.<operation>, see _field_test().
 FIELD_PARAMETER = re.compile(r"field\.([-\w]+)\.(from|to|days|is)")
@@ -59,6 +60,11 @@ def _stock(entries, value):
     if value == "low":
         return _low_stock(entries)
     articles = entries.filter(type="article")
+    if value == "unnumbered":
+        # More in stock than there are serial numbers.
+        numbered = Count("pieces", filter=Q(pieces__gone_at=None) & ~Q(pieces__serial_number=""))
+        articles = InventoryEntry.objects.filter(pk__in=articles.order_by().values("pk")).annotate(numbered=numbered)
+        return set(articles.filter(quantity__gt=F("numbered")).order_by().values_list("pk", flat=True))
     articles = articles.filter(quantity=0) if value == "zero" else articles.filter(stock_tracking=value == "tracked")
     return set(articles.values_list("pk", flat=True))
 

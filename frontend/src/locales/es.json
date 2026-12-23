@@ -1111,7 +1111,8 @@
         "low": "En el mínimo o por debajo",
         "tracked": "Con control",
         "untracked": "Sin control",
-        "zero": "No queda nada"
+        "zero": "No queda nada",
+        "unnumbered": "Faltan números de serie"
       },
       "title": "Más filtros",
       "to": "Hasta",

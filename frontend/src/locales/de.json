@@ -2099,7 +2099,8 @@
         "low": "Am oder unter dem Mindestbestand",
         "tracked": "Wird überwacht",
         "untracked": "Wird nicht überwacht",
-        "zero": "Nichts mehr da"
+        "zero": "Nichts mehr da",
+        "unnumbered": "Seriennummern fehlen"
       },
       "title": "Weitere Filter",
       "to": "Bis",

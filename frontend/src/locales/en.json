@@ -2099,7 +2099,8 @@
         "low": "At or below the minimum",
         "tracked": "Tracked",
         "untracked": "Not tracked",
-        "zero": "None left"
+        "zero": "None left",
+        "unnumbered": "Serial numbers missing"
       },
       "title": "More filters",
       "to": "To",
