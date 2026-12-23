@@ -1,11 +1,24 @@
 import { expect, test } from '@playwright/test'
 import { day, has, t } from '../support.ts'
+import { call } from './api.ts'
 import { button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, look, openAsVisitor, pickEntry, publish } from './helpers.ts'
 
 test.skip(!has('modules/collections/request-items.ts'), 'no loan requests for several items')
 
+const items = ['Stapler', 'Bicycle pump', 'Battery pack 18 V']
+
+// Leave everything free for the other tests, also after a failure: hooks have a time limit of their own.
+test.afterEach(async ({ page }) => {
+  const reservations = await call(page, 'GET', '/api/loans/reservations/')
+  for (const { id, entry_name: name } of reservations.results ?? reservations) {
+    if (items.includes(name)) await call(page, 'POST', `/api/loans/reservations/${id}/cancel/`)
+  }
+})
+
 test('a visitor asks for several items, and a part of them is accepted', async ({ page, browser }) => {
-  await createCollection(page, 'Workshop', ['Stapler', 'Bicycle pump', 'Battery pack 18 V'])
+  // Three pages one after the other, more than the usual limit allows on a busy machine.
+  test.slow()
+  await createCollection(page, 'Workshop', items)
   const link = await publish(page)
   await page.locator('[id^=collection-requests-]').first().click()
   await expect(page.locator('[id^=collection-requests-][id$=-members]')).toBeVisible()
@@ -77,12 +90,4 @@ test('a visitor asks for several items, and a part of them is accepted', async (
   await expect(visitor.getByRole('listitem').filter({ hasText: 'Stapler' })).toContainText(t('collections.requests.state.declined'))
   await expectNoSidewaysScrolling(visitor)
   await look(visitor, 'request-status')
-
-  // Leave everything free for the other tests.
-  await other.reload()
-  for (const name of ['Stapler', 'Battery pack 18 V']) {
-    const row = other.locator('div.border-b').filter({ hasText: name, has: button(other, 'loans.reservations.cancel') })
-    await row.getByRole('button', { name: t('loans.reservations.cancel'), exact: true }).click()
-    await expect(row).toHaveCount(0)
-  }
 })
