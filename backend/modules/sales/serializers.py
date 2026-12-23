@@ -115,12 +115,28 @@ class ListedOfferSerializer(OfferSerializer):
     image = ProtectedImageField(source="entry.image", read_only=True)
     quantity = serializers.IntegerField(source="entry.quantity", read_only=True)
     kits = serializers.SerializerMethodField()
+    # For the filters, whether visitors may know them or not.
+    manufacturer = serializers.SerializerMethodField()
+    category = serializers.SerializerMethodField()
+    tags = serializers.SerializerMethodField()
 
     class Meta(OfferSerializer.Meta):
-        fields = ("entry", "entry_name", "image", "quantity", "kits", *OfferSerializer.Meta.fields)
+        fields = (
+            "entry", "entry_name", "image", "quantity", "kits", "manufacturer", "category", "tags",
+            *OfferSerializer.Meta.fields,
+        )
 
     def get_kits(self, offer):
         return EntryKitSerializer(self.context["kits"].get(offer.pk, []), many=True).data
+
+    def get_manufacturer(self, offer):
+        return self.context["manufacturers"].get(offer.pk)
+
+    def get_category(self, offer):
+        return self.context["categories"].get(offer.entry.category_id)
+
+    def get_tags(self, offer):
+        return self.context["tags"].get(offer.pk, [])
 
 
 class EntryKitSerializer(serializers.Serializer):
