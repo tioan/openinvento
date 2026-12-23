@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router"
-import { ArrowLeft, Blocks, Copy, Download, KeyRound, Plus, Settings2, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus, Users, Database, QrCode, Plug, Tags } from "lucide-react"
+import { ArrowLeft, Blocks, Copy, Download, KeyRound, Plus, Settings2, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus, Users, Database, History, QrCode, Plug, Tags } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
 import { Button } from "@/components/ui/button"
@@ -26,8 +26,10 @@ import {
   type ThirdPartyProviderConfiguration,
 } from "@/utils/api/inventory"
 import { Input } from "@/components/ui/input"
+import InventoryHistorySection from "@/components/inventory-settings/InventoryHistorySection"
 import { InventoryImportSection } from "@/components/inventory/InventoryImportSection"
 import { getCurrentSession } from "@/utils/api/auth"
+import { ApiError } from "@/utils/api/base"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { LABEL_CODE_GROUPINGS, formatLabelCode } from "@/utils/label-code"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
@@ -50,6 +52,7 @@ export default function InventorySettingsPage() {
   const loading = loadedInventoryUuid !== selectedInventoryUuid
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [exportHistoryNames, setExportHistoryNames] = useState(true)
   const [error, setError] = useState("")
   const [providers, setProviders] = useState<Awaited<ReturnType<typeof inventoryApi.listThirdPartyProviders>>>([])
   const [configurations, setConfigurations] = useState<ThirdPartyProviderConfiguration[]>([])
@@ -234,6 +237,13 @@ export default function InventorySettingsPage() {
     }
   }
 
+  // The inventory also goes when its last member leaves. A module can refuse that.
+  function deletionError(reason: unknown, fallbackKey: string) {
+    const payload = reason instanceof ApiError ? reason.payload as { code?: unknown } | null : null
+    if (payload?.code === "purchases_inventory_kept") return t("settings.inventory.commercialPurchases")
+    return reason instanceof Error ? reason.message : t(fallbackKey)
+  }
+
   async function removeMember(uuid: string, name: string) {
     if (!membership || !window.confirm(t("settings.inventory.removeMemberConfirm", { name }))) return
     setSaving(true)
@@ -241,7 +251,7 @@ export default function InventorySettingsPage() {
       await inventoryApi.removeMember(membership.inventory.uuid, uuid)
       await load()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("settings.inventory.saveError"))
+      setError(deletionError(reason, "settings.inventory.saveError"))
     } finally {
       setSaving(false)
     }
@@ -255,7 +265,7 @@ export default function InventorySettingsPage() {
       clearSelectedInventory()
       navigate("/app/dashboard", { replace: true })
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("settings.inventory.deleteError"))
+      setError(deletionError(reason, "settings.inventory.deleteError"))
       setSaving(false)
     }
   }
@@ -265,7 +275,7 @@ export default function InventorySettingsPage() {
     setExporting(true)
     setError("")
     try {
-      await inventoryApi.exportInventoryCsv(membership.inventory.uuid)
+      await inventoryApi.exportInventoryCsv(membership.inventory.uuid, exportHistoryNames)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("settings.inventory.exportError"))
     } finally {
@@ -284,6 +294,7 @@ export default function InventorySettingsPage() {
     { id: "label-codes", label: t("settings.inventory.labelCodes.title"), description: t("settings.inventory.labelCodes.description"), menuDescription: t("settings.inventory.labelCodes.menuDescription"), icon: QrCode },
     { id: "tags", label: t("settings.inventory.tags.title"), description: t("settings.inventory.tags.description"), menuDescription: t("settings.inventory.tags.menuDescription"), icon: Tags, count: tags.length },
     { id: "data", label: t("settings.inventory.manageInventoryData"), description: t("settings.inventory.dataMenuDescription"), icon: Database },
+    { id: "history", label: t("history.title"), description: t("history.description"), menuDescription: t("history.menuDescription"), icon: History },
     { id: "providers", label: t("settings.inventory.providers.title"), description: t("settings.inventory.providers.description"), menuDescription: t("settings.inventory.providers.menuDescription"), icon: Plug, count: providers.length },
     ...settingPages.map((page) => ({ id: page.path, label: t(page.titleKey), description: t(page.descriptionKey), icon: page.icon })),
     ...settingsOnlyModules.map(({ id, label }) => ({ id, label, description: t("settings.moduleSettings.description", { name: label }), icon: Blocks })),
@@ -347,6 +358,10 @@ export default function InventorySettingsPage() {
                 <div>
                   <h2 className="text-xl font-semibold">{t("settings.inventory.exportTitle")}</h2>
                   <p className="text-sm text-muted-foreground">{t("settings.inventory.exportDescription")}</p>
+                  <label className="mt-2 flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={exportHistoryNames} onChange={(event) => setExportHistoryNames(event.target.checked)} />
+                    {t("history.exportNames")}
+                  </label>
                 </div>
                 <div className="flex justify-end">
                   <Button type="button" variant="outline" onClick={() => void exportInventory()} disabled={exporting}>
@@ -356,6 +371,8 @@ export default function InventorySettingsPage() {
               </div>
               <InventoryImportSection inventoryUuid={membership.inventory.uuid} />
             </section>}
+
+            {section === "history" && <InventoryHistorySection key={membership.inventory.uuid} inventoryUuid={membership.inventory.uuid} />}
 
             {section === "tags" && (
               <section className="grid max-w-2xl gap-5">

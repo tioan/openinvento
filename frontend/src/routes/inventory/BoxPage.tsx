@@ -16,6 +16,7 @@ import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
 import { inventoryApi, type Area, type Article, type Box } from "@/utils/api/inventory"
 import { getBoxSummary, isBoxWithin } from "@/utils/boxes"
+import { EntryHistoryCard } from "@/components/inventory/entry-history"
 import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
@@ -241,6 +242,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
           <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t(contents.length === 0 ? "boxes.empty" : "search.empty")}</p>
         )}
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
+        <EntryHistoryCard entryUuid={box.uuid} createdAt={box.created_at} updatedAt={box.updated_at} className="mt-4" />
       </>}
       {box?.area && !identifierOpen && !createOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
       {box && (

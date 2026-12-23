@@ -1,10 +1,12 @@
 import json
+from unittest.mock import patch
 
 import httpx
 from asgiref.sync import sync_to_async
 from django.test import TestCase
 
 from account_auth.models import CustomUser, InstanceSettings
+from inventory import entry_events
 from inventory.models import Inventory, InventoryEntry
 from modules.mcp.models import MCPAccessToken, MCPSettings
 from openinvento.asgi import application
@@ -42,6 +44,18 @@ class MCPServerTests(TestCase):
         result = response.json()["result"]
         self.assertFalse(result.get("isError"), result)
         return [json.loads(item["text"]) for item in result["content"]]
+
+    async def test_changes_are_made_in_the_name_of_whoever_created_the_token(self):
+        events = []
+        second = await CustomUser.objects.acreate(username="second-member", name="Second")
+        await sync_to_async(self.inventory.users.add)(second)
+        _, secret = await sync_to_async(MCPAccessToken.issue)(inventory=self.inventory, user=second, name="Second")
+        with patch.dict(entry_events._handlers, {"test": events.append}, clear=True):
+            response = await self.request(
+                "tools/call", {"name": "create_entry", "arguments": {"name": "Shed", "entry_type": "area"}}, secret,
+            )
+        self.assertFalse(response.json()["result"].get("isError"), response.text)
+        self.assertEqual([(event.user, event.source, event.source_name) for event in events], [(second, "mcp", "Second")])
 
     async def test_client_can_connect_with_the_host_name_of_the_instance(self):
         response = await self.request("initialize", {

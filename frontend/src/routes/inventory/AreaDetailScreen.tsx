@@ -25,6 +25,7 @@ import {
 } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { getBoxSummary } from "@/utils/boxes"
+import { EntryHistoryCard } from "@/components/inventory/entry-history"
 import Slot from "@/slots/Slot"
 
 type CreateKind = "box" | "shelf"
@@ -332,6 +333,7 @@ export default function AreaDetailScreen() {
       </label>
 
       {modal?.kind === "shelf" && modal.item && <Slot name="entry-details" entryUuid={modal.item.uuid} entryType="shelf" />}
+      {modal?.kind === "shelf" && modal.item && <EntryHistoryCard entryUuid={modal.item.uuid} createdAt={modal.item.created_at} updatedAt={modal.item.updated_at} />}
 
       {modal?.item?.type === "box" && boxLocation && (
         <BoxLocationFields box={modal.item} areas={allAreas} value={boxLocation} onChange={setBoxLocation} />
@@ -371,6 +373,7 @@ export default function AreaDetailScreen() {
     <DeleteBoxDialog box={boxPendingDeletion} onClose={() => setBoxPendingDeletion(null)} onDeleted={load} />
 
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
+    {area && <EntryHistoryCard entryUuid={area.uuid} createdAt={area.created_at} updatedAt={area.updated_at} className="mt-4" />}
     {area && !modal && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
 
   </section>)

@@ -20,7 +20,9 @@ def _choices(user, inventories):
 
 def _find(user, inventories, value):
     visible = _visible(user, inventories)
-    lines = PurchaseLine.objects.filter(entry__inventory__in=visible, purchase__inventory=F("entry__inventory"))
+    lines = PurchaseLine.objects.filter(
+        entry__inventory__in=visible, purchase__inventory=F("entry__inventory"), purchase__cancelled_at=None,
+    )
     recorded = set(lines.values_list("entry", flat=True))
     if value == "recorded":
         return recorded

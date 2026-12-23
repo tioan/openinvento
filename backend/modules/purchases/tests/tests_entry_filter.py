@@ -2,6 +2,7 @@ from rest_framework.test import APIClient
 
 from inventory.models import InventoryEntry
 
+from ..models import InventoryKind, Purchase, PurchaseSettings
 from .base import PurchasesTestCase
 
 
@@ -50,3 +51,10 @@ class PurchaseFilterTests(PurchasesTestCase):
         self.viewer.inventories.add(self.elsewhere)
         InventoryEntry.objects.filter(pk=self.article.pk).update(inventory=self.elsewhere)
         self.assertEqual((self.names(self.viewer, "recorded"), self.names(self.viewer, "missing")), ([], ["Vise"]))
+
+    def test_a_cancelled_purchase_is_none(self):
+        PurchaseSettings.objects.update(kind=InventoryKind.COMMERCIAL)
+        purchase = Purchase.objects.get()
+        response = self.call(self.recorder, "post", f"purchases/{purchase.pk}/cancel/", {"reason": "Ordered twice"})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual((self.names(self.viewer, "recorded"), self.names(self.viewer, "missing")), ([], ["Clamp", "Vise"]))

@@ -2,12 +2,17 @@ import { deleteData, downloadFile, fetchData, patchData, postData } from "./base
 import { refreshEnabledModules, type ModuleUse } from "./modules"
 
 
+export const ENTRY_HISTORY_KEPT = ["forever", "5_years", "2_years", "1_year", "off"] as const
+export type EntryHistoryKept = (typeof ENTRY_HISTORY_KEPT)[number]
+
 export type InstanceSettings = {
   allow_email_login: boolean
   allow_signup: boolean
   /** Also true without the login by email, if the instance has a mail server for notifications. */
   users_have_email: boolean
   qr_codes_include_url: boolean
+  entry_history: EntryHistoryKept
+  history_keeps_names: boolean
   enabled_modules: string[]
   available_modules: AvailableModule[]
 }

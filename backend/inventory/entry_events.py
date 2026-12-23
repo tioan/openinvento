@@ -4,6 +4,9 @@ Every place that changes entries publishes its changes here, and modules listen 
 The serializer does it for the API, the AI chat and the MCP tools. Code that changes entries without the serializer
 wraps the change in track_entry_changes(), because queries with update() or bulk_create() call no code at all.
 
+Who did it comes from the request, for a session as well as for an API key. entry_changes_by() is for what the request
+doesn't know: that it is an import or the AI chat, and MCP, whose requests don't pass Django's middleware.
+
 A deletion publishes itself, also for the contents of a deleted box and in the admin. A deleted inventory publishes
 nothing: nobody is left to tell.
 """
@@ -33,6 +36,27 @@ ENTRY_EVENT_KINDS = (CREATED, UPDATED, MOVED, QUANTITY_CHANGED, DELETED)
 _KIND_OF_FIELD = {"inventory": MOVED, "parent": MOVED, "quantity": QUANTITY_CHANGED}
 
 
+class Source:
+    """How a change was made."""
+
+    APP = "app"
+    API_KEY = "api_key"
+    AI_CHAT = "ai_chat"
+    MCP = "mcp"
+    IMPORT = "import"
+    # No request, for example a command.
+    OTHER = "other"
+
+
+@dataclass(frozen=True)
+class Author:
+    # None if nobody is known, for example for a job.
+    user: object | None = None
+    source: str = Source.OTHER
+    # The name of the API key or MCP token.
+    source_name: str = ""
+
+
 @dataclass(frozen=True)
 class EntryEvent:
     kind: str
@@ -42,10 +66,15 @@ class EntryEvent:
     changes: dict[str, tuple] = field(default_factory=dict)
     # None if nobody is known, for example for a job.
     user: object | None = None
+    source: str = Source.OTHER
+    source_name: str = ""
+    # The ID of the inventory the entry was in before, if the same change moved it to another one.
+    moved_from: str | None = None
 
 
 _handlers: dict[str, Callable[[EntryEvent], object]] = {}
-_user = ContextVar("entry_events_user", default=None)
+_author = ContextVar("entry_events_author", default=None)
+_request = ContextVar("entry_events_request", default=None)
 _tracked = ContextVar("entry_events_tracked", default=frozenset())
 
 
@@ -61,18 +90,55 @@ def register_entry_event_handler(name, handler):
     _handlers[name] = handler
 
 
+def _person(user):
+    return user if getattr(user, "pk", None) else None
+
+
 @contextmanager
-def entry_changes_by(user):
-    """Name the person behind the changes in this block."""
-    token = _user.set(user if getattr(user, "pk", None) else None)
+def entry_changes_by(user, source=None, source_name=""):
+    """Name the person behind the changes in this block, and how they are made if the request doesn't tell."""
+    if source is None:
+        around = current_author()
+        source, source_name = around.source, around.source_name
+    token = _author.set(Author(_person(user), source, source_name))
     try:
         yield
     finally:
-        _user.reset(token)
+        _author.reset(token)
 
 
-def _publish(kind, entry, changes=None):
-    call_handlers(_handlers, EntryEvent(kind, entry, changes or {}, _user.get()), logger)
+def request_middleware(get_response):
+    """Remember the request, so that every change made in it has an author without each view naming one."""
+
+    def middleware(request):
+        token = _request.set(request)
+        try:
+            return get_response(request)
+        finally:
+            _request.reset(token)
+
+    return middleware
+
+
+def current_author():
+    """Who changes something right now. REST framework puts the user and the API key it found on Django's request."""
+    author, request = _author.get(), _request.get()
+    if author is not None:
+        return author
+    if request is None:
+        return Author()
+    from account_auth.models import UserAPIKey
+
+    user, key = _person(getattr(request, "user", None)), getattr(request, "auth", None)
+    if isinstance(key, UserAPIKey):
+        return Author(user, Source.API_KEY, key.name)
+    return Author(user, Source.APP)
+
+
+def _publish(kind, entry, changes=None, moved_from=None):
+    author = current_author()
+    event = EntryEvent(kind, entry, changes or {}, author.user, author.source, author.source_name, moved_from)
+    call_handlers(_handlers, event, logger)
 
 
 def publish_entry_created(entry):
@@ -103,8 +169,9 @@ def track_entry_changes(entry, relations=()):
         for name, value in after.items():
             if value != before[name]:
                 by_kind.setdefault(_KIND_OF_FIELD.get(name, UPDATED), {})[name] = (before[name], value)
+        moved = before["inventory"] != after["inventory"]
         for kind, changes in by_kind.items():
-            _publish(kind, entry, changes)
+            _publish(kind, entry, changes, before["inventory"]["id"] if moved else None)
 
 
 def _reference(related):

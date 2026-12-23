@@ -335,3 +335,20 @@ class AccessTests(SalesTestCase):
         url = f"/api/sales/entries/{self.article.pk}/sell/"
         self.assertEqual(client.post(url, {"quantity": 1, "price": "0"}, format="json").status_code, 201)
         self.assertEqual(self.quantity(), 8)
+
+
+class HistoryTests(SalesTestCase):
+    def test_a_sale_and_its_undoing_name_the_seller(self):
+        self.set_currency()
+        self.offer(price="5")
+        sale = self.sell(3, price="17.00").json()
+        self.undo(sale["id"])
+        response = self.client.get(f"/api/entries/{self.article.pk}/history/")
+        self.assertEqual(
+            [(row["user"], row["source"], row["changes"]) for row in response.json()["results"]],
+            [
+                ("seller", "app", [{"field": "quantity", "before": 7, "after": 10}]),
+                ("seller", "app", [{"field": "quantity", "before": 10, "after": 7}]),
+            ],
+        )
+        self.assertNotIn("17.00", response.content.decode())

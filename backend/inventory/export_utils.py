@@ -7,11 +7,14 @@ from pathlib import PurePosixPath
 from shutil import copyfileobj
 
 from modules.export_columns import export_columns
+from openinvento.csv_cells import defused
 
+from .history import history_data
 from .models import (
     ArticleAttachment,
     ArticleCategory,
     CategoryField,
+    EntryHistory,
     EntryPhoto,
     InventoryEntry,
     Piece,
@@ -26,12 +29,36 @@ from .serializers import (
     PieceSerializer,
 )
 
+_HISTORY_COLUMNS = ("at", "entry", "entry_name", "entry_type", "kind", "changes", "source")
+_HISTORY_CHUNK = 1000
 
-def generate_inventory_csv_export(inventory, user=None):
+
+def _write_history(archive, inventory, with_names):
+    """history.csv, oldest first. The name of an API key can say whose it is, so it counts as a name."""
+    columns = (*_HISTORY_COLUMNS, "source_name", "user") if with_names else _HISTORY_COLUMNS
+    rows = EntryHistory.objects.filter(inventory=inventory).select_related("user").order_by("id")
+    with archive.open("history.csv", "w") as file, io.TextIOWrapper(file, "utf-8-sig", newline="") as text:
+        writer = csv.writer(text)
+        writer.writerow(columns)
+        last = 0
+        # In chunks: a long history doesn't have to fit into the memory.
+        while found := history_data(rows.filter(pk__gt=last)[:_HISTORY_CHUNK]):
+            last = found[-1]["id"]
+            for row in found:
+                row["at"] = row["at"].isoformat()
+                row["changes"] = json.dumps(row["changes"], ensure_ascii=False)
+                writer.writerow(
+                    defused(row[column] or "") if column in ("entry_name", "source_name", "user") else row[column]
+                    for column in columns
+                )
+
+
+def generate_inventory_csv_export(inventory, user=None, history_names=False):
     """Build a ZIP of public serializer data as CSV tables plus referenced media.
 
     ``user`` is who exports it. Modules add columns to entries.csv that not every member may have
-    (modules/export_columns.py), so without a user there are none.
+    (modules/export_columns.py), so without a user there are none. ``history_names`` says whether the history
+    names the people behind the changes.
     """
     archive_file = tempfile.TemporaryFile()  # noqa: SIM115 - the caller streams and closes the file
     media_files = set()
@@ -109,6 +136,8 @@ def generate_inventory_csv_export(inventory, user=None):
             attachments,
             excluded=("id",),
         )
+
+        _write_history(archive, inventory, history_names)
 
     archive_file.seek(0)
     return archive_file

@@ -9,6 +9,8 @@ from django.db.models import Q
 
 from inventory.entry_events import entry_changes_by
 from inventory.models import ArticleCategory, InventoryEntry, Tag
+from inventory.pieces import locked_entries
+from inventory.quick_changes import adjust_stock
 from inventory.search import search_entries
 from inventory.serializers import InventoryEntrySerializer
 
@@ -24,6 +26,7 @@ def inventory_tool_specs():
         {"type": "function", "function": {"name": "create_entry", "description": "Create one area, shelf, box, or article. To put it into an existing location, find that location with search_entries first and pass it as parent.", "parameters": {"type": "object", "properties": {"name": {"type": "string"}, "entry_type": {"type": "string", "enum": ["area", "shelf", "box", "article"]}, "parent": {"type": "string", "description": "UUID or printed identifier of an existing location, as returned by search_entries."}, "description": {"type": "string"}, "quantity": {"type": "integer"}}, "required": ["name", "entry_type"]}}},
         _create_entries_tool_spec(),
         {"type": "function", "function": {"name": "update_entry", "description": "Update an existing entry.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "name": {"type": "string"}, "parent": {"type": "string", "description": "UUID or printed identifier of an existing location, as returned by search_entries."}, "description": {"type": "string"}, "quantity": {"type": "integer"}, "stock_tracking": {"type": "boolean"}}, "required": ["identifier"]}}},
+        {"type": "function", "function": {"name": "change_stock", "description": "Take pieces of an article out of the stock or add some. change is relative: -2 takes two, 3 adds three. Use this instead of update_entry when the user takes, uses, adds or refills something; use update_entry with quantity only for a counted total. Refused if there are not that many.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "change": {"type": "integer"}}, "required": ["identifier", "change"]}}},
         {"type": "function", "function": {"name": "delete_entry", "description": "Delete an entry and all descendants. Confirm with the user before calling.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}}, "required": ["identifier"]}}},
     ]
 
@@ -227,6 +230,17 @@ def _execute_inventory_tool(inventory, user, name, arguments):
         serializer = InventoryEntrySerializer(item, data=data, partial=True, context=context)
         serializer.is_valid(raise_exception=True)
         return InventoryEntrySerializer(serializer.save(), context=context).data
+    if name == "change_stock":
+        item = find_entry(str(args.get("identifier", "")))
+        change = args.get("change")
+        # Gemini sends whole numbers as floats.
+        if isinstance(change, bool) or not isinstance(change, (int, float)) or change != int(change):
+            raise ValueError("change must be a whole number.")
+        with entry_changes_by(user), locked_entries([item.pk]) as locked:
+            if item.pk not in locked:
+                raise ValueError("The entry no longer exists.")
+            adjust_stock(locked[item.pk], int(change))
+        return InventoryEntrySerializer(entries.get(pk=item.pk), context=context).data
     if name == "create_entry":
         data = {**args, "inventory": str(inventory.uuid)}
         data["type"] = data.pop("entry_type", "")

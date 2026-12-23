@@ -1,11 +1,14 @@
 from django.urls import path
 
 from .views import (
+    CancelView,
+    ChangeListView,
     DisposalListView,
     DisposalValueView,
     DisposalView,
     EntryValueView,
     EntryView,
+    ExportView,
     InventoryValueView,
     LineListView,
     LinePieceListView,
@@ -36,7 +39,10 @@ urlpatterns = [
     path("disposals/<int:disposal_id>/value/", DisposalValueView.as_view(), name="purchases-disposal-value"),
     path("inventories/<uuid:inventory_uuid>/value/articles/", ValuedArticlesView.as_view(), name="purchases-value-articles"),
     path("inventories/<uuid:inventory_uuid>/report/", ReportView.as_view(), name="purchases-report"),
+    path("inventories/<uuid:inventory_uuid>/export/", ExportView.as_view(), name="purchases-export"),
+    path("inventories/<uuid:inventory_uuid>/changes/", ChangeListView.as_view(), name="purchases-changes"),
     path("purchases/<uuid:purchase_uuid>/", PurchaseView.as_view(), name="purchases-purchase"),
+    path("purchases/<uuid:purchase_uuid>/cancel/", CancelView.as_view(), name="purchases-cancel"),
     path("purchases/<uuid:purchase_uuid>/lines/", LineListView.as_view(), name="purchases-lines"),
     path("purchases/<uuid:purchase_uuid>/receipts/", ReceiptListView.as_view(), name="purchases-receipts"),
     path("lines/<int:line_id>/", LineView.as_view(), name="purchases-line"),

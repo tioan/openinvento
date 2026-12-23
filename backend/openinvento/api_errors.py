@@ -86,6 +86,12 @@ class ApiError(Enum):
     SERIAL_NUMBER_IN_FIELD = (400, "The article has a serial number in its category field, which has to be taken over.")
     SERIAL_NUMBER_IN_PIECES = (400, "The serial numbers of this article belong to its pieces.")
 
+    # Taking, adding and moving after a scan
+    STOCK_ONLY_FOR_ARTICLES = (400, "Only articles have a stock.")
+    NOT_ENOUGH_STOCK = (409, "There are not that many in stock.")
+    PARENT_NOT_ALLOWED = (400, "This entry can't be put there.")
+    ENTRY_MOVED_MEANWHILE = (409, "The entry is somewhere else by now.")
+
     # Inventories and uploads
     INVITES_DISABLED = (403, "Inventory user invites are disabled.")
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")
@@ -176,6 +182,14 @@ class ApiError(Enum):
     PURCHASES_PIECE_DISPOSED = (400, "This piece is in another disposal already.")
     PURCHASES_PIECE_SOLD = (400, "This piece was sold. Undo the sale first.")
     PURCHASES_ARTICLE_GONE = (409, "The article isn't in this inventory any more.")
+    PURCHASES_CANCELLED = (409, "This purchase is cancelled and can't be changed any more.")
+    PURCHASES_CANCEL_INSTEAD = (409, "A commercial purchase can't be deleted. Cancel it instead.")
+    PURCHASES_NOT_COMMERCIAL = (409, "This is only for purchases of a commercial inventory.")
+    PURCHASES_RECEIPT_KEPT = (409, "A receipt of a commercial purchase can't be deleted. Mark it as replaced instead.")
+    PURCHASES_INVENTORY_KEPT = (
+        409,
+        "This inventory has commercial purchases, so it can't be deleted. Their owner can switch the purchases to private first.",
+    )
 
     # Notifications outside the app
     EMAIL_NOT_CONFIGURED = (400, "This instance has no mail server.")

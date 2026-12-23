@@ -3,11 +3,9 @@
 Every step changes the quantity of the articles together with the purchase, or nothing at all.
 """
 
-from contextlib import contextmanager
 from datetime import date
 
-from django.db import transaction
-from django.db.models import F, Max, Sum
+from django.db.models import Max, Sum
 from django.http import Http404
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -19,36 +17,17 @@ from modules import lending
 from modules.holds import held_for_buyers
 from openinvento.api_errors import ApiError, ApiException, api_error
 
+from .changes import changing, is_commercial, write_recorded
 from .costs import total
+from .locks import locked
 from .models import (
+    COMMERCIAL_LINE_FIELDS,
+    ChangeAction,
     Purchase,
     PurchasedPiece,
     PurchaseLine,
     PurchaseReturn,
-    PurchaseSettings,
 )
-
-
-@contextmanager
-def locked(inventory_id):
-    """No other request changes purchases of this inventory in between.
-
-    The update changes nothing, it takes the write lock before the first read. SQLite locks the database,
-    PostgreSQL the row.
-    """
-    with transaction.atomic():
-        PurchaseSettings.objects.filter(pk=inventory_id).update(currency=F("currency"))
-        yield
-
-
-@contextmanager
-def locked_purchase(purchase):
-    """The purchase as it is now, or a 404 if someone else was faster and deleted it."""
-    with locked(purchase.inventory_id):
-        current = Purchase.objects.filter(pk=purchase.pk).first()
-        if current is None:
-            raise Http404
-        yield current
 
 
 def lock_articles(inventory_id, entry_ids):
@@ -149,6 +128,7 @@ def _add_lines(purchase, lines, request):
             purchase=purchase, entry=entry, entry_name=entry.name, quantity=quantity, amount=line["amount"],
             stock_added=0 if kind == "document" else quantity, entry_created=kind == "new", position=position + index,
             warranty_until=line["warranty_until"],
+            **{name: line[name] for name in COMMERCIAL_LINE_FIELDS if name in line},
         )
         try:
             if kind == "stock":
@@ -166,12 +146,13 @@ def record(inventory_id, fields, lines, request):
         purchase = Purchase.objects.create(inventory_id=inventory_id, created_by=request.user, **fields)
         _add_lines(purchase, lines, request)
         check_total(purchase)
+        write_recorded(purchase, request.user)
         return purchase
 
 
-def change(purchase, fields, changed_lines):
-    """Change what is on the receipt. changed_lines holds the new price and warranty of lines by their id."""
-    with locked_purchase(purchase) as current:
+def change(purchase, fields, changed_lines, user):
+    """Change what is on the receipt. changed_lines holds what is new in lines by their id."""
+    with changing(purchase, user, ChangeAction.CHANGED) as current:
         for name, value in fields.items():
             setattr(current, name, value)
         current.save()
@@ -188,7 +169,7 @@ def change(purchase, fields, changed_lines):
 
 def add_line(purchase, line, request):
     """Add a line to a saved purchase."""
-    with locked_purchase(purchase) as current:
+    with changing(purchase, request.user, ChangeAction.LINE_ADDED) as current:
         _add_lines(current, [line], request)
         check_total(current)
         current.save(update_fields=("updated_at",))
@@ -242,9 +223,9 @@ def _take_out_of_stock(purchase, lines, piece_ids):
             change_stock(entries[pk], -count, gone=gone.get(pk, ()))
 
 
-def remove_line(line, remove_stock, piece_ids=()):
+def remove_line(line, user, remove_stock, piece_ids=()):
     """Remove a line, and with remove_stock also its pieces. The article itself always stays."""
-    with locked_purchase(line.purchase) as current:
+    with changing(line.purchase, user, ChangeAction.LINE_REMOVED) as current:
         now = current.lines.filter(pk=line.pk).first()
         if now is None:
             raise Http404
@@ -256,20 +237,71 @@ def remove_line(line, remove_stock, piece_ids=()):
         return current
 
 
-def undo(purchase, remove_stock, piece_ids=()):
-    """Delete a purchase with its receipts, and with remove_stock also its pieces. The articles always stay."""
-    with locked_purchase(purchase) as current:
-        if remove_stock:
+def undo(purchase, user, remove_stock, piece_ids=()):
+    """Delete a purchase with its receipts, and with remove_stock also its pieces. The articles always stay.
+
+    Commercial ones are only cancelled. If the inventory is private again, a cancelled one can be deleted too, but
+    its pieces were a matter of cancelling it.
+    """
+    with changing(purchase, user, ChangeAction.DELETED, cancelled=True) as current:
+        if is_commercial(current.inventory_id):
+            raise api_error(ApiError.PURCHASES_CANCEL_INSTEAD)
+        if remove_stock and current.cancelled_at is None:
             _take_out_of_stock(current, list(current.lines.all()), piece_ids)
         current.delete()
 
 
-def return_pieces(line, fields, remove_stock, piece_ids=()):
+def cancel(purchase, user, reason, remove_stock, piece_ids=()):
+    """The commercial counterpart of undo(): the purchase stays with its lines and receipts, but counts nowhere."""
+    with changing(purchase, user, ChangeAction.CANCELLED) as current:
+        if not is_commercial(current.inventory_id):
+            raise api_error(ApiError.PURCHASES_NOT_COMMERCIAL)
+        if remove_stock:
+            _take_out_of_stock(current, list(current.lines.all()), piece_ids)
+        current.cancelled_at = timezone.now()
+        current.cancel_reason = reason
+        current.save(update_fields=("cancelled_at", "cancel_reason", "updated_at"))
+        return current
+
+
+def add_receipt(purchase, user, serializer):
+    """Also for a cancelled purchase, because the shop may send a credit note."""
+    with changing(purchase, user, ChangeAction.RECEIPT_ADDED, cancelled=True) as current:
+        return serializer.save(purchase=current)
+
+
+def mark_receipt(receipt, user, replaced):
+    """Say that another receipt replaces this one, or that it counts after all."""
+    with changing(receipt.purchase, user, ChangeAction.RECEIPT_MARKED, cancelled=True) as current:
+        if not is_commercial(current.inventory_id):
+            raise api_error(ApiError.PURCHASES_NOT_COMMERCIAL)
+        now = _current_receipt(current, receipt)
+        if replaced != (now.replaced_at is not None):
+            now.replaced_at = timezone.now() if replaced else None
+            now.save(update_fields=("replaced_at",))
+        return now
+
+
+def delete_receipt(receipt, user):
+    with changing(receipt.purchase, user, ChangeAction.RECEIPT_DELETED, cancelled=True) as current:
+        if is_commercial(current.inventory_id):
+            raise api_error(ApiError.PURCHASES_RECEIPT_KEPT)
+        _current_receipt(current, receipt).delete()
+
+
+def _current_receipt(purchase, receipt):
+    now = purchase.receipts.filter(pk=receipt.pk).first()
+    if now is None:
+        raise Http404
+    return now
+
+
+def return_pieces(line, user, fields, remove_stock, piece_ids=()):
     """Pieces go back to the shop. With remove_stock they leave the stock, as far as they are counted there.
 
     piece_ids says which recorded ones go. Without remove_stock they are only marked as gone.
     """
-    with locked_purchase(line.purchase) as current:
+    with changing(line.purchase, user, ChangeAction.RETURNED) as current:
         now = current.lines.filter(pk=line.pk).first()
         if now is None:
             raise Http404
@@ -298,9 +330,9 @@ def return_pieces(line, fields, remove_stock, piece_ids=()):
         return current
 
 
-def delete_return(returned):
+def delete_return(returned, user):
     """The return was a mistake: its pieces are back in the stock."""
-    with locked_purchase(returned.line.purchase) as current:
+    with changing(returned.line.purchase, user, ChangeAction.RETURN_DELETED) as current:
         now = PurchaseReturn.objects.select_related("line").filter(pk=returned.pk).first()
         if now is None:
             raise Http404
@@ -316,9 +348,9 @@ def delete_return(returned):
         return current
 
 
-def link_pieces(line, pieces, take_field):
+def link_pieces(line, user, pieces, take_field):
     """Say later which pieces were bought with a line. The stock doesn't change, so new ones need room in it."""
-    with locked_purchase(line.purchase) as current:
+    with changing(line.purchase, user, ChangeAction.CHANGED) as current:
         now = current.lines.filter(pk=line.pk).first()
         if now is None:
             raise Http404
@@ -330,9 +362,9 @@ def link_pieces(line, pieces, take_field):
         return current
 
 
-def change_warranty(purchased, warranty_until):
+def change_warranty(purchased, user, warranty_until):
     """The warranty of one piece. None or the date of its line mean that it has the one of the line."""
-    with locked_purchase(purchased.line.purchase) as current:
+    with changing(purchased.line.purchase, user, ChangeAction.CHANGED) as current:
         now = PurchasedPiece.objects.select_related("line").filter(pk=purchased.pk).first()
         if now is None:
             raise Http404
@@ -341,9 +373,9 @@ def change_warranty(purchased, warranty_until):
         return current
 
 
-def unlink_piece(purchased):
+def unlink_piece(purchased, user):
     """The piece wasn't bought with this line after all. It stays with the article, and the stock doesn't change."""
-    with locked_purchase(purchased.line.purchase) as current:
+    with changing(purchased.line.purchase, user, ChangeAction.CHANGED) as current:
         now = PurchasedPiece.objects.filter(pk=purchased.pk).first()
         if now is None:
             raise Http404

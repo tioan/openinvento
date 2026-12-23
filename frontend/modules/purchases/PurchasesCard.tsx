@@ -101,7 +101,7 @@ export default function PurchasesCard({ entryUuid, onRecorded }: Props) {
       )}
       {recording && (
         <RecordDialog
-          inventory={data.inventory} currency={data.currency ?? ""} article={{ uuid: entryUuid, date: data.article_date ?? null }}
+          inventory={data.inventory} currency={data.currency ?? ""} kind={data.kind} article={{ uuid: entryUuid, date: data.article_date ?? null }}
           onClose={(purchase) => handleClosed(purchase !== null)}
         />
       )}

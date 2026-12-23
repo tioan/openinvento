@@ -186,5 +186,5 @@ class EntryEventTests(TestCase):
             self.screws.save()
         self.assertEqual(self.seen(), [("quantity_changed", "Screws", {"quantity": (5, 4)})])
         with entry_events.entry_changes_by(SimpleNamespace(pk=None)):
-            self.assertIsNone(entry_events._user.get())
-        self.assertIsNone(entry_events._user.get())
+            self.assertIsNone(entry_events.current_author().user)
+        self.assertEqual(entry_events.current_author(), entry_events.Author())

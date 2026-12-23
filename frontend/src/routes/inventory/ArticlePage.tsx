@@ -20,6 +20,7 @@ import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 import { useTranslation } from "react-i18next"
 import { compressArticleImage } from "@/utils/article-image"
 import { getMediaUrl } from "@/utils/api/base"
+import { EntryHistoryCard } from "@/components/inventory/entry-history"
 import Slot from "@/slots/Slot"
 import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
@@ -98,7 +99,9 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   }, [unsavedChanges])
 
   // The form gets the new quantity, so saving it doesn't bring back the old one.
+  const changedWhileLoading = useRef(new Map<string, number>())
   useEffect(() => subscribeToArticleQuantity((change) => {
+    changedWhileLoading.current.set(change.article, change.quantity)
     setArticle((current) => current?.uuid === change.article ? { ...current, quantity: change.quantity } : current)
   }), [])
 
@@ -114,6 +117,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   useEffect(() => { void (async () => { 
     try {
       if (!articleId) throw new Error(translate("articles.page.errors.load"))
+      changedWhileLoading.current.clear()
       const [fetchedArticle, fetchedAreas, fetchedCategories, fetchedFields, fetchedTags] = await Promise.all([
         inventoryApi.getEntry<Article>(articleId),
         inventoryApi.listAreas(),
@@ -127,7 +131,11 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             inventoryApi.listBoxes({ within: fetchedArticle.area }),
           ])
         : [[], []]
-      setArticle(fetchedArticle)
+      // The answer can be older than a change that was made while it was on its way.
+      setArticle(fetchedArticle && {
+        ...fetchedArticle,
+        quantity: changedWhileLoading.current.get(fetchedArticle.uuid) ?? fetchedArticle.quantity,
+      })
       setStockTracking(fetchedArticle?.stock_tracking ?? false)
       setSelectedArea(fetchedArticle?.area ?? null)
       setSelectedCategory(fetchedArticle?.category ?? null)
@@ -717,6 +725,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
           />
         )}
         <Slot name="entry-details" entryUuid={article.uuid} entryType="article" className="mt-8" />
+        <EntryHistoryCard entryUuid={article.uuid} createdAt={article.created_at} updatedAt={article.updated_at} className="mt-4" />
       </div>
       <SaveBar form="article-details-form" saving={saving} error={error}>
         {saving ? t("articles.page.saving") : t("articles.page.saveChanges")}
