@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
-import { GlobeIcon, LibraryBigIcon, PlusIcon } from "lucide-react"
+import { GlobeIcon, LibraryBigIcon, PlusIcon, UserRoundCogIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import BaseScreen from "@/layouts/BaseScreen"
+import { getCurrentSession } from "@/utils/api/auth"
 
 import { collectionErrorMessage, collectionsApi, type Collection } from "./api"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
@@ -35,6 +36,15 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [saving, setSaving] = useState(false)
+
+  const [isAdmin, setIsAdmin] = useState(false)
+  useEffect(() => {
+    let active = true
+    getCurrentSession()
+      .then((session) => { if (active) setIsAdmin(Boolean(session.user?.is_superuser)) })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (!inventory) return
@@ -65,7 +75,13 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
   }
 
   return (
-    <BaseScreen title={t("modules.collections.name")} description={t("collections.pageDescription")}>
+    <BaseScreen
+      title={t("modules.collections.name")}
+      description={t("collections.pageDescription")}
+      actions={isAdmin ? (
+        <Button variant="outline" nativeButton={false} render={<Link to="/app/collections/owners" />}><UserRoundCogIcon />{t("collections.owners.open")}</Button>
+      ) : undefined}
+    >
       <div className="flex w-full flex-col gap-8">
         {(error || loadError !== null) && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error || collectionErrorMessage(loadError, t, "collections.errors.load")}</p>}
 

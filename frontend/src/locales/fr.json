@@ -522,6 +522,7 @@
       "removeEntry": "Impossible de retirer l’entrée.",
       "cover": "Impossible de modifier l’image de couverture.",
       "transfer": "Impossible de transmettre la collection.",
+      "assignOwner": "Impossible d’attribuer le propriétaire.",
       "takeOver": "Impossible de reprendre la collection.",
       "delete": "Impossible de supprimer la collection.",
       "public": "Impossible de modifier la vue publique.",
@@ -533,6 +534,16 @@
       "collection_entry_not_found": "L’entrée n’existe pas ou vous n’y avez pas accès.",
       "collection_owner_not_member": "Le nouveau propriétaire doit être membre de l’inventaire.",
       "collection_has_owner": "La collection a déjà un propriétaire."
+    },
+    "owners": {
+      "open": "Attribuer les propriétaires",
+      "title": "Propriétaires des collections",
+      "description": "En tant qu’administrateur de cette instance, vous pouvez attribuer un nouveau propriétaire à toute collection, même dans les inventaires dont vous n’êtes pas membre.",
+      "empty": "Aucune collection sur cette instance pour l’instant.",
+      "none": "Pas de propriétaire",
+      "newOwner": "Nouveau propriétaire de {{name}}",
+      "assign": "Attribuer",
+      "confirm": "Faire de {{user}} le propriétaire de « {{name}} » ? La collection devient privée jusqu’à ce que le nouveau propriétaire la rende de nouveau publique."
     }
   },
   "publicpage": {

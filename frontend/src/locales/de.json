@@ -522,6 +522,7 @@
       "removeEntry": "Der Eintrag konnte nicht entfernt werden.",
       "cover": "Das Titelbild konnte nicht geändert werden.",
       "transfer": "Die Kollektion konnte nicht weitergegeben werden.",
+      "assignOwner": "Der Besitzer konnte nicht zugewiesen werden.",
       "takeOver": "Die Kollektion konnte nicht übernommen werden.",
       "delete": "Die Kollektion konnte nicht gelöscht werden.",
       "public": "Die öffentliche Ansicht konnte nicht geändert werden.",
@@ -533,6 +534,16 @@
       "collection_entry_not_found": "Den Eintrag gibt es nicht, oder du hast keinen Zugriff darauf.",
       "collection_owner_not_member": "Der neue Besitzer muss Mitglied des Inventars sein.",
       "collection_has_owner": "Die Kollektion hat schon einen Besitzer."
+    },
+    "owners": {
+      "open": "Besitzer zuweisen",
+      "title": "Besitzer der Kollektionen",
+      "description": "Als Administrator dieser Instanz kannst du jeder Kollektion einen neuen Besitzer geben, auch in Inventaren, in denen du kein Mitglied bist.",
+      "empty": "Auf dieser Instanz gibt es noch keine Kollektionen.",
+      "none": "Kein Besitzer",
+      "newOwner": "Neuer Besitzer von {{name}}",
+      "assign": "Zuweisen",
+      "confirm": "{{user}} zum Besitzer von „{{name}}“ machen? Die Kollektion wird privat, bis der neue Besitzer sie wieder öffentlich macht."
     }
   },
   "publicpage": {

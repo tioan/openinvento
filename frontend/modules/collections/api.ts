@@ -65,6 +65,21 @@ export type PublicCollection = {
   entries: PublicCollectionEntry[]
 }
 
+// A collection as an instance administrator sees it, member of its inventory or not.
+export type AdministeredCollection = {
+  uuid: string
+  name: string
+  inventory: string
+  owner: Collection["owner"]
+  is_public: boolean
+}
+
+export type CollectionAdministration = {
+  // Those without an owner first.
+  collections: AdministeredCollection[]
+  inventories: { uuid: string; name: string; members: NonNullable<Collection["owner"]>[] }[]
+}
+
 const base = "/api/collections/"
 
 export const collectionsApi = {
@@ -101,6 +116,11 @@ export const collectionsApi = {
     return [...articles, ...boxes]
   },
   coverUrl: (collection: Collection) => (collection.cover ? getApiUrl(collection.cover) : null),
+
+  // For instance administrators.
+  administration: () => fetchData<CollectionAdministration>(`${base}administration/`),
+  assignOwner: (uuid: string, owner: string) =>
+    postData<AdministeredCollection>(`${base}administration/${uuid}/owner/`, { owner }),
 
   // Public, for people who are not signed in. 404 while the collection isn't public.
   publicView: (token: string) => fetchData<PublicCollection>(`${base}public/${encodeURIComponent(token)}/`),
