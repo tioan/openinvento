@@ -1,3 +1,4 @@
+import json
 import sys
 import types
 from types import SimpleNamespace
@@ -234,6 +235,20 @@ class LLMChatProviderTests(TestCase):
         self.assertIn("changes were saved", response.json()["reply"])
         self.assertEqual([entry["name"] for entry in response.json()["entries"]], ["Hammer"])
         self.assertEqual(InventoryEntry.objects.filter(inventory=self.inventory).count(), 1)
+
+    def test_chat_reports_a_changed_stock_when_every_reply_is_empty(self):
+        screws = InventoryEntry.objects.create(inventory=self.inventory, name="Screws", type="article", quantity=10)
+        call = lambda name, **arguments: {"content": "", "tool_calls": [{
+            "id": "1", "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)},
+        }]}
+        response, _ = self.chat_with(
+            call("search_entries", query="screws"), call("change_stock", identifier=str(screws.pk), change=-2),
+            *[{"content": ""}] * 3,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("changes were saved", response.json()["reply"])
+        # The card shows the new number, not the one the search found.
+        self.assertEqual([entry["quantity"] for entry in response.json()["entries"]], [8])
 
     def test_openai_chat_includes_search_results_for_entry_cards(self):
         provider = self.create_provider("openai", api_key="test-key")

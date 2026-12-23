@@ -97,7 +97,10 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                     remember_entries(searched_entries, output)
                 elif name in ("create_entry", "create_entries"):
                     remember_entries(created_entries, output)
-                if name in ("create_entry", "create_entries", "update_entry", "delete_entry"):
+                elif name in ("update_entry", "change_stock") and searched_entries.pop(output.get("uuid"), None):
+                    # The card below the answer shows the entry as it is now.
+                    remember_entries(searched_entries, output)
+                if name in ("create_entry", "create_entries", "update_entry", "change_stock", "delete_entry"):
                     changed = True
                 return output
 
