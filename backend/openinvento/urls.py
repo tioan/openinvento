@@ -4,6 +4,11 @@ from django.urls import include, path, re_path
 from account_auth import urls as auth_urls
 from inventory import urls as inventory_api_urls
 from modules.external_files import external_file_view, external_frontends_view
+from modules.external_views import (
+    ExternalModulesView,
+    InstalledModuleView,
+    ModuleCatalogView,
+)
 from modules.registry import get_available_modules, include_urls
 from modules.views import InstanceModuleSettingsView, InventoryModuleSettingsView
 from third_party_providers import urls as third_party_provider_urls
@@ -20,6 +25,9 @@ from .views import (
 urlpatterns = [
     path("api/health", health_view, name="health"),
     path("api/modules/", modules_view, name="modules"),
+    path("api/external-modules/", ExternalModulesView.as_view(), name="external-modules"),
+    path("api/external-modules/catalog/", ModuleCatalogView.as_view(), name="module-catalog"),
+    path("api/external-modules/installed/<str:name>/", InstalledModuleView.as_view(), name="installed-module"),
     path("api/modules/external/", external_frontends_view, name="external-frontends"),
     path("api/modules/external/<str:name>/<str:digest>/<path:path>", external_file_view, name="external-file"),
     path("api/modules/<str:module>/settings/", InstanceModuleSettingsView.as_view(), name="module-settings"),

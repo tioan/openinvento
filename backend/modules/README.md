@@ -114,8 +114,20 @@ python manage.py module list
 python manage.py module remove my_module [--delete-data]
 ```
 
-An installation, an update or a removal takes effect with the next start, which
-also runs the migrations. An older version can't replace a newer one.
+Before a module is installed, it is tried in a process of its own, against a
+copy of the database: loading, system checks, migrations. If that fails, nothing
+changes. An installation, an update or a removal takes effect with the next
+start, which also runs the migrations. Before those of a new version, a copy of
+the database is kept in `DATA_DIRECTORY/modules/backups/`, the last three of
+them. An older version can't replace a newer one.
+
+With `MODULE_CATALOG_URL`, administrators can do all of this in the instance
+settings. It names a signed index (`modules/catalog.py`) with the reviewed
+versions and those that were withdrawn. The index is only loaded when somebody
+opens that page. An older index than the last one is refused. An installed
+version that was withdrawn is marked and the administrators are notified, but it
+isn't switched off. Only administrators who are signed in can use this, not an
+API key.
 
 The ZIP file holds one folder with the name of the module, built like the ones
 here. The differences:

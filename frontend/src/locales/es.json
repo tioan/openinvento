@@ -669,6 +669,7 @@
       "kinds": {
         "date_reminder": "Recordatorios de fechas",
         "low_stock": "Existencias bajas",
+        "module_withdrawn": "Módulos externos retirados (administradores)",
         "publicpage": "Mensajes de personas que encontraron algo",
         "update_available": "Nuevas versiones de OpenInvento (administradores)"
       },
@@ -933,7 +934,63 @@
       "generalSettingsDescription": "Inicio de sesión por correo y URL en códigos QR.",
       "maintenance": "Mantenimiento",
       "maintenanceDescription": "Haz una copia de seguridad o busca actualizaciones.",
-      "userManagementDescription": "Crea, edita y elimina cuentas de usuario."
+      "userManagementDescription": "Crea, edita y elimina cuentas de usuario.",
+      "externalModules": {
+        "cancel": "Cancelar",
+        "catalog": "Catálogo",
+        "deleteData": "Eliminar también los datos del módulo",
+        "deleteDataWarning": "Todo lo que ha guardado este módulo se eliminará definitivamente.",
+        "description": "Módulos que no forman parte de OpenInvento y que instalas tú.",
+        "disableFirst": "Desactiva el módulo arriba antes de eliminarlo.",
+        "done": "{{name}} {{version}} está instalado. Actívalo después del próximo inicio.",
+        "empty": "El catálogo no contiene módulos.",
+        "errors": {
+          "module_busy": "Se está instalando otro módulo.",
+          "module_catalog_invalid": "El catálogo no está firmado correctamente, por lo que no se usa nada de él.",
+          "module_catalog_outdated": "El catálogo es más antiguo que el visto anteriormente. Es posible que alguien oculte una advertencia, por lo que no se usa.",
+          "module_download_failed": "La descarga ha fallado. Comprueba si el servidor puede acceder al catálogo.",
+          "module_incompatible": "No es compatible con esta versión de OpenInvento.",
+          "module_installation_interrupted": "La instalación se ha interrumpido. Inténtalo de nuevo.",
+          "module_not_in_catalog": "El catálogo ya no ofrece esta versión.",
+          "module_not_loaded": "Los datos solo se pueden eliminar mientras el módulo está en funcionamiento.",
+          "module_older_version": "Hay instalada una versión más reciente.",
+          "module_package_invalid": "El archivo descargado no es el que describe el catálogo.",
+          "module_still_enabled": "Desactiva primero el módulo.",
+          "module_trial_failed": "La prueba ha fallado. No se ha cambiado nada."
+        },
+        "failed": "No ha funcionado. Los detalles están en el registro del servidor.",
+        "install": "Instalar",
+        "installTitle": "¿Instalar {{name}}?",
+        "installed": "Instalados",
+        "isInstalled": "Instalado",
+        "loading": "Cargando el catálogo…",
+        "newUse": "(nuevo en esta versión)",
+        "nextStart": "Los cambios en los módulos externos se aplican la próxima vez que se inicie OpenInvento.",
+        "notInstalled": "{{name}} {{version}} no se ha instalado. {{reason}}",
+        "notRunning": "aún no está en funcionamiento",
+        "problems": {
+          "needs_newer_core": "Necesita una versión más reciente de OpenInvento.",
+          "needs_newer_module": "Se escribió para una versión anterior de OpenInvento."
+        },
+        "remove": "Eliminar",
+        "removeDescription": "Sus datos permanecen en la base de datos y volverán a estar disponibles si instalas el módulo más adelante.",
+        "removeTitle": "¿Eliminar {{name}}?",
+        "removeWithData": "Eliminar con todos los datos",
+        "removed": "Eliminado, pero sigue en funcionamiento",
+        "steps": {
+          "download": "Descargando {{name}} {{version}}…",
+          "trial": "Probando {{name}} {{version}} con una copia de tu base de datos. Puede tardar unos minutos…"
+        },
+        "stillRunning": "la versión {{version}} sigue en funcionamiento",
+        "title": "Módulos externos",
+        "update": "Actualizar a {{version}}",
+        "updateConfirm": "Actualizar",
+        "updateTitle": "¿Actualizar {{name}} a {{version}}?",
+        "version": "Versión {{version}}",
+        "warning": "Este módulo se ejecuta con los mismos permisos que OpenInvento. Puede leer y modificar todos los datos y archivos de esta instancia. Instálalo solo si confías en quienes lo han creado.",
+        "withdrawn": "El catálogo ha retirado esta versión. Actualiza o elimina el módulo.",
+        "withdrawnReason": "Motivo: {{reason}}"
+      }
     },
     "adminTab": "Configuración de administración (instancia)",
     "qrCodesIncludeUrl": "URL en los códigos QR",

@@ -669,6 +669,7 @@
       "kinds": {
         "date_reminder": "Rappels de dates",
         "low_stock": "Stock faible",
+        "module_withdrawn": "Modules externes retirés (administrateurs)",
         "publicpage": "Messages de personnes ayant trouvé quelque chose",
         "update_available": "Nouvelles versions d'OpenInvento (administrateurs)"
       },
@@ -933,7 +934,63 @@
       "generalSettingsDescription": "Connexion par e-mail et URL dans les codes QR.",
       "maintenance": "Maintenance",
       "maintenanceDescription": "Sauvegardez cette instance ou recherchez des mises à jour.",
-      "userManagementDescription": "Créez, modifiez et supprimez des comptes utilisateur."
+      "userManagementDescription": "Créez, modifiez et supprimez des comptes utilisateur.",
+      "externalModules": {
+        "cancel": "Annuler",
+        "catalog": "Catalogue",
+        "deleteData": "Supprimer aussi les données du module",
+        "deleteDataWarning": "Tout ce que ce module a enregistré sera définitivement supprimé.",
+        "description": "Des modules qui ne font pas partie d'OpenInvento et que vous installez vous-même.",
+        "disableFirst": "Désactivez le module ci-dessus avant de le supprimer.",
+        "done": "{{name}} {{version}} est installé. Activez-le après le prochain démarrage.",
+        "empty": "Le catalogue ne contient aucun module.",
+        "errors": {
+          "module_busy": "Un autre module est en cours d'installation.",
+          "module_catalog_invalid": "Le catalogue n'est pas signé correctement ; rien n'en est utilisé.",
+          "module_catalog_outdated": "Le catalogue est plus ancien que le précédent. Quelqu'un cache peut-être un avertissement ; il n'est donc pas utilisé.",
+          "module_download_failed": "Le téléchargement a échoué. Vérifiez que le serveur peut joindre le catalogue.",
+          "module_incompatible": "Il n'est pas compatible avec cette version d'OpenInvento.",
+          "module_installation_interrupted": "L'installation a été interrompue. Veuillez réessayer.",
+          "module_not_in_catalog": "Le catalogue ne propose plus cette version.",
+          "module_not_loaded": "Les données ne peuvent être supprimées que lorsque le module est actif.",
+          "module_older_version": "Une version plus récente est installée.",
+          "module_package_invalid": "Le fichier téléchargé n'est pas celui décrit par le catalogue.",
+          "module_still_enabled": "Désactivez d'abord le module.",
+          "module_trial_failed": "L'essai a échoué. Rien n'a été modifié."
+        },
+        "failed": "Cela n'a pas fonctionné. Les détails se trouvent dans le journal du serveur.",
+        "install": "Installer",
+        "installTitle": "Installer {{name}} ?",
+        "installed": "Installés",
+        "isInstalled": "Installé",
+        "loading": "Chargement du catalogue…",
+        "newUse": "(nouveau dans cette version)",
+        "nextStart": "Les modifications des modules externes prennent effet au prochain démarrage d'OpenInvento.",
+        "notInstalled": "{{name}} {{version}} n'a pas été installé. {{reason}}",
+        "notRunning": "pas encore actif",
+        "problems": {
+          "needs_newer_core": "Il nécessite une version plus récente d'OpenInvento.",
+          "needs_newer_module": "Il a été écrit pour une version plus ancienne d'OpenInvento."
+        },
+        "remove": "Supprimer",
+        "removeDescription": "Ses données restent dans la base de données et seront de nouveau disponibles si vous réinstallez le module.",
+        "removeTitle": "Supprimer {{name}} ?",
+        "removeWithData": "Supprimer avec toutes les données",
+        "removed": "Supprimé, mais encore actif",
+        "steps": {
+          "download": "Téléchargement de {{name}} {{version}}…",
+          "trial": "Essai de {{name}} {{version}} avec une copie de votre base de données. Cela peut prendre quelques minutes…"
+        },
+        "stillRunning": "la version {{version}} est encore active",
+        "title": "Modules externes",
+        "update": "Mettre à jour vers {{version}}",
+        "updateConfirm": "Mettre à jour",
+        "updateTitle": "Mettre à jour {{name}} vers {{version}} ?",
+        "version": "Version {{version}}",
+        "warning": "Ce module s'exécute avec les mêmes droits qu'OpenInvento. Il peut lire et modifier toutes les données et tous les fichiers de cette instance. Ne l'installez que si vous faites confiance à ses auteurs.",
+        "withdrawn": "Le catalogue a retiré cette version. Mettez à jour ou supprimez le module.",
+        "withdrawnReason": "Raison : {{reason}}"
+      }
     },
     "adminTab": "Paramètres d’administration (instance)",
     "qrCodesIncludeUrl": "URL dans les codes QR",

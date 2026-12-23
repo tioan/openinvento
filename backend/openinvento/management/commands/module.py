@@ -14,9 +14,11 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
-from modules.external import ModuleStore, get_external_modules, is_reserved, newer_than
+from modules.catalog import CatalogError, install_package
+from modules.external import ModuleStore, get_external_modules, is_reserved
 from modules.package import PackageError, read_package
 from modules.signing import ENTRY, SignatureError, read_signed
+from modules.trial import TrialError, try_module
 
 RESTART = "Restart OpenInvento for this to take effect."
 
@@ -37,6 +39,8 @@ class Command(BaseCommand):
         remove.add_argument("name")
         remove.add_argument("--delete-data", action="store_true", help="Delete the tables of the module and its settings too.")
         actions.add_parser("list", help="List the installed external modules.")
+        trial = actions.add_parser("trial", help="Used by an installation, against a copy of the database.")
+        trial.add_argument("name")
 
     def handle(self, *args, action, **options):
         self.store = ModuleStore(settings.EXTERNAL_MODULES_DIR)
@@ -62,14 +66,10 @@ class Command(BaseCommand):
         package = self.read(file)
         name, version = package.name, package.manifest.version
         signed = self.read_entry(entry, package) if entry else None
-        current = self.store.read_state().get(name)
-        if current and newer_than(current["version"], version):
-            raise CommandError(f"Version {current['version']} is installed, which is newer. Its tables may not fit the older one.")
-        self.store.add(package, signed)
-        with self.store.change_state() as state:
-            state[name] = {"version": version}
-        # The version until now stays, because running processes still use its files.
-        self.store.prune(name, keep={version, current["version"]} if current else {version})
+        try:
+            install_package(package, signed)
+        except CatalogError as error:
+            raise CommandError(f"{error.error.value[1]} {error.detail}") from None
         self.stdout.write(f"{name} {version} is installed. {RESTART}")
         if signed is None and (name, package.digest) not in settings.EXTERNAL_MODULES_ALLOWED:
             self.stdout.write("It isn't signed, so it only runs with this in the environment of OpenInvento:")
@@ -117,6 +117,12 @@ class Command(BaseCommand):
         if name in instance.enabled_modules:
             instance.enabled_modules = [other for other in instance.enabled_modules if other != name]
             instance.save(update_fields=("enabled_modules",))
+
+    def run_trial(self, name, **options):
+        try:
+            try_module(name)
+        except TrialError as error:
+            raise CommandError(str(error)) from None
 
     def run_list(self, **options):
         modules = get_external_modules()

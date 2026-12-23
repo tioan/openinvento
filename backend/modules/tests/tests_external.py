@@ -293,6 +293,13 @@ class ProcessTestCase(SimpleTestCase):
         # Errors are on the other one.
         return log if code else output
 
+    def put(self, module):
+        """Install without a trial run."""
+        store = ModuleStore(self.data / "modules")
+        store.add(module)
+        with store.change_state() as state:
+            state[module.name] = {"version": module.manifest.version}
+
     def write(self, files, name="module.zip"):
         path = self.directory / name
         path.write_bytes(zip_file(files).getvalue())
@@ -346,18 +353,18 @@ class BrokenModuleTests(ProcessTestCase):
             (module_files(on_delete="CASCADE"), "modules.E003"),
             (module_files(on_delete="DB_CASCADE", migration_on_delete="CASCADE"), "in its migrations"),
         ):
-            path, module = self.write(files)
-            self.run_manage("module", "install", path)
+            _, module = self.write(files)
+            self.put(module)
             allowed = {"EXTERNAL_MODULES_ALLOWED": f"{NAME}:sha256:{module.digest}"}
             self.assertIn(message, self.run_manage("check", code=1, **allowed))
 
-        path, module = self.write({**module_files(), "urls.py": "raise RuntimeError('broken')"})
-        self.run_manage("module", "install", path)
+        _, module = self.write({**module_files(), "urls.py": "raise RuntimeError('broken')"})
+        self.put(module)
         allowed = {"EXTERNAL_MODULES_ALLOWED": f"{NAME}:sha256:{module.digest}"}
         self.assertIn("modules.W001", manage(self.data, "check", **allowed)[2])
 
-        path, module = self.write({**module_files(), "models.py": "raise RuntimeError('broken')"})
-        self.run_manage("module", "install", path)
+        _, module = self.write({**module_files(), "models.py": "raise RuntimeError('broken')"})
+        self.put(module)
         allowed = {"EXTERNAL_MODULES_ALLOWED": f"{NAME}:sha256:{module.digest}"}
         self.run_manage("check", code=1, **allowed)
         self.run_manage("check", EXTERNAL_MODULES="false", **allowed)
@@ -369,7 +376,7 @@ class InstallTests(ProcessTestCase):
         path, module = self.write(module_files(version="1.2.0"))
         self.run_manage("module", "install", path)
         older, _ = self.write(module_files(version="1.1.9"), "older.zip")
-        self.assertIn("is newer", self.run_manage("module", "install", older, code=1))
+        self.assertIn("Version 1.2.0 is installed", self.run_manage("module", "install", older, code=1))
         private, public = new_key()
         entry = self.directory / "entry.json"
         entry.write_text(json.dumps(sign(ENTRY, entry_for(module), private)))

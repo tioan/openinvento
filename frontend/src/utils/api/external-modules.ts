@@ -1,0 +1,42 @@
+import { deleteData, fetchData, postData } from "./base"
+import type { ModuleUse } from "./modules"
+import type { ModuleProblem } from "./settings"
+
+/** A module from outside of the image. After an installation or a removal, both versions differ until the next start. */
+export type InstalledModule = { name: string; version: string | null; running_version: string | null; withdrawn: string | null }
+
+export type InstallationJob = {
+  name: string
+  version: string
+  state: "running" | "done" | "failed"
+  step: "download" | "trial"
+  error?: { code: string; detail: string }
+}
+
+export type ExternalModulesStatus = { catalog: boolean; installed: InstalledModule[]; restart_needed: boolean; job: InstallationJob | null }
+
+/** The newest version of a module in the catalog. label and description are in English. */
+export type CatalogModule = {
+  name: string
+  label: string
+  description: string
+  version: string
+  license: string
+  source: string
+  uses: ModuleUse[]
+  new_uses: ModuleUse[]
+  problem: ModuleProblem | null
+  installed_version: string | null
+  is_update: boolean
+}
+
+export const getExternalModules = () => fetchData<ExternalModulesStatus>("/api/external-modules/")
+
+/** Makes the server ask the catalog. */
+export const getModuleCatalog = async () => (await fetchData<{ modules: CatalogModule[] }>("/api/external-modules/catalog/")).modules
+
+/** Starts an installation or an update. Its progress is in getExternalModules(). */
+export const installModule = (name: string, version: string) => postData<InstallationJob>("/api/external-modules/catalog/", { name, version })
+
+export const removeModule = (name: string, deleteTables: boolean) =>
+  deleteData<void>(`/api/external-modules/installed/${name}/`, deleteTables ? { delete_data: true } : undefined)

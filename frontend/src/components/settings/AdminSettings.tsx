@@ -19,6 +19,7 @@ import {
 } from "@/utils/api/settings"
 import { Button } from "../ui/button"
 import { getAuthErrorMessage } from "@/utils/api/auth-errors"
+import { ExternalModules } from "@/components/settings/ExternalModules"
 import { ModuleSettingsForm } from "@/components/settings/ModuleSettingsForm"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
 import { Switch } from "../ui/switch"
@@ -356,6 +357,13 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
           </div>
         )}
       </section>}
+      {menuSection === "modules" && <ExternalModules
+        enabledModules={enabledModules}
+        moduleName={(name) => {
+          const module = availableModules.find((available) => available.name === name)
+          return module && moduleLabel(module)
+        }}
+      />}
 
       {menuSection === "maintenance" && <>
       <section className="flex items-center justify-between gap-4 border-b pb-7">

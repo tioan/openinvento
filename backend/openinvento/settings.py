@@ -155,6 +155,8 @@ EXTERNAL_MODULES_DIR = DATA_DIR / "modules"
 CORE_APPS = tuple(INSTALLED_APPS)
 EXTERNAL_MODULES_ALLOWED = allowed_modules_env("EXTERNAL_MODULES_ALLOWED")
 MODULE_CATALOG_KEYS = catalog_keys_env("MODULE_CATALOG_KEYS")
+# The signed index of a catalog. Without one, modules are only installed on the command line.
+MODULE_CATALOG_URL = os.getenv("MODULE_CATALOG_URL", "").strip()
 load_external_modules(
     EXTERNAL_MODULES_DIR,
     enabled=EXTERNAL_MODULES_ENABLED,

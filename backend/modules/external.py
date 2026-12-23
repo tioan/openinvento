@@ -110,13 +110,37 @@ class ModuleStore:
         }
 
     @contextlib.contextmanager
+    def locked(self):
+        """Only one process at a time changes the files here."""
+        self.root.mkdir(parents=True, exist_ok=True)
+        with open(self.root / "state.lock", "w") as lock:
+            _lock(lock, wait=True)
+            yield
+
+    def try_lock(self, name):
+        """Lock something that takes longer. Returns a file that holds the lock until it is closed, or None."""
+        self.root.mkdir(parents=True, exist_ok=True)
+        lock = open(self.root / f"{name}.lock", "w")  # noqa: SIM115 - the caller closes it
+        if _lock(lock, wait=False):
+            return lock
+        lock.close()
+        return None
+
+    def is_locked(self, name):
+        lock = self.try_lock(name)
+        if lock is None:
+            return True
+        lock.close()
+        return False
+
+    @contextlib.contextmanager
     def change_state(self):
         """Change the list of installed modules: yields it, and stores it if nothing fails."""
         self.root.mkdir(parents=True, exist_ok=True)
-        with _locked(self.root / "state.lock"):
+        with self.locked():
             state = self.read_state()
             yield state
-            _write_json(self.root / STATE_FILE, state)
+            write_json(self.root / STATE_FILE, state)
 
     def add(self, package, entry=None):
         """Store the files of a package, and its signed entry. It isn't used before change_state() names it."""
@@ -128,7 +152,7 @@ class ModuleStore:
                 (new / path).parent.mkdir(parents=True, exist_ok=True)
                 (new / path).write_bytes(content)
             if entry is not None:
-                _write_json(new / ENTRY_FILE, entry)
+                write_json(new / ENTRY_FILE, entry)
             target.parent.mkdir(exist_ok=True)
             if target.exists():
                 # Out of the way first: a directory can't be replaced by another one.
@@ -194,20 +218,20 @@ class ModuleStore:
         return None, None
 
 
-@contextlib.contextmanager
-def _locked(path):
+def _lock(file, wait):
     try:
         import fcntl
     except ImportError:
         # Windows, where only the development server runs.
-        yield
-        return
-    with open(path, "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        yield
+        return True
+    try:
+        fcntl.flock(file, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+    except BlockingIOError:
+        return False
+    return True
 
 
-def _write_json(path, data):
+def write_json(path, data):
     temporary = path.with_name(f".{path.name}.{os.getpid()}")
     temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(temporary, path)
