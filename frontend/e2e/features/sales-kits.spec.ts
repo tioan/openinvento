@@ -30,7 +30,7 @@ test('sell a kit as a whole and undo it', async ({ page }) => {
   await card.getByRole('link', { name, exact: true }).click()
   await expect(kit).toBeVisible()
   page.once('dialog', (question) => void question.accept())
-  await sale.getByRole('button').click()
+  await sale.getByRole('button', { name: t('sales.undoTitle', { name }), exact: true }).click()
   await expect(sale).toHaveCount(0)
   await expect(kit).toContainText(t('sales.kits.countForSale_other', { count: 2 }))
 })

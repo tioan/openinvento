@@ -91,7 +91,7 @@ test('choose the piece that is sold, and undo it', async ({ page }) => {
 
   for (const left of [1, 0]) {
     page.once('dialog', (question) => void question.accept())
-    await sale.first().getByRole('button').click()
+    await sale.first().getByRole('button', { name: t('sales.undoTitle', { name }), exact: true }).click()
     await expect(sale).toHaveCount(left)
   }
   await offer.getByRole('link', { name, exact: true }).click()
