@@ -520,6 +520,15 @@
       "collection_entry_not_found": "L’entrée n’existe pas ou vous n’y avez pas accès.",
       "collection_owner_not_member": "Le nouveau propriétaire doit être membre de l’inventaire.",
       "collection_has_owner": "La collection a déjà un propriétaire."
+    },
+    "addSelected": {
+      "choose": "Choisir une collection",
+      "collection": "Collection",
+      "description_one": "{{count}} entrée. Si elle est déjà dans la collection, rien ne change.",
+      "description_other": "{{count}} entrées. Celles déjà dans la collection y restent.",
+      "failed": "Les entrées n'ont pas pu être ajoutées.",
+      "none": "Il n'y a aucune collection modifiable dans cet inventaire.",
+      "title": "Ajouter à une collection"
     }
   },
   "publicpage": {

@@ -1,7 +1,8 @@
 import { LibraryBigIcon } from "lucide-react"
 
-import { registerPage, registerSlot } from "@/slots/slot-manager"
+import { registerListAction, registerPage, registerSlot } from "@/slots/slot-manager"
 
+import AddSelectedDialog from "./AddSelectedDialog"
 import CollectionPage from "./CollectionPage"
 import CollectionsCard from "./CollectionsCard"
 import CollectionsPage from "./CollectionsPage"
@@ -20,3 +21,11 @@ registerPage({
   titleKey: "modules.collections.name",
 })
 registerSlot("entry-details", "collections", CollectionsCard)
+registerListAction({
+  module: "collections",
+  id: "add",
+  labelKey: "collections.addSelected.title",
+  icon: LibraryBigIcon,
+  entryTypes: ["article", "box"],
+  component: AddSelectedDialog,
+})

@@ -520,6 +520,15 @@
       "collection_entry_not_found": "La entrada no existe o no tienes acceso a ella.",
       "collection_owner_not_member": "El nuevo propietario debe ser miembro del inventario.",
       "collection_has_owner": "La colección ya tiene propietario."
+    },
+    "addSelected": {
+      "choose": "Elige una colección",
+      "collection": "Colección",
+      "description_one": "{{count}} entrada. Si ya está en la colección, no cambia nada.",
+      "description_other": "{{count}} entradas. Las que ya están en la colección se quedan ahí.",
+      "failed": "No se han podido añadir las entradas.",
+      "none": "En este inventario no hay ninguna colección que puedas modificar.",
+      "title": "Añadir a una colección"
     }
   },
   "publicpage": {
