@@ -763,6 +763,22 @@
         "created": "Créé",
         "updated": "Modifié"
       }
+    },
+    "saved": {
+      "save": "Enregistrer le filtre",
+      "title": "Enregistrer le filtre",
+      "edit": "Modifier le filtre",
+      "name": "Nom",
+      "shared": "Pour tous les membres",
+      "sharedHint": "Tous les membres de l’inventaire le voient. Vous seul·e pouvez le modifier ou le supprimer.",
+      "replaces": "Vous avez déjà un filtre de ce nom. L’enregistrement le remplace.",
+      "place": "Il se trouvera dans la barre latérale de l’inventaire {{inventory}}.",
+      "heading": "Filtres enregistrés",
+      "actions": "Actions pour {{name}}",
+      "delete": "Supprimer le filtre",
+      "confirmDelete": "Supprimer le filtre {{name}} ?",
+      "sharedBy": "{{name}}, partagé par {{owner}}",
+      "error": "Impossible d’enregistrer le filtre."
     }
   },
   "settings": {

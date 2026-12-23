@@ -763,6 +763,22 @@
         "created": "Creado",
         "updated": "Modificado"
       }
+    },
+    "saved": {
+      "save": "Guardar filtro",
+      "title": "Guardar filtro",
+      "edit": "Editar filtro",
+      "name": "Nombre",
+      "shared": "Para todos los miembros",
+      "sharedHint": "Lo ven todos los miembros del inventario. Solo tú puedes cambiarlo o eliminarlo.",
+      "replaces": "Ya tienes un filtro con este nombre. Al guardar, se reemplaza.",
+      "place": "Después estará en la barra lateral del inventario {{inventory}}.",
+      "heading": "Filtros guardados",
+      "actions": "Acciones para {{name}}",
+      "delete": "Eliminar filtro",
+      "confirmDelete": "¿Eliminar el filtro {{name}}?",
+      "sharedBy": "{{name}}, compartido por {{owner}}",
+      "error": "No se pudo guardar el filtro."
     }
   },
   "settings": {

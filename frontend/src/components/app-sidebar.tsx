@@ -6,6 +6,7 @@ import { useLocation } from "react-router"
 import { NavFavorites } from "@/components/nav-favorites"
 import { NavAreasList } from "@/components/nav-areas-list"
 import { NavMain } from "@/components/nav-main"
+import { NavSavedFilters } from "@/components/nav-saved-filters"
 import { NavSecondary } from "@/components/nav-secondary"
 import { AccountSidebarManager } from "@/components/inventory-switch-sidebar"
 import {
@@ -240,6 +241,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={dynamicNavMain} />
       </SidebarHeader>
       <SidebarContent>
+        {selectedInventory && <NavSavedFilters inventory={selectedInventory.uuid} />}
         <NavFavorites favorites={favorites} onRemove={removeFavorite} />
         <NavAreasList areas={areas} />
         {/* Readding this later */}

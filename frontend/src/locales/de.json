@@ -789,6 +789,22 @@
         "created": "Angelegt",
         "updated": "Geändert"
       }
+    },
+    "saved": {
+      "save": "Filter speichern",
+      "title": "Filter speichern",
+      "edit": "Filter bearbeiten",
+      "name": "Name",
+      "shared": "Für alle Mitglieder",
+      "sharedHint": "Alle Mitglieder des Inventars sehen ihn. Nur du kannst ihn ändern oder löschen.",
+      "replaces": "Du hast schon einen Filter mit diesem Namen. Speichern ersetzt ihn.",
+      "place": "Er steht danach in der Seitenleiste des Inventars {{inventory}}.",
+      "heading": "Gespeicherte Filter",
+      "actions": "Aktionen für {{name}}",
+      "delete": "Filter löschen",
+      "confirmDelete": "Den Filter {{name}} löschen?",
+      "sharedBy": "{{name}}, geteilt von {{owner}}",
+      "error": "Der Filter konnte nicht gespeichert werden."
     }
   },
   "settings": {

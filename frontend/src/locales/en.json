@@ -789,6 +789,22 @@
         "created": "Created",
         "updated": "Changed"
       }
+    },
+    "saved": {
+      "save": "Save filter",
+      "title": "Save filter",
+      "edit": "Edit filter",
+      "name": "Name",
+      "shared": "For all members",
+      "sharedHint": "All members of the inventory see it. Only you can change or delete it.",
+      "replaces": "You already have a filter with this name. Saving replaces it.",
+      "place": "It is then in the sidebar of the inventory {{inventory}}.",
+      "heading": "Saved filters",
+      "actions": "Actions for {{name}}",
+      "delete": "Delete filter",
+      "confirmDelete": "Delete the filter {{name}}?",
+      "sharedBy": "{{name}}, shared by {{owner}}",
+      "error": "Could not save the filter."
     }
   },
   "settings": {
