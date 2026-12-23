@@ -1,7 +1,7 @@
 {
   "name": "Collections",
   "description": "Groups articles and boxes across locations into collections with a name, description and cover image. Owners can share a collection through a public link.",
-  "uses": ["entry-card", "notify", "page", "public-page"],
+  "uses": ["entry-card", "list-actions", "notify", "page", "public-page"],
   "settings": {
     "inventory": [
       {

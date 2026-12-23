@@ -2062,6 +2062,15 @@
     }
   },
   "collections": {
+    "addSelected": {
+      "choose": "Choisir une collection",
+      "collection": "Collection",
+      "description_one": "{{count}} entrée. Si elle est déjà dans la collection, rien ne change.",
+      "description_other": "{{count}} entrées. Celles déjà dans la collection y restent.",
+      "failed": "Les entrées n'ont pas pu être ajoutées.",
+      "none": "Il n'y a aucune collection modifiable dans cet inventaire.",
+      "title": "Ajouter à une collection"
+    },
     "newPublicHint": "Dans cet inventaire, les nouvelles collections sont publiques : toute personne ayant le lien peut les voir. Vous pourrez ensuite la rendre privée.",
     "pageDescription": "Des articles et des boîtes regroupés au-delà des emplacements, par ex. « Outils électriques » ou « Matériel de camping ».",
     "loading": "Chargement des collections…",

@@ -484,6 +484,15 @@
   "collections": {
     "addCover": "Titelbild hinzufügen",
     "addEntry": "Hinzufügen",
+    "addSelected": {
+      "choose": "Kollektion auswählen",
+      "collection": "Kollektion",
+      "description_one": "{{count}} Eintrag. Ist er schon in der Kollektion, ändert sich nichts.",
+      "description_other": "{{count}} Einträge. Die schon in der Kollektion sind, bleiben dort.",
+      "failed": "Die Einträge konnten nicht hinzugefügt werden.",
+      "none": "In diesem Inventar gibt es keine Kollektion, die du ändern kannst.",
+      "title": "Zur Kollektion hinzufügen"
+    },
     "articles": "Artikel",
     "back": "Zurück zu den Kollektionen",
     "boxes": "Kisten",

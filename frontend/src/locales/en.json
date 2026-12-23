@@ -484,6 +484,15 @@
   "collections": {
     "addCover": "Add cover image",
     "addEntry": "Add",
+    "addSelected": {
+      "choose": "Choose a collection",
+      "collection": "Collection",
+      "description_one": "{{count}} entry. If it is in the collection already, nothing changes.",
+      "description_other": "{{count}} entries. Those that are in the collection already stay there.",
+      "failed": "The entries could not be added.",
+      "none": "There is no collection in this inventory that you can change.",
+      "title": "Add to collection"
+    },
     "articles": "Articles",
     "back": "Back to the collections",
     "boxes": "Boxes",

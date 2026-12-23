@@ -2062,6 +2062,15 @@
     }
   },
   "collections": {
+    "addSelected": {
+      "choose": "Elige una colección",
+      "collection": "Colección",
+      "description_one": "{{count}} entrada. Si ya está en la colección, no cambia nada.",
+      "description_other": "{{count}} entradas. Las que ya están en la colección se quedan ahí.",
+      "failed": "No se han podido añadir las entradas.",
+      "none": "En este inventario no hay ninguna colección que puedas modificar.",
+      "title": "Añadir a una colección"
+    },
     "newPublicHint": "En este inventario, las colecciones nuevas son públicas: cualquiera que tenga el enlace puede verlas. Después puedes hacerla privada.",
     "pageDescription": "Artículos y cajas agrupados entre ubicaciones, p. ej. «Herramientas eléctricas» o «Material de camping».",
     "loading": "Cargando colecciones…",
