@@ -59,8 +59,8 @@ export default function DisposalDialog({ inventory, currency, article, disposal,
 
   const count = Number(quantity) || 0
   const stock = details?.quantity ?? 0
-  // Those that are gone already may be what this is about, unless another disposal says so.
-  const pieces = (details?.pieces ?? []).filter((piece) => !piece.disposed).sort((a, b) => Number(a.gone) - Number(b.gone))
+  // Those that are gone already may be what this is about, unless it is known why.
+  const pieces = (details?.pieces ?? []).filter((piece) => !piece.disposed && !piece.returned && !piece.sold).sort((a, b) => Number(a.gone) - Number(b.gone))
   const inStock = pieces.filter((piece) => !piece.gone).map(({ uuid }) => uuid)
   // If everything goes, all recorded pieces go. Otherwise only the member knows which ones.
   const selected = chosen ?? (count >= stock && inStock.length <= count ? inStock : [])

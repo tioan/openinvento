@@ -8,9 +8,10 @@ from django.db.models import F
 from django.http import Http404
 
 from inventory.pieces import change_stock
+from modules.sold import sold_pieces
 from openinvento.api_errors import ApiError, api_error
 
-from .models import Disposal, DisposedPiece, ReplacementValue
+from .models import Disposal, DisposedPiece, PurchasedPiece, ReplacementValue
 from .prices import ArticlePrices, article_prices, cost_of
 from .recording import lock_articles, locked
 from .values import notes_of
@@ -39,8 +40,19 @@ def _place(entry):
     return area, names[::-1]
 
 
+def returned_pieces(piece_ids):
+    """The ids of those that are gone because they went back to the shop.
+
+    A piece leaves the stock just before its return is saved. If it is gone since a later time, it had come back.
+    """
+    return set(PurchasedPiece.objects.filter(
+        piece__in=piece_ids, piece__gone_at__lte=F("returned__created_at"),
+        line__purchase__inventory=F("piece__entry__inventory"),
+    ).values_list("piece", flat=True))
+
+
 def _chosen_pieces(entry, piece_ids, quantity):
-    """The recorded pieces of the article that go or are gone already, but in no other disposal."""
+    """The recorded pieces of the article that go, or are gone already without anything here that says why."""
     if len(piece_ids) > quantity:
         raise api_error(ApiError.PURCHASES_TOO_MANY_PIECES, params={"count": quantity})
     pieces = list(entry.pieces.filter(pk__in=piece_ids))
@@ -50,6 +62,10 @@ def _chosen_pieces(entry, piece_ids, quantity):
     gone = [piece.pk for piece in pieces if piece.gone_at is not None]
     if DisposedPiece.objects.filter(piece__in=gone).exists():
         raise api_error(ApiError.PURCHASES_PIECE_DISPOSED)
+    if returned_pieces(gone):
+        raise api_error(ApiError.PURCHASES_PIECE_RETURNED)
+    if sold_pieces(gone):
+        raise api_error(ApiError.PURCHASES_PIECE_SOLD)
     return pieces
 
 
