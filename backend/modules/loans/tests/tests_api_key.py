@@ -1,11 +1,15 @@
-from django.test import TestCase
+import tempfile
+
+from django.test import TestCase, override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser, InstanceSettings, UserAPIKey
 from inventory.models import Inventory, InventoryEntry
 from test_support import CREDENTIAL
 
-from ..models import Loan
+from ..models import Loan, LoanPhoto
+from .tests_return_notes import picture
 
 
 class LoanApiKeyTests(TestCase):
@@ -111,3 +115,15 @@ class LoanApiKeyTests(TestCase):
         self.assertEqual(created.status_code, 201, created.content)
         returned = self.client.post(f"/api/loans/{created.json()['id']}/return/")
         self.assertEqual(returned.status_code, 200, returned.content)
+
+    def test_photos_of_a_return_need_a_write_key_to_delete(self):
+        with tempfile.TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            loan = Loan.objects.create(entry=self.article, lent_by=self.user, returned_at=timezone.now())
+            photo = LoanPhoto.objects.create(loan=loan, image=picture())
+            url = f"/api/loans/photos/{photo.pk}/"
+            self.key_with_scope("read")
+            self.assertEqual(self.client.get(url).status_code, 200)
+            refused = self.client.delete(url)
+            self.assertEqual((refused.status_code, refused.json()["code"]), (403, "api_key_scope_insufficient"))
+            self.key_with_scope("write")
+            self.assertEqual(self.client.delete(url).status_code, 204)

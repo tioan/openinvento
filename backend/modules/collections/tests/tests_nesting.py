@@ -191,7 +191,7 @@ class PublicNestingTests(NestingTestMixin, PublicTestCase):
         self.hammer.save()
         self.client.force_authenticate(user=None)
         data = self.client.get(f"/api/collections/public/{self.top.public_token}/").data
-        address = data["entries"][0]["image"]
+        address = data["entries"][0]["photos"][0]
         self.assertIn(self.top.public_token, address)
         # The visitors of the page don't get to know the link of the collection below.
         self.assertNotIn(self.below.public_token, str(data))

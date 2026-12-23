@@ -1,7 +1,8 @@
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from account_auth.models import CustomUser
+from account_auth.models import CustomUser, UserAPIKey
+from inventory.models import Tag
 from test_support import CREDENTIAL
 
 from ..models import CollectionEntry
@@ -100,3 +101,20 @@ class CollectionAdministrationTests(CollectionTestCase):
         for number in range(4):
             self.make_collection(name=f"More {number}", inventory=self.other_inventory)
         self.assertEqual(queries(), before)
+
+    def test_the_new_owner_allows_requests_offers_and_filters_again(self):
+        tag = Tag.objects.create(name="Loud", inventory=self.inventory)
+        type(self.collection).objects.filter(pk=self.collection.pk).update(
+            requests_enabled=True, show_offers=True, show_manufacturer=True)
+        self.collection.public_tags.add(tag)
+        self.assertEqual(self.assign(self.collection, self.member).status_code, 200)
+        self.collection.refresh_from_db()
+        self.assertEqual(
+            (self.collection.requests_enabled, self.collection.show_offers, self.collection.show_manufacturer), (False,) * 3)
+        self.assertFalse(self.collection.public_tags.exists())
+
+    def test_no_api_key_is_enough(self):
+        _, secret = UserAPIKey.objects.create_key(name="admin key", user=self.admin, scope="admin")
+        self.client.force_authenticate(user=None)
+        response = self.client.get(self.url_all, HTTP_AUTHORIZATION=f"Api-Key {secret}")
+        self.assertIn(response.status_code, (401, 403))
