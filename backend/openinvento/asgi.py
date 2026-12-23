@@ -52,7 +52,7 @@ class MCPRouter:
             return
         from modules.mcp.server import create_server
 
-        server = await sync_to_async(create_server, thread_sensitive=True)(token.inventory)
+        server = await sync_to_async(create_server, thread_sensitive=True)(token)
         mcp_application = server.streamable_http_app()
         async with mcp_application.router.lifespan_context(mcp_application):
             await mcp_application(scope, receive, send)

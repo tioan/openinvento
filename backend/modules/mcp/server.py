@@ -24,7 +24,11 @@ class EntryBatchItem(BaseModel):
     icon: str = ""
 
 
-def create_server(inventory):
+def create_server(token):
+    inventory = token.inventory
+    # Whoever created the token: what happens here is done in their name.
+    user = token.created_by
+
     # These typed wrappers define MCP's public JSON schemas. All operation logic
     # delegates to the same functions used by the internal AI chat.
     server = FastMCP(
@@ -37,7 +41,6 @@ def create_server(inventory):
         # DNS rebinding either way, because every request needs a bearer token.
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
-    user = inventory.users.first()
 
     async def run_tool(name, arguments):
         # FastMCP runs in the event loop, where Django refuses to use the database.
