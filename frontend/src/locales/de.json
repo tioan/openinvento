@@ -137,6 +137,21 @@
     "page": {
       "addGlobalField": "{{field}} hinzufügen",
       "areas": "Bereiche",
+      "photos": {
+        "title": "Weitere Fotos",
+        "add": "Fotos hinzufügen",
+        "hint": "Sie kommen nach dem Bild oben. Änderungen hier werden sofort gespeichert.",
+        "adding": "Foto {{number}} von {{count}} wird hinzugefügt …",
+        "addError": "Das Foto konnte nicht hinzugefügt werden.",
+        "changeError": "Die Fotos konnten nicht geändert werden.",
+        "confirmRemove": "Dieses Foto entfernen? Es wird gelöscht.",
+        "retry": "Erneut versuchen",
+        "open": "Foto {{number}} öffnen",
+        "alt": "{{name}}, Foto {{number}}",
+        "moveForward": "Foto {{number}} nach vorne",
+        "moveBack": "Foto {{number}} nach hinten",
+        "remove": "Foto {{number}} entfernen"
+      },
       "attachments": {
         "add": "Datei hinzufügen",
         "addImages": "Bild hinzufügen",
@@ -1024,5 +1039,12 @@
     "removeFavorite": "Aus Favoriten entfernen",
     "search": "Suche",
     "settings": "Einstellungen"
+  },
+  "photoViewer": {
+    "open": "{{name}} öffnen",
+    "close": "Schließen",
+    "previous": "Vorheriges Foto",
+    "next": "Nächstes Foto",
+    "position": "{{number}} von {{count}}"
   }
 }

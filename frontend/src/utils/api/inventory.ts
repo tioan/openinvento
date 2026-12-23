@@ -109,6 +109,16 @@ export type ArticleAttachment = {
   created_at: string
 }
 
+/** A further photo of an article. The first one is the image of the entry. */
+export type EntryPhoto = {
+  uuid: string
+  image: string
+  image_small: string
+  position: number
+  // Whether pages that open without signing in may show it.
+  is_public: boolean
+}
+
 export type ArticleFieldValue = {
   field: string
   key: string
@@ -477,6 +487,19 @@ export const inventoryApi = {
     fetchData<InventoryMembership>(`/api/inventories/${inventory}/members/`),
   listArticleAttachments: (entry: string) =>
     fetchData<ArticleAttachment[]>(`/api/article-attachments/?entry=${encodeURIComponent(entry)}`),
+  listEntryPhotos: (entry: string) => fetchData<EntryPhoto[]>(`/api/entries/${entry}/photos/`),
+  uploadEntryPhoto: (entry: string, file: File) => {
+    const payload = new FormData()
+    // Not the name of the file, which nobody needs.
+    payload.append("image", file, "photo.jpg")
+    return postData<EntryPhoto>(`/api/entries/${entry}/photos/`, payload)
+  },
+  // For all photos of the article at once. The order names every photo.
+  changeEntryPhotos: (entry: string, changes: { order?: string[]; is_public?: boolean }) =>
+    patchData<EntryPhoto[]>(`/api/entries/${entry}/photos/`, changes),
+  changeEntryPhoto: (entry: string, photo: string, changes: { is_public: boolean }) =>
+    patchData<EntryPhoto>(`/api/entries/${entry}/photos/${photo}/`, changes),
+  removeEntryPhoto: (entry: string, photo: string) => deleteData<void>(`/api/entries/${entry}/photos/${photo}/`),
   listArticles: (query?: Omit<EntryQuery, "type">) =>
     listEntryType<Article>("article", query),
   listAreas: (query?: Omit<EntryQuery, "type">) =>

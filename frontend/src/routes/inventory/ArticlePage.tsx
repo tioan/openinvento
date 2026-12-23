@@ -13,6 +13,7 @@ import { CategoryFields } from "@/components/inventory/category-fields"
 import { barcodesPayload, toBarcodeDrafts, type BarcodeDraft } from "@/utils/barcodes"
 import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
+import { ArticlePhotos } from "@/components/inventory/article-photos"
 import { inventoryApi, type Area, type Article, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
 import { readFieldValue } from "@/utils/field-values"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
@@ -486,6 +487,8 @@ export default function ArticlePage() {
           </div>
 
         </form>
+
+        <ArticlePhotos key={article.uuid} entry={article.uuid} name={article.name} />
 
         <div className="mt-8">
           <EntryAttachments key={article.uuid} entry={article.uuid} />

@@ -158,6 +158,21 @@
           "other": "Autre"
         }
       },
+      "photos": {
+        "title": "Autres photos",
+        "add": "Ajouter des photos",
+        "hint": "Elles suivent l’image ci-dessus. Les modifications sont enregistrées immédiatement.",
+        "adding": "Ajout de la photo {{number}} sur {{count}}…",
+        "addError": "Impossible d’ajouter la photo.",
+        "changeError": "Impossible de modifier les photos.",
+        "confirmRemove": "Retirer cette photo ? Elle sera supprimée.",
+        "retry": "Réessayer",
+        "open": "Ouvrir la photo {{number}}",
+        "alt": "{{name}}, photo {{number}}",
+        "moveForward": "Avancer la photo {{number}}",
+        "moveBack": "Reculer la photo {{number}}",
+        "remove": "Retirer la photo {{number}}"
+      },
       "attachments": {
         "add": "Ajouter un fichier",
         "addImages": "Ajouter une image",
@@ -993,5 +1008,12 @@
     "name": "Nom de l’inventaire",
     "creating": "Création…",
     "createError": "Impossible de créer l’inventaire."
+  },
+  "photoViewer": {
+    "open": "Ouvrir {{name}}",
+    "close": "Fermer",
+    "previous": "Photo précédente",
+    "next": "Photo suivante",
+    "position": "{{number}} sur {{count}}"
   }
 }
