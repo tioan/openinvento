@@ -31,6 +31,8 @@ USES = (
     "setting-page",
     # Pages or API endpoints that people can open without signing in.
     "public-page",
+    # Creates notifications of its own kinds.
+    "notify",
 )
 
 _KEYS = {"name", "description", "uses"}

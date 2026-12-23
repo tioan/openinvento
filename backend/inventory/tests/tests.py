@@ -485,8 +485,8 @@ class DateFieldNotificationTests(TestCase):
 			notify_on_date=True,
 		)
 
-		sync_date_field_notifications(self.user)
-		sync_date_field_notifications(self.user)
+		sync_date_field_notifications()
+		sync_date_field_notifications()
 
 		notifications = Notification.objects.filter(user=self.user, kind="date_reminder")
 		self.assertEqual(notifications.count(), 1)
@@ -503,7 +503,7 @@ class DateFieldNotificationTests(TestCase):
 			article = Article.objects.create(name=name, inventory=self.inventory, area=self.area)
 			ArticleFieldValue.objects.create(entry=article, field=self.field, value=value, notify_on_date=enabled)
 
-		sync_date_field_notifications(self.user)
+		sync_date_field_notifications()
 
 		self.assertFalse(Notification.objects.filter(user=self.user, kind="date_reminder").exists())
 

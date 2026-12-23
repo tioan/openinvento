@@ -745,6 +745,7 @@
         "uses": {
           "entry-card": "Affiche une carte sur les pages des entrées.",
           "page": "Ajoute sa propre page à la barre latérale.",
+          "notify": "Envoie des notifications.",
           "setting-page": "Ajoute une page de réglages à chaque inventaire.",
           "public-page": "Rend des pages ou des données accessibles aux personnes non connectées."
         },

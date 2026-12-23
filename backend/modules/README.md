@@ -32,8 +32,9 @@ without running the module's code:
   `modules.<module-name>.description`, and falls back to these texts.
 - `uses` lists the extension points: `entry-card` (a card in the
   `entry-details` slot), `page` (its own page with a sidebar entry),
-  `setting-page` (a per-inventory settings page), and `public-page` (pages or
-  API endpoints for people who aren't signed in). The
+  `setting-page` (a per-inventory settings page), `notify` (notifications of its
+  own kinds), and `public-page` (pages or API endpoints for people who aren't
+  signed in). The
   instance settings show a fixed sentence for each, and enabling a module with
   `public-page` asks for confirmation.
 
@@ -68,6 +69,43 @@ Set `url_prefix` or `urlconf` on the app config to customize those defaults.
 Apply module migrations with `python manage.py migrate` after installing a new
 module. Disabling a module hides its frontend and API routes; its database
 tables and data are retained.
+
+## Notifications
+
+A module notifies people with `notify_users()`. It registers its kinds of
+notifications in the `ready()` of its app config and lists `notify` in its
+`module.json`; a system check (`modules.E002`) fails if it doesn't:
+
+```python
+from modules.notify import register_notification_kind
+
+register_notification_kind("<kind>", module="<module-name>")
+```
+
+```python
+from account_auth.services import notify_users
+
+notify_users(
+    inventory.users.all(), kind="<kind>", title="...", message="...", link="/app/...",
+    inventory=inventory, entry=entry,
+)
+```
+
+Call it once for everyone, not once per person, so that it counts as one event.
+With a `source_key`, people who already have the notification get it updated
+instead of a second one. `create_notification()` is for a single person.
+
+A module that passes notifications on registers a handler:
+
+```python
+from modules.notify import register_notification_handler
+
+register_notification_handler("<module-name>", store_for_sending)
+```
+
+It gets a `NotificationEvent` with the notifications that are new, in the same
+transaction. It must not send anything itself, because it runs inside the request
+or job. If it fails, the error is logged and the notifications in the app stay.
 
 ## Frontend
 
