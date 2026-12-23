@@ -538,6 +538,16 @@ export const inventoryApi = {
   getQrCodeSettings: () => fetchData<QrCodeSettings>("/api/codes/qr-settings/"),
   getDashboard: () => fetchData<DashboardData>(scopedPath("/api/dashboard/")),
   getEntry: <T>(uuid: string) => getEntry<T>(uuid),
+  /** An entry of any inventory with the names of the places it is in, the outermost first. */
+  getEntryWithPlaces: async ({ uuid, inventory }: Pick<CodeLookupMatch, "uuid" | "inventory">) => {
+    const query = new URLSearchParams({ inventory: inventory.uuid, ids: uuid, include_ancestors: "true" })
+    const found = new Map((await fetchData<EntryRecord[]>(`${entryPath}?${query}`)).map((entry) => [entry.uuid, entry]))
+    const entry = found.get(uuid)
+    if (!entry) return null
+    const places: string[] = []
+    for (let place = found.get(entry.parent ?? ""); place; place = found.get(place.parent ?? "")) places.unshift(place.name)
+    return { entry: entry as InventoryEntry, places }
+  },
   getMembership: (inventory: string) =>
     fetchData<InventoryMembership>(`/api/inventories/${inventory}/members/`),
   getPieces: (entry: string) => fetchData<PiecesState>(`/api/entries/${entry}/pieces/`),
@@ -595,6 +605,12 @@ export const inventoryApi = {
     if (provider) payload.append("provider", provider)
     return postData<{ articles: MagicArticleDraft[] }>("/api/entries/magic-import/", payload)
   },
+  /** Takes (a negative change) or adds pieces of an article. gone and back are uuids of recorded pieces among them. */
+  changeStock: (entry: string, payload: { change: number; gone?: string[]; back?: string[] }) =>
+    postData<PiecesState>(`/api/entries/${entry}/stock/`, payload),
+  /** With expected_parent, the entry only moves if it is there now. */
+  moveEntry: (entry: string, payload: { parent: string | null; expected_parent?: string | null }) =>
+    postData<{ uuid: string; parent: string | null; previous_parent: string | null }>(`/api/entries/${entry}/move/`, payload),
   movePiece: (uuid: string, move: "gone" | "back", changeStock: boolean) =>
     postData<PiecesState>(`/api/pieces/${uuid}/${move}/`, { change_stock: changeStock }),
   remove: (kind: EntityPath, uuid: string, queryParams?: Record<string, unknown>) =>

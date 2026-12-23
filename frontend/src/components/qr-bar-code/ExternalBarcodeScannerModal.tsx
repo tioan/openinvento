@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { X } from "lucide-react"
 
@@ -8,14 +9,16 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, Di
 type ExternalBarcodeScannerModalProps = {
 	onClose: () => void
 	onSubmit: (code: string) => Promise<void>
+	/** Shown below the field. */
+	children?: ReactNode
 }
 
-export default function ExternalBarcodeScannerModal({ onClose, onSubmit }: ExternalBarcodeScannerModalProps) {
+export default function ExternalBarcodeScannerModal({ onClose, onSubmit, children }: ExternalBarcodeScannerModalProps) {
 	const { t } = useTranslation()
 
 	return (
 		<Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-			<DialogContent showCloseButton={false} className="w-full max-w-md p-6">
+			<DialogContent showCloseButton={false} className="max-h-[90dvh] w-full max-w-md overflow-y-auto p-6">
 				<DialogHeader className="flex-row items-start justify-between gap-4">
 					<div>
 						<DialogTitle>{t("manageCodes.externalScanner.title")}</DialogTitle>
@@ -28,6 +31,7 @@ export default function ExternalBarcodeScannerModal({ onClose, onSubmit }: Exter
 				<div className="mt-4">
 					<BarcodeInputForm onSubmit={onSubmit} />
 				</div>
+				{children}
 			</DialogContent>
 		</Dialog>
 	)

@@ -98,7 +98,9 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   }, [unsavedChanges])
 
   // The form gets the new quantity, so saving it doesn't bring back the old one.
+  const changedWhileLoading = useRef(new Map<string, number>())
   useEffect(() => subscribeToArticleQuantity((change) => {
+    changedWhileLoading.current.set(change.article, change.quantity)
     setArticle((current) => current?.uuid === change.article ? { ...current, quantity: change.quantity } : current)
   }), [])
 
@@ -114,6 +116,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   useEffect(() => { void (async () => { 
     try {
       if (!articleId) throw new Error(translate("articles.page.errors.load"))
+      changedWhileLoading.current.clear()
       const [fetchedArticle, fetchedAreas, fetchedCategories, fetchedFields, fetchedTags] = await Promise.all([
         inventoryApi.getEntry<Article>(articleId),
         inventoryApi.listAreas(),
@@ -127,7 +130,11 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             inventoryApi.listBoxes({ within: fetchedArticle.area }),
           ])
         : [[], []]
-      setArticle(fetchedArticle)
+      // The answer can be older than a change that was made while it was on its way.
+      setArticle(fetchedArticle && {
+        ...fetchedArticle,
+        quantity: changedWhileLoading.current.get(fetchedArticle.uuid) ?? fetchedArticle.quantity,
+      })
       setStockTracking(fetchedArticle?.stock_tracking ?? false)
       setSelectedArea(fetchedArticle?.area ?? null)
       setSelectedCategory(fetchedArticle?.category ?? null)
