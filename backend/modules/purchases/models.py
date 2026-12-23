@@ -13,7 +13,12 @@ from django.core.validators import (
 from django.db import models
 from django.db.models import F, Q
 
-from inventory.models import validate_file_size, validate_pure_image
+from inventory.models import (
+    SERIAL_NUMBER_MAX_LENGTH,
+    Piece,
+    validate_file_size,
+    validate_pure_image,
+)
 
 CURRENCY_PATTERN = r"^[A-Z]{3}\Z"
 MONEY = {"max_digits": 10, "decimal_places": 2, "validators": [MinValueValidator(0)]}
@@ -116,6 +121,8 @@ class PurchaseLine(models.Model):
     stock_added = models.PositiveIntegerField(default=0)
     # Whether the article was created together with this line.
     entry_created = models.BooleanField(default=False)
+    # The last day of the warranty, for all pieces of the line.
+    warranty_until = models.DateField(null=True, blank=True)
     position = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -150,6 +157,35 @@ class PurchaseReturn(models.Model):
 
     def __str__(self):
         return f"{self.quantity} of {self.line}"
+
+
+class PurchasedPiece(models.Model):
+    """A recorded piece that was bought with a line. A line has at most as many as its quantity, often fewer.
+
+    A piece can be in several purchases, for example if it was sold and bought back. The latest one counts.
+    """
+
+    line = models.ForeignKey(PurchaseLine, on_delete=models.CASCADE, related_name="pieces")
+    piece = models.ForeignKey(Piece, on_delete=models.SET_NULL, null=True, blank=True, related_name="purchased")
+    # What the piece was called the last time it was seen in this inventory (signals.py). Shown once the piece is
+    # deleted or its article is in another inventory.
+    serial_number = models.CharField(max_length=SERIAL_NUMBER_MAX_LENGTH, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+    # Only if it differs from the one of the line.
+    warranty_until = models.DateField(null=True, blank=True)
+    # The return that took the piece out of the stock.
+    returned = models.ForeignKey(
+        PurchaseReturn, on_delete=models.SET_NULL, null=True, blank=True, related_name="pieces",
+    )
+
+    class Meta:
+        ordering = ("pk",)
+        constraints = (
+            models.UniqueConstraint(fields=("line", "piece"), name="unique_purchased_piece"),
+        )
+
+    def __str__(self):
+        return f"{self.line}: {self.serial_number or self.note}"
 
 
 def receipt_upload_path(instance, filename):

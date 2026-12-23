@@ -1,10 +1,12 @@
 from django.db import transaction
-from django.db.models.signals import m2m_changed, post_delete
+from django.db.models import F
+from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete
 from django.dispatch import receiver
 
 from account_auth.models import CustomUser
+from inventory.models import InventoryEntry, Piece
 
-from .models import PurchaseAccess, Receipt
+from .models import PurchaseAccess, PurchasedPiece, Receipt
 
 
 @receiver(post_delete, sender=Receipt)
@@ -29,3 +31,35 @@ def forget_access_of_former_members(sender, instance, action, reverse, pk_set, *
         return
     # reverse: inventory.users was changed, otherwise user.inventories.
     (access.filter(settings=instance.pk) if reverse else access.filter(user=instance)).delete()
+
+
+def _remember_names(**pieces):
+    """Purchases keep what their pieces are called, but only while the article is in the inventory of the purchase.
+
+    What somebody writes on a piece in another inventory is none of the members' business here.
+    """
+    here = PurchasedPiece.objects.filter(line__purchase__inventory=F("piece__entry__inventory"), **pieces)
+    for purchased in here.select_related("piece"):
+        piece = purchased.piece
+        if (purchased.serial_number, purchased.note) != (piece.serial_number, piece.note):
+            purchased.serial_number, purchased.note = piece.serial_number, piece.note
+            purchased.save(update_fields=("serial_number", "note"))
+
+
+@receiver(post_save, sender=Piece)
+def remember_changed_piece(sender, instance, created, raw, **kwargs):
+    if not created and not raw:
+        _remember_names(piece=instance)
+
+
+@receiver(pre_delete, sender=Piece)
+def remember_deleted_piece(sender, instance, **kwargs):
+    """Also runs when the article is deleted."""
+    _remember_names(piece=instance)
+
+
+@receiver(post_save, sender=InventoryEntry)
+def remember_pieces_that_came_back(sender, instance, created, raw, **kwargs):
+    """The article may have been in another inventory, where its pieces were changed. Now they count here again."""
+    if instance.type == "article" and not created and not raw:
+        _remember_names(piece__entry=instance)

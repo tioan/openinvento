@@ -8,15 +8,21 @@ from contextlib import contextmanager
 from django.db import transaction
 from django.db.models import F, Max, Sum
 from django.http import Http404
-from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from inventory.models import InventoryEntry
+from inventory.models import Piece
+from inventory.pieces import add_pieces, change_stock, locked_entries
 from inventory.serializers import InventoryEntrySerializer
-from openinvento.api_errors import ApiError, api_error
+from openinvento.api_errors import ApiError, ApiException, api_error
 
 from .costs import total
-from .models import Purchase, PurchaseLine, PurchaseReturn, PurchaseSettings
+from .models import (
+    Purchase,
+    PurchasedPiece,
+    PurchaseLine,
+    PurchaseReturn,
+    PurchaseSettings,
+)
 
 
 @contextmanager
@@ -42,16 +48,56 @@ def locked_purchase(purchase):
 
 
 def _lock_articles(inventory_id, entry_ids):
-    """The articles as they are now, by their id. Sales and loans change them without the lock above."""
-    articles = InventoryEntry.objects.filter(pk__in=entry_ids, inventory=inventory_id, type="article")
-    articles.update(quantity=F("quantity"))
-    return {entry.pk: entry for entry in articles}
+    """The articles as they are now, by their id. Sales and loans change them without the lock above.
+
+    Only inside locked(): its transaction keeps the lock on the articles until everything is saved.
+    """
+    with locked_entries(entry_ids) as entries:
+        return {
+            pk: entry for pk, entry in entries.items()
+            if entry.inventory_id == inventory_id and entry.type == "article"
+        }
 
 
-def _change_quantity(entry, pieces):
-    # Only these columns: saving the whole entry could undo what someone else changes at the same moment.
-    entry.quantity += pieces
-    InventoryEntry.objects.filter(pk=entry.pk).update(quantity=entry.quantity, updated_at=timezone.now())
+def _require_room(line, added):
+    """A line has no more pieces with a name than it bought."""
+    if line.pieces.count() + added > line.quantity:
+        raise api_error(ApiError.PURCHASES_TOO_MANY_PIECES, params={"count": line.quantity})
+
+
+def _record_new_pieces(entry, pieces, bought, take_field):
+    """Record serial numbers the article doesn't have yet, given as dicts.
+
+    Bought pieces are in the stock already, so they always have room there. If more pieces were recorded than there
+    are in stock before, that stays as it is, and the card of the article asks which one is gone.
+    """
+    before = entry.quantity
+    created = add_pieces(entry, pieces, raise_stock=bought, take_field=take_field)
+    if entry.quantity != before:
+        change_stock(entry, before - entry.quantity)
+    # A number from the field of the article comes first. It isn't one of these pieces.
+    return created[-len(pieces):]
+
+
+def _link_pieces(line, entry, pieces, bought=False, take_field=False):
+    """Say which pieces were bought with a line: recorded ones by their id, or new ones with a number or a note."""
+    if not pieces:
+        return
+    _require_room(line, len(pieces))
+    known = {piece.pk: piece for piece in entry.pieces.filter(pk__in=[row["piece"] for row in pieces if "piece" in row])}
+    new = [{"serial_number": row["serial_number"], "note": row["note"]} for row in pieces if "piece" not in row]
+    if len(known) + len(new) != len(pieces):
+        raise api_error(ApiError.PIECE_NOT_FOUND)
+    if PurchasedPiece.objects.filter(line__purchase=line.purchase_id, piece__in=known).exists():
+        raise api_error(ApiError.PURCHASES_PIECE_LISTED)
+    created = iter(_record_new_pieces(entry, new, bought, take_field) if new else ())
+    for row in pieces:
+        piece = known[row["piece"]] if "piece" in row else next(created)
+        warranty = row["warranty_until"]
+        PurchasedPiece.objects.create(
+            line=line, piece=piece, serial_number=piece.serial_number, note=piece.note,
+            warranty_until=None if warranty == line.warranty_until else warranty,
+        )
 
 
 def check_total(purchase):
@@ -95,12 +141,19 @@ def _add_lines(purchase, lines, request):
             entry = entries.get(line["entry"])
             if entry is None:
                 raise api_error(ApiError.PURCHASES_ARTICLE_UNAVAILABLE, params={"line": index + 1})
-            if kind == "stock":
-                _change_quantity(entry, quantity)
-        PurchaseLine.objects.create(
+        saved = PurchaseLine.objects.create(
             purchase=purchase, entry=entry, entry_name=entry.name, quantity=quantity, amount=line["amount"],
             stock_added=0 if kind == "document" else quantity, entry_created=kind == "new", position=position + index,
+            warranty_until=line["warranty_until"],
         )
+        try:
+            if kind == "stock":
+                # Recorded pieces that are bought again were gone until now.
+                change_stock(entry, quantity, back=[row["piece"] for row in line["pieces"] if "piece" in row])
+            _link_pieces(saved, entry, line["pieces"], bought=kind != "document", take_field=line["take_field"])
+        except ApiException as error:
+            error.params = {**(error.params or {}), "line": index + 1}
+            raise
 
 
 def record(inventory_id, fields, lines, request):
@@ -112,18 +165,19 @@ def record(inventory_id, fields, lines, request):
         return purchase
 
 
-def change(purchase, fields, amounts):
-    """Change what is on the receipt. amounts holds the new price of lines by their id."""
+def change(purchase, fields, changed_lines):
+    """Change what is on the receipt. changed_lines holds the new price and warranty of lines by their id."""
     with locked_purchase(purchase) as current:
         for name, value in fields.items():
             setattr(current, name, value)
         current.save()
-        lines = {line.pk: line for line in current.lines.filter(pk__in=amounts)}
-        if len(lines) != len(amounts):
+        lines = {line.pk: line for line in current.lines.filter(pk__in=changed_lines)}
+        if len(lines) != len(changed_lines):
             raise Http404
-        for pk, amount in amounts.items():
-            lines[pk].amount = amount
-            lines[pk].save(update_fields=("amount",))
+        for pk, values in changed_lines.items():
+            for name, value in values.items():
+                setattr(lines[pk], name, value)
+            lines[pk].save(update_fields=tuple(values))
         check_total(current)
         return current
 
@@ -137,45 +191,66 @@ def add_line(purchase, line, request):
         return current
 
 
-def _take_out_of_stock(purchase, lines):
+def _by_article(entries, piece_ids):
+    """The ids of the pieces by the id of their article, which has to be one of these."""
+    found = Piece.objects.filter(pk__in=piece_ids, entry__in=entries).values_list("pk", "entry")
+    if len(found) != len(set(piece_ids)):
+        raise api_error(ApiError.PIECE_NOT_FOUND)
+    result = {}
+    for piece, entry in found:
+        result.setdefault(entry, []).append(piece)
+    return result
+
+
+def _take_out_of_stock(purchase, lines, piece_ids):
     """Take the pieces out again that these lines had added, as far as they are still there.
 
-    Pieces that went back to the shop have already left the stock.
+    Pieces that went back to the shop have already left the stock. piece_ids says which recorded ones go. The others
+    aren't recorded, or the card of the article asks for them.
     """
     entries = _lock_articles(purchase.inventory_id, [line.entry_id for line in lines if line.entry_id])
+    leaving = dict.fromkeys(entries, 0)
     for line in lines:
         entry = entries.get(line.entry_id)
         if entry is not None:
             returned = sum(line.returns.values_list("stock_removed", flat=True))
-            pieces = min(max(line.stock_added - returned, 0), max(entry.quantity, 0))
-            if pieces:
-                _change_quantity(entry, -pieces)
+            available = max(entry.quantity, 0) - leaving[entry.pk]
+            leaving[entry.pk] += min(max(line.stock_added - returned, 0), available)
+    gone = _by_article(entries, piece_ids)
+    for pk, count in leaving.items():
+        if len(gone.get(pk, ())) > count:
+            raise api_error(ApiError.PURCHASES_TOO_MANY_PIECES, params={"count": count})
+        if count:
+            change_stock(entries[pk], -count, gone=gone.get(pk, ()))
 
 
-def remove_line(line, remove_stock):
+def remove_line(line, remove_stock, piece_ids=()):
     """Remove a line, and with remove_stock also its pieces. The article itself always stays."""
     with locked_purchase(line.purchase) as current:
         now = current.lines.filter(pk=line.pk).first()
         if now is None:
             raise Http404
         if remove_stock:
-            _take_out_of_stock(current, [now])
+            _take_out_of_stock(current, [now], piece_ids)
         now.delete()
         check_total(current)
         current.save(update_fields=("updated_at",))
         return current
 
 
-def undo(purchase, remove_stock):
+def undo(purchase, remove_stock, piece_ids=()):
     """Delete a purchase with its receipts, and with remove_stock also its pieces. The articles always stay."""
     with locked_purchase(purchase) as current:
         if remove_stock:
-            _take_out_of_stock(current, list(current.lines.all()))
+            _take_out_of_stock(current, list(current.lines.all()), piece_ids)
         current.delete()
 
 
-def return_pieces(line, fields, remove_stock):
-    """Pieces go back to the shop. With remove_stock they leave the stock, as far as they are counted there."""
+def return_pieces(line, fields, remove_stock, piece_ids=()):
+    """Pieces go back to the shop. With remove_stock they leave the stock, as far as they are counted there.
+
+    piece_ids says which recorded ones go. Without remove_stock they are only marked as gone.
+    """
     with locked_purchase(line.purchase) as current:
         now = current.lines.filter(pk=line.pk).first()
         if now is None:
@@ -183,11 +258,19 @@ def return_pieces(line, fields, remove_stock):
         left = now.quantity - sum(now.returns.values_list("quantity", flat=True))
         if fields["quantity"] > left:
             raise api_error(ApiError.PURCHASES_RETURN_TOO_MANY, params={"left": left})
-        entry = _lock_articles(current.inventory_id, [now.entry_id]).get(now.entry_id) if remove_stock else None
-        pieces = min(fields["quantity"], max(entry.quantity, 0)) if entry else 0
-        if pieces:
-            _change_quantity(entry, -pieces)
-        PurchaseReturn.objects.create(line=now, stock_removed=pieces, **fields)
+        if len(piece_ids) > fields["quantity"]:
+            raise api_error(ApiError.PURCHASES_TOO_MANY_PIECES, params={"count": fields["quantity"]})
+        entries = _lock_articles(current.inventory_id, [now.entry_id])
+        entry = entries.get(now.entry_id)
+        _by_article(entries, piece_ids)
+        pieces = min(fields["quantity"], max(entry.quantity, 0)) if entry and remove_stock else 0
+        if entry is not None:
+            change_stock(entry, -pieces, gone=piece_ids)
+        returned = PurchaseReturn.objects.create(line=now, stock_removed=pieces, **fields)
+        linked = set(now.pieces.filter(piece__in=piece_ids).values_list("piece", flat=True))
+        # Whoever returns a piece that wasn't linked to the line says that it was bought with it.
+        _link_pieces(now, entry, [{"piece": pk, "warranty_until": None} for pk in piece_ids if pk not in linked])
+        now.pieces.filter(piece__in=piece_ids).update(returned=returned)
         check_total(current)
         current.save(update_fields=("updated_at",))
         return current
@@ -200,8 +283,48 @@ def delete_return(returned):
         if now is None:
             raise Http404
         entry = _lock_articles(current.inventory_id, [now.line.entry_id]).get(now.line.entry_id)
-        if entry is not None and now.stock_removed:
-            _change_quantity(entry, now.stock_removed)
+        if entry is not None:
+            # A piece that came back in another way in the meantime is there already.
+            back = now.pieces.filter(piece__gone_at__isnull=False).values_list("piece", flat=True)
+            change_stock(entry, now.stock_removed, back=back)
         now.delete()
         current.save(update_fields=("updated_at",))
+        return current
+
+
+def link_pieces(line, pieces, take_field):
+    """Say later which pieces were bought with a line. The stock doesn't change, so new ones need room in it."""
+    with locked_purchase(line.purchase) as current:
+        now = current.lines.filter(pk=line.pk).first()
+        if now is None:
+            raise Http404
+        entry = _lock_articles(current.inventory_id, [now.entry_id]).get(now.entry_id)
+        if entry is None:
+            raise api_error(ApiError.PURCHASES_ARTICLE_UNAVAILABLE, params={"line": now.position + 1})
+        _link_pieces(now, entry, pieces, take_field=take_field)
+        current.save(update_fields=("updated_at",))
+        return current
+
+
+def change_warranty(purchased, warranty_until):
+    """The warranty of one piece. None or the date of its line mean that it has the one of the line."""
+    with locked_purchase(purchased.line.purchase) as current:
+        now = PurchasedPiece.objects.select_related("line").filter(pk=purchased.pk).first()
+        if now is None:
+            raise Http404
+        now.warranty_until = None if warranty_until == now.line.warranty_until else warranty_until
+        now.save(update_fields=("warranty_until",))
+        return current
+
+
+def unlink_piece(purchased):
+    """The piece wasn't bought with this line after all. It stays with the article, and the stock doesn't change."""
+    with locked_purchase(purchased.line.purchase) as current:
+        now = PurchasedPiece.objects.filter(pk=purchased.pk).first()
+        if now is None:
+            raise Http404
+        if now.returned_id is not None:
+            # Deleting the return couldn't bring it back any more.
+            raise api_error(ApiError.PURCHASES_PIECE_RETURNED)
+        now.delete()
         return current

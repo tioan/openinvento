@@ -20,6 +20,7 @@ from .models import (
     MemberAccess,
     Purchase,
     PurchaseAccess,
+    PurchasedPiece,
     PurchaseLine,
     PurchaseReturn,
     PurchaseSettings,
@@ -28,25 +29,32 @@ from .models import (
 from .recording import (
     add_line,
     change,
+    change_warranty,
     delete_return,
+    link_pieces,
     locked,
     locked_purchase,
     record,
     remove_line,
     return_pieces,
     undo,
+    unlink_piece,
 )
 from .serializers import (
     ChangedPurchaseSerializer,
+    GonePiecesSerializer,
+    LinePiecesSerializer,
     NewLineSerializer,
     NewOwnerSerializer,
     NewPurchaseSerializer,
+    PieceWarrantySerializer,
     ReceiptSerializer,
     ReturnSerializer,
     SettingsSerializer,
     SetUpSerializer,
     access_data,
     entry_data,
+    pieces_in_stock,
     purchase_data,
     receipt_data,
 )
@@ -104,6 +112,19 @@ class PurchasesView(APIView):
         self.require_for(returned.line.purchase, level)
         return returned
 
+    def get_piece(self, piece_id, level):
+        purchased = get_object_or_404(
+            PurchasedPiece.objects.select_related("line__purchase__inventory"), pk=piece_id,
+        )
+        self.require_for(purchased.line.purchase, level)
+        return purchased
+
+    def gone_pieces(self):
+        """Which recorded pieces go when something is undone, in the body of the request."""
+        serializer = GonePiecesSerializer(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        return serializer.validated_data["pieces"]
+
     def get_receipt(self, receipt_uuid, level):
         receipt = get_object_or_404(Receipt.objects.select_related("purchase__inventory"), pk=receipt_uuid)
         self.require_for(receipt.purchase, level)
@@ -111,10 +132,13 @@ class PurchasesView(APIView):
 
     @staticmethod
     def loaded(purchases):
-        return purchases.prefetch_related("lines__entry", "lines__purchase", "lines__returns", "receipts")
+        return purchases.prefetch_related("lines__entry", "lines__purchase", "lines__returns", "lines__pieces__piece", "receipts")
 
     def purchase_response(self, purchase, status=200):
-        return Response(purchase_data(self.loaded(Purchase.objects).get(pk=purchase.pk)), status=status)
+        data = purchase_data(self.loaded(Purchase.objects).get(pk=purchase.pk))
+        # Only for a single purchase: the dialogs that take pieces out of the stock ask which ones, lists don't.
+        data["pieces_in_stock"] = pieces_in_stock([line["entry"] for line in data["lines"] if line["entry"]])
+        return Response(data, status=status)
 
 
 class SettingsView(PurchasesView):
@@ -251,7 +275,9 @@ class PurchaseListView(PurchasesView):
         if query := parameters.get("search", "").strip():
             lines = PurchaseLine.objects.filter(
                 # The name in another inventory is none of the members' business here.
-                Q(entry_name__icontains=query) | Q(entry__name__icontains=query, entry__inventory=inventory),
+                Q(entry_name__icontains=query) | Q(entry__name__icontains=query, entry__inventory=inventory)
+                # What was remembered: the same as on the piece, unless that is in another inventory now.
+                | Q(pieces__serial_number__icontains=query),
             )
             purchases = purchases.filter(
                 Q(shop__icontains=query) | Q(order_number__icontains=query) | Q(note__icontains=query)
@@ -280,11 +306,12 @@ class PurchaseView(PurchasesView):
         serializer = ChangedPurchaseSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         fields = dict(serializer.validated_data)
-        amounts = {line["id"]: line["amount"] for line in fields.pop("lines", ())}
-        return self.purchase_response(change(purchase, fields, amounts))
+        lines = {line.pop("id"): line for line in map(dict, fields.pop("lines", ()))}
+        return self.purchase_response(change(purchase, fields, lines))
 
     def delete(self, request, purchase_uuid):
-        undo(self.get_purchase(purchase_uuid, Level.RECORD), flag(request, "remove_stock"))
+        purchase = self.get_purchase(purchase_uuid, Level.RECORD)
+        undo(purchase, flag(request, "remove_stock"), self.gone_pieces())
         return Response(status=204)
 
 
@@ -303,7 +330,30 @@ class LineView(PurchasesView):
 
     def delete(self, request, line_id):
         line = self.get_line(line_id, Level.RECORD)
-        return self.purchase_response(remove_line(line, flag(request, "remove_stock")))
+        return self.purchase_response(remove_line(line, flag(request, "remove_stock"), self.gone_pieces()))
+
+
+class LinePieceListView(PurchasesView):
+    """Say later which pieces were bought with a line."""
+
+    def post(self, request, line_id):
+        line = self.get_line(line_id, Level.RECORD)
+        serializer = LinePiecesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return self.purchase_response(link_pieces(line, **serializer.validated_data), status=201)
+
+
+class LinePieceView(PurchasesView):
+    """Change the warranty of one piece, or say that it doesn't belong to the line. The piece itself stays."""
+
+    def patch(self, request, piece_id):
+        purchased = self.get_piece(piece_id, Level.RECORD)
+        serializer = PieceWarrantySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return self.purchase_response(change_warranty(purchased, **serializer.validated_data))
+
+    def delete(self, request, piece_id):
+        return self.purchase_response(unlink_piece(self.get_piece(piece_id, Level.RECORD)))
 
 
 class ReturnListView(PurchasesView):
@@ -314,8 +364,8 @@ class ReturnListView(PurchasesView):
         serializer = ReturnSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         fields = dict(serializer.validated_data)
-        remove_stock = fields.pop("remove_stock")
-        return self.purchase_response(return_pieces(line, fields, remove_stock), status=201)
+        remove_stock, pieces = fields.pop("remove_stock"), list(dict.fromkeys(fields.pop("pieces")))
+        return self.purchase_response(return_pieces(line, fields, remove_stock, pieces), status=201)
 
 
 class ReturnView(PurchasesView):
