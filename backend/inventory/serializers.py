@@ -454,6 +454,17 @@ class AddPiecesSerializer(serializers.Serializer):
         return attrs
 
 
+class StockChangeSerializer(serializers.Serializer):
+    change = serializers.IntegerField()
+    gone = serializers.ListField(child=serializers.UUIDField(), max_length=MAX_PIECES_PER_REQUEST, default=list)
+    back = serializers.ListField(child=serializers.UUIDField(), max_length=MAX_PIECES_PER_REQUEST, default=list)
+
+
+class MoveSerializer(serializers.Serializer):
+    parent = serializers.UUIDField(allow_null=True)
+    expected_parent = serializers.UUIDField(allow_null=True, required=False)
+
+
 class ArticleCategorySerializer(InventoryScopedSerializer):
     category_fields = serializers.SerializerMethodField()
     # Declared here so lowercase input is accepted and stored in uppercase (validate_prefix).
