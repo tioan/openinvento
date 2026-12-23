@@ -161,16 +161,17 @@ test('images are in the list of all attachments, with a preview', async ({ page 
 test('an article keeps the values of its fields', async ({ page }) => {
   await openArticle(page)
   const purchased = t('inventory.fields.purchase_date')
-  const add = page.getByRole('button', { name: t('articles.page.addGlobalField', { field: purchased }) })
-  if (await add.count()) await add.click()
+  // The field of the category. Not the global one as well: fields with the same key share an input on main.
   await page.getByLabel(purchased, { exact: true }).fill('2026-03-15')
-  await page.getByRole('switch', { name: t('categoriesAndFields.dateNotifications') }).first().click()
-  const on = await page.getByRole('switch', { name: t('categoriesAndFields.dateNotifications') }).first().getAttribute('aria-checked')
+  const notify = page.getByRole('switch', { name: t('categoriesAndFields.dateNotifications') }).first()
+  const on = await notify.getAttribute('aria-checked') !== 'true'
+  await notify.click()
+  await expect(notify).toHaveAttribute('aria-checked', String(on))
   await page.locator('button[form=article-details-form]').click()
   await expect(page).not.toHaveURL(/\/app\/articles\//)
   await openArticle(page)
   await expect(page.getByLabel(purchased, { exact: true })).toHaveValue('2026-03-15')
-  await expect(page.getByRole('switch', { name: t('categoriesAndFields.dateNotifications') }).first()).toHaveAttribute('aria-checked', String(on))
+  await expect(notify).toHaveAttribute('aria-checked', String(on))
 })
 
 test.describe('areas and boxes', () => {
@@ -301,6 +302,8 @@ test.describe('photos of all entry types', () => {
     await page.getByRole('heading', { name: 'Kitchen', exact: true }).click()
     await page.getByRole('heading', { name: 'Pantry box', exact: true }).click()
     await expect(photos(page)).toBeVisible()
+    // The photos are there once more can be added.
+    await expect(photos(page).locator('input[type=file]')).toBeEnabled()
     const before = await photos(page).getByRole('listitem').count()
     await give(page.locator('body'), 'paste', [png('screen.png')])
     await expect(photos(page).getByRole('listitem')).toHaveCount(before + 1)
@@ -315,6 +318,7 @@ test.describe('photos of all entry types', () => {
   test('a further photo of an article becomes its image, and an unsaved change to the image is dropped', async ({ page }) => {
     await openArticle(page)
     const further = page.getByRole('region', { name: photoText('title'), exact: true })
+    await expect(further.locator('input[type=file]')).toBeEnabled()
     const before = await further.getByRole('listitem').count()
     await further.locator('input[type=file]').setInputFiles(png('a.png'))
     await expect(further.getByRole('listitem')).toHaveCount(before + 1)
