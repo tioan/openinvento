@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useId, useState, type ChangeEvent, type FormEvent } from "react"
-import { ArrowLeft, Download, FileText, Info, Paperclip, Plus, Save, Tags, Trash2, Upload } from "lucide-react"
+import { ArrowLeft, Download, FileText, Info, Paperclip, Plus, Tags, Trash2, Upload } from "lucide-react"
 import { Link, useBlocker, useNavigate, useParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover"
@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next"
 import { compressArticleImage } from "@/utils/article-image"
 import { getMediaUrl } from "@/utils/api/base"
 import Slot from "@/slots/Slot"
+import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
 
@@ -328,18 +329,8 @@ export default function ArticlePage() {
             <Button className="flex-1 sm:flex-none px-4 py-4" variant="destructive" onClick={() => void remove()}>
               {t("articles.page.delete")}
             </Button>
-            <Button className="flex-1 sm:flex-none px-8 py-4" type="submit" form="article-details-form" disabled={saving}>
-              <Save /> {saving ? t("articles.page.saving") : t("articles.page.saveChanges")}
-            </Button>
-
           </div>
         </div>
-
-        {error && (
-          <p className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-            {error}
-          </p>
-        )}
 
         <form id="article-details-form" className="flex flex-col gap-6" onChange={() => setUnsavedChanges(true)} onSubmit={save}>
           {/* Core Details and Location */}
@@ -586,6 +577,9 @@ export default function ArticlePage() {
         </section>
         <Slot name="entry-details" entryUuid={article.uuid} entryType="article" className="mt-8" />
       </div>
+      <SaveBar form="article-details-form" saving={saving} error={error}>
+        {saving ? t("articles.page.saving") : t("articles.page.saveChanges")}
+      </SaveBar>
     </section>
   );
 }

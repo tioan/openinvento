@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
-import { ArrowLeft, Save, TagsIcon } from "lucide-react"
+import { ArrowLeft, TagsIcon } from "lucide-react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -8,7 +8,6 @@ import { ImageUploadField } from "@/components/inventory/image-upload-field"
 import { BarcodeListField } from "@/components/inventory/barcode-list-field"
 import { CategoryFields } from "@/components/inventory/category-fields"
 import { barcodesPayload, type BarcodeDraft } from "@/utils/barcodes"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
@@ -16,6 +15,7 @@ import { inventoryApi, type Area, type ArticleCategory, type CategoryField, type
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { getCategoryLabel } from "@/utils/i18n-labels"
 import { compressArticleImage } from "@/utils/article-image"
+import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import AIQuickCreation from "../../../modules/ai_assistant/AIQuickCreation"
 import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
@@ -201,16 +201,12 @@ export default function ArticleCreateScreen() {
       title={t("areas.detail.modal.new", { kind: t("areas.detail.actions.article") })}
       description={areas.find((item) => item.uuid === area)?.name ?? ""}
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <AIQuickCreation inventoryUuid={catalogLoaded ? inventory?.uuid : undefined} onApply={applyQuickCreation} />
-          <Button type="submit" form="article-create-form" disabled={saving}><Save /> {saving ? "Saving..." : "Save article"}</Button>
-        </div>
+        <AIQuickCreation inventoryUuid={catalogLoaded ? inventory?.uuid : undefined} onApply={applyQuickCreation} />
       }
     >
       <Link to={areaId ? `/app/areas/${areaId}` : "/app/areas"} className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> {t("areas.detail.allAreas")}
       </Link>
-      {error && <p className="mb-6 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       <form
         id="article-create-form"
         className="grid grid-cols-1 gap-6 lg:grid-cols-2"
@@ -321,6 +317,7 @@ export default function ArticleCreateScreen() {
           {stockTracking && <CategoryFields key={`stock-${fieldGeneration}-${selectedCategory}`} fields={stockFields} values={generatedFieldValues} className="border-t pt-5" />}
         </section>
       </form>
+      <SaveBar form="article-create-form" saving={saving} error={error}>{saving ? t("saving") : t("save")}</SaveBar>
     </BaseScreen>
   )
 }
