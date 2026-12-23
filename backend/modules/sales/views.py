@@ -13,12 +13,15 @@ from modules.public_filters import all_values
 from modules.public_links import TakeOverSerializer, TransferSerializer
 from openinvento.api_errors import ApiError, api_error
 
+from .costs import may_see_costs, total
 from .kits import kits_by_entry, listed_kits
 from .models import Hold, KitOffer, Offer, Sale, SalesSettings
 from .pieces import free_now, held_for_buyers
 from .public import offered_entries
 from .purchase_requests import require_can_decide
 from .serializers import (
+    ArticleCostSerializer,
+    CostQuestionSerializer,
     EntryKitSerializer,
     HoldSerializer,
     KitOfferSerializer,
@@ -29,8 +32,11 @@ from .serializers import (
     RecordedPiecesSerializer,
     SaleSerializer,
     SalesSettingsSerializer,
+    cost_data,
 )
 from .stock import (
+    calculate_costs_again,
+    costs_to_sell,
     hold,
     hold_kit,
     locked_kit_offer,
@@ -55,6 +61,24 @@ class SalesView(StandardOrAPIKeyAuthMixin, APIView):
     def require_can_offer(self, inventory):
         if not settings_of(inventory).permissions(self.request.user)["can_offer"]:
             raise api_error(ApiError.SALES_MEMBERS_CANT_OFFER)
+
+    def sale_data(self, sales, inventory, **kwargs):
+        """One sale of an inventory or, with many=True, several. What they had cost isn't for every member."""
+        context = {"request": self.request, "can_see_costs": may_see_costs(self.request, inventory)}
+        return SaleSerializer(sales, context=context, **kwargs).data
+
+    def respond_with_costs(self, offer, held=None):
+        """What would be saved as the cost if the offer, or what is held of it, was sold now, if the user may see it."""
+        serializer = CostQuestionSerializer(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        if offer is None or not may_see_costs(self.request, offer.inventory):
+            return Response({"can_see": False})
+        found = costs_to_sell(offer, held=held, **serializer.validated_data)
+        return Response({
+            "can_see": True,
+            **cost_data(total([cost for _, _, cost in found])),
+            "items": ArticleCostSerializer(found, many=True).data,
+        })
 
     def get_article(self, entry_uuid):
         entry = get_object_or_404(InventoryEntry, uuid=entry_uuid, inventory__users=self.request.user)
@@ -218,8 +242,9 @@ class SaleListView(SalesView):
     """What was sold from an inventory, the latest first."""
 
     def get(self, request, inventory_uuid):
-        sales = Sale.objects.filter(inventory=self.get_inventory(inventory_uuid))
-        return Response(SaleSerializer(sales.select_related("entry").prefetch_related("items__entry", "items__pieces", "pieces"), many=True).data)
+        inventory = self.get_inventory(inventory_uuid)
+        sales = Sale.objects.filter(inventory=inventory).select_related("entry")
+        return Response(self.sale_data(sales.prefetch_related("items__entry", "items__pieces", "pieces"), inventory, many=True))
 
 
 class EntryView(SalesView):
@@ -238,7 +263,7 @@ class EntryView(SalesView):
             "can_offer": sales.permissions(self.request.user)["can_offer"],
             "quantity": entry.quantity,
             "offer": OfferSerializer(offer).data if offer else None,
-            "last_sale": SaleSerializer(last_sale).data if last_sale else None,
+            "last_sale": self.sale_data(last_sale, entry.inventory) if last_sale else None,
             "kits": EntryKitSerializer(kits, many=True).data,
         })
 
@@ -291,7 +316,16 @@ class SellView(SalesView):
         serializer = NewSaleSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         sale = sell(entry.pk, entry.inventory_id, request.user, **serializer.validated_data)
-        return Response(SaleSerializer(sale).data, status=201)
+        return Response(self.sale_data(sale, entry.inventory), status=201)
+
+
+class SellCostView(SalesView):
+    """What pieces of an offered article had cost, before they are sold: the same data as for SellView without a price."""
+
+    def post(self, request, entry_uuid):
+        entry = self.get_article(entry_uuid)
+        self.require_can_offer(entry.inventory)
+        return self.respond_with_costs(Offer.objects.current().select_related("entry").filter(entry=entry).first())
 
 
 class HoldsView(SalesView):
@@ -345,7 +379,17 @@ class SellHoldView(HoldView):
         serializer.is_valid(raise_exception=True)
         offer, sell_it = (held.offer, sell) if held.offer else (held.kit_offer, sell_kit)
         sale = sell_it(offer.pk, offer.inventory_id, request.user, hold_id=hold_id, **serializer.validated_data)
-        return Response(SaleSerializer(sale).data, status=201)
+        return Response(self.sale_data(sale, offer.inventory), status=201)
+
+
+class SellHoldCostView(HoldView):
+    """Like SellCostView, for what is held."""
+
+    http_method_names = ("post", "options")
+
+    def post(self, request, hold_id):
+        held = self.get_hold(hold_id)
+        return self.respond_with_costs(held.offer or held.kit_offer, held)
 
 
 class KitListView(SalesView):
@@ -409,7 +453,17 @@ class SellKitView(KitView):
         serializer = NewSaleSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         sale = sell_kit(kit_id, inventory.pk, request.user, **serializer.validated_data)
-        return Response(SaleSerializer(sale).data, status=201)
+        return Response(self.sale_data(sale, inventory), status=201)
+
+
+class SellKitCostView(KitView):
+    """Like SellCostView, for whole kits."""
+
+    http_method_names = ("post", "options")
+
+    def post(self, request, kit_id):
+        self.get_kit_inventory(kit_id)
+        return self.respond_with_costs(KitOffer.objects.filter(pk=kit_id).first())
 
 
 class KitHoldsView(KitView):
@@ -433,3 +487,15 @@ class UndoSaleView(SalesView):
         self.require_can_offer(sale.inventory)
         undo(sale)
         return Response(status=204)
+
+
+class CostView(SalesView):
+    """Calculate again what a sale had cost, with the purchases as they are now. For members who may see it."""
+
+    def post(self, request, sale_id):
+        sales = Sale.objects.select_related("inventory", "entry").filter(inventory__users=request.user)
+        sale = get_object_or_404(sales, pk=sale_id)
+        if not may_see_costs(request, sale.inventory):
+            raise api_error(ApiError.SALES_COSTS_HIDDEN)
+        calculate_costs_again(sale)
+        return Response(self.sale_data(get_object_or_404(sales, pk=sale_id), sale.inventory))

@@ -150,6 +150,8 @@ class ApiError(Enum):
     SALES_REQUEST_CLOSED = (409, "The request was already answered or has expired.")
     SALES_REQUEST_NOT_AVAILABLE = (409, "Not everything can be held for this buyer.")
     SALES_REQUEST_NOT_FINISHED = (409, "Only a finished request of a buyer can be deleted.")
+    SALES_COSTS_HIDDEN = (403, "You can't see what things had cost in this inventory.")
+    SALES_COST_ARTICLE_GONE = (409, "The article is no longer in this inventory, so its cost can't be calculated again.")
     SALES_KIT_HAS_BOX = (400, "A kit with a box in it can't be for sale.")
 
     # Purchases module

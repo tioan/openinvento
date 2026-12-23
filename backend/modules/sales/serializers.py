@@ -4,6 +4,7 @@ from inventory.models import Piece
 from inventory.serializers import ProtectedImageField
 from modules.public_filters import PublicFiltersValidationMixin, filter_choices
 
+from .costs import difference, total_cost
 from .models import (
     CURRENCY_PATTERN,
     Hold,
@@ -201,6 +202,13 @@ class NewSaleSerializer(serializers.ModelSerializer):
         fields = ("quantity", "price", "pieces")
 
 
+class CostQuestionSerializer(NewSaleSerializer):
+    """A sale that isn't recorded yet, before there is a price."""
+
+    class Meta(NewSaleSerializer.Meta):
+        fields = ("quantity", "pieces")
+
+
 class ChoosablePieceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Piece
@@ -222,6 +230,32 @@ class SalePieceSerializer(serializers.ModelSerializer):
         fields = ("serial_number", "note")
 
 
+def _money(value):
+    return None if value is None else f"{value:.2f}"
+
+
+def cost_data(cost):
+    """A Cost for whoever may see it."""
+    return {"cost": _money(cost.amount), "cost_currency": cost.currency, "cost_basis": cost.basis}
+
+
+class ArticleCostSerializer(serializers.Serializer):
+    """See costs_to_sell()."""
+
+    def to_representation(self, found):
+        entry, quantity, cost = found
+        prices = cost.prices and {
+            "currency": cost.prices.currency,
+            **{name: _money(getattr(cost.prices, name)) for name in ("average", "lowest", "highest", "last")},
+            "known": cost.prices.known,
+            "bought": cost.prices.bought,
+        }
+        return {
+            "entry": str(entry.pk), "entry_name": entry.name, "quantity": quantity, **cost_data(cost),
+            "own": cost.own, "prices": prices, "without_shares": cost.without_shares,
+        }
+
+
 class SaleItemSerializer(serializers.ModelSerializer):
     pieces = SalePieceSerializer(many=True, read_only=True)
 
@@ -231,7 +265,10 @@ class SaleItemSerializer(serializers.ModelSerializer):
 
 
 class SaleSerializer(serializers.ModelSerializer):
-    """For members only: buyers never see which piece they got."""
+    """For members only: buyers never see which piece they got.
+
+    What it had cost is only there with can_see_costs in the context, see may_see_costs().
+    """
 
     can_restore = serializers.BooleanField(read_only=True)
     # Only of kits.
@@ -246,6 +283,13 @@ class SaleSerializer(serializers.ModelSerializer):
             "pieces",
         )
         read_only_fields = fields
+
+    def to_representation(self, sale):
+        data = super().to_representation(sale)
+        if self.context.get("can_see_costs") is True:
+            cost = total_cost(sale)
+            data |= {**cost_data(cost), "difference": _money(difference(sale, cost))}
+        return data
 
     def get_pieces(self, sale):
         return SalePieceSerializer([piece for piece in sale.pieces.all() if piece.item_id is None], many=True).data
