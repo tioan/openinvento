@@ -1,6 +1,7 @@
 import shutil
 import tempfile
 
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -14,6 +15,8 @@ class PurchasesTestCase(TestCase):
     """An inventory with an owner of the purchases, one member per kind of access, and a stranger."""
 
     def setUp(self):
+        # The rate limit counts in the cache, together with all other tests of the process.
+        cache.clear()
         media = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, media, ignore_errors=True)
         override = override_settings(MEDIA_ROOT=media)
