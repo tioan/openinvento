@@ -1,5 +1,15 @@
 {
   "name": "Collections",
   "description": "Groups articles and boxes across locations into collections with a name, description and cover image. Owners can share a collection through a public link.",
-  "uses": ["entry-card", "notify", "page", "public-page"]
+  "uses": ["entry-card", "notify", "page", "public-page"],
+  "settings": {
+    "inventory": [
+      {
+        "key": "public_default",
+        "label": "New collections are public",
+        "description": "Anyone with the link can see them. The owner can make a collection private again.",
+        "type": "bool"
+      }
+    ]
+  }
 }

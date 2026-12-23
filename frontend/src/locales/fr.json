@@ -1171,7 +1171,13 @@
     },
     "collections": {
       "name": "Collections",
-      "description": "Regroupe des articles et des boîtes de différents emplacements en collections avec un nom, une description et une image de couverture. Les propriétaires peuvent partager une collection par un lien public."
+      "description": "Regroupe des articles et des boîtes de différents emplacements en collections avec un nom, une description et une image de couverture. Les propriétaires peuvent partager une collection par un lien public.",
+      "settings": {
+        "public_default": {
+          "description": "Toute personne ayant le lien peut les voir. Le propriétaire peut rendre une collection de nouveau privée.",
+          "label": "Les nouvelles collections sont publiques"
+        }
+      }
     },
     "sales": {
       "name": "Ventes",
@@ -1215,8 +1221,13 @@
       },
       "kinds": {
         "date_reminder": "Rappels de dates",
+        "loan_due": "Un prêt arrive bientôt à échéance",
+        "loan_overdue": "Un prêt est en retard",
+        "loan_request": "Demandes d’emprunt",
         "low_stock": "Stock faible",
         "publicpage": "Messages de personnes ayant trouvé quelque chose",
+        "purchase_request": "Demandes d’achat",
+        "reservation_start": "Votre réservation commence bientôt",
         "update_available": "Nouvelles versions d'OpenInvento (administrateurs)"
       },
       "kindsTitle": "Ce que vous recevez ici",
@@ -1940,7 +1951,8 @@
       "hint": "Toute personne ayant le lien voit les noms choisis ici et les entrées auxquelles ils correspondent. Si vous en renommez un plus tard, le nouveau nom est public. Les nouvelles catégories et étiquettes restent privées tant que vous ne les choisissez pas.",
       "manufacturerHint_one": "{{count}} fabricant dans les entrées visibles par les visiteurs",
       "manufacturerHint_other": "{{count}} fabricants dans les entrées visibles par les visiteurs"
-    }
+    },
+    "newPublicHint": "Dans cet inventaire, les nouvelles collections sont publiques : toute personne ayant le lien peut les voir. Vous pourrez ensuite la rendre privée."
   },
   "publicLink": {
     "link": "Lien public",

@@ -954,7 +954,13 @@
     },
     "collections": {
       "name": "Collections",
-      "description": "Groups articles and boxes across locations into collections with a name, description and cover image. Owners can share a collection through a public link."
+      "description": "Groups articles and boxes across locations into collections with a name, description and cover image. Owners can share a collection through a public link.",
+      "settings": {
+        "public_default": {
+          "description": "Anyone with the link can see them. The owner can make a collection private again.",
+          "label": "New collections are public"
+        }
+      }
     },
     "sales": {
       "name": "Sales",
@@ -998,8 +1004,13 @@
       },
       "kinds": {
         "date_reminder": "Reminders of dates",
+        "loan_due": "A loan is due soon",
+        "loan_overdue": "A loan is overdue",
+        "loan_request": "Requests to borrow something",
         "low_stock": "Low stock",
         "publicpage": "Messages from people who found something",
+        "purchase_request": "Requests to buy something",
+        "reservation_start": "Your reservation starts soon",
         "update_available": "New versions of OpenInvento (administrators)"
       },
       "kindsTitle": "What you get here",
@@ -1940,7 +1951,8 @@
       "hint": "Everyone with the link sees the names you choose here, and which entries have them. If you rename one later, the new name is public. New categories and tags stay private until you choose them.",
       "manufacturerHint_one": "{{count}} manufacturer in the entries visitors see",
       "manufacturerHint_other": "{{count}} manufacturers in the entries visitors see"
-    }
+    },
+    "newPublicHint": "In this inventory, new collections are public: anyone with the link can see them. You can make it private afterwards."
   },
   "publicLink": {
     "link": "Public link",

@@ -1171,7 +1171,13 @@
     },
     "collections": {
       "name": "Colecciones",
-      "description": "Agrupa artículos y cajas de distintas ubicaciones en colecciones con nombre, descripción e imagen de portada. Los propietarios pueden compartir una colección mediante un enlace público."
+      "description": "Agrupa artículos y cajas de distintas ubicaciones en colecciones con nombre, descripción e imagen de portada. Los propietarios pueden compartir una colección mediante un enlace público.",
+      "settings": {
+        "public_default": {
+          "description": "Cualquiera que tenga el enlace puede verlas. El propietario puede volver a hacer privada una colección.",
+          "label": "Las colecciones nuevas son públicas"
+        }
+      }
     },
     "sales": {
       "name": "Ventas",
@@ -1215,8 +1221,13 @@
       },
       "kinds": {
         "date_reminder": "Recordatorios de fechas",
+        "loan_due": "Un préstamo vence pronto",
+        "loan_overdue": "Un préstamo está vencido",
+        "loan_request": "Solicitudes de préstamo",
         "low_stock": "Existencias bajas",
         "publicpage": "Mensajes de personas que encontraron algo",
+        "purchase_request": "Solicitudes de compra",
+        "reservation_start": "Tu reserva empieza pronto",
         "update_available": "Nuevas versiones de OpenInvento (administradores)"
       },
       "kindsTitle": "Lo que recibes aquí",
@@ -1940,7 +1951,8 @@
       "hint": "Cualquiera con el enlace ve los nombres que elijas aquí y qué entradas los tienen. Si más tarde cambias un nombre, el nuevo será público. Las categorías y etiquetas nuevas son privadas hasta que las elijas.",
       "manufacturerHint_one": "{{count}} fabricante en las entradas que ven los visitantes",
       "manufacturerHint_other": "{{count}} fabricantes en las entradas que ven los visitantes"
-    }
+    },
+    "newPublicHint": "En este inventario, las colecciones nuevas son públicas: cualquiera que tenga el enlace puede verlas. Después puedes hacerla privada."
   },
   "publicLink": {
     "link": "Enlace público",

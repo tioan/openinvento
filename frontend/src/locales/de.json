@@ -954,7 +954,13 @@
     },
     "collections": {
       "name": "Kollektionen",
-      "description": "Fasst Artikel und Kisten über Orte hinweg zu Kollektionen mit Name, Beschreibung und Titelbild zusammen. Besitzer können eine Kollektion über einen öffentlichen Link teilen."
+      "description": "Fasst Artikel und Kisten über Orte hinweg zu Kollektionen mit Name, Beschreibung und Titelbild zusammen. Besitzer können eine Kollektion über einen öffentlichen Link teilen.",
+      "settings": {
+        "public_default": {
+          "description": "Alle mit dem Link können sie sehen. Der Besitzer kann eine Kollektion wieder privat machen.",
+          "label": "Neue Kollektionen sind öffentlich"
+        }
+      }
     },
     "sales": {
       "name": "Verkauf",
@@ -998,8 +1004,13 @@
       },
       "kinds": {
         "date_reminder": "Erinnerungen an Termine",
+        "loan_due": "Eine Ausleihe ist bald fällig",
+        "loan_overdue": "Eine Ausleihe ist überfällig",
+        "loan_request": "Anfragen zum Ausleihen",
         "low_stock": "Niedriger Bestand",
         "publicpage": "Nachrichten von Personen, die etwas gefunden haben",
+        "purchase_request": "Kaufanfragen",
+        "reservation_start": "Deine Reservierung beginnt bald",
         "update_available": "Neue Versionen von OpenInvento (für Administratoren)"
       },
       "kindsTitle": "Was du hier bekommst",
@@ -1940,7 +1951,8 @@
       "hint": "Alle mit dem Link sehen die Namen, die du hier auswählst, und zu welchen Einträgen sie gehören. Benennst du später etwas um, ist der neue Name öffentlich. Neue Kategorien und Tags bleiben privat, bis du sie auswählst.",
       "manufacturerHint_one": "{{count}} Hersteller in den Einträgen, die Besucher sehen",
       "manufacturerHint_other": "{{count}} Hersteller in den Einträgen, die Besucher sehen"
-    }
+    },
+    "newPublicHint": "In diesem Inventar sind neue Kollektionen öffentlich: Alle mit dem Link können sie sehen. Du kannst sie danach privat machen."
   },
   "publicLink": {
     "link": "Öffentlicher Link",
