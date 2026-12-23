@@ -761,6 +761,7 @@
     "found_other": "{{count}} found",
     "label": "Filters",
     "manufacturer": "Manufacturer",
+    "noTags": "No tags",
     "none": "Not specified",
     "noneOf": "{{name}}: none",
     "openPhotos_one": "Open the photo of {{name}}",

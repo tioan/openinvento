@@ -761,6 +761,7 @@
     "found_other": "{{count}} Treffer",
     "label": "Filter",
     "manufacturer": "Hersteller",
+    "noTags": "Ohne Tags",
     "none": "Ohne Angabe",
     "noneOf": "{{name}}: keine",
     "openPhotos_one": "Foto von {{name}} öffnen",

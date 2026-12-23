@@ -2642,6 +2642,7 @@
   "filteredList": {
     "label": "Filtres",
     "manufacturer": "Fabricant",
+    "noTags": "Sans étiquette",
     "type": "Type de produit",
     "tag": "Étiquettes",
     "all": "Tous",
