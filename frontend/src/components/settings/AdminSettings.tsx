@@ -331,7 +331,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
                     </ul>
                   )}
                   {module.has_settings && <Collapsible className="mt-2 text-foreground">
-                    <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" />}>
+                    <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" className="h-auto min-h-7 max-w-full py-1 text-left whitespace-normal" />}>
                       <Settings2 />{t("settings.moduleSettings.title", { name: moduleLabel(module) })}
                     </CollapsibleTrigger>
                     <CollapsibleContent className="mt-4">
