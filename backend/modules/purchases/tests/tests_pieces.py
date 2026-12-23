@@ -1,4 +1,5 @@
 from datetime import date
+from uuid import UUID
 
 from rest_framework.test import APIClient
 
@@ -10,6 +11,7 @@ from inventory.models import (
     InventoryEntry,
     Piece,
 )
+from inventory.pieces import mark_back, mark_gone
 from modules.publicpage.models import PublicPage
 
 from ..models import Purchase, PurchasedPiece, PurchaseReturn
@@ -384,10 +386,20 @@ class TakingOutTests(PurchasedPiecesTestCase):
 
     def test_deleting_a_return_when_the_piece_is_back_or_deleted(self):
         returned = self.give_back(self.bought, quantity=2, pieces=[self.ids["SN-1"], self.ids["SN-2"]])
-        Piece.objects.filter(pk=self.ids["SN-1"]).update(gone_at=None)
+        self.article.refresh_from_db()
+        mark_back(self.article, UUID(self.ids["SN-1"]))
         Piece.objects.get(pk=self.ids["SN-2"]).delete()
+        self.assertEqual(self.quantity(), 12)
         self.assertEqual(self.call(self.recorder, "delete", f"returns/{returned}/").status_code, 200)
         self.assertEqual((self.quantity(), self.pieces_of()), (13, (["OLD", "SN-1"], [])))
+
+    def test_deleting_a_return_when_the_piece_left_the_stock_again(self):
+        returned = self.give_back(self.bought, pieces=[self.ids["SN-1"]])
+        self.article.refresh_from_db()
+        mark_back(self.article, UUID(self.ids["SN-1"]))
+        mark_gone(self.article, UUID(self.ids["SN-1"]))
+        self.assertEqual(self.call(self.recorder, "delete", f"returns/{returned}/").status_code, 200)
+        self.assertEqual((self.quantity(), self.pieces_of()), (12, (["OLD", "SN-2"], ["SN-1"])))
 
     def test_a_returned_piece_belongs_to_the_line(self):
         self.give_back(self.bought, pieces=[self.ids["OLD"]])
