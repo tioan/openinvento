@@ -41,6 +41,11 @@ def _key(name):
     return (name or "").strip().lower()
 
 
+def sort_key(text):
+    """To sort texts for people: capitals and marks don't matter."""
+    return _spellings(text)[0]
+
+
 class Words:
     """The words of a search text. An entry fits if each of them is somewhere in its texts."""
 
@@ -157,6 +162,6 @@ def search_entries(entries, text="", filters=None, with_choices=False, only=None
         everything = [entry for entry in everything if entry.pk in only]
     searched = [entry for entry in everything if words.fit(entry.texts, entry.codes)] if words else everything
     found = [entry for entry in searched if all(entry.fits(filters, name) for name in FILTERS)]
-    found.sort(key=lambda entry: (bool(words) and not words.fit([entry.name]), _spellings(entry.name)[0], entry.pk))
+    found.sort(key=lambda entry: (bool(words) and not words.fit([entry.name]), sort_key(entry.name), entry.pk))
     choices = {name: _choices(name, everything, searched, filters) for name in FILTERS} if with_choices else None
     return [entry.pk for entry in found], choices
