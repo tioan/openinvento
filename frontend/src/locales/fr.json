@@ -1076,6 +1076,10 @@
     "sales": {
       "name": "Ventes",
       "description": "Marque des articles comme à vendre, avec un prix et le nombre de pièces à garder, et enregistre ce qui a été vendu. Sur une page publique, les personnes sans compte peuvent voir les offres et faire une demande."
+    },
+    "stocktake": {
+      "name": "Récolement",
+      "description": "Vérifie ce qui est vraiment là : scannez ou cochez tout ce que contient une zone, une étagère, une boîte ou tout l’inventaire, et gardez le résultat."
     }
   },
   "navActions": {
@@ -1732,6 +1736,115 @@
     "signIn": "Se reconnecter",
     "stay": "Rester sur cette page",
     "error": "Votre session d'authentification unique a expiré. Reconnectez-vous pour continuer."
+  },
+  "stocktake": {
+    "allThere": {
+      "button": "Tout ce qui est ici est là",
+      "question_one": "Marquer {{name}} et tout son contenu comme trouvés sans regarder ? Il reste {{count}} entrée à vérifier.",
+      "question_other": "Marquer {{name}} et tout son contenu comme trouvés sans regarder ? Il reste {{count}} entrées à vérifier."
+    },
+    "back": "Retour aux récolements",
+    "belongsNowhere": "N’est rangé nulle part pour l’instant",
+    "belongsTo": "Sa place est : {{place}}",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer le récolement « {{name}} » et son résultat ? Les entrées restent telles quelles.",
+    "empty": "Il n’y a pas encore de récolement dans cet inventaire.",
+    "errors": {
+      "codeUnknown": "Rien n’a été trouvé pour ce code.",
+      "failed": "Cela n’a pas fonctionné.",
+      "noAnswer": "Le serveur n’a pas répondu. Veuillez réessayer.",
+      "placeGone": "Cet emplacement n’existe plus.",
+      "reload": "Les dernières modifications n’ont pas pu être chargées. La liste n’est peut-être pas à jour.",
+      "stocktake_entry_not_found": "Ceci n’est pas dans l’inventaire du récolement.",
+      "stocktake_finished": "Ce récolement est terminé, plus rien ne peut être modifié."
+    },
+    "filters": {
+      "all": "Tout",
+      "elsewhere": "Ailleurs",
+      "found": "Trouvé",
+      "missing": "Manquant",
+      "open": "À vérifier"
+    },
+    "finish": {
+      "button": "Terminer",
+      "description": "Ensuite, plus rien ne pourra être coché. Le résultat est conservé.",
+      "goOn": "Continuer la vérification",
+      "missing_one": "{{count}} entrée manque :",
+      "missing_other": "{{count}} entrées manquent :",
+      "nothingMissing": "Il ne manque rien.",
+      "open": "Terminer le récolement",
+      "title": "Terminer le récolement ?"
+    },
+    "finishedAt": "Terminé le {{time}}.",
+    "finishedBy": "Terminé par {{name}} le {{time}}.",
+    "finishedOn": "Terminé le {{date}}",
+    "foundAsPlace": "marqué avec sa boîte, sans vérification",
+    "foundAt": "trouvé {{time}}",
+    "foundBy": "trouvé par {{name}}, {{time}}",
+    "list": "Ce qui est vérifié",
+    "loading": "Chargement…",
+    "missingCount_one": "{{count}} entrée manque.",
+    "missingCount_other": "{{count}} entrées manquent.",
+    "name": "Nom",
+    "noPlace": "Sans emplacement",
+    "notFound": "Ce récolement n’existe pas",
+    "nothing": {
+      "all": "Il n’y avait rien à vérifier ici.",
+      "elsewhere": "Rien n’a été trouvé au mauvais endroit pour l’instant.",
+      "found": "Rien n’a été trouvé pour l’instant.",
+      "missing": "Il ne manque rien.",
+      "open": "Tout est coché. Vous pouvez terminer le récolement.",
+      "search": "Rien ici ne correspond à la recherche."
+    },
+    "pageDescription": "Vérifiez ce qui est vraiment là, seul ou à plusieurs.",
+    "progress": "{{found}} sur {{expected}} trouvées",
+    "rename": "Renommer",
+    "retry": "Réessayer",
+    "runningSince": "En cours depuis le {{date}}",
+    "save": "Enregistrer",
+    "scan": {
+      "already": "Déjà trouvé à {{time}}",
+      "alreadyBy": "Déjà trouvé par {{name}} à {{time}}",
+      "camera": "Scanner avec la caméra",
+      "external": "Lecteur de codes ou clavier",
+      "found": "Trouvé",
+      "here": "Vous êtes ici : {{place}}",
+      "leave": "Quitter {{place}}",
+      "nowHere": "Vous êtes maintenant à : {{place}}. Scannez ce qui s’y trouve.",
+      "otherInventory": "{{name}} est dans un autre inventaire.",
+      "title": "Scanner",
+      "unsaved_one": "Le serveur n’a pas répondu, {{count}} code n’est pas encore enregistré : {{codes}}",
+      "unsaved_other": "Le serveur n’a pas répondu, {{count}} codes ne sont pas encore enregistrés : {{codes}}"
+    },
+    "search": "Rechercher dans cette liste",
+    "seenIn": "se trouvait dans : {{place}}",
+    "start": {
+      "anyway": "En commencer un autre quand même",
+      "button": "Commencer",
+      "hint": "Tout ce qui est enregistré maintenant est mis sur une liste à cocher.",
+      "join": "Rejoindre « {{name}} »",
+      "name": "Nom (facultatif)",
+      "noPlace": "{{name}} n’est ni une zone, ni une étagère, ni une boîte.",
+      "noPlaces": "Aucun emplacement trouvé.",
+      "overlaps": "Un récolement est déjà en cours pour cet emplacement, une partie de celui-ci ou ce qui l’entoure.",
+      "pickPlace": "Zone, étagère ou boîte",
+      "place": "Un emplacement",
+      "scan": "Scanner son étiquette",
+      "scope": "Ce qui est vérifié",
+      "title": "Commencer un récolement"
+    },
+    "startedAt": "commencé {{time}}",
+    "states": {
+      "deleted": "supprimé entre-temps",
+      "lent_out": "prêté",
+      "moved_away": "déplacé entre-temps",
+      "out_of_stock": "épuisé entre-temps"
+    },
+    "takeBack": "Annuler l’action",
+    "tick": "{{name}} est là",
+    "unexpected": "n’était pas sur la liste",
+    "wholeInventory": "Tout l’inventaire"
   },
   "purchases": {
     "allShops": "Tous les magasins",

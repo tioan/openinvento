@@ -1439,6 +1439,10 @@
     "sales": {
       "description": "Markiert Artikel als zu verkaufen, mit Preis und der Zahl der Stücke, die bleiben, und hält fest, was verkauft wurde. Auf einer öffentlichen Seite können Leute ohne Konto die Angebote sehen und anfragen.",
       "name": "Verkauf"
+    },
+    "stocktake": {
+      "name": "Inventur",
+      "description": "Prüft, was wirklich da ist: Scanne oder hake alles in einem Bereich, einem Regal, einer Kiste oder im ganzen Inventar ab und behalte das Ergebnis."
     }
   },
   "navActions": {
@@ -3005,6 +3009,115 @@
     "signIn": "Erneut anmelden",
     "stay": "Auf der Seite bleiben",
     "title": "Deine Sitzung ist abgelaufen"
+  },
+  "stocktake": {
+    "allThere": {
+      "button": "Hier drin ist alles da",
+      "question_one": "{{name}} mit allem darin als gefunden markieren, ohne nachzusehen? {{count}} Eintrag ist noch offen.",
+      "question_other": "{{name}} mit allem darin als gefunden markieren, ohne nachzusehen? {{count}} Einträge sind noch offen."
+    },
+    "back": "Zurück zu den Inventuren",
+    "belongsNowhere": "Liegt bisher an keinem Ort",
+    "belongsTo": "Gehört nach: {{place}}",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "deleteConfirm": "Die Inventur „{{name}}“ mit ihrem Ergebnis löschen? Die Einträge selbst bleiben, wie sie sind.",
+    "empty": "In diesem Inventar gibt es noch keine Inventur.",
+    "errors": {
+      "codeUnknown": "Zu diesem Code wurde nichts gefunden.",
+      "failed": "Das hat nicht geklappt.",
+      "noAnswer": "Der Server hat nicht geantwortet. Bitte versuche es noch einmal.",
+      "placeGone": "Diesen Ort gibt es nicht mehr.",
+      "reload": "Die neuesten Änderungen konnten nicht geladen werden. Die Liste ist vielleicht nicht aktuell.",
+      "stocktake_entry_not_found": "Das ist nicht im Inventar dieser Inventur.",
+      "stocktake_finished": "Diese Inventur ist abgeschlossen, daran lässt sich nichts mehr ändern."
+    },
+    "filters": {
+      "all": "Alle",
+      "elsewhere": "Woanders",
+      "found": "Gefunden",
+      "missing": "Fehlt",
+      "open": "Offen"
+    },
+    "finish": {
+      "button": "Abschließen",
+      "description": "Danach lässt sich nichts mehr abhaken. Das Ergebnis bleibt erhalten.",
+      "goOn": "Weiter prüfen",
+      "missing_one": "{{count}} Eintrag fehlt:",
+      "missing_other": "{{count}} Einträge fehlen:",
+      "nothingMissing": "Es fehlt nichts.",
+      "open": "Inventur abschließen",
+      "title": "Inventur abschließen?"
+    },
+    "finishedAt": "Abgeschlossen am {{time}}.",
+    "finishedBy": "Abgeschlossen von {{name}} am {{time}}.",
+    "finishedOn": "Abgeschlossen am {{date}}",
+    "foundAsPlace": "zusammen mit der Kiste markiert, nicht nachgesehen",
+    "foundAt": "gefunden {{time}}",
+    "foundBy": "gefunden von {{name}}, {{time}}",
+    "list": "Was geprüft wird",
+    "loading": "Wird geladen …",
+    "missingCount_one": "{{count}} Eintrag fehlt.",
+    "missingCount_other": "{{count}} Einträge fehlen.",
+    "name": "Name",
+    "noPlace": "An keinem Ort",
+    "notFound": "Diese Inventur gibt es nicht",
+    "nothing": {
+      "all": "Hier gab es nichts zu prüfen.",
+      "elsewhere": "Bisher lag nichts am falschen Ort.",
+      "found": "Bisher wurde nichts gefunden.",
+      "missing": "Es fehlt nichts.",
+      "open": "Alles ist abgehakt. Du kannst die Inventur abschließen.",
+      "search": "Hier passt nichts zur Suche."
+    },
+    "pageDescription": "Prüfe allein oder mit anderen, was wirklich da ist.",
+    "progress": "{{found}} von {{expected}} gefunden",
+    "rename": "Umbenennen",
+    "retry": "Noch einmal versuchen",
+    "runningSince": "Läuft seit {{date}}",
+    "save": "Speichern",
+    "scan": {
+      "already": "Schon um {{time}} gefunden",
+      "alreadyBy": "Schon von {{name}} um {{time}} gefunden",
+      "camera": "Mit der Kamera scannen",
+      "external": "Barcodescanner oder eintippen",
+      "found": "Gefunden",
+      "here": "Du bist hier: {{place}}",
+      "leave": "{{place}} verlassen",
+      "nowHere": "Du bist jetzt bei {{place}}. Scanne, was dort liegt.",
+      "otherInventory": "{{name}} ist in einem anderen Inventar.",
+      "title": "Scannen",
+      "unsaved_one": "Der Server hat nicht geantwortet, {{count}} Code ist noch nicht gespeichert: {{codes}}",
+      "unsaved_other": "Der Server hat nicht geantwortet, {{count}} Codes sind noch nicht gespeichert: {{codes}}"
+    },
+    "search": "In dieser Liste suchen",
+    "seenIn": "lag in: {{place}}",
+    "start": {
+      "anyway": "Trotzdem eine neue starten",
+      "button": "Starten",
+      "hint": "Alles, was jetzt eingetragen ist, kommt auf eine Liste zum Abhaken.",
+      "join": "Bei „{{name}}“ mitmachen",
+      "name": "Name (freiwillig)",
+      "noPlace": "{{name}} ist kein Bereich, kein Regal und keine Kiste.",
+      "noPlaces": "Kein Ort gefunden.",
+      "overlaps": "Für diesen Ort, einen Teil davon oder etwas darum herum läuft schon eine Inventur.",
+      "pickPlace": "Bereich, Regal oder Kiste",
+      "place": "Ein Ort",
+      "scan": "Etikett scannen",
+      "scope": "Was geprüft wird",
+      "title": "Inventur starten"
+    },
+    "startedAt": "gestartet {{time}}",
+    "states": {
+      "deleted": "inzwischen gelöscht",
+      "lent_out": "ausgeliehen",
+      "moved_away": "inzwischen woanders eingeräumt",
+      "out_of_stock": "inzwischen aufgebraucht"
+    },
+    "takeBack": "Rückgängig",
+    "tick": "{{name}} ist da",
+    "unexpected": "stand nicht auf der Liste",
+    "wholeInventory": "Das ganze Inventar"
   },
   "visitorRequests": {
     "accept": "Annehmen",

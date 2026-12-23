@@ -1076,6 +1076,10 @@
     "sales": {
       "name": "Ventas",
       "description": "Marca artículos como en venta, con un precio y las unidades que se conservan, y registra lo que se ha vendido. En una página pública, las personas sin cuenta pueden ver las ofertas y solicitarlas."
+    },
+    "stocktake": {
+      "name": "Recuento",
+      "description": "Comprueba lo que hay de verdad: escanea o marca todo lo que hay en un área, un estante, una caja o todo el inventario y guarda el resultado."
     }
   },
   "navActions": {
@@ -1732,6 +1736,115 @@
     "signIn": "Volver a iniciar sesión",
     "stay": "Permanecer en esta página",
     "error": "Tu sesión de inicio de sesión único ha caducado. Vuelve a iniciar sesión para continuar."
+  },
+  "stocktake": {
+    "allThere": {
+      "button": "Todo lo de aquí está",
+      "question_one": "¿Marcar {{name}} y todo su contenido como encontrado sin mirarlo? Queda {{count}} entrada pendiente.",
+      "question_other": "¿Marcar {{name}} y todo su contenido como encontrado sin mirarlo? Quedan {{count}} entradas pendientes."
+    },
+    "back": "Volver a los recuentos",
+    "belongsNowhere": "Hasta ahora no está en ningún lugar",
+    "belongsTo": "Su lugar es {{place}}",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "deleteConfirm": "¿Eliminar el recuento «{{name}}» y su resultado? Las entradas no cambian.",
+    "empty": "Todavía no hay ningún recuento en este inventario.",
+    "errors": {
+      "codeUnknown": "No se ha encontrado nada con este código.",
+      "failed": "No ha funcionado.",
+      "noAnswer": "El servidor no ha respondido. Inténtalo de nuevo.",
+      "placeGone": "Este lugar ya no existe.",
+      "reload": "No se han podido cargar los últimos cambios. Puede que la lista no esté actualizada.",
+      "stocktake_entry_not_found": "Esto no está en el inventario del recuento.",
+      "stocktake_finished": "Este recuento ha terminado, ya no se puede cambiar nada."
+    },
+    "filters": {
+      "all": "Todo",
+      "elsewhere": "En otro lugar",
+      "found": "Encontrado",
+      "missing": "Falta",
+      "open": "Pendiente"
+    },
+    "finish": {
+      "button": "Terminar",
+      "description": "Después ya no se podrá marcar nada. El resultado se conserva.",
+      "goOn": "Seguir comprobando",
+      "missing_one": "Falta {{count}} entrada:",
+      "missing_other": "Faltan {{count}} entradas:",
+      "nothingMissing": "No falta nada.",
+      "open": "Terminar el recuento",
+      "title": "¿Terminar el recuento?"
+    },
+    "finishedAt": "Terminado el {{time}}.",
+    "finishedBy": "Terminado por {{name}} el {{time}}.",
+    "finishedOn": "Terminado el {{date}}",
+    "foundAsPlace": "marcado junto con su caja, sin mirar",
+    "foundAt": "encontrado {{time}}",
+    "foundBy": "encontrado por {{name}}, {{time}}",
+    "list": "Lo que se comprueba",
+    "loading": "Cargando…",
+    "missingCount_one": "Falta {{count}} entrada.",
+    "missingCount_other": "Faltan {{count}} entradas.",
+    "name": "Nombre",
+    "noPlace": "En ningún lugar",
+    "notFound": "Este recuento no existe",
+    "nothing": {
+      "all": "Aquí no había nada que comprobar.",
+      "elsewhere": "Por ahora no se ha encontrado nada en un lugar equivocado.",
+      "found": "Por ahora no se ha encontrado nada.",
+      "missing": "No falta nada.",
+      "open": "Todo está marcado. Puedes terminar el recuento.",
+      "search": "Nada de aquí coincide con la búsqueda."
+    },
+    "pageDescription": "Comprueba lo que hay de verdad, a solas o con otras personas.",
+    "progress": "{{found}} de {{expected}} encontradas",
+    "rename": "Cambiar el nombre",
+    "retry": "Intentar de nuevo",
+    "runningSince": "En curso desde el {{date}}",
+    "save": "Guardar",
+    "scan": {
+      "already": "Ya encontrado a las {{time}}",
+      "alreadyBy": "Ya encontrado por {{name}} a las {{time}}",
+      "camera": "Escanear con la cámara",
+      "external": "Lector de códigos o teclado",
+      "found": "Encontrado",
+      "here": "Estás aquí: {{place}}",
+      "leave": "Salir de {{place}}",
+      "nowHere": "Ahora estás en {{place}}. Escanea lo que hay allí.",
+      "otherInventory": "{{name}} está en otro inventario.",
+      "title": "Escanear",
+      "unsaved_one": "El servidor no ha respondido, {{count}} código aún no está guardado: {{codes}}",
+      "unsaved_other": "El servidor no ha respondido, {{count}} códigos aún no están guardados: {{codes}}"
+    },
+    "search": "Buscar en esta lista",
+    "seenIn": "estaba en {{place}}",
+    "start": {
+      "anyway": "Empezar otro de todos modos",
+      "button": "Empezar",
+      "hint": "Todo lo que está registrado ahora pasa a una lista para marcar.",
+      "join": "Unirse a «{{name}}»",
+      "name": "Nombre (opcional)",
+      "noPlace": "{{name}} no es un área, un estante ni una caja.",
+      "noPlaces": "No se ha encontrado ningún lugar.",
+      "overlaps": "Ya hay un recuento en curso de este lugar, de una parte o de algo que lo contiene.",
+      "pickPlace": "Área, estante o caja",
+      "place": "Un lugar",
+      "scan": "Escanear su etiqueta",
+      "scope": "Qué se comprueba",
+      "title": "Empezar un recuento"
+    },
+    "startedAt": "empezado {{time}}",
+    "states": {
+      "deleted": "eliminado entretanto",
+      "lent_out": "prestado",
+      "moved_away": "trasladado entretanto",
+      "out_of_stock": "agotado entretanto"
+    },
+    "takeBack": "Deshacer",
+    "tick": "{{name}} está",
+    "unexpected": "no estaba en la lista",
+    "wholeInventory": "Todo el inventario"
   },
   "purchases": {
     "allShops": "Todas las tiendas",
