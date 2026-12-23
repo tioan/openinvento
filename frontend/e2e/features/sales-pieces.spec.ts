@@ -106,6 +106,21 @@ test('without recorded pieces nothing is asked', async ({ page }) => {
   await expect(dialogOf(page).getByRole('checkbox')).toHaveCount(0)
 })
 
+test('the form shows the quantity after the latest sale', async ({ page }) => {
+  await createArticle(page, `Megaphone ${Date.now()}`, 5)
+  await record(page, 'MP-1', 'MP-2')
+  await offerArticle(page)
+  for (const [number, left] of [['MP-1', '4'], ['MP-2', '3']]) {
+    await button(page, 'sales.sell').click()
+    await choice(page, number).check()
+    const loaded = page.waitForResponse((response) => /\/pieces\/$/.test(new URL(response.url()).pathname))
+    await submit(page).click()
+    await (await loaded).finished()
+    await expect(piecesCard(page).locator('details')).toContainText(number)
+    await expect(page.locator('input[name=quantity]')).toHaveValue(left)
+  }
+})
+
 test('a kit asks for the pieces of each article', async ({ page }) => {
   const name = `Repair set ${Date.now()}`
   const { clamp, saw } = await createKit(page, name)
