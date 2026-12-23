@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
-from account_auth.services import create_notification
+from account_auth.services import notify_users
 from inventory.models import Inventory, InventoryEntry
 from inventory.public_images import public_entry_image_response, public_photo_response
 from inventory.views import CodeLookupView
@@ -138,14 +138,15 @@ class PublicContactView(PublicView):
         contact = serializer.validated_data.get("contact", "")
         if contact:
             message = f"{message}\n\nContact: {contact}"
-        for user in entry.inventory.users.all():
-            create_notification(
-                user,
-                kind="publicpage",
-                title=f"New message about {entry.name}",
-                message=message,
-                # Resolves to the entry's page for signed-in members, whatever its type.
-                link=f"/i/{entry.inventory.identifier}/{entry.identifier}",
-                metadata={"entry_uuid": str(entry.uuid), "inventory_uuid": str(entry.inventory.uuid)},
-            )
+        notify_users(
+            entry.inventory.users.all(),
+            kind="publicpage",
+            title=f"New message about {entry.name}",
+            message=message,
+            # Resolves to the entry's page for signed-in members, whatever its type.
+            link=f"/i/{entry.inventory.identifier}/{entry.identifier}",
+            metadata={"entry_uuid": str(entry.uuid), "inventory_uuid": str(entry.inventory.uuid)},
+            inventory=entry.inventory,
+            entry=entry,
+        )
         return Response(status=204)

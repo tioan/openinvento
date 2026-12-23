@@ -3,10 +3,12 @@ from datetime import datetime
 
 from django.core.management.base import BaseCommand, CommandError
 
-from inventory.jobs.date_field_sync import sync_all_date_field_notifications
-from inventory.jobs.low_stock_sync import sync_all_low_stock_notifications
+from inventory.jobs.date_field_sync import sync_date_field_notifications
+from inventory.jobs.low_stock_sync import sync_low_stock_notifications
 from modules.daily_jobs import get_module_daily_jobs
+from modules.interval_jobs import get_module_interval_jobs
 from openinvento.daily_scheduler import DailyScheduler
+from openinvento.interval_runner import IntervalRunner
 from openinvento.jobs.update_check import check_for_updates
 
 
@@ -28,14 +30,14 @@ class Command(BaseCommand):
         # Register date field notifications sync task
         scheduler.register_daily_job(
             "date field notifications",
-            sync_all_date_field_notifications,
+            sync_date_field_notifications,
             date_field_time,
         )
 
         # Register low stock notifications sync task
         scheduler.register_daily_job(
             "low stock notifications",
-            sync_all_low_stock_notifications,
+            sync_low_stock_notifications,
             low_stock_time,
         )
 
@@ -59,4 +61,9 @@ class Command(BaseCommand):
             for job in scheduler.jobs
         )
         self.stdout.write(f"Running daily jobs in local time: {schedule}.")
+
+        interval_jobs = get_module_interval_jobs()
+        for job in interval_jobs:
+            self.stdout.write(f"Running {job.name} every {job.seconds} seconds.")
+        IntervalRunner(interval_jobs).start()
         scheduler.run_forever()

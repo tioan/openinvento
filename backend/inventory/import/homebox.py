@@ -22,6 +22,7 @@ from urllib3.connection import HTTPConnection, HTTPSConnection
 from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 from urllib3.exceptions import ConnectTimeoutError, NewConnectionError
 
+from ..entry_events import publish_entry_created
 from ..models import (
     ArticleAttachment,
     ArticleFieldValue,
@@ -871,6 +872,7 @@ def _run_import_inventory(inventory, base_url, token):
                             field=category_field,
                             defaults={"value": value, "notify_on_date": False},
                         )
+                publish_entry_created(entry)
             except DjangoValidationError as exc:
                 raise ValueError(_validation_message(name, exc)) from exc
             create_tree(_children(node), entry, depth + 1)

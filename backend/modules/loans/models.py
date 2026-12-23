@@ -157,6 +157,16 @@ class Reservation(models.Model):
         return f"{self.entry} reserved from {self.starts_on} to {self.ends_on}"
 
 
+class ReminderDays(models.IntegerChoices):
+    """How many days before the start of a reservation and before the due date of a loan its member is reminded."""
+
+    OFF = 0, "Off"
+    ONE = 1, "1 day before"
+    TWO = 2, "2 days before"
+    THREE = 3, "3 days before"
+    WEEK = 7, "7 days before"
+
+
 class LoanSettings(models.Model):
     """The loan settings of one inventory. An inventory without a row uses the defaults."""
 
@@ -168,6 +178,8 @@ class LoanSettings(models.Model):
     # Whether the checklists for lending and for returning are used. Switching them off keeps the lists.
     lending_checklists = models.BooleanField(default=False)
     return_checklists = models.BooleanField(default=False)
+    # Off also turns off the notice that a loan is overdue.
+    reminder_days = models.PositiveSmallIntegerField(choices=ReminderDays.choices, default=ReminderDays.ONE)
 
     class Meta:
         verbose_name_plural = "Loan settings"

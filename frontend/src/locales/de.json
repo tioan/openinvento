@@ -487,6 +487,15 @@
   "collections": {
     "addCover": "Titelbild hinzufügen",
     "addEntry": "Hinzufügen",
+    "addSelected": {
+      "choose": "Kollektion auswählen",
+      "collection": "Kollektion",
+      "description_one": "{{count}} Eintrag. Ist er schon in der Kollektion, ändert sich nichts.",
+      "description_other": "{{count}} Einträge. Die schon in der Kollektion sind, bleiben dort.",
+      "failed": "Die Einträge konnten nicht hinzugefügt werden.",
+      "none": "In diesem Inventar gibt es keine Kollektion, die du ändern kannst.",
+      "title": "Zur Kollektion hinzufügen"
+    },
     "articles": "Artikel",
     "back": "Zurück zu den Kollektionen",
     "boxes": "Kisten",
@@ -568,6 +577,7 @@
     "name": "Name",
     "new": "Neue Kollektion",
     "newHint": "Du wirst ihr Besitzer. Alle Mitglieder des Inventars sehen sie.",
+    "newPublicHint": "In diesem Inventar sind neue Kollektionen öffentlich: Alle mit dem Link können sie sehen. Du kannst sie danach privat machen.",
     "noCandidates": "Keine Artikel oder Kisten gefunden.",
     "noEntries": "Diese Kollektion hat noch keine Einträge.",
     "noLocation": "Kein Ort",
@@ -764,6 +774,7 @@
     "found_other": "{{count}} Treffer",
     "label": "Filter",
     "manufacturer": "Hersteller",
+    "noTags": "Ohne Tags",
     "none": "Ohne Angabe",
     "noneOf": "{{name}}: keine",
     "openPhotos_one": "Foto von {{name}} öffnen",
@@ -822,6 +833,14 @@
       "size": "Größe",
       "stock_level": "Bestandsniveau",
       "warranty_months": "Garantiezeit in Monaten"
+    },
+    "selection": {
+      "all": "Alle auswählen",
+      "count_one": "{{count}} ausgewählt",
+      "count_other": "{{count}} ausgewählt",
+      "label": "Aktionen für die ausgewählten Einträge",
+      "start": "Auswählen",
+      "stop": "Auswahl beenden"
     },
     "view": {
       "compact": "Kompakt",
@@ -1101,6 +1120,11 @@
       "select": "{{name}} auswählen"
     },
     "settings": {
+      "reminderDays_one": "{{count}} Tag vorher",
+      "reminderDays_other": "{{count}} Tage vorher",
+      "reminders": "Erinnerungen",
+      "remindersHint": "Du bekommst eine Benachrichtigung vor dem ersten Tag deiner Reservierung und bevor deine Ausleihe fällig ist, und eine, wenn sie überfällig ist. Das gilt für alle Mitglieder dieses Inventars.",
+      "remindersOff": "Aus",
       "showNames": "Zeigen, wer verleiht und reserviert",
       "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat."
     },
@@ -1223,7 +1247,13 @@
     },
     "collections": {
       "description": "Fasst Artikel und Kisten über Orte hinweg zu Kollektionen mit Name, Beschreibung und Titelbild zusammen. Besitzer können eine Kollektion über einen öffentlichen Link teilen.",
-      "name": "Kollektionen"
+      "name": "Kollektionen",
+      "settings": {
+        "public_default": {
+          "description": "Alle mit dem Link können sie sehen. Der Besitzer kann eine Kollektion wieder privat machen.",
+          "label": "Neue Kollektionen sind öffentlich"
+        }
+      }
     },
     "loans": {
       "description": "Hält fest, welche Artikel und Kisten ausgeliehen sind und wann sie zurückkommen sollen.",
@@ -1236,6 +1266,109 @@
     "metrics": {
       "description": "Stellt die Zahl der Inventare, Einträge, Mitglieder und Konten für Prometheus unter /api/metrics/ bereit. Scraper melden sich mit einem API-Schlüssel an.",
       "name": "Prometheus-Metriken"
+    },
+    "notifications": {
+      "add": "Kanal hinzufügen",
+      "addEmail": "E-Mails bekommen",
+      "addEmailHint": "An {{address}}, die Adresse deines Kontos.",
+      "addService": "Dienst hinzufügen",
+      "changeUrl": "URL ändern",
+      "channels": {
+        "description": "Lass dir deine Benachrichtigungen zusätzlich per E-Mail oder in einem Chat- oder Push-Dienst zustellen.",
+        "title": "Benachrichtigungen außerhalb der App"
+      },
+      "deleteConfirm": "{{name}} löschen? Du bekommst dort dann keine Benachrichtigungen mehr.",
+      "description": "Schickt die Benachrichtigungen der App zusätzlich per E-Mail oder an Chat- und Push-Dienste wie ntfy, Matrix oder Telegram. Jede Person wählt selbst aus, was sie bekommt. Inventare können Webhooks aufrufen.",
+      "emailName": "E-Mail",
+      "enableChannel": "Benachrichtigungen an {{name}} senden",
+      "errors": {
+        "account_without_email": "Dein Konto hat keine E-Mail-Adresse.",
+        "channel_exists": "Du bekommst bereits Benachrichtigungen per E-Mail.",
+        "connection_failed": "Der Server war nicht erreichbar.",
+        "email_login_failed": "Der Mailserver hat die Anmeldung dieser Instanz nicht akzeptiert.",
+        "email_not_configured": "Diese Instanz hat keinen Mailserver.",
+        "expired": "Sie war zu alt, um noch gesendet zu werden.",
+        "internal_error": "Auf dieser Instanz ist etwas schiefgegangen. Mehr steht im Protokoll des Servers.",
+        "invalid_webhook_url": "Gib eine Adresse ein, die mit https:// oder http:// beginnt.",
+        "no_address": "Dein Konto hat keine E-Mail-Adresse.",
+        "not_accepted": "Der Dienst war nicht erreichbar oder hat die Nachricht nicht angenommen. Prüfe die URL.",
+        "own_targets_disabled": "Ein Administrator hat das Hinzufügen von Diensten und Webhooks abgeschaltet.",
+        "rejected": "Der Server hat die Nachricht abgelehnt.",
+        "sender_not_running": "Zurzeit wird nichts gesendet, weil der Aufgabenplaner dieser Instanz nicht läuft.",
+        "target_not_allowed": "An diese Adresse darf nichts gesendet werden. Netze kann ein Administrator mit NOTIFICATIONS_ALLOWED_NETWORKS erlauben.",
+        "timed_out": "Der Server hat zu lange für eine Antwort gebraucht.",
+        "too_many_channels": "Mehr als {{limit}} Kanäle sind nicht möglich.",
+        "too_many_tests": "Warte eine Minute bis zum nächsten Test.",
+        "too_many_webhooks": "Ein Inventar kann nicht mehr als {{limit}} Webhooks haben.",
+        "unknown_service": "Das ist keine URL eines unterstützten Dienstes.",
+        "url_unreadable": "Die gespeicherte URL ist nicht mehr lesbar. Gib sie noch einmal ein."
+      },
+      "kinds": {
+        "date_reminder": "Erinnerungen an Termine",
+        "entry_created": "Eintrag angelegt",
+        "entry_deleted": "Eintrag gelöscht",
+        "entry_moved": "Eintrag verschoben",
+        "entry_quantity_changed": "Menge geändert",
+        "entry_updated": "Eintrag geändert",
+        "loan_due": "Eine Ausleihe ist bald fällig",
+        "loan_overdue": "Eine Ausleihe ist überfällig",
+        "loan_request": "Anfragen zum Ausleihen",
+        "low_stock": "Niedriger Bestand",
+        "publicpage": "Nachrichten von Personen, die etwas gefunden haben",
+        "purchase_request": "Kaufanfragen",
+        "reservation_start": "Deine Reservierung beginnt bald",
+        "update_available": "Neue Versionen von OpenInvento (für Administratoren)"
+      },
+      "kindsTitle": "Was du hier bekommst",
+      "lastFailed": "Die letzte Benachrichtigung konnte nicht gesendet werden: {{error}}",
+      "lastRetry": "Die letzte Benachrichtigung konnte noch nicht gesendet werden und wird erneut versucht: {{error}}",
+      "name": "Benachrichtigungen außerhalb der App",
+      "nameLabel": "Name",
+      "namePlaceholder": "Mein Handy",
+      "newUrl": "Neue URL",
+      "requestFailed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      "sendTest": "Test senden",
+      "servicesLink": "Dienste und ihre URLs",
+      "settings": {
+        "allow_own_targets": {
+          "description": "Sonst lassen sich nur E-Mails an die Adresse des Kontos hinzufügen. Vorhandene Dienste und Webhooks funktionieren weiter.",
+          "label": "Alle dürfen Dienste und Webhooks hinzufügen"
+        },
+        "keep_days": {
+          "description": "Nur wann und wie sie gesendet wurden, nicht was darin stand.",
+          "label": "Tage, die die Liste gesendeter Nachrichten aufbewahrt wird"
+        }
+      },
+      "states": {
+        "failed": "Fehlgeschlagen",
+        "pending": "Wartet",
+        "sending": "Wird gesendet",
+        "sent": "Gesendet"
+      },
+      "testRunning": "Der Test wird gesendet …",
+      "testSent": "Der Test wurde gesendet.",
+      "testTimeout": "Der Test wurde noch nicht gesendet. Vielleicht läuft der Aufgabenplaner dieser Instanz nicht.",
+      "url": "URL des Dienstes",
+      "urlHint": "Im Format von Apprise. Sie wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "webhooks": {
+        "add": "Webhook hinzufügen",
+        "deleteConfirm": "{{name}} löschen? Der Webhook wird dann nicht mehr aufgerufen.",
+        "description": "Rufe einen anderen Server auf, wenn in diesem Inventar etwas passiert.",
+        "enable": "{{name}} aufrufen",
+        "events": "Ereignisse",
+        "hideDeliveries": "Letzte Anfragen ausblenden",
+        "keyOnce": "Signaturschlüssel, nur jetzt sichtbar. Damit prüft der Empfänger, dass eine Anfrage von hier kommt:",
+        "leftOutEvent": "Zusammenfassung ausgelassener Ereignisse",
+        "newKey": "Neuer Signaturschlüssel",
+        "newKeyConfirm": "Neuen Signaturschlüssel erzeugen? Der alte gilt dann sofort nicht mehr.",
+        "noDeliveries": "Keine Anfragen in letzter Zeit.",
+        "sendAgain": "Erneut senden",
+        "showDeliveries": "Letzte Anfragen anzeigen",
+        "testEvent": "Test",
+        "title": "Webhooks",
+        "url": "Adresse",
+        "urlHint": "Sie wird verschlüsselt gespeichert, und nur der Servername wird wieder angezeigt."
+      }
     },
     "publicpage": {
       "description": "Zeigt Personen, die ein Label ohne Anmeldung scannen, eine Kontaktseite, damit sie einen Fund melden können.",
@@ -2172,12 +2305,16 @@
     "close": "Scanner schließen",
     "description": "Richte die Kamera auf einen Barcode oder QR-Code.",
     "errors": {
+      "light": "Das Kameralicht ließ sich nicht umschalten.",
       "lookup": "Das gescannte Element konnte nicht gefunden werden.",
       "unavailable": "Kamerazugriff ist in diesem Browser nicht verfügbar."
     },
+    "light": "Kameralicht",
     "lookingUp": "Inventarelement wird gesucht...",
     "preparing": "Kamera wird vorbereitet...",
     "retry": "Suche wiederholen",
+    "slowStart": "Das dauert länger als sonst. Erlaube die Kamera, falls der Browser danach fragt, oder starte sie neu.",
+    "startAgain": "Neu starten",
     "starting": "Kamera wird gestartet...",
     "title": "Code scannen"
   },
@@ -2342,15 +2479,25 @@
       "modules": {
         "description": "Wähle aus, welche optionalen Module in dieser Instanz verfügbar sind.",
         "noAvailableModules": "Es sind keine optionalen Module installiert.",
+        "outboundConfirm": "{{name}} sendet Daten dieser Instanz an andere Server. Aktivieren?",
+        "problems": {
+          "missing": "Es fehlt: {{names}}.",
+          "needs_newer_core": "Dieses Modul läuft nicht: Es braucht eine neuere Version von OpenInvento.",
+          "needs_newer_module": "Dieses Modul läuft nicht: Es wurde für eine ältere Version von OpenInvento geschrieben und braucht ein Update."
+        },
         "publicPageConfirm": "{{name}} macht Seiten oder Daten für Personen ohne Anmeldung zugänglich. Einschalten?",
         "title": "Module",
         "updateError": "Die aktivierten Module konnten nicht geändert werden.",
         "uses": {
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
+          "list-actions": "Fügt Listen Aktionen für ausgewählte Einträge hinzu.",
+          "notify": "Verschickt Benachrichtigungen.",
+          "outbound": "Sendet Daten dieser Instanz an andere Server.",
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
           "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich.",
           "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu.",
-          "dashboard-card": "Zeigt eine Karte auf der Startseite."
+          "dashboard-card": "Zeigt eine Karte auf der Startseite.",
+          "user-setting-page": "Fügt den persönlichen Einstellungen jeder Person eine Seite hinzu."
         }
       },
       "name": "Name",
@@ -2549,6 +2696,19 @@
     "languageLabel": "Sprache",
     "mobileZoomDescription": "Pinch- und Doppeltipp-Zoom in der App auf Touchgeräten verhindern.",
     "mobileZoomTitle": "Mobiler Zoom",
+    "moduleSettings": {
+      "description": "Einstellungen des Moduls {{name}} für dieses Inventar.",
+      "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      "invalid": "Prüfe den Wert von „{{label}}“.",
+      "loading": "Einstellungen werden geladen…",
+      "notSet": "Nicht festgelegt",
+      "removeSecret": "{{label}} entfernen",
+      "save": "Einstellungen speichern",
+      "saved": "Gespeichert.",
+      "secretSaved": "Gespeichert. Gib einen neuen Wert ein, um ihn zu ersetzen.",
+      "secretUnreadable": "Der gespeicherte Wert ist nicht mehr lesbar. Gib ihn noch einmal ein.",
+      "title": "Einstellungen von {{name}}"
+    },
     "personalAccount": "Persönliches Konto",
     "personalAccountDescription": "Benutzername, Anzeigename oder Passwort aktualisieren.",
     "qrCodesIncludeUrl": "URLs in QR-Codes",

@@ -16,6 +16,7 @@ from account_auth.models import CustomUser
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from modules import lending
+from modules.module_settings import get_module_setting
 from modules.public_links import TakeOverSerializer, TransferSerializer
 from openinvento.api_errors import ApiError, api_error
 
@@ -114,7 +115,10 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
     def create(self, request, *args, **kwargs):
         serializer = CollectionSerializer(data=request.data, context=self.get_serializer_context())
         serializer.is_valid(raise_exception=True)
-        collection = serializer.save(owner=request.user)
+        with transaction.atomic():
+            collection = serializer.save(owner=request.user)
+            if get_module_setting("collections", "public_default", inventory=collection.inventory):
+                collection.set_public(True)
         return self.respond_with(collection, status.HTTP_201_CREATED)
 
     def update(self, request, *args, **kwargs):

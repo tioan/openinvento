@@ -44,12 +44,17 @@ def create_server(inventory):
         return await sync_to_async(execute_inventory_tool, thread_sensitive=True)(inventory, user, name, arguments)
 
     @server.tool()
-    async def search_entries(query: str = "", entry_type: str = "", limit: int = 20) -> list[dict]:
+    async def search_entries(query: str = "", entry_type: str = "", limit: int = 20, category: str = "",
+                             tags: list[str] | None = None) -> list[dict]:
         """Find entries or locations by words in their name, description, codes or text fields. All words have to match, in any order, so use few.
 
+        The words are not looked up in tags and categories. Filter by those with category and tags (an entry needs all of them),
+        with names from list_categories and list_tags.
         Use list_contents to see everything inside a location.
         """
-        return await run_tool("search_entries", {"query": query, "entry_type": entry_type, "limit": limit})
+        return await run_tool("search_entries", {
+            "query": query, "entry_type": entry_type, "limit": limit, "category": category, "tags": tags or [],
+        })
 
     @server.tool()
     async def list_contents(identifier: str, limit: int = 50) -> dict:

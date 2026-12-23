@@ -6,7 +6,7 @@ from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as package_version
 
 from account_auth.models import CustomUser
-from account_auth.services import create_notification
+from account_auth.services import notify_users
 
 from .version_fetching import VersionFetcher
 
@@ -41,21 +41,17 @@ def create_update_notifications():
 
     release_name = release.get("name") or latest_version
     title = f"OpenInvento update available: {release_name}"
-    notifications = []
-    admins = CustomUser.objects.filter(is_superuser=True).iterator()
-    for admin in admins:
-        notifications.append(create_notification(
-            admin,
-            kind="update_available",
-            title=title,
-            message=f"OpenInvento {latest_version} is available.",
-            link="/app/settings?tab=admin",
-            metadata={
-                "current_version": current_version,
-                "latest_version": latest_version,
-                "published_at": release.get("published_at"),
-                "release_url": release.get("html_url"),
-            },
-            source_key=f"openinvento-release:{latest_version}",
-        ))
-    return notifications
+    return notify_users(
+        CustomUser.objects.filter(is_superuser=True),
+        kind="update_available",
+        title=title,
+        message=f"OpenInvento {latest_version} is available.",
+        link="/app/settings?tab=admin",
+        metadata={
+            "current_version": current_version,
+            "latest_version": latest_version,
+            "published_at": release.get("published_at"),
+            "release_url": release.get("html_url"),
+        },
+        source_key=f"openinvento-release:{latest_version}",
+    )

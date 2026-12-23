@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
+import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
 import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
@@ -197,6 +198,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
           </div>
         </div>
         <EntryListFilter state={listFilter} />
+        <EntrySelection key={box.uuid} entries={[...innerBoxes, ...directArticles]} matching={listFilter.found}>
         {innerBoxes.length > 0 && (
           <div className="mb-6">
             <h2 className="mb-3 text-lg font-semibold">{t("boxes.innerBoxes")}</h2>
@@ -205,6 +207,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
                 <InventoryDraggable key={innerBox.uuid} item={{ kind: "box", id: innerBox.uuid }}>
                   <InventoryDropTarget target={{ kind: "box", id: innerBox.uuid }}>
                     <BoxCard
+                      uuid={innerBox.uuid}
                       viewMode={viewMode}
                       name={innerBox.name}
                       subtitle={getBoxSummary(t, innerBox.uuid, shownBoxes, shownArticles)}
@@ -233,6 +236,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
             </InventoryDraggable>)}
           </div>
         )}
+        </EntrySelection>
         {innerBoxes.length === 0 && directArticles.length === 0 && (
           <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t(contents.length === 0 ? "boxes.empty" : "search.empty")}</p>
         )}

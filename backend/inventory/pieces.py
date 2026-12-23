@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from openinvento.api_errors import ApiError, api_error, field_error
 
+from .entry_events import track_entry_changes
 from .models import (
     SERIAL_NUMBER_MAX_LENGTH,
     ArticleFieldValue,
@@ -62,8 +63,9 @@ def change_stock(entry, change=0, gone=(), back=()):
     entry.pieces.filter(pk__in=back).update(gone_at=None)
     if change:
         # Only these columns: saving the whole entry could undo what someone else changes at the same moment.
-        entry.quantity += change
-        InventoryEntry.objects.filter(pk=entry.pk).update(quantity=entry.quantity, updated_at=now)
+        with track_entry_changes(entry):
+            entry.quantity += change
+            InventoryEntry.objects.filter(pk=entry.pk).update(quantity=entry.quantity, updated_at=now)
 
 
 def mark_gone(entry, piece_id, lower_stock=True):

@@ -89,7 +89,7 @@ export default function FilterFields({ options, filters, count, typeLabel, onCha
                 key={key} type="button" size="sm" variant={chosen ? "default" : "outline"} className="max-w-full" aria-pressed={chosen}
                 onClick={() => onChange({ ...filters, tag: chosen ? filters.tag.filter((other) => other !== key) : [...filters.tag, key] })}
               >
-                <span className="truncate">{name} ({tagged})</span>
+                <span className="truncate">{name || t("filteredList.noTags")} ({tagged})</span>
               </Button>
             )
           })}

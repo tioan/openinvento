@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 import { AreaCard, ArticleCard } from "@/components/inventory/entity-cards"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
+import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Button } from "@/components/ui/button"
@@ -91,6 +92,7 @@ export default function AreasPage() {
       )}
 
       <EntryListFilter state={listFilter} />
+      <EntrySelection entries={[...shownAreas, ...shownArticles]}>
       {listFilter.active && listFilter.found.size === 0 ? (
         <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
       ) : !inventory && !error ? (
@@ -109,6 +111,7 @@ export default function AreasPage() {
           {shownAreas.map((area) => (
             <AreaCard 
               key={area.uuid} 
+              uuid={area.uuid}
               name={area.name} 
               onOpen={() => navigate(`/app/areas/${area.uuid}`)} 
               onRename={() => setModal({ area })} 
@@ -142,6 +145,8 @@ export default function AreasPage() {
           </div>
         </section>
       )}
+
+      </EntrySelection>
 
       <InventoryModal 
         title={modal?.area ? t("areas.renameArea") : t("areas.newArea")}

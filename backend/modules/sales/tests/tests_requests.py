@@ -8,6 +8,7 @@ from account_auth.models import InstanceSettings, Notification
 from inventory.models import InventoryEntry
 from modules.daily_jobs import get_module_daily_jobs
 from modules.loans.tests.simultaneous import run_simultaneously
+from test_support import notification_events
 
 from ..models import Hold, KitOffer, Offer, PurchaseRequest, Sale, SalesSettings
 from ..purchase_requests import (
@@ -123,6 +124,17 @@ class AskTests(RequestTestCase):
             (self.user, "New request for 2 items"), (self.member, "New request for 2 items"),
         })
         self.assertEqual(Notification.objects.count(), 2)
+
+    def test_the_inventory_only_hears_about_it_if_the_members_decide(self):
+        with notification_events() as events:
+            self.asked()
+            self.configure(members_decide=True)
+            self.asked()
+            self.asked(self.clamp(), self.bench())
+        self.assertEqual({event.kind for event in events}, {"purchase_request"})
+        self.assertEqual([(event.inventory, event.entry and event.entry.name, len(event.created)) for event in events], [
+            (None, None, 1), (self.inventory, "Clamp", 2), (self.inventory, None, 2),
+        ])
 
     def test_an_amount_is_needed_only_without_a_price(self):
         self.offer(price=None)

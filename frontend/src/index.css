@@ -152,5 +152,9 @@
   html {
     @apply font-sans;
     }
+  /* Keep a focused field above the save bar instead of behind it. */
+  html:has([data-save-bar]) {
+    scroll-padding-bottom: 6rem;
+    }
 }
 

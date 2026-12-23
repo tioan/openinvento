@@ -99,7 +99,7 @@ class LowStockApiTests(TestCase):
             "Boolean minimum": self.article("Boolean minimum", quantity=0, minimum=True),
             "Untracked": self.article("Untracked", quantity=0, minimum=5, stock_tracking=False),
         }
-        sync_low_stock_notifications(self.user)
+        sync_low_stock_notifications()
         notified = {
             notification.metadata["article_name"]
             for notification in Notification.objects.filter(user=self.user, kind="low_stock")

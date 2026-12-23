@@ -33,10 +33,17 @@ without running the module's code:
 - `uses` lists the extension points: `entry-card` (a card in the
   `entry-details` slot), `dashboard-card` (a card in the `dashboard` slot),
   `page` (its own page with a sidebar entry),
-  `setting-page` (a per-inventory settings page), and `public-page` (pages or
-  API endpoints for people who aren't signed in). The
-  instance settings show a fixed sentence for each, and enabling a module with
-  `public-page` asks for confirmation.
+  `setting-page` (a per-inventory settings page), `user-setting-page` (a page in
+  the personal settings), `list-actions` (actions for selected entries), `notify` (notifications of its
+  own kinds), `outbound` (sends data to other servers), and `public-page` (pages
+  or API endpoints for people who aren't signed in). The instance settings show
+  a fixed sentence for each, and enabling a module with `public-page` or
+  `outbound` asks for confirmation.
+
+- `settings` (optional) lists typed settings, see [Settings](#settings).
+
+- `api` and `requires` are only for modules from outside of this repository, see
+  [Version of the module API](#version-of-the-module-api).
 
 The manifest is read strictly: a missing file, unknown keys, unknown `uses`
 values or a missing `name` stop the start with a message that names the module
@@ -70,6 +77,28 @@ Names of categories, tags and manufacturers can be internal. A public page that
 visitors can filter by them uses `modules/public_filters.py`, in which the owner
 releases each one, and the components in `src/components/filtered-list`: search,
 filters, their settings, the photos of a card, and long lists in steps.
+
+## Version of the module API
+
+What this page describes is the contract between core and modules. Its version is
+`API_VERSION` in `modules/contract.py`. Modules in this repository are changed
+together with core and don't name it. A module from outside names the version it
+was written for, and the later additions it needs:
+
+```json
+"api": 1,
+"requires": ["some-addition"]
+```
+
+A module that doesn't fit isn't loaded, and none of its code runs. The instance
+settings show it with the reason, it can't be enabled, and a system check
+(`modules.W001`) warns about it. Its data stays in the database.
+
+For changes to core:
+
+- Something is removed, or changed so that existing modules break: raise
+  `API_VERSION` and empty `ADDITIONS`.
+- Something is added: add a name for it to `ADDITIONS`.
 
 ## Django app
 
@@ -186,6 +215,116 @@ Return only what the user may see. The module `metrics` shows instance
 administrators the counts of every inventory, so decide whether being one is
 enough for your numbers.
 
+## Settings
+
+A module that only needs a few settings doesn't need a model, an API or a form
+for them. It lists them in `module.json`, for the whole instance
+(administrators change them in the instance settings, next to the module) or for
+each inventory (its members change them in the inventory settings):
+
+```json
+"settings": {
+  "instance": [
+    {"key": "keep_days", "label": "Days to keep messages", "type": "number", "default": 7, "min": 1, "max": 90}
+  ],
+  "inventory": [
+    {"key": "public_default", "label": "New collections are public", "type": "bool"},
+    {"key": "size", "label": "Size", "type": "select", "options": [{"value": "s", "label": "Small"}]}
+  ]
+}
+```
+
+- `key`, `label` and `type` are required, `description` and `default` are
+  optional. Types: `string`, `secret`, `bool`, `number` (with optional `min` and
+  `max`) and `select` (with `options`).
+- Without a `default`, a `bool` is `false` and everything else is `None`.
+- A `secret` is stored encrypted. The frontend only learns whether there is one.
+- The texts are English. Translations are in the locale files, below
+  `modules.<module-name>.settings.<key>`: `label`, `description` and
+  `options.<value>`.
+
+```python
+from modules.module_settings import get_module_setting
+
+get_module_setting("<module-name>", "keep_days")
+get_module_setting("<module-name>", "public_default", inventory=inventory)
+```
+
+A stored value that doesn't fit any more, for example after an update with a lower
+`max`, counts as not set. The settings of an inventory are shown on the module's
+settings page if it has one, otherwise on a page of their own. They can only be
+changed by people who are signed in, not with an API key.
+
+## Notifications
+
+A module notifies people with `notify_users()`. It registers its kinds of
+notifications in the `ready()` of its app config and lists `notify` in its
+`module.json`; a system check (`modules.E002`) fails if it doesn't:
+
+```python
+from modules.notify import register_notification_kind
+
+register_notification_kind("<kind>", module="<module-name>")
+```
+
+A kind that concerns the whole instance and not one inventory is registered with
+`about_inventory=False`, so the webhooks of inventories don't offer it.
+
+```python
+from account_auth.services import notify_users
+
+notify_users(
+    inventory.users.all(), kind="<kind>", title="...", message="...", link="/app/...",
+    inventory=inventory, entry=entry,
+)
+```
+
+Call it once for everyone, not once per person, so that it counts as one event.
+`inventory` also tells the webhooks of the inventory, which every member can see.
+Leave it out for something the other members shouldn't hear about.
+With a `source_key`, people who already have the notification get it updated
+instead of a second one. `create_notification()` is for a single person.
+
+A module that passes notifications on registers a handler:
+
+```python
+from modules.notify import register_notification_handler
+
+register_notification_handler("<module-name>", store_for_sending)
+```
+
+It gets a `NotificationEvent` with the notifications that are new, in the same
+transaction. It must not send anything itself, because it runs inside the request
+or job. If it fails, the error is logged and the notifications in the app stay.
+
+## Changes of entries
+
+A module can hear about every entry that is created, updated, moved or deleted,
+or whose quantity changes, no matter if it was done in the app, with an API key,
+by the AI chat or through MCP:
+
+```python
+from inventory.entry_events import register_entry_event_handler
+
+register_entry_event_handler("<module-name>", store_for_later)
+```
+
+The handler gets an `EntryEvent` with `kind`, `entry`, `changes` (the values
+before and after, by field) and `user`. As for notifications, it runs in the same
+transaction as the change and only stores what it has to do. It also runs while
+its module is disabled, so it checks that itself.
+
+A module that changes entries itself without `InventoryEntrySerializer` wraps the
+change, so that the others hear about it:
+
+```python
+from inventory.entry_events import entry_changes_by, track_entry_changes
+
+with entry_changes_by(request.user), track_entry_changes(entry):
+    entry.quantity -= 1
+    entry.save()
+```
+
 ## Daily jobs
 
 A module can run a job once a day. It registers the job in the `ready()` of its
@@ -201,6 +340,21 @@ The job runs in the scheduler process at midnight server time, or at the time
 passed as `run_at`. After a start it runs once right away if that time has
 passed, so it must do no harm when it runs twice a day. It also runs while the
 module is disabled, because the module's data is kept.
+
+## Interval jobs
+
+A job that has to run more often than once a day is registered the same way,
+with the pause between two runs in seconds:
+
+```python
+from modules.interval_jobs import register_module_interval_job
+
+register_module_interval_job("<module-name>: send messages", send_messages, seconds=5)
+```
+
+It runs in the scheduler process in a thread of its own, so it may wait for the
+network. If it fails, the error is logged and it runs again after the pause. It
+doesn't run if the instance sets `ENABLE_TASK_SCHEDULER=false`.
 
 ## Filters for the search
 
@@ -287,6 +441,29 @@ A page for people who aren't signed in is registered with
 `/public/<module-name>/<path>`, outside the app layout. As with the scan
 handler below, the component asks the module's public API, and the module lists
 `public-page`.
+
+`registerUserSettingPage` does the same for the personal settings of a user. It
+takes the same fields, its component gets no props, and the module lists
+`user-setting-page`.
+
+`registerListAction` adds an action for the entries that somebody selected in a
+list (on the pages of areas and boxes). The module lists `list-actions`:
+
+```ts
+registerListAction({
+  module: "<module-name>",
+  id: "add",
+  labelKey: "<module-name>.addSelected",
+  icon: PlusIcon,
+  entryTypes: ["article", "box"],
+  component: AddDialog,
+})
+```
+
+The button is in the bar that shows up while entries are being selected. The
+component gets the selected `entries` and `onClose(done)`: `true` ends the
+selection, `false` keeps it. Only entries of the types in `entryTypes` can be
+selected, and without a registered action there is no selection at all.
 
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the

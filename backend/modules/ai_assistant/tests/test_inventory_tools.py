@@ -2,7 +2,7 @@ from django.test import TestCase
 from rest_framework.exceptions import ValidationError
 
 from account_auth.models import CustomUser
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import ArticleCategory, Inventory, InventoryEntry, Tag
 from modules.ai_assistant.inventory_tools import execute_inventory_tool
 
 
@@ -130,29 +130,6 @@ class InventoryToolTests(TestCase):
 
         self.assertFalse(InventoryEntry.objects.filter(name="First").exists())
 
-    def test_tools_accept_printed_identifiers(self):
-        area = InventoryEntry.objects.create(inventory=self.inventory, name="Workshop", type="area")
-
-        def run(tool, **arguments):
-            return execute_inventory_tool(self.inventory, self.user, tool, arguments)
-
-        outer = run("create_entry", name="Toolbox", entry_type="box", parent=area.identifier)
-        inner = run("create_entry", name="Screws", entry_type="box", parent=area.identifier)
-        moved = run("update_entry", identifier=inner["identifier"], parent=outer["identifier"])
-        [created] = run("create_entries", entries=[
-            {"ref": "drills", "name": "Drills", "entry_type": "box", "parent": outer["identifier"]},
-        ])
-
-        self.assertEqual(outer["parent"], str(area.uuid))
-        self.assertEqual(moved["parent"], outer["uuid"])
-        self.assertEqual(created["parent"], outer["uuid"])
-        self.assertEqual(run("get_entry", identifier=outer["identifier"])["uuid"], outer["uuid"])
-        self.assertEqual(run("get_entry", identifier=outer["uuid"])["uuid"], outer["uuid"])
-
-    def test_unknown_identifier_is_reported(self):
-        with self.assertRaisesMessage(ValueError, "Entry not found in this inventory."):
-            execute_inventory_tool(self.inventory, self.user, "get_entry", {"identifier": "NOPE123"})
-
     def test_search_finds_what_the_search_page_finds(self):
         def tool(tool_name, **arguments):
             return execute_inventory_tool(self.inventory, self.user, tool_name, arguments)
@@ -175,3 +152,54 @@ class InventoryToolTests(TestCase):
         tool("update_entry", identifier=drill["uuid"], name="Impact driver")
         self.assertEqual(found("impact bosch"), ["Impact driver"])
         self.assertEqual([entry["name"] for entry in tool("list_contents", identifier=area["uuid"])["entries"]], ["Impact driver"])
+
+    def test_search_filters_by_tag_and_category(self):
+        def tool(tool_name, **arguments):
+            return execute_inventory_tool(self.inventory, self.user, tool_name, arguments)
+
+        category = ArticleCategory.objects.create(inventory=self.inventory, name="electronics")
+        tools, cables = (Tag.objects.create(inventory=self.inventory, name=name) for name in ("Tools", "Cables"))
+        other = Inventory.objects.create(name="Other inventory")
+        Tag.objects.create(inventory=other, name="Secret")
+        for name, tags, of_category in (
+            ("Cordless drill", (tools,), None), ("Soldering iron", (tools, cables), category), ("Tools catalog", (), category),
+        ):
+            InventoryEntry.objects.create(inventory=self.inventory, name=name, type="article", category=of_category).tags.set(tags)
+
+        def found(**arguments):
+            return [entry["name"] for entry in tool("search_entries", **arguments)]
+
+        self.assertEqual(found(tags=["Tools"]), ["Cordless drill", "Soldering iron"])
+        self.assertEqual(found(tags=[" tools", "CABLES"]), ["Soldering iron"])
+        self.assertEqual(found(tags="Tools"), ["Cordless drill", "Soldering iron"])
+        self.assertEqual(found(category="Electronics"), ["Soldering iron", "Tools catalog"])
+        self.assertEqual(found(query="iron", category="electronics", tags=["Tools"], entry_type="article"), ["Soldering iron"])
+        self.assertEqual(len(found(query="", category="", tags=[])), 3)
+        self.assertEqual(len(found(query=None, category=None, tags=None, entry_type="article")), 3)
+        # "Nothing found" would be a wrong answer to a wrong name.
+        for arguments, hint in (({"tags": ["Secret"]}, "list_tags"), ({"category": "Tools"}, "list_categories"), ({"tags": [1]}, "list of names")):
+            with self.assertRaisesMessage(ValueError, hint):
+                tool("search_entries", **arguments)
+
+    def test_tools_accept_printed_identifiers(self):
+        area = InventoryEntry.objects.create(inventory=self.inventory, name="Workshop", type="area")
+
+        def run(tool, **arguments):
+            return execute_inventory_tool(self.inventory, self.user, tool, arguments)
+
+        outer = run("create_entry", name="Toolbox", entry_type="box", parent=area.identifier)
+        inner = run("create_entry", name="Screws", entry_type="box", parent=area.identifier)
+        moved = run("update_entry", identifier=inner["identifier"], parent=outer["identifier"])
+        [created] = run("create_entries", entries=[
+            {"ref": "drills", "name": "Drills", "entry_type": "box", "parent": outer["identifier"]},
+        ])
+
+        self.assertEqual(outer["parent"], str(area.uuid))
+        self.assertEqual(moved["parent"], outer["uuid"])
+        self.assertEqual(created["parent"], outer["uuid"])
+        self.assertEqual(run("get_entry", identifier=outer["identifier"])["uuid"], outer["uuid"])
+        self.assertEqual(run("get_entry", identifier=outer["uuid"])["uuid"], outer["uuid"])
+
+    def test_unknown_identifier_is_reported(self):
+        with self.assertRaisesMessage(ValueError, "Entry not found in this inventory."):
+            execute_inventory_tool(self.inventory, self.user, "get_entry", {"identifier": "NOPE123"})

@@ -520,6 +520,14 @@
       "warranty_months": "Periodo de garantía en meses",
       "manufacturer": "Fabricante"
     },
+    "selection": {
+      "all": "Seleccionar todo",
+      "count_one": "{{count}} seleccionado",
+      "count_other": "{{count}} seleccionados",
+      "label": "Acciones para las entradas seleccionadas",
+      "start": "Seleccionar",
+      "stop": "Terminar la selección"
+    },
     "view": {
       "grid": "Vista de cuadrícula",
       "label": "Distribución del inventario",
@@ -616,6 +624,11 @@
       "bySomeone": "reservado por otro miembro"
     },
     "settings": {
+      "reminderDays_one": "{{count}} día antes",
+      "reminderDays_other": "{{count}} días antes",
+      "reminders": "Recordatorios",
+      "remindersHint": "Recibes una notificación antes del primer día de tu reserva y antes de que venza tu préstamo, y otra cuando está vencido. Se aplica a todos los miembros de este inventario.",
+      "remindersOff": "Desactivados",
       "showNames": "Mostrar quién presta y reserva",
       "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos, las reservas y los problemas de los demás. Las notas de los préstamos y las reservas siempre son privadas."
     },
@@ -939,6 +952,109 @@
       "name": "Métricas de Prometheus",
       "description": "Ofrece el número de inventarios, entradas, miembros y usuarios para Prometheus en /api/metrics/. Los scrapers inician sesión con una clave de API."
     },
+    "notifications": {
+      "add": "Añadir un canal",
+      "addEmail": "Recibir correos",
+      "addEmailHint": "A {{address}}, la dirección de tu cuenta.",
+      "addService": "Añadir servicio",
+      "changeUrl": "Cambiar URL",
+      "channels": {
+        "description": "Recibe tus notificaciones también por correo o en un servicio de chat o push.",
+        "title": "Notificaciones fuera de la aplicación"
+      },
+      "deleteConfirm": "¿Eliminar {{name}}? Ya no recibirás notificaciones allí.",
+      "description": "Envía las notificaciones de la aplicación también por correo o a servicios de chat y push como ntfy, Matrix o Telegram. Cada persona elige lo que recibe. Los inventarios pueden llamar a webhooks.",
+      "emailName": "Correo",
+      "enableChannel": "Enviar notificaciones a {{name}}",
+      "errors": {
+        "account_without_email": "Tu cuenta no tiene dirección de correo.",
+        "channel_exists": "Ya recibes notificaciones por correo.",
+        "connection_failed": "No se pudo contactar con el servidor.",
+        "email_login_failed": "El servidor de correo no aceptó el inicio de sesión de esta instancia.",
+        "email_not_configured": "Esta instancia no tiene servidor de correo.",
+        "expired": "Era demasiado antigua para enviarla.",
+        "internal_error": "Algo falló en esta instancia. El registro del servidor dice más.",
+        "invalid_webhook_url": "Introduce una dirección que empiece por https:// o http://.",
+        "no_address": "Tu cuenta no tiene dirección de correo.",
+        "not_accepted": "No se pudo contactar con el servicio o no aceptó el mensaje. Comprueba la URL.",
+        "own_targets_disabled": "Un administrador ha desactivado la opción de añadir servicios y webhooks.",
+        "rejected": "El servidor rechazó el mensaje.",
+        "sender_not_running": "Ahora mismo no se envía nada, porque el planificador de tareas de esta instancia no está en marcha.",
+        "target_not_allowed": "No se pueden enviar mensajes a esta dirección. Un administrador puede permitir redes con NOTIFICATIONS_ALLOWED_NETWORKS.",
+        "timed_out": "El servidor tardó demasiado en responder.",
+        "too_many_channels": "No puedes tener más de {{limit}} canales.",
+        "too_many_tests": "Espera un minuto antes de la siguiente prueba.",
+        "too_many_webhooks": "Un inventario no puede tener más de {{limit}} webhooks.",
+        "unknown_service": "Esta no es la URL de un servicio compatible.",
+        "url_unreadable": "La URL guardada ya no se puede leer. Introdúcela de nuevo."
+      },
+      "kinds": {
+        "date_reminder": "Recordatorios de fechas",
+        "entry_created": "Elemento creado",
+        "entry_deleted": "Elemento eliminado",
+        "entry_moved": "Elemento movido",
+        "entry_quantity_changed": "Cantidad modificada",
+        "entry_updated": "Elemento modificado",
+        "loan_due": "Un préstamo vence pronto",
+        "loan_overdue": "Un préstamo está vencido",
+        "loan_request": "Solicitudes de préstamo",
+        "low_stock": "Existencias bajas",
+        "publicpage": "Mensajes de personas que encontraron algo",
+        "purchase_request": "Solicitudes de compra",
+        "reservation_start": "Tu reserva empieza pronto",
+        "update_available": "Nuevas versiones de OpenInvento (administradores)"
+      },
+      "kindsTitle": "Lo que recibes aquí",
+      "lastFailed": "No se pudo enviar la última notificación: {{error}}",
+      "lastRetry": "La última notificación aún no se pudo enviar y se volverá a intentar: {{error}}",
+      "name": "Notificaciones fuera de la aplicación",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "Mi teléfono",
+      "newUrl": "Nueva URL",
+      "requestFailed": "No ha funcionado. Inténtalo de nuevo.",
+      "sendTest": "Enviar prueba",
+      "servicesLink": "Servicios y sus URL",
+      "settings": {
+        "allow_own_targets": {
+          "description": "Si no, solo se pueden añadir correos a la dirección de la cuenta. Los servicios y webhooks existentes siguen funcionando.",
+          "label": "Todos pueden añadir servicios y webhooks"
+        },
+        "keep_days": {
+          "description": "Solo cuándo y cómo se enviaron, no lo que decían.",
+          "label": "Días que se conserva la lista de mensajes enviados"
+        }
+      },
+      "states": {
+        "failed": "Fallido",
+        "pending": "En espera",
+        "sending": "Enviando",
+        "sent": "Enviado"
+      },
+      "testRunning": "Enviando la prueba…",
+      "testSent": "La prueba se envió.",
+      "testTimeout": "La prueba aún no se ha enviado. Quizá el planificador de tareas de esta instancia no esté en marcha.",
+      "url": "URL del servicio",
+      "urlHint": "En el formato de Apprise. Se guarda cifrada y no se vuelve a mostrar.",
+      "webhooks": {
+        "add": "Añadir webhook",
+        "deleteConfirm": "¿Eliminar {{name}}? Ya no se llamará.",
+        "description": "Llama a otro servidor cuando ocurra algo en este inventario.",
+        "enable": "Llamar a {{name}}",
+        "events": "Eventos",
+        "hideDeliveries": "Ocultar las últimas solicitudes",
+        "keyOnce": "Clave de firma, solo se muestra ahora. El receptor comprueba con ella que una solicitud viene de aquí:",
+        "leftOutEvent": "Resumen de eventos omitidos",
+        "newKey": "Nueva clave de firma",
+        "newKeyConfirm": "¿Crear una nueva clave de firma? La anterior deja de funcionar al instante.",
+        "noDeliveries": "Ninguna solicitud reciente.",
+        "sendAgain": "Enviar de nuevo",
+        "showDeliveries": "Mostrar las últimas solicitudes",
+        "testEvent": "Prueba",
+        "title": "Webhooks",
+        "url": "Dirección",
+        "urlHint": "Se guarda cifrada y solo se vuelve a mostrar el nombre del servidor."
+      }
+    },
     "publicpage": {
       "name": "Página pública",
       "description": "Muestra una página de contacto a quien escanee una etiqueta sin iniciar sesión, para que pueda avisar de un objeto encontrado."
@@ -949,7 +1065,13 @@
     },
     "collections": {
       "name": "Colecciones",
-      "description": "Agrupa artículos y cajas de distintas ubicaciones en colecciones con nombre, descripción e imagen de portada. Los propietarios pueden compartir una colección mediante un enlace público."
+      "description": "Agrupa artículos y cajas de distintas ubicaciones en colecciones con nombre, descripción e imagen de portada. Los propietarios pueden compartir una colección mediante un enlace público.",
+      "settings": {
+        "public_default": {
+          "description": "Cualquiera que tenga el enlace puede verlas. El propietario puede volver a hacer privada una colección.",
+          "label": "Las colecciones nuevas son públicas"
+        }
+      }
     },
     "sales": {
       "name": "Ventas",
@@ -1052,12 +1174,16 @@
     "close": "Cerrar escáner",
     "description": "Apunta la cámara a un código de barras o código QR.",
     "errors": {
+      "light": "No se pudo cambiar la luz de la cámara.",
       "lookup": "No se pudo encontrar el elemento escaneado.",
       "unavailable": "El acceso a la cámara no está disponible en este navegador."
     },
+    "light": "Luz de la cámara",
     "lookingUp": "Buscando el elemento del inventario...",
     "preparing": "Preparando la cámara...",
     "retry": "Reintentar búsqueda",
+    "slowStart": "Está tardando más de lo normal. Si el navegador pide acceso a la cámara, permítelo, o vuelve a iniciarla.",
+    "startAgain": "Volver a iniciar",
     "starting": "Iniciando la cámara...",
     "title": "Escanear un código"
   },
@@ -1186,6 +1312,19 @@
     }
   },
   "settings": {
+    "moduleSettings": {
+      "description": "Ajustes del módulo {{name}} para este inventario.",
+      "failed": "No ha funcionado. Inténtalo de nuevo.",
+      "invalid": "Comprueba el valor de «{{label}}».",
+      "loading": "Cargando ajustes…",
+      "notSet": "Sin definir",
+      "removeSecret": "Eliminar {{label}}",
+      "save": "Guardar ajustes",
+      "saved": "Guardado.",
+      "secretSaved": "Guardado. Introduce uno nuevo para reemplazarlo.",
+      "secretUnreadable": "El valor guardado ya no se puede leer. Introdúcelo de nuevo.",
+      "title": "Ajustes de {{name}}"
+    },
     "UISettings": "Configuración de la interfaz de usuario",
     "accountLoadError": "No se pudieron cargar los datos de tu cuenta.",
     "accountName": "Nombre visible",
@@ -1218,13 +1357,23 @@
       "modules": {
         "description": "Elige qué módulos opcionales están disponibles en esta instancia",
         "noAvailableModules": "No hay módulos opcionales instalados.",
+        "outboundConfirm": "{{name}} envía datos de esta instancia a otros servidores. ¿Activarlo?",
+        "problems": {
+          "missing": "Falta: {{names}}.",
+          "needs_newer_core": "Este módulo no está en marcha: necesita una versión más reciente de OpenInvento.",
+          "needs_newer_module": "Este módulo no está en marcha: se escribió para una versión anterior de OpenInvento y necesita una actualización."
+        },
         "title": "Módulos",
         "uses": {
           "entry-card": "Muestra una tarjeta en las páginas de las entradas.",
+          "list-actions": "Añade a las listas acciones para las entradas seleccionadas.",
+          "notify": "Envía notificaciones.",
+          "outbound": "Envía datos de esta instancia a otros servidores.",
           "page": "Añade su propia página a la barra lateral.",
           "setting-page": "Añade una página de ajustes a cada inventario.",
           "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión.",
-          "dashboard-card": "Muestra una tarjeta en la página de inicio."
+          "dashboard-card": "Muestra una tarjeta en la página de inicio.",
+          "user-setting-page": "Añade una página a los ajustes personales de cada persona."
         },
         "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?",
         "updateError": "No se pudieron actualizar los módulos activados."
@@ -1916,6 +2065,16 @@
     }
   },
   "collections": {
+    "addSelected": {
+      "choose": "Elige una colección",
+      "collection": "Colección",
+      "description_one": "{{count}} entrada. Si ya está en la colección, no cambia nada.",
+      "description_other": "{{count}} entradas. Las que ya están en la colección se quedan ahí.",
+      "failed": "No se han podido añadir las entradas.",
+      "none": "En este inventario no hay ninguna colección que puedas modificar.",
+      "title": "Añadir a una colección"
+    },
+    "newPublicHint": "En este inventario, las colecciones nuevas son públicas: cualquiera que tenga el enlace puede verlas. Después puedes hacerla privada.",
     "pageDescription": "Artículos y cajas agrupados entre ubicaciones, p. ej. «Herramientas eléctricas» o «Material de camping».",
     "loading": "Cargando colecciones…",
     "empty": "Todavía no hay colecciones en este inventario.",
@@ -2641,6 +2800,7 @@
   "filteredList": {
     "label": "Filtros",
     "manufacturer": "Fabricante",
+    "noTags": "Sin etiquetas",
     "type": "Tipo de producto",
     "tag": "Etiquetas",
     "all": "Todos",
