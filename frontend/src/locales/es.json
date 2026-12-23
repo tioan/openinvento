@@ -1049,12 +1049,16 @@
     "close": "Cerrar escáner",
     "description": "Apunta la cámara a un código de barras o código QR.",
     "errors": {
+      "light": "No se pudo cambiar la luz de la cámara.",
       "lookup": "No se pudo encontrar el elemento escaneado.",
       "unavailable": "El acceso a la cámara no está disponible en este navegador."
     },
+    "light": "Luz de la cámara",
     "lookingUp": "Buscando el elemento del inventario...",
     "preparing": "Preparando la cámara...",
     "retry": "Reintentar búsqueda",
+    "slowStart": "Está tardando más de lo normal. Si el navegador pide acceso a la cámara, permítelo, o vuelve a iniciarla.",
+    "startAgain": "Volver a iniciar",
     "starting": "Iniciando la cámara...",
     "title": "Escanear un código"
   },

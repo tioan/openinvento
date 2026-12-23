@@ -2169,12 +2169,16 @@
     "close": "Scanner schließen",
     "description": "Richte die Kamera auf einen Barcode oder QR-Code.",
     "errors": {
+      "light": "Das Kameralicht ließ sich nicht umschalten.",
       "lookup": "Das gescannte Element konnte nicht gefunden werden.",
       "unavailable": "Kamerazugriff ist in diesem Browser nicht verfügbar."
     },
+    "light": "Kameralicht",
     "lookingUp": "Inventarelement wird gesucht...",
     "preparing": "Kamera wird vorbereitet...",
     "retry": "Suche wiederholen",
+    "slowStart": "Das dauert länger als sonst. Erlaube die Kamera, falls der Browser danach fragt, oder starte sie neu.",
+    "startAgain": "Neu starten",
     "starting": "Kamera wird gestartet...",
     "title": "Code scannen"
   },
