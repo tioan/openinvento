@@ -85,6 +85,21 @@ passed as `run_at`. After a start it runs once right away if that time has
 passed, so it must do no harm when it runs twice a day. It also runs while the
 module is disabled, because the module's data is kept.
 
+## Interval jobs
+
+A job that has to run more often than once a day is registered the same way,
+with the pause between two runs in seconds:
+
+```python
+from modules.interval_jobs import register_module_interval_job
+
+register_module_interval_job("<module-name>: send messages", send_messages, seconds=5)
+```
+
+It runs in the scheduler process in a thread of its own, so it may wait for the
+network. If it fails, the error is logged and it runs again after the pause. It
+doesn't run if the instance sets `ENABLE_TASK_SCHEDULER=false`.
+
 ## Frontend
 
 A module's frontend lives in `frontend/modules/<module-name>/`. To show a
