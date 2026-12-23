@@ -13,6 +13,7 @@ from django.db.models import F, Q
 
 from .label_codes import normalize_label_code
 from .models import ArticleFieldValue, Barcode, InventoryEntry
+from .pieces import serial_numbers_of
 
 # The key of the default field in category_defaults.py.
 MANUFACTURER_FIELD = "manufacturer"
@@ -65,6 +66,15 @@ class Words:
             for word, umlauts, code in self._words
         ) or (self._label_code is not None and self._label_code in codes)
 
+    def any_in(self, code):
+        """Whether at least one of the words is in this code."""
+        plain, spelled = _spellings(code)
+        joined = code.replace("-", "").casefold()
+        return any(
+            word in plain or umlauts in spelled or (code_word and code_word in joined)
+            for word, umlauts, code_word in self._words
+        )
+
 
 @dataclass(slots=True)
 class _Entry:
@@ -103,6 +113,9 @@ def _load(entries, with_texts):
         for pk, code in Barcode.objects.filter(entry__in=entries).order_by().values_list("entry", "value"):
             if pk in found:  # Not if it was added after the first query.
                 found[pk].codes.append(code)
+        for pk, matches in serial_numbers_of(entries).items():
+            if pk in found:
+                found[pk].codes += [match["serial_number"] for match in matches]
     values = visible_field_values(entries).filter(Q(field__key=MANUFACTURER_FIELD) | Q(field__field_type__in=("text", "barcode")))
     # A field of the category comes last, so its manufacturer wins over that of the global field.
     values = values.order_by(F("field__category").asc(nulls_first=True))

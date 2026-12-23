@@ -9,6 +9,7 @@ from .views import (
     CodeLookupView,
     CodePdfView,
     DashboardView,
+    EntryPiecesView,
     ExportInventoryView,
     ImportInventoryView,
     InventoryEntryViewSet,
@@ -18,6 +19,9 @@ from .views import (
     LabelPrinterOptionsView,
     LabelPrinterView,
     MagicArticleImportView,
+    PieceBackView,
+    PieceGoneView,
+    PieceView,
     QrCodeSettingsView,
     SearchExportView,
     SearchFiltersView,
@@ -34,6 +38,10 @@ router.register(r"tags", TagViewSet, basename="tag")
 
 urlpatterns = [
     path("entries/magic-import/", MagicArticleImportView.as_view(), name="magic-article-import"),
+    path("entries/<uuid:entry_uuid>/pieces/", EntryPiecesView.as_view(), name="entry-pieces"),
+    path("pieces/<uuid:piece_uuid>/", PieceView.as_view(), name="piece"),
+    path("pieces/<uuid:piece_uuid>/gone/", PieceGoneView.as_view(), name="piece-gone"),
+    path("pieces/<uuid:piece_uuid>/back/", PieceBackView.as_view(), name="piece-back"),
     path("article-attachments/", ArticleAttachmentsView.as_view(), name="article-attachments"),
     path("inventories/<uuid:inventory_uuid>/members/", InventoryMembersView.as_view(), name="inventory-members"),
     path("inventories/<uuid:inventory_uuid>/members/<uuid:user_uuid>/", InventoryMembersView.as_view(), name="inventory-member-delete"),

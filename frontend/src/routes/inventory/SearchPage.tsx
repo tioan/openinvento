@@ -94,6 +94,8 @@ export default function SearchPage() {
       const target = await openInventoryOfEntry({
         uuid: entry.uuid, identifier: entry.identifier, name: entry.name, type: entry.type,
         inventory: { uuid: entry.inventory, name: "" }, matched_by: "identifier",
+        // A single match is what was looked for, so the page marks it.
+        serial_number: entry.serial_numbers.length === 1 ? entry.serial_numbers[0] : undefined,
       })
       if (!target) return
       if (target.inventoryChanged) window.location.assign(target.path)
@@ -235,6 +237,11 @@ function ResultCard({ entry, inventoryName, onOpen }: { entry: SearchResult; inv
   const subtitle = [
     entry.identifier,
     entry.type === "article" ? t("search.quantity", { count: entry.quantity ?? 0 }) : t(`search.types.${entry.type}`),
+    entry.serial_numbers.length > 0 && t("search.serialNumbers", {
+      numbers: entry.serial_numbers
+        .map((found) => found.gone ? `${found.serial_number} (${t("articles.pieces.noLongerInStock")})` : found.serial_number)
+        .join(", "),
+    }),
     inventoryName,
   ].filter(Boolean).join(" · ")
   if (entry.type === "article") {

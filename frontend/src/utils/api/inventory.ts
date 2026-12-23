@@ -88,10 +88,32 @@ export type Article = InventoryEntry & {
   category_fields: CategoryField[]
 }
 
+// One item of an article with its own serial number. Gone pieces are kept and have the time they left.
+export type Piece = {
+  uuid: string
+  entry: string
+  serial_number: string
+  note: string
+  gone_at: string | null
+  created_at: string
+  // Other articles of the inventory with the same serial number.
+  other_entries: { uuid: string; name: string }[]
+}
+export type NewPiece = Pick<Piece, "serial_number" | "note">
+// Every change of a piece answers with this, because most of them also change the stock.
+export type PiecesState = {
+  quantity: number
+  // The value of the category field that the first pieces take over.
+  field_serial_number: string | null
+  pieces: Piece[]
+}
+// A serial number that a search or a scan has found. Without a piece, it's the one in the category field.
+export type SerialNumberMatch = { serial_number: string; piece: string | null; gone: boolean }
+
 export type MagicArticleDraft = Pick<Article, "name" | "description" | "quantity" | "icon" | "area" | "shelf" | "box" | "category" | "stock_tracking">
 
-// columns has the values that were asked for with the parameter columns.
-export type SearchResult = InventoryEntry & { columns?: Record<string, unknown> }
+// serial_numbers has those that match the search. columns has the values that were asked for with the parameter columns.
+export type SearchResult = InventoryEntry & { serial_numbers: SerialNumberMatch[]; columns?: Record<string, unknown> }
 // A manufacturer, category or tag, and how many entries are left with it. The key "" stands for entries without one.
 export type SearchChoice = { key: string; name: string; count: number }
 export type SearchPageResult = {
@@ -190,10 +212,12 @@ export type CodeLookupMatch = {
   name: string
   type: "article" | "area" | "shelf" | "box" | "category" | "field"
   inventory: { uuid: string; name: string }
-  matched_by: "label_code" | "identifier" | "barcode"
+  matched_by: "label_code" | "identifier" | "barcode" | "serial_number"
+  // Only for a match by serial number.
+  serial_number?: SerialNumberMatch
 }
 
-// An identifier matches one entry, a barcode can match several. No match is a 404.
+// An identifier matches one entry, a barcode or serial number can match several. No match is a 404.
 export type CodeLookupResult = { matches: CodeLookupMatch[] }
 
 export type InventoryUser = {
@@ -435,6 +459,8 @@ function entryEndpoint(kind: string) { return entryTypeForPath[kind] ? entryPath
 
 export const inventoryApi = {
   createInventory: (name: string) => postData<Inventory>("/api/inventories/", { name }),
+  addPieces: (entry: string, payload: { pieces: NewPiece[]; raise_stock?: boolean; take_field?: boolean }) =>
+    postData<PiecesState>(`/api/entries/${entry}/pieces/`, payload),
   addMember: (inventory: string, userUuid: string) =>
     postData<InventoryUser>(`/api/inventories/${inventory}/members/`, { user_uuid: userUuid }),
   create: async <T>(kind: EntityPath, payload: CreatePayload) => {
@@ -456,6 +482,7 @@ export const inventoryApi = {
   deleteMCPToken: (inventory: string, token: number) => deleteData<void>(`/api/mcp/inventories/${inventory}/tokens/${token}/`),
   deleteInventory: (inventory: string) =>
     deleteData<void>(`/api/inventories/${inventory}/`),
+  deletePiece: (uuid: string) => deleteData<void>(`/api/pieces/${uuid}/`),
   deleteThirdPartyProvider: (uuid: string) =>
     deleteData<void>(`/api/third-party-providers/${uuid}/`),
   exportInventoryCsv: (inventory: string) =>
@@ -484,6 +511,7 @@ export const inventoryApi = {
   getEntry: <T>(uuid: string) => getEntry<T>(uuid),
   getMembership: (inventory: string) =>
     fetchData<InventoryMembership>(`/api/inventories/${inventory}/members/`),
+  getPieces: (entry: string) => fetchData<PiecesState>(`/api/entries/${entry}/pieces/`),
   listArticleAttachments: (entry: string) =>
     fetchData<ArticleAttachment[]>(`/api/article-attachments/?entry=${encodeURIComponent(entry)}`),
   listArticles: (query?: Omit<EntryQuery, "type">) =>
@@ -525,6 +553,8 @@ export const inventoryApi = {
     if (provider) payload.append("provider", provider)
     return postData<{ articles: MagicArticleDraft[] }>("/api/entries/magic-import/", payload)
   },
+  movePiece: (uuid: string, move: "gone" | "back", changeStock: boolean) =>
+    postData<PiecesState>(`/api/pieces/${uuid}/${move}/`, { change_stock: changeStock }),
   remove: (kind: EntityPath, uuid: string, queryParams?: Record<string, unknown>) =>
     deleteData<void>(`${entryEndpoint(kind)}${uuid}/`, queryParams),
   removeArticleAttachment: (id: number) =>
@@ -543,6 +573,7 @@ export const inventoryApi = {
   },
   updateInventory: (inventory: string, changes: Partial<Pick<Inventory, "name" | "label_code_grouping">>) =>
     patchData<Inventory>(`/api/inventories/${inventory}/`, changes),
+  updatePiece: (uuid: string, changes: Partial<NewPiece>) => patchData<PiecesState>(`/api/pieces/${uuid}/`, changes),
   updateThirdPartyProvider: (uuid: string, payload: { name?: string; api_key?: string }) =>
     patchData<ThirdPartyProvider>(`/api/third-party-providers/${uuid}/`, payload),
   uploadArticleAttachment: (entry: string, file: File) => {

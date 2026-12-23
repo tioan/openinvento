@@ -8,8 +8,8 @@ import {
 
 // A label can contain a bare code or a scan URL: {SCAN_BASE_URL or APP_URL}/i/{label code} or, for labels
 // printed with the identifier, {SCAN_BASE_URL or APP_URL}/i/{inventory identifier}/{identifier}.
-// A bare code is looked up as a label code, an identifier or a product barcode (EAN, ISBN, PZN); a barcode
-// can match several entries.
+// A bare code is looked up as a label code, an identifier, a product barcode (EAN, ISBN, PZN) or a serial number;
+// the last two can match several entries.
 
 export type ScanTarget = { labelCode: string } | { inventoryIdentifier: string; identifier: string }
 
@@ -38,9 +38,14 @@ export function parseScanUrl(value: string): ScanTarget | null {
   }
 }
 
-export function lookupScannedCode(code: string, selectedInventory: string | null) {
+export async function lookupScannedCode(code: string, selectedInventory: string | null) {
   const target = parseScanUrl(code)
-  if (!target) return inventoryApi.lookupCode(code, selectedInventory ?? "")
+  if (!target) {
+    const { matches } = await inventoryApi.lookupCode(code, selectedInventory ?? "")
+    // The number can be the barcode and a serial number of the same entry. The serial number names the piece.
+    const bySerialNumber = new Set(matches.filter((match) => match.matched_by === "serial_number").map((match) => match.uuid))
+    return { matches: matches.filter((match) => match.matched_by === "serial_number" || !bySerialNumber.has(match.uuid)) }
+  }
   return "labelCode" in target
     ? inventoryApi.lookupLabelCode(target.labelCode)
     : inventoryApi.lookupCodeInInventory(target.identifier, target.inventoryIdentifier)
@@ -60,10 +65,15 @@ export async function openInventoryOfEntry(result: CodeLookupMatch) {
   return path ? { path, inventoryChanged } : null
 }
 
+/** The page of an article, which marks the piece that was found. */
+export function articlePath(uuid: string, piece?: string | null) {
+  return `/app/articles/${uuid}${piece ? `?piece=${piece}` : ""}`
+}
+
 async function getEntryPath(result: CodeLookupMatch) {
   switch (result.type) {
     case "article":
-      return `/app/articles/${result.uuid}`
+      return articlePath(result.uuid, result.serial_number?.piece)
     case "area":
       return `/app/areas/${result.uuid}`
     case "shelf": {
