@@ -1,26 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, expectFitsOnPhone, pickEntry } from './helpers.ts'
+import { button, createChecklist, expectFitsOnPhone, pickEntry } from './helpers.ts'
 
 test.skip(!has('modules/loans/ChecklistsPage.tsx'), 'no checklists')
-
-/** Create a list with one required question for one entry. */
-async function createChecklist(page: Page, kind: 'lend' | 'return', entry: string, question: string) {
-  const section = page.locator('main section section').filter({ hasText: t(`loans.checklists.kinds.${kind}.title`) })
-  // Asking has to be switched on for each kind.
-  await section.getByRole('switch').first().click()
-  await expect(section.getByRole('switch').first()).toBeChecked()
-  await section.getByRole('button', { name: t('loans.checklists.new'), exact: true }).click()
-  await section.getByRole('button', { name: t('loans.checklists.place.entry'), exact: true }).click()
-  await pickEntry(page, entry)
-  await section.getByRole('button', { name: t('loans.checklists.addItem'), exact: true }).click()
-  await section.locator('li').getByRole('textbox').fill(question)
-  await section.getByRole('switch', { name: t('loans.checklists.required') }).check()
-  await expectFitsOnPhone(page)
-  await section.locator('form button[type=submit]').click()
-  await expect(section.locator('form')).toHaveCount(0)
-  await expect(section.getByText(question)).toBeVisible()
-}
 
 test('checklists are asked when lending and returning, and a problem stays on the entry', async ({ page }) => {
   await page.goto('/app/loans/checklists')
