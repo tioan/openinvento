@@ -128,7 +128,8 @@ test('load more results while scrolling', async ({ page }) => {
 test.describe('in lists', () => {
   test.skip(!has('src/components/inventory/EntryListFilter.tsx'), 'the lists have no filters')
 
-  const listFilter = (page: Page) => page.getByRole('main').getByRole('button', { name: new RegExp(`^${t('filteredList.label')}`) })
+  // The label alone or with a number. In German, the button that resets the filters begins with the same word.
+  const listFilter = (page: Page) => page.getByRole('main').getByRole('button', { name: new RegExp(`^${t('filteredList.label')}( \\(\\d+\\))?$`) })
 
   test('filter an area and still see where things are', async ({ page }) => {
     const id = stamp()
