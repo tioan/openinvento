@@ -19,8 +19,10 @@ import {
 } from "@/utils/api/settings"
 import { Button } from "../ui/button"
 import { getAuthErrorMessage } from "@/utils/api/auth-errors"
+import { ModuleSettingsForm } from "@/components/settings/ModuleSettingsForm"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
 import { Switch } from "../ui/switch"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 
 type UserForm = {
@@ -121,9 +123,11 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     t(`modules.${module.name}.description`, { defaultValue: module.description })
 
   async function handleModuleChange(module: AvailableModule, enabled: boolean) {
-    // Pages for people who aren't signed in are the one thing an administrator should enable knowingly.
+    // Pages for people who aren't signed in and data that leaves the server should be enabled knowingly.
     if (enabled && module.uses.includes("public-page")
       && !window.confirm(t("settings.admin.modules.publicPageConfirm", { name: moduleLabel(module) }))) return
+    if (enabled && module.uses.includes("outbound")
+      && !window.confirm(t("settings.admin.modules.outboundConfirm", { name: moduleLabel(module) }))) return
     const moduleName = module.name
     const previous = enabledModules
     const next = enabled
@@ -318,12 +322,20 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
                   {module.uses.length > 0 && (
                     <ul className="list-disc pl-5">
                       {module.uses.map((use) => (
-                        <li key={use} className={use === "public-page" ? "font-semibold text-foreground" : undefined}>
+                        <li key={use} className={use === "public-page" || use === "outbound" ? "font-semibold text-foreground" : undefined}>
                           {t(`settings.admin.modules.uses.${use}`)}
                         </li>
                       ))}
                     </ul>
                   )}
+                  {module.has_settings && <Collapsible className="mt-2 text-foreground">
+                    <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" />}>
+                      <Settings2 />{t("settings.moduleSettings.title", { name: moduleLabel(module) })}
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="mt-4">
+                      <ModuleSettingsForm module={module.name} />
+                    </CollapsibleContent>
+                  </Collapsible>}
                 </div>
               </Field>
             ))}

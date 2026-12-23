@@ -67,8 +67,12 @@ export interface SettingPageRegistration {
   icon: LucideIcon
 }
 
+/** A page in the personal settings. Its component gets no props. */
+export type UserSettingPageRegistration = Omit<SettingPageRegistration, "component"> & { component: ComponentType }
+
 const pages: PageRegistration[] = []
 const settingPages: SettingPageRegistration[] = []
+const userSettingPages: UserSettingPageRegistration[] = []
 const corePaths = new Set<string>()
 
 // Lowercase, because React Router matches paths without regard to case.
@@ -117,6 +121,17 @@ export function registerSettingPage(page: SettingPageRegistration) {
 }
 
 export function getSettingPageRegistrations() { return settingPages }
+
+/** Registers a page of a module in the personal settings of each user. */
+export function registerUserSettingPage(page: UserSettingPageRegistration) {
+  if (userSettingPages.some((registered) => registered.path === page.path)) {
+    console.error(`Module "${page.module}" can't register the user setting page "${page.path}": that path is already taken.`)
+    return
+  }
+  userSettingPages.push(page)
+}
+
+export function getUserSettingPageRegistrations() { return userSettingPages }
 
 /**
  * A page of a module for people who aren't signed in, at /public/<module>/<path>.

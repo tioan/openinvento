@@ -929,7 +929,7 @@
   },
   "modules": {
     "ai_assistant": {
-      "description": "Stellt einen Inventar-Chat mit einem konfigurierten LLM bereit.",
+      "description": "Bietet KI-Chat und KI-Schnellerstellung für Inventarartikel mit einem konfigurierten LLM.",
       "name": "KI-Assistent"
     },
     "loans": {
@@ -959,6 +959,98 @@
     "sales": {
       "name": "Verkauf",
       "description": "Markiert Artikel als zu verkaufen, mit Preis und der Zahl der Stücke, die bleiben, und hält fest, was verkauft wurde. Auf einer öffentlichen Seite können Leute ohne Konto die Angebote sehen und anfragen."
+    },
+    "notifications": {
+      "add": "Kanal hinzufügen",
+      "addEmail": "E-Mails bekommen",
+      "addEmailHint": "An {{address}}, die Adresse deines Kontos.",
+      "addService": "Dienst hinzufügen",
+      "changeUrl": "URL ändern",
+      "channels": {
+        "description": "Lass dir deine Benachrichtigungen zusätzlich per E-Mail oder in einem Chat- oder Push-Dienst zustellen.",
+        "title": "Benachrichtigungen außerhalb der App"
+      },
+      "deleteConfirm": "{{name}} löschen? Du bekommst dort dann keine Benachrichtigungen mehr.",
+      "description": "Schickt die Benachrichtigungen der App zusätzlich per E-Mail oder an Chat- und Push-Dienste wie ntfy, Matrix oder Telegram. Jede Person wählt selbst aus, was sie bekommt. Inventare können Webhooks aufrufen.",
+      "emailName": "E-Mail",
+      "enableChannel": "Benachrichtigungen an {{name}} senden",
+      "errors": {
+        "account_without_email": "Dein Konto hat keine E-Mail-Adresse.",
+        "channel_exists": "Du bekommst bereits Benachrichtigungen per E-Mail.",
+        "connection_failed": "Der Server war nicht erreichbar.",
+        "email_login_failed": "Der Mailserver hat die Anmeldung dieser Instanz nicht akzeptiert.",
+        "email_not_configured": "Diese Instanz hat keinen Mailserver.",
+        "expired": "Sie war zu alt, um noch gesendet zu werden.",
+        "internal_error": "Auf dieser Instanz ist etwas schiefgegangen. Mehr steht im Protokoll des Servers.",
+        "invalid_webhook_url": "Gib eine Adresse ein, die mit https:// oder http:// beginnt.",
+        "no_address": "Dein Konto hat keine E-Mail-Adresse.",
+        "not_accepted": "Der Dienst war nicht erreichbar oder hat die Nachricht nicht angenommen. Prüfe die URL.",
+        "own_targets_disabled": "Ein Administrator hat das Hinzufügen von Diensten und Webhooks abgeschaltet.",
+        "rejected": "Der Server hat die Nachricht abgelehnt.",
+        "sender_not_running": "Zurzeit wird nichts gesendet, weil der Aufgabenplaner dieser Instanz nicht läuft.",
+        "target_not_allowed": "An diese Adresse darf nichts gesendet werden. Netze kann ein Administrator mit NOTIFICATIONS_ALLOWED_NETWORKS erlauben.",
+        "timed_out": "Der Server hat zu lange für eine Antwort gebraucht.",
+        "too_many_channels": "Mehr als {{limit}} Kanäle sind nicht möglich.",
+        "too_many_tests": "Warte eine Minute bis zum nächsten Test.",
+        "too_many_webhooks": "Ein Inventar kann nicht mehr als {{limit}} Webhooks haben.",
+        "unknown_service": "Das ist keine URL eines unterstützten Dienstes.",
+        "url_unreadable": "Die gespeicherte URL ist nicht mehr lesbar. Gib sie noch einmal ein."
+      },
+      "kinds": {
+        "date_reminder": "Erinnerungen an Termine",
+        "low_stock": "Niedriger Bestand",
+        "publicpage": "Nachrichten von Personen, die etwas gefunden haben",
+        "update_available": "Neue Versionen von OpenInvento (für Administratoren)"
+      },
+      "kindsTitle": "Was du hier bekommst",
+      "lastFailed": "Die letzte Benachrichtigung konnte nicht gesendet werden: {{error}}",
+      "lastRetry": "Die letzte Benachrichtigung konnte noch nicht gesendet werden und wird erneut versucht: {{error}}",
+      "name": "Name",
+      "namePlaceholder": "Mein Handy",
+      "newUrl": "Neue URL",
+      "requestFailed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      "sendTest": "Test senden",
+      "servicesLink": "Dienste und ihre URLs",
+      "settings": {
+        "allow_own_targets": {
+          "description": "Sonst lassen sich nur E-Mails an die Adresse des Kontos hinzufügen. Vorhandene Dienste und Webhooks funktionieren weiter.",
+          "label": "Alle dürfen Dienste und Webhooks hinzufügen"
+        },
+        "keep_days": {
+          "description": "Nur wann und wie sie gesendet wurden, nicht was darin stand.",
+          "label": "Tage, die die Liste gesendeter Nachrichten aufbewahrt wird"
+        }
+      },
+      "states": {
+        "failed": "Fehlgeschlagen",
+        "pending": "Wartet",
+        "sending": "Wird gesendet",
+        "sent": "Gesendet"
+      },
+      "testRunning": "Der Test wird gesendet …",
+      "testSent": "Der Test wurde gesendet.",
+      "testTimeout": "Der Test wurde noch nicht gesendet. Vielleicht läuft der Aufgabenplaner dieser Instanz nicht.",
+      "url": "URL des Dienstes",
+      "urlHint": "Im Format von Apprise. Sie wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "webhooks": {
+        "add": "Webhook hinzufügen",
+        "deleteConfirm": "{{name}} löschen? Der Webhook wird dann nicht mehr aufgerufen.",
+        "description": "Rufe einen anderen Server auf, wenn in diesem Inventar etwas passiert.",
+        "enable": "{{name}} aufrufen",
+        "events": "Ereignisse",
+        "hideDeliveries": "Letzte Anfragen ausblenden",
+        "keyOnce": "Signaturschlüssel, nur jetzt sichtbar. Damit prüft der Empfänger, dass eine Anfrage von hier kommt:",
+        "leftOutEvent": "Zusammenfassung ausgelassener Ereignisse",
+        "newKey": "Neuer Signaturschlüssel",
+        "newKeyConfirm": "Neuen Signaturschlüssel erzeugen? Der alte gilt dann sofort nicht mehr.",
+        "noDeliveries": "Keine Anfragen in den letzten 7 Tagen.",
+        "sendAgain": "Erneut senden",
+        "showDeliveries": "Letzte Anfragen anzeigen",
+        "testEvent": "Test",
+        "title": "Webhooks",
+        "url": "Adresse",
+        "urlHint": "Sie wird verschlüsselt gespeichert, und nur der Servername wird wieder angezeigt."
+      }
     }
   },
   "navActions": {
@@ -1363,11 +1455,14 @@
         "uses": {
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
           "notify": "Verschickt Benachrichtigungen.",
+          "outbound": "Sendet Daten dieser Instanz an andere Server.",
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
           "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich.",
-          "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu."
+          "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu.",
+          "user-setting-page": "Fügt den persönlichen Einstellungen jeder Person eine Seite hinzu."
         },
-        "updateError": "Die aktivierten Module konnten nicht geändert werden."
+        "updateError": "Die aktivierten Module konnten nicht geändert werden.",
+        "outboundConfirm": "{{name}} sendet Daten dieser Instanz an andere Server. Aktivieren?"
       },
       "name": "Name",
       "newUser": "Neuer Benutzer",
@@ -1445,14 +1540,21 @@
     "inventory": {
       "addMember": "Person hinzufügen",
       "ai": {
-        "addProvider": "Füge unter Drittanbieter einen LLM hinzu, um den Chat zu aktivieren.",
+        "addProvider": "Füge unter Drittanbieter einen LLM hinzu, um KI-Chat oder KI-Schnellerstellung zu aktivieren.",
         "chooseProvider": "Konfigurierten LLM auswählen",
-        "description": "Konfiguriere einen LLM-Chat für dieses Inventar.",
+        "description": "Konfiguriere KI-Chat und KI-Schnellerstellung für dieses Inventar.",
         "enable": "KI-Chat aktivieren",
         "enableDescription": "KI-Chat in der Inventar-Seitenleiste anzeigen.",
-        "menuDescription": "KI-Chat aktivieren und konfigurieren.",
+        "menuDescription": "KI-Chat und KI-Schnellerstellung aktivieren und konfigurieren.",
         "provider": "LLM-Anbieter",
-        "title": "KI-Assistent"
+        "providerRequired": "Wähle hier einen Anbieter aus, um die Einrichtung des KI-Chats abzuschließen.",
+        "quickCreationDescription": "Artikeldetails aus einer Textbeschreibung erstellen.",
+        "quickCreationEnable": "KI-Schnellerstellung aktivieren",
+        "quickCreationEnableDescription": "Eine KI-Eingabe auf der Artikelerstellungsseite anzeigen.",
+        "quickCreationProvider": "LLM-Anbieter für KI-Schnellerstellung",
+        "quickCreationProviderRequired": "Wähle hier einen Anbieter aus, um die Einrichtung der KI-Schnellerstellung abzuschließen.",
+        "quickCreationTitle": "KI-Schnellerstellung",
+        "title": "KI-Chat und KI-Schnellerstellung"
       },
       "copyInventoryId": "Inventar-ID kopieren",
       "dangerMenuDescription": "Lösche dieses Inventar und seine Inhalte.",
@@ -1558,6 +1660,19 @@
     "languageLabel": "Sprache",
     "mobileZoomDescription": "Pinch- und Doppeltipp-Zoom in der App auf Touchgeräten verhindern.",
     "mobileZoomTitle": "Mobiler Zoom",
+    "moduleSettings": {
+      "description": "Einstellungen des Moduls {{name}} für dieses Inventar.",
+      "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      "invalid": "Prüfe den Wert von „{{label}}“.",
+      "loading": "Einstellungen werden geladen…",
+      "notSet": "Nicht festgelegt",
+      "removeSecret": "{{label}} entfernen",
+      "save": "Einstellungen speichern",
+      "saved": "Gespeichert.",
+      "secretSaved": "Gespeichert. Gib einen neuen Wert ein, um ihn zu ersetzen.",
+      "secretUnreadable": "Der gespeicherte Wert ist nicht mehr lesbar. Gib ihn noch einmal ein.",
+      "title": "Einstellungen von {{name}}"
+    },
     "personalAccount": "Persönliches Konto",
     "personalAccountDescription": "Benutzername, Anzeigename oder Passwort aktualisieren.",
     "qrCodesIncludeUrl": "URLs in QR-Codes",
@@ -2314,5 +2429,16 @@
     "showMore": "Mehr anzeigen",
     "openPhotos_one": "Foto von {{name}} öffnen",
     "openPhotos_other": "{{count}} Fotos von {{name}} öffnen"
+  },
+  "aiQuickCreation": {
+    "error": "Der Artikelentwurf konnte nicht erstellt werden.",
+    "generate": "Artikelformular ausfüllen",
+    "generating": "Wird erstellt...",
+    "open": "Schnellerstellung mit KI",
+    "promptLabel": "Artikel beschreiben",
+    "promptPlaceholder": "Zum Beispiel: ein Akkuschrauber mit zwei Akkus und einem Transportkoffer",
+    "speechError": "Spracherkennung konnte nicht gestartet werden. Prüfe die Mikrofonberechtigung und versuche es erneut.",
+    "startListening": "Spracheingabe starten",
+    "stopListening": "Spracheingabe stoppen"
   }
 }

@@ -167,6 +167,18 @@ class ApiError(Enum):
     PURCHASES_REFUND_TOO_HIGH = (400, "The refunds are higher than the total of the purchase.")
     PURCHASES_PIECES_TAKEN = (409, "Some of these pieces are lent out, reserved or held for a buyer.")
 
+    # Notifications outside the app
+    EMAIL_NOT_CONFIGURED = (400, "This instance has no mail server.")
+    ACCOUNT_WITHOUT_EMAIL = (400, "Your account has no email address.")
+    CHANNEL_EXISTS = (400, "You already get notifications by email.")
+    UNKNOWN_SERVICE = (400, "This is not the URL of a supported service.")
+    SENDER_NOT_RUNNING = (503, "Nothing is sent at the moment, because the task scheduler isn't running.")
+    TOO_MANY_TESTS = (429, "Wait a minute before the next test.")
+    INVALID_WEBHOOK_URL = (400, "Enter an address that starts with https:// or http://.")
+    TOO_MANY_WEBHOOKS = (400, "You can't add more webhooks to this inventory.")
+    TOO_MANY_CHANNELS = (400, "You can't add more channels.")
+    OWN_TARGETS_DISABLED = (403, "Adding services and webhooks is switched off on this instance.")
+
     def __init__(self, status, detail):
         self.status = status
         self.detail = detail

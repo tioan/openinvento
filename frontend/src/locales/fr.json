@@ -1147,7 +1147,7 @@
   "modules": {
     "ai_assistant": {
       "name": "Assistant IA",
-      "description": "Fournit un chat d’inventaire alimenté par un LLM configuré."
+      "description": "Fournit un chat IA et la création rapide d’articles avec un LLM configuré."
     },
     "mcp": {
       "name": "MCP",
@@ -1176,6 +1176,98 @@
     "sales": {
       "name": "Ventes",
       "description": "Marque des articles comme à vendre, avec un prix et le nombre de pièces à garder, et enregistre ce qui a été vendu. Sur une page publique, les personnes sans compte peuvent voir les offres et faire une demande."
+    },
+    "notifications": {
+      "add": "Ajouter un canal",
+      "addEmail": "Recevoir des e-mails",
+      "addEmailHint": "À {{address}}, l'adresse de votre compte.",
+      "addService": "Ajouter le service",
+      "changeUrl": "Modifier l'URL",
+      "channels": {
+        "description": "Recevez aussi vos notifications par e-mail ou dans un service de chat ou de push.",
+        "title": "Notifications hors de l'application"
+      },
+      "deleteConfirm": "Supprimer {{name}} ? Vous n'y recevrez plus de notifications.",
+      "description": "Envoie aussi les notifications de l'application par e-mail ou vers des services de chat et de push comme ntfy, Matrix ou Telegram. Chaque personne choisit ce qu'elle reçoit. Les inventaires peuvent appeler des webhooks.",
+      "emailName": "E-mail",
+      "enableChannel": "Envoyer les notifications à {{name}}",
+      "errors": {
+        "account_without_email": "Votre compte n'a pas d'adresse e-mail.",
+        "channel_exists": "Vous recevez déjà les notifications par e-mail.",
+        "connection_failed": "Le serveur n'a pas pu être joint.",
+        "email_login_failed": "Le serveur de messagerie n'a pas accepté la connexion de cette instance.",
+        "email_not_configured": "Cette instance n'a pas de serveur de messagerie.",
+        "expired": "Elle était trop ancienne pour être envoyée.",
+        "internal_error": "Un problème est survenu sur cette instance. Le journal du serveur en dit plus.",
+        "invalid_webhook_url": "Saisissez une adresse commençant par https:// ou http://.",
+        "no_address": "Votre compte n'a pas d'adresse e-mail.",
+        "not_accepted": "Le service n'a pas pu être joint ou n'a pas accepté le message. Vérifiez l'URL.",
+        "own_targets_disabled": "Un administrateur a désactivé l'ajout de services et de webhooks.",
+        "rejected": "Le serveur a refusé le message.",
+        "sender_not_running": "Rien n'est envoyé pour le moment, car le planificateur de tâches de cette instance n'est pas actif.",
+        "target_not_allowed": "L'envoi à cette adresse n'est pas autorisé. Un administrateur peut autoriser des réseaux avec NOTIFICATIONS_ALLOWED_NETWORKS.",
+        "timed_out": "Le serveur a mis trop de temps à répondre.",
+        "too_many_channels": "Vous ne pouvez pas avoir plus de {{limit}} canaux.",
+        "too_many_tests": "Attendez une minute avant le prochain test.",
+        "too_many_webhooks": "Un inventaire ne peut pas avoir plus de {{limit}} webhooks.",
+        "unknown_service": "Ce n'est pas l'URL d'un service pris en charge.",
+        "url_unreadable": "L'URL enregistrée n'est plus lisible. Saisissez-la à nouveau."
+      },
+      "kinds": {
+        "date_reminder": "Rappels de dates",
+        "low_stock": "Stock faible",
+        "publicpage": "Messages de personnes ayant trouvé quelque chose",
+        "update_available": "Nouvelles versions d'OpenInvento (administrateurs)"
+      },
+      "kindsTitle": "Ce que vous recevez ici",
+      "lastFailed": "La dernière notification n'a pas pu être envoyée : {{error}}",
+      "lastRetry": "La dernière notification n'a pas encore pu être envoyée et sera retentée : {{error}}",
+      "name": "Nom",
+      "namePlaceholder": "Mon téléphone",
+      "newUrl": "Nouvelle URL",
+      "requestFailed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+      "sendTest": "Envoyer un test",
+      "servicesLink": "Services et leurs URL",
+      "settings": {
+        "allow_own_targets": {
+          "description": "Sinon, seuls les e-mails à l'adresse du compte peuvent être ajoutés. Les services et webhooks existants continuent de fonctionner.",
+          "label": "Tout le monde peut ajouter des services et des webhooks"
+        },
+        "keep_days": {
+          "description": "Seulement quand et comment ils ont été envoyés, pas leur contenu.",
+          "label": "Jours de conservation de la liste des messages envoyés"
+        }
+      },
+      "states": {
+        "failed": "Échec",
+        "pending": "En attente",
+        "sending": "Envoi en cours",
+        "sent": "Envoyé"
+      },
+      "testRunning": "Envoi du test…",
+      "testSent": "Le test a été envoyé.",
+      "testTimeout": "Le test n'a pas encore été envoyé. Le planificateur de tâches de cette instance n'est peut-être pas actif.",
+      "url": "URL du service",
+      "urlHint": "Au format d'Apprise. Elle est enregistrée chiffrée et n'est plus jamais affichée.",
+      "webhooks": {
+        "add": "Ajouter un webhook",
+        "deleteConfirm": "Supprimer {{name}} ? Il ne sera plus appelé.",
+        "description": "Appelez un autre serveur quand quelque chose se passe dans cet inventaire.",
+        "enable": "Appeler {{name}}",
+        "events": "Événements",
+        "hideDeliveries": "Masquer les dernières requêtes",
+        "keyOnce": "Clé de signature, affichée seulement maintenant. Le destinataire s'en sert pour vérifier qu'une requête vient d'ici :",
+        "leftOutEvent": "Résumé des événements omis",
+        "newKey": "Nouvelle clé de signature",
+        "newKeyConfirm": "Créer une nouvelle clé de signature ? L'ancienne cesse aussitôt de fonctionner.",
+        "noDeliveries": "Aucune requête ces 7 derniers jours.",
+        "sendAgain": "Renvoyer",
+        "showDeliveries": "Afficher les dernières requêtes",
+        "testEvent": "Test",
+        "title": "Webhooks",
+        "url": "Adresse",
+        "urlHint": "Elle est enregistrée chiffrée et seul le nom du serveur est affiché ensuite."
+      }
     }
   },
   "navActions": {
@@ -1341,9 +1433,12 @@
           "page": "Ajoute sa propre page à la barre latérale.",
           "notify": "Envoie des notifications.",
           "setting-page": "Ajoute une page de réglages à chaque inventaire.",
-          "public-page": "Rend des pages ou des données accessibles aux personnes non connectées."
+          "public-page": "Rend des pages ou des données accessibles aux personnes non connectées.",
+          "outbound": "Envoie des données de cette instance à d'autres serveurs.",
+          "user-setting-page": "Ajoute une page aux paramètres personnels de chaque personne."
         },
-        "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?"
+        "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?",
+        "outboundConfirm": "{{name}} envoie des données de cette instance à d'autres serveurs. L'activer ?"
       },
       "name": "Nom",
       "newUser": "Nouvel utilisateur",
@@ -1469,14 +1564,21 @@
       },
       "membersMenuDescription": "Gérez les personnes ayant accès à cet inventaire.",
       "ai": {
-        "title": "Assistant IA",
-        "description": "Configurez un chat LLM pour cet inventaire.",
-        "menuDescription": "Activer et configurer le chat IA.",
+        "title": "Chat IA et création rapide par IA",
+        "description": "Configurez le chat IA et la création rapide par IA pour cet inventaire.",
+        "menuDescription": "Activer et configurer le chat IA et la création rapide par IA.",
         "enable": "Activer le chat IA",
         "enableDescription": "Afficher le chat IA dans la barre latérale.",
         "provider": "Fournisseur LLM",
         "chooseProvider": "Choisir un LLM configuré",
-        "addProvider": "Ajoutez un LLM dans les fournisseurs tiers pour activer le chat."
+        "addProvider": "Ajoutez un LLM dans les fournisseurs tiers pour activer le chat IA ou la création rapide.",
+        "providerRequired": "Choisissez un fournisseur ici pour terminer la configuration du chat IA.",
+        "quickCreationDescription": "Générez les détails d’un article à partir d’une description textuelle.",
+        "quickCreationEnable": "Activer la création rapide par IA",
+        "quickCreationEnableDescription": "Afficher un champ IA sur la page de création d’article.",
+        "quickCreationProvider": "Fournisseur LLM pour la création rapide par IA",
+        "quickCreationProviderRequired": "Choisissez un fournisseur ici pour terminer la configuration de la création rapide par IA.",
+        "quickCreationTitle": "Création rapide par IA"
       },
       "mcp": {
         "title": "MCP",
@@ -1552,7 +1654,20 @@
     "userTab": "Paramètres utilisateur",
     "userSettingsDescription": "Gérez votre compte, l’accès à l’API et les préférences d’interface.",
     "uiSettingsDescription": "Choisissez la langue, le thème et les préférences d’accessibilité.",
-    "settingsOverview": "Aperçu des paramètres"
+    "settingsOverview": "Aperçu des paramètres",
+    "moduleSettings": {
+      "description": "Paramètres du module {{name}} pour cet inventaire.",
+      "failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+      "invalid": "Vérifiez la valeur de « {{label}} ».",
+      "loading": "Chargement des paramètres…",
+      "notSet": "Non défini",
+      "removeSecret": "Supprimer {{label}}",
+      "save": "Enregistrer les paramètres",
+      "saved": "Enregistré.",
+      "secretSaved": "Enregistré. Saisissez une nouvelle valeur pour la remplacer.",
+      "secretUnreadable": "La valeur enregistrée n'est plus lisible. Saisissez-la à nouveau.",
+      "title": "Paramètres de {{name}}"
+    }
   },
   "aiChat": {
     "title": "Chat IA",
@@ -2314,5 +2429,16 @@
     "showMore": "Afficher plus",
     "openPhotos_one": "Ouvrir la photo de {{name}}",
     "openPhotos_other": "Ouvrir {{count}} photos de {{name}}"
+  },
+  "aiQuickCreation": {
+    "error": "Impossible de générer le brouillon de l’article.",
+    "generate": "Remplir le formulaire",
+    "generating": "Génération...",
+    "open": "Création rapide avec l’IA",
+    "promptLabel": "Décrivez l’article",
+    "promptPlaceholder": "Par exemple : une perceuse sans fil avec deux batteries et une mallette",
+    "speechError": "Impossible de démarrer la reconnaissance vocale. Vérifiez l’autorisation du microphone et réessayez.",
+    "startListening": "Démarrer la dictée",
+    "stopListening": "Arrêter la dictée"
   }
 }

@@ -44,8 +44,15 @@ def health_view(request):
 def modules_view(request):
     """Return the optional modules enabled on this instance and the extension points each one uses."""
     enabled = InstanceSettings.get_solo().enabled_modules
-    uses = {module.name: list(module.manifest.uses) for module in get_available_modules() if module.name in enabled}
-    return Response({"modules": enabled, "uses": uses})
+    modules = [module for module in get_available_modules() if module.name in enabled]
+    return Response({
+        "modules": enabled,
+        "uses": {module.name: list(module.manifest.uses) for module in modules},
+        # Modules with settings for each inventory, and their English names as a fallback.
+        "inventory_settings": {
+            module.name: module.manifest.name for module in modules if module.manifest.inventory_settings
+        },
+    })
 
 
 # General Endpoints for instance settings
@@ -100,6 +107,7 @@ def _module_details(module):
         "label": module.manifest.name,
         "description": module.manifest.description,
         "uses": list(module.manifest.uses),
+        "has_settings": bool(module.manifest.instance_settings),
     }
 
 

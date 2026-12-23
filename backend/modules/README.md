@@ -32,11 +32,14 @@ without running the module's code:
   `modules.<module-name>.description`, and falls back to these texts.
 - `uses` lists the extension points: `entry-card` (a card in the
   `entry-details` slot), `page` (its own page with a sidebar entry),
-  `setting-page` (a per-inventory settings page), `notify` (notifications of its
-  own kinds), and `public-page` (pages or API endpoints for people who aren't
-  signed in). The
-  instance settings show a fixed sentence for each, and enabling a module with
-  `public-page` asks for confirmation.
+  `setting-page` (a per-inventory settings page), `user-setting-page` (a page in
+  the personal settings), `notify` (notifications of its
+  own kinds), `outbound` (sends data to other servers), and `public-page` (pages
+  or API endpoints for people who aren't signed in). The instance settings show
+  a fixed sentence for each, and enabling a module with `public-page` or
+  `outbound` asks for confirmation.
+
+- `settings` (optional) lists typed settings, see [Settings](#settings).
 
 The manifest is read strictly: a missing file, unknown keys, unknown `uses`
 values or a missing `name` stop the start with a message that names the module
@@ -157,21 +160,45 @@ held_for_buyers([entry.pk])  # {entry.pk: 2}, empty if nothing is held
 Sales answers through `register_holds_provider()`, and only while it is enabled.
 Loans counts these pieces as taken from today on without an end.
 
-## Daily jobs
+## Settings
 
-A module can run a job once a day. It registers the job in the `ready()` of its
-app config:
+A module that only needs a few settings doesn't need a model, an API or a form
+for them. It lists them in `module.json`, for the whole instance
+(administrators change them in the instance settings, next to the module) or for
+each inventory (its members change them in the inventory settings):
 
-```python
-from modules.daily_jobs import register_module_daily_job
-
-register_module_daily_job("<module-name>: delete old data", delete_old_data)
+```json
+"settings": {
+  "instance": [
+    {"key": "keep_days", "label": "Days to keep messages", "type": "number", "default": 7, "min": 1, "max": 90}
+  ],
+  "inventory": [
+    {"key": "public_default", "label": "New collections are public", "type": "bool"},
+    {"key": "size", "label": "Size", "type": "select", "options": [{"value": "s", "label": "Small"}]}
+  ]
+}
 ```
 
-The job runs in the scheduler process at midnight server time, or at the time
-passed as `run_at`. After a start it runs once right away if that time has
-passed, so it must do no harm when it runs twice a day. It also runs while the
-module is disabled, because the module's data is kept.
+- `key`, `label` and `type` are required, `description` and `default` are
+  optional. Types: `string`, `secret`, `bool`, `number` (with optional `min` and
+  `max`) and `select` (with `options`).
+- Without a `default`, a `bool` is `false` and everything else is `None`.
+- A `secret` is stored encrypted. The frontend only learns whether there is one.
+- The texts are English. Translations are in the locale files, below
+  `modules.<module-name>.settings.<key>`: `label`, `description` and
+  `options.<value>`.
+
+```python
+from modules.module_settings import get_module_setting
+
+get_module_setting("<module-name>", "keep_days")
+get_module_setting("<module-name>", "public_default", inventory=inventory)
+```
+
+A stored value that doesn't fit any more, for example after an update with a lower
+`max`, counts as not set. The settings of an inventory are shown on the module's
+settings page if it has one, otherwise on a page of their own. They can only be
+changed by people who are signed in, not with an API key.
 
 ## Notifications
 
@@ -184,6 +211,9 @@ from modules.notify import register_notification_kind
 
 register_notification_kind("<kind>", module="<module-name>")
 ```
+
+A kind that concerns the whole instance and not one inventory is registered with
+`about_inventory=False`, so the webhooks of inventories don't offer it.
 
 ```python
 from account_auth.services import notify_users
@@ -211,6 +241,37 @@ register_notification_handler("<module-name>", store_for_sending)
 It gets a `NotificationEvent` with the notifications that are new, in the same
 transaction. It must not send anything itself, because it runs inside the request
 or job. If it fails, the error is logged and the notifications in the app stay.
+
+## Daily jobs
+
+A module can run a job once a day. It registers the job in the `ready()` of its
+app config:
+
+```python
+from modules.daily_jobs import register_module_daily_job
+
+register_module_daily_job("<module-name>: delete old data", delete_old_data)
+```
+
+The job runs in the scheduler process at midnight server time, or at the time
+passed as `run_at`. After a start it runs once right away if that time has
+passed, so it must do no harm when it runs twice a day. It also runs while the
+module is disabled, because the module's data is kept.
+
+## Interval jobs
+
+A job that has to run more often than once a day is registered the same way,
+with the pause between two runs in seconds:
+
+```python
+from modules.interval_jobs import register_module_interval_job
+
+register_module_interval_job("<module-name>: send messages", send_messages, seconds=5)
+```
+
+It runs in the scheduler process in a thread of its own, so it may wait for the
+network. If it fails, the error is logged and it runs again after the pause. It
+doesn't run if the instance sets `ENABLE_TASK_SCHEDULER=false`.
 
 ## Frontend
 
@@ -278,6 +339,10 @@ A page for people who aren't signed in is registered with
 `/public/<module-name>/<path>`, outside the app layout. As with the scan
 handler below, the component asks the module's public API, and the module lists
 `public-page`.
+
+`registerUserSettingPage` does the same for the personal settings of a user. It
+takes the same fields, its component gets no props, and the module lists
+`user-setting-page`.
 
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the

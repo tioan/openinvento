@@ -11,7 +11,7 @@ export type InstanceSettings = {
 }
 
 /** A module as its module.json describes it; label and description are the English fallback texts. */
-export type AvailableModule = { name: string; label: string; description: string; uses: ModuleUse[] }
+export type AvailableModule = { name: string; label: string; description: string; uses: ModuleUse[]; has_settings: boolean }
 
 
 export async function getInstanceSettings() {

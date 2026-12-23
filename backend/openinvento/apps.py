@@ -11,4 +11,4 @@ class OpenInventoConfig(AppConfig):
         from modules import checks  # noqa: F401
         from modules.notify import register_notification_kind
 
-        register_notification_kind("update_available")
+        register_notification_kind("update_available", about_inventory=False)
