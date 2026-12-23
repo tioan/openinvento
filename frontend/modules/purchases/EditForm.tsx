@@ -9,6 +9,8 @@ import { cleanFields, totalCents } from "./drafts"
 import { ReceiptFootFields, ReceiptHeadFields } from "./FieldsEditor"
 import { formatMoney, toCents } from "./money"
 import { errorClass } from "./styles"
+import { warrantyEnd, type WarrantyDraft } from "./warranty"
+import WarrantyInput from "./WarrantyInput"
 
 type Props = { purchase: Purchase; shops: string[]; onSaved: (purchase: Purchase) => void; onCancel: () => void }
 
@@ -21,6 +23,9 @@ export default function EditForm({ purchase, shops, onSaved, onCancel }: Props) 
   }))
   // By the id of the line. Empty means unknown.
   const [amounts, setAmounts] = useState(() => new Map(purchase.lines.map((line) => [line.id, line.amount ?? ""])))
+  const [warranties, setWarranties] = useState(() => new Map<number, WarrantyDraft>(
+    purchase.lines.map((line) => [line.id, line.warranty_until ? { unit: "date", value: line.warranty_until } : { unit: "months", value: "" }]),
+  ))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const change = (changes: Partial<PurchaseFields>) => setFields((current) => ({ ...current, ...changes }))
@@ -28,11 +33,23 @@ export default function EditForm({ purchase, shops, onSaved, onCancel }: Props) 
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const undated = purchase.lines.findIndex(({ id }) => {
+      const warranty = warranties.get(id)
+      return warranty?.value && warrantyEnd(warranty, fields.purchased_on) === null
+    })
+    if (undated >= 0) {
+      setError(t("purchases.errors.warrantyDate", { line: undated + 1 }))
+      return
+    }
     setBusy(true)
     setError("")
     try {
       onSaved(await purchasesApi.change(purchase.uuid, {
-        ...cleanFields(fields), lines: [...amounts].map(([id, amount]) => ({ id, amount: amount === "" ? null : amount })),
+        ...cleanFields(fields),
+        lines: [...amounts].map(([id, amount]) => {
+          const warranty = warranties.get(id)
+          return { id, amount: amount === "" ? null : amount, warranty_until: warranty ? warrantyEnd(warranty, fields.purchased_on) : null }
+        }),
       }))
     } catch (err) {
       setError(purchasesErrorMessage(err, t, "purchases.errors.save"))
@@ -53,6 +70,17 @@ export default function EditForm({ purchase, shops, onSaved, onCancel }: Props) 
         ))}
         <p className="text-muted-foreground">{t("purchases.pricesHint")}</p>
       </fieldset>
+      <details>
+        <summary className="cursor-pointer font-medium">{t("purchases.warranty.title")}</summary>
+        <div className="mt-3 grid gap-3">
+          {purchase.lines.map((line) => (
+            <WarrantyInput
+              key={line.id} label={line.entry_name} value={warranties.get(line.id) ?? { unit: "months", value: "" }} purchasedOn={fields.purchased_on} disabled={busy}
+              onChange={(warranty) => setWarranties((current) => new Map(current).set(line.id, warranty))}
+            />
+          ))}
+        </div>
+      </details>
       <ReceiptFootFields fields={fields} disabled={busy} onChange={change} />
       <p className="font-semibold">{total === null ? t("purchases.totalUnknown") : t("purchases.total", { total: formatMoney(total / 100, fields.currency, i18n.language) })}</p>
       {error && <p role="alert" className={errorClass}>{error}</p>}

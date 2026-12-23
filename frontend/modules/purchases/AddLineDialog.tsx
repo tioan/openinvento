@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
 import { purchasesApi, purchasesErrorMessage, type Purchase } from "./api"
-import { isComplete, newLine, toNewLine } from "./drafts"
+import { isComplete, lacksWarrantyDate, newLine, toNewLine } from "./drafts"
 import LineEditor from "./LineEditor"
 import { dialogClass, errorClass } from "./styles"
 import { useFormChoices } from "./useFormChoices"
@@ -26,10 +26,14 @@ export default function AddLineDialog({ purchase, onAdded, onClose }: Props) {
       setError(t("purchases.errors.lineIncomplete", { line: purchase.lines.length + 1 }))
       return
     }
+    if (lacksWarrantyDate(line, purchase.purchased_on)) {
+      setError(t("purchases.errors.warrantyDate", { line: purchase.lines.length + 1 }))
+      return
+    }
     setBusy(true)
     setError("")
     try {
-      onAdded(await purchasesApi.addLine(purchase.uuid, toNewLine(line)))
+      onAdded(await purchasesApi.addLine(purchase.uuid, toNewLine(line, purchase.purchased_on)))
     } catch (err) {
       setError(purchasesErrorMessage(err, t, "purchases.errors.save"))
       setBusy(false)
@@ -42,7 +46,7 @@ export default function AddLineDialog({ purchase, onAdded, onClose }: Props) {
         <form className="grid min-w-0 gap-4" onSubmit={handleSubmit}>
           <DialogHeader><DialogTitle>{t("purchases.line.add")}</DialogTitle></DialogHeader>
           {choices
-            ? <LineEditor line={line} currency={purchase.currency} choices={choices} disabled={busy} onChange={(changes) => setLine((current) => ({ ...current, ...changes }))} />
+            ? <LineEditor line={line} currency={purchase.currency} purchasedOn={purchase.purchased_on} choices={choices} disabled={busy} onChange={(changes) => setLine((current) => ({ ...current, ...changes }))} />
             : loadError === null && <p className="text-muted-foreground">{t("purchases.loading")}</p>}
           {(error || loadError !== null) && <p role="alert" className={errorClass}>{error || purchasesErrorMessage(loadError, t, "purchases.errors.load")}</p>}
           <DialogFooter>

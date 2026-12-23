@@ -29,6 +29,22 @@ export type PurchaseReturn = {
   note: string
 }
 
+/** A recorded piece that was bought with a line. */
+export type LinePiece = {
+  id: number
+  // Null if the piece is deleted or its article is in another inventory. The rest is what it was called before.
+  piece: string | null
+  serial_number: string
+  note: string
+  gone: boolean | null
+  // The return it went back to the shop with.
+  returned: number | null
+  // Null if it is the one of the line.
+  warranty_until: string | null
+}
+
+export type PieceName = { uuid: string; serial_number: string; note: string }
+
 export type PurchaseLine = {
   id: number
   // Null if the article is deleted or in another inventory.
@@ -47,6 +63,9 @@ export type PurchaseLine = {
   // What each piece cost that wasn't returned, after refunds.
   price_per_piece: string | null
   left: number
+  // The last day, for all pieces of the line.
+  warranty_until: string | null
+  pieces: LinePiece[]
   returns: PurchaseReturn[]
 }
 
@@ -69,11 +88,15 @@ export type Purchase = PurchaseFields & {
   total: string | null
   lines: PurchaseLine[]
   receipts: Receipt[]
+  // The recorded pieces that could go, by the article. Only there for a single purchase.
+  pieces_in_stock?: Record<string, PieceName[]>
 }
 
 export type LineKind = "new" | "stock" | "document"
 
-export type NewLine = { kind: LineKind; quantity: number; amount: string | null } & (
+export type NewLinePiece = ({ piece: string } | { serial_number: string; note: string }) & { warranty_until: string | null }
+
+export type NewLine = { kind: LineKind; quantity: number; amount: string | null; warranty_until: string | null; pieces: NewLinePiece[]; take_field: boolean } & (
   | { entry: string }
   | { article: { name: string; parent: string | null; category: string | null } }
 )
@@ -81,13 +104,25 @@ export type NewLine = { kind: LineKind; quantity: number; amount: string | null 
 export type PurchasePage = { count: number; page: number; pages: number; purchases: Purchase[]; shops: string[]; years: number[] }
 export type PurchaseFilters = { search: string; shop: string; year: string }
 
-export type CardLine = PurchaseLine & Pick<Purchase, "shop" | "purchased_on" | "currency" | "total"> & { purchase: string }
+export type CardLine = Omit<PurchaseLine, "pieces"> & Pick<Purchase, "shop" | "purchased_on" | "currency" | "total"> & {
+  purchase: string
+  // Whether a later purchase has the same piece. That one counts then.
+  pieces: (LinePiece & { bought_again: boolean })[]
+}
+/** A piece of an article, as the form needs it. purchased: it is in a purchase already. */
+export type ArticlePiece = PieceName & { gone: boolean; purchased: boolean }
 export type EntryPurchases = Access & {
   name?: string
   quantity?: number
   // The date in the article's own field.
   article_date?: string | null
   date_differs?: boolean
+  // The length of the warranty in the article's own field.
+  article_warranty_months?: number | null
+  warranty_differs?: boolean
+  // The serial number in the article's own field, which the first piece takes over.
+  field_serial_number?: string | null
+  pieces?: ArticlePiece[]
   lines?: CardLine[]
 }
 
@@ -114,12 +149,18 @@ export const purchasesApi = {
   get: (purchase: string) => fetchData<Purchase>(purchasePath(purchase)),
   record: (inventory: string, purchase: PurchaseFields & { lines: NewLine[] }) =>
     postData<Purchase>(`${inventoryPath(inventory)}purchases/`, purchase),
-  change: (purchase: string, changes: Partial<PurchaseFields> & { lines?: { id: number; amount: string | null }[] }) =>
+  change: (purchase: string, changes: Partial<PurchaseFields> & { lines?: { id: number; amount: string | null; warranty_until: string | null }[] }) =>
     patchData<Purchase>(purchasePath(purchase), changes),
-  undo: (purchase: string, removeStock: boolean) => deleteData<void>(purchasePath(purchase), { remove_stock: removeStock }),
+  // pieces are the recorded ones that leave the stock.
+  undo: (purchase: string, removeStock: boolean, pieces: string[]) =>
+    deleteData<void>(purchasePath(purchase), { remove_stock: removeStock }, { body: { pieces } }),
   addLine: (purchase: string, line: NewLine) => postData<Purchase>(`${purchasePath(purchase)}lines/`, line),
-  removeLine: (line: number, removeStock: boolean) => deleteData<Purchase>(`${base}lines/${line}/`, { remove_stock: removeStock }),
-  returnPieces: (line: number, returned: { quantity: number; refund: string; returned_on: string | null; note: string; remove_stock: boolean }) =>
+  removeLine: (line: number, removeStock: boolean, pieces: string[]) =>
+    deleteData<Purchase>(`${base}lines/${line}/`, { remove_stock: removeStock }, { body: { pieces } }),
+  linkPieces: (line: number, pieces: NewLinePiece[]) => postData<Purchase>(`${base}lines/${line}/pieces/`, { pieces, take_field: true }),
+  changeWarranty: (piece: number, until: string | null) => patchData<Purchase>(`${base}pieces/${piece}/`, { warranty_until: until }),
+  unlinkPiece: (piece: number) => deleteData<Purchase>(`${base}pieces/${piece}/`),
+  returnPieces: (line: number, returned: { quantity: number; refund: string; returned_on: string | null; note: string; remove_stock: boolean; pieces: string[] }) =>
     postData<Purchase>(`${base}lines/${line}/returns/`, returned),
   deleteReturn: (returned: number) => deleteData<Purchase>(`${base}returns/${returned}/`),
 
@@ -143,7 +184,12 @@ export const purchasesApi = {
 export function purchasesErrorMessage(error: unknown, t: TFunction, fallbackKey: string) {
   if (error instanceof ApiError && error.payload && typeof error.payload === "object") {
     const { code, params } = error.payload as { code?: unknown; params?: Record<string, unknown> }
-    if (typeof code === "string") return t(`purchases.errors.${code}`, { ...params, defaultValue: t(fallbackKey) })
+    if (typeof code === "string") {
+      const own = t(`purchases.errors.${code}`, { ...params, defaultValue: "" })
+      const text = own || t(`articles.pieces.errors.${code}`, { defaultValue: t(fallbackKey) })
+      return code === "purchases_article_unavailable" || typeof params?.line !== "number"
+        ? text : t("purchases.errors.inLine", { line: params.line, error: text })
+    }
   }
   return t(fallbackKey)
 }

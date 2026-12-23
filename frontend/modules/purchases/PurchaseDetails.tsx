@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button"
 import AddLineDialog from "./AddLineDialog"
 import { purchasesApi, purchasesErrorMessage, type Purchase, type PurchaseLine } from "./api"
 import EditForm from "./EditForm"
+import LinePieces from "./LinePieces"
 import LineSummary from "./LineSummary"
+import LinkPiecesDialog from "./LinkPiecesDialog"
 import { formatDay, formatMoney, fromCents, toCents } from "./money"
 import ReceiptSection from "./ReceiptSection"
 import RemoveDialog from "./RemoveDialog"
@@ -34,6 +36,7 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
   // A line, or the whole purchase.
   const [removing, setRemoving] = useState<PurchaseLine | "all" | null>(null)
   const [returning, setReturning] = useState<PurchaseLine | null>(null)
+  const [linking, setLinking] = useState<PurchaseLine | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -48,17 +51,17 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
     return () => { active = false }
   }, [uuid])
 
-  async function remove(removeStock: boolean) {
+  async function remove(removeStock: boolean, pieces: string[]) {
     if (!purchase || !removing) return
     setBusy(true)
     setError("")
     try {
       if (removing === "all") {
-        await purchasesApi.undo(purchase.uuid, removeStock)
+        await purchasesApi.undo(purchase.uuid, removeStock, pieces)
         onUndone(purchase.lines.filter((line) => line.entry_created && line.entry))
         return
       }
-      setPurchase(await purchasesApi.removeLine(removing.id, removeStock))
+      setPurchase(await purchasesApi.removeLine(removing.id, removeStock, pieces))
       setRemoving(null)
     } catch (err) {
       setError(purchasesErrorMessage(err, t, "purchases.errors.undo"))
@@ -117,10 +120,14 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
                     <LineSummary line={line} purchase={purchase} />
                     {canRecord && (
                       <div className="flex flex-wrap gap-1">
+                        {line.entry && line.pieces.length < line.quantity && (
+                          <Button type="button" variant="ghost" aria-label={t("purchases.pieces.ofArticle", { name: line.entry_name })} onClick={() => setLinking(line)}>{t("purchases.pieces.title")}</Button>
+                        )}
                         {line.left > 0 && <Button type="button" variant="ghost" aria-label={t("purchases.returns.addName", { name: line.entry_name })} onClick={() => setReturning(line)}>{t("purchases.returns.add")}</Button>}
                         <Button type="button" variant="ghost" aria-label={t("purchases.line.removeName", { name: line.entry_name })} onClick={() => { setError(""); setRemoving(line) }}>{t("purchases.line.remove")}</Button>
                       </div>
                     )}
+                    <LinePieces line={line} canRecord={canRecord} onChanged={setPurchase} />
                     <ReturnList line={line} currency={purchase.currency} canRecord={canRecord} onChanged={setPurchase} />
                   </li>
                 ))}
@@ -146,16 +153,19 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
       <ReceiptSection purchase={purchase} canRecord={canRecord} onChanged={load} />
 
       {adding && <AddLineDialog purchase={purchase} onClose={() => setAdding(false)} onAdded={(changed) => { setPurchase(changed); setAdding(false) }} />}
+      {linking?.entry && (
+        <LinkPiecesDialog line={{ ...linking, entry: linking.entry }} onClose={() => setLinking(null)} onLinked={(changed) => { setPurchase(changed); setLinking(null) }} />
+      )}
       {returning && (
-        <ReturnDialog line={returning} currency={purchase.currency} onClose={() => setReturning(null)} onReturned={(changed) => { setPurchase(changed); setReturning(null) }} />
+        <ReturnDialog line={returning} purchase={purchase} onClose={() => setReturning(null)} onReturned={(changed) => { setPurchase(changed); setReturning(null) }} />
       )}
       {removing && (
         <RemoveDialog
           title={removing === "all" ? t("purchases.remove.title") : t("purchases.remove.lineTitle", { name: removing.entry_name })}
           description={t(removing === "all" ? "purchases.remove.description" : "purchases.remove.lineDescription")}
           confirm={t(removing === "all" ? "purchases.undo" : "purchases.line.remove")}
-          lines={removing === "all" ? purchase.lines : [removing]}
-          busy={busy} error={error} onConfirm={(removeStock) => void remove(removeStock)} onClose={() => setRemoving(null)}
+          lines={removing === "all" ? purchase.lines : [removing]} piecesInStock={purchase.pieces_in_stock ?? {}}
+          busy={busy} error={error} onConfirm={(removeStock, pieces) => void remove(removeStock, pieces)} onClose={() => setRemoving(null)}
         />
       )}
     </div>

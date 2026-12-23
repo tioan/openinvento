@@ -8,14 +8,19 @@ import type { LineKind } from "./api"
 import { lineCents, type LineDraft } from "./drafts"
 import EntryPicker from "./EntryPicker"
 import { formatMoney } from "./money"
+import PiecesEditor from "./PiecesEditor"
 import { selectClass } from "./styles"
+import { useArticleDetails } from "./useArticleDetails"
 import type { FormChoices } from "./useFormChoices"
+import WarrantyInput from "./WarrantyInput"
 
 type Props = {
   line: LineDraft
   // Shown as "Line 2"; left out where there is only one.
   number?: number
   currency: string
+  // The warranty in months counts from this day.
+  purchasedOn: string | null
   choices: FormChoices
   disabled: boolean
   onChange: (changes: Partial<LineDraft>) => void
@@ -25,10 +30,17 @@ type Props = {
 const KINDS: LineKind[] = ["new", "stock", "document"]
 
 /** One article of a purchase: which one, how many, for how much, and what happens to the stock. */
-export default function LineEditor({ line, number, currency, choices, disabled, onChange, onRemove }: Props) {
+export default function LineEditor({ line, number, currency, purchasedOn, choices, disabled, onChange, onRemove }: Props) {
   const { t, i18n } = useTranslation()
   const quantity = Number(line.quantity)
   const cents = lineCents(line)
+  const existing = line.kind !== "new" && line.entry !== ""
+  const { details, failed } = useArticleDetails(existing ? line.entry : "", ({ article_warranty_months: months }) => {
+    if (months && line.warranty.value === "") onChange({ warranty: { unit: "months", value: String(months) }, warrantyFilled: true })
+  })
+  // Recorded pieces belong to an article and to a kind of line. Typed numbers stay.
+  const newPieces = line.pieces.filter(({ piece }) => piece === null)
+  const noWarranty = line.warrantyFilled ? { warranty: { ...line.warranty, value: "" }, warrantyFilled: false } : {}
   const title = number === undefined ? t("purchases.line.title") : t("purchases.line.number", { number })
 
   return (
@@ -36,7 +48,7 @@ export default function LineEditor({ line, number, currency, choices, disabled, 
       <legend className="px-1 font-medium">{title}</legend>
       <label className="grid gap-1.5 font-medium">
         {t("purchases.line.kind")}
-        <select className={selectClass} value={line.kind} onChange={(event) => onChange({ kind: event.target.value as LineKind })}>
+        <select className={selectClass} value={line.kind} onChange={(event) => onChange({ kind: event.target.value as LineKind, pieces: newPieces, ...(event.target.value === "new" ? noWarranty : {}) })}>
           {KINDS.map((kind) => <option key={kind} value={kind}>{t(`purchases.line.kinds.${kind}`)}</option>)}
         </select>
         <span className="font-normal text-muted-foreground">{t(`purchases.line.kindHints.${line.kind}`)}</span>
@@ -65,7 +77,7 @@ export default function LineEditor({ line, number, currency, choices, disabled, 
       ) : (
         <EntryPicker
           label={t("purchases.line.article")} options={choices.articles} value={line.entry} disabled={disabled}
-          placeholder={t("purchases.line.chooseArticle")} empty={t("purchases.line.nothingFound")} onChange={(entry) => onChange({ entry })}
+          placeholder={t("purchases.line.chooseArticle")} empty={t("purchases.line.nothingFound")} onChange={(entry) => onChange({ entry, pieces: newPieces, ...noWarranty })}
         />
       )}
 
@@ -95,6 +107,23 @@ export default function LineEditor({ line, number, currency, choices, disabled, 
             ? t("purchases.line.makesEach", { price: formatMoney(cents / 100 / quantity, currency, i18n.language) })
             : t("purchases.line.makesAll", { price: formatMoney(cents / 100, currency, i18n.language) })}
         </p>
+      )}
+      <WarrantyInput
+        label={t("purchases.warranty.label")} value={line.warranty} purchasedOn={purchasedOn}
+        onChange={(warranty) => onChange({ warranty, warrantyFilled: false })}
+      />
+      {(line.kind === "new" || line.entry !== "") && (
+        <details>
+          <summary className="cursor-pointer font-medium">{t("purchases.pieces.optional")}</summary>
+          <div className="mt-3">
+            {!existing || details ? (
+              <PiecesEditor
+                kind={line.kind} pieces={line.pieces} max={quantity || 0} recorded={existing ? details?.pieces ?? [] : []}
+                fieldNumber={existing ? details?.field_serial_number ?? null : null} onChange={(pieces) => onChange({ pieces })}
+              />
+            ) : <p className="text-muted-foreground">{t(failed ? "purchases.pieces.loadError" : "purchases.pieces.loading")}</p>}
+          </div>
+        </details>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex items-center gap-2">

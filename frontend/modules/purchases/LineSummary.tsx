@@ -3,6 +3,7 @@ import { Link } from "react-router"
 
 import type { Purchase, PurchaseLine } from "./api"
 import { formatMoney } from "./money"
+import { warrantyText } from "./warranty"
 
 /** One line of a saved purchase, with what each piece cost. */
 export default function LineSummary({ line, purchase }: { line: PurchaseLine; purchase: Purchase }) {
@@ -32,6 +33,7 @@ export default function LineSummary({ line, purchase }: { line: PurchaseLine; pu
           : line.stock_added > 0 ? t("purchases.line.added")
           : t("purchases.line.documented")}
       </p>
+      {line.warranty_until && <p className="text-muted-foreground">{warrantyText(t, line.warranty_until, i18n.language)}</p>}
     </div>
   )
 }

@@ -248,7 +248,8 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   // A quantity that was typed but not saved stays, although the field starts over with the new one.
   function changePieces(next: PiecesState) {
     const unsaved = unsavedQuantity()
-    if (unsaved !== null) typedQuantity.current = String(unsaved)
+    // The field only starts over if the quantity changes.
+    if (unsaved !== null && next.quantity !== article?.quantity) typedQuantity.current = String(unsaved)
     setPieces(next)
     setArticle((current) => current && {
       ...current,
@@ -264,6 +265,22 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
     if (typedQuantity.current !== null && input instanceof HTMLInputElement) input.value = typedQuantity.current
     typedQuantity.current = null
   }, [article?.quantity])
+
+  // A module that changes the quantity can also have recorded pieces or marked some as gone.
+  // While they load, the form gets the new quantity, so they are applied to the page as it is then.
+  const applyPieces = useEffectEvent(changePieces)
+  const latestReload = useRef(0)
+  const reloadPieces = useEffectEvent(async (changed: string) => {
+    if (article?.uuid !== changed) return
+    const reload = ++latestReload.current
+    try {
+      const next = await inventoryApi.getPieces(changed)
+      if (reload === latestReload.current) applyPieces(next)
+    } catch {
+      // The card keeps the old pieces until the page is loaded again.
+    }
+  })
+  useEffect(() => subscribeToArticleQuantity((change) => void reloadPieces(change.article)), [])
 
   /** What is typed into a field of the form, or null if the form doesn't show it. */
   const typed = (name: string) =>
