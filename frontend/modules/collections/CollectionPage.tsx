@@ -3,17 +3,19 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArchiveIcon, BoxIcon, EyeIcon, EyeOffIcon, ImageIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
 
+import { TagSelector } from "@/components/inventory/tag-selector"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import BaseScreen from "@/layouts/BaseScreen"
 import { ApiError } from "@/utils/api/base"
-import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
+import { inventoryApi, type InventoryUser, type Tag } from "@/utils/api/inventory"
 
 import { collectionErrorMessage, collectionsApi, type Candidate, type Collection, type CollectionDetail, type EditMode } from "./api"
 import CollectionsBelow from "./CollectionsBelow"
 import EntryPicker from "./EntryPicker"
 import PublicViewSection from "./PublicViewSection"
+import RuleSection from "./RuleSection"
 import TakeOverButton from "./TakeOverButton"
 import { descendantsOf, inTreeOrder, pathName } from "./tree"
 
@@ -36,6 +38,8 @@ function CollectionView({ uuid }: { uuid: string }) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [parent, setParent] = useState("")
+  const [tags, setTags] = useState<Tag[]>([])
+  const [ruleTags, setRuleTags] = useState<string[]>([])
   // All collections of the inventory, for the ones below this one and to choose the one above.
   const [collections, setCollections] = useState<Collection[]>([])
   const [collectionsError, setCollectionsError] = useState<unknown>(null)
@@ -75,6 +79,14 @@ function CollectionView({ uuid }: { uuid: string }) {
       .catch((err: unknown) => { if (active) setCandidatesError(err) })
     return () => { active = false }
   }, [inventory, canEdit, candidatesAttempt])
+
+  useEffect(() => {
+    if (!inventory || !canEdit) return
+    let active = true
+    // Without the tags, the rule just can't be changed.
+    collectionsApi.tags(inventory).then((loaded) => { if (active) setTags(loaded) }).catch(() => undefined)
+    return () => { active = false }
+  }, [inventory, canEdit])
 
   // Loaded again with every change of this collection, which can move it or one below it.
   useEffect(() => {
@@ -134,8 +146,8 @@ function CollectionView({ uuid }: { uuid: string }) {
 
   const current = collection
   const cover = collectionsApi.coverUrl(current)
-  // An entry that shows because of a collection below can still be added to this one itself.
-  const inCollection = new Set(current.entries.filter((entry) => !entry.from_collection).map((entry) => entry.uuid))
+  // An entry that shows because of a collection below or the rule can still be added to this one itself.
+  const inCollection = new Set(current.entries.filter((entry) => !entry.from_collection && entry.manual).map((entry) => entry.uuid))
   const below = new Set([current.uuid, ...descendantsOf(collections, current.uuid).map((collection) => collection.uuid)])
   const possibleParents = inTreeOrder(collections).filter(({ collection: candidate }) =>
     candidate.uuid === current.parent || (candidate.permissions.can_edit && !below.has(candidate.uuid)))
@@ -145,15 +157,20 @@ function CollectionView({ uuid }: { uuid: string }) {
     setName(current.name)
     setDescription(current.description)
     setParent(current.parent ?? "")
+    setRuleTags(current.rule_tags)
     setEditing(true)
   }
 
   async function saveDetails(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const added = ruleTags.some((tag) => !current.rule_tags.includes(tag))
+    const ruleChanged = added || ruleTags.length !== current.rule_tags.length
+    if (added && current.is_public && !window.confirm(t("collections.public.ruleConfirm"))) return
     const saved = await run(() => collectionsApi.update(current.uuid, {
       name: name.trim(),
       description: description.trim(),
       ...(parent === (current.parent ?? "") ? {} : { parent: parent || null }),
+      ...(ruleChanged ? { rule_tags: ruleTags } : {}),
     }), "collections.errors.save")
     if (saved) setEditing(false)
   }
@@ -193,7 +210,7 @@ function CollectionView({ uuid }: { uuid: string }) {
 
   async function changeMode(mode: EditMode) {
     // From here on every member can make names and photos public by adding entries.
-    if (mode === "shared" && current.is_public && !window.confirm(`${t("collections.public.sharedWarning")} ${t("collections.public.modeConfirm")}`)) return
+    if (mode === "shared" && current.is_public && !window.confirm(`${t("collections.public.sharedWarning")} ${current.rule_tags.length ? `${t("collections.public.ruleShared")} ` : ""}${t("collections.public.modeConfirm")}`)) return
     await run(() => collectionsApi.update(current.uuid, { edit_mode: mode }), "collections.errors.save")
   }
 
@@ -259,6 +276,12 @@ function CollectionView({ uuid }: { uuid: string }) {
                 <span className="text-muted-foreground">{t("collections.partOfHint")}</span>
               </label>
             )}
+            {tags.length > 0 && (
+              <div className="grid gap-1.5 text-sm">
+                <TagSelector tags={tags} value={ruleTags} onChange={setRuleTags} label={t("collections.rule.label")} />
+                <span className="text-muted-foreground">{t("collections.rule.hint")}</span>
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <input ref={coverInput} type="file" accept="image/png,image/jpeg" className="hidden" onChange={(event) => void uploadCover(event.target.files?.[0])} />
               <Button type="button" variant="outline" disabled={busy} onClick={() => coverInput.current?.click()}><ImageIcon />{cover ? t("collections.replaceCover") : t("collections.addCover")}</Button>
@@ -272,6 +295,8 @@ function CollectionView({ uuid }: { uuid: string }) {
         ) : current.description && (
           <p className="whitespace-pre-line text-muted-foreground">{current.description}</p>
         )}
+
+        {!editing && <RuleSection collection={current} />}
 
         {collectionsError !== null && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{collectionErrorMessage(collectionsError, t, "collections.errors.load")}</p>}
         <CollectionsBelow collection={current} collections={collections} busy={busy} onTakeOut={(child) => void takeOut(child)} onCreate={(childName) => void createBelow(childName)} />
@@ -308,6 +333,7 @@ function CollectionView({ uuid }: { uuid: string }) {
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{entry.name}</span>
                       <span className="block truncate text-sm text-muted-foreground">{entry.location.length ? entry.location.join(" › ") : t("collections.noLocation")}</span>
+                      {entry.through_tags.length > 0 && <span className="block truncate text-xs text-muted-foreground">{t("collections.rule.through", { tags: entry.through_tags.join(", ") })}</span>}
                       {entry.hidden && <span className="block text-xs text-muted-foreground">{t("collections.public.hidden")}</span>}
                     </span>
                   </Link>
@@ -327,7 +353,7 @@ function CollectionView({ uuid }: { uuid: string }) {
                           {entry.hidden ? <EyeOffIcon /> : <EyeIcon />}
                         </Button>
                       )}
-                      {canEdit && (
+                      {canEdit && entry.manual && (
                         <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("collections.removeEntry", { name: entry.name })} onClick={() => void removeEntry(entry.uuid)}>
                           <XIcon />
                         </Button>

@@ -89,6 +89,8 @@ class ApiError(Enum):
     COLLECTION_PARENT_READ_ONLY = (403, "You can't change the collection that this one should be part of.")
     COLLECTION_PARENT_LOOP = (400, "A collection can't be part of itself or of a collection below it.")
     COLLECTION_TOO_DEEP = (400, "Collections can be nested at most 5 levels deep.")
+    COLLECTION_TAG_WRONG_INVENTORY = (400, "The tags of the rule must belong to the collection's inventory.")
+    COLLECTION_ENTRY_BY_RULE = (409, "The entry is in the collection because of its tag. Remove the tag from the entry instead.")
 
     def __init__(self, status, detail):
         self.status = status

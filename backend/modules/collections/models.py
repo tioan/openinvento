@@ -6,10 +6,10 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
-from django.db.models import F
+from django.db.models import Exists, F, OuterRef, Q
 
 from account_auth.models import CustomUser
-from inventory.models import validate_file_size, validate_pure_image
+from inventory.models import InventoryEntry, validate_file_size, validate_pure_image
 
 # Entry types a collection can hold.
 COLLECTABLE_TYPES = ("article", "box")
@@ -71,6 +71,8 @@ class Collection(models.Model):
     entries = models.ManyToManyField(
         "inventory.InventoryEntry", through="CollectionEntry", related_name="collections", blank=True,
     )
+    # The rule: articles and boxes with one of these tags belong to the collection as well, see rules.py.
+    rule_tags = models.ManyToManyField("inventory.Tag", related_name="rule_collections", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -95,7 +97,7 @@ class Collection(models.Model):
         return bool(self.is_public and self.public_token and self.current_owner_id() is not None)
 
     def visible_items(self):
-        """Its own entries that are still in its inventory; an entry moved to another inventory drops out."""
+        """Its own entries, added by hand or by its rule, without those below it. See CollectionEntryQuerySet.current()."""
         return self.items.current()
 
     def public_items(self):
@@ -109,10 +111,18 @@ class Collection(models.Model):
         return self.name
 
 
+def has_rule_tag():
+    """A condition for CollectionEntry: the entry has one of the tags of the collection's rule right now."""
+    tagged = InventoryEntry.tags.through.objects.filter(
+        inventoryentry=OuterRef("entry_id"), tag__rule_collections=OuterRef("collection_id"),
+    )
+    return Exists(tagged)
+
+
 class CollectionEntryQuerySet(models.QuerySet):
     def current(self):
-        """Without entries that were moved to another inventory."""
-        return self.filter(entry__inventory=F("collection__inventory"))
+        """Without entries that were moved to another inventory or no longer have a tag of the rule they came in by."""
+        return self.filter(Q(manual=True) | has_rule_tag(), entry__inventory=F("collection__inventory"))
 
 
 class CollectionEntry(models.Model):
@@ -122,6 +132,8 @@ class CollectionEntry(models.Model):
     added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
     )
+    # Added by hand. Otherwise the entry is only there by the collection's rule, as long as that matches.
+    manual = models.BooleanField(default=True)
     # Left out of the public view only; members always see the entry.
     hidden = models.BooleanField(default=False)
     # Names the entry in the public view, so visitors never learn the entry's own uuid.

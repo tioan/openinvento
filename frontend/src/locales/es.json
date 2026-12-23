@@ -484,7 +484,9 @@
       "none": "Todavía no hay colecciones en este inventario.",
       "create": "Crear una",
       "open": "Abrir",
-      "readOnly": "Solo el propietario puede cambiar esta colección."
+      "readOnly": "Solo el propietario puede cambiar esta colección.",
+      "throughTag": "por etiqueta",
+      "byRule": "La entrada está en esta colección por su etiqueta. Quita la etiqueta para sacarla."
     },
     "public": {
       "title": "Vista pública",
@@ -501,6 +503,9 @@
       "confirmTitle": "¿Hacer pública esta colección?",
       "confirmText": "Cualquiera que tenga el enlace ve, sin iniciar sesión, el nombre, la descripción y la portada, además del nombre y la foto de cada entrada. Puedes ocultar entradas concretas en la vista pública.",
       "sharedWarning": "Todos los miembros del inventario pueden editar esta colección. Si un miembro añade una entrada, su nombre y su foto pasan a ser públicos.",
+      "ruleShared": "Poner una de sus etiquetas a una entrada también hace públicos su nombre y su foto.",
+      "ruleOwner": "Las entradas que reciban más tarde una de estas etiquetas quedan ocultas en la vista pública hasta que el propietario las muestre.",
+      "ruleConfirm": "Esta colección es pública. Cualquiera que tenga el enlace verá el nombre y la foto de todas las entradas que ahora tienen una de las etiquetas. ¿Continuar?",
       "aboveHint": "Sus entradas aparecen entonces también en la colección pública «{{name}}», de la que esta forma parte.",
       "confirm": "Hacer pública",
       "modeConfirm": "¿Permitir que todos los miembros la editen?",
@@ -541,7 +546,9 @@
       "collection_parent_wrong_inventory": "Una colección solo puede formar parte de otra del mismo inventario.",
       "collection_parent_read_only": "No puedes cambiar la colección de la que esta debe formar parte.",
       "collection_parent_loop": "Una colección no puede formar parte de sí misma ni de una colección que contiene.",
-      "collection_too_deep": "Las colecciones se pueden anidar en un máximo de 5 niveles."
+      "collection_too_deep": "Las colecciones se pueden anidar en un máximo de 5 niveles.",
+      "collection_tag_wrong_inventory": "Las etiquetas deben pertenecer al inventario de la colección.",
+      "collection_entry_by_rule": "La entrada está en la colección por su etiqueta. Quita la etiqueta de la entrada."
     },
     "below": {
       "title": "Colecciones dentro de esta",
@@ -550,6 +557,12 @@
       "takeOut": "Sacar {{name}} de esta colección",
       "private": "Privada",
       "privateHint": "Los visitantes de la vista pública no ven las entradas de estas colecciones privadas: {{names}}"
+    },
+    "rule": {
+      "label": "Entradas por etiqueta",
+      "hint": "Todos los artículos y cajas con una de estas etiquetas también pertenecen a la colección, aunque reciban la etiqueta más tarde.",
+      "shown": "Contiene todo lo que tiene la etiqueta:",
+      "through": "Por etiqueta: {{tags}}"
     }
   },
   "publicpage": {

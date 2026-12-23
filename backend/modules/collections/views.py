@@ -23,6 +23,7 @@ from .models import (
     CollectionEntry,
     generate_public_token,
 )
+from .rules import apply_rule, drop_unmatched
 from .serializers import (
     CollectionDetailSerializer,
     CollectionSerializer,
@@ -77,6 +78,7 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         queryset = (
             Collection.objects.filter(inventory__in=user.inventories.all())
             .select_related("owner", "inventory")
+            .prefetch_related("rule_tags")
             .annotate(owner_is_member=Exists(memberships))
             .order_by("name", "uuid")
         )
@@ -93,8 +95,9 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             ).first()
             if entry is None:
                 return queryset.none()
+            rows = CollectionEntry.objects.current().filter(collection=OuterRef("pk"), entry=entry)
             queryset = queryset.filter(inventory_id=entry.inventory_id).annotate(
-                has_entry=Exists(CollectionEntry.objects.filter(collection=OuterRef("pk"), entry=entry)),
+                has_entry=Exists(rows), has_entry_by_rule=Exists(rows.filter(manual=False)),
             )
         return queryset
 
@@ -132,6 +135,11 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             raise api_error(ApiError.COLLECTION_TOO_DEEP)
 
     @staticmethod
+    def check_rule_tags(serializer, inventory_id):
+        if any(tag.inventory_id != inventory_id for tag in serializer.validated_data.get("rule_tags", ())):
+            raise api_error(ApiError.COLLECTION_TAG_WRONG_INVENTORY)
+
+    @staticmethod
     def lock_inventory(inventory_id):
         """Let changes to the nesting wait for each other: two at the same moment could make a loop.
 
@@ -144,11 +152,13 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         parent = serializer.validated_data.get("parent")
         inventory_id = serializer.validated_data["inventory"].pk
+        self.check_rule_tags(serializer, inventory_id)
         with transaction.atomic():
             if parent is not None:
                 self.lock_inventory(inventory_id)
                 self.check_parent(parent, inventory_id)
             collection = serializer.save(owner=request.user)
+            apply_rule(collection)
         return self.respond_with(collection, status.HTTP_201_CREATED)
 
     def update(self, request, *args, **kwargs):
@@ -159,6 +169,7 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         if not self.only_takes_out(collection):
             self.check_can_edit(collection)
         serializer.is_valid(raise_exception=True)
+        self.check_rule_tags(serializer, collection.inventory_id)
         new_mode = serializer.validated_data.get("edit_mode", collection.edit_mode)
         if new_mode != collection.edit_mode:
             self.check_is_owner(collection)
@@ -168,6 +179,8 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
                 self.lock_inventory(collection.inventory_id)
                 self.check_parent(parent, collection.inventory_id, collection)
             serializer.save()
+            if "rule_tags" in serializer.validated_data:
+                apply_rule(collection)
         return self.respond_with(collection)
 
     def only_takes_out(self, collection):
@@ -187,7 +200,10 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
 
     @action(detail=True, methods=("post",))
     def entries(self, request, pk=None):
-        """Adds the entries in {"entries": [<uuid>, ...]}; entries already in the collection stay as they are."""
+        """Adds the entries in {"entries": [<uuid>, ...]}; entries already in the collection stay as they are.
+
+        One that was only there by the rule then also stays without the tag.
+        """
         collection = self.get_object()
         self.check_can_edit(collection)
         serializer = EntryListSerializer(data=request.data)
@@ -201,19 +217,29 @@ class CollectionViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
                 raise api_error(ApiError.COLLECTION_ENTRY_WRONG_INVENTORY)
             if entry.type not in COLLECTABLE_TYPES:
                 raise api_error(ApiError.COLLECTION_ENTRY_TYPE)
-        CollectionEntry.objects.bulk_create(
-            [CollectionEntry(collection=collection, entry=entry, added_by=request.user) for entry in found],
-            ignore_conflicts=True,
-        )
-        collection.save(update_fields=("updated_at",))
+        rows = collection.items.filter(entry__in=found)
+        with transaction.atomic():
+            drop_unmatched(rows)
+            rows.filter(manual=False).update(manual=True, added_by=request.user)
+            CollectionEntry.objects.bulk_create(
+                [CollectionEntry(collection=collection, entry=entry, added_by=request.user) for entry in found],
+                ignore_conflicts=True,
+            )
+            collection.save(update_fields=("updated_at",))
         return self.respond_with(collection)
 
     @action(detail=True, methods=("delete",), url_path=r"entries/(?P<entry_uuid>[^/.]+)")
     def remove_entry(self, request, pk=None, entry_uuid=None):
+        """Takes out an entry that was added by hand. If the rule matches it too, it stays by the rule."""
         collection = self.get_object()
         self.check_can_edit(collection)
-        deleted, _ = collection.items.filter(entry_id=parse_uuid(entry_uuid, "entry")).delete()
-        if not deleted:
+        rows = collection.items.filter(entry_id=parse_uuid(entry_uuid, "entry"))
+        if rows.current().filter(manual=False).exists():
+            raise api_error(ApiError.COLLECTION_ENTRY_BY_RULE)
+        with transaction.atomic():
+            changed = rows.filter(manual=True).update(manual=False, added_by=None)
+            drop_unmatched(rows)
+        if not changed:
             raise NotFound()
         collection.save(update_fields=("updated_at",))
         return Response(status=status.HTTP_204_NO_CONTENT)

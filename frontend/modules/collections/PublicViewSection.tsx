@@ -96,7 +96,9 @@ export default function PublicViewSection({ collection, collections, busy, run }
             <DialogDescription>{t("collections.public.confirmText")}</DialogDescription>
           </DialogHeader>
           {collection.edit_mode === "shared" && (
-            <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">{t("collections.public.sharedWarning")}</p>
+            <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">
+              {t("collections.public.sharedWarning")}{collection.rule_tags.length > 0 && ` ${t("collections.public.ruleShared")}`}
+            </p>
           )}
           {above?.is_public && <p>{t("collections.public.aboveHint", { name: above.name })}</p>}
           <DialogFooter>

@@ -484,7 +484,9 @@
       "none": "In diesem Inventar gibt es noch keine Kollektionen.",
       "create": "Eine anlegen",
       "open": "Öffnen",
-      "readOnly": "Nur der Besitzer kann diese Kollektion ändern."
+      "readOnly": "Nur der Besitzer kann diese Kollektion ändern.",
+      "throughTag": "über Schlagwort",
+      "byRule": "Der Eintrag ist wegen seines Schlagworts in dieser Kollektion. Entferne das Schlagwort, um ihn herauszunehmen."
     },
     "public": {
       "title": "Öffentliche Ansicht",
@@ -501,6 +503,9 @@
       "confirmTitle": "Diese Kollektion öffentlich machen?",
       "confirmText": "Alle mit dem Link sehen ohne Anmeldung Name, Beschreibung und Titelbild sowie Name und Foto jedes Eintrags. Einzelne Einträge kannst du in der öffentlichen Ansicht ausblenden.",
       "sharedWarning": "Alle Mitglieder des Inventars können diese Kollektion bearbeiten. Fügt ein Mitglied einen Eintrag hinzu, werden dessen Name und Foto öffentlich.",
+      "ruleShared": "Auch wer einem Eintrag eines ihrer Schlagwörter gibt, macht dessen Name und Foto öffentlich.",
+      "ruleOwner": "Einträge, die später eines dieser Schlagwörter bekommen, bleiben in der öffentlichen Ansicht ausgeblendet, bis der Besitzer sie zeigt.",
+      "ruleConfirm": "Diese Kollektion ist öffentlich. Name und Foto aller Einträge, die jetzt eines der Schlagwörter haben, sehen dann alle mit dem Link. Fortfahren?",
       "aboveHint": "Ihre Einträge erscheinen dann auch in der öffentlichen Kollektion „{{name}}“, zu der diese gehört.",
       "confirm": "Öffentlich machen",
       "modeConfirm": "Alle Mitglieder bearbeiten lassen?",
@@ -541,7 +546,9 @@
       "collection_parent_wrong_inventory": "Eine Kollektion kann nur Teil einer Kollektion desselben Inventars sein.",
       "collection_parent_read_only": "Du darfst die Kollektion nicht ändern, zu der diese gehören soll.",
       "collection_parent_loop": "Eine Kollektion kann nicht Teil von sich selbst oder einer darunterliegenden Kollektion sein.",
-      "collection_too_deep": "Kollektionen können höchstens 5 Ebenen tief verschachtelt sein."
+      "collection_too_deep": "Kollektionen können höchstens 5 Ebenen tief verschachtelt sein.",
+      "collection_tag_wrong_inventory": "Die Schlagwörter müssen zum Inventar der Kollektion gehören.",
+      "collection_entry_by_rule": "Der Eintrag ist wegen seines Schlagworts in der Kollektion. Entferne stattdessen das Schlagwort am Eintrag."
     },
     "below": {
       "title": "Kollektionen darin",
@@ -550,6 +557,12 @@
       "takeOut": "{{name}} aus dieser Kollektion herausnehmen",
       "private": "Privat",
       "privateHint": "Besucher der öffentlichen Ansicht sehen die Einträge dieser privaten Kollektionen nicht: {{names}}"
+    },
+    "rule": {
+      "label": "Einträge über Schlagwörter",
+      "hint": "Alle Artikel und Kisten mit einem dieser Schlagwörter gehören ebenfalls zur Kollektion, auch wenn sie es erst später bekommen.",
+      "shown": "Enthält alles mit dem Schlagwort:",
+      "through": "Über Schlagwort: {{tags}}"
     }
   },
   "publicpage": {

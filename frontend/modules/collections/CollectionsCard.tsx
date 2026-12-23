@@ -39,7 +39,8 @@ function EntryCollectionsCard({ entryUuid }: { entryUuid: string }) {
     try {
       if (include) await collectionsApi.addEntries(collection.uuid, [entryUuid])
       else await collectionsApi.removeEntry(collection.uuid, entryUuid)
-      setCollections((current) => current?.map((item) => item.uuid === collection.uuid ? { ...item, has_entry: include } : item) ?? null)
+      // Taken out by hand, it can still be there by the rule.
+      setCollections(await collectionsApi.forEntry(entryUuid))
     } catch (err) {
       setError(collectionErrorMessage(err, t, include ? "collections.errors.addEntry" : "collections.errors.removeEntry"))
     } finally {
@@ -68,14 +69,15 @@ function EntryCollectionsCard({ entryUuid }: { entryUuid: string }) {
         <ul className="grid gap-2">
           {inTreeOrder(collections).map((node) => ({ ...node, label: isAmbiguous(node.collection.name) ? pathName(node) : node.collection.name })).map(({ collection, label }) => (
             <li key={collection.uuid} className="flex items-center justify-between gap-3 text-sm">
-              <label className="flex items-center gap-2" title={collection.permissions.can_edit ? undefined : t("collections.card.readOnly")}>
+              <label className="flex items-center gap-2" title={collection.has_entry_by_rule ? t("collections.card.byRule") : collection.permissions.can_edit ? undefined : t("collections.card.readOnly")}>
                 <input
                   type="checkbox"
                   checked={Boolean(collection.has_entry)}
-                  disabled={busy !== null || !collection.permissions.can_edit}
+                  disabled={busy !== null || !collection.permissions.can_edit || collection.has_entry_by_rule}
                   onChange={(event) => void toggle(collection, event.target.checked)}
                 />
                 {label}
+                {collection.has_entry_by_rule && <span className="text-xs text-muted-foreground">{t("collections.card.throughTag")}</span>}
                 {collection.is_public && (
                   <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={t("collections.public.addHint")}>
                     <GlobeIcon className="size-3.5" />{t("collections.public.badge")}

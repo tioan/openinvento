@@ -484,7 +484,9 @@
       "none": "No collections in this inventory yet.",
       "create": "Create one",
       "open": "Open",
-      "readOnly": "Only the owner can change this collection."
+      "readOnly": "Only the owner can change this collection.",
+      "throughTag": "by tag",
+      "byRule": "The entry is in this collection because of its tag. Remove the tag to take it out."
     },
     "public": {
       "title": "Public view",
@@ -501,6 +503,9 @@
       "confirmTitle": "Make this collection public?",
       "confirmText": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry, without signing in. You can hide single entries from the public view.",
       "sharedWarning": "All members of the inventory can edit this collection. Any member who adds an entry makes its name and photo public.",
+      "ruleShared": "Setting one of its tags on an entry also publishes the entry’s name and photo.",
+      "ruleOwner": "Entries that get one of these tags later stay hidden in the public view until the owner shows them.",
+      "ruleConfirm": "This collection is public. The name and photo of every entry that has one of the tags now become visible to anyone with the link. Continue?",
       "aboveHint": "Its entries then also show in the public collection “{{name}}”, which this one is part of.",
       "confirm": "Make public",
       "modeConfirm": "Let all members edit it?",
@@ -541,7 +546,9 @@
       "collection_parent_wrong_inventory": "A collection can only be part of one from the same inventory.",
       "collection_parent_read_only": "You can’t change the collection that this one should be part of.",
       "collection_parent_loop": "A collection can’t be part of itself or of a collection below it.",
-      "collection_too_deep": "Collections can be nested at most 5 levels deep."
+      "collection_too_deep": "Collections can be nested at most 5 levels deep.",
+      "collection_tag_wrong_inventory": "The tags must belong to the collection’s inventory.",
+      "collection_entry_by_rule": "The entry is in the collection because of its tag. Remove the tag from the entry instead."
     },
     "below": {
       "title": "Collections in this one",
@@ -550,6 +557,12 @@
       "takeOut": "Take {{name}} out of this collection",
       "private": "Private",
       "privateHint": "Visitors of the public view don’t see the entries of these private collections: {{names}}"
+    },
+    "rule": {
+      "label": "Entries by tag",
+      "hint": "All articles and boxes with one of these tags belong to the collection as well, also ones that get the tag later.",
+      "shown": "Contains everything with the tag:",
+      "through": "By tag: {{tags}}"
     }
   },
   "publicpage": {

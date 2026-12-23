@@ -1,6 +1,8 @@
+from collections import defaultdict
+
 from rest_framework import serializers
 
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import Inventory, InventoryEntry, Tag
 from inventory.serializers import ProtectedImageField
 
 from .models import Collection, CollectionEntry, EditMode
@@ -32,8 +34,13 @@ class ChangedFieldsMixin:
     """
 
     def update(self, instance, validated_data):
+        many_to_many = {field.name for field in instance._meta.many_to_many}
         for field, value in validated_data.items():
-            setattr(instance, field, value)
+            if field in many_to_many:
+                getattr(instance, field).set(value)
+            else:
+                setattr(instance, field, value)
+        validated_data = [field for field in validated_data if field not in many_to_many]
         instance.save(update_fields=(*validated_data, "updated_at"))
         return instance
 
@@ -42,6 +49,8 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
     # Checked in the view, where other changes are locked out.
     parent = serializers.PrimaryKeyRelatedField(queryset=Collection.objects.none(), required=False, allow_null=True)
+    # Whoever tags an article or box with one of these puts it into the collection. Checked in the view as well.
+    rule_tags = serializers.PrimaryKeyRelatedField(queryset=Tag.objects.none(), many=True, required=False)
     owner = serializers.SerializerMethodField()
     cover = serializers.SerializerMethodField()
     entry_count = serializers.SerializerMethodField()
@@ -53,7 +62,7 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = Collection
         fields = (
-            "uuid", "inventory", "parent", "name", "description", "cover", "owner", "edit_mode", "entry_count",
+            "uuid", "inventory", "parent", "name", "description", "cover", "owner", "edit_mode", "rule_tags", "entry_count",
             "permissions", "is_public", "public_token", "has_public_link", "created_at", "updated_at",
         )
         read_only_fields = ("uuid", "created_at", "updated_at")
@@ -63,6 +72,7 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
         request = self.context.get("request")
         if request is not None and request.user.is_authenticated:
             self.fields["inventory"].queryset = request.user.inventories.all()
+            self.fields["rule_tags"].child_relation.queryset = Tag.objects.filter(inventory__in=request.user.inventories.all())
             self.fields["parent"].queryset = Collection.objects.filter(inventory__in=request.user.inventories.all())
         if self.instance is not None and not isinstance(self.instance, (list, tuple)) and hasattr(self.instance, "pk"):
             # A collection stays in the inventory it was created in.
@@ -110,6 +120,7 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
         data = super().to_representation(collection)
         if hasattr(collection, "has_entry"):
             data["has_entry"] = collection.has_entry
+            data["has_entry_by_rule"] = collection.has_entry_by_rule
         return data
 
 
@@ -117,9 +128,13 @@ class CollectionDetailSerializer(CollectionSerializer):
     entries = serializers.SerializerMethodField()
     # The collections above it, the top one first.
     path = serializers.SerializerMethodField()
+    rule_tag_details = serializers.SerializerMethodField()
 
     class Meta(CollectionSerializer.Meta):
-        fields = CollectionSerializer.Meta.fields + ("entries", "path")
+        fields = CollectionSerializer.Meta.fields + ("entries", "path", "rule_tag_details")
+
+    def get_rule_tag_details(self, collection):
+        return [{"uuid": str(tag.pk), "name": tag.name, "color": tag.color} for tag in collection.rule_tags.all()]
 
     def get_path(self, collection):
         tree = self.get_tree(collection)
@@ -129,6 +144,12 @@ class CollectionDetailSerializer(CollectionSerializer):
         """Its own entries and those of the collections below it, which are named with them."""
         tree = self.get_tree(collection)
         items = list(CollectionEntry.objects.filter(pk__in=tree.items(collection.pk)).select_related("entry"))
+        # By entry: the names of its tags that are in the rule of this collection.
+        through_tags = defaultdict(list)
+        for entry_id, name in InventoryEntry.tags.through.objects.filter(
+            inventoryentry__collection_items__collection=collection, tag__rule_collections=collection,
+        ).order_by("tag__name").values_list("inventoryentry_id", "tag__name"):
+            through_tags[entry_id].append(name)
         # Names of the places, to show where each entry is without a query per level.
         places = {
             pk: (name, parent_id)
@@ -154,6 +175,9 @@ class CollectionDetailSerializer(CollectionSerializer):
                 "location": location,
                 "added_at": item.added_at,
                 "hidden": item.hidden,
+                # Not manual: only there by the rule, so it can't be removed here. Tags of the rule it has now.
+                "manual": item.manual,
+                "through_tags": through_tags[entry.pk] if item.collection_id == collection.pk else [],
                 # Null for its own entries. The others can only be removed or hidden there.
                 "from_collection": None if item.collection_id == collection.pk else {
                     "uuid": str(item.collection_id), "name": tree.nodes[item.collection_id][0],

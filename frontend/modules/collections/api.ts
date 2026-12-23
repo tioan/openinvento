@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next"
 
+import type { Tag } from "@/utils/api/inventory"
 import { ApiError, deleteData, fetchData, getApiUrl, patchData, postData, putData } from "@/utils/api/base"
 
 export type EditMode = "shared" | "owner"
@@ -21,6 +22,8 @@ export type Collection = {
   cover: string | null
   owner: { uuid: string; username: string; name: string } | null
   edit_mode: EditMode
+  // The rule: articles and boxes with one of these tags belong to it as well.
+  rule_tags: string[]
   // With the entries of the collections below it, each once.
   entry_count: number
   permissions: CollectionPermissions
@@ -34,6 +37,8 @@ export type Collection = {
   updated_at: string
   // Only when listed with ?entry=.
   has_entry?: boolean
+  // It is only there by the rule, so it can't be taken out by hand.
+  has_entry_by_rule?: boolean
 }
 
 export type CollectionItem = {
@@ -46,14 +51,21 @@ export type CollectionItem = {
   added_at: string
   // Left out of the public view.
   hidden: boolean
+  // Added by hand; otherwise it is only there by the rule.
+  manual: boolean
+  // Its tags that are in the rule; empty for entries of a collection below.
+  through_tags: string[]
   // The collection below this one that the entry comes from; null for its own entries.
   from_collection: { uuid: string; name: string } | null
 }
+
+export type RuleTag = Pick<Tag, "uuid" | "name" | "color">
 
 export type CollectionDetail = Collection & {
   entries: CollectionItem[]
   // The collections above it, the top one first.
   path: { uuid: string; name: string }[]
+  rule_tag_details: RuleTag[]
 }
 
 export type Candidate = { uuid: string; name: string; type: "article" | "box" }
@@ -83,7 +95,7 @@ export const collectionsApi = {
   get: (uuid: string) => fetchData<CollectionDetail>(`${base}${uuid}/`),
   create: (payload: { inventory: string; name: string; description: string; parent?: string }) =>
     postData<CollectionDetail>(base, payload),
-  update: (uuid: string, payload: Partial<Pick<Collection, "name" | "description" | "edit_mode" | "parent">>) =>
+  update: (uuid: string, payload: Partial<Pick<Collection, "name" | "description" | "edit_mode" | "parent" | "rule_tags">>) =>
     patchData<CollectionDetail>(`${base}${uuid}/`, payload),
   remove: (uuid: string) => deleteData<void>(`${base}${uuid}/`),
   addEntries: (uuid: string, entries: string[]) => postData<CollectionDetail>(`${base}${uuid}/entries/`, { entries }),
@@ -103,6 +115,7 @@ export const collectionsApi = {
     return putData<CollectionDetail>(`${base}${uuid}/cover/`, data)
   },
   removeCover: (uuid: string) => deleteData<CollectionDetail>(`${base}${uuid}/cover/`),
+  tags: (inventory: string) => fetchData<Tag[]>(`/api/tags/?inventory=${encodeURIComponent(inventory)}`),
   // Articles and boxes of an inventory, to pick entries from.
   candidates: async (inventory: string) => {
     const query = (type: string) => `/api/entries/?inventory=${encodeURIComponent(inventory)}&type=${type}`

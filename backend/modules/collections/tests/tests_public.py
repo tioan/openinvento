@@ -374,7 +374,9 @@ class PublicIdMigrationTests(TransactionTestCase):
 
         executor = MigrationExecutor(connection)
         executor.migrate([("collections", "0002_public_view")])
-        items = CollectionEntry.objects.all()
+        # The models of that migration: later ones have more columns.
+        apps = executor.loader.project_state([("collections", "0002_public_view")]).apps
+        items = apps.get_model("collections", "CollectionEntry").objects.all()
         self.assertEqual(len({item.public_id for item in items}), 3)
         self.assertFalse(any(item.hidden for item in items))
-        self.assertFalse(Collection.objects.get().is_public)
+        self.assertFalse(apps.get_model("collections", "Collection").objects.get().is_public)

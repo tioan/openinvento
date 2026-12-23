@@ -484,7 +484,9 @@
       "none": "Aucune collection dans cet inventaire pour l’instant.",
       "create": "En créer une",
       "open": "Ouvrir",
-      "readOnly": "Seul le propriétaire peut modifier cette collection."
+      "readOnly": "Seul le propriétaire peut modifier cette collection.",
+      "throughTag": "par étiquette",
+      "byRule": "L’entrée est dans cette collection à cause de son étiquette. Retirez l’étiquette pour l’en sortir."
     },
     "public": {
       "title": "Vue publique",
@@ -501,6 +503,9 @@
       "confirmTitle": "Rendre cette collection publique ?",
       "confirmText": "Toute personne disposant du lien voit, sans se connecter, le nom, la description et l’image de couverture, ainsi que le nom et la photo de chaque entrée. Vous pouvez masquer certaines entrées dans la vue publique.",
       "sharedWarning": "Tous les membres de l’inventaire peuvent modifier cette collection. Si un membre ajoute une entrée, son nom et sa photo deviennent publics.",
+      "ruleShared": "Attribuer une de ses étiquettes à une entrée rend aussi publics son nom et sa photo.",
+      "ruleOwner": "Les entrées qui reçoivent une de ces étiquettes plus tard restent masquées dans la vue publique jusqu’à ce que le propriétaire les affiche.",
+      "ruleConfirm": "Cette collection est publique. Toute personne disposant du lien verra le nom et la photo de toutes les entrées qui ont maintenant une des étiquettes. Continuer ?",
       "aboveHint": "Ses entrées apparaissent alors aussi dans la collection publique « {{name}} », dont celle-ci fait partie.",
       "confirm": "Rendre publique",
       "modeConfirm": "Autoriser tous les membres à la modifier ?",
@@ -541,7 +546,9 @@
       "collection_parent_wrong_inventory": "Une collection ne peut faire partie que d’une collection du même inventaire.",
       "collection_parent_read_only": "Vous ne pouvez pas modifier la collection dont celle-ci doit faire partie.",
       "collection_parent_loop": "Une collection ne peut pas faire partie d’elle-même ni d’une collection qu’elle contient.",
-      "collection_too_deep": "Les collections peuvent être imbriquées sur 5 niveaux au maximum."
+      "collection_too_deep": "Les collections peuvent être imbriquées sur 5 niveaux au maximum.",
+      "collection_tag_wrong_inventory": "Les étiquettes doivent appartenir à l’inventaire de la collection.",
+      "collection_entry_by_rule": "L’entrée est dans la collection à cause de son étiquette. Retirez plutôt l’étiquette de l’entrée."
     },
     "below": {
       "title": "Collections dans celle-ci",
@@ -550,6 +557,12 @@
       "takeOut": "Sortir {{name}} de cette collection",
       "private": "Privée",
       "privateHint": "Les visiteurs de la vue publique ne voient pas les entrées de ces collections privées : {{names}}"
+    },
+    "rule": {
+      "label": "Entrées par étiquette",
+      "hint": "Tous les articles et boîtes ayant une de ces étiquettes font aussi partie de la collection, même s’ils la reçoivent plus tard.",
+      "shown": "Contient tout ce qui a l’étiquette :",
+      "through": "Par étiquette : {{tags}}"
     }
   },
   "publicpage": {
