@@ -1,5 +1,5 @@
 {
   "name": "Notifications outside the app",
   "description": "Sends the notifications of the app by email or to chat and push services such as ntfy, Matrix or Telegram as well. Everybody chooses for themselves what they get.",
-  "uses": ["outbound"]
+  "uses": ["user-setting-page", "outbound"]
 }

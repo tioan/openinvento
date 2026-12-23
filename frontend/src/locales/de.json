@@ -602,8 +602,58 @@
       "name": "Prometheus-Metriken"
     },
     "notifications": {
+      "add": "Kanal hinzufügen",
+      "addEmail": "E-Mails bekommen",
+      "addEmailHint": "An {{address}}, die Adresse deines Kontos.",
+      "addService": "Dienst hinzufügen",
+      "changeUrl": "URL ändern",
+      "channels": {
+        "description": "Lass dir deine Benachrichtigungen zusätzlich per E-Mail oder in einem Chat- oder Push-Dienst zustellen.",
+        "title": "Benachrichtigungen außerhalb der App"
+      },
+      "deleteConfirm": "{{name}} löschen? Du bekommst dort dann keine Benachrichtigungen mehr.",
       "description": "Schickt die Benachrichtigungen der App zusätzlich per E-Mail oder an Chat- und Push-Dienste wie ntfy, Matrix oder Telegram. Jede Person wählt selbst aus, was sie bekommt.",
-      "name": "Benachrichtigungen außerhalb der App"
+      "emailName": "E-Mail",
+      "enableChannel": "Benachrichtigungen an {{name}} senden",
+      "errors": {
+        "account_without_email": "Dein Konto hat keine E-Mail-Adresse.",
+        "channel_exists": "Du bekommst bereits Benachrichtigungen per E-Mail.",
+        "connection_failed": "Der Server war nicht erreichbar.",
+        "email_login_failed": "Der Mailserver hat die Anmeldung dieser Instanz nicht akzeptiert.",
+        "email_not_configured": "Diese Instanz hat keinen Mailserver.",
+        "expired": "Sie war zu alt, um noch gesendet zu werden.",
+        "internal_error": "Auf dieser Instanz ist etwas schiefgegangen. Mehr steht im Protokoll des Servers.",
+        "no_address": "Dein Konto hat keine E-Mail-Adresse.",
+        "not_accepted": "Der Dienst war nicht erreichbar oder hat die Nachricht nicht angenommen. Prüfe die URL.",
+        "rejected": "Der Server hat die Nachricht abgelehnt.",
+        "sender_not_running": "Zurzeit wird nichts gesendet, weil der Aufgabenplaner dieser Instanz nicht läuft.",
+        "target_not_allowed": "An diese Adresse darf nichts gesendet werden. Netze kann ein Administrator mit NOTIFICATIONS_ALLOWED_NETWORKS erlauben.",
+        "timed_out": "Der Server hat zu lange für eine Antwort gebraucht.",
+        "too_many_channels": "Mehr als {{limit}} Kanäle sind nicht möglich.",
+        "too_many_tests": "Warte eine Minute bis zum nächsten Test.",
+        "unknown_service": "Das ist keine URL eines unterstützten Dienstes.",
+        "url_unreadable": "Die gespeicherte URL ist nicht mehr lesbar. Gib sie noch einmal ein."
+      },
+      "kinds": {
+        "date_reminder": "Erinnerungen an Termine",
+        "low_stock": "Niedriger Bestand",
+        "publicpage": "Nachrichten von Personen, die etwas gefunden haben",
+        "update_available": "Neue Versionen von OpenInvento (für Administratoren)"
+      },
+      "kindsTitle": "Was du hier bekommst",
+      "lastFailed": "Die letzte Benachrichtigung konnte nicht gesendet werden: {{error}}",
+      "lastRetry": "Die letzte Benachrichtigung konnte noch nicht gesendet werden und wird erneut versucht: {{error}}",
+      "name": "Name",
+      "namePlaceholder": "Mein Handy",
+      "newUrl": "Neue URL",
+      "requestFailed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      "sendTest": "Test senden",
+      "servicesLink": "Dienste und ihre URLs",
+      "testRunning": "Der Test wird gesendet …",
+      "testSent": "Der Test wurde gesendet.",
+      "testTimeout": "Der Test wurde noch nicht gesendet. Vielleicht läuft der Aufgabenplaner dieser Instanz nicht.",
+      "url": "URL des Dienstes",
+      "urlHint": "Im Format von Apprise. Sie wird verschlüsselt gespeichert und nie wieder angezeigt."
     },
     "publicpage": {
       "description": "Zeigt Personen, die ein Label ohne Anmeldung scannen, eine Kontaktseite, damit sie einen Fund melden können.",
@@ -795,7 +845,8 @@
           "outbound": "Sendet Daten dieser Instanz an andere Server.",
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
           "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich.",
-          "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu."
+          "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu.",
+          "user-setting-page": "Fügt den persönlichen Einstellungen jeder Person eine Seite hinzu."
         }
       },
       "name": "Name",

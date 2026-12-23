@@ -602,8 +602,58 @@
       "name": "Prometheus metrics"
     },
     "notifications": {
+      "add": "Add a channel",
+      "addEmail": "Get emails",
+      "addEmailHint": "To {{address}}, the address of your account.",
+      "addService": "Add service",
+      "changeUrl": "Change URL",
+      "channels": {
+        "description": "Get your notifications by email or in a chat or push service as well.",
+        "title": "Notifications outside the app"
+      },
+      "deleteConfirm": "Delete {{name}}? You won't get notifications there any more.",
       "description": "Sends the notifications of the app by email or to chat and push services such as ntfy, Matrix or Telegram as well. Everybody chooses for themselves what they get.",
-      "name": "Notifications outside the app"
+      "emailName": "Email",
+      "enableChannel": "Send notifications to {{name}}",
+      "errors": {
+        "account_without_email": "Your account has no email address.",
+        "channel_exists": "You already get notifications by email.",
+        "connection_failed": "The server couldn't be reached.",
+        "email_login_failed": "The mail server didn't accept the login of this instance.",
+        "email_not_configured": "This instance has no mail server.",
+        "expired": "It was too old to be sent.",
+        "internal_error": "Something went wrong on this instance. The log of the server says more.",
+        "no_address": "Your account has no email address.",
+        "not_accepted": "The service couldn't be reached or didn't accept the message. Check the URL.",
+        "rejected": "The server refused the message.",
+        "sender_not_running": "Nothing is sent at the moment, because the task scheduler of this instance isn't running.",
+        "target_not_allowed": "Messages may not go to this address. An administrator can allow networks with NOTIFICATIONS_ALLOWED_NETWORKS.",
+        "timed_out": "The server took too long to answer.",
+        "too_many_channels": "You can't have more than {{limit}} channels.",
+        "too_many_tests": "Wait a minute before the next test.",
+        "unknown_service": "This is not the URL of a supported service.",
+        "url_unreadable": "The stored URL can't be read any more. Enter it again."
+      },
+      "kinds": {
+        "date_reminder": "Reminders of dates",
+        "low_stock": "Low stock",
+        "publicpage": "Messages from people who found something",
+        "update_available": "New versions of OpenInvento (administrators)"
+      },
+      "kindsTitle": "What you get here",
+      "lastFailed": "The last notification couldn't be sent: {{error}}",
+      "lastRetry": "The last notification couldn't be sent yet and is tried again: {{error}}",
+      "name": "Name",
+      "namePlaceholder": "My phone",
+      "newUrl": "New URL",
+      "requestFailed": "That didn't work. Please try again.",
+      "sendTest": "Send test",
+      "servicesLink": "Services and their URLs",
+      "testRunning": "Sending the test…",
+      "testSent": "The test was sent.",
+      "testTimeout": "The test hasn't been sent yet. Maybe the task scheduler of this instance isn't running.",
+      "url": "URL of the service",
+      "urlHint": "In the format of Apprise. It is stored encrypted and never shown again."
     },
     "publicpage": {
       "description": "Shows a contact page to people who scan a label without signing in, so they can report a found item.",
@@ -795,7 +845,8 @@
           "outbound": "Sends data from this instance to other servers.",
           "page": "Adds its own page to the sidebar.",
           "public-page": "Makes pages or data available to people who are not signed in.",
-          "setting-page": "Adds a settings page for each inventory."
+          "setting-page": "Adds a settings page for each inventory.",
+          "user-setting-page": "Adds a page to the personal settings of each user."
         }
       },
       "name": "Name",

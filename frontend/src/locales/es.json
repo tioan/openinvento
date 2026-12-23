@@ -589,8 +589,58 @@
       "description": "Muestra una página de contacto a quien escanee una etiqueta sin iniciar sesión, para que pueda avisar de un objeto encontrado."
     },
     "notifications": {
+      "add": "Añadir un canal",
+      "addEmail": "Recibir correos",
+      "addEmailHint": "A {{address}}, la dirección de tu cuenta.",
+      "addService": "Añadir servicio",
+      "changeUrl": "Cambiar URL",
+      "channels": {
+        "description": "Recibe tus notificaciones también por correo o en un servicio de chat o push.",
+        "title": "Notificaciones fuera de la aplicación"
+      },
+      "deleteConfirm": "¿Eliminar {{name}}? Ya no recibirás notificaciones allí.",
       "description": "Envía las notificaciones de la aplicación también por correo o a servicios de chat y push como ntfy, Matrix o Telegram. Cada persona elige lo que recibe.",
-      "name": "Notificaciones fuera de la aplicación"
+      "emailName": "Correo",
+      "enableChannel": "Enviar notificaciones a {{name}}",
+      "errors": {
+        "account_without_email": "Tu cuenta no tiene dirección de correo.",
+        "channel_exists": "Ya recibes notificaciones por correo.",
+        "connection_failed": "No se pudo contactar con el servidor.",
+        "email_login_failed": "El servidor de correo no aceptó el inicio de sesión de esta instancia.",
+        "email_not_configured": "Esta instancia no tiene servidor de correo.",
+        "expired": "Era demasiado antigua para enviarla.",
+        "internal_error": "Algo falló en esta instancia. El registro del servidor dice más.",
+        "no_address": "Tu cuenta no tiene dirección de correo.",
+        "not_accepted": "No se pudo contactar con el servicio o no aceptó el mensaje. Comprueba la URL.",
+        "rejected": "El servidor rechazó el mensaje.",
+        "sender_not_running": "Ahora mismo no se envía nada, porque el planificador de tareas de esta instancia no está en marcha.",
+        "target_not_allowed": "No se pueden enviar mensajes a esta dirección. Un administrador puede permitir redes con NOTIFICATIONS_ALLOWED_NETWORKS.",
+        "timed_out": "El servidor tardó demasiado en responder.",
+        "too_many_channels": "No puedes tener más de {{limit}} canales.",
+        "too_many_tests": "Espera un minuto antes de la siguiente prueba.",
+        "unknown_service": "Esta no es la URL de un servicio compatible.",
+        "url_unreadable": "La URL guardada ya no se puede leer. Introdúcela de nuevo."
+      },
+      "kinds": {
+        "date_reminder": "Recordatorios de fechas",
+        "low_stock": "Existencias bajas",
+        "publicpage": "Mensajes de personas que encontraron algo",
+        "update_available": "Nuevas versiones de OpenInvento (administradores)"
+      },
+      "kindsTitle": "Lo que recibes aquí",
+      "lastFailed": "No se pudo enviar la última notificación: {{error}}",
+      "lastRetry": "La última notificación aún no se pudo enviar y se volverá a intentar: {{error}}",
+      "name": "Nombre",
+      "namePlaceholder": "Mi teléfono",
+      "newUrl": "Nueva URL",
+      "requestFailed": "No ha funcionado. Inténtalo de nuevo.",
+      "sendTest": "Enviar prueba",
+      "servicesLink": "Servicios y sus URL",
+      "testRunning": "Enviando la prueba…",
+      "testSent": "La prueba se envió.",
+      "testTimeout": "La prueba aún no se ha enviado. Quizá el planificador de tareas de esta instancia no esté en marcha.",
+      "url": "URL del servicio",
+      "urlHint": "En el formato de Apprise. Se guarda cifrada y no se vuelve a mostrar."
     }
   },
   "navActions": {
@@ -752,7 +802,8 @@
           "notify": "Envía notificaciones.",
           "setting-page": "Añade una página de ajustes a cada inventario.",
           "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión.",
-          "outbound": "Envía datos de esta instancia a otros servidores."
+          "outbound": "Envía datos de esta instancia a otros servidores.",
+          "user-setting-page": "Añade una página a los ajustes personales de cada persona."
         },
         "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?",
         "outboundConfirm": "{{name}} envía datos de esta instancia a otros servidores. ¿Activarlo?"

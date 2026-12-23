@@ -32,7 +32,8 @@ without running the module's code:
   `modules.<module-name>.description`, and falls back to these texts.
 - `uses` lists the extension points: `entry-card` (a card in the
   `entry-details` slot), `page` (its own page with a sidebar entry),
-  `setting-page` (a per-inventory settings page), `notify` (notifications of its
+  `setting-page` (a per-inventory settings page), `user-setting-page` (a page in
+  the personal settings), `notify` (notifications of its
   own kinds), `outbound` (sends data to other servers), and `public-page` (pages
   or API endpoints for people who aren't signed in). The instance settings show
   a fixed sentence for each, and enabling a module with `public-page` or
@@ -198,6 +199,10 @@ registerSettingPage({
 
 The component receives the active `inventoryUuid` and can use a module-owned
 settings API and model for its configuration.
+
+`registerUserSettingPage` does the same for the personal settings of a user. It
+takes the same fields, its component gets no props, and the module lists
+`user-setting-page`.
 
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the

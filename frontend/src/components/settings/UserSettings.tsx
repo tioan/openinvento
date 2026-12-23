@@ -18,6 +18,8 @@ import { createAPIKey, getAPIKeys, renameAPIKey, revokeAPIKey, type APIKey } fro
 import { Switch } from "@/components/ui/switch"
 import { ArrowLeft, KeyRound, Palette, UserRound } from "lucide-react"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
+import { getUserSettingPageRegistrations } from "@/slots/slot-manager"
+import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 
 type ThemeOption = "light" | "dark" | "system"
 
@@ -41,6 +43,14 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
   const [apiKeysSaving, setApiKeysSaving] = useState(false)
   const [disableMobileZoom, setDisableMobileZoom] = useState(() => localStorage.getItem("disableMobileZoom") !== "false")
   
+  const [settingModules, setSettingModules] = useState<string[]>([])
+  useEffect(() => {
+    const load = () => void getModulesUsing("user-setting-page", true).then(setSettingModules).catch(() => setSettingModules([]))
+    load()
+    window.addEventListener(MODULES_CHANGED_EVENT, load)
+    return () => window.removeEventListener(MODULES_CHANGED_EVENT, load)
+  }, [])
+
   const [theme, setTheme] = useState<ThemeOption>(() => {
     if (typeof window !== "undefined") {
       return (localStorage.getItem("theme") as ThemeOption) || "system"
@@ -178,10 +188,16 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
     }
   }
 
+  // The prefix keeps the paths of modules apart from the sections of core.
+  const modulePages = getUserSettingPageRegistrations()
+    .filter((page) => settingModules.includes(page.module))
+    .map((page) => ({ ...page, id: `module:${page.path}` }))
+  const modulePage = modulePages.find((page) => page.id === menuSection)
   const menuItems = [
     { id: "account", label: t("settings.personalAccount"), description: t("settings.personalAccountDescription"), icon: UserRound },
     { id: "api-keys", label: t("settings.apiKeys.title"), description: t("settings.apiKeys.description"), menuDescription: t("settings.apiKeys.menuDescription"), icon: KeyRound, count: apiKeys.filter((item) => !item.revoked).length },
     { id: "ui", label: t("settings.UISettings"), description: t("settings.uiSettingsDescription"), icon: Palette },
+    ...modulePages.map((page) => ({ id: page.id, label: t(page.titleKey), description: t(page.descriptionKey), icon: page.icon })),
   ]
   const activeSection = menuItems.find((item) => item.id === menuSection)
 
@@ -197,6 +213,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
         <h2 className="text-2xl font-semibold tracking-tight">{activeSection.label}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{activeSection.description}</p>
       </header>}
+      {modulePage && <modulePage.component />}
       {menuSection === "account" && <section className="border-b pb-7">
         <div className="flex items-center justify-between">
           <Button variant="outline" className="px-10 w-full" onClick={handleLogout}>

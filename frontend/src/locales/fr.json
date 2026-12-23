@@ -589,8 +589,58 @@
       "description": "Affiche une page de contact aux personnes qui scannent une étiquette sans être connectées, pour qu’elles puissent signaler un objet trouvé."
     },
     "notifications": {
+      "add": "Ajouter un canal",
+      "addEmail": "Recevoir des e-mails",
+      "addEmailHint": "À {{address}}, l'adresse de votre compte.",
+      "addService": "Ajouter le service",
+      "changeUrl": "Modifier l'URL",
+      "channels": {
+        "description": "Recevez aussi vos notifications par e-mail ou dans un service de chat ou de push.",
+        "title": "Notifications hors de l'application"
+      },
+      "deleteConfirm": "Supprimer {{name}} ? Vous n'y recevrez plus de notifications.",
       "description": "Envoie aussi les notifications de l'application par e-mail ou vers des services de chat et de push comme ntfy, Matrix ou Telegram. Chaque personne choisit ce qu'elle reçoit.",
-      "name": "Notifications hors de l'application"
+      "emailName": "E-mail",
+      "enableChannel": "Envoyer les notifications à {{name}}",
+      "errors": {
+        "account_without_email": "Votre compte n'a pas d'adresse e-mail.",
+        "channel_exists": "Vous recevez déjà les notifications par e-mail.",
+        "connection_failed": "Le serveur n'a pas pu être joint.",
+        "email_login_failed": "Le serveur de messagerie n'a pas accepté la connexion de cette instance.",
+        "email_not_configured": "Cette instance n'a pas de serveur de messagerie.",
+        "expired": "Elle était trop ancienne pour être envoyée.",
+        "internal_error": "Un problème est survenu sur cette instance. Le journal du serveur en dit plus.",
+        "no_address": "Votre compte n'a pas d'adresse e-mail.",
+        "not_accepted": "Le service n'a pas pu être joint ou n'a pas accepté le message. Vérifiez l'URL.",
+        "rejected": "Le serveur a refusé le message.",
+        "sender_not_running": "Rien n'est envoyé pour le moment, car le planificateur de tâches de cette instance n'est pas actif.",
+        "target_not_allowed": "L'envoi à cette adresse n'est pas autorisé. Un administrateur peut autoriser des réseaux avec NOTIFICATIONS_ALLOWED_NETWORKS.",
+        "timed_out": "Le serveur a mis trop de temps à répondre.",
+        "too_many_channels": "Vous ne pouvez pas avoir plus de {{limit}} canaux.",
+        "too_many_tests": "Attendez une minute avant le prochain test.",
+        "unknown_service": "Ce n'est pas l'URL d'un service pris en charge.",
+        "url_unreadable": "L'URL enregistrée n'est plus lisible. Saisissez-la à nouveau."
+      },
+      "kinds": {
+        "date_reminder": "Rappels de dates",
+        "low_stock": "Stock faible",
+        "publicpage": "Messages de personnes ayant trouvé quelque chose",
+        "update_available": "Nouvelles versions d'OpenInvento (administrateurs)"
+      },
+      "kindsTitle": "Ce que vous recevez ici",
+      "lastFailed": "La dernière notification n'a pas pu être envoyée : {{error}}",
+      "lastRetry": "La dernière notification n'a pas encore pu être envoyée et sera retentée : {{error}}",
+      "name": "Nom",
+      "namePlaceholder": "Mon téléphone",
+      "newUrl": "Nouvelle URL",
+      "requestFailed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+      "sendTest": "Envoyer un test",
+      "servicesLink": "Services et leurs URL",
+      "testRunning": "Envoi du test…",
+      "testSent": "Le test a été envoyé.",
+      "testTimeout": "Le test n'a pas encore été envoyé. Le planificateur de tâches de cette instance n'est peut-être pas actif.",
+      "url": "URL du service",
+      "urlHint": "Au format d'Apprise. Elle est enregistrée chiffrée et n'est plus jamais affichée."
     }
   },
   "navActions": {
@@ -752,7 +802,8 @@
           "notify": "Envoie des notifications.",
           "setting-page": "Ajoute une page de réglages à chaque inventaire.",
           "public-page": "Rend des pages ou des données accessibles aux personnes non connectées.",
-          "outbound": "Envoie des données de cette instance à d'autres serveurs."
+          "outbound": "Envoie des données de cette instance à d'autres serveurs.",
+          "user-setting-page": "Ajoute une page aux paramètres personnels de chaque personne."
         },
         "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?",
         "outboundConfirm": "{{name}} envoie des données de cette instance à d'autres serveurs. L'activer ?"

@@ -29,6 +29,8 @@ USES = (
     "page",
     # A page in the per-inventory settings menu.
     "setting-page",
+    # A page in the personal settings of each user.
+    "user-setting-page",
     # Pages or API endpoints that people can open without signing in.
     "public-page",
     # Creates notifications of its own kinds.
