@@ -1,4 +1,4 @@
-"""Tells other modules whether entries are lent out, see modules/availability.py."""
+"""Tells other modules whether entries are lent out, see modules/availability.py, and how many pieces, see modules/lent.py."""
 
 from django.db.models import Q, Sum
 
@@ -42,3 +42,9 @@ def loan_availability(entries):
         return Availability.AVAILABLE
 
     return {pk: status(pk, count) for pk, count in pieces.items()}
+
+
+def loaned_pieces(entry_ids):
+    """Return {entry_id: pieces} of the loans that aren't returned, with one query."""
+    loans = Loan.objects.filter(entry__in=entry_ids, returned_at__isnull=True).order_by()
+    return dict(loans.values_list("entry_id").annotate(pieces=Sum("quantity")))

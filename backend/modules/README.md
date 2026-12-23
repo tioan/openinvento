@@ -174,6 +174,21 @@ its app config. Only one module can do that.
 `unreserved_pieces(entry)` tells how many pieces can be given away for good
 without taking any from a reservation.
 
+## Pieces that are lent out
+
+The stock of an article includes what is lent out. A module that compares it with what is there asks how many pieces
+are out:
+
+```python
+from modules.lent import lent_pieces
+
+lent_pieces([entry.pk])  # {entry.pk: 2}, empty if nothing is lent out
+```
+
+Loans answers through `register_lent_provider()`, and only while it is enabled.
+Reserved pieces and those held for a buyer are still there, so they don't count.
+A module from outside lists `lent-pieces` under `requires`.
+
 ## Pieces held for buyers
 
 A module that hands entries out asks how many pieces are held for buyers:
