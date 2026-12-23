@@ -128,6 +128,7 @@ export function ShelfSection({
                       <BoxCard
                         viewMode={viewMode}
                         name={box.name}
+                        image={box.image}
                         subtitle={t("areas.detail.articleCount", {
                           count: articles.filter(
                             (article) => article.box === box.uuid,

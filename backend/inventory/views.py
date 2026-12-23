@@ -501,16 +501,14 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         return Response(serializer.data)
 
     def delete(self, request):
-        attachment = self.get_attachment(request)
-        attachment.file.delete(save=False)
-        attachment.delete()
+        self.get_attachment(request).delete()
         return Response(status=204)
 
 
 class EntryPhotoBaseView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     def get_entry(self, entry_uuid):
         return get_object_or_404(
-            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories(), type="article"), uuid=entry_uuid,
+            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories()), uuid=entry_uuid,
         )
 
     def photo_data(self, photos, many=False):
@@ -518,7 +516,7 @@ class EntryPhotoBaseView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
 
 class EntryPhotosView(EntryPhotoBaseView):
-    """The further photos of an article, after InventoryEntry.image."""
+    """The further photos of an entry, after InventoryEntry.image."""
     parser_classes = (JSONParser, MultiPartParser, FormParser)
 
     def get(self, request, entry_uuid):
@@ -571,6 +569,23 @@ class EntryPhotoView(EntryPhotoBaseView):
     def delete(self, request, entry_uuid, photo_uuid):
         self.get_photo(entry_uuid, photo_uuid).delete()
         return Response(status=204)
+
+
+class EntryMainPhotoView(EntryPhotoBaseView):
+    """Make a further photo the image of the entry. The former image becomes a further photo that isn't public."""
+
+    def post(self, request, entry_uuid, photo_uuid):
+        entry = self.get_entry(entry_uuid)
+        try:
+            get_object_or_404(entry.photos, pk=photo_uuid).make_main()
+        except (DjangoValidationError, OSError) as error:
+            # The former image is missing or broken.
+            raise api_error(ApiError.INVALID_IMAGE, fields={"image": field_error(ApiError.INVALID_IMAGE)}) from error
+        entry.refresh_from_db()
+        return Response({
+            "image": InventoryEntrySerializer(entry, context={"request": request}).data["image"],
+            "photos": self.photo_data(entry.photos.all(), many=True),
+        })
 
 
 class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):

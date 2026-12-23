@@ -159,6 +159,13 @@
         }
       },
       "photos": {
+        "confirmMain": "Los visitantes no ven esta foto por ahora. La foto principal puede mostrarse en páginas públicas. ¿Usarla como principal?",
+        "dropHint": "También puedes arrastrar fotos aquí o pegarlas.",
+        "hintAll": "La foto principal aparece en las tarjetas y puede mostrarse en páginas públicas. Los cambios se guardan al momento.",
+        "main": "Foto principal",
+        "makeMain": "Usar la foto {{number}} como principal",
+        "openMain": "Abrir la foto principal",
+        "removeMain": "Quitar la foto principal",
         "title": "Más fotos",
         "add": "Añadir fotos",
         "hint": "Van después de la imagen de arriba. Los cambios se guardan al momento.",
@@ -171,11 +178,11 @@
         "alt": "{{name}}, foto {{number}}",
         "moveForward": "Mover la foto {{number}} hacia delante",
         "moveBack": "Mover la foto {{number}} hacia atrás",
-        "remove": "Quitar la foto {{number}}"
+        "remove": "Quitar la foto {{number}}",
+        "titleAll": "Fotos"
       },
       "attachments": {
         "add": "Añadir archivo",
-        "addImages": "Agregar imagen",
         "addLink": "Añadir enlace",
         "changeError": "No se pudo cambiar el adjunto.",
         "deleteError": "No se pudo quitar el archivo.",
@@ -184,8 +191,6 @@
         "dropHint": "También puedes arrastrar archivos aquí o pegarlos.",
         "edit": "Editar {{name}}",
         "empty": "Todavía no hay archivos adjuntos.",
-        "imageNumber": "Imagen {{number}}",
-        "images": "Adjuntos de imagen",
         "kind": "Tipo",
         "kindOf": "Tipo de {{name}}",
         "kinds": {
@@ -201,6 +206,7 @@
         "loadError": "No se pudieron cargar los adjuntos.",
         "nameHint": "Todos los miembros de este inventario ven estos nombres. Deja un nombre vacío para mostrar solo el tipo de archivo y la fecha.",
         "nameOf": "Nombre de {{name}}",
+        "noName": "Sin nombre",
         "openLink": "Abrir {{name}} en una pestaña nueva",
         "remove": "Quitar {{name}}",
         "title": "Archivos y adjuntos",

@@ -12,7 +12,7 @@ from django.core.validators import (
     URLValidator,
 )
 from django.db import models, transaction
-from django.db.models.signals import post_delete, pre_delete
+from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils.text import slugify
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -315,8 +315,8 @@ class InventoryEntry(models.Model):
         self.full_clean() # Run full validation always before saving the model
         super().save(*args, **kwargs)
         saves_image = update_fields is None or "image" in update_fields
-        if saves_image and stored is not None and stored.image_small and stored.image_small.name != self.image_small.name:
-            delete_after_commit(stored.image_small)
+        if saves_image and stored is not None and stored.image and stored.image.name != self.image.name:
+            delete_after_commit(stored.image, stored.image_small)
 
     def clean(self):
         """ Validate that the parent and category belong to the same inventory and that the parent-child relationship is valid."""
@@ -362,7 +362,7 @@ class Label(models.Model):
 
 
 class EntryPhoto(models.Model):
-    """A further photo of an article. The first one is InventoryEntry.image."""
+    """A further photo of an entry. The first one is InventoryEntry.image."""
     uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
     entry = models.ForeignKey(InventoryEntry, on_delete=models.CASCADE, related_name="photos")
     # Both are cleaned and scaled down when they are stored, so visitors can get them as they are.
@@ -392,6 +392,32 @@ class EntryPhoto(models.Model):
             except (OSError, SyntaxError, ValueError) as error:
                 raise ValidationError({"image": "Invalid image file."}) from error
         super().save(*args, **kwargs)
+
+    @transaction.atomic
+    def make_main(self):
+        """Swap this photo with the image of the entry, which becomes a further photo in its place.
+
+        The former image isn't public as a further photo, whatever it was before. The files stay as they are.
+        """
+        entry = InventoryEntry.objects.select_for_update().get(pk=self.entry_id)
+        former = EntryPhoto(entry=entry, position=self.position)
+        if entry.image and entry.image_is_clean and entry.image_small:
+            former.image, former.image_small = entry.image.name, entry.image_small.name
+            # Not save(), which would clean the photo again and make it worse.
+            EntryPhoto.objects.bulk_create([former])
+        elif entry.image:
+            # From before photos were cleaned when they are stored.
+            with entry.image.open("rb") as image_file:
+                former.image = ContentFile(image_file.read(), name=os.path.basename(entry.image.name))
+            former.save()
+            delete_after_commit(entry.image, entry.image_small)
+        # Not save() either, because the entry would take the file for a new upload.
+        InventoryEntry.objects.filter(pk=entry.pk).update(
+            image=self.image.name, image_small=self.image_small.name, image_is_clean=True,
+        )
+        # Deletes only the row: the entry uses the files now.
+        self.image = self.image_small = ""
+        self.delete()
 
 
 class AttachmentKind(models.TextChoices):
@@ -460,12 +486,9 @@ class ArticleAttachment(models.Model):
         super().save(*args, **kwargs)
 
 
-@receiver(pre_delete, sender=InventoryEntry)
+@receiver(post_delete, sender=InventoryEntry)
 def delete_article_image_file(sender, instance, **kwargs):
-    if instance.image:
-        instance.image.delete(save=False)
-    if instance.image_small:
-        instance.image_small.delete(save=False)
+    delete_after_commit(instance.image, instance.image_small)
 
 
 @receiver(post_delete, sender=EntryPhoto)
@@ -473,10 +496,9 @@ def delete_entry_photo_files(sender, instance, **kwargs):
     delete_after_commit(instance.image, instance.image_small)
 
 
-@receiver(pre_delete, sender=ArticleAttachment)
+@receiver(post_delete, sender=ArticleAttachment)
 def delete_article_attachment_file(sender, instance, **kwargs):
-    if instance.file:
-        instance.file.delete(save=False)
+    delete_after_commit(instance.file)
 
 class ArticleCategory(InventoryComponent):
     name = models.CharField(max_length=100)

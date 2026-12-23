@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, type DragEvent, type RefObject } from "react"
+import { useEffect, useEffectEvent, useState, type DragEvent } from "react"
 
 const hasFiles = (transfer: DataTransfer | null) => transfer?.types.includes("Files") ?? false
 
@@ -44,16 +44,16 @@ export function useDroppedFiles(onFiles: (files: File[]) => void, disabled = fal
 
 /**
  * Takes files that are pasted anywhere on the page, unless the paste is meant for a text field or a dialog.
- * `inside` tells whether the focus was in the element.
+ * Every component that uses this gets them, so `target`, the element with the focus, decides whose they are.
  */
-export function usePastedFiles(element: RefObject<HTMLElement | null>, onFiles: (files: File[], inside: boolean) => void) {
+export function usePastedFiles(onFiles: (files: File[], target: Element | null) => void) {
   const paste = useEffectEvent((event: ClipboardEvent) => {
     const files = Array.from(event.clipboardData?.files ?? [])
     if (files.length === 0 || document.querySelector("[role=dialog]")) return
     const target = event.target instanceof Element ? event.target : null
     // Office programs put a picture of copied text on the clipboard as well.
     if (target?.closest("input, textarea, select, [contenteditable=true]") && event.clipboardData?.types.includes("text/plain")) return
-    onFiles(files, Boolean(target && element.current?.contains(target)))
+    onFiles(files, target)
   })
   useEffect(() => {
     const listener = (event: ClipboardEvent) => paste(event)

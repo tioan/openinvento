@@ -409,13 +409,13 @@ class EntryPhotoSerializer(serializers.ModelSerializer):
 
 
 class EntryPhotosChangeSerializer(serializers.Serializer):
-    """A change to all further photos of an article: their order, and whether visitors may see them."""
+    """A change to all further photos of an entry: their order, and whether visitors may see them."""
     order = serializers.ListField(child=serializers.UUIDField(), required=False)
     is_public = serializers.BooleanField(required=False)
 
     def validate_order(self, order):
         if sorted(order) != sorted(photo.pk for photo in self.context["photos"]):
-            raise serializers.ValidationError("List every photo of the article once.")
+            raise serializers.ValidationError("List every photo of the entry once.")
         return order
 
 

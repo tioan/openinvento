@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryFields } from "@/components/inventory/entry-fields"
+import { EntryPhotos } from "@/components/inventory/entry-photos"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
 import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/inventory-dnd"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
@@ -121,7 +122,7 @@ export default function ShelfPage() {
             {directBoxes.map((box) => (
               <InventoryDraggable key={box.uuid} item={{ kind: "box", id: box.uuid }}>
                 <InventoryDropTarget target={{ kind: "box", id: box.uuid }}>
-                  <BoxCard viewMode={viewMode} name={box.name}
+                  <BoxCard viewMode={viewMode} name={box.name} image={box.image}
                     subtitle={t("areas.detail.articleCount", { count: articles.filter((article) => article.box === box.uuid).length })}
                     onOpen={() => navigate(`/app/boxes/${box.uuid}`)}
                     onRename={() => navigate(`/app/boxes/${box.uuid}`)}
@@ -144,6 +145,7 @@ export default function ShelfPage() {
         )}
         <div className="mt-8 grid gap-4">
           <EntryFields key={`fields-${shelf.uuid}`} entry={shelf.uuid} />
+          <EntryPhotos key={`photos-${shelf.uuid}`} entry={shelf.uuid} name={shelf.name} main={shelf.image} onMainChange={(image) => setShelf((current) => current && { ...current, image })} />
           <EntryAttachments key={`attachments-${shelf.uuid}`} entry={shelf.uuid} />
         </div>
         <Slot name="entry-details" entryUuid={shelf.uuid} entryType="shelf" className="mt-8" />

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type ComponentPro
 import { Check, Download, ExternalLink, FileText, Link2, Paperclip, Pencil, Trash2, Upload, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { ArticleImageGallery } from "@/components/inventory/article-image-gallery"
+import { PhotoViewer } from "@/components/inventory/photo-viewer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useDroppedFiles, usePastedFiles } from "@/hooks/use-incoming-files"
@@ -11,11 +11,12 @@ import { ATTACHMENT_KINDS, inventoryApi, type ArticleAttachment, type Attachment
 
 const DOCUMENT_TYPES = [".pdf", ".doc", ".docx", ".odt", ".txt", ".rtf", ".xls", ".xlsx", ".csv", ".ppt", ".pptx", ".zip"]
 const IMAGE_TYPES = [".jpg", ".jpeg", ".png"]
+const FILE_TYPES = [...DOCUMENT_TYPES, ...IMAGE_TYPES]
 const hasType = (file: File, types: string[]) => types.some((type) => file.name.toLowerCase().endsWith(type))
 const NAME_MAX_LENGTH = 255
 
-/** A document that is chosen but not uploaded yet, so its name can still be changed. */
-type PendingDocument = { id: number; file: File; name: string; kind: AttachmentKind }
+/** A file that is chosen but not uploaded yet, so its name can still be changed. */
+type PendingFile = { id: number; file: File; name: string; kind: AttachmentKind }
 
 let nextPendingId = 0
 
@@ -24,8 +25,9 @@ export function EntryAttachments({ entry }: { entry: string }) {
   const { t, i18n } = useTranslation()
   const id = useId()
   const [attachments, setAttachments] = useState<ArticleAttachment[] | null>(null)
-  const [pending, setPending] = useState<PendingDocument[]>([])
+  const [pending, setPending] = useState<PendingFile[]>([])
   const [addingLink, setAddingLink] = useState(false)
+  const [openImage, setOpenImage] = useState<number | null>(null)
   const [editing, setEditing] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -38,13 +40,12 @@ export function EntryAttachments({ entry }: { entry: string }) {
     return () => { active = false }
   }, [entry, t])
 
-  const documents = attachments?.filter((attachment) => !attachment.is_image) ?? []
   const groups = ATTACHMENT_KINDS
-    .map((kind) => ({ kind, documents: documents.filter((attachment) => attachment.kind === kind) }))
-    .filter((group) => group.documents.length > 0)
-  const images = attachments?.filter((attachment) => attachment.is_image) ?? []
+    .map((kind) => ({ kind, items: attachments?.filter((attachment) => attachment.kind === kind) ?? [] }))
+    .filter((group) => group.items.length > 0)
+  const images = groups.flatMap((group) => group.items).filter((attachment) => attachment.is_image)
 
-  function documentLabel(attachment: ArticleAttachment) {
+  function attachmentLabel(attachment: ArticleAttachment) {
     return attachment.name || t("articles.page.attachments.unnamed", {
       type: attachment.extension.toUpperCase(),
       date: new Date(attachment.created_at).toLocaleDateString(i18n.language),
@@ -68,27 +69,26 @@ export function EntryAttachments({ entry }: { entry: string }) {
     setAttachments((current) => [...(current ?? []), uploaded])
   }
 
-  function addDocuments(files: File[]) {
-    const chosen = files.map((file) => ({
-      id: nextPendingId++, file, name: file.name.replace(/\.[^.]+$/, "").slice(0, NAME_MAX_LENGTH), kind: "other" as const,
-    }))
-    setPending((current) => [...current, ...chosen])
-  }
-
-  /** Files that are dropped or pasted, which can be of any type. */
-  function receive(files: File[]) {
+  /** Keep files, which can be of any type, until they are uploaded. */
+  function choose(files: File[]) {
     if (busy) return
-    const images = files.filter((file) => hasType(file, IMAGE_TYPES))
-    const documents = files.filter((file) => hasType(file, DOCUMENT_TYPES))
-    const refused = files.filter((file) => !images.includes(file) && !documents.includes(file))
-    addDocuments(documents)
-    if (images.length > 0) uploadImages(images)
-    if (refused.length > 0) setError(t("articles.page.attachments.wrongType", { names: refused.map((file) => file.name).join(", ") }))
+    const accepted = files.filter((file) => hasType(file, FILE_TYPES))
+    const refused = files.filter((file) => !accepted.includes(file))
+    // An image gets no name by itself, because the names of image files say little and can be personal.
+    const chosen = accepted.map((file) => hasType(file, IMAGE_TYPES)
+      ? { id: nextPendingId++, file, name: "", kind: "photo" as const }
+      : { id: nextPendingId++, file, name: file.name.replace(/\.[^.]+$/, "").slice(0, NAME_MAX_LENGTH), kind: "other" as const })
+    setPending((current) => [...current, ...chosen])
+    setError(refused.length > 0 ? t("articles.page.attachments.wrongType", { names: refused.map((file) => file.name).join(", ") }) : "")
   }
 
   const section = useRef<HTMLElement>(null)
-  const { dragging, props: dropProps } = useDroppedFiles(receive, busy)
-  usePastedFiles(section, receive)
+  const { dragging, props: dropProps } = useDroppedFiles(choose, busy)
+  usePastedFiles((files, target) => {
+    // Elsewhere on the page, pictures go to the photos.
+    const own = section.current?.contains(target) ? files : files.filter((file) => !file.type.startsWith("image/"))
+    if (own.length > 0) choose(own)
+  })
 
   /** The files of an input, which is emptied so that the same file can be chosen again. */
   function takeFiles(event: ChangeEvent<HTMLInputElement>) {
@@ -97,7 +97,7 @@ export function EntryAttachments({ entry }: { entry: string }) {
     return files
   }
 
-  function changePending(id: number, changes: Partial<PendingDocument>) {
+  function changePending(id: number, changes: Partial<PendingFile>) {
     setPending((current) => current.map((item) => item.id === id ? { ...item, ...changes } : item))
   }
 
@@ -112,19 +112,13 @@ export function EntryAttachments({ entry }: { entry: string }) {
     }, t("articles.page.attachments.linkError"))
   }
 
-  function uploadDocuments(event: FormEvent) {
+  function uploadPending(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      for (const document of pending) {
-        await upload(document.file, document.name, document.kind)
-        setPending((current) => current.filter((item) => item.id !== document.id))
+      for (const { id, file, name, kind } of pending) {
+        await upload(file, name, kind)
+        setPending((current) => current.filter((item) => item.id !== id))
       }
-    }, t("articles.page.attachments.uploadError"))
-  }
-
-  function uploadImages(files: File[]) {
-    void run(async () => {
-      for (const file of files) await upload(file, "", "photo")
     }, t("articles.page.attachments.uploadError"))
   }
 
@@ -144,13 +138,13 @@ export function EntryAttachments({ entry }: { entry: string }) {
   }
 
   return (
-    <section ref={section} {...dropProps} data-dragging={dragging || undefined} className="grid gap-4 rounded-xl border bg-muted/15 p-4 data-dragging:border-primary data-dragging:bg-primary/5 sm:p-5" aria-labelledby={`${id}-heading`}>
+    <section ref={section} data-entry-attachments {...dropProps} data-dragging={dragging || undefined} className="grid gap-4 rounded-xl border bg-muted/15 p-4 data-dragging:border-primary data-dragging:bg-primary/5 sm:p-5" aria-labelledby={`${id}-heading`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id={`${id}-heading`} className="flex items-center gap-2 text-sm font-semibold"><Paperclip className="size-4" />{t("articles.page.attachments.title")}</h2>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" disabled={busy} aria-expanded={addingLink} onClick={() => setAddingLink((open) => !open)}><Link2 />{t("articles.page.attachments.addLink")}</Button>
-          <input id={`${id}-documents`} type="file" accept={DOCUMENT_TYPES.join()} multiple onChange={(event) => addDocuments(takeFiles(event))} className="peer sr-only" disabled={busy} />
-          <label htmlFor={`${id}-documents`} className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-medium text-secondary-foreground peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-disabled:opacity-50 hover:bg-secondary/80">
+          <input id={`${id}-files`} type="file" accept={FILE_TYPES.join()} multiple onChange={(event) => choose(takeFiles(event))} className="peer sr-only" disabled={busy} />
+          <label htmlFor={`${id}-files`} className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-medium text-secondary-foreground peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-disabled:opacity-50 hover:bg-secondary/80">
             <Upload className="size-4" />{busy ? t("articles.page.attachments.uploading") : t("articles.page.attachments.add")}
           </label>
         </div>
@@ -169,31 +163,32 @@ export function EntryAttachments({ entry }: { entry: string }) {
         </form>
       )}
       {pending.length > 0 && (
-        <form onSubmit={uploadDocuments} className="grid gap-3 rounded-lg border border-dashed bg-background p-3">
+        <form onSubmit={uploadPending} className="grid gap-3 rounded-lg border border-dashed bg-background p-3">
           <p className="text-sm text-muted-foreground">{t("articles.page.attachments.nameHint")}</p>
-          {pending.map((document) => (
-            <div key={document.id} className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+          {pending.map((item) => (
+            <div key={item.id} className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap">
               <Input
                 className="basis-full sm:basis-auto"
-                value={document.name}
+                value={item.name}
                 maxLength={NAME_MAX_LENGTH}
-                aria-label={t("articles.page.attachments.nameOf", { name: document.file.name })}
-                onChange={(event) => changePending(document.id, { name: event.target.value })}
+                placeholder={t("articles.page.attachments.noName")}
+                aria-label={t("articles.page.attachments.nameOf", { name: item.file.name })}
+                onChange={(event) => changePending(item.id, { name: event.target.value })}
               />
-              <KindSelect value={document.kind} aria-label={t("articles.page.attachments.kindOf", { name: document.file.name })} onChange={(event) => changePending(document.id, { kind: event.target.value as AttachmentKind })} />
-              <Button type="button" variant="ghost" size="icon-sm" disabled={busy} aria-label={t("articles.page.attachments.dismiss", { name: document.file.name })} onClick={() => setPending((current) => current.filter((item) => item.id !== document.id))}><X /></Button>
+              <KindSelect value={item.kind} aria-label={t("articles.page.attachments.kindOf", { name: item.file.name })} onChange={(event) => changePending(item.id, { kind: event.target.value as AttachmentKind })} />
+              <Button type="button" variant="ghost" size="icon-sm" disabled={busy} aria-label={t("articles.page.attachments.dismiss", { name: item.file.name })} onClick={() => setPending((current) => current.filter(({ id }) => id !== item.id))}><X /></Button>
             </div>
           ))}
           <Button type="submit" size="sm" className="justify-self-start" disabled={busy}><Upload />{t("articles.page.attachments.upload")}</Button>
         </form>
       )}
-      {attachments !== null && documents.length === 0 && pending.length === 0 && <p className="text-sm text-muted-foreground">{t("articles.page.attachments.empty")}</p>}
-      {groups.map(({ kind, documents }) => (
+      {attachments?.length === 0 && pending.length === 0 && <p className="text-sm text-muted-foreground">{t("articles.page.attachments.empty")}</p>}
+      {groups.map(({ kind, items }) => (
         <div key={kind} className="grid gap-2">
           {groups.length > 1 && <h3 className="text-xs font-medium text-muted-foreground">{t(`articles.page.attachments.kinds.${kind}`)}</h3>}
           <ul className="grid gap-2" aria-label={t(`articles.page.attachments.kinds.${kind}`)}>
-            {documents.map((attachment) => {
-              const name = documentLabel(attachment)
+            {items.map((attachment) => {
+              const name = attachmentLabel(attachment)
               const details = [
                 attachment.link ? (URL.canParse(attachment.link) && new URL(attachment.link).hostname) : attachment.name && attachment.extension.toUpperCase(),
                 attachment.size !== null && `${(attachment.size / 1024).toFixed(0)} KB`,
@@ -201,7 +196,11 @@ export function EntryAttachments({ entry }: { entry: string }) {
               const Icon = attachment.link ? Link2 : FileText
               return (
                 <li key={attachment.id} className="flex min-w-0 items-center gap-1 rounded-lg border bg-background p-3">
-                  <Icon className="mr-2 size-5 shrink-0 text-muted-foreground" />
+                  {attachment.is_image ? (
+                    <button type="button" className="-my-1.5 mr-1 size-8 shrink-0 overflow-hidden rounded-md border focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => setOpenImage(images.indexOf(attachment))} aria-label={t("photoViewer.open", { name })}>
+                      <img src={getMediaUrl(attachment.url) ?? undefined} alt="" loading="lazy" className="size-full object-cover" />
+                    </button>
+                  ) : <Icon className="mr-2 size-5 shrink-0 text-muted-foreground" />}
                   {editing === attachment.id ? (
                     <AttachmentForm attachment={attachment} label={name} busy={busy} onSave={(value, nextKind) => change(attachment, value, nextKind)} onCancel={() => setEditing(null)} />
                   ) : (
@@ -222,14 +221,7 @@ export function EntryAttachments({ entry }: { entry: string }) {
           </ul>
         </div>
       ))}
-      <div className="flex items-center justify-between gap-3 border-t pt-4">
-        <h3 className="text-sm font-semibold">{t("articles.page.attachments.images")}</h3>
-        <input id={`${id}-images`} type="file" accept={IMAGE_TYPES.join()} multiple onChange={(event) => uploadImages(takeFiles(event))} className="peer sr-only" disabled={busy} />
-        <label htmlFor={`${id}-images`} className="inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-sm font-medium peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-disabled:opacity-50 hover:bg-muted">
-          {t("articles.page.attachments.addImages")}
-        </label>
-      </div>
-      <ArticleImageGallery images={images} onRemove={remove} />
+      <PhotoViewer photos={images.map((image) => ({ src: getMediaUrl(image.url) ?? "", alt: attachmentLabel(image) }))} index={openImage} onIndexChange={setOpenImage} />
     </section>
   )
 }

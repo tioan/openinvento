@@ -138,6 +138,13 @@
       "addGlobalField": "{{field}} hinzufügen",
       "areas": "Bereiche",
       "photos": {
+        "confirmMain": "Besucher sehen dieses Foto bisher nicht. Das Hauptfoto kann auf öffentlichen Seiten erscheinen. Zum Hauptfoto machen?",
+        "dropHint": "Du kannst Fotos auch hierher ziehen oder einfügen.",
+        "hintAll": "Das Hauptfoto steht auf den Karten und kann auf öffentlichen Seiten erscheinen. Änderungen hier werden sofort gespeichert.",
+        "main": "Hauptfoto",
+        "makeMain": "Foto {{number}} zum Hauptfoto machen",
+        "openMain": "Hauptfoto öffnen",
+        "removeMain": "Hauptfoto entfernen",
         "title": "Weitere Fotos",
         "add": "Fotos hinzufügen",
         "hint": "Sie kommen nach dem Bild oben. Änderungen hier werden sofort gespeichert.",
@@ -150,11 +157,11 @@
         "alt": "{{name}}, Foto {{number}}",
         "moveForward": "Foto {{number}} nach vorne",
         "moveBack": "Foto {{number}} nach hinten",
-        "remove": "Foto {{number}} entfernen"
+        "remove": "Foto {{number}} entfernen",
+        "titleAll": "Fotos"
       },
       "attachments": {
         "add": "Datei hinzufügen",
-        "addImages": "Bild hinzufügen",
         "addLink": "Link hinzufügen",
         "changeError": "Anhang konnte nicht geändert werden.",
         "deleteError": "Datei konnte nicht entfernt werden.",
@@ -163,8 +170,6 @@
         "dropHint": "Du kannst Dateien auch hierher ziehen oder einfügen.",
         "edit": "{{name}} bearbeiten",
         "empty": "Noch keine Dateien angehängt.",
-        "imageNumber": "Bild {{number}}",
-        "images": "Foto-Anhänge",
         "kind": "Art",
         "kindOf": "Art von {{name}}",
         "kinds": {
@@ -180,6 +185,7 @@
         "loadError": "Anhänge konnten nicht geladen werden.",
         "nameHint": "Alle in diesem Inventar sehen diese Namen. Lass einen Namen leer, um nur Dateityp und Datum zu zeigen.",
         "nameOf": "Name von {{name}}",
+        "noName": "Kein Name",
         "openLink": "{{name}} in neuem Tab öffnen",
         "remove": "{{name}} entfernen",
         "title": "Dateien und Anhänge",

@@ -21,6 +21,7 @@ import {
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryFields } from "@/components/inventory/entry-fields"
+import { EntryPhotos } from "@/components/inventory/entry-photos"
 import Slot from "@/slots/Slot"
 
 type CreateKind = "box" | "shelf"
@@ -305,6 +306,7 @@ export default function AreaDetailScreen() {
                     <BoxCard
                       viewMode={viewMode}
                       name={box.name}
+                      image={box.image}
                       subtitle={t("areas.detail.articleCount", {
                         count: articles.filter(
                           (article) => article.box === box.uuid,
@@ -411,6 +413,7 @@ export default function AreaDetailScreen() {
 
     {area && <div className="mt-8 grid gap-4">
       <EntryFields key={`fields-${area.uuid}`} entry={area.uuid} />
+      <EntryPhotos key={`photos-${area.uuid}`} entry={area.uuid} name={area.name} main={area.image} onMainChange={(image) => setArea((current) => current && { ...current, image })} />
       <EntryAttachments key={`attachments-${area.uuid}`} entry={area.uuid} />
     </div>}
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}

@@ -109,7 +109,7 @@ export type ArticleAttachment = {
   created_at: string
 }
 
-/** A further photo of an article. The first one is the image of the entry. */
+/** A further photo of an entry. The first one is the image of the entry. */
 export type EntryPhoto = {
   uuid: string
   image: string
@@ -494,11 +494,15 @@ export const inventoryApi = {
     payload.append("image", file, "photo.jpg")
     return postData<EntryPhoto>(`/api/entries/${entry}/photos/`, payload)
   },
-  // For all photos of the article at once. The order names every photo.
+  // For all further photos of the entry at once. The order names every photo.
   changeEntryPhotos: (entry: string, changes: { order?: string[]; is_public?: boolean }) =>
     patchData<EntryPhoto[]>(`/api/entries/${entry}/photos/`, changes),
   changeEntryPhoto: (entry: string, photo: string, changes: { is_public: boolean }) =>
     patchData<EntryPhoto>(`/api/entries/${entry}/photos/${photo}/`, changes),
+  // The former main photo becomes a further one that isn't public.
+  makeMainPhoto: (entry: string, photo: string) =>
+    postData<{ image: string; photos: EntryPhoto[] }>(`/api/entries/${entry}/photos/${photo}/main/`, {}),
+  removeMainPhoto: (entry: string) => patchData<InventoryEntry>(`/api/entries/${entry}/`, { image: null }),
   removeEntryPhoto: (entry: string, photo: string) => deleteData<void>(`/api/entries/${entry}/photos/${photo}/`),
   listArticles: (query?: Omit<EntryQuery, "type">) =>
     listEntryType<Article>("article", query),

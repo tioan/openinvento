@@ -138,6 +138,13 @@
       "addGlobalField": "Add {{field}}",
       "areas": "Areas",
       "photos": {
+        "confirmMain": "Visitors can't see this photo so far. The main photo can appear on public pages. Make it the main photo?",
+        "dropHint": "You can also drop photos here or paste them.",
+        "hintAll": "The main photo is shown on cards and can appear on public pages. Changes here are saved at once.",
+        "main": "Main photo",
+        "makeMain": "Make photo {{number}} the main photo",
+        "openMain": "Open the main photo",
+        "removeMain": "Remove the main photo",
         "title": "Further photos",
         "add": "Add photos",
         "hint": "They come after the image above. Changes here are saved at once.",
@@ -150,11 +157,11 @@
         "alt": "{{name}}, photo {{number}}",
         "moveForward": "Move photo {{number}} forward",
         "moveBack": "Move photo {{number}} back",
-        "remove": "Remove photo {{number}}"
+        "remove": "Remove photo {{number}}",
+        "titleAll": "Photos"
       },
       "attachments": {
         "add": "Add file",
-        "addImages": "Add image",
         "addLink": "Add link",
         "changeError": "Could not change the attachment.",
         "deleteError": "Could not remove the file.",
@@ -163,8 +170,6 @@
         "dropHint": "You can also drop files here or paste them.",
         "edit": "Edit {{name}}",
         "empty": "No files attached yet.",
-        "imageNumber": "Image {{number}}",
-        "images": "Image attachments",
         "kind": "Kind",
         "kindOf": "Kind of {{name}}",
         "kinds": {
@@ -180,6 +185,7 @@
         "loadError": "Could not load the attachments.",
         "nameHint": "Everyone in this inventory sees these names. Leave a name empty to show only the file type and the date.",
         "nameOf": "Name of {{name}}",
+        "noName": "No name",
         "openLink": "Open {{name}} in a new tab",
         "remove": "Remove {{name}}",
         "title": "Files and attachments",

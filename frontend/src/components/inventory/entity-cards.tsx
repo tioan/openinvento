@@ -5,6 +5,7 @@ import { getMediaUrl } from "@/utils/api/base"
 import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import type { Tag } from "@/utils/api/inventory"
 
+type PlaceCardProps = Omit<CardProps, "icon"> & { image?: string | null }
 type CardProps = { name: string; subtitle?: string | null; icon: LucideIcon; onOpen?: () => void; onRename?: () => void; onDelete?: () => void; badge?: string; viewMode?: InventoryViewMode; tags?: Tag[]; showTags?: boolean }
 
 function EntityCard({ name, subtitle = null, icon: Icon, onOpen, onRename, onDelete, badge, image, viewMode = "grid", tags = [], showTags = false }: CardProps & { image?: string | null }) {
@@ -34,7 +35,7 @@ function EntityCard({ name, subtitle = null, icon: Icon, onOpen, onRename, onDel
     </EntityContextMenu>
   )
 }
-export const AreaCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={DoorOpen} />
+export const AreaCard = (props: PlaceCardProps) => <EntityCard {...props} icon={DoorOpen} />
 export const ArticleCard = ({ articleIcon, articleImage, ...props }: Omit<CardProps, "icon"> & { articleIcon?: string | null; articleImage?: string | null }) => <EntityCard {...props} image={articleImage} icon={getArticleIcon(articleIcon)} />
-export const BoxCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={Box} />
-export const ShelfCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={Archive} />
+export const BoxCard = (props: PlaceCardProps) => <EntityCard {...props} icon={Box} />
+export const ShelfCard = (props: PlaceCardProps) => <EntityCard {...props} icon={Archive} />

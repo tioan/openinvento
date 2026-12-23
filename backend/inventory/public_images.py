@@ -44,7 +44,7 @@ def public_entry_image_response(entry, small=False):
 
 
 def public_photo_response(photo, small=False):
-    """A further photo of an article (EntryPhoto), or a 404 if it isn't public."""
+    """A further photo of an entry (EntryPhoto), or a 404 if it isn't public."""
     if not photo.is_public:
         raise Http404
     return _stored_image_response(photo.image_small if small else photo.image)

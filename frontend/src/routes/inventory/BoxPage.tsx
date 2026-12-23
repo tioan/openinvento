@@ -12,6 +12,7 @@ import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButto
 import { inventoryApi, type Area, type Article, type Box, type Shelf } from "@/utils/api/inventory"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryFields } from "@/components/inventory/entry-fields"
+import { EntryPhotos } from "@/components/inventory/entry-photos"
 import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
@@ -182,6 +183,7 @@ export default function BoxPage() {
         )}
         <div className="mt-8 grid gap-4">
           <EntryFields key={`fields-${box.uuid}`} entry={box.uuid} />
+          <EntryPhotos key={`photos-${box.uuid}`} entry={box.uuid} name={box.name} main={box.image} onMainChange={(image) => setBox((current) => current && { ...current, image })} />
           <EntryAttachments key={`attachments-${box.uuid}`} entry={box.uuid} />
         </div>
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />

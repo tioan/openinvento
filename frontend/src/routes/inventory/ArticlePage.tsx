@@ -13,7 +13,7 @@ import { CategoryFields } from "@/components/inventory/category-fields"
 import { barcodesPayload, toBarcodeDrafts, type BarcodeDraft } from "@/utils/barcodes"
 import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
-import { ArticlePhotos } from "@/components/inventory/article-photos"
+import { EntryPhotos } from "@/components/inventory/entry-photos"
 import { inventoryApi, type Area, type Article, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
 import { readFieldValue } from "@/utils/field-values"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
@@ -488,10 +488,20 @@ export default function ArticlePage() {
 
         </form>
 
-        <ArticlePhotos key={article.uuid} entry={article.uuid} name={article.name} />
-
-        <div className="mt-8">
-          <EntryAttachments key={article.uuid} entry={article.uuid} />
+        <div className="mt-8 grid gap-4">
+          <EntryPhotos
+            key={`photos-${article.uuid}`}
+            entry={article.uuid}
+            name={article.name}
+            onMainChange={(main) => {
+              setArticle((current) => current && { ...current, image: main })
+              // A change to the image that isn't saved yet would replace or delete the photo that was just chosen.
+              setImage(null)
+              setImagePreview(null)
+              setImageChanged(false)
+            }}
+          />
+          <EntryAttachments key={`attachments-${article.uuid}`} entry={article.uuid} />
         </div>
         <Slot name="entry-details" entryUuid={article.uuid} entryType="article" className="mt-8" />
       </div>

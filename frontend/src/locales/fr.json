@@ -159,6 +159,13 @@
         }
       },
       "photos": {
+        "confirmMain": "Les visiteurs ne voient pas cette photo pour l’instant. La photo principale peut apparaître sur des pages publiques. En faire la photo principale ?",
+        "dropHint": "Vous pouvez aussi déposer ou coller des photos ici.",
+        "hintAll": "La photo principale figure sur les cartes et peut apparaître sur des pages publiques. Les modifications sont enregistrées immédiatement.",
+        "main": "Photo principale",
+        "makeMain": "Faire de la photo {{number}} la photo principale",
+        "openMain": "Ouvrir la photo principale",
+        "removeMain": "Retirer la photo principale",
         "title": "Autres photos",
         "add": "Ajouter des photos",
         "hint": "Elles suivent l’image ci-dessus. Les modifications sont enregistrées immédiatement.",
@@ -171,11 +178,11 @@
         "alt": "{{name}}, photo {{number}}",
         "moveForward": "Avancer la photo {{number}}",
         "moveBack": "Reculer la photo {{number}}",
-        "remove": "Retirer la photo {{number}}"
+        "remove": "Retirer la photo {{number}}",
+        "titleAll": "Photos"
       },
       "attachments": {
         "add": "Ajouter un fichier",
-        "addImages": "Ajouter une image",
         "addLink": "Ajouter un lien",
         "changeError": "Impossible de modifier la pièce jointe.",
         "deleteError": "Impossible de retirer le fichier.",
@@ -184,8 +191,6 @@
         "dropHint": "Vous pouvez aussi déposer ou coller des fichiers ici.",
         "edit": "Modifier {{name}}",
         "empty": "Aucun fichier joint pour le moment.",
-        "imageNumber": "Image {{number}}",
-        "images": "Pièces jointes d’images",
         "kind": "Type",
         "kindOf": "Type de {{name}}",
         "kinds": {
@@ -201,6 +206,7 @@
         "loadError": "Impossible de charger les pièces jointes.",
         "nameHint": "Tous les membres de cet inventaire voient ces noms. Laissez un nom vide pour n’afficher que le type de fichier et la date.",
         "nameOf": "Nom de {{name}}",
+        "noName": "Sans nom",
         "openLink": "Ouvrir {{name}} dans un nouvel onglet",
         "remove": "Retirer {{name}}",
         "title": "Fichiers et pièces jointes",

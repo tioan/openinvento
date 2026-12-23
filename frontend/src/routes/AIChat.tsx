@@ -144,11 +144,11 @@ export default function AIChatPage() {
                             }
                             switch (entry.type) {
                               case "area":
-                                return <AreaCard key={entry.uuid} name={entry.name} subtitle={subtitle} onOpen={onOpen} />
+                                return <AreaCard key={entry.uuid} name={entry.name} image={entry.image} subtitle={subtitle} onOpen={onOpen} />
                               case "shelf":
-                                return <ShelfCard key={entry.uuid} name={entry.name} subtitle={subtitle} onOpen={entry.parent ? onOpen : undefined} />
+                                return <ShelfCard key={entry.uuid} name={entry.name} image={entry.image} subtitle={subtitle} onOpen={entry.parent ? onOpen : undefined} />
                               case "box":
-                                return <BoxCard key={entry.uuid} name={entry.name} subtitle={subtitle} onOpen={onOpen} />
+                                return <BoxCard key={entry.uuid} name={entry.name} image={entry.image} subtitle={subtitle} onOpen={onOpen} />
                               case "article":
                                 return <ArticleCard key={entry.uuid} name={entry.name} subtitle={subtitle} articleIcon={entry.icon} articleImage={entry.image} onOpen={onOpen} />
                             }
