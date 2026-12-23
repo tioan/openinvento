@@ -66,7 +66,28 @@ export interface SettingPageRegistration {
   icon: LucideIcon
 }
 
+export type ListActionEntry = { uuid: string; name: string; type: EntryType }
+
+/** An action for the entries that somebody selected in a list, as a button in the bar of the selection. */
+export interface ListActionRegistration {
+  module: string
+  /** Unique within the module. */
+  id: string
+  /** The translation key of the button. */
+  labelKey: string
+  icon: LucideIcon
+  /** Only entries of these types can be selected for it. */
+  entryTypes: EntryType[]
+  /**
+   * Rendered when the button is clicked, usually a dialog. onClose(true) also ends the selection,
+   * onClose(false) keeps it. An action that changes entries dispatches "openinvento:inventory-moved",
+   * so that the list loads them again.
+   */
+  component: ComponentType<{ entries: ListActionEntry[]; onClose: (done: boolean) => void }>
+}
+
 const pages: PageRegistration[] = []
+const listActions: ListActionRegistration[] = []
 const settingPages: SettingPageRegistration[] = []
 const corePaths = new Set<string>()
 
@@ -116,6 +137,17 @@ export function registerSettingPage(page: SettingPageRegistration) {
 }
 
 export function getSettingPageRegistrations() { return settingPages }
+
+/** Registers an action for selected entries. The module lists "list-actions" in its module.json. */
+export function registerListAction(action: ListActionRegistration) {
+  if (listActions.some(({ module, id }) => module === action.module && id === action.id)) {
+    console.error(`Module "${action.module}" can't register the list action "${action.id}": it already has one with that ID.`)
+    return
+  }
+  listActions.push(action)
+}
+
+export function getListActionRegistrations() { return listActions }
 
 /**
  * Handles the scan routes /i/<code> and /i/<inventory>/<identifier>, whose URLs are printed on labels,

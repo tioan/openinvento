@@ -115,6 +115,7 @@ export function ShelfSection({
                       target={{ kind: "box", id: box.uuid }}
                     >
                       <BoxCard
+                        uuid={box.uuid}
                         viewMode={viewMode}
                         name={box.name}
                         subtitle={t("areas.detail.articleCount", {
@@ -135,6 +136,7 @@ export function ShelfSection({
                     item={{ kind: "article", id: article.uuid }}
                   >
                     <ArticleCard
+                      uuid={article.uuid}
                       viewMode={viewMode}
                         tags={article.tags ?? article.tag_details}
                         showTags={showTags}

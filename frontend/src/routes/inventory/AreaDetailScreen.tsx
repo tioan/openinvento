@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
+import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { ShelfSection } from "@/components/inventory/ShelfSection"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Button } from "@/components/ui/button"
@@ -191,6 +192,10 @@ export default function AreaDetailScreen() {
     }
   }
 
+  // The entries with a card of their own: not what is inside a box or a closed shelf.
+  const listedEntries = [...shownArticles.filter(({ box }) => box === null), ...shownBoxes]
+    .filter(({ shelf }) => shelf === null || listFilter.active || openShelves[shelf] !== false)
+
   if (!area && !error) {
     return <p className="text-muted-foreground">{t("areas.detail.loading")}</p>
   }
@@ -228,6 +233,7 @@ export default function AreaDetailScreen() {
     {listFilter.active && listFilter.found.size === 0 && (
       <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
     )}
+    <EntrySelection key={areaId} entries={listedEntries}>
     <InventoryDropTarget target={{ kind: "area", id: areaId ?? "" }}>
 
     <div className="space-y-6">
@@ -239,6 +245,7 @@ export default function AreaDetailScreen() {
             {shownArticles.filter((article) => article.shelf === null && article.box === null).map((article) => (
               <InventoryDraggable key={article.uuid} item={{ kind: "article", id: article.uuid }}>
                 <ArticleCard
+                  uuid={article.uuid}
                   viewMode={viewMode}
                   tags={article.tags ?? article.tag_details}
                   showTags={showTags}
@@ -313,6 +320,7 @@ export default function AreaDetailScreen() {
                     target={{ kind: "box", id: box.uuid }}
                   >
                     <BoxCard
+                      uuid={box.uuid}
                       viewMode={viewMode}
                       name={box.name}
                       subtitle={t("areas.detail.articleCount", {
@@ -335,7 +343,7 @@ export default function AreaDetailScreen() {
           </div>
         </div>
       )}
-    </div></InventoryDropTarget></>}
+    </div></InventoryDropTarget></EntrySelection></>}
 
     {/* Create and edit inventory modal */}
     <InventoryModal

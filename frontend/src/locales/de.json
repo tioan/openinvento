@@ -412,6 +412,14 @@
       "stock_level": "Bestandsniveau",
       "warranty_months": "Garantiezeit in Monaten"
     },
+    "selection": {
+      "all": "Alle auswählen",
+      "count_one": "{{count}} ausgewählt",
+      "count_other": "{{count}} ausgewählt",
+      "label": "Aktionen für die ausgewählten Einträge",
+      "start": "Auswählen",
+      "stop": "Auswahl beenden"
+    },
     "view": {
       "compact": "Kompakt",
       "grid": "Rasteransicht",
@@ -780,6 +788,7 @@
         "title": "Module",
         "uses": {
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
+          "list-actions": "Fügt Listen Aktionen für ausgewählte Einträge hinzu.",
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
           "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich.",
           "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu."

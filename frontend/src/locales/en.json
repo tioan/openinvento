@@ -412,6 +412,14 @@
       "stock_level": "Inventory level",
       "warranty_months": "Warranty period in months"
     },
+    "selection": {
+      "all": "Select all",
+      "count_one": "{{count}} selected",
+      "count_other": "{{count}} selected",
+      "label": "Actions for the selected entries",
+      "start": "Select",
+      "stop": "End selection"
+    },
     "view": {
       "compact": "Compact",
       "grid": "Grid view",
@@ -780,6 +788,7 @@
         "title": "Modules",
         "uses": {
           "entry-card": "Shows a card on the pages of entries.",
+          "list-actions": "Adds actions for selected entries to lists.",
           "page": "Adds its own page to the sidebar.",
           "public-page": "Makes pages or data available to people who are not signed in.",
           "setting-page": "Adds a settings page for each inventory."

@@ -408,6 +408,14 @@
       "title": "Opciones de visualización",
       "showTags": "Mostrar etiquetas",
       "showStockCount": "Mostrar cantidad en stock"
+    },
+    "selection": {
+      "all": "Seleccionar todo",
+      "count_one": "{{count}} seleccionado",
+      "count_other": "{{count}} seleccionados",
+      "label": "Acciones para las entradas seleccionadas",
+      "start": "Seleccionar",
+      "stop": "Terminar la selección"
     }
   },
   "loans": {
@@ -751,7 +759,8 @@
           "entry-card": "Muestra una tarjeta en las páginas de las entradas.",
           "page": "Añade su propia página a la barra lateral.",
           "setting-page": "Añade una página de ajustes a cada inventario.",
-          "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión."
+          "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión.",
+          "list-actions": "Añade a las listas acciones para las entradas seleccionadas."
         },
         "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?"
       },

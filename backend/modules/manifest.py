@@ -29,6 +29,8 @@ USES = (
     "page",
     # A page in the per-inventory settings menu.
     "setting-page",
+    # Actions for the entries that somebody selected in a list.
+    "list-actions",
     # Pages or API endpoints that people can open without signing in.
     "public-page",
 )

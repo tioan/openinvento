@@ -32,7 +32,8 @@ without running the module's code:
   `modules.<module-name>.description`, and falls back to these texts.
 - `uses` lists the extension points: `entry-card` (a card in the
   `entry-details` slot), `page` (its own page with a sidebar entry),
-  `setting-page` (a per-inventory settings page), and `public-page` (pages or
+  `setting-page` (a per-inventory settings page), `list-actions` (actions for
+  selected entries), and `public-page` (pages or
   API endpoints for people who aren't signed in). The
   instance settings show a fixed sentence for each, and enabling a module with
   `public-page` asks for confirmation.
@@ -129,6 +130,25 @@ registerSettingPage({
 
 The component receives the active `inventoryUuid` and can use a module-owned
 settings API and model for its configuration.
+
+`registerListAction` adds an action for the entries that somebody selected in a
+list (on the pages of areas and boxes). The module lists `list-actions`:
+
+```ts
+registerListAction({
+  module: "<module-name>",
+  id: "add",
+  labelKey: "<module-name>.addSelected",
+  icon: PlusIcon,
+  entryTypes: ["article", "box"],
+  component: AddDialog,
+})
+```
+
+The button is in the bar that shows up while entries are being selected. The
+component gets the selected `entries` and `onClose(done)`: `true` ends the
+selection, `false` keeps it. Only entries of the types in `entryTypes` can be
+selected, and without a registered action there is no selection at all.
 
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the
