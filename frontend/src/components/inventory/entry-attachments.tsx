@@ -1,14 +1,17 @@
-import { useEffect, useId, useState, type ChangeEvent, type ComponentProps, type FormEvent } from "react"
+import { useEffect, useId, useRef, useState, type ChangeEvent, type ComponentProps, type FormEvent } from "react"
 import { Check, Download, ExternalLink, FileText, Link2, Paperclip, Pencil, Trash2, Upload, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { ArticleImageGallery } from "@/components/inventory/article-image-gallery"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useDroppedFiles, usePastedFiles } from "@/hooks/use-incoming-files"
 import { getMediaUrl } from "@/utils/api/base"
 import { ATTACHMENT_KINDS, inventoryApi, type ArticleAttachment, type AttachmentKind } from "@/utils/api/inventory"
 
-const DOCUMENT_TYPES = ".pdf,.doc,.docx,.odt,.txt,.rtf,.xls,.xlsx,.csv,.ppt,.pptx,.zip"
+const DOCUMENT_TYPES = [".pdf", ".doc", ".docx", ".odt", ".txt", ".rtf", ".xls", ".xlsx", ".csv", ".ppt", ".pptx", ".zip"]
+const IMAGE_TYPES = [".jpg", ".jpeg", ".png"]
+const hasType = (file: File, types: string[]) => types.some((type) => file.name.toLowerCase().endsWith(type))
 const NAME_MAX_LENGTH = 255
 
 /** A document that is chosen but not uploaded yet, so its name can still be changed. */
@@ -65,12 +68,33 @@ export function EntryAttachments({ entry }: { entry: string }) {
     setAttachments((current) => [...(current ?? []), uploaded])
   }
 
-  function chooseDocuments(event: ChangeEvent<HTMLInputElement>) {
-    const chosen = Array.from(event.target.files ?? [], (file) => ({
+  function addDocuments(files: File[]) {
+    const chosen = files.map((file) => ({
       id: nextPendingId++, file, name: file.name.replace(/\.[^.]+$/, "").slice(0, NAME_MAX_LENGTH), kind: "other" as const,
     }))
-    event.target.value = ""
     setPending((current) => [...current, ...chosen])
+  }
+
+  /** Files that are dropped or pasted, which can be of any type. */
+  function receive(files: File[]) {
+    if (busy) return
+    const images = files.filter((file) => hasType(file, IMAGE_TYPES))
+    const documents = files.filter((file) => hasType(file, DOCUMENT_TYPES))
+    const refused = files.filter((file) => !images.includes(file) && !documents.includes(file))
+    addDocuments(documents)
+    if (images.length > 0) uploadImages(images)
+    if (refused.length > 0) setError(t("articles.page.attachments.wrongType", { names: refused.map((file) => file.name).join(", ") }))
+  }
+
+  const section = useRef<HTMLElement>(null)
+  const { dragging, props: dropProps } = useDroppedFiles(receive, busy)
+  usePastedFiles(section, receive)
+
+  /** The files of an input, which is emptied so that the same file can be chosen again. */
+  function takeFiles(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? [])
+    event.target.value = ""
+    return files
   }
 
   function changePending(id: number, changes: Partial<PendingDocument>) {
@@ -98,9 +122,7 @@ export function EntryAttachments({ entry }: { entry: string }) {
     }, t("articles.page.attachments.uploadError"))
   }
 
-  function uploadImages(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-    event.target.value = ""
+  function uploadImages(files: File[]) {
     void run(async () => {
       for (const file of files) await upload(file, "", "photo")
     }, t("articles.page.attachments.uploadError"))
@@ -122,17 +144,18 @@ export function EntryAttachments({ entry }: { entry: string }) {
   }
 
   return (
-    <section className="grid gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby={`${id}-heading`}>
+    <section ref={section} {...dropProps} data-dragging={dragging || undefined} className="grid gap-4 rounded-xl border bg-muted/15 p-4 data-dragging:border-primary data-dragging:bg-primary/5 sm:p-5" aria-labelledby={`${id}-heading`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id={`${id}-heading`} className="flex items-center gap-2 text-sm font-semibold"><Paperclip className="size-4" />{t("articles.page.attachments.title")}</h2>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" disabled={busy} aria-expanded={addingLink} onClick={() => setAddingLink((open) => !open)}><Link2 />{t("articles.page.attachments.addLink")}</Button>
-          <input id={`${id}-documents`} type="file" accept={DOCUMENT_TYPES} multiple onChange={chooseDocuments} className="peer sr-only" disabled={busy} />
+          <input id={`${id}-documents`} type="file" accept={DOCUMENT_TYPES.join()} multiple onChange={(event) => addDocuments(takeFiles(event))} className="peer sr-only" disabled={busy} />
           <label htmlFor={`${id}-documents`} className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-medium text-secondary-foreground peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-disabled:opacity-50 hover:bg-secondary/80">
             <Upload className="size-4" />{busy ? t("articles.page.attachments.uploading") : t("articles.page.attachments.add")}
           </label>
         </div>
       </div>
+      <p className="hidden text-sm text-muted-foreground pointer-fine:block">{t("articles.page.attachments.dropHint")}</p>
       {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm break-words text-destructive">{error}</p>}
       {addingLink && (
         <form onSubmit={addLink} className="grid gap-3 rounded-lg border border-dashed bg-background p-3 sm:grid-cols-2">
@@ -201,7 +224,7 @@ export function EntryAttachments({ entry }: { entry: string }) {
       ))}
       <div className="flex items-center justify-between gap-3 border-t pt-4">
         <h3 className="text-sm font-semibold">{t("articles.page.attachments.images")}</h3>
-        <input id={`${id}-images`} type="file" accept=".jpg,.jpeg,.png" multiple onChange={uploadImages} className="peer sr-only" disabled={busy} />
+        <input id={`${id}-images`} type="file" accept={IMAGE_TYPES.join()} multiple onChange={(event) => uploadImages(takeFiles(event))} className="peer sr-only" disabled={busy} />
         <label htmlFor={`${id}-images`} className="inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-sm font-medium peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-disabled:opacity-50 hover:bg-muted">
           {t("articles.page.attachments.addImages")}
         </label>

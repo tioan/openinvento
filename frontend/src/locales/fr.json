@@ -166,6 +166,7 @@
         "deleteError": "Impossible de retirer le fichier.",
         "dismiss": "Ne pas téléverser {{name}}",
         "download": "Télécharger {{name}}",
+        "dropHint": "Vous pouvez aussi déposer ou coller des fichiers ici.",
         "edit": "Modifier {{name}}",
         "empty": "Aucun fichier joint pour le moment.",
         "imageNumber": "Image {{number}}",
@@ -191,7 +192,8 @@
         "unnamed": "{{type}} du {{date}}",
         "upload": "Téléverser",
         "uploadError": "Impossible de téléverser le fichier.",
-        "uploading": "Téléversement…"
+        "uploading": "Téléversement…",
+        "wrongType": "Impossible de joindre ces fichiers : {{names}}"
       },
       "backToArea": "Retour à la zone",
       "confirmDelete": "Supprimer {{name}} ?",

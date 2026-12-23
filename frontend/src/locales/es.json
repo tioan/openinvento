@@ -166,6 +166,7 @@
         "deleteError": "No se pudo quitar el archivo.",
         "dismiss": "No subir {{name}}",
         "download": "Descargar {{name}}",
+        "dropHint": "También puedes arrastrar archivos aquí o pegarlos.",
         "edit": "Editar {{name}}",
         "empty": "Todavía no hay archivos adjuntos.",
         "imageNumber": "Imagen {{number}}",
@@ -191,7 +192,8 @@
         "unnamed": "{{type}} del {{date}}",
         "upload": "Subir",
         "uploadError": "No se pudo subir el archivo.",
-        "uploading": "Subiendo..."
+        "uploading": "Subiendo...",
+        "wrongType": "Estos archivos no se pueden adjuntar: {{names}}"
       },
       "backToArea": "Volver al área",
       "confirmDelete": "¿Eliminar {{name}}?",

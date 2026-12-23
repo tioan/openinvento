@@ -145,6 +145,7 @@
         "deleteError": "Datei konnte nicht entfernt werden.",
         "dismiss": "{{name}} nicht hochladen",
         "download": "{{name}} herunterladen",
+        "dropHint": "Du kannst Dateien auch hierher ziehen oder einfügen.",
         "edit": "{{name}} bearbeiten",
         "empty": "Noch keine Dateien angehängt.",
         "imageNumber": "Bild {{number}}",
@@ -170,7 +171,8 @@
         "unnamed": "{{type}} vom {{date}}",
         "upload": "Hochladen",
         "uploadError": "Datei konnte nicht hochgeladen werden.",
-        "uploading": "Wird hochgeladen..."
+        "uploading": "Wird hochgeladen...",
+        "wrongType": "Diese Dateien können nicht angehängt werden: {{names}}"
       },
       "backToArea": "Zurück zum Bereich",
       "barcodes": {
