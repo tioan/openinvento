@@ -7,13 +7,14 @@ from django.db import transaction
 from django.db.models import Q
 
 from inventory.models import ArticleCategory, InventoryEntry, Tag
+from inventory.search import search_entries
 from inventory.serializers import InventoryEntrySerializer
 
 
 def inventory_tool_specs():
     """JSON-schema representation required by OpenAI-compatible and Gemini APIs."""
     return [
-        {"type": "function", "function": {"name": "search_entries", "description": "Find entries or locations by name or description. Use this first to find a location, then call list_contents to see everything stored inside it.", "parameters": {"type": "object", "properties": {"query": {"type": "string"}, "entry_type": {"type": "string", "enum": ["", "area", "shelf", "box", "article"]}, "limit": {"type": "integer"}}}}},
+        {"type": "function", "function": {"name": "search_entries", "description": "Find entries or locations by words in their name, description, codes or text fields. All words have to match, in any order, so use few. Use this first to find a location, then call list_contents to see everything stored inside it.", "parameters": {"type": "object", "properties": {"query": {"type": "string"}, "entry_type": {"type": "string", "enum": ["", "area", "shelf", "box", "article"]}, "limit": {"type": "integer"}}}}},
         {"type": "function", "function": {"name": "list_contents", "description": "List all nested entries inside an area, shelf, or box. Use the location UUID or printed identifier returned by search_entries. Returns up to the requested limit and reports whether results were truncated.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "limit": {"type": "integer"}}, "required": ["identifier"]}}},
         {"type": "function", "function": {"name": "list_categories", "description": "List categories in this inventory.", "parameters": {"type": "object", "properties": {}}}},
         {"type": "function", "function": {"name": "list_tags", "description": "List tags in this inventory.", "parameters": {"type": "object", "properties": {}}}},
@@ -145,14 +146,15 @@ def _execute_inventory_tool(inventory, user, name, arguments):
 
     context = {"request": SimpleNamespace(user=user, headers={})}
     if name == "search_entries":
-        results = entries
         query = str(args.get("query", ""))[:255]
-        if query:
-            results = results.filter(Q(name__icontains=query) | Q(description__icontains=query))
         if args.get("entry_type"):
-            results = results.filter(type=args["entry_type"])
+            entries = entries.filter(type=args["entry_type"])
         limit = max(1, min(int(args.get("limit", 20)), 50))
-        return InventoryEntrySerializer(results[:limit], many=True, context=context).data
+        # The same search as on the search page.
+        found, _ = search_entries(entries, query)
+        by_id = entries.in_bulk(found[:limit])
+        results = [by_id[pk] for pk in found[:limit] if pk in by_id]
+        return InventoryEntrySerializer(results, many=True, context=context).data
     if name == "list_contents":
         location = find_entry(str(args.get("identifier", "")))
         if location.type not in ("area", "shelf", "box"):

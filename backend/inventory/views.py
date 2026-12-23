@@ -80,6 +80,7 @@ from .models import (
 )
 from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
+from .search import FILTERS, search_entries
 from .serializers import (
     ArticleAttachmentSerializer,
     ArticleCategorySerializer,
@@ -481,23 +482,64 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
 class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """
-    Search for articles in the inventory.
-    """
-    def get(self, request, *args, **kwargs):
-        query = request.query_params.get("q", "")
-        if not query:
-            raise required_parameter("q")
+    Search for entries of all types.
 
-        inventory = validate_inventory_uuid_param(request.query_params.get("inventory"))
+    - inventory: the UUID of an inventory, or "all" for every inventory of the user. Required.
+    - q: words that all have to be in the name, description, identifier, label code, a barcode or a text field of an
+      entry, in any order. Capitals and umlauts don't matter. Required without a filter and without limit.
+    - manufacturer, category, tag: names to filter by. Each can be there several times: more manufacturers or
+      categories widen the choice, more tags narrow it. An empty name stands for entries without one.
+    - limit (up to 100) and offset: answer with {"count", "results", "filters"} instead of a list. filters has the
+      choices for each filter as [{key, name, count}], where count is the number of entries it leaves.
+    """
+    MAX_LIMIT = 100
+
+    def get(self, request, *args, **kwargs):
+        params = request.query_params
+        text = params.get("q", "").strip()
+        filters = {name: params.getlist(name) for name in FILTERS}
+        paged = "limit" in params
+        if not text and not paged and not any(filters.values()):
+            raise required_parameter("q")
+        entries = InventoryEntry.objects.filter(inventory__in=self.get_searched_inventories())
+        found, choices = search_entries(entries, text, filters, with_choices=paged)
+        if not paged:
+            return Response(self.serialize(found))
+        limit = self.get_number("limit", 1, self.MAX_LIMIT)
+        offset = self.get_number("offset", 0)
+        return Response({
+            "count": len(found), "results": self.serialize(found[offset:offset + limit]), "filters": choices,
+        })
+
+    def get_searched_inventories(self):
+        inventory = self.request.query_params.get("inventory")
+        if inventory == "all":
+            return self.get_accessible_inventories()
+        inventory = validate_inventory_uuid_param(inventory)
         if not inventory:
             raise required_parameter("inventory")
-        entries = InventoryEntry.objects.filter(
-            inventory__in=self.get_accessible_inventories(),
-            inventory__uuid=inventory,
-            name__icontains=query
-        ).filter(type__in=("article", "box")).select_related("inventory", "parent", "category", "label").prefetch_related("field_values__field", "barcodes")
-        results = InventoryEntrySerializer(entries, many=True, context={"request": request}).data
-        return Response(results)
+        return self.get_accessible_inventories().filter(uuid=inventory)
+
+    def get_number(self, name, minimum, maximum=None):
+        value = self.request.query_params.get(name, str(minimum))
+        # isdecimal() also accepts digits of other scripts, which int() can read. Long numbers are no use here.
+        if not value.isdecimal() or len(value) > 9 or int(value) < minimum or (maximum and int(value) > maximum):
+            raise invalid_parameter(name, minimum=minimum, **({"maximum": maximum} if maximum else {}))
+        return int(value)
+
+    def serialize(self, ids):
+        viewset = InventoryEntryViewSet
+        entries = {}
+        # SQLite allows a limited number of values in a query.
+        for start in range(0, len(ids), 500):
+            entries.update(
+                InventoryEntry.objects.filter(pk__in=ids[start:start + 500])
+                .select_related(*viewset.select_related_fields).prefetch_related(*viewset.prefetch_related_fields)
+                .in_bulk()
+            )
+        # An entry may have been deleted since the search.
+        found = [entries[pk] for pk in ids if pk in entries]
+        return InventoryEntrySerializer(found, many=True, context={"request": self.request}).data
 
 
 # region QR/ BARCODE VIEWS
