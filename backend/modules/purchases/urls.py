@@ -1,7 +1,12 @@
 from django.urls import path
 
 from .views import (
+    DisposalListView,
+    DisposalValueView,
+    DisposalView,
+    EntryValueView,
     EntryView,
+    InventoryValueView,
     LineListView,
     LinePieceListView,
     LinePieceView,
@@ -10,11 +15,14 @@ from .views import (
     PurchaseView,
     ReceiptListView,
     ReceiptView,
+    ReplacementValueView,
+    ReportView,
     ReturnListView,
     ReturnView,
     SettingsView,
     TakeOverView,
     TransferView,
+    ValuedArticlesView,
 )
 
 urlpatterns = [
@@ -22,6 +30,12 @@ urlpatterns = [
     path("inventories/<uuid:inventory_uuid>/transfer/", TransferView.as_view(), name="purchases-transfer"),
     path("inventories/<uuid:inventory_uuid>/take-over/", TakeOverView.as_view(), name="purchases-take-over"),
     path("inventories/<uuid:inventory_uuid>/purchases/", PurchaseListView.as_view(), name="purchases-list"),
+    path("inventories/<uuid:inventory_uuid>/value/", InventoryValueView.as_view(), name="purchases-value"),
+    path("inventories/<uuid:inventory_uuid>/disposals/", DisposalListView.as_view(), name="purchases-disposals"),
+    path("disposals/<int:disposal_id>/", DisposalView.as_view(), name="purchases-disposal"),
+    path("disposals/<int:disposal_id>/value/", DisposalValueView.as_view(), name="purchases-disposal-value"),
+    path("inventories/<uuid:inventory_uuid>/value/articles/", ValuedArticlesView.as_view(), name="purchases-value-articles"),
+    path("inventories/<uuid:inventory_uuid>/report/", ReportView.as_view(), name="purchases-report"),
     path("purchases/<uuid:purchase_uuid>/", PurchaseView.as_view(), name="purchases-purchase"),
     path("purchases/<uuid:purchase_uuid>/lines/", LineListView.as_view(), name="purchases-lines"),
     path("purchases/<uuid:purchase_uuid>/receipts/", ReceiptListView.as_view(), name="purchases-receipts"),
@@ -32,4 +46,6 @@ urlpatterns = [
     path("returns/<int:return_id>/", ReturnView.as_view(), name="purchases-return"),
     path("receipts/<uuid:receipt_uuid>/", ReceiptView.as_view(), name="purchases-receipt"),
     path("entries/<uuid:entry_uuid>/", EntryView.as_view(), name="purchases-entry"),
+    path("entries/<uuid:entry_uuid>/value/", EntryValueView.as_view(), name="purchases-entry-value"),
+    path("entries/<uuid:entry_uuid>/replacement-value/", ReplacementValueView.as_view(), name="purchases-replacement-value"),
 ]

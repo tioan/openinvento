@@ -188,6 +188,111 @@ class PurchasedPiece(models.Model):
         return f"{self.line}: {self.serial_number or self.note}"
 
 
+class ReplacementValue(models.Model):
+    """What buying one piece of an article again would cost, entered by hand. Never mixed with purchase prices."""
+
+    # Where it was entered. Like a purchase it stays there when the article moves, and counts again if that comes back.
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="+")
+    entry = models.ForeignKey(
+        "inventory.InventoryEntry", on_delete=models.CASCADE, related_name="replacement_values",
+    )
+    # For one piece, unlike the amount of a line.
+    amount = models.DecimalField(**MONEY)
+    currency = models.CharField(
+        max_length=3, validators=[RegexValidator(CURRENCY_PATTERN, "Use a currency code of three letters.")],
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(fields=("inventory", "entry"), name="unique_replacement_value"),
+        )
+
+    def __str__(self):
+        return f"{self.entry}: {self.amount} {self.currency}"
+
+
+class DisposalReason(models.TextChoices):
+    """Selling isn't one of them, that is for the sales module."""
+
+    GIVEN_AWAY = "given_away", "Given away"
+    BROKEN = "broken", "Broken"
+    LOST = "lost", "Lost"
+    STOLEN = "stolen", "Stolen"
+
+
+class Disposal(models.Model):
+    """Pieces of an article that are gone for good, with the value they had when that was recorded (disposals.py)."""
+
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="disposals")
+    entry = models.ForeignKey(
+        "inventory.InventoryEntry", on_delete=models.SET_NULL, null=True, blank=True, related_name="disposals",
+    )
+    # Shown once the article is deleted or in another inventory.
+    entry_name = models.CharField(max_length=255)
+    # Where it was, for the report on one area. The names are from the outside in.
+    area = models.ForeignKey(
+        "inventory.InventoryEntry", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    place = models.JSONField(default=list, blank=True)
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1), MaxValueValidator(MAX_PIECES)])
+    reason = models.CharField(max_length=10, choices=DisposalReason.choices)
+    disposed_on = models.DateField()
+    recipient = models.CharField(max_length=200, blank=True)
+    # For all pieces together, for example from the insurer. It is never subtracted from the value.
+    received = models.DecimalField(default=0, **MONEY)
+    received_currency = models.CharField(
+        max_length=3, validators=[RegexValidator(CURRENCY_PATTERN, "Use a currency code of three letters.")],
+    )
+    note = models.TextField(blank=True, max_length=2000)
+    # How many pieces left the stock. Fewer than quantity if they weren't counted there any more.
+    stock_removed = models.PositiveIntegerField(default=0)
+    # What all pieces had cost, as texts by currency, and what that value has to say about itself (Note in values.py).
+    amounts = models.JSONField(default=dict, blank=True)
+    notes = models.JSONField(default=list, blank=True)
+    # The replacement value of all pieces, with room for the highest one times the highest number of pieces.
+    replacement = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    replacement_currency = models.CharField(max_length=3, blank=True)
+    created_by = models.ForeignKey(
+        USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-disposed_on", "-created_at", "-pk")
+
+    def __str__(self):
+        return f"{self.quantity} × {self.entry_name}: {self.reason}"
+
+    @property
+    def current_entry(self):
+        """The article, or None if it is deleted or in another inventory."""
+        if self.entry is not None and self.entry.inventory_id == self.inventory_id:
+            return self.entry
+        return None
+
+
+class DisposedPiece(models.Model):
+    """A recorded piece of a disposal. There can be fewer of them than its quantity."""
+
+    disposal = models.ForeignKey(Disposal, on_delete=models.CASCADE, related_name="pieces")
+    piece = models.ForeignKey(Piece, on_delete=models.SET_NULL, null=True, blank=True, related_name="disposed")
+    # What the piece was called the last time it was seen in this inventory (signals.py).
+    serial_number = models.CharField(max_length=SERIAL_NUMBER_MAX_LENGTH, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+    # When the disposal marked it as gone, the same as in the piece. None if it was gone before.
+    gone_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("pk",)
+        constraints = (
+            models.UniqueConstraint(fields=("disposal", "piece"), name="unique_disposed_piece"),
+        )
+
+    def __str__(self):
+        return f"{self.disposal}: {self.serial_number or self.note}"
+
+
 def receipt_upload_path(instance, filename):
     """Only a UUID: the original name can say what was bought and where."""
     return f"purchase-receipts/{uuid.uuid4()}{os.path.splitext(filename)[1].lower()}"

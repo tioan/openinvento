@@ -27,6 +27,7 @@ from modules.purchases.models import (
     PurchasedPiece,
     PurchaseLine,
     PurchaseSettings,
+    ReplacementValue,
 )
 
 from .. import stock
@@ -464,11 +465,12 @@ class PublicAnswersWithCostsTests(tests_pieces.PublicAnswersTests):
         for entry in (self.article, self.saw):
             purchase = Purchase.objects.create(inventory=self.inventory, shop="Example Shop", currency="EUR")
             PurchaseLine.objects.create(purchase=purchase, entry=entry, entry_name=entry.name, quantity=1, amount=Decimal("31.41"))
+            ReplacementValue.objects.create(inventory=self.inventory, entry=entry, amount=Decimal("27.18"), currency="EUR")
 
     def visit(self, method, url, data=None, status=200):
         response = super().visit(method, url, data, status)
         if response.headers.get("Content-Type", "").startswith("application/json"):
-            for secret in ("31.41", "62.82", "94.23", "26.41", "cost", "difference", "Example Shop"):
+            for secret in ("31.41", "62.82", "94.23", "26.41", "27.18", "cost", "difference", "Example Shop"):
                 self.assertNotIn(secret, response.content.decode())
         return response
 

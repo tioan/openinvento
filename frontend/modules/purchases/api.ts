@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next"
 
-import { ApiError, deleteData, downloadFile, fetchData, patchData, postData } from "@/utils/api/base"
+import { ApiError, deleteData, downloadFile, fetchData, patchData, postData, putData } from "@/utils/api/base"
 
 export type MemberAccess = "none" | "see" | "record"
 
@@ -106,13 +106,44 @@ export type NewLine = { kind: LineKind; quantity: number; amount: string | null;
 export type PurchasePage = { count: number; page: number; pages: number; purchases: Purchase[]; shops: string[]; years: number[] }
 export type PurchaseFilters = { search: string; shop: string; year: string }
 
+export type DisposalReason = "given_away" | "broken" | "lost" | "stolen"
+
+/** What can be changed later. */
+export type DisposalFields = {
+  reason: DisposalReason
+  disposed_on: string
+  recipient: string
+  // For all pieces together, for example from the insurer.
+  received: string
+  received_currency: string
+  note: string
+}
+
+/** Pieces that were given away, broke, got lost or were stolen, with the value they had then. */
+export type Disposal = DisposalFields & {
+  id: number
+  // Null if the article is deleted or in another inventory.
+  entry: string | null
+  entry_name: string
+  stock: number | null
+  place: string[]
+  quantity: number
+  stock_removed: number
+  purchase: Money[]
+  notes: ValueNote[]
+  replacement: Money | null
+  pieces: Omit<PieceName, "uuid">[]
+}
+export type NewDisposal = DisposalFields & { entry: string; quantity: number; remove_stock: boolean; pieces: string[] }
+export type DisposalPage = { count: number; page: number; pages: number; disposals: Disposal[] }
+
 export type CardLine = Omit<PurchaseLine, "pieces"> & Pick<Purchase, "shop" | "purchased_on" | "currency" | "total"> & {
   purchase: string
   // Whether a later purchase has the same piece. That one counts then.
   pieces: (LinePiece & { bought_again: boolean })[]
 }
-/** A piece of an article, as the form needs it. purchased: it is in a purchase already. */
-export type ArticlePiece = PieceName & { gone: boolean; purchased: boolean }
+/** A piece of an article, as the form needs it. purchased: it is in a purchase already. disposed: it is gone with a disposal. */
+export type ArticlePiece = PieceName & { gone: boolean; purchased: boolean; disposed: boolean }
 export type EntryPurchases = Access & {
   name?: string
   quantity?: number
@@ -126,6 +157,64 @@ export type EntryPurchases = Access & {
   field_serial_number?: string | null
   pieces?: ArticlePiece[]
   lines?: CardLine[]
+  disposals?: Disposal[]
+}
+
+export type Money = { currency: string; amount: string }
+
+/** What a total has to say about some of its articles. The texts are in purchases.value.notes. */
+export type ValueNote = "without_price" | "at_least" | "estimated" | "without_shares" | "without_replacement"
+
+/** The value of several articles. The sums are by currency, because nothing is converted. */
+export type ValueTotals = {
+  // Those in stock.
+  articles: number
+  purchase: Money[]
+  replacement: Money[]
+  // How many articles each note is about.
+  notes: Record<ValueNote, number>
+}
+
+export type ArticleValue = {
+  stock: number
+  // Several currencies only if the pieces were bought in several. Empty if no price is known.
+  purchase: Money[]
+  basis: "" | "currencies" | "at_least" | "average" | "price" | "piece"
+  // How many pieces count with their own price, and how many have none.
+  own: number
+  unknown: number
+  prices: { currency: string; average: string; known: number; bought: number } | null
+  notes: ValueNote[]
+  replacement: { each: string; currency: string; amount: string } | null
+}
+
+// The last three are only there for members who may see purchases, article and has_contents only for articles.
+export type EntryValue = Access & { total?: ValueTotals; article?: ArticleValue; has_contents?: boolean }
+export type AreaValue = ValueTotals & { uuid: string; name: string }
+export type InventoryValue = { total: ValueTotals; areas: AreaValue[]; elsewhere: ValueTotals }
+export type NotedArticles = {
+  count: number
+  page: number
+  pages: number
+  entry_name: string | null
+  // place: the names of everything the article is in, from the outside in.
+  articles: { uuid: string; name: string; quantity: number; place: string[] }[]
+}
+
+/** The disposals are a table of their own. The PDF has both. */
+export type ReportFile = "pdf" | "csv" | "disposals"
+export type ReportOptions = {
+  value: "purchase" | "replacement"
+  // Empty for the whole inventory.
+  area: string
+  // Empty for all articles.
+  lowest: string
+  photos: boolean
+  // The first and the last day of the disposals, or null to leave them out.
+  period: [string, string] | null
+  // Of the disposals.
+  notes: boolean
+  recipients: boolean
 }
 
 /** The entries of an inventory, as far as the form needs them. */
@@ -176,6 +265,30 @@ export const purchasesApi = {
   deleteReceipt: (receipt: string) => deleteData<void>(`${base}receipts/${receipt}/`),
 
   entry: (entry: string) => fetchData<EntryPurchases>(`${base}entries/${entry}/`),
+
+  disposals: (inventory: string, reason: DisposalReason | "", page = 1) =>
+    fetchData<DisposalPage>(`${inventoryPath(inventory)}disposals/?${new URLSearchParams({ page: String(page), ...(reason ? { reason } : {}) })}`),
+  dispose: (inventory: string, disposal: NewDisposal) => postData<Disposal>(`${inventoryPath(inventory)}disposals/`, disposal),
+  changeDisposal: (disposal: number, changes: DisposalFields) => patchData<Disposal>(`${base}disposals/${disposal}/`, changes),
+  valueDisposal: (disposal: number) => postData<Disposal>(`${base}disposals/${disposal}/value/`),
+  undoDisposal: (disposal: number) => deleteData<void>(`${base}disposals/${disposal}/`),
+
+  value: (inventory: string) => fetchData<InventoryValue>(`${inventoryPath(inventory)}value/`),
+  notedArticles: (inventory: string, note: string, entry: string | null, page = 1) => {
+    const parameters = new URLSearchParams({ note, page: String(page), ...(entry ? { entry } : {}) })
+    return fetchData<NotedArticles>(`${inventoryPath(inventory)}value/articles/?${parameters}`)
+  },
+  entryValue: (entry: string) => fetchData<EntryValue>(`${base}entries/${entry}/value/`),
+  downloadReport: (inventory: string, file: ReportFile, language: string, { value, area, lowest, photos, period, notes, recipients }: ReportOptions) => {
+    const parameters = new URLSearchParams({
+      file, language, value, photos: String(photos), ...(area ? { area } : {}), ...(lowest ? { lowest } : {}),
+      ...(period ? { disposed_from: period[0], disposed_to: period[1], notes: String(notes), recipients: String(recipients) } : {}),
+    })
+    return downloadFile(`${inventoryPath(inventory)}report/?${parameters}`, `report.${file === "pdf" ? "pdf" : "csv"}`)
+  },
+  // For one piece.
+  setReplacementValue: (entry: string, value: Money) => putData<EntryValue>(`${base}entries/${entry}/replacement-value/`, value),
+  removeReplacementValue: (entry: string) => deleteData<EntryValue>(`${base}entries/${entry}/replacement-value/`),
 
   // Of the inventory of the purchase, which isn't always the one selected in the sidebar.
   entries: (inventory: string) => fetchData<EntryOption[]>(`/api/entries/?inventory=${inventory}`),

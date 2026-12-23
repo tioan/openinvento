@@ -6,6 +6,8 @@ import zipfile
 from pathlib import PurePosixPath
 from shutil import copyfileobj
 
+from modules.export_columns import export_columns
+
 from .models import (
     ArticleAttachment,
     ArticleCategory,
@@ -25,8 +27,12 @@ from .serializers import (
 )
 
 
-def generate_inventory_csv_export(inventory):
-    """Build a ZIP of public serializer data as CSV tables plus referenced media."""
+def generate_inventory_csv_export(inventory, user=None):
+    """Build a ZIP of public serializer data as CSV tables plus referenced media.
+
+    ``user`` is who exports it. Modules add columns to entries.csv that not every member may have
+    (modules/export_columns.py), so without a user there are none.
+    """
     archive_file = tempfile.TemporaryFile()  # noqa: SIM115 - the caller streams and closes the file
     media_files = set()
 
@@ -74,8 +80,12 @@ def generate_inventory_csv_export(inventory):
         archive.writestr("inventory.csv", output.getvalue().encode("utf-8-sig"))
 
         entries = list(InventoryEntry.objects.filter(inventory=inventory).select_related("parent", "category").order_by("created_at"))
+        module_columns = {
+            column: lambda entry, _record, values=values: values.get(entry.pk, "")
+            for column, values in export_columns(user, inventory).items()
+        }
         write_table(archive, "entries.csv", InventoryEntrySerializer, entries, excluded=("gone_pieces",),
-                    extras={"image_archive_file": lambda entry, _record: archive_media(entry.image)})
+                    extras={"image_archive_file": lambda entry, _record: archive_media(entry.image), **module_columns})
         write_table(archive, "categories.csv", ArticleCategorySerializer,
                     list(ArticleCategory.objects.filter(inventory=inventory).order_by("created_at")))
         write_table(archive, "category_fields.csv", CategoryFieldSerializer,

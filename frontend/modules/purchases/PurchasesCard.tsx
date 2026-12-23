@@ -3,26 +3,25 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import { Button } from "@/components/ui/button"
-import type { SlotProps } from "@/slots/slot-manager"
+import { announceArticleQuantity } from "@/utils/article-quantity"
 import { pieceName } from "@/utils/pieces"
 
 import { purchasesApi, purchasesErrorMessage, type CardLine, type EntryPurchases } from "./api"
+import DisposalDialog from "./DisposalDialog"
+import DisposalItems from "./DisposalItems"
 import { formatDay, formatMoney } from "./money"
 import RecordDialog from "./RecordDialog"
 import { warrantyText } from "./warranty"
 
-/** The purchases of an article, shown in the entry-details slot to members who may see them. */
-export default function PurchasesCard({ entryUuid, entryType }: SlotProps["entry-details"]) {
-  if (entryType !== "article") return null
-  // Entry pages stay mounted when navigating to another entry; a new card keeps one entry's state off the next.
-  return <ArticlePurchases key={entryUuid} entryUuid={entryUuid} />
-}
+type Props = { entryUuid: string; onRecorded: () => void }
 
-function ArticlePurchases({ entryUuid }: { entryUuid: string }) {
+/** The purchases of an article, for members who may see them. */
+export default function PurchasesCard({ entryUuid, onRecorded }: Props) {
   const { t, i18n } = useTranslation()
   const [data, setData] = useState<EntryPurchases | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [recording, setRecording] = useState(false)
+  const [disposing, setDisposing] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -34,19 +33,25 @@ function ArticlePurchases({ entryUuid }: { entryUuid: string }) {
     return () => { active = false }
   }, [entryUuid])
 
-  function handleClosed(recorded: boolean) {
-    setRecording(false)
-    if (!recorded) return
+  function reload(quantityChanged = false) {
+    onRecorded()
     purchasesApi.entry(entryUuid).then((loaded) => {
       setData(loaded)
       setError(null)
+      if (quantityChanged && loaded.quantity !== undefined) announceArticleQuantity({ article: entryUuid, quantity: loaded.quantity })
     }).catch(setError)
+  }
+
+  function handleClosed(recorded: boolean) {
+    setRecording(false)
+    if (recorded) reload()
   }
 
   // Before the answer nobody knows whether there may be a card, so an error doesn't say what failed.
   if (!data?.can_see) return error !== null ? <p role="alert" className="text-sm text-destructive">{t("purchases.errors.card")}</p> : null
 
   const lines = data.lines ?? []
+  const disposals = data.disposals ?? []
   return (
     <section className="grid gap-3 rounded-xl border bg-muted/15 p-4 text-sm sm:p-5" aria-labelledby={`purchases-${entryUuid}`}>
       <h2 id={`purchases-${entryUuid}`} className="font-semibold">{t("modules.purchases.name")}</h2>
@@ -76,7 +81,24 @@ function ArticlePurchases({ entryUuid }: { entryUuid: string }) {
       {data.date_differs && data.article_date && <p>{t("purchases.card.dateDiffers", { date: formatDay(data.article_date, i18n.language) })}</p>}
       {data.warranty_differs && data.article_warranty_months && <p>{t("purchases.card.warrantyDiffers", { count: data.article_warranty_months })}</p>}
       {error !== null && <p role="alert" className="text-destructive">{purchasesErrorMessage(error, t, "purchases.errors.load")}</p>}
-      {data.can_record && <Button type="button" variant="outline" className="justify-self-start" onClick={() => setRecording(true)}>{t("purchases.record")}</Button>}
+      {disposals.length > 0 && (
+        <>
+          <h3 className="font-medium">{t("purchases.disposals.title")}</h3>
+          <DisposalItems inventory={data.inventory} disposals={disposals} canRecord={data.can_record} onChanged={() => reload()} onUndone={() => reload(true)} />
+        </>
+      )}
+      {data.can_record && (
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => setRecording(true)}>{t("purchases.record")}</Button>
+          <Button type="button" variant="outline" onClick={() => setDisposing(true)}>{t("purchases.disposals.add")}</Button>
+        </div>
+      )}
+      {disposing && (
+        <DisposalDialog
+          inventory={data.inventory} currency={data.currency ?? ""} article={entryUuid}
+          onSaved={() => { setDisposing(false); reload(true) }} onClose={() => setDisposing(false)}
+        />
+      )}
       {recording && (
         <RecordDialog
           inventory={data.inventory} currency={data.currency ?? ""} article={{ uuid: entryUuid, date: data.article_date ?? null }}

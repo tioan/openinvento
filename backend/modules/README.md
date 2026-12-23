@@ -31,7 +31,8 @@ without running the module's code:
   translations from its locale files, `modules.<module-name>.name` and
   `modules.<module-name>.description`, and falls back to these texts.
 - `uses` lists the extension points: `entry-card` (a card in the
-  `entry-details` slot), `page` (its own page with a sidebar entry),
+  `entry-details` slot), `dashboard-card` (a card in the `dashboard` slot),
+  `page` (its own page with a sidebar entry),
   `setting-page` (a per-inventory settings page), and `public-page` (pages or
   API endpoints for people who aren't signed in). The
   instance settings show a fixed sentence for each, and enabling a module with
@@ -42,7 +43,8 @@ values or a missing `name` stop the start with a message that names the module
 and the problem.
 
 Two checks keep `uses` honest. `<Slot>` only shows a module's components if its
-manifest lists the slot's value (`entry-card` for `entry-details`). And a
+manifest lists the slot's value (`entry-card` for `entry-details`,
+`dashboard-card` for `dashboard`). And a
 Django system check (`modules.E001`) fails if a module's API has a view that
 may be opened without signing in while its manifest doesn't list
 `public-page`. A view passes if its `permission_classes` include one of DRF's
@@ -156,6 +158,34 @@ held_for_buyers([entry.pk])  # {entry.pk: 2}, empty if nothing is held
 Sales answers through `register_holds_provider()`, and only while it is enabled.
 Loans counts these pieces as taken from today on without an end.
 
+## Columns in the export
+
+A module can add columns to `entries.csv` in the export of an inventory:
+
+```python
+from modules.export_columns import register_export_columns
+
+register_export_columns("<module-name>", ("weight",), weights)
+```
+
+`weights(user, inventory)` returns `{entry.pk: {"weight": 2}}`, or `None` if this
+user may not have the columns. Every member can export an inventory, so check the
+access there. An export with an API key has no columns of modules.
+
+## Metrics
+
+A module can add its own numbers to `/api/metrics/`:
+
+```python
+from modules.more_metrics import Gauge, register_metrics
+
+register_metrics("<module-name>", my_gauges)  # my_gauges(user) returns a list of Gauge
+```
+
+Return only what the user may see. The module `metrics` shows instance
+administrators the counts of every inventory, so decide whether being one is
+enough for your numbers.
+
 ## Daily jobs
 
 A module can run a job once a day. It registers the job in the `ready()` of its
@@ -207,7 +237,8 @@ registerSlot("entry-details", "<module-name>", MyCard)
 and lists the slot's `uses` value in its `module.json`.
 The available slots and the props they pass are listed in
 `frontend/src/slots/slot-manager.ts`; `entry-details` is shown on the article,
-box and area pages and in the shelf edit dialog.
+box and area pages and in the shelf edit dialog, `dashboard` on the dashboard
+for the selected inventory.
 
 A module can also have pages of its own. Register them in the same
 `index.ts`; each page gets a route below `/app/<path>` and, with `sidebar`,

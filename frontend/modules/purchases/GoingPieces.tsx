@@ -7,7 +7,7 @@ import type { PieceName } from "./api"
 type Props = {
   title: string
   // Those of the purchase come first.
-  pieces: PieceName[]
+  pieces: (PieceName & { gone?: boolean })[]
   // The pieces that were bought with this purchase.
   bought: Set<string>
   // How many go at most.
@@ -41,7 +41,7 @@ export default function GoingPieces({ title, pieces, bought, count, selected, on
               <span className="min-w-0 wrap-anywhere">
                 {pieceName(piece)}
                 <span className="block text-muted-foreground">
-                  {[piece.serial_number && piece.note, bought.has(piece.uuid) && t("purchases.pieces.ofThisPurchase")].filter(Boolean).join(" · ")}
+                  {[piece.serial_number && piece.note, bought.has(piece.uuid) && t("purchases.pieces.ofThisPurchase"), piece.gone && t("articles.pieces.noLongerInStock")].filter(Boolean).join(" · ")}
                 </span>
               </span>
             </label>

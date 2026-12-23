@@ -51,7 +51,7 @@ def locked_purchase(purchase):
         yield current
 
 
-def _lock_articles(inventory_id, entry_ids):
+def lock_articles(inventory_id, entry_ids):
     """The articles as they are now, by their id. Sales and loans change them without the lock above.
 
     Only inside locked(): its transaction keeps the lock on the articles until everything is saved.
@@ -130,7 +130,7 @@ def _create_article(inventory_id, article, quantity, request):
 
 
 def _add_lines(purchase, lines, request):
-    entries = _lock_articles(purchase.inventory_id, [line["entry"] for line in lines if line["kind"] != "new"])
+    entries = lock_articles(purchase.inventory_id, [line["entry"] for line in lines if line["kind"] != "new"])
     last = purchase.lines.aggregate(last=Max("position"))["last"]
     position = 0 if last is None else last + 1
     for index, line in enumerate(lines):
@@ -225,7 +225,7 @@ def _take_out_of_stock(purchase, lines, piece_ids):
     Pieces that went back to the shop have already left the stock. piece_ids says which recorded ones go. The others
     aren't recorded, or the card of the article asks for them.
     """
-    entries = _lock_articles(purchase.inventory_id, [line.entry_id for line in lines if line.entry_id])
+    entries = lock_articles(purchase.inventory_id, [line.entry_id for line in lines if line.entry_id])
     free = free_pieces(entries.values())
     leaving = dict.fromkeys(entries, 0)
     for line in lines:
@@ -278,7 +278,7 @@ def return_pieces(line, fields, remove_stock, piece_ids=()):
             raise api_error(ApiError.PURCHASES_RETURN_TOO_MANY, params={"left": left})
         if len(piece_ids) > fields["quantity"]:
             raise api_error(ApiError.PURCHASES_TOO_MANY_PIECES, params={"count": fields["quantity"]})
-        entries = _lock_articles(current.inventory_id, [now.entry_id])
+        entries = lock_articles(current.inventory_id, [now.entry_id])
         entry = entries.get(now.entry_id)
         _by_article(entries, piece_ids)
         pieces = min(fields["quantity"], max(entry.quantity, 0)) if entry and remove_stock else 0
@@ -304,7 +304,7 @@ def delete_return(returned):
         now = PurchaseReturn.objects.select_related("line").filter(pk=returned.pk).first()
         if now is None:
             raise Http404
-        entry = _lock_articles(current.inventory_id, [now.line.entry_id]).get(now.line.entry_id)
+        entry = lock_articles(current.inventory_id, [now.line.entry_id]).get(now.line.entry_id)
         if entry is not None:
             # A piece that came back in another way in the meantime is there already.
             back = now.pieces.filter(piece__gone_at__isnull=False).values_list("piece", flat=True)
@@ -320,7 +320,7 @@ def link_pieces(line, pieces, take_field):
         now = current.lines.filter(pk=line.pk).first()
         if now is None:
             raise Http404
-        entry = _lock_articles(current.inventory_id, [now.entry_id]).get(now.entry_id)
+        entry = lock_articles(current.inventory_id, [now.entry_id]).get(now.entry_id)
         if entry is None:
             raise api_error(ApiError.PURCHASES_ARTICLE_UNAVAILABLE, params={"line": now.position + 1})
         _link_pieces(now, entry, pieces, take_field=take_field)

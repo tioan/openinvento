@@ -1,12 +1,18 @@
 import re
 from calendar import monthrange
 from datetime import date
+from decimal import Decimal
 from typing import ClassVar
 
 from django.db.models import F, Q
 from rest_framework import serializers
 
-from inventory.models import SERIAL_NUMBER_MAX_LENGTH, ArticleFieldValue, Piece
+from inventory.models import (
+    SERIAL_NUMBER_MAX_LENGTH,
+    ArticleFieldValue,
+    InventoryEntry,
+    Piece,
+)
 from inventory.pieces import MAX_PIECES_PER_REQUEST, field_serial_numbers
 from openinvento.api_errors import ApiError, api_error
 
@@ -15,13 +21,18 @@ from .costs import exact_shares, price_per_piece, rounded_shares, total
 from .models import (
     CURRENCY_PATTERN,
     MAX_PIECES,
+    Disposal,
     MemberAccess,
     Purchase,
     PurchaseReturn,
     Receipt,
+    ReplacementValue,
 )
+from .report import Kind
+from .report_texts import LANGUAGES
 
 MAX_LINES = 200
+MONEY_LIMITS = {"max_digits": 10, "decimal_places": 2, "min_value": 0}
 # The core's own field for the date an article was bought (inventory/category_defaults.py).
 DATE_FIELD_KEY = "purchase_date"
 # And the one for the length of its warranty.
@@ -63,7 +74,7 @@ class AmountField(serializers.DecimalField):
     """The price of a whole line. Null means unknown and has to be said, so a forgotten price isn't taken for one."""
 
     def __init__(self, **kwargs):
-        super().__init__(max_digits=10, decimal_places=2, min_value=0, allow_null=True, **kwargs)
+        super().__init__(allow_null=True, **MONEY_LIMITS, **kwargs)
 
 
 class NewArticleSerializer(serializers.Serializer):
@@ -179,6 +190,70 @@ class PieceWarrantySerializer(serializers.Serializer):
     """Null means the warranty of the line."""
 
     warranty_until = serializers.DateField(allow_null=True)
+
+
+class ReplacementValueSerializer(serializers.ModelSerializer):
+    currency = serializers.RegexField(CURRENCY_PATTERN, required=False)
+
+    class Meta:
+        model = ReplacementValue
+        fields = ("amount", "currency")
+
+
+class ReportSerializer(serializers.Serializer):
+    """What the insurance report is about, from the address. The disposals are a CSV file of their own."""
+
+    file = serializers.ChoiceField(choices=("pdf", "csv", "disposals"))
+    language = serializers.ChoiceField(choices=LANGUAGES, default="en")
+    value = serializers.ChoiceField(choices=[kind.value for kind in Kind], default=Kind.PURCHASE.value)
+    # Only what is in it. Without one, the whole inventory.
+    area = serializers.UUIDField(default=None)
+    lowest = serializers.DecimalField(default=Decimal(0), **MONEY_LIMITS)
+    photos = serializers.BooleanField(default=True)
+    # The disposals of these days, both included. Without them, there are none in the report.
+    disposed_from = serializers.DateField(required=False)
+    disposed_to = serializers.DateField(required=False)
+    notes = serializers.BooleanField(default=False)
+    recipients = serializers.BooleanField(default=False)
+
+    def validate(self, attrs):
+        first, last = attrs.get("disposed_from"), attrs.get("disposed_to")
+        if (first is None) != (last is None) or (first and first > last):
+            raise serializers.ValidationError("Send the first and the last day of the disposals, in this order.")
+        if attrs["file"] == "disposals" and first is None:
+            raise serializers.ValidationError("Send the days of the disposals.")
+        attrs["period"] = None if first is None else (first, last)
+        return attrs
+
+    def validate_area(self, uuid):
+        if uuid is None:
+            return None
+        area = InventoryEntry.objects.filter(
+            pk=uuid, inventory=self.context["inventory"], type="area", parent=None,
+        ).first()
+        if area is None:
+            raise serializers.ValidationError("This area isn't in the inventory.")
+        return area
+
+
+class DisposalSerializer(serializers.ModelSerializer):
+    """What can be entered about a disposal, and changed later."""
+
+    received_currency = serializers.RegexField(CURRENCY_PATTERN, required=False)
+
+    class Meta:
+        model = Disposal
+        fields = ("reason", "disposed_on", "recipient", "received", "received_currency", "note")
+
+
+class NewDisposalSerializer(DisposalSerializer):
+    entry = serializers.UUIDField()
+    # Whether the pieces are still counted in the stock.
+    remove_stock = serializers.BooleanField(default=True)
+    pieces = serializers.ListField(child=serializers.UUIDField(), max_length=MAX_PIECES_PER_REQUEST, default=list)
+
+    class Meta(DisposalSerializer.Meta):
+        fields = (*DisposalSerializer.Meta.fields, "entry", "quantity", "remove_stock", "pieces")
 
 
 class ReceiptSerializer(serializers.ModelSerializer):
@@ -305,6 +380,34 @@ def purchase_data(purchase):
     }
 
 
+def disposal_data(disposal):
+    entry = disposal.current_entry
+    return {
+        "id": disposal.pk,
+        "entry": str(entry.pk) if entry else None,
+        "entry_name": entry.name if entry else disposal.entry_name,
+        # Of the article now, for pages that show it.
+        "stock": entry.quantity if entry else None,
+        "place": disposal.place,
+        "quantity": disposal.quantity,
+        "reason": disposal.reason,
+        "disposed_on": disposal.disposed_on,
+        "recipient": disposal.recipient,
+        "received": _money(disposal.received),
+        "received_currency": disposal.received_currency,
+        "note": disposal.note,
+        "stock_removed": disposal.stock_removed,
+        "purchase": [{"currency": currency, "amount": amount} for currency, amount in disposal.amounts.items()],
+        "notes": disposal.notes,
+        "replacement": None if disposal.replacement is None else {
+            "currency": disposal.replacement_currency, "amount": _money(disposal.replacement),
+        },
+        "pieces": [
+            {"serial_number": piece.serial_number, "note": piece.note} for piece in disposal.pieces.all()
+        ],
+    }
+
+
 def pieces_in_stock(entry_ids):
     """The recorded pieces that could leave the stock, by the id of their article."""
     result = {}
@@ -388,6 +491,8 @@ def entry_data(entry, purchases):
             piece["bought_again"] = piece["piece"] is not None and piece["piece"] in bought
             bought.add(piece["piece"])
     field_numbers = field_serial_numbers(entry)
+    disposals = list(entry.disposals.filter(inventory=entry.inventory_id).select_related("entry").prefetch_related("pieces"))
+    disposed = {piece.piece_id for disposal in disposals for piece in disposal.pieces.all()}
     return {
         "name": entry.name,
         "quantity": entry.quantity,
@@ -399,12 +504,14 @@ def entry_data(entry, purchases):
             months and warranties and all(add_months(day, months) != until for day, until in warranties)
         ),
         "lines": lines,
+        "disposals": [disposal_data(disposal) for disposal in disposals],
         # For the form: which recorded pieces there are to choose from, and the number the first piece takes over.
         "field_serial_number": field_numbers[0].serial_number if field_numbers else None,
         "pieces": [
             {
                 "uuid": str(piece.pk), "serial_number": piece.serial_number, "note": piece.note,
                 "gone": piece.gone_at is not None, "purchased": str(piece.pk) in bought,
+                "disposed": piece.gone_at is not None and piece.pk in disposed,
             }
             for piece in entry.pieces.all()
         ],

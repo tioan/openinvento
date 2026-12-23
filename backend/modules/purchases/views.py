@@ -1,11 +1,14 @@
 import os
 from datetime import date
 
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.utils.http import content_disposition_header
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -16,7 +19,10 @@ from inventory.models import Inventory, InventoryEntry
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
 from .access import Level, can_name_owner, can_take_over, level_of, settings_of
+from .disposals import change_disposal, dispose, undo_disposal, value_again
 from .models import (
+    Disposal,
+    DisposalReason,
     MemberAccess,
     Purchase,
     PurchaseAccess,
@@ -25,6 +31,7 @@ from .models import (
     PurchaseReturn,
     PurchaseSettings,
     Receipt,
+    ReplacementValue,
 )
 from .recording import (
     add_line,
@@ -41,24 +48,34 @@ from .recording import (
     undo,
     unlink_piece,
 )
+from .report import Kind, Options, build_report
+from .report_csv import disposals_csv, report_csv
+from .report_pdf import report_pdf
+from .report_texts import Texts
 from .serializers import (
     ChangedPurchaseSerializer,
+    DisposalSerializer,
     GonePiecesSerializer,
     LinePiecesSerializer,
+    NewDisposalSerializer,
     NewLineSerializer,
     NewOwnerSerializer,
     NewPurchaseSerializer,
     PieceWarrantySerializer,
     ReceiptSerializer,
+    ReplacementValueSerializer,
+    ReportSerializer,
     ReturnSerializer,
     SettingsSerializer,
     SetUpSerializer,
     access_data,
+    disposal_data,
     entry_data,
     pieces_in_stock,
     purchase_data,
     receipt_data,
 )
+from .values import Note, article_data, load_values, noted, totals_data
 
 PAGE_SIZE = 50
 
@@ -91,7 +108,7 @@ class PurchasesView(APIView):
         return settings
 
     def require_for(self, purchase, level):
-        """The same for one purchase. Whoever can't see it gets the 404 of a purchase that doesn't exist."""
+        """The same for one purchase or disposal. Whoever can't see it gets the 404 of a purchase that doesn't exist."""
         if level_of(self.request.user, settings_of(purchase.inventory)) < Level.SEE:
             raise Http404
         self.require(purchase.inventory, level)
@@ -427,3 +444,199 @@ class EntryView(PurchasesView):
             purchases = Purchase.objects.filter(inventory=entry.inventory, lines__entry=entry).distinct()
             data.update(entry_data(entry, list(self.loaded(purchases))))
         return Response(data)
+
+
+class DisposalListView(PurchasesView):
+    """What was given away, broke, got lost or was stolen, the latest first, in pages."""
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        self.require(inventory, Level.SEE)
+        disposals = Disposal.objects.filter(inventory=inventory)
+        if reason := request.query_params.get("reason"):
+            if reason not in DisposalReason.values:
+                raise invalid_parameter("reason")
+            disposals = disposals.filter(reason=reason)
+        disposals = disposals.select_related("entry").prefetch_related("pieces")
+        page = Paginator(disposals, PAGE_SIZE).get_page(request.query_params.get("page"))
+        return Response({
+            "count": page.paginator.count,
+            "page": page.number,
+            "pages": page.paginator.num_pages,
+            "disposals": [disposal_data(disposal) for disposal in page.object_list],
+        })
+
+    def post(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        settings = self.require(inventory, Level.RECORD)
+        serializer = NewDisposalSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fields = {"received_currency": settings.currency, **serializer.validated_data}
+        entry, remove_stock, pieces = (fields.pop(name) for name in ("entry", "remove_stock", "pieces"))
+        disposal = dispose(settings, entry, fields, remove_stock, pieces, request.user)
+        return Response(disposal_data(disposal), status=201)
+
+
+class DisposalView(PurchasesView):
+    """Change or undo one disposal. Undoing puts its pieces back into the stock."""
+
+    http_method_names = ("patch", "delete", "options")
+
+    def get_disposal(self, disposal_id):
+        disposal = get_object_or_404(Disposal.objects.select_related("inventory"), pk=disposal_id)
+        self.require_for(disposal, Level.RECORD)
+        return disposal
+
+    def patch(self, request, disposal_id):
+        disposal = self.get_disposal(disposal_id)
+        serializer = DisposalSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        return Response(disposal_data(change_disposal(disposal, serializer.validated_data)))
+
+    def delete(self, request, disposal_id):
+        undo_disposal(self.get_disposal(disposal_id))
+        return Response(status=204)
+
+
+class DisposalValueView(DisposalView):
+    """Calculate the value of a disposal again with the purchases as they are now."""
+
+    http_method_names = ("post", "options")
+
+    def post(self, request, disposal_id):
+        disposal = self.get_disposal(disposal_id)
+        return Response(disposal_data(value_again(disposal, settings_of(disposal.inventory).currency)))
+
+
+class InventoryValueView(PurchasesView):
+    """What everything in an inventory is worth, with its areas. Together they are the total."""
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        values = load_values(self.require(inventory, Level.SEE))
+        return Response({
+            "total": totals_data(values.total()),
+            "areas": [
+                {"uuid": str(area.pk), "name": area.name, **totals_data(values.total(area.pk))}
+                for area in values.areas()
+            ],
+            # Articles that are in no area.
+            "elsewhere": totals_data(values.total_outside_areas()),
+        })
+
+
+class ValuedArticlesView(PurchasesView):
+    """The articles that a total has a note about, in pages. With ?entry= only those in or below that entry."""
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        settings = self.require(inventory, Level.SEE)
+        try:
+            note = Note(request.query_params.get("note", ""))
+        except ValueError:
+            raise invalid_parameter("note") from None
+        entry = None
+        if entry_uuid := request.query_params.get("entry"):
+            try:
+                entry = InventoryEntry.objects.filter(uuid=entry_uuid, inventory=inventory).first()
+            except ValidationError:
+                raise invalid_parameter("entry") from None
+            if entry is None:
+                raise Http404
+        values = load_values(settings)
+        found = noted(values, note, None if entry is None else entry.pk)
+        page = Paginator(found, PAGE_SIZE).get_page(request.query_params.get("page"))
+        return Response({
+            "count": page.paginator.count,
+            "page": page.number,
+            "pages": page.paginator.num_pages,
+            "entry_name": entry.name if entry else None,
+            "articles": [
+                {
+                    "uuid": str(value.entry.pk),
+                    "name": value.entry.name,
+                    "quantity": value.entry.quantity,
+                    "place": values.place(value.entry),
+                }
+                for value in page.object_list
+            ],
+        })
+
+
+class ReportView(PurchasesView):
+    """The insurance report as a file, see report.py. It is made for every request and not stored."""
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        settings = self.require(inventory, Level.SEE)
+        serializer = ReportSerializer(data=request.query_params, context={"inventory": inventory})
+        serializer.is_valid(raise_exception=True)
+        chosen = serializer.validated_data
+        texts = Texts(chosen["language"])
+        options = Options(
+            Kind(chosen["value"]), chosen["area"], chosen["lowest"], chosen["period"], chosen["notes"], chosen["recipients"],
+        )
+        report = build_report(settings, options, timezone.localdate())
+        name = f"{texts('file_name')}-{report.day.isoformat()}"
+        if chosen["file"] == "pdf":
+            content, content_type, name = report_pdf(report, texts, chosen["photos"]), "application/pdf", f"{name}.pdf"
+        elif chosen["file"] == "csv":
+            content, content_type, name = report_csv(report, texts), "text/csv; charset=utf-8", f"{name}.csv"
+        else:
+            first, last = (day.isoformat() for day in chosen["period"])
+            name = f"{texts('disposals_file')}-{first}-{last}.csv"
+            content, content_type = disposals_csv(report, texts), "text/csv; charset=utf-8"
+        response = HttpResponse(content, content_type=content_type)
+        response["Content-Disposition"] = content_disposition_header(True, name)
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
+class EntryValueView(PurchasesView):
+    """What an article or everything in a box, shelf or area is worth. Without access it only says so."""
+
+    def get_entry(self, entry_uuid, **filters):
+        return get_object_or_404(
+            InventoryEntry.objects.select_related("inventory"),
+            uuid=entry_uuid, inventory__users=self.request.user, **filters,
+        )
+
+    def respond(self, entry):
+        settings = settings_of(entry.inventory)
+        data = access_data(self.request.user, entry.inventory, settings)
+        if data["can_see"]:
+            values = load_values(settings, entry)
+            data["total"] = totals_data(values.total(entry.pk))
+            if entry.type == "article":
+                data["article"] = article_data(values.articles[entry.pk])
+                data["has_contents"] = values.has_contents(entry.pk)
+        return Response(data)
+
+    def get(self, request, entry_uuid):
+        return self.respond(self.get_entry(entry_uuid))
+
+
+class ReplacementValueView(EntryValueView):
+    """Enter what one piece of an article would cost today, or remove that again."""
+
+    http_method_names = ("put", "delete", "options")
+
+    def get_article(self, entry_uuid):
+        entry = self.get_entry(entry_uuid, type="article")
+        return entry, self.require(entry.inventory, Level.RECORD)
+
+    def put(self, request, entry_uuid):
+        entry, settings = self.get_article(entry_uuid)
+        serializer = ReplacementValueSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        ReplacementValue.objects.update_or_create(
+            inventory=entry.inventory, entry=entry,
+            defaults={"currency": settings.currency, **serializer.validated_data},
+        )
+        return self.respond(entry)
+
+    def delete(self, request, entry_uuid):
+        entry, _ = self.get_article(entry_uuid)
+        ReplacementValue.objects.filter(inventory=entry.inventory, entry=entry).delete()
+        return self.respond(entry)
