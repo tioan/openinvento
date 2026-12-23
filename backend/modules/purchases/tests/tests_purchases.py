@@ -202,7 +202,7 @@ class UndoTests(PurchasesTestCase):
         self.undo(purchase)
         self.assertEqual(self.undo(purchase).status_code, 404)
         with self.assertRaises(recording.Http404):
-            recording.undo(stale, remove_stock=True)
+            recording.undo(stale, self.recorder, remove_stock=True)
         self.assertEqual(self.quantity(), 10)
 
 

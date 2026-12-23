@@ -4,7 +4,10 @@ import { ApiError, deleteData, downloadFile, fetchData, patchData, postData, put
 
 export type MemberAccess = "none" | "see" | "record"
 
-/** What the member may do in an inventory. The last three are only there for those who may know them. */
+/** Commercial purchases also have net amounts and tax rates, are cancelled instead of deleted, and changes are recorded. */
+export type PurchaseKind = "private" | "commercial"
+
+/** What the member may do in an inventory. The last five are only there for those who may know them. */
 export type Access = {
   inventory: string
   set_up: boolean
@@ -14,6 +17,9 @@ export type Access = {
   can_take_over: boolean
   can_name_owner: boolean
   currency?: string
+  kind?: PurchaseKind
+  // Also in a private inventory that was commercial before.
+  has_changes?: boolean
   all_members?: MemberAccess
   members?: { uuid: string; name: string; access: MemberAccess }[]
 }
@@ -69,9 +75,22 @@ export type PurchaseLine = {
   warranty_until: string | null
   pieces: LinePiece[]
   returns: PurchaseReturn[]
+  // Only in commercial inventories, for the whole line. Null means not stated.
+  tax_rate?: string | null
+  net_amount?: string | null
 }
 
-export type Receipt = { uuid: string; link: string | null; created_at: string }
+export type Receipt = { uuid: string; link: string | null; created_at: string; replaced: boolean }
+
+/** Only in commercial inventories. Null means not stated, which isn't the same as 0. */
+export type CommercialFields = {
+  invoice_number: string
+  invoice_date: string | null
+  postage_tax_rate: string | null
+  postage_net: string | null
+  discount_tax_rate: string | null
+  discount_net: string | null
+}
 
 export type PurchaseFields = {
   shop: string
@@ -83,13 +102,15 @@ export type PurchaseFields = {
   note: string
 }
 
-export type Purchase = PurchaseFields & {
+export type Purchase = PurchaseFields & Partial<CommercialFields> & {
   uuid: string
   inventory: string
   // Null if a price is unknown or there are no lines.
   total: string | null
   lines: PurchaseLine[]
   receipts: Receipt[]
+  // A cancelled purchase counts nowhere and doesn't change any more.
+  cancelled: { at: string; reason: string } | null
   // The recorded pieces that could go, by the article. Only there for a single purchase.
   pieces_in_stock?: Record<string, PieceName[]>
 }
@@ -98,12 +119,34 @@ export type LineKind = "new" | "stock" | "document"
 
 export type NewLinePiece = ({ piece: string } | { serial_number: string; note: string }) & { warranty_until: string | null }
 
-export type NewLine = { kind: LineKind; quantity: number; amount: string | null; warranty_until: string | null; pieces: NewLinePiece[]; take_field: boolean } & (
+export type NewLine = { kind: LineKind; quantity: number; amount: string | null; warranty_until: string | null; pieces: NewLinePiece[]; take_field: boolean; tax_rate?: string | null; net_amount?: string | null } & (
   | { entry: string }
   | { article: { name: string; parent: string | null; category: string | null } }
 )
 
 export type PurchasePage = { count: number; page: number; pages: number; purchases: Purchase[]; shops: string[]; years: number[] }
+/** One value that somebody changed. All are texts, null means that there was nothing. */
+export type ChangedValue = {
+  part: "purchase" | "line" | "return" | "piece" | "receipt" | "settings"
+  id: string
+  // Of the article, for everything that belongs to a line.
+  name: string
+  field: string
+  before: string | null
+  after: string | null
+}
+export type PurchaseChange = {
+  id: number
+  // Null for a deleted purchase and for the inventory itself.
+  purchase: string | null
+  shop: string
+  purchased_on: string | null
+  action: string
+  user: string
+  created_at: string
+  values: ChangedValue[]
+}
+export type ChangePage = { count: number; page: number; pages: number; changes: PurchaseChange[] }
 export type PurchaseFilters = { search: string; shop: string; year: string }
 
 export type DisposalReason = "given_away" | "broken" | "lost" | "stolen"
@@ -227,7 +270,7 @@ const purchasePath = (purchase: string) => `${base}purchases/${purchase}/`
 export const purchasesApi = {
   access: (inventory: string) => fetchData<Access>(inventoryPath(inventory)),
   setUp: (inventory: string, currency: string) => postData<Access>(inventoryPath(inventory), { currency }),
-  changeSettings: (inventory: string, changes: { currency?: string; all_members?: MemberAccess; members?: { user: string; access: MemberAccess }[] }) =>
+  changeSettings: (inventory: string, changes: { currency?: string; kind?: PurchaseKind; all_members?: MemberAccess; members?: { user: string; access: MemberAccess }[] }) =>
     patchData<Access>(inventoryPath(inventory), changes),
   transfer: (inventory: string, user: string) => postData<Access>(`${inventoryPath(inventory)}transfer/`, { user }),
   takeOver: (inventory: string) => postData<Access>(`${inventoryPath(inventory)}take-over/`),
@@ -238,13 +281,18 @@ export const purchasesApi = {
     return fetchData<PurchasePage>(`${inventoryPath(inventory)}purchases/?${parameters}`)
   },
   get: (purchase: string) => fetchData<Purchase>(purchasePath(purchase)),
-  record: (inventory: string, purchase: PurchaseFields & { lines: NewLine[] }) =>
+  record: (inventory: string, purchase: PurchaseFields & Partial<CommercialFields> & { lines: NewLine[] }) =>
     postData<Purchase>(`${inventoryPath(inventory)}purchases/`, purchase),
-  change: (purchase: string, changes: Partial<PurchaseFields> & { lines?: { id: number; amount: string | null; warranty_until: string | null }[] }) =>
+  change: (purchase: string, changes: Partial<PurchaseFields & CommercialFields> & { lines?: { id: number; amount: string | null; warranty_until: string | null; tax_rate?: string | null; net_amount?: string | null }[] }) =>
     patchData<Purchase>(purchasePath(purchase), changes),
   // pieces are the recorded ones that leave the stock.
   undo: (purchase: string, removeStock: boolean, pieces: string[]) =>
     deleteData<void>(purchasePath(purchase), { remove_stock: removeStock }, { body: { pieces } }),
+  // The commercial counterpart of undo.
+  cancel: (purchase: string, reason: string, removeStock: boolean, pieces: string[]) =>
+    postData<Purchase>(`${purchasePath(purchase)}cancel/`, { reason, remove_stock: removeStock, pieces }),
+  changes: (inventory: string, purchase?: string, page = 1) =>
+    fetchData<ChangePage>(`${inventoryPath(inventory)}changes/?${new URLSearchParams({ page: String(page), ...(purchase ? { purchase } : {}) })}`),
   addLine: (purchase: string, line: NewLine) => postData<Purchase>(`${purchasePath(purchase)}lines/`, line),
   removeLine: (line: number, removeStock: boolean, pieces: string[]) =>
     deleteData<Purchase>(`${base}lines/${line}/`, { remove_stock: removeStock }, { body: { pieces } }),
@@ -262,6 +310,7 @@ export const purchasesApi = {
     return postData<Receipt>(`${purchasePath(purchase)}receipts/`, data)
   },
   downloadReceipt: (receipt: string) => downloadFile(`${base}receipts/${receipt}/`, "receipt"),
+  markReceipt: (receipt: string, replaced: boolean) => patchData<Receipt>(`${base}receipts/${receipt}/`, { replaced }),
   deleteReceipt: (receipt: string) => deleteData<void>(`${base}receipts/${receipt}/`),
 
   entry: (entry: string) => fetchData<EntryPurchases>(`${base}entries/${entry}/`),
@@ -286,6 +335,11 @@ export const purchasesApi = {
     })
     return downloadFile(`${inventoryPath(inventory)}report/?${parameters}`, `report.${file === "pdf" ? "pdf" : "csv"}`)
   },
+  // With the first and the last day, or null for everything.
+  downloadPurchases: (inventory: string, file: "csv" | "zip", period: [string, string] | null, cancelled: boolean) => {
+    const parameters = new URLSearchParams({ file, cancelled: String(cancelled), ...(period ? { first: period[0], last: period[1] } : {}) })
+    return downloadFile(`${inventoryPath(inventory)}export/?${parameters}`, `purchases.${file}`)
+  },
   // For one piece.
   setReplacementValue: (entry: string, value: Money) => putData<EntryValue>(`${base}entries/${entry}/replacement-value/`, value),
   removeReplacementValue: (entry: string) => deleteData<EntryValue>(`${base}entries/${entry}/replacement-value/`),
@@ -294,6 +348,9 @@ export const purchasesApi = {
   entries: (inventory: string) => fetchData<EntryOption[]>(`/api/entries/?inventory=${inventory}`),
   categories: (inventory: string) => fetchData<{ uuid: string; name: string }[]>(`/api/article-categories/?inventory=${inventory}`),
 }
+
+/** Whether the purchase comes from a commercial inventory: only then the answer has these fields. */
+export const isCommercial = (purchase: Purchase) => purchase.invoice_number !== undefined
 
 /** The translated text for an error of the purchases API, by its code; otherwise the given fallback. */
 export function purchasesErrorMessage(error: unknown, t: TFunction, fallbackKey: string) {

@@ -5,13 +5,22 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
-import type { PurchaseFields } from "./api"
+import type { CommercialFields, PurchaseFields } from "./api"
 import CurrencySelect from "./CurrencySelect"
+import { toCents } from "./money"
+import TaxFields from "./TaxFields"
 
-type Props = { fields: PurchaseFields; disabled: boolean; onChange: (changes: Partial<PurchaseFields>) => void }
+type Props = {
+  fields: PurchaseFields
+  disabled: boolean
+  onChange: (changes: Partial<PurchaseFields>) => void
+  // Null in a private inventory, which shows none of these fields.
+  commercial: CommercialFields | null
+  onCommercial: (changes: Partial<CommercialFields>) => void
+}
 
 /** Where and when. The shops of earlier purchases are suggested. */
-export function ReceiptHeadFields({ fields, disabled, shops, onChange }: Props & { shops: string[] }) {
+export function ReceiptHeadFields({ fields, disabled, shops, onChange, commercial, onCommercial }: Props & { shops: string[] }) {
   const { t } = useTranslation()
   const shopList = useId()
   return (
@@ -34,12 +43,24 @@ export function ReceiptHeadFields({ fields, disabled, shops, onChange }: Props &
         {t("purchases.fields.currency")}
         <CurrencySelect value={fields.currency} disabled={disabled} onChange={(currency) => onChange({ currency })} />
       </label>
+      {commercial && (
+        <>
+          <label className="grid content-start gap-1.5 font-medium">
+            {t("purchases.fields.invoiceNumber")}
+            <Input maxLength={100} value={commercial.invoice_number} disabled={disabled} onChange={(event) => onCommercial({ invoice_number: event.target.value })} />
+          </label>
+          <label className="grid content-start gap-1.5 font-medium">
+            {t("purchases.fields.invoiceDate")}
+            <Input type="date" value={commercial.invoice_date ?? ""} disabled={disabled} onChange={(event) => onCommercial({ invoice_date: event.target.value || null })} />
+          </label>
+        </>
+      )}
     </div>
   )
 }
 
 /** What is at the bottom of a receipt. The discount only shows once it is needed. */
-export function ReceiptFootFields({ fields, disabled, onChange }: Props) {
+export function ReceiptFootFields({ fields, disabled, onChange, commercial, onCommercial }: Props) {
   const { t } = useTranslation()
   const [showDiscount, setShowDiscount] = useState(Number(fields.discount) > 0)
   return (
@@ -59,6 +80,23 @@ export function ReceiptFootFields({ fields, disabled, onChange }: Props) {
         )}
       </div>
       <p className="text-muted-foreground">{t(showDiscount ? "purchases.fields.discountHint" : "purchases.fields.postageHint")}</p>
+      {commercial && toCents(fields.postage) > 0 && (
+        <TaxFields
+          label={t("purchases.postage")} gross={toCents(fields.postage)} currency={fields.currency} disabled={disabled}
+          value={{ net: commercial.postage_net ?? "", rate: commercial.postage_tax_rate ?? "" }}
+          onChange={({ net, rate }) => onCommercial({ postage_net: net, postage_tax_rate: rate })} onGross={(postage) => onChange({ postage })}
+        />
+      )}
+      {commercial && toCents(fields.discount) > 0 && (
+        <>
+          <TaxFields
+            label={t("purchases.discount")} gross={toCents(fields.discount)} currency={fields.currency} disabled={disabled}
+            value={{ net: commercial.discount_net ?? "", rate: commercial.discount_tax_rate ?? "" }}
+            onChange={({ net, rate }) => onCommercial({ discount_net: net, discount_tax_rate: rate })} onGross={(discount) => onChange({ discount })}
+          />
+          <p className="text-muted-foreground">{t("purchases.tax.discountHint")}</p>
+        </>
+      )}
       <label className="grid gap-1.5 font-medium">
         {t("purchases.fields.note")}
         <Textarea maxLength={2000} value={fields.note} disabled={disabled} onChange={(event) => onChange({ note: event.target.value })} />

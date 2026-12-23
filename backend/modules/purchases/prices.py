@@ -66,9 +66,9 @@ def article_prices(inventory_id, entry_ids=None):
     """{entry id: ArticlePrices} for these articles of an inventory, or for all of them.
 
     Without the articles that no purchase has. Those that are in another inventory by now don't count, and pieces that
-    went back to the shop don't either.
+    went back to the shop or belong to a cancelled purchase don't either.
     """
-    purchases = Purchase.objects.filter(inventory=inventory_id)
+    purchases = Purchase.objects.filter(inventory=inventory_id, cancelled_at=None)
     if entry_ids is not None:
         purchases = purchases.filter(pk__in=PurchaseLine.objects.filter(entry__in=entry_ids).values("purchase"))
     # All lines, because they share the postage.

@@ -12,6 +12,7 @@ import PiecesEditor from "./PiecesEditor"
 import { selectClass } from "./styles"
 import { useArticleDetails } from "./useArticleDetails"
 import type { FormChoices } from "./useFormChoices"
+import TaxFields from "./TaxFields"
 import WarrantyInput from "./WarrantyInput"
 
 type Props = {
@@ -25,12 +26,14 @@ type Props = {
   disabled: boolean
   onChange: (changes: Partial<LineDraft>) => void
   onRemove?: () => void
+  // Asks for net amount and tax rate as well.
+  commercial: boolean
 }
 
 const KINDS: LineKind[] = ["new", "stock", "document"]
 
 /** One article of a purchase: which one, how many, for how much, and what happens to the stock. */
-export default function LineEditor({ line, number, currency, purchasedOn, choices, disabled, onChange, onRemove }: Props) {
+export default function LineEditor({ line, number, currency, purchasedOn, choices, disabled, onChange, onRemove, commercial }: Props) {
   const { t, i18n } = useTranslation()
   const quantity = Number(line.quantity)
   const cents = lineCents(line)
@@ -107,6 +110,12 @@ export default function LineEditor({ line, number, currency, purchasedOn, choice
             ? t("purchases.line.makesEach", { price: formatMoney(cents / 100 / quantity, currency, i18n.language) })
             : t("purchases.line.makesAll", { price: formatMoney(cents / 100, currency, i18n.language) })}
         </p>
+      )}
+      {commercial && (
+        <TaxFields
+          gross={cents} value={line.tax} currency={currency} disabled={disabled}
+          onChange={(tax) => onChange({ tax })} onGross={(price) => onChange({ price, priceFor: "line", priceUnknown: false })}
+        />
       )}
       <WarrantyInput
         label={t("purchases.warranty.label")} value={line.warranty} purchasedOn={purchasedOn}

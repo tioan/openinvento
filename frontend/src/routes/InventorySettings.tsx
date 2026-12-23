@@ -28,6 +28,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { InventoryImportSection } from "@/components/inventory/InventoryImportSection"
 import { getCurrentSession } from "@/utils/api/auth"
+import { ApiError } from "@/utils/api/base"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { LABEL_CODE_GROUPINGS, formatLabelCode } from "@/utils/label-code"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
@@ -234,6 +235,13 @@ export default function InventorySettingsPage() {
     }
   }
 
+  // The inventory also goes when its last member leaves. A module can refuse that.
+  function deletionError(reason: unknown, fallbackKey: string) {
+    const payload = reason instanceof ApiError ? reason.payload as { code?: unknown } | null : null
+    if (payload?.code === "purchases_inventory_kept") return t("settings.inventory.commercialPurchases")
+    return reason instanceof Error ? reason.message : t(fallbackKey)
+  }
+
   async function removeMember(uuid: string, name: string) {
     if (!membership || !window.confirm(t("settings.inventory.removeMemberConfirm", { name }))) return
     setSaving(true)
@@ -241,7 +249,7 @@ export default function InventorySettingsPage() {
       await inventoryApi.removeMember(membership.inventory.uuid, uuid)
       await load()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("settings.inventory.saveError"))
+      setError(deletionError(reason, "settings.inventory.saveError"))
     } finally {
       setSaving(false)
     }
@@ -255,7 +263,7 @@ export default function InventorySettingsPage() {
       clearSelectedInventory()
       navigate("/app/dashboard", { replace: true })
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("settings.inventory.deleteError"))
+      setError(deletionError(reason, "settings.inventory.deleteError"))
       setSaving(false)
     }
   }

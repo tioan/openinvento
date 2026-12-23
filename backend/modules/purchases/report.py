@@ -232,11 +232,14 @@ class _Details:
         self.purchases = {}
         # How many recorded pieces of a line are gone in another way than back to the shop.
         gone = dict(
-            PurchasedPiece.objects.filter(line__purchase__inventory=inventory, returned=None, piece__gone_at__isnull=False)
+            PurchasedPiece.objects.filter(
+                line__purchase__inventory=inventory, line__purchase__cancelled_at=None, returned=None,
+                piece__gone_at__isnull=False,
+            )
             .values("line").annotate(pieces=Count("pk")).values_list("line", "pieces")
         )
         lines = (
-            PurchaseLine.objects.filter(purchase__inventory=inventory, entry__inventory=inventory)
+            PurchaseLine.objects.filter(purchase__inventory=inventory, purchase__cancelled_at=None, entry__inventory=inventory)
             .annotate(returned=Coalesce(Sum("returns__quantity"), 0)).filter(returned__lt=F("quantity"))
             .order_by(F("purchase__purchased_on").desc(nulls_last=True), "-purchase__created_at", "purchase", "position")
         )

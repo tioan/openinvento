@@ -1,5 +1,5 @@
-import os
 from datetime import date
+from uuid import UUID
 
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
@@ -19,13 +19,19 @@ from inventory.models import Inventory, InventoryEntry
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
 from .access import Level, can_name_owner, can_take_over, level_of, settings_of
+from .changes import is_commercial, write_kind
 from .disposals import change_disposal, dispose, undo_disposal, value_again
+from .locks import locked
 from .models import (
+    COMMERCIAL_FIELDS,
+    COMMERCIAL_LINE_FIELDS,
     Disposal,
     DisposalReason,
+    InventoryKind,
     MemberAccess,
     Purchase,
     PurchaseAccess,
+    PurchaseChange,
     PurchasedPiece,
     PurchaseLine,
     PurchaseReturn,
@@ -33,15 +39,23 @@ from .models import (
     Receipt,
     ReplacementValue,
 )
+from .purchase_export import (
+    exported_purchases,
+    purchases_csv,
+    purchases_zip,
+    receipt_name,
+)
 from .recording import (
     add_line,
+    add_receipt,
+    cancel,
     change,
     change_warranty,
+    delete_receipt,
     delete_return,
     free_pieces,
     link_pieces,
-    locked,
-    locked_purchase,
+    mark_receipt,
     record,
     remove_line,
     return_pieces,
@@ -53,10 +67,13 @@ from .report_csv import disposals_csv, report_csv
 from .report_pdf import report_pdf
 from .report_texts import Texts
 from .serializers import (
+    CancelSerializer,
     ChangedPurchaseSerializer,
     DisposalSerializer,
+    ExportSerializer,
     GonePiecesSerializer,
     LinePiecesSerializer,
+    MarkedReceiptSerializer,
     NewDisposalSerializer,
     NewLineSerializer,
     NewOwnerSerializer,
@@ -69,6 +86,7 @@ from .serializers import (
     SettingsSerializer,
     SetUpSerializer,
     access_data,
+    change_data,
     disposal_data,
     entry_data,
     pieces_in_stock,
@@ -143,6 +161,13 @@ class PurchasesView(APIView):
         serializer.is_valid(raise_exception=True)
         return serializer.validated_data["pieces"]
 
+    @staticmethod
+    def check_commercial(inventory_id, fields, lines):
+        """Net amounts, tax rates and the like can only be saved where somebody can also see them."""
+        sent = any(name in fields for name in COMMERCIAL_FIELDS)
+        if (sent or any(name in line for line in lines for name in COMMERCIAL_LINE_FIELDS)) and not is_commercial(inventory_id):
+            raise api_error(ApiError.PURCHASES_NOT_COMMERCIAL)
+
     def get_receipt(self, receipt_uuid, level):
         receipt = get_object_or_404(Receipt.objects.select_related("purchase__inventory"), pk=receipt_uuid)
         self.require_for(receipt.purchase, level)
@@ -153,7 +178,7 @@ class PurchasesView(APIView):
         return purchases.prefetch_related("lines__entry", "lines__purchase", "lines__returns", "lines__pieces__piece", "receipts")
 
     def purchase_response(self, purchase, status=200):
-        data = purchase_data(self.loaded(Purchase.objects).get(pk=purchase.pk))
+        data = purchase_data(self.loaded(Purchase.objects).get(pk=purchase.pk), is_commercial(purchase.inventory_id))
         # Only for a single purchase: the dialogs that take pieces out of the stock ask which ones, lists don't.
         ids = [line["entry"] for line in data["lines"] if line["entry"]]
         data["pieces_in_stock"] = pieces_in_stock(ids)
@@ -194,7 +219,11 @@ class SettingsView(PurchasesView):
             for name in ("currency", "all_members"):
                 if name in fields:
                     setattr(settings, name, fields[name])
+            before = settings.kind
+            settings.kind = fields.get("kind", before)
             settings.save()
+            if settings.kind != before:
+                write_kind(settings, request.user, before)
             self.set_access(settings, {row["user"]: row["access"] for row in fields.get("members", ())})
         return self.respond(inventory)
 
@@ -269,22 +298,22 @@ class PurchaseListView(PurchasesView):
 
     def get(self, request, inventory_uuid):
         inventory = self.get_inventory(inventory_uuid)
-        self.require(inventory, Level.SEE)
+        commercial = self.require(inventory, Level.SEE).kind == InventoryKind.COMMERCIAL
         everything = Purchase.objects.filter(inventory=inventory)
-        page = Paginator(self.filtered(everything, inventory), PAGE_SIZE).get_page(request.query_params.get("page"))
+        page = Paginator(self.filtered(everything, inventory, commercial), PAGE_SIZE).get_page(request.query_params.get("page"))
         page.object_list = self.loaded(page.object_list)
         dates = everything.filter(purchased_on__isnull=False)
         return Response({
             "count": page.paginator.count,
             "page": page.number,
             "pages": page.paginator.num_pages,
-            "purchases": [purchase_data(purchase) for purchase in page.object_list],
+            "purchases": [purchase_data(purchase, commercial) for purchase in page.object_list],
             # For the filters and, while recording, as suggestions.
             "shops": sorted(everything.order_by().values_list("shop", flat=True).distinct(), key=str.casefold),
             "years": sorted({day.year for day in dates.order_by().dates("purchased_on", "year")}, reverse=True),
         })
 
-    def filtered(self, purchases, inventory):
+    def filtered(self, purchases, inventory, commercial):
         parameters = self.request.query_params
         if year := parameters.get("year"):
             try:
@@ -301,8 +330,10 @@ class PurchaseListView(PurchasesView):
                 # What was remembered: the same as on the piece, unless that is in another inventory now.
                 | Q(pieces__serial_number__icontains=query),
             )
+            # Where the invoice number isn't shown, nobody would know why the search finds the purchase.
+            found_invoice = Q(invoice_number__icontains=query) if commercial else Q()
             purchases = purchases.filter(
-                Q(shop__icontains=query) | Q(order_number__icontains=query) | Q(note__icontains=query)
+                Q(shop__icontains=query) | Q(order_number__icontains=query) | Q(note__icontains=query) | found_invoice
                 | Q(pk__in=lines.values("purchase")),
             )
         return purchases
@@ -314,11 +345,15 @@ class PurchaseListView(PurchasesView):
         serializer.is_valid(raise_exception=True)
         fields = {"currency": settings.currency, **serializer.validated_data}
         lines = fields.pop("lines")
+        self.check_commercial(inventory.pk, fields, lines)
         return self.purchase_response(record(inventory.pk, fields, lines, request), status=201)
 
 
 class PurchaseView(PurchasesView):
-    """One purchase. DELETE undoes it, with ?remove_stock=true together with the pieces it had added."""
+    """One purchase. DELETE undoes it, with ?remove_stock=true together with the pieces it had added.
+
+    A commercial purchase is cancelled instead (CancelView).
+    """
 
     def get(self, request, purchase_uuid):
         return self.purchase_response(self.get_purchase(purchase_uuid, Level.SEE))
@@ -329,12 +364,49 @@ class PurchaseView(PurchasesView):
         serializer.is_valid(raise_exception=True)
         fields = dict(serializer.validated_data)
         lines = {line.pop("id"): line for line in map(dict, fields.pop("lines", ()))}
-        return self.purchase_response(change(purchase, fields, lines))
+        self.check_commercial(purchase.inventory_id, fields, lines.values())
+        return self.purchase_response(change(purchase, fields, lines, request.user))
 
     def delete(self, request, purchase_uuid):
         purchase = self.get_purchase(purchase_uuid, Level.RECORD)
-        undo(purchase, flag(request, "remove_stock"), self.gone_pieces())
+        undo(purchase, request.user, flag(request, "remove_stock"), self.gone_pieces())
         return Response(status=204)
+
+
+class CancelView(PurchasesView):
+    """Cancel a commercial purchase, for good and with a reason. It stays visible, but counts nowhere."""
+
+    def post(self, request, purchase_uuid):
+        purchase = self.get_purchase(purchase_uuid, Level.RECORD)
+        serializer = CancelSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fields = serializer.validated_data
+        return self.purchase_response(
+            cancel(purchase, request.user, fields["reason"], fields["remove_stock"], fields["pieces"]),
+        )
+
+
+class ChangeListView(PurchasesView):
+    """What was changed in a commercial inventory, the latest first, in pages. ?purchase= shows those of one purchase."""
+
+    http_method_names = ("get", "options")
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        self.require(inventory, Level.SEE)
+        changes = PurchaseChange.objects.filter(inventory=inventory)
+        if purchase := request.query_params.get("purchase"):
+            try:
+                changes = changes.filter(purchase=UUID(purchase))
+            except ValueError:
+                raise invalid_parameter("purchase") from None
+        page = Paginator(changes, PAGE_SIZE).get_page(request.query_params.get("page"))
+        return Response({
+            "count": page.paginator.count,
+            "page": page.number,
+            "pages": page.paginator.num_pages,
+            "changes": [change_data(change) for change in page.object_list],
+        })
 
 
 class LineListView(PurchasesView):
@@ -344,6 +416,7 @@ class LineListView(PurchasesView):
         purchase = self.get_purchase(purchase_uuid, Level.RECORD)
         serializer = NewLineSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        self.check_commercial(purchase.inventory_id, {}, [serializer.validated_data])
         return self.purchase_response(add_line(purchase, serializer.validated_data, request), status=201)
 
 
@@ -352,7 +425,7 @@ class LineView(PurchasesView):
 
     def delete(self, request, line_id):
         line = self.get_line(line_id, Level.RECORD)
-        return self.purchase_response(remove_line(line, flag(request, "remove_stock"), self.gone_pieces()))
+        return self.purchase_response(remove_line(line, request.user, flag(request, "remove_stock"), self.gone_pieces()))
 
 
 class LinePieceListView(PurchasesView):
@@ -362,7 +435,7 @@ class LinePieceListView(PurchasesView):
         line = self.get_line(line_id, Level.RECORD)
         serializer = LinePiecesSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        return self.purchase_response(link_pieces(line, **serializer.validated_data), status=201)
+        return self.purchase_response(link_pieces(line, request.user, **serializer.validated_data), status=201)
 
 
 class LinePieceView(PurchasesView):
@@ -372,10 +445,10 @@ class LinePieceView(PurchasesView):
         purchased = self.get_piece(piece_id, Level.RECORD)
         serializer = PieceWarrantySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        return self.purchase_response(change_warranty(purchased, **serializer.validated_data))
+        return self.purchase_response(change_warranty(purchased, request.user, **serializer.validated_data))
 
     def delete(self, request, piece_id):
-        return self.purchase_response(unlink_piece(self.get_piece(piece_id, Level.RECORD)))
+        return self.purchase_response(unlink_piece(self.get_piece(piece_id, Level.RECORD), request.user))
 
 
 class ReturnListView(PurchasesView):
@@ -387,14 +460,14 @@ class ReturnListView(PurchasesView):
         serializer.is_valid(raise_exception=True)
         fields = dict(serializer.validated_data)
         remove_stock, pieces = fields.pop("remove_stock"), list(dict.fromkeys(fields.pop("pieces")))
-        return self.purchase_response(return_pieces(line, fields, remove_stock, pieces), status=201)
+        return self.purchase_response(return_pieces(line, request.user, fields, remove_stock, pieces), status=201)
 
 
 class ReturnView(PurchasesView):
     """Delete a return that was a mistake. The pieces it had taken out are back in the stock."""
 
     def delete(self, request, return_id):
-        return self.purchase_response(delete_return(self.get_return(return_id, Level.RECORD)))
+        return self.purchase_response(delete_return(self.get_return(return_id, Level.RECORD), request.user))
 
 
 class ReceiptListView(PurchasesView):
@@ -406,29 +479,30 @@ class ReceiptListView(PurchasesView):
         purchase = self.get_purchase(purchase_uuid, Level.RECORD)
         serializer = ReceiptSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        with locked_purchase(purchase) as current:
-            receipt = serializer.save(purchase=current)
-        return Response(receipt_data(receipt), status=201)
+        return Response(receipt_data(add_receipt(purchase, request.user, serializer)), status=201)
 
 
 class ReceiptView(PurchasesView):
-    """Download the file of a receipt, or delete the receipt."""
+    """Download the file of a receipt, or delete the receipt. In a commercial inventory, PATCH marks it as replaced."""
 
     def get(self, request, receipt_uuid):
         receipt = self.get_receipt(receipt_uuid, Level.SEE)
         if not receipt.file or not receipt.file.storage.exists(receipt.file.name):
             raise Http404
-        day = receipt.purchase.purchased_on
-        extension = os.path.splitext(receipt.file.name)[1]
-        name = "-".join(["receipt", *([day.isoformat()] if day else []), str(receipt.pk)[:8]])
-        response = FileResponse(receipt.file.open("rb"), as_attachment=True, filename=f"{name}{extension}")
+        response = FileResponse(receipt.file.open("rb"), as_attachment=True, filename=receipt_name(receipt, receipt.purchase))
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response
 
     def delete(self, request, receipt_uuid):
-        self.get_receipt(receipt_uuid, Level.RECORD).delete()
+        delete_receipt(self.get_receipt(receipt_uuid, Level.RECORD), request.user)
         return Response(status=204)
+
+    def patch(self, request, receipt_uuid):
+        receipt = self.get_receipt(receipt_uuid, Level.RECORD)
+        serializer = MarkedReceiptSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(receipt_data(mark_receipt(receipt, request.user, **serializer.validated_data)))
 
 
 class EntryView(PurchasesView):
@@ -441,7 +515,7 @@ class EntryView(PurchasesView):
         )
         data = access_data(request.user, entry.inventory, settings_of(entry.inventory))
         if data["can_see"]:
-            purchases = Purchase.objects.filter(inventory=entry.inventory, lines__entry=entry).distinct()
+            purchases = Purchase.objects.filter(inventory=entry.inventory, cancelled_at=None, lines__entry=entry).distinct()
             data.update(entry_data(entry, list(self.loaded(purchases))))
         return Response(data)
 
@@ -588,6 +662,31 @@ class ReportView(PurchasesView):
             content, content_type = disposals_csv(report, texts), "text/csv; charset=utf-8"
         response = HttpResponse(content, content_type=content_type)
         response["Content-Disposition"] = content_disposition_header(True, name)
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
+class ExportView(PurchasesView):
+    """The purchases as a CSV file, or as a ZIP file with the receipts."""
+
+    http_method_names = ("get", "options")
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        commercial = self.require(inventory, Level.SEE).kind == InventoryKind.COMMERCIAL
+        serializer = ExportSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        fields = serializer.validated_data
+        purchases = exported_purchases(inventory, fields["period"], fields["cancelled"])
+        name = f"purchases-{timezone.localdate().isoformat()}"
+        if fields["file"] == "zip":
+            content = purchases_zip(purchases, commercial, fields["cancelled"])
+            response = FileResponse(content, as_attachment=True, filename=f"{name}.zip", content_type="application/zip")
+        else:
+            content = purchases_csv(purchases, commercial, fields["cancelled"])
+            response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = content_disposition_header(True, f"{name}.csv")
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response

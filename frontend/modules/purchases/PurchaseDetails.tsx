@@ -3,9 +3,11 @@ import { useTranslation } from "react-i18next"
 import { ArrowLeftIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/textarea"
 
 import AddLineDialog from "./AddLineDialog"
-import { purchasesApi, purchasesErrorMessage, type Purchase, type PurchaseLine } from "./api"
+import { isCommercial, purchasesApi, purchasesErrorMessage, type Purchase, type PurchaseLine } from "./api"
+import ChangeList from "./ChangeList"
 import EditForm from "./EditForm"
 import LinePieces from "./LinePieces"
 import LineSummary from "./LineSummary"
@@ -15,6 +17,7 @@ import ReceiptSection from "./ReceiptSection"
 import RemoveDialog from "./RemoveDialog"
 import ReturnDialog from "./ReturnDialog"
 import ReturnList from "./ReturnList"
+import { TaxSummary } from "./TaxSummary"
 import { errorClass } from "./styles"
 
 type Props = {
@@ -37,8 +40,18 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
   const [removing, setRemoving] = useState<PurchaseLine | "all" | null>(null)
   const [returning, setReturning] = useState<PurchaseLine | null>(null)
   const [linking, setLinking] = useState<PurchaseLine | null>(null)
+  // Why a commercial purchase is cancelled.
+  const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+
+  // Every answer to a change is a new purchase. The recorded changes load again with it.
+  const [changeKey, setChangeKey] = useState(0)
+  const [previous, setPrevious] = useState(purchase)
+  if (previous !== purchase) {
+    setPrevious(purchase)
+    setChangeKey(changeKey + 1)
+  }
 
   const load = useCallback(() => purchasesApi.get(uuid).then(setPurchase), [uuid])
   useEffect(() => {
@@ -56,6 +69,12 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
     setBusy(true)
     setError("")
     try {
+      if (removing === "all" && isCommercial(purchase)) {
+        setPurchase(await purchasesApi.cancel(purchase.uuid, reason.trim(), removeStock, pieces))
+        setRemoving(null)
+        setBusy(false)
+        return
+      }
       if (removing === "all") {
         await purchasesApi.undo(purchase.uuid, removeStock, pieces)
         onUndone(purchase.lines.filter((line) => line.entry_created && line.entry))
@@ -81,9 +100,15 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
     )
   }
 
+  const commercial = isCommercial(purchase)
+  // A cancelled purchase stays as it is. Only receipts can still be added.
+  const canChange = canRecord && !purchase.cancelled
+  const cancelling = removing === "all" && commercial
   const money = (amount: string) => formatMoney(amount, purchase.currency, i18n.language)
   const refunds = purchase.lines.flatMap(({ returns }) => returns).reduce((sum, { refund }) => sum + toCents(refund), 0)
   const facts = [
+    [t("purchases.invoiceNumber"), purchase.invoice_number],
+    [t("purchases.invoiceDate"), purchase.invoice_date ? formatDay(purchase.invoice_date, i18n.language) : ""],
     [t("purchases.orderNumber"), purchase.order_number],
     [t("purchases.postage"), Number(purchase.postage) > 0 ? money(purchase.postage) : ""],
     [t("purchases.discount"), Number(purchase.discount) > 0 ? `−${money(purchase.discount)}` : ""],
@@ -101,11 +126,20 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
         </div>
         {canRecord && !editing && (
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => setEditing(true)}>{t("purchases.edit")}</Button>
-            <Button type="button" variant="destructive" onClick={() => { setError(""); setRemoving("all") }}>{t("purchases.undo")}</Button>
+            {canChange && <Button type="button" variant="outline" onClick={() => setEditing(true)}>{t("purchases.edit")}</Button>}
+            {!(commercial && purchase.cancelled) && (
+              <Button type="button" variant="destructive" onClick={() => { setError(""); setRemoving("all") }}>{t(commercial ? "purchases.cancelled.action" : "purchases.undo")}</Button>
+            )}
           </div>
         )}
       </header>
+      {purchase.cancelled && (
+        <div role="status" className="grid gap-1 rounded-lg border p-3">
+          <p className="font-medium">{t("purchases.cancelled.on", { date: new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(purchase.cancelled.at)) })}</p>
+          <p className="break-words">{purchase.cancelled.reason}</p>
+          <p className="text-muted-foreground">{t("purchases.cancelled.hint")}</p>
+        </div>
+      )}
 
       {editing ? (
         <EditForm purchase={purchase} shops={shops} onCancel={() => setEditing(false)} onSaved={(saved) => { setPurchase(saved); setEditing(false) }} />
@@ -118,7 +152,7 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
                 {purchase.lines.map((line) => (
                   <li key={line.id} className="flex flex-wrap items-start justify-between gap-2 p-3">
                     <LineSummary line={line} purchase={purchase} />
-                    {canRecord && (
+                    {canChange && (
                       <div className="flex flex-wrap gap-1">
                         {line.entry && line.pieces.length < line.quantity && (
                           <Button type="button" variant="ghost" aria-label={t("purchases.pieces.ofArticle", { name: line.entry_name })} onClick={() => setLinking(line)}>{t("purchases.pieces.title")}</Button>
@@ -127,14 +161,14 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
                         <Button type="button" variant="ghost" aria-label={t("purchases.line.removeName", { name: line.entry_name })} onClick={() => { setError(""); setRemoving(line) }}>{t("purchases.line.remove")}</Button>
                       </div>
                     )}
-                    <LinePieces line={line} canRecord={canRecord} onChanged={setPurchase} />
-                    <ReturnList line={line} currency={purchase.currency} canRecord={canRecord} onChanged={setPurchase} />
+                    <LinePieces line={line} canRecord={canChange} onChanged={setPurchase} />
+                    <ReturnList line={line} currency={purchase.currency} canRecord={canChange} onChanged={setPurchase} />
                   </li>
                 ))}
               </ul>
             )}
             {unsplit && <p className="text-muted-foreground">{t("purchases.unsplit")}</p>}
-            {canRecord && <Button type="button" variant="outline" className="justify-self-start" onClick={() => setAdding(true)}>{t("purchases.line.add")}</Button>}
+            {canChange && <Button type="button" variant="outline" className="justify-self-start" onClick={() => setAdding(true)}>{t("purchases.line.add")}</Button>}
           </section>
           {facts.length > 0 && <dl className="grid gap-2">
             {facts.map(([label, value]) => (
@@ -144,13 +178,26 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
               </div>
             ))}
           </dl>}
+          {commercial && [
+            { label: t("purchases.postage"), net: purchase.postage_net, rate: purchase.postage_tax_rate },
+            { label: t("purchases.discount"), net: purchase.discount_net, rate: purchase.discount_tax_rate },
+          ].map(({ label, net, rate }) => (net != null || rate != null) && (
+            <div key={label} className="flex flex-wrap gap-x-2">{label}: <TaxSummary net={net} rate={rate} currency={purchase.currency} /></div>
+          ))}
           <div className="grid gap-1">
             <p className="text-base font-semibold">{purchase.total === null ? t("purchases.totalUnknown") : t("purchases.total", { total: money(purchase.total) })}</p>
+            {commercial && <p className="text-muted-foreground">{t("purchases.tax.paidCounts")}</p>}
             {refunds > 0 && <p>{t("purchases.returns.refunded", { refund: money(fromCents(refunds)) })}</p>}
           </div>
         </>
       )}
       <ReceiptSection purchase={purchase} canRecord={canRecord} onChanged={load} />
+      {commercial && (
+        <section className="grid gap-3" aria-labelledby="purchase-changes">
+          <h3 id="purchase-changes" className="text-base font-semibold">{t("purchases.changes.title")}</h3>
+          <ChangeList key={changeKey} inventory={purchase.inventory} purchase={purchase.uuid} />
+        </section>
+      )}
 
       {adding && <AddLineDialog purchase={purchase} onClose={() => setAdding(false)} onAdded={(changed) => { setPurchase(changed); setAdding(false) }} />}
       {linking?.entry && (
@@ -161,12 +208,20 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
       )}
       {removing && (
         <RemoveDialog
-          title={removing === "all" ? t("purchases.remove.title") : t("purchases.remove.lineTitle", { name: removing.entry_name })}
-          description={t(removing === "all" ? "purchases.remove.description" : "purchases.remove.lineDescription")}
-          confirm={t(removing === "all" ? "purchases.undo" : "purchases.line.remove")}
-          lines={removing === "all" ? purchase.lines : [removing]} piecesInStock={purchase.pieces_in_stock ?? {}}
+          title={cancelling ? t("purchases.cancelled.title") : removing === "all" ? t("purchases.remove.title") : t("purchases.remove.lineTitle", { name: removing.entry_name })}
+          description={t(cancelling ? "purchases.cancelled.description" : removing === "all" ? "purchases.remove.description" : "purchases.remove.lineDescription")}
+          confirm={t(cancelling ? "purchases.cancelled.action" : removing === "all" ? "purchases.undo" : "purchases.line.remove")}
+          lines={purchase.cancelled ? [] : removing === "all" ? purchase.lines : [removing]} piecesInStock={purchase.pieces_in_stock ?? {}}
           busy={busy} error={error} onConfirm={(removeStock, pieces) => void remove(removeStock, pieces)} onClose={() => setRemoving(null)}
-        />
+          dismiss={cancelling ? t("purchases.cancelled.back") : undefined}
+        >
+          {cancelling && (
+            <label className="grid gap-1.5 font-medium">
+              {t("purchases.cancelled.reason")}
+              <Textarea required maxLength={500} value={reason} disabled={busy} onChange={(event) => setReason(event.target.value)} />
+            </label>
+          )}
+        </RemoveDialog>
       )}
     </div>
   )

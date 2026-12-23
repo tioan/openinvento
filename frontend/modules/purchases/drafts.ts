@@ -1,5 +1,6 @@
-import type { EntryOption, LineKind, NewLine, NewLinePiece, PieceName, PurchaseFields } from "./api"
+import type { CommercialFields, EntryOption, LineKind, NewLine, NewLinePiece, PieceName, PurchaseFields } from "./api"
 import { fromCents, toCents } from "./money"
+import { emptyToNull, noTax, toTaxFields, type TaxDraft } from "./tax"
 import { warrantyEnd, type WarrantyDraft } from "./warranty"
 
 /** A piece of a line: a recorded one, or a new one without an id. */
@@ -28,6 +29,8 @@ export type LineDraft = {
   warranty: WarrantyDraft
   // The warranty comes from the article and not from the member.
   warrantyFilled: boolean
+  // Only sent in commercial inventories.
+  tax: TaxDraft
 }
 
 let lastKey = 0
@@ -36,7 +39,7 @@ export function newLine(changes: Partial<LineDraft> = {}): LineDraft {
   lastKey += 1
   return {
     key: lastKey, kind: "new", entry: "", name: "", parent: "", category: "", quantity: "1", priceFor: "line", price: "",
-    priceUnknown: false, pieces: [], typedPiece: NOTHING_TYPED, warranty: { unit: "months", value: "" }, warrantyFilled: false, ...changes,
+    priceUnknown: false, pieces: [], typedPiece: NOTHING_TYPED, warranty: { unit: "months", value: "" }, warrantyFilled: false, tax: noTax, ...changes,
   }
 }
 
@@ -66,13 +69,14 @@ export function lacksWarrantyDate(line: LineDraft, purchasedOn: string | null) {
   return !line.warrantyFilled && line.warranty.value !== "" && warrantyEnd(line.warranty, purchasedOn) === null
 }
 
-export function toNewLine(line: LineDraft, purchasedOn: string | null): NewLine {
+export function toNewLine(line: LineDraft, purchasedOn: string | null, commercial: boolean): NewLine {
   const cents = lineCents(line)
   const common = {
     kind: line.kind, quantity: Number(line.quantity), amount: cents === null ? null : fromCents(cents),
     warranty_until: warrantyEnd(line.warranty, purchasedOn), pieces: toNewPieces(line.pieces),
     // The form has said that the number in the field of the article becomes a piece too.
     take_field: line.kind !== "new" && line.pieces.length > 0,
+    ...(commercial ? toTaxFields(line.tax) : {}),
   }
   return line.kind === "new"
     ? { ...common, article: { name: line.name.trim(), parent: line.parent || null, category: line.category || null } }
@@ -84,6 +88,16 @@ export function cleanFields(fields: PurchaseFields): PurchaseFields {
   return {
     ...fields, shop: fields.shop.trim(), purchased_on: fields.purchased_on || null, order_number: fields.order_number.trim(),
     postage: fields.postage || "0", discount: fields.discount || "0", note: fields.note.trim(),
+  }
+}
+
+/** The same for the fields that only commercial inventories have. Of an amount that isn't there, nothing is stated. */
+export function cleanCommercial(commercial: CommercialFields, fields: PurchaseFields): CommercialFields {
+  const [postage, discount] = [toCents(fields.postage) > 0, toCents(fields.discount) > 0]
+  return {
+    invoice_number: commercial.invoice_number.trim(), invoice_date: commercial.invoice_date || null,
+    postage_tax_rate: postage ? emptyToNull(commercial.postage_tax_rate) : null, postage_net: postage ? emptyToNull(commercial.postage_net) : null,
+    discount_tax_rate: discount ? emptyToNull(commercial.discount_tax_rate) : null, discount_net: discount ? emptyToNull(commercial.discount_net) : null,
   }
 }
 

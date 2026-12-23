@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type FormEvent, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,9 @@ type Props = {
   piecesInStock: Record<string, PieceName[]>
   busy: boolean
   error: string
+  // Another question, for example the reason. The button that closes the dialog then says dismiss.
+  children?: ReactNode
+  dismiss?: string
   // With the recorded pieces that leave the stock.
   onConfirm: (removeStock: boolean, pieces: string[]) => void
   onClose: () => void
@@ -40,7 +43,7 @@ function removablePieces(lines: PurchaseLine[]) {
 }
 
 /** Asks whether only the record goes or also the pieces it had put into the stock. */
-export default function RemoveDialog({ title, description, confirm, lines, piecesInStock, busy, error, onConfirm, onClose }: Props) {
+export default function RemoveDialog({ title, description, confirm, lines, piecesInStock, busy, error, children, dismiss, onConfirm, onClose }: Props) {
   const { t } = useTranslation()
   const leaving = removablePieces(lines)
   const pieces = [...leaving.values()].reduce((sum, count) => sum + count, 0)
@@ -56,6 +59,11 @@ export default function RemoveDialog({ title, description, confirm, lines, piece
       selected: chosen[entry] ?? suggestedPieces(piecesInStock[entry], bought, count),
     }
   })
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    onConfirm(removeStock, removeStock ? questions.flatMap(({ selected }) => selected) : [])
+  }
+
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose() }}>
       <DialogContent className={`${dialogClass} sm:max-w-md`}>
@@ -63,31 +71,34 @@ export default function RemoveDialog({ title, description, confirm, lines, piece
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        {pieces > 0 && (
-          <fieldset className="grid gap-2" disabled={busy}>
-            <legend className="mb-1.5 font-medium">{t("purchases.remove.stock")}</legend>
-            <label className="flex items-start gap-2">
-              <input type="radio" name="remove-stock" className="mt-1" checked={!removeStock} onChange={() => setRemoveStock(false)} />
-              {t("purchases.remove.onlyRecord")}
-            </label>
-            <label className="flex items-start gap-2">
-              <input type="radio" name="remove-stock" className="mt-1" checked={removeStock} onChange={() => setRemoveStock(true)} />
-              {t("purchases.remove.withPieces", { count: pieces })}
-            </label>
-            {removeStock && questions.map(({ entry, name, ...question }) => (
-              <GoingPieces
-                key={entry} {...question} title={t("purchases.pieces.whichOf", { name })}
-                onChange={(selected) => setChosen((current) => ({ ...current, [entry]: selected }))}
-              />
-            ))}
-          </fieldset>
-        )}
-        {gone > 0 && <p>{t("purchases.remove.gone", { count: gone })}</p>}
-        {error && <p role="alert" className={errorClass}>{error}</p>}
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t("purchases.cancel")}</Button>
-          <Button type="button" variant="destructive" disabled={busy} onClick={() => onConfirm(removeStock, removeStock ? questions.flatMap(({ selected }) => selected) : [])}>{confirm}</Button>
-        </DialogFooter>
+        <form className="grid min-w-0 gap-4" onSubmit={handleSubmit}>
+          {children}
+          {pieces > 0 && (
+            <fieldset className="grid gap-2" disabled={busy}>
+              <legend className="mb-1.5 font-medium">{t("purchases.remove.stock")}</legend>
+              <label className="flex items-start gap-2">
+                <input type="radio" name="remove-stock" className="mt-1" checked={!removeStock} onChange={() => setRemoveStock(false)} />
+                {t(children ? "purchases.cancelled.stockStays" : "purchases.remove.onlyRecord")}
+              </label>
+              <label className="flex items-start gap-2">
+                <input type="radio" name="remove-stock" className="mt-1" checked={removeStock} onChange={() => setRemoveStock(true)} />
+                {t("purchases.remove.withPieces", { count: pieces })}
+              </label>
+              {removeStock && questions.map(({ entry, name, ...question }) => (
+                <GoingPieces
+                  key={entry} {...question} title={t("purchases.pieces.whichOf", { name })}
+                  onChange={(selected) => setChosen((current) => ({ ...current, [entry]: selected }))}
+                />
+              ))}
+            </fieldset>
+          )}
+          {gone > 0 && <p>{t("purchases.remove.gone", { count: gone })}</p>}
+          {error && <p role="alert" className={errorClass}>{error}</p>}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{dismiss ?? t("purchases.cancel")}</Button>
+            <Button type="submit" variant="destructive" disabled={busy}>{confirm}</Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import type { Purchase, PurchaseLine } from "./api"
+import { TaxSummary } from "./TaxSummary"
 import { formatMoney } from "./money"
 import { warrantyText } from "./warranty"
 
@@ -21,6 +22,7 @@ export default function LineSummary({ line, purchase }: { line: PurchaseLine; pu
           ? t("purchases.line.summaryUnknown", { count: line.quantity })
           : t("purchases.line.summary", { count: line.quantity, price: money(line.amount) })}
       </p>
+      <TaxSummary net={line.net_amount} rate={line.tax_rate} currency={purchase.currency} />
       {line.returns.length > 0 ? line.price_per_piece !== null && (
         <p className="text-muted-foreground">{t("purchases.returns.each", { count: line.left, price: money(line.price_per_piece) })}</p>
       ) : line.price_per_piece !== null && (line.quantity > 1 || shared) && (
