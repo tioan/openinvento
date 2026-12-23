@@ -18,7 +18,7 @@ export default function KindChoice({ title, kinds, chosen, disabled, onChange }:
         <label key={kind.kind} className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
-            className="size-4 accent-primary"
+            className="size-4 shrink-0 accent-primary"
             checked={chosen.includes(kind.kind)}
             disabled={disabled}
             onChange={(event) => onChange(event.target.checked
