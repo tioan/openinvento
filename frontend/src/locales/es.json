@@ -1002,6 +1002,7 @@
         "publicpage": "Mensajes de personas que encontraron algo",
         "purchase_request": "Solicitudes de compra",
         "reservation_start": "Tu reserva empieza pronto",
+        "stocktake_due": "Hay que volver a comprobar un área",
         "update_available": "Nuevas versiones de OpenInvento (administradores)"
       },
       "kindsTitle": "Lo que recibes aquí",
@@ -1079,7 +1080,21 @@
     },
     "stocktake": {
       "name": "Recuento",
-      "description": "Comprueba lo que hay de verdad: escanea o marca todo lo que hay en un área, un estante, una caja o todo el inventario y guarda el resultado."
+      "description": "Comprueba lo que hay de verdad: escanea o marca todo lo que hay en un área, un estante, una caja o todo el inventario y guarda el resultado.",
+      "settings": {
+        "interval": {
+          "label": "Recordar las áreas sin comprobar desde hace",
+          "description": "Los miembros reciben una notificación por cada área. Un área cuenta como comprobada cuando se ha terminado un recuento de todo lo que contiene.",
+          "options": {
+            "off": "No recordar",
+            "1": "Un mes",
+            "3": "3 meses",
+            "6": "6 meses",
+            "12": "Un año",
+            "24": "2 años"
+          }
+        }
+      }
     }
   },
   "navActions": {
@@ -1278,6 +1293,14 @@
         "label": "Compra",
         "recorded": "Registrada",
         "missing": "No registrada"
+      },
+      "stocktake": {
+        "label": "Recuento",
+        "never": "Nunca comprobado",
+        "months_3": "Sin comprobar desde hace 3 meses",
+        "months_6": "Sin comprobar desde hace 6 meses",
+        "year_1": "Sin comprobar desde hace un año",
+        "missing": "Faltaba en el último recuento"
       }
     },
     "more": {
@@ -1908,6 +1931,15 @@
       "selected_other": "{{count}} seleccionadas",
       "skipped_one": "{{count}} entrada se ha encontrado o cambiado entretanto y se ha omitido.",
       "skipped_other": "{{count}} entradas se han encontrado o cambiado entretanto y se han omitido."
+    },
+    "checks": {
+      "checked": "Última comprobación el {{date}}:",
+      "checkedBy": "Última comprobación el {{date}} por {{name}}:",
+      "lost": "Marcado como perdido el {{date}}:",
+      "missing": "No se encontró el {{date}}:",
+      "never": "Aún sin comprobar.",
+      "running": "Ir al recuento en curso",
+      "start": "Comprobar"
     }
   },
   "purchases": {

@@ -1375,6 +1375,7 @@
         "publicpage": "Messages from people who found something",
         "purchase_request": "Requests to buy something",
         "reservation_start": "Your reservation starts soon",
+        "stocktake_due": "An area should be checked again",
         "update_available": "New versions of OpenInvento (administrators)"
       },
       "kindsTitle": "What you get here",
@@ -1442,7 +1443,21 @@
     },
     "stocktake": {
       "name": "Stocktake",
-      "description": "Checks what is really there: scan or tick off everything in an area, a shelf, a box or the whole inventory, and keep the result."
+      "description": "Checks what is really there: scan or tick off everything in an area, a shelf, a box or the whole inventory, and keep the result.",
+      "settings": {
+        "interval": {
+          "label": "Remind of areas that weren’t checked for",
+          "description": "The members get a notification for each area. An area counts as checked when a stocktake of all of it was finished.",
+          "options": {
+            "off": "Don’t remind",
+            "1": "A month",
+            "3": "3 months",
+            "6": "6 months",
+            "12": "A year",
+            "24": "2 years"
+          }
+        }
+      }
     }
   },
   "navActions": {
@@ -2593,6 +2608,14 @@
         "label": "Purchase",
         "recorded": "Recorded",
         "missing": "Not recorded"
+      },
+      "stocktake": {
+        "label": "Stocktake",
+        "never": "Never checked",
+        "months_3": "Not checked for 3 months",
+        "months_6": "Not checked for 6 months",
+        "year_1": "Not checked for a year",
+        "missing": "Missing in the last stocktake"
       }
     },
     "more": {
@@ -3020,6 +3043,15 @@
     "belongsNowhere": "Isn't in any place so far",
     "belongsTo": "Belongs to {{place}}",
     "cancel": "Cancel",
+    "checks": {
+      "checked": "Last checked on {{date}}:",
+      "checkedBy": "Last checked on {{date}} by {{name}}:",
+      "lost": "Marked as lost on {{date}}:",
+      "missing": "Wasn’t found on {{date}}:",
+      "never": "Not checked yet.",
+      "running": "To the running stocktake",
+      "start": "Check it"
+    },
     "correct": "Move and number of {{name}}",
     "count": {
       "add": "Both together: {{sum}}",

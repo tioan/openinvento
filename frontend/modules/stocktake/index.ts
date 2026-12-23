@@ -1,7 +1,8 @@
 import { ClipboardCheckIcon } from "lucide-react"
 
-import { registerPage } from "@/slots/slot-manager"
+import { registerPage, registerSlot } from "@/slots/slot-manager"
 
+import EntryChecksCard from "./EntryChecksCard"
 import StocktakePage from "./StocktakePage"
 import StocktakesPage from "./StocktakesPage"
 
@@ -18,3 +19,4 @@ registerPage({
   component: StocktakePage,
   titleKey: "modules.stocktake.name",
 })
+registerSlot("entry-details", "stocktake", EntryChecksCard)

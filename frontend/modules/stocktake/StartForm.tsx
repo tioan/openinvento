@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { CameraIcon, PlayIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { Link, useNavigate } from "react-router"
+import { Link, useNavigate, useSearchParams } from "react-router"
 
 import Scanner from "@/components/qr-bar-code/Scanner"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -18,7 +18,10 @@ export default function StartForm({ inventory }: { inventory: string }) {
   const navigate = useNavigate()
   const { places, error: placesError } = usePlaces(inventory)
   const [scope, setScope] = useState<"inventory" | "place">("place")
-  const [place, setPlace] = useState<Place | null>(null)
+  // Undefined until somebody chooses. Until then it is the one from the address, if a card has linked to here.
+  const [chosen, setPlace] = useState<Place | null>()
+  const [parameters] = useSearchParams()
+  const place = chosen === undefined ? places.find(({ uuid }) => uuid === parameters.get("place")) ?? null : chosen
   const [name, setName] = useState("")
   const [scanning, setScanning] = useState(false)
   const [busy, setBusy] = useState(false)

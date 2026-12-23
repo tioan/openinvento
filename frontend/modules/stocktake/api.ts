@@ -74,12 +74,23 @@ export type LinesAnswer = {
 /** skipped: the entries that somebody has found or changed in the meantime. */
 export type Handled = { lines: Line[]; skipped: string[] }
 
+type Named = { uuid: string; name: string }
+
+/** When an entry was last checked. For a place, that a stocktake of all of it was finished. */
+export type EntryChecks = {
+  checked: { at: string; by: Person | null; how: Line["found_how"]; stocktake: Named } | null
+  // The last stocktake didn't find it.
+  missing: { at: string; lost: boolean; stocktake: Named } | null
+  // One that this box or place belongs to.
+  running: Named | null
+}
+
 /** elsewhere compares it with the place of this scan, line.elsewhere with that of the first one. */
 export type FoundResult = { line: Line; already: boolean; elsewhere: boolean }
 
 export type Place = { uuid: string; name: string; type: "area" | "shelf" | "box"; path: string[] }
 
-type Named = { uuid: string; name: string; parent: string | null }
+type Placed = Named & { parent: string | null }
 
 const base = "/api/stocktake/stocktakes/"
 
@@ -110,13 +121,14 @@ export const stocktakeApi = {
   undoLost: async (uuid: string, entry: string) => (await postData<Handled>(`${base}${uuid}/missing/lost/undo/`, { entry })).lines[0],
   download: (uuid: string) => downloadFile(`${base}${uuid}/csv/`, "stocktake.csv"),
   finish: (uuid: string) => postData<Stocktake>(`${base}${uuid}/finish/`),
+  checks: (entry: string) => fetchData<EntryChecks>(`/api/stocktake/entries/${entry}/`),
   /** All areas, shelves and boxes of an inventory, each with the names of what it is in. */
   places: async (inventory: string): Promise<Place[]> => {
     const types = ["area", "shelf", "box"] as const
     const lists = await Promise.all(types.map((type) =>
-      fetchData<Named[]>(`/api/entries/?inventory=${encodeURIComponent(inventory)}&type=${type}`)))
+      fetchData<Placed[]>(`/api/entries/?inventory=${encodeURIComponent(inventory)}&type=${type}`)))
     const byId = new Map(lists.flat().map((entry) => [entry.uuid, entry]))
-    const pathOf = (entry: Named) => {
+    const pathOf = (entry: Placed) => {
       const names: string[] = []
       const seen = new Set([entry.uuid])
       for (let place = byId.get(entry.parent ?? ""); place && !seen.has(place.uuid); place = byId.get(place.parent ?? "")) {
@@ -138,7 +150,7 @@ export const errorCode = (reason: unknown) => pieceError(reason).code
 /** The running stocktakes that keep a new one from being started. */
 export function overlappingStocktakes(reason: unknown) {
   const { code, params } = pieceError(reason)
-  return code === "stocktake_overlaps" ? params?.stocktakes as Pick<Stocktake, "uuid" | "name">[] : null
+  return code === "stocktake_overlaps" ? params?.stocktakes as Named[] : null
 }
 
 export function stocktakeErrorMessage(t: TFunction, reason: unknown) {

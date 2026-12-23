@@ -1002,6 +1002,7 @@
         "publicpage": "Messages de personnes ayant trouvé quelque chose",
         "purchase_request": "Demandes d’achat",
         "reservation_start": "Votre réservation commence bientôt",
+        "stocktake_due": "Une zone doit être vérifiée à nouveau",
         "update_available": "Nouvelles versions d'OpenInvento (administrateurs)"
       },
       "kindsTitle": "Ce que vous recevez ici",
@@ -1079,7 +1080,21 @@
     },
     "stocktake": {
       "name": "Récolement",
-      "description": "Vérifie ce qui est vraiment là : scannez ou cochez tout ce que contient une zone, une étagère, une boîte ou tout l’inventaire, et gardez le résultat."
+      "description": "Vérifie ce qui est vraiment là : scannez ou cochez tout ce que contient une zone, une étagère, une boîte ou tout l’inventaire, et gardez le résultat.",
+      "settings": {
+        "interval": {
+          "label": "Rappeler les zones non vérifiées depuis",
+          "description": "Les membres reçoivent une notification par zone. Une zone compte comme vérifiée quand un récolement de tout son contenu est terminé.",
+          "options": {
+            "off": "Ne pas rappeler",
+            "1": "Un mois",
+            "3": "3 mois",
+            "6": "6 mois",
+            "12": "Un an",
+            "24": "2 ans"
+          }
+        }
+      }
     }
   },
   "navActions": {
@@ -1278,6 +1293,14 @@
         "label": "Achat",
         "recorded": "Enregistré",
         "missing": "Non enregistré"
+      },
+      "stocktake": {
+        "label": "Récolement",
+        "never": "Jamais vérifié",
+        "months_3": "Non vérifié depuis 3 mois",
+        "months_6": "Non vérifié depuis 6 mois",
+        "year_1": "Non vérifié depuis un an",
+        "missing": "Manquait au dernier récolement"
       }
     },
     "more": {
@@ -1908,6 +1931,15 @@
       "selected_other": "{{count}} sélectionnées",
       "skipped_one": "{{count}} entrée a été trouvée ou modifiée entre-temps et a donc été laissée de côté.",
       "skipped_other": "{{count}} entrées ont été trouvées ou modifiées entre-temps et ont donc été laissées de côté."
+    },
+    "checks": {
+      "checked": "Dernière vérification le {{date}} :",
+      "checkedBy": "Dernière vérification le {{date}} par {{name}} :",
+      "lost": "Marqué comme perdu le {{date}} :",
+      "missing": "Pas trouvé le {{date}} :",
+      "never": "Pas encore vérifié.",
+      "running": "Vers le récolement en cours",
+      "start": "Vérifier"
     }
   },
   "purchases": {

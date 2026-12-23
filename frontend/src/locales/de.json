@@ -1375,6 +1375,7 @@
         "publicpage": "Nachrichten von Personen, die etwas gefunden haben",
         "purchase_request": "Kaufanfragen",
         "reservation_start": "Deine Reservierung beginnt bald",
+        "stocktake_due": "Ein Bereich sollte wieder geprüft werden",
         "update_available": "Neue Versionen von OpenInvento (für Administratoren)"
       },
       "kindsTitle": "Was du hier bekommst",
@@ -1442,7 +1443,21 @@
     },
     "stocktake": {
       "name": "Inventur",
-      "description": "Prüft, was wirklich da ist: Scanne oder hake alles in einem Bereich, einem Regal, einer Kiste oder im ganzen Inventar ab und behalte das Ergebnis."
+      "description": "Prüft, was wirklich da ist: Scanne oder hake alles in einem Bereich, einem Regal, einer Kiste oder im ganzen Inventar ab und behalte das Ergebnis.",
+      "settings": {
+        "interval": {
+          "label": "An Bereiche erinnern, die so lange nicht geprüft wurden",
+          "description": "Die Mitglieder bekommen je Bereich eine Benachrichtigung. Ein Bereich gilt als geprüft, wenn eine Inventur von allem darin abgeschlossen wurde.",
+          "options": {
+            "off": "Nicht erinnern",
+            "1": "Einen Monat",
+            "3": "3 Monate",
+            "6": "6 Monate",
+            "12": "Ein Jahr",
+            "24": "2 Jahre"
+          }
+        }
+      }
     }
   },
   "navActions": {
@@ -2593,6 +2608,14 @@
         "label": "Kauf",
         "recorded": "Erfasst",
         "missing": "Nicht erfasst"
+      },
+      "stocktake": {
+        "label": "Inventur",
+        "never": "Noch nie geprüft",
+        "months_3": "Seit 3 Monaten nicht geprüft",
+        "months_6": "Seit 6 Monaten nicht geprüft",
+        "year_1": "Seit einem Jahr nicht geprüft",
+        "missing": "Fehlte bei der letzten Inventur"
       }
     },
     "more": {
@@ -3020,6 +3043,15 @@
     "belongsNowhere": "Liegt bisher an keinem Ort",
     "belongsTo": "Gehört nach: {{place}}",
     "cancel": "Abbrechen",
+    "checks": {
+      "checked": "Zuletzt geprüft am {{date}}:",
+      "checkedBy": "Zuletzt geprüft am {{date}} von {{name}}:",
+      "lost": "Am {{date}} als verloren markiert:",
+      "missing": "Am {{date}} nicht gefunden:",
+      "never": "Noch nicht geprüft.",
+      "running": "Zur laufenden Inventur",
+      "start": "Prüfen"
+    },
     "correct": "Ort und Anzahl von {{name}}",
     "count": {
       "add": "Beides zusammen: {{sum}}",
