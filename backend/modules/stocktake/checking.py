@@ -136,8 +136,8 @@ def is_elsewhere(entry_id, seen_in, tree):
 def mark_found(stocktake, entry_ids, seen_in, how, user):
     """Tick entries off. Returns [(line, whether somebody has found it before)] and the tree.
 
-    Something that isn't on the list gets a line of its own. What was found already stays as it is. Of several entries,
-    those that aren't there any more are left out.
+    Something that isn't on the list gets a line of its own, except for the place of the stocktake: only what is in it is
+    checked. What was found already stays as it is. Of several entries, those that aren't there any more are left out.
     """
     with running(stocktake) as now:
         tree = Tree(stocktake.inventory_id)
@@ -145,7 +145,10 @@ def mark_found(stocktake, entry_ids, seen_in, how, user):
         if seen_in and (place is None or place.type == "article"):
             raise invalid_parameter("seen_in")
         entries = [tree.get(pk) for pk in dict.fromkeys(entry_ids)]
-        entries = [entry for entry in entries if entry is not None and entry.type in CHECKED_TYPES]
+        entries = [
+            entry for entry in entries
+            if entry is not None and entry.type in CHECKED_TYPES and entry.pk != stocktake.place_id
+        ]
         if not entries:
             raise api_error(ApiError.STOCKTAKE_ENTRY_NOT_FOUND)
         lines = {line.entry_uuid: line for line in stocktake.lines.select_related("found_by")}

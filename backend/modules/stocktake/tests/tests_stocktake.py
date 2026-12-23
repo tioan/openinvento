@@ -203,6 +203,12 @@ class FoundTests(StocktakeTestCase):
         self.assertEqual([result["line"]["name"] for result in results], ["Box", "Inner box", "Screw"])
         self.assertEqual(self.names(found_how="place"), ["Box", "Inner box", "Screw"])
 
+    def test_the_place_itself_is_not_on_the_list(self):
+        self.start(self.box)
+        self.found(self.box, status=400)
+        self.assertEqual([result["line"]["name"] for result in self.found(self.box, self.inner)["results"]], ["Inner box"])
+        self.assertFalse(Line.objects.filter(expected=False).exists())
+
     def test_what_is_refused(self):
         self.start(self.shelf)
         theirs = self.entry("Theirs", inventory=self.other_inventory)
