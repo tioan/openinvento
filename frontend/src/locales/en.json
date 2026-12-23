@@ -1768,7 +1768,8 @@
           "entry-card": "Shows a card on the pages of entries.",
           "page": "Adds its own page to the sidebar.",
           "public-page": "Makes pages or data available to people who are not signed in.",
-          "setting-page": "Adds a settings page for each inventory."
+          "setting-page": "Adds a settings page for each inventory.",
+          "dashboard-card": "Shows a card on the dashboard."
         },
         "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?"
       },

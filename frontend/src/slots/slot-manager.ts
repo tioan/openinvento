@@ -16,6 +16,8 @@ export type EntryType = "article" | "box" | "shelf" | "area"
 export interface SlotProps {
   /** Below the details of an entry: the article, box and area pages and the shelf edit dialog. */
   "entry-details": { entryUuid: string; entryType: EntryType }
+  /** On the dashboard below its numbers, for the inventory that is selected. */
+  dashboard: { inventoryUuid: string }
 }
 
 export type SlotName = keyof SlotProps
@@ -23,26 +25,27 @@ export type SlotName = keyof SlotProps
 /** The "uses" value a module needs in its module.json to show components in a slot. */
 export const SLOT_USES: Record<SlotName, ModuleUse> = {
   "entry-details": "entry-card",
+  dashboard: "dashboard-card",
 }
 
 export type SlotRegistration<N extends SlotName> = { module: string; component: ComponentType<SlotProps[N]> }
 
-const registry = new Map<SlotName, SlotRegistration<SlotName>[]>()
+const registry: { [N in SlotName]?: SlotRegistration<N>[] } = {}
 
 /**
  * Registers a component of a module for a slot. It is only shown while the module is enabled and
  * lists the slot's "uses" value (SLOT_USES) in its module.json.
  */
 export function registerSlot<N extends SlotName>(name: N, module: string, component: ComponentType<SlotProps[N]>) {
-  const registrations = registry.get(name) ?? []
+  const registrations: SlotRegistration<N>[] = registry[name] ?? []
   if (!registrations.some((registration) => registration.module === module && registration.component === component)) {
     registrations.push({ module, component })
   }
-  registry.set(name, registrations)
+  registry[name] = registrations as (typeof registry)[N]
 }
 
-export function getSlotRegistrations<N extends SlotName>(name: N) {
-  return (registry.get(name) ?? []) as SlotRegistration<N>[]
+export function getSlotRegistrations<N extends SlotName>(name: N): SlotRegistration<N>[] {
+  return registry[name] ?? []
 }
 
 /** A page of a module, shown below /app/<path> while the module is enabled and lists "page". */

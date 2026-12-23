@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next"
 import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate } from "react-router"
+import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
+import Slot from "@/slots/Slot"
 import { Button } from "@/components/ui/button"
 import { inventoryApi, type DashboardData } from "@/utils/api/inventory"
 import { getCategoryLabel } from "@/utils/i18n-labels"
@@ -35,6 +37,7 @@ function entryPath(item: DashboardData["last_added"][number]) {
 export default function Dashboard() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const { selectedInventoryUuid } = useSelectedInventory()
   const [data, setData] = useState<DashboardData | null>(null)
   const [query, setQuery] = useState("")
   const [loading, setLoading] = useState(true)
@@ -102,6 +105,9 @@ export default function Dashboard() {
           <InfoCard icon={Activity} value={data ? String(data.counts.added_last_7_days) : "-"} label={t("dashboard.addedLast7Days")} />
         </div>
       </section>
+
+      {/* No gap if no module has anything to show. */}
+      {selectedInventoryUuid && <Slot key={selectedInventoryUuid} name="dashboard" inventoryUuid={selectedInventoryUuid} className="mt-8 empty:hidden" />}
 
       <section className="mt-8" aria-labelledby="dashboard-actions">
         <div className="mb-3 flex items-center justify-between">

@@ -2032,7 +2032,8 @@
           "entry-card": "Muestra una tarjeta en las páginas de las entradas.",
           "page": "Añade su propia página a la barra lateral.",
           "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión.",
-          "setting-page": "Añade una página de ajustes a cada inventario."
+          "setting-page": "Añade una página de ajustes a cada inventario.",
+          "dashboard-card": "Muestra una tarjeta en la página de inicio."
         },
         "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?"
       },
