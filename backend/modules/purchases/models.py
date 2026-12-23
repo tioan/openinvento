@@ -22,6 +22,16 @@ from inventory.models import (
 
 CURRENCY_PATTERN = r"^[A-Z]{3}\Z"
 MONEY = {"max_digits": 10, "decimal_places": 2, "validators": [MinValueValidator(0)]}
+# In percent. Null means that nobody said it, which isn't the same as 0.
+TAX_RATE = {
+    "null": True, "blank": True, "max_digits": 5, "decimal_places": 2,
+    "validators": [MinValueValidator(0), MaxValueValidator(100)],
+}
+# Only commercial inventories show and accept these.
+COMMERCIAL_FIELDS = (
+    "invoice_number", "invoice_date", "postage_tax_rate", "postage_net", "discount_tax_rate", "discount_net",
+)
+COMMERCIAL_LINE_FIELDS = ("tax_rate", "net_amount")
 MAX_PIECES = 1_000_000
 USER_MODEL = settings.AUTH_USER_MODEL
 
@@ -32,6 +42,14 @@ class MemberAccess(models.TextChoices):
     NONE = "none", "Nothing"
     SEE = "see", "See"
     RECORD = "record", "Record"
+
+
+class InventoryKind(models.TextChoices):
+    """Commercial purchases also have net amounts and tax rates, are cancelled instead of deleted, and every change
+    is recorded (changes.py)."""
+
+    PRIVATE = "private", "Private"
+    COMMERCIAL = "commercial", "Commercial"
 
 
 class PurchaseSettings(models.Model):
@@ -50,6 +68,9 @@ class PurchaseSettings(models.Model):
     currency = models.CharField(
         max_length=3, validators=[RegexValidator(CURRENCY_PATTERN, "Use a currency code of three letters.")],
     )
+
+    # For the whole inventory. Switching back to private keeps the commercial values, but nobody sees them.
+    kind = models.CharField(max_length=10, choices=InventoryKind.choices, default=InventoryKind.PRIVATE)
 
     class Meta:
         verbose_name_plural = "Purchase settings"
@@ -92,6 +113,16 @@ class Purchase(models.Model):
     postage = models.DecimalField(default=0, **MONEY)
     discount = models.DecimalField(default=0, **MONEY)
     note = models.TextField(blank=True, max_length=2000)
+    # COMMERCIAL_FIELDS. The amounts are stored as they are on the invoice, also if they don't match each other.
+    invoice_number = models.CharField(max_length=100, blank=True)
+    invoice_date = models.DateField(null=True, blank=True)
+    postage_tax_rate = models.DecimalField(**TAX_RATE)
+    postage_net = models.DecimalField(null=True, blank=True, **MONEY)
+    discount_tax_rate = models.DecimalField(**TAX_RATE)
+    discount_net = models.DecimalField(null=True, blank=True, **MONEY)
+    # A cancelled purchase stays, but counts nowhere: whatever reads prices has to leave it out.
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancel_reason = models.CharField(max_length=500, blank=True)
     created_by = models.ForeignKey(
         USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
     )
@@ -123,6 +154,9 @@ class PurchaseLine(models.Model):
     entry_created = models.BooleanField(default=False)
     # The last day of the warranty, for all pieces of the line.
     warranty_until = models.DateField(null=True, blank=True)
+    # COMMERCIAL_LINE_FIELDS, both for the whole line. amount is what was paid, with the tax.
+    tax_rate = models.DecimalField(**TAX_RATE)
+    net_amount = models.DecimalField(null=True, blank=True, **MONEY)
     position = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -330,6 +364,8 @@ class Receipt(models.Model):
     # Never opened by the server.
     link = models.CharField(blank=True, max_length=2000, validators=[URLValidator(schemes=["http", "https"])])
     created_at = models.DateTimeField(auto_now_add=True)
+    # In a commercial inventory, a wrong receipt is marked instead of deleted.
+    replaced_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ("created_at", "pk")
@@ -342,3 +378,45 @@ class Receipt(models.Model):
 
     def __str__(self):
         return self.link or self.file.name
+
+
+class ChangeAction(models.TextChoices):
+    RECORDED = "recorded", "Recorded"
+    CHANGED = "changed", "Changed"
+    LINE_ADDED = "line_added", "Article added"
+    LINE_REMOVED = "line_removed", "Article removed"
+    RETURNED = "returned", "Returned to the shop"
+    RETURN_DELETED = "return_deleted", "Return deleted"
+    RECEIPT_ADDED = "receipt_added", "Receipt added"
+    RECEIPT_MARKED = "receipt_marked", "Receipt marked"
+    RECEIPT_DELETED = "receipt_deleted", "Receipt deleted"
+    CANCELLED = "cancelled", "Cancelled"
+    DELETED = "deleted", "Deleted"
+    KIND = "kind", "Switched between private and commercial"
+
+
+class PurchaseChange(models.Model):
+    """What somebody changed in a commercial inventory. Only written by changes.py, never changed or deleted alone.
+
+    That isn't protection against somebody who can write to the database.
+    """
+
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="+")
+    # Null for the inventory itself, and once a private inventory has deleted the purchase.
+    purchase = models.ForeignKey(Purchase, on_delete=models.SET_NULL, null=True, blank=True, related_name="changes")
+    # What the purchase was called before the change.
+    shop = models.CharField(max_length=200, blank=True)
+    purchased_on = models.DateField(null=True, blank=True)
+    action = models.CharField(max_length=15, choices=ChangeAction.choices)
+    user = models.ForeignKey(USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    # Stays if the account is deleted.
+    user_name = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    # [{"part", "id", "name", "field", "before", "after"}], all as texts. Null means that there was nothing.
+    values = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+
+    def __str__(self):
+        return f"{self.shop}: {self.action}"

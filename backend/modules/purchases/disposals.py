@@ -11,9 +11,10 @@ from inventory.pieces import change_stock
 from modules.sold import sold_pieces
 from openinvento.api_errors import ApiError, api_error
 
+from .locks import locked
 from .models import Disposal, DisposedPiece, PurchasedPiece, ReplacementValue
 from .prices import ArticlePrices, article_prices, cost_of
-from .recording import lock_articles, locked
+from .recording import lock_articles
 from .values import notes_of
 
 
@@ -47,7 +48,7 @@ def returned_pieces(piece_ids):
     """
     return set(PurchasedPiece.objects.filter(
         piece__in=piece_ids, piece__gone_at__lte=F("returned__created_at"),
-        line__purchase__inventory=F("piece__entry__inventory"),
+        line__purchase__inventory=F("piece__entry__inventory"), line__purchase__cancelled_at=None,
     ).values_list("piece", flat=True))
 
 

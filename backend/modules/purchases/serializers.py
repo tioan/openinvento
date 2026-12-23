@@ -18,12 +18,16 @@ from modules.sold import sold_pieces
 from openinvento.api_errors import ApiError, api_error
 
 from .access import Level, can_name_owner, can_take_over, level_of, member_rows
+from .changes import keeps_changes
 from .costs import exact_shares, price_per_piece, rounded_shares, total
 from .disposals import returned_pieces
 from .models import (
+    COMMERCIAL_FIELDS,
+    COMMERCIAL_LINE_FIELDS,
     CURRENCY_PATTERN,
     MAX_PIECES,
     Disposal,
+    InventoryKind,
     MemberAccess,
     Purchase,
     PurchaseReturn,
@@ -55,6 +59,7 @@ class SettingsSerializer(serializers.Serializer):
 
     currency = serializers.RegexField(CURRENCY_PATTERN, required=False)
     all_members = serializers.ChoiceField(choices=MemberAccess.choices, required=False)
+    kind = serializers.ChoiceField(choices=InventoryKind.choices, required=False)
     members = MemberAccessSerializer(many=True, required=False)
 
 
@@ -69,7 +74,9 @@ class PurchaseFieldsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Purchase
-        fields = ("shop", "purchased_on", "order_number", "currency", "postage", "discount", "note")
+        fields = (
+            "shop", "purchased_on", "order_number", "currency", "postage", "discount", "note", *COMMERCIAL_FIELDS,
+        )
 
 
 class AmountField(serializers.DecimalField):
@@ -77,6 +84,13 @@ class AmountField(serializers.DecimalField):
 
     def __init__(self, **kwargs):
         super().__init__(allow_null=True, **MONEY_LIMITS, **kwargs)
+
+
+class CommercialLineSerializer(serializers.Serializer):
+    """Null means that it isn't on the invoice or nobody has entered it. What isn't sent stays."""
+
+    tax_rate = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=0, max_value=100, allow_null=True, required=False)
+    net_amount = AmountField(required=False)
 
 
 class NewArticleSerializer(serializers.Serializer):
@@ -117,7 +131,7 @@ class LinePiecesSerializer(serializers.Serializer):
         return pieces
 
 
-class NewLineSerializer(LinePiecesSerializer):
+class NewLineSerializer(CommercialLineSerializer, LinePiecesSerializer):
     """new creates an article, stock adds pieces to one, document leaves its quantity as it is."""
 
     kind = serializers.ChoiceField(choices=("new", "stock", "document"))
@@ -138,7 +152,7 @@ class NewLineSerializer(LinePiecesSerializer):
         return attrs
 
 
-class ChangedLineSerializer(serializers.Serializer):
+class ChangedLineSerializer(CommercialLineSerializer):
     """The price has to be sent, also if only the warranty changes. A warranty that isn't sent stays."""
 
     id = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
@@ -186,6 +200,15 @@ class GonePiecesSerializer(serializers.Serializer):
     """The recorded pieces that go when a purchase or a line is undone."""
 
     pieces = serializers.ListField(child=serializers.UUIDField(), max_length=MAX_LINES * MAX_PIECES_PER_REQUEST, default=list)
+
+
+class CancelSerializer(GonePiecesSerializer):
+    reason = serializers.CharField(max_length=500)
+    remove_stock = serializers.BooleanField(default=False)
+
+
+class MarkedReceiptSerializer(serializers.Serializer):
+    replaced = serializers.BooleanField()
 
 
 class PieceWarrantySerializer(serializers.Serializer):
@@ -283,6 +306,9 @@ def access_data(user, inventory, settings):
     }
     if level >= Level.SEE:
         data["currency"] = settings.currency
+        data["kind"] = settings.kind
+        # Also true for a private inventory that was commercial before.
+        data["has_changes"] = keeps_changes(inventory.pk)
     if level == Level.OWNER:
         data["all_members"] = settings.all_members
         data["members"] = [
@@ -297,7 +323,19 @@ def _money(value):
 
 
 def receipt_data(receipt):
-    return {"uuid": str(receipt.uuid), "link": receipt.link or None, "created_at": receipt.created_at}
+    return {
+        "uuid": str(receipt.uuid), "link": receipt.link or None, "created_at": receipt.created_at,
+        "replaced": receipt.replaced_at is not None,
+    }
+
+
+def _commercial_data(row, names):
+    """The values that only commercial inventories show."""
+    data = {}
+    for name in names:
+        value = getattr(row, name)
+        data[name] = _money(value) if isinstance(value, Decimal) else value
+    return data
 
 
 def return_data(returned):
@@ -330,8 +368,8 @@ def piece_data(purchased, entry):
     }
 
 
-def line_data(purchase):
-    """The lines of a purchase with their share of postage and discount."""
+def line_data(purchase, commercial=False):
+    """The lines of a purchase with their share of postage and discount, always of what was paid, with the tax."""
     lines = list(purchase.lines.all())
     shares = exact_shares(
         [line.amount for line in lines], [line.quantity for line in lines], purchase.postage, purchase.discount,
@@ -359,11 +397,12 @@ def line_data(purchase):
             "warranty_until": line.warranty_until,
             "pieces": [piece_data(purchased, entry) for purchased in line.pieces.all()],
             "returns": [return_data(row) for row in returns],
+            **(_commercial_data(line, COMMERCIAL_LINE_FIELDS) if commercial else {}),
         })
     return result
 
 
-def purchase_data(purchase):
+def purchase_data(purchase, commercial=False):
     amounts = [line.amount for line in purchase.lines.all()]
     return {
         "uuid": str(purchase.pk),
@@ -377,8 +416,27 @@ def purchase_data(purchase):
         "note": purchase.note,
         # Null if a price is unknown. Postage and discount aren't split among the lines then.
         "total": _money(total(amounts, purchase.postage, purchase.discount)),
-        "lines": line_data(purchase),
+        "lines": line_data(purchase, commercial),
         "receipts": [receipt_data(receipt) for receipt in purchase.receipts.all()],
+        # Also in a private inventory that was commercial before, or nobody would know why the purchase doesn't count.
+        "cancelled": None if purchase.cancelled_at is None else {
+            "at": purchase.cancelled_at, "reason": purchase.cancel_reason,
+        },
+        **(_commercial_data(purchase, COMMERCIAL_FIELDS) if commercial else {}),
+    }
+
+
+def change_data(change):
+    return {
+        "id": change.pk,
+        # Null for a deleted purchase and for the inventory itself.
+        "purchase": str(change.purchase_id) if change.purchase_id else None,
+        "shop": change.shop,
+        "purchased_on": change.purchased_on,
+        "action": change.action,
+        "user": change.user_name,
+        "created_at": change.created_at,
+        "values": change.values,
     }
 
 
