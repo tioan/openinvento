@@ -24,7 +24,7 @@ from account_auth.permissions import (
     instance_admin_required_error,
     is_instance_admin,
 )
-from account_auth.serializers import InstanceSettingsSerializer
+from account_auth.serializers import InstanceSettingsSerializer, users_have_email
 from inventory.models import ArticleAttachment, InventoryEntry
 from modules.registry import get_available_modules
 
@@ -161,6 +161,7 @@ class InstanceSettingsView(APIView):
         return Response({
             **InstanceSettingsSerializer(InstanceSettings.get_solo()).data,
             "allow_signup": settings.ENABLE_SIGNUP and not settings.DISABLE_LOCAL_LOGIN,
+            "users_have_email": users_have_email(),
             "enabled_modules": InstanceSettings.get_solo().enabled_modules,
             "available_modules": [
                 _module_details(module)
@@ -187,6 +188,7 @@ class InstanceSettingsView(APIView):
             return Response({
                 **serializer.data,
                 "allow_signup": settings.ENABLE_SIGNUP and not settings.DISABLE_LOCAL_LOGIN,
+                "users_have_email": users_have_email(),
                 "enabled_modules": instance_settings.enabled_modules,
                 "available_modules": [
                     _module_details(module)
