@@ -68,6 +68,7 @@
         "delete": "Could not delete item.",
         "load": "Could not load this area.",
         "move": "Could not move this item.",
+        "moveIntoInnerBox": "A box can't be moved into a box inside it.",
         "save": "Could not save item."
       },
       "fields": {
@@ -404,9 +405,8 @@
     "submit": "Look up"
   },
   "boxes": {
-    "articleCount_one": "{{count}} article",
-    "articleCount_other": "{{count}} articles",
     "backToArea": "Back to area",
+    "backToBox": "Back to {{name}}",
     "confirmDelete": "Delete {{name}}?",
     "editBox": "Edit box",
     "editIdentifier": "Edit identifier",
@@ -419,7 +419,10 @@
       "load": "Could not load this box."
     },
     "identifierTitle": "Edit box identifier",
-    "loading": "Loading box..."
+    "innerBoxes": "Boxes",
+    "loading": "Loading box...",
+    "noParentBox": "Not in another box",
+    "parentBox": "Parent box"
   },
   "breadcrumb": {
     "label": "Breadcrumb"
