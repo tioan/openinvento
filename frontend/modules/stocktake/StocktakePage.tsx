@@ -85,6 +85,14 @@ function StocktakeView({ uuid }: { uuid: string }) {
     apply(changed ? [changed] : [], changed ? undefined : line.entry)
   })
 
+  function change(line: Line, moved: boolean) {
+    apply([line])
+    if (!moved) return
+    window.dispatchEvent(new Event("openinvento:inventory-moved"))
+    // The place of everything in a box has changed with it.
+    void load()
+  }
+
   function allThere(box: string, open: Line[]) {
     if (window.confirm(t("stocktake.allThere.question", { name: box, count: open.length }))) void tick(open.map((line) => line.entry), "place")
   }
@@ -151,15 +159,16 @@ function StocktakeView({ uuid }: { uuid: string }) {
           <div data-scan-field>
             <ScanPanel
               stocktake={stocktake} lines={lines} input={input} onInput={setInput} here={here} onHere={setHere}
-              onFound={(results) => apply(results.map(({ line }) => line))} onTakeBack={takeBack} onFinished={() => void load(true)}
+              onFound={(results) => apply(results.map(({ line }) => line))} onTakeBack={takeBack} onChange={change} onOutdated={() => void load(true)}
             />
           </div>
         )}
 
         {failure && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{failure}</p>}
         <LineList
-          lines={lines} running={running} here={here?.uuid ?? null} busy={busy}
+          stocktake={uuid} lines={lines} running={running} here={here?.uuid ?? null} busy={busy}
           onTick={(line) => void tick([line.entry], "hand")} onTakeBack={(line) => void takeBack(line)} onAllThere={allThere}
+          onChange={change} onOutdated={() => void load(true)}
         />
 
         {running && (

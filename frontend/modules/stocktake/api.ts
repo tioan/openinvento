@@ -2,7 +2,7 @@ import type { TFunction } from "i18next"
 
 import { deleteData, fetchData, patchData, postData } from "@/utils/api/base"
 import { pieceError } from "@/utils/pieces"
-import { isUnanswered } from "@/utils/scan-actions"
+import { isUnanswered, scanErrorMessage } from "@/utils/scan-actions"
 
 export type Person = { uuid: string; name: string }
 
@@ -45,9 +45,16 @@ export type Line = {
   state: LineState
   // Found in another place than where it belongs.
   elsewhere: boolean
-  // Where it is now. null if it is gone, and after the end.
-  now: { parent: string | null; path: string[] } | null
+  // What this stocktake changed itself. from is where it was before, null for no place.
+  moved: { from: string | null; from_name: string; to: string | null; to_name: string; by: Person | null; at: string } | null
+  // before is the stock before the first count, with what is lent out. gone: the recorded pieces that are missing.
+  count: { counted: number; lent: number; before: number; change: number; gone: string[]; by: Person | null; at: string } | null
+  // How it is now. null if it is gone, and after the end.
+  now: Now | null
 }
+
+/** Only articles have numbers. here is the stock without what is lent out, and ask says whether to count it. */
+export type Now = { parent: string | null; path: string[]; quantity?: number; lent?: number; here?: number; ask?: boolean }
 
 export type LinesAnswer = {
   as_of: string
@@ -81,6 +88,14 @@ export const stocktakeApi = {
   // The line is null if the entry wasn't on the list: then there is nothing left of it.
   notFound: async (uuid: string, entry: string) =>
     (await postData<{ line: Line | null }>(`${base}${uuid}/not-found/`, { entry })).line,
+  // expected_parent: only if it is there now. Moving it back to moved.from undoes a move.
+  move: async (uuid: string, entry: string, parent: string | null, expected_parent: string | null) =>
+    (await postData<{ line: Line }>(`${base}${uuid}/move/`, { entry, parent, expected_parent })).line,
+  count: async (uuid: string, payload: { entry: string; counted: number; previous: number | null; expected: number | null; gone: string[] }) =>
+    (await postData<{ line: Line }>(`${base}${uuid}/count/`, payload)).line,
+  undoCount: async (uuid: string, entry: string) => (await postData<{ line: Line }>(`${base}${uuid}/count/undo/`, { entry })).line,
+  pieceBack: async (uuid: string, entry: string, piece: string) =>
+    (await postData<{ line: Line }>(`${base}${uuid}/piece-back/`, { entry, piece })).line,
   finish: (uuid: string) => postData<Stocktake>(`${base}${uuid}/finish/`),
   /** All areas, shelves and boxes of an inventory, each with the names of what it is in. */
   places: async (inventory: string): Promise<Place[]> => {
@@ -119,9 +134,16 @@ export function stocktakeErrorMessage(t: TFunction, reason: unknown) {
   switch (code) {
     case "stocktake_finished":
     case "stocktake_entry_not_found":
+    case "stocktake_undo_first":
       return t(`stocktake.errors.${code}`)
+    case "stocktake_stock_changed":
+      return t("stocktake.errors.stocktake_stock_changed", { count: Number(params?.expected) })
     case "invalid_parameter":
-      return t(params?.parameter === "seen_in" || params?.parameter === "place" ? "stocktake.errors.placeGone" : "stocktake.errors.failed")
+      return t(["seen_in", "place", "parent"].includes(String(params?.parameter)) ? "stocktake.errors.placeGone" : "stocktake.errors.failed")
+    case "not_enough_stock":
+    case "parent_not_allowed":
+    case "entry_moved_meanwhile":
+      return scanErrorMessage(t, reason)
     case "code_not_found":
       return t("stocktake.errors.codeUnknown")
     default:

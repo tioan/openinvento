@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { ArchiveIcon, BoxIcon, CheckIcon, PackageCheckIcon } from "lucide-react"
+import { ArchiveIcon, BoxIcon, CheckIcon, PackageCheckIcon, PencilIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
 import { joinPath, type Line } from "./api"
+import Corrections from "./Corrections"
 import { FILTERS, groupLines, isOpen, openInBox, type Filter } from "./lines"
 
 const FILTER_NAMES = Object.keys(FILTERS) as Filter[]
 
 type LineListProps = {
+  stocktake: string
   lines: Line[]
   running: boolean
   here: string | null
@@ -21,19 +23,23 @@ type LineListProps = {
   onTakeBack: (line: Line) => void
   /** Everything in a box is there. */
   onAllThere: (name: string, lines: Line[]) => void
+  onChange: (line: Line, moved: boolean) => void
+  onOutdated: () => void
 }
 
 /** What was checked, by place, with a tick for each line while it is running. */
-export default function LineList({ lines, running, here, busy, onTick, onTakeBack, onAllThere }: LineListProps) {
+export default function LineList({ stocktake, lines, running, here, busy, onTick, onTakeBack, onAllThere, onChange, onOutdated }: LineListProps) {
   const { t, i18n } = useTranslation()
   const [filter, setFilter] = useState<Filter>("open")
   const [query, setQuery] = useState("")
+  // The line whose move and number are shown. It stays in the list while it is worked on, also if the filter wouldn't show it.
+  const [opened, setOpened] = useState<number | null>(null)
   const boxNames = useMemo(() => new Map(lines.filter((line) => line.type === "box").map((line) => [line.entry, line.name])), [lines])
   const groups = useMemo(() => {
     const text = query.trim().toLocaleLowerCase()
-    return groupLines(lines.filter((line) => FILTERS[filter](line)
+    return groupLines(lines.filter((line) => (FILTERS[filter](line) || line.id === opened)
       && (!text || line.name.toLocaleLowerCase().includes(text) || line.identifier.toLocaleLowerCase().includes(text))), here)
-  }, [lines, filter, query, here])
+  }, [lines, filter, query, here, opened])
   const label = (name: Filter) => t(`stocktake.filters.${name === "open" && !running ? "missing" : name}`)
   const when = (value: string) => new Date(value).toLocaleString(i18n.language, { dateStyle: "short", timeStyle: "short" })
 
@@ -48,6 +54,10 @@ export default function LineList({ lines, running, here, busy, onTick, onTakeBac
       line.found_how === "place" && t("stocktake.foundAsPlace"),
       line.elsewhere && t("stocktake.seenIn", { place: line.seen_in_name }),
       !line.expected && t("stocktake.unexpected"),
+      line.moved && (line.moved.from
+        ? t("stocktake.move.done", { from: line.moved.from_name, to: line.moved.to_name })
+        : t("stocktake.move.doneLoose", { to: line.moved.to_name })),
+      line.count && t("stocktake.count.done", { counted: line.count.counted, expected: line.count.before - line.count.lent }),
       !isOpen(line) && line.state !== "found" && t(`stocktake.states.${line.state}`),
     ].filter(Boolean).join(" · ")
   }
@@ -55,8 +65,8 @@ export default function LineList({ lines, running, here, busy, onTick, onTakeBac
   return (
     <section className="grid gap-4" aria-label={t("stocktake.list")}>
       <div className="flex flex-wrap items-center gap-2">
-        {FILTER_NAMES.map((name) => (
-          <Button key={name} type="button" size="sm" variant={filter === name ? "default" : "outline"} aria-pressed={filter === name} data-filter={name} onClick={() => setFilter(name)}>
+        {FILTER_NAMES.filter((name) => running || name !== "uncounted").map((name) => (
+          <Button key={name} type="button" size="sm" variant={filter === name ? "default" : "outline"} aria-pressed={filter === name} data-filter={name} onClick={() => { setFilter(name); setOpened(null) }}>
             {label(name)} {lines.filter(FILTERS[name]).length.toLocaleString(i18n.language)}
           </Button>
         ))}
@@ -86,9 +96,11 @@ export default function LineList({ lines, running, here, busy, onTick, onTakeBac
               {group.lines.map((line) => {
                 const Icon = line.type === "box" ? BoxIcon : ArchiveIcon
                 const found = line.found_at !== null
+                const correctable = running && found && line.now !== null && (line.type === "article" || line.moved !== null)
+                const correcting = correctable && (filter === "uncounted" || opened === line.id)
                 const name = <span className="block font-medium wrap-anywhere">{line.name}</span>
                 return (
-                  <li key={line.id} data-line={line.entry} data-state={line.state} className="flex items-center gap-3 px-3 py-2 text-sm">
+                  <li key={line.id} data-line={line.entry} data-state={line.state} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
                     <Icon className="size-4 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
                       {line.state === "deleted" ? name : (
@@ -96,6 +108,15 @@ export default function LineList({ lines, running, here, busy, onTick, onTakeBac
                       )}
                       <span className="block text-xs wrap-anywhere text-muted-foreground">{notes(line)}</span>
                     </div>
+                    {correctable && filter !== "uncounted" && (
+                      <Button
+                        type="button" size="icon" variant="ghost" className="size-10 shrink-0" aria-expanded={correcting}
+                        aria-label={t("stocktake.correct", { name: line.name })} title={t("stocktake.correct", { name: line.name })}
+                        onClick={() => setOpened(correcting ? null : line.id)}
+                      >
+                        <PencilIcon />
+                      </Button>
+                    )}
                     {running ? line.state !== "deleted" && (
                       <Button
                         type="button" size="icon" variant={found ? "default" : "outline"} className="size-10 shrink-0" aria-pressed={found} disabled={busy.has(line.entry)}
@@ -105,6 +126,11 @@ export default function LineList({ lines, running, here, busy, onTick, onTakeBac
                         {found && <CheckIcon />}
                       </Button>
                     ) : found && <CheckIcon className="size-4 shrink-0 text-emerald-600 dark:text-emerald-500" />}
+                    {correcting && (
+                      <div className="w-full pl-7" onFocusCapture={() => setOpened(line.id)} onClickCapture={() => setOpened(line.id)}>
+                        <Corrections stocktake={stocktake} line={line} onChange={onChange} onOutdated={onOutdated} />
+                      </div>
+                    )}
                   </li>
                 )
               })}

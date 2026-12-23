@@ -1757,14 +1757,18 @@
       "placeGone": "Este lugar ya no existe.",
       "reload": "No se han podido cargar los últimos cambios. Puede que la lista no esté actualizada.",
       "stocktake_entry_not_found": "Esto no está en el inventario del recuento.",
-      "stocktake_finished": "Este recuento ha terminado, ya no se puede cambiar nada."
+      "stocktake_finished": "Este recuento ha terminado, ya no se puede cambiar nada.",
+      "stocktake_undo_first": "Aquí se ha movido o contado. Deshazlo primero.",
+      "stocktake_stock_changed_one": "Las existencias han cambiado entretanto: ahora se espera {{count}} aquí. Comprueba la cantidad.",
+      "stocktake_stock_changed_other": "Las existencias han cambiado entretanto: ahora se esperan {{count}} aquí. Comprueba la cantidad."
     },
     "filters": {
       "all": "Todo",
       "elsewhere": "En otro lugar",
       "found": "Encontrado",
       "missing": "Falta",
-      "open": "Pendiente"
+      "open": "Pendiente",
+      "uncounted": "Sin contar"
     },
     "finish": {
       "button": "Terminar",
@@ -1795,7 +1799,8 @@
       "found": "Por ahora no se ha encontrado nada.",
       "missing": "No falta nada.",
       "open": "Todo está marcado. Puedes terminar el recuento.",
-      "search": "Nada de aquí coincide con la búsqueda."
+      "search": "Nada de aquí coincide con la búsqueda.",
+      "uncounted": "Todo lo encontrado está contado."
     },
     "pageDescription": "Comprueba lo que hay de verdad, a solas o con otras personas.",
     "progress": "{{found}} de {{expected}} encontradas",
@@ -1844,7 +1849,37 @@
     "takeBack": "Deshacer",
     "tick": "{{name}} está",
     "unexpected": "no estaba en la lista",
-    "wholeInventory": "Todo el inventario"
+    "wholeInventory": "Todo el inventario",
+    "correct": "Lugar y cantidad de {{name}}",
+    "move": {
+      "all": "Mover aquí cada artículo que escanee",
+      "done": "movido de {{from}} a {{to}}",
+      "doneLoose": "movido a {{to}}",
+      "here": "Mover a {{place}}",
+      "undo": "Deshacer el movimiento"
+    },
+    "count": {
+      "add": "Los dos juntos: {{sum}}",
+      "again": "Contar de nuevo",
+      "conflict": "Entretanto {{name}} ya ha contado {{theirs}}, y tú {{mine}}. ¿Es el mismo lugar o el resto está en otro sitio?",
+      "conflictUnknown": "Entretanto alguien ya ha contado {{theirs}}, y tú {{mine}}. ¿Es el mismo lugar o el resto está en otro sitio?",
+      "done": "{{counted}} contados, {{expected}} esperados",
+      "expected_one": "Aquí se espera {{count}}.",
+      "expected_other": "Aquí se esperan {{count}}.",
+      "keep": "Dejarlo en {{count}}",
+      "label": "Cantidad de {{name}}",
+      "lent_one": "{{count}} más está prestado.",
+      "lent_other": "{{count}} más están prestados.",
+      "open": "Introducir una cantidad",
+      "other": "Otra",
+      "replace": "{{count}} es correcto",
+      "right": "{{count}} es correcto",
+      "undo": "Deshacer el recuento"
+    },
+    "piece": {
+      "back": "De nuevo en existencias",
+      "gone": "El número de serie {{number}} está marcado como no disponible."
+    }
   },
   "purchases": {
     "allShops": "Todas las tiendas",

@@ -3020,6 +3020,25 @@
     "belongsNowhere": "Liegt bisher an keinem Ort",
     "belongsTo": "Gehört nach: {{place}}",
     "cancel": "Abbrechen",
+    "correct": "Ort und Anzahl von {{name}}",
+    "count": {
+      "add": "Beides zusammen: {{sum}}",
+      "again": "Neu zählen",
+      "conflict": "{{name}} hat inzwischen schon {{theirs}} gezählt und du {{mine}}. Ist es derselbe Ort, oder liegt der Rest woanders?",
+      "conflictUnknown": "Inzwischen hat schon jemand {{theirs}} gezählt und du {{mine}}. Ist es derselbe Ort, oder liegt der Rest woanders?",
+      "done": "{{counted}} gezählt, {{expected}} erwartet",
+      "expected_one": "{{count}} hier erwartet.",
+      "expected_other": "{{count}} hier erwartet.",
+      "keep": "Bei {{count}} lassen",
+      "label": "Anzahl von {{name}}",
+      "lent_one": "{{count}} weiteres Stück ist ausgeliehen.",
+      "lent_other": "{{count}} weitere Stück sind ausgeliehen.",
+      "open": "Anzahl eingeben",
+      "other": "Andere",
+      "replace": "{{count}} stimmt",
+      "right": "{{count}} stimmt",
+      "undo": "Zählung rückgängig machen"
+    },
     "delete": "Löschen",
     "deleteConfirm": "Die Inventur „{{name}}“ mit ihrem Ergebnis löschen? Die Einträge selbst bleiben, wie sie sind.",
     "empty": "In diesem Inventar gibt es noch keine Inventur.",
@@ -3030,14 +3049,18 @@
       "placeGone": "Diesen Ort gibt es nicht mehr.",
       "reload": "Die neuesten Änderungen konnten nicht geladen werden. Die Liste ist vielleicht nicht aktuell.",
       "stocktake_entry_not_found": "Das ist nicht im Inventar dieser Inventur.",
-      "stocktake_finished": "Diese Inventur ist abgeschlossen, daran lässt sich nichts mehr ändern."
+      "stocktake_finished": "Diese Inventur ist abgeschlossen, daran lässt sich nichts mehr ändern.",
+      "stocktake_stock_changed_one": "Der Bestand hat sich inzwischen geändert: Jetzt wird hier {{count}} erwartet. Bitte prüfe die Anzahl.",
+      "stocktake_stock_changed_other": "Der Bestand hat sich inzwischen geändert: Jetzt werden hier {{count}} erwartet. Bitte prüfe die Anzahl.",
+      "stocktake_undo_first": "Das wurde hier verschoben oder gezählt. Mach das zuerst rückgängig."
     },
     "filters": {
       "all": "Alle",
       "elsewhere": "Woanders",
       "found": "Gefunden",
       "missing": "Fehlt",
-      "open": "Offen"
+      "open": "Offen",
+      "uncounted": "Nicht gezählt"
     },
     "finish": {
       "button": "Abschließen",
@@ -3059,6 +3082,13 @@
     "loading": "Wird geladen …",
     "missingCount_one": "{{count}} Eintrag fehlt.",
     "missingCount_other": "{{count}} Einträge fehlen.",
+    "move": {
+      "all": "Jeden Artikel, den ich scanne, hierher verschieben",
+      "done": "verschoben von {{from}} nach {{to}}",
+      "doneLoose": "verschoben nach {{to}}",
+      "here": "Nach {{place}} verschieben",
+      "undo": "Verschieben rückgängig machen"
+    },
     "name": "Name",
     "noPlace": "An keinem Ort",
     "notFound": "Diese Inventur gibt es nicht",
@@ -3068,9 +3098,14 @@
       "found": "Bisher wurde nichts gefunden.",
       "missing": "Es fehlt nichts.",
       "open": "Alles ist abgehakt. Du kannst die Inventur abschließen.",
-      "search": "Hier passt nichts zur Suche."
+      "search": "Hier passt nichts zur Suche.",
+      "uncounted": "Alles Gefundene ist gezählt."
     },
     "pageDescription": "Prüfe allein oder mit anderen, was wirklich da ist.",
+    "piece": {
+      "back": "Wieder im Bestand",
+      "gone": "Die Seriennummer {{number}} ist als nicht mehr vorhanden vermerkt."
+    },
     "progress": "{{found}} von {{expected}} gefunden",
     "rename": "Umbenennen",
     "retry": "Noch einmal versuchen",

@@ -140,6 +140,8 @@ def _line_data(line, tree, entry, state, lent):
             "lent": line.lent,
             "before": line.quantity_before,
             "change": line.quantity_change,
+            # The recorded pieces that it marked as gone.
+            "gone": line.gone_pieces,
             "by": person(line.counted_by),
             "at": line.counted_at,
         } if line.counted is not None else None,

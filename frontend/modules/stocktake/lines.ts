@@ -28,6 +28,7 @@ export const FILTERS = {
   open: isOpen,
   found: (line: Line) => line.found_at !== null,
   elsewhere: isElsewhere,
+  uncounted: (line: Line) => line.found_at !== null && Boolean(line.now?.ask) && line.count === null,
   all: () => true,
 }
 export type Filter = keyof typeof FILTERS

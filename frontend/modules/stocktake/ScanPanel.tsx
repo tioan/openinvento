@@ -6,10 +6,13 @@ import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
 import { BarcodeInputForm } from "@/components/qr-bar-code/BarcodeInputForm"
 import Scanner from "@/components/qr-bar-code/Scanner"
 import { Button } from "@/components/ui/button"
-import type { CodeLookupMatch } from "@/utils/api/inventory"
+import { Switch } from "@/components/ui/switch"
+import type { CodeLookupMatch, SerialNumberMatch } from "@/utils/api/inventory"
+import { announceArticleQuantity } from "@/utils/article-quantity"
 import { isPlace, isUnanswered } from "@/utils/scan-actions"
 import { lookupScannedCode } from "@/utils/scan-code"
 
+import Corrections from "./Corrections"
 import { errorCode, joinPath, stocktakeApi, stocktakeErrorMessage, type FoundResult, type Line, type Stocktake } from "./api"
 import { isOpen } from "./lines"
 
@@ -23,7 +26,9 @@ type Position = {
   around: Here | null
 }
 type Scan = { id: number; code: string; at: Position }
-type Card = { id: number } & (FoundResult | { place: Here })
+/** target: the place that the entry was seen in. piece: it was found by the number of a piece that is marked as gone. */
+type FoundCard = FoundResult & { target: Here | null; piece: SerialNumberMatch | null; failure: string }
+type Card = { id: number } & (FoundCard | { place: Here })
 
 type ScanPanelProps = {
   stocktake: Stocktake
@@ -34,16 +39,21 @@ type ScanPanelProps = {
   onHere: (here: Here | null) => void
   onFound: (results: FoundResult[]) => void
   onTakeBack: (line: Line) => Promise<void>
-  /** Somebody else has finished it. */
-  onFinished: () => void
+  onChange: (line: Line, moved: boolean) => void
+  /** The list isn't up to date any more, for example because somebody else has finished it. */
+  onOutdated: () => void
 }
 
 /** The scanner of a stocktake: scanning a place means being there, scanning a box or an article ticks it off. */
-export default function ScanPanel({ stocktake, lines, input, onInput, here, onHere, onFound, onTakeBack, onFinished }: ScanPanelProps) {
+export default function ScanPanel({ stocktake, lines, input, onInput, here, onHere, onFound, onTakeBack, onChange, onOutdated }: ScanPanelProps) {
   const { t } = useTranslation()
   const nextId = useRef(0)
   // The next code of the queue can come before the page is drawn again, so it reads these from here.
   const position = useRef<Position>({ here, around: null })
+  // Everything that is scanned here is moved here. Like the position, the next code of the queue reads it from the ref.
+  const [moving, setMoving] = useState(false)
+  const movesAll = useRef(false)
+  const panel = useRef<HTMLElement>(null)
   const [card, setCard] = useState<Card | null>(null)
   const [unsaved, setUnsaved] = useState<Scan[]>([])
   const [retrying, setRetrying] = useState(false)
@@ -82,16 +92,26 @@ export default function ScanPanel({ stocktake, lines, input, onInput, here, onHe
     }
     // Also if ticking it off fails: the person is there.
     if (match.type === "box" && !again) goTo(place, at.around)
-    const seenIn = (isPlace(match) ? at.around : at.here)?.uuid ?? stocktake.place
-    const [result] = await stocktakeApi.found(stocktake.uuid, { entries: [match.uuid], seen_in: seenIn, how: "scan" })
+    const target = (isPlace(match) ? at.around : at.here) ?? (stocktake.place ? { uuid: stocktake.place, name: stocktake.place_name } : null)
+    const [result] = await stocktakeApi.found(stocktake.uuid, { entries: [match.uuid], seen_in: target?.uuid ?? null, how: "scan" })
     onFound([result])
-    setCard({ id, ...result })
+    let failure = ""
+    // Not a box: it is scanned to say where one is. And nothing that was moved before, that may be a second pile of it.
+    if (movesAll.current && target && match.type === "article" && result.elsewhere && !result.line.moved) {
+      try {
+        result.line = await stocktakeApi.move(stocktake.uuid, match.uuid, target.uuid, result.line.now?.parent ?? null)
+        onChange(result.line, true)
+      } catch (reason) {
+        failure = explain(reason).message
+      }
+    }
+    setCard({ id, ...result, target, piece: match.serial_number?.gone ? match.serial_number : null, failure })
     // Not in Safari.
     navigator.vibrate?.(60)
   }
 
   function explain(reason: unknown) {
-    if (errorCode(reason) === "stocktake_finished") onFinished()
+    if (errorCode(reason) === "stocktake_finished") onOutdated()
     // Whoever scans on is at the place of the stocktake again.
     if (errorCode(reason) === "invalid_parameter") goTo(null, null)
     return new Error(stocktakeErrorMessage(t, reason))
@@ -127,8 +147,11 @@ export default function ScanPanel({ stocktake, lines, input, onInput, here, onHe
   const toggle = (kind: ScanInput) => onInput(input === kind ? null : kind)
   const start = stocktake.place_name || t("stocktake.wholeInventory")
 
+  // Otherwise the next code would go nowhere, because the field for the number is gone.
+  const scanOn = () => panel.current?.querySelector<HTMLInputElement>("form input")?.focus({ preventScroll: true })
+
   return (
-    <section className="grid gap-4 rounded-xl border bg-card p-4" aria-label={t("stocktake.scan.title")}>
+    <section ref={panel} className="grid gap-4 rounded-xl border bg-card p-4" aria-label={t("stocktake.scan.title")}>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant={input === "camera" ? "default" : "outline"} aria-pressed={input === "camera"} onClick={() => toggle("camera")}>
           <CameraIcon />{t("stocktake.scan.camera")}
@@ -148,12 +171,24 @@ export default function ScanPanel({ stocktake, lines, input, onInput, here, onHe
         )}
       </div>
 
+      <label className="flex items-center gap-3 text-sm">
+        <Switch checked={moving} onCheckedChange={(checked) => { movesAll.current = checked; setMoving(checked) }} />
+        {t("stocktake.move.all")}
+      </label>
+
       {input === "camera" && <Scanner continuous waiting={question !== null} onClose={() => onInput(null)} onCodeDetected={handleCode} />}
       {input === "external" && <BarcodeInputForm onSubmit={handleCode} />}
 
       {/* Always there, so that screen readers announce the first one too. */}
       <div aria-live="polite">
-        {card && <LastScan key={card.id} card={card} onTakeBack={onTakeBack} onTakenBack={() => setCard(null)} />}
+        {card && ("place" in card ? (
+          <p className="flex items-center gap-2 rounded-lg border p-3 text-sm" data-scan="place"><MapPinIcon className="size-5 shrink-0 text-primary" />{t("stocktake.scan.nowHere", { place: card.place.name })}</p>
+        ) : (
+          <LastScan
+            key={card.id} stocktake={stocktake.uuid} card={card} line={lines.find(({ id }) => id === card.line.id) ?? card.line}
+            onTakeBack={onTakeBack} onTakenBack={() => setCard(null)} onChange={onChange} onOutdated={onOutdated} onCounted={input === "external" ? scanOn : undefined}
+          />
+        ))}
       </div>
 
       {unsaved.length > 0 && (
@@ -169,13 +204,22 @@ export default function ScanPanel({ stocktake, lines, input, onInput, here, onHe
   )
 }
 
-function LastScan({ card, onTakeBack, onTakenBack }: { card: Card; onTakeBack: (line: Line) => Promise<void>; onTakenBack: () => void }) {
+type LastScanProps = Pick<ScanPanelProps, "onTakeBack" | "onChange" | "onOutdated"> & {
+  stocktake: string
+  card: FoundCard
+  /** As it is now, the card has it as it was right after the scan. */
+  line: Line
+  onTakenBack: () => void
+  onCounted?: () => void
+}
+
+function LastScan({ stocktake, card, line, onTakeBack, onTakenBack, onChange, onOutdated, onCounted }: LastScanProps) {
   const { t, i18n } = useTranslation()
   const [busy, setBusy] = useState(false)
-  if ("place" in card) {
-    return <p className="flex items-center gap-2 rounded-lg border p-3 text-sm" data-scan="place"><MapPinIcon className="size-5 shrink-0 text-primary" />{t("stocktake.scan.nowHere", { place: card.place.name })}</p>
-  }
-  const { line, already, elsewhere } = card
+  const [piece, setPiece] = useState(card.piece)
+  const [failure, setFailure] = useState(card.failure)
+  const { already, target } = card
+  const elsewhere = card.elsewhere && line.now?.parent !== target?.uuid
   const wrong = elsewhere || !line.expected
   const time = line.found_at && new Date(line.found_at).toLocaleTimeString(i18n.language, { timeStyle: "short" })
   const Icon = wrong ? CircleAlertIcon : CircleCheckIcon
@@ -184,6 +228,20 @@ function LastScan({ card, onTakeBack, onTakenBack }: { card: Card; onTakeBack: (
     setBusy(true)
     await onTakeBack(line)
     onTakenBack()
+  }
+
+  async function pieceBack(uuid: string) {
+    setBusy(true)
+    setFailure("")
+    try {
+      const changed = await stocktakeApi.pieceBack(stocktake, line.entry, uuid)
+      if (changed.now?.quantity !== undefined) announceArticleQuantity({ article: line.entry, quantity: changed.now.quantity })
+      onChange(changed, false)
+      setPiece(null)
+    } catch (reason) {
+      setFailure(stocktakeErrorMessage(t, reason))
+    }
+    setBusy(false)
   }
 
   return (
@@ -197,8 +255,18 @@ function LastScan({ card, onTakeBack, onTakenBack }: { card: Card; onTakeBack: (
         </p>
         {elsewhere && <p>{line.now?.path.length ? t("stocktake.belongsTo", { place: joinPath(line.now.path) }) : t("stocktake.belongsNowhere")}</p>}
         {!line.expected && <p>{t("stocktake.unexpected")}</p>}
+        <div className="mt-2 grid gap-2">
+          {failure && <p role="alert" className="text-destructive">{failure}</p>}
+          {piece?.piece && (
+            <div className="grid justify-items-start gap-2">
+              <p>{t("stocktake.piece.gone", { number: piece.serial_number })}</p>
+              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void pieceBack(piece.piece ?? "")}>{t("stocktake.piece.back")}</Button>
+            </div>
+          )}
+          <Corrections stocktake={stocktake} line={line} target={card.elsewhere ? target : null} onChange={onChange} onOutdated={onOutdated} onCounted={onCounted} />
+        </div>
       </div>
-      {!already && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void takeBack()}>{t("stocktake.takeBack")}</Button>}
+      {!already && !line.moved && !line.count && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void takeBack()}>{t("stocktake.takeBack")}</Button>}
     </div>
   )
 }
