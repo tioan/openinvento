@@ -5,6 +5,11 @@ import { warrantyEnd, type WarrantyDraft } from "./warranty"
 /** A piece of a line: a recorded one, or a new one without an id. */
 export type PieceDraft = { key: string; piece: string | null; serial_number: string; note: string; gone: boolean; warranty: string }
 
+/** What is typed into the fields for a new piece, but not added yet. */
+export type TypedPiece = { number: string; note: string }
+
+export const NOTHING_TYPED: TypedPiece = { number: "", note: "" }
+
 /** A line of the form. Numbers stay texts until it is sent, so half-typed ones aren't changed. */
 export type LineDraft = {
   key: number
@@ -19,6 +24,7 @@ export type LineDraft = {
   price: string
   priceUnknown: boolean
   pieces: PieceDraft[]
+  typedPiece: TypedPiece
   warranty: WarrantyDraft
   // The warranty comes from the article and not from the member.
   warrantyFilled: boolean
@@ -30,7 +36,7 @@ export function newLine(changes: Partial<LineDraft> = {}): LineDraft {
   lastKey += 1
   return {
     key: lastKey, kind: "new", entry: "", name: "", parent: "", category: "", quantity: "1", priceFor: "line", price: "",
-    priceUnknown: false, pieces: [], warranty: { unit: "months", value: "" }, warrantyFilled: false, ...changes,
+    priceUnknown: false, pieces: [], typedPiece: NOTHING_TYPED, warranty: { unit: "months", value: "" }, warrantyFilled: false, ...changes,
   }
 }
 
@@ -48,6 +54,11 @@ export function toNewPieces(pieces: PieceDraft[]): NewLinePiece[] {
   return pieces.map(({ piece, serial_number, note, warranty }) => ({
     ...(piece ? { piece } : { serial_number, note }), warranty_until: warranty || null,
   }))
+}
+
+/** The number or note that would be lost on saving, or "". With all pieces recorded the fields are hidden. */
+export function notAddedYet({ number, note }: TypedPiece, pieces: PieceDraft[], max: number) {
+  return pieces.length < max ? number.trim() || note.trim() : ""
 }
 
 /** Months of warranty the member has typed, but no date to count them from. */

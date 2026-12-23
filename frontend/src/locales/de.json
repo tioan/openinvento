@@ -740,6 +740,8 @@
       "serial_number_exists": "Dieser Artikel hat schon ein Stück mit der Seriennummer {{serial_number}}.",
       "serial_number_in_field": "Dieser Artikel hat die Seriennummer {{serial_number}} in einem Feld, die übernommen werden muss. Schließe das hier und versuche es noch einmal.",
       "undo": "Das konnte nicht entfernt werden.",
+      "pieceNotAdded": "„{{typed}}“ ist noch nicht hinzugefügt. Wähle „Hinzufügen“ daneben oder leere das Feld.",
+      "pieceNotAddedInLine": "Artikel {{line}}: „{{typed}}“ ist noch nicht hinzugefügt. Wähle „Hinzufügen“ daneben oder leere das Feld.",
       "warrantyDate": "Artikel {{line}}: Gib das Kaufdatum an oder statt der Monate den letzten Tag der Garantie."
     },
     "fields": {

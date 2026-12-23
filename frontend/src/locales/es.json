@@ -550,6 +550,8 @@
       "serial_number_exists": "Este artículo ya tiene una unidad con el número de serie {{serial_number}}.",
       "serial_number_in_field": "Este artículo tiene el número de serie {{serial_number}} en un campo y hay que pasarlo a una unidad. Cierra esto e inténtalo de nuevo.",
       "undo": "No se ha podido quitar.",
+      "pieceNotAdded": "«{{typed}}» aún no se ha añadido. Elige «Añadir» al lado o vacía el campo.",
+      "pieceNotAddedInLine": "Artículo {{line}}: «{{typed}}» aún no se ha añadido. Elige «Añadir» al lado o vacía el campo.",
       "warrantyDate": "Artículo {{line}}: indica la fecha de compra o, en lugar de los meses, el último día de la garantía."
     },
     "fields": {

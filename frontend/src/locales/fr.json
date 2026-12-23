@@ -550,6 +550,8 @@
       "serial_number_exists": "Cet article a déjà un exemplaire avec le numéro de série {{serial_number}}.",
       "serial_number_in_field": "Cet article a le numéro de série {{serial_number}} dans un champ, et il faut le reprendre. Fermez ceci et réessayez.",
       "undo": "La suppression a échoué.",
+      "pieceNotAdded": "« {{typed}} » n’est pas encore ajouté. Choisissez « Ajouter » à côté ou videz le champ.",
+      "pieceNotAddedInLine": "Article {{line}} : « {{typed}} » n’est pas encore ajouté. Choisissez « Ajouter » à côté ou videz le champ.",
       "warrantyDate": "Article {{line}} : indiquez la date d’achat ou, au lieu des mois, le dernier jour de la garantie."
     },
     "fields": {

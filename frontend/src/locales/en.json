@@ -740,6 +740,8 @@
       "serial_number_exists": "This article already has a piece with the serial number {{serial_number}}.",
       "serial_number_in_field": "This article has the serial number {{serial_number}} in a field, which has to be taken over. Close this and try again.",
       "undo": "It couldn’t be removed.",
+      "pieceNotAdded": "“{{typed}}” isn’t added yet. Choose “Add” next to it, or empty the field.",
+      "pieceNotAddedInLine": "Article {{line}}: “{{typed}}” isn’t added yet. Choose “Add” next to it, or empty the field.",
       "warrantyDate": "Article {{line}}: enter the date of purchase, or the last day of the warranty instead of months."
     },
     "fields": {
