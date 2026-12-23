@@ -21,6 +21,8 @@ from .serializers import AIAssistantSettingsSerializer
 logger = logging.getLogger(__name__)
 
 MAX_TOOL_CALL_ROUNDS = 10
+# Some models, such as qwen3, now and then stop without an answer. Then the chat asks again this many times.
+MAX_EMPTY_REPLIES = 2
 
 
 class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
@@ -64,6 +66,8 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
             tools = inventory_tool_specs()
             searched_entries = {}
             created_entries = {}
+            changed = False
+            empty_replies = 0
 
             def remember_entries(target, output):
                 """Remember entries from a tool output, which may be a single entry or a list of entries. Only remember valid entries that have a UUID and are not already remembered."""
@@ -80,6 +84,7 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                     }
 
             def execute_tool(name, arguments):
+                nonlocal changed
                 logger.info(
                     "LLM requested inventory tool: provider=%s name=%s",
                     provider.provider,
@@ -90,6 +95,8 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                     remember_entries(searched_entries, output)
                 elif name in ("create_entry", "create_entries"):
                     remember_entries(created_entries, output)
+                if name in ("create_entry", "create_entries", "update_entry", "delete_entry"):
+                    changed = True
                 return output
 
             if provider.provider in ("openai", "ollama"):
@@ -97,7 +104,10 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                     result = generate_reply(provider.provider, provider.model_name, provider.api_key, messages, tools=tools, tool_executor=execute_tool)
                     if not isinstance(result, dict) or not result.get("tool_calls"):
                         reply = result.get("content") if isinstance(result, dict) else result
-                        break
+                        if (isinstance(reply, str) and reply.strip()) or empty_replies == MAX_EMPTY_REPLIES:
+                            break
+                        empty_replies += 1
+                        continue
                     messages.append(result)
                     for call in result["tool_calls"]:
                         import json
@@ -123,7 +133,10 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                 f"The configured LLM provider could not complete the request: {error_message}"
             ) from exc
         if not isinstance(reply, str) or not reply.strip():
-            raise APIException("The configured LLM provider returned an empty reply.")
+            if not changed:
+                raise APIException("The configured LLM provider returned an empty reply.")
+            # An error would look as if nothing had been saved.
+            reply = "The changes were saved, but the model did not write an answer."
         entries = created_entries if created_entries else searched_entries
         return Response({"reply": reply.strip(), "entries": list(entries.values())})
 
