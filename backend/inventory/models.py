@@ -155,6 +155,7 @@ INVENTORY_IDENTIFIER_LENGTH = 5  # About 33 million combinations.
 ENTRY_IDENTIFIER_LENGTH = 7  # About 34 billion combinations per inventory.
 # A category's prefix comes in front of those 7 characters, so it doesn't reduce the combinations.
 CATEGORY_PREFIX_MAX_LENGTH = 4
+SERIAL_NUMBER_MAX_LENGTH = 100
 
 def generate_random_code(length=10):
     return ''.join(secrets.choice(CODE_CHARACTERS) for _ in range(length))
@@ -544,3 +545,48 @@ class Barcode(models.Model):
 
     def __str__(self):
         return f"{self.entry}: {self.value}"
+
+
+def serial_number_key(serial_number):
+    """Serial numbers are compared without spaces at the ends and without regard to capitals."""
+    return str(serial_number).strip().lower()
+
+
+class Piece(models.Model):
+    """One item of an article with its own serial number or note (inventory/pieces.py).
+
+    The quantity of the article stays the truth, so not every item needs a piece. A piece that is gone is kept with
+    the time it left, so a scan still finds it and it can come back.
+    """
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, primary_key=True, editable=False)
+    entry = models.ForeignKey(InventoryEntry, on_delete=models.CASCADE, related_name="pieces")
+    serial_number = models.CharField(max_length=SERIAL_NUMBER_MAX_LENGTH, blank=True, default="")
+    # The number as it is compared. SQLite only ignores the case of ASCII letters, so the database can't do that itself.
+    serial_number_key = models.TextField(blank=True, default="", editable=False)
+    note = models.CharField(max_length=200, blank=True, default="")
+    gone_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("created_at", "uuid")
+        constraints = (
+            models.UniqueConstraint(
+                fields=("entry", "serial_number_key"),
+                condition=~models.Q(serial_number_key=""),
+                name="unique_entry_serial_number",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(serial_number="", note=""),
+                name="piece_has_serial_number_or_note",
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.entry}: {self.serial_number or self.note}"
+
+    def save(self, *args, **kwargs):
+        self.serial_number_key = serial_number_key(self.serial_number)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "serial_number" in update_fields:
+            kwargs["update_fields"] = {*update_fields, "serial_number_key"}
+        super().save(*args, **kwargs)

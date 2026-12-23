@@ -69,6 +69,18 @@ class ApiError(Enum):
     LABEL_NOT_PRINTABLE = (400, "The label cannot be printed.")
     LABEL_NAME_UNPRINTABLE = (400, "The label font cannot print some characters of the name.")
 
+    # Pieces with their own serial number
+    PIECE_NOT_FOUND = (400, "This article has no such piece.")
+    PIECE_ALREADY_GONE = (400, "This piece is no longer in stock already.")
+    PIECE_ALREADY_IN_STOCK = (400, "This piece is in stock already.")
+    PIECE_INCOMPLETE = (400, "A piece needs a serial number or a note.")
+    PIECES_ONLY_FOR_ARTICLES = (400, "Only articles can have pieces.")
+    MORE_PIECES_THAN_STOCK = (400, "There would be more pieces than the article has in stock.")
+    SERIAL_NUMBER_EXISTS = (400, "This article already has a piece with this serial number.")
+    SERIAL_NUMBER_TOO_LONG = (400, "The serial number in the category field is too long for a piece. Shorten it first.")
+    SERIAL_NUMBER_IN_FIELD = (400, "The article has a serial number in its category field, which has to be taken over.")
+    SERIAL_NUMBER_IN_PIECES = (400, "The serial numbers of this article belong to its pieces.")
+
     # Inventories and uploads
     INVITES_DISABLED = (403, "Inventory user invites are disabled.")
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")

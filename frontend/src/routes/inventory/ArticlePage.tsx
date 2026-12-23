@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useEffectEvent, useId, useState, type ChangeEvent, type FormEvent } from "react"
+import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { ArrowLeft, Download, FileText, Info, Paperclip, Plus, Save, Tags, Trash2, Upload } from "lucide-react"
-import { Link, useBlocker, useNavigate, useParams } from "react-router"
+import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
@@ -22,10 +22,19 @@ import { compressArticleImage } from "@/utils/article-image"
 import { getMediaUrl } from "@/utils/api/base"
 import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
-import type { Tag } from "@/utils/api/inventory"
+import type { PiecesState, Tag } from "@/utils/api/inventory"
+import { ArticlePieces } from "@/components/inventory/article-pieces"
+import { GonePiecesDialog } from "@/components/inventory/gone-pieces-dialog"
+import { pieceErrorMessage, piecesInStock, SERIAL_NUMBER_KEY } from "@/utils/pieces"
 
+// A link can lead from one article to another. The key starts over then, because the form keeps its values otherwise.
 export default function ArticlePage() {
   const { articleId } = useParams()
+  return <ArticleDetails key={articleId} articleId={articleId} />
+}
+
+function ArticleDetails({ articleId }: { articleId: string | undefined }) {
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const {t} = useTranslation()
 
@@ -55,6 +64,11 @@ export default function ArticlePage() {
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [attachments, setAttachments] = useState<ArticleAttachment[]>([])
   const [attachmentBusy, setAttachmentBusy] = useState(false)
+  const [pieces, setPieces] = useState<PiecesState | null>(null)
+  // Set while the page asks which pieces are gone, before it saves a lower quantity.
+  const [goneQuestion, setGoneQuestion] = useState<{ quantity: number; count: number; unrecorded: number } | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const typedQuantity = useRef<string | null>(null)
   const attachmentInputId = useId()
   const imageInputId = useId()
   const [unsavedChanges, setUnsavedChanges] = useState(false)
@@ -133,19 +147,37 @@ export default function ArticlePage() {
           .map((field) => field.uuid),
       ))
       setRemovedGlobalFieldIds(new Set())
-      // Load attachments last: if this fails, the form still holds the article's location and category,
+      // Load pieces and attachments last: if this fails, the form still holds the article's location and category,
       // so saving another change doesn't clear them.
-      if (fetchedArticle) setAttachments(await inventoryApi.listArticleAttachments(fetchedArticle.uuid))
+      if (fetchedArticle) await Promise.all([
+        inventoryApi.getPieces(fetchedArticle.uuid).then(setPieces),
+        inventoryApi.listArticleAttachments(fetchedArticle.uuid).then(setAttachments),
+      ])
     }
     catch (reason) {
       setError(reason instanceof Error ? reason.message : translate("articles.page.errors.load")) } })()
     }, [articleId])
   
   
-  async function save(event: FormEvent<HTMLFormElement>) {
+  function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!article) return
-    const formElement = event.currentTarget
+    const quantity = Number(new FormData(event.currentTarget).get("quantity") || 0)
+    const recorded = pieces ? piecesInStock(pieces).length : 0
+    if (recorded > 0 && quantity < article.quantity) {
+      setGoneQuestion({
+        quantity,
+        // More pieces than stock: those that were too many before are gone too.
+        count: Math.max(article.quantity, recorded) - quantity,
+        unrecorded: Math.max(article.quantity - recorded, 0),
+      })
+      return
+    }
+    void saveArticle(event.currentTarget)
+  }
+
+  async function saveArticle(formElement: HTMLFormElement, gonePieces: string[] = []) {
+    if (!article) return
     const form = new FormData(formElement)
     const value = (key: string) => form.get(key)?.toString() || null
     setSaving(true); setError("")
@@ -193,6 +225,7 @@ export default function ArticlePage() {
       payload.append("field_values_remove_input", JSON.stringify([...removedGlobalFieldIds]))
       payload.append("barcodes_input", barcodesPayload(barcodes))
       payload.append("icon", selectedIcon || "")
+      if (gonePieces.length > 0) payload.append("gone_pieces", JSON.stringify(gonePieces))
       if (image) payload.append("image", image)
       else if (imageChanged) payload.append("image", "")
 
@@ -207,9 +240,54 @@ export default function ArticlePage() {
       setPendingNavigation(next.box ? `/app/boxes/${next.box}` : next.area ? `/app/areas/${next.area}` : "/app/areas")
 
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("articles.page.errors.save")) 
+      setError(pieceErrorMessage(t, reason, t("articles.page.errors.save")))
     }
     finally { setSaving(false) }
+  }
+
+  // The pieces are saved apart from the form, so the form gets the new quantity and loses the serial number.
+  // A quantity that was typed but not saved stays, although the field starts over with the new one.
+  function changePieces(next: PiecesState) {
+    const unsaved = unsavedQuantity()
+    if (unsaved !== null) typedQuantity.current = String(unsaved)
+    setPieces(next)
+    setArticle((current) => current && {
+      ...current,
+      quantity: next.quantity,
+      field_values: next.pieces.length > 0 && next.field_serial_number === null
+        ? current.field_values.filter((value) => value.key !== SERIAL_NUMBER_KEY)
+        : current.field_values,
+    })
+  }
+
+  useLayoutEffect(() => {
+    const input = formRef.current?.elements.namedItem("quantity")
+    if (typedQuantity.current !== null && input instanceof HTMLInputElement) input.value = typedQuantity.current
+    typedQuantity.current = null
+  }, [article?.quantity])
+
+  /** What is typed into a field of the form, or null if the form doesn't show it. */
+  const typed = (name: string) =>
+    formRef.current ? new FormData(formRef.current).get(name)?.toString().trim() ?? null : null
+
+  function unsavedQuantity() {
+    const quantity = typed("quantity")
+    return quantity && article && Number(quantity) !== article.quantity ? Number(quantity) : null
+  }
+
+  // Another category can be selected but not saved. The server still has the number then, and takes it over.
+  const typedSerialNumber = () => typed(`custom_${SERIAL_NUMBER_KEY}`) ?? pieces?.field_serial_number ?? ""
+
+  // The first pieces take over the stored number, so a corrected one that isn't saved yet is stored before.
+  async function storeTypedSerialNumber() {
+    const stored = pieces?.field_serial_number
+    const number = typedSerialNumber()
+    if (!article || !stored || stored === number) return
+    await inventoryApi.update("articles", article.uuid, {
+      field_values: article.field_values
+        .filter((value) => value.key === SERIAL_NUMBER_KEY && String(value.value ?? "").trim() === stored)
+        .map((value) => ({ ...value, value: number })),
+    })
   }
 
   async function chooseImage(event: ChangeEvent<HTMLInputElement>) {
@@ -293,11 +371,13 @@ export default function ArticlePage() {
   
   const relevantShelves = shelves.filter((shelf) => !selectedArea || shelf.area === selectedArea)
   const relevantBoxes = boxes.filter((box) => !selectedArea || box.area === selectedArea)
-  const articleFields = [
-    ...categoryFields.filter((field) => field.category === selectedCategory),
-    ...globalFields.filter((field) => selectedGlobalFieldIds.has(field.uuid)),
-  ]
-  const availableGlobalFields = globalFields.filter((field) => !selectedGlobalFieldIds.has(field.uuid))
+  // With pieces, the serial numbers are only there. A value can come back with an earlier category, though.
+  const isShown = (field: CategoryField) =>
+    field.key !== SERIAL_NUMBER_KEY || !pieces?.pieces.length || pieces.field_serial_number !== null
+  const shownCategoryFields = categoryFields.filter((field) => field.category === selectedCategory && isShown(field))
+  const shownGlobalFields = globalFields.filter((field) => selectedGlobalFieldIds.has(field.uuid) && isShown(field))
+  const articleFields = [...shownCategoryFields, ...shownGlobalFields]
+  const availableGlobalFields = globalFields.filter((field) => !selectedGlobalFieldIds.has(field.uuid) && isShown(field))
   const imageAttachments = attachments.filter((attachment) => attachment.is_image)
   const fileAttachments = attachments.filter((attachment) => !attachment.is_image)
 
@@ -348,7 +428,7 @@ export default function ArticlePage() {
           </p>
         )}
 
-        <form id="article-details-form" className="flex flex-col gap-6" onChange={() => setUnsavedChanges(true)} onSubmit={save}>
+        <form ref={formRef} id="article-details-form" className="flex flex-col gap-6" onChange={() => setUnsavedChanges(true)} onSubmit={save}>
           {/* Core Details and Location */}
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="grid content-start gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5">
@@ -541,11 +621,11 @@ export default function ArticlePage() {
             {articleFields.length > 0 && (
               <>
                 <CategoryFields
-                  fields={categoryFields.filter((field) => field.category === selectedCategory)}
+                  fields={shownCategoryFields}
                   values={article.field_values}
                 />
                 <CategoryFields
-                  fields={globalFields.filter((field) => selectedGlobalFieldIds.has(field.uuid))}
+                  fields={shownGlobalFields}
                   values={article.field_values}
                   onRemoveField={(field) => {
                     setSelectedGlobalFieldIds((current) => {
@@ -594,6 +674,32 @@ export default function ArticlePage() {
           </div>
           {imageAttachments.length > 0 && <ArticleImageGallery images={imageAttachments} onRemove={(attachment) => void deleteAttachment(attachment)} />}
         </section>
+        {pieces && (
+          // While the form is saved, a piece could change the stock and the form would overwrite it.
+          <fieldset disabled={saving} className="min-w-0">
+            <ArticlePieces
+              article={article.uuid}
+              quantity={article.quantity}
+              state={pieces}
+              highlighted={searchParams.get("piece")}
+              getFieldNumber={typedSerialNumber}
+              getUnsavedQuantity={unsavedQuantity}
+              onBeforeFirst={storeTypedSerialNumber}
+              onChange={changePieces}
+            />
+          </fieldset>
+        )}
+        {goneQuestion && pieces && (
+          <GonePiecesDialog
+            {...goneQuestion}
+            pieces={piecesInStock(pieces)}
+            onCancel={() => setGoneQuestion(null)}
+            onConfirm={(gone) => {
+              setGoneQuestion(null)
+              if (formRef.current) void saveArticle(formRef.current, gone)
+            }}
+          />
+        )}
         <Slot name="entry-details" entryUuid={article.uuid} entryType="article" className="mt-8" />
       </div>
     </section>

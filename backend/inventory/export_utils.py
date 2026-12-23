@@ -12,6 +12,7 @@ from .models import (
     CategoryField,
     EntryPhoto,
     InventoryEntry,
+    Piece,
 )
 from .serializers import (
     ArticleAttachmentSerializer,
@@ -20,6 +21,7 @@ from .serializers import (
     EntryPhotoSerializer,
     InventoryEntrySerializer,
     InventorySerializer,
+    PieceSerializer,
 )
 
 
@@ -72,7 +74,7 @@ def generate_inventory_csv_export(inventory):
         archive.writestr("inventory.csv", output.getvalue().encode("utf-8-sig"))
 
         entries = list(InventoryEntry.objects.filter(inventory=inventory).select_related("parent", "category").order_by("created_at"))
-        write_table(archive, "entries.csv", InventoryEntrySerializer, entries,
+        write_table(archive, "entries.csv", InventoryEntrySerializer, entries, excluded=("gone_pieces",),
                     extras={"image_archive_file": lambda entry, _record: archive_media(entry.image)})
         write_table(archive, "categories.csv", ArticleCategorySerializer,
                     list(ArticleCategory.objects.filter(inventory=inventory).order_by("created_at")))
@@ -84,6 +86,9 @@ def generate_inventory_csv_export(inventory):
         # Not the small version: it is made from the photo.
         write_table(archive, "photos.csv", EntryPhotoSerializer, photos, excluded=("image_small",),
                     extras={"image_archive_file": lambda photo, _record: archive_media(photo.image)})
+
+        write_table(archive, "pieces.csv", PieceSerializer,
+                    list(Piece.objects.filter(entry__inventory=inventory).order_by("created_at", "uuid")))
 
         attachments = list(ArticleAttachment.objects.filter(entry__inventory=inventory)
                            .select_related("entry").order_by("id"))
