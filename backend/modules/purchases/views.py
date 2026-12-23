@@ -1,6 +1,7 @@
 import os
 from datetime import date
 
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -25,6 +26,7 @@ from .models import (
     PurchaseReturn,
     PurchaseSettings,
     Receipt,
+    ReplacementValue,
 )
 from .recording import (
     add_line,
@@ -49,6 +51,7 @@ from .serializers import (
     NewPurchaseSerializer,
     PieceWarrantySerializer,
     ReceiptSerializer,
+    ReplacementValueSerializer,
     ReturnSerializer,
     SettingsSerializer,
     SetUpSerializer,
@@ -58,6 +61,7 @@ from .serializers import (
     purchase_data,
     receipt_data,
 )
+from .values import Note, article_data, load_values, noted, totals_data
 
 PAGE_SIZE = 50
 
@@ -422,3 +426,107 @@ class EntryView(PurchasesView):
             purchases = Purchase.objects.filter(inventory=entry.inventory, lines__entry=entry).distinct()
             data.update(entry_data(entry, list(self.loaded(purchases))))
         return Response(data)
+
+
+class InventoryValueView(PurchasesView):
+    """What everything in an inventory is worth, with its areas. Together they are the total."""
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        values = load_values(self.require(inventory, Level.SEE))
+        return Response({
+            "total": totals_data(values.total()),
+            "areas": [
+                {"uuid": str(area.pk), "name": area.name, **totals_data(values.total(area.pk))}
+                for area in values.areas()
+            ],
+            # Articles that are in no area.
+            "elsewhere": totals_data(values.total_outside_areas()),
+        })
+
+
+class ValuedArticlesView(PurchasesView):
+    """The articles that a total has a note about, in pages. With ?entry= only those in or below that entry."""
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        settings = self.require(inventory, Level.SEE)
+        try:
+            note = Note(request.query_params.get("note", ""))
+        except ValueError:
+            raise invalid_parameter("note") from None
+        entry = None
+        if entry_uuid := request.query_params.get("entry"):
+            try:
+                entry = InventoryEntry.objects.filter(uuid=entry_uuid, inventory=inventory).first()
+            except ValidationError:
+                raise invalid_parameter("entry") from None
+            if entry is None:
+                raise Http404
+        values = load_values(settings)
+        found = noted(values, note, None if entry is None else entry.pk)
+        page = Paginator(found, PAGE_SIZE).get_page(request.query_params.get("page"))
+        return Response({
+            "count": page.paginator.count,
+            "page": page.number,
+            "pages": page.paginator.num_pages,
+            "entry_name": entry.name if entry else None,
+            "articles": [
+                {
+                    "uuid": str(value.entry.pk),
+                    "name": value.entry.name,
+                    "quantity": value.entry.quantity,
+                    "place": values.place(value.entry),
+                }
+                for value in page.object_list
+            ],
+        })
+
+
+class EntryValueView(PurchasesView):
+    """What an article or everything in a box, shelf or area is worth. Without access it only says so."""
+
+    def get_entry(self, entry_uuid, **filters):
+        return get_object_or_404(
+            InventoryEntry.objects.select_related("inventory"),
+            uuid=entry_uuid, inventory__users=self.request.user, **filters,
+        )
+
+    def respond(self, entry):
+        settings = settings_of(entry.inventory)
+        data = access_data(self.request.user, entry.inventory, settings)
+        if data["can_see"]:
+            values = load_values(settings, entry)
+            data["total"] = totals_data(values.total(entry.pk))
+            if entry.type == "article":
+                data["article"] = article_data(values.articles[entry.pk])
+                data["has_contents"] = values.has_contents(entry.pk)
+        return Response(data)
+
+    def get(self, request, entry_uuid):
+        return self.respond(self.get_entry(entry_uuid))
+
+
+class ReplacementValueView(EntryValueView):
+    """Enter what one piece of an article would cost today, or remove that again."""
+
+    http_method_names = ("put", "delete", "options")
+
+    def get_article(self, entry_uuid):
+        entry = self.get_entry(entry_uuid, type="article")
+        return entry, self.require(entry.inventory, Level.RECORD)
+
+    def put(self, request, entry_uuid):
+        entry, settings = self.get_article(entry_uuid)
+        serializer = ReplacementValueSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        ReplacementValue.objects.update_or_create(
+            inventory=entry.inventory, entry=entry,
+            defaults={"currency": settings.currency, **serializer.validated_data},
+        )
+        return self.respond(entry)
+
+    def delete(self, request, entry_uuid):
+        entry, _ = self.get_article(entry_uuid)
+        ReplacementValue.objects.filter(inventory=entry.inventory, entry=entry).delete()
+        return self.respond(entry)

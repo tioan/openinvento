@@ -19,6 +19,7 @@ from .models import (
     Purchase,
     PurchaseReturn,
     Receipt,
+    ReplacementValue,
 )
 
 MAX_LINES = 200
@@ -179,6 +180,14 @@ class PieceWarrantySerializer(serializers.Serializer):
     """Null means the warranty of the line."""
 
     warranty_until = serializers.DateField(allow_null=True)
+
+
+class ReplacementValueSerializer(serializers.ModelSerializer):
+    currency = serializers.RegexField(CURRENCY_PATTERN, required=False)
+
+    class Meta:
+        model = ReplacementValue
+        fields = ("amount", "currency")
 
 
 class ReceiptSerializer(serializers.ModelSerializer):

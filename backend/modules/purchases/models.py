@@ -188,6 +188,30 @@ class PurchasedPiece(models.Model):
         return f"{self.line}: {self.serial_number or self.note}"
 
 
+class ReplacementValue(models.Model):
+    """What buying one piece of an article again would cost, entered by hand. Never mixed with purchase prices."""
+
+    # Where it was entered. Like a purchase it stays there when the article moves, and counts again if that comes back.
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="+")
+    entry = models.ForeignKey(
+        "inventory.InventoryEntry", on_delete=models.CASCADE, related_name="replacement_values",
+    )
+    # For one piece, unlike the amount of a line.
+    amount = models.DecimalField(**MONEY)
+    currency = models.CharField(
+        max_length=3, validators=[RegexValidator(CURRENCY_PATTERN, "Use a currency code of three letters.")],
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(fields=("inventory", "entry"), name="unique_replacement_value"),
+        )
+
+    def __str__(self):
+        return f"{self.entry}: {self.amount} {self.currency}"
+
+
 def receipt_upload_path(instance, filename):
     """Only a UUID: the original name can say what was bought and where."""
     return f"purchase-receipts/{uuid.uuid4()}{os.path.splitext(filename)[1].lower()}"

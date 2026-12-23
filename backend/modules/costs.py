@@ -4,7 +4,7 @@ The module that knows the prices registers a provider in the ready() of its AppC
 so neither has to import the other. The answer is not for everybody: whoever passes it on asks can_see_costs() first.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 from django.db import models
@@ -68,6 +68,12 @@ class Cost:
     prices: Prices | None = None
     # A price that counted is without postage and discount, because those couldn't be split.
     without_shares: bool = False
+    # The amount by its currency, each rounded to the cent. More than one only if the basis is CURRENCIES.
+    amounts: dict = field(default_factory=dict)
+    # How many of the pieces have no known price, so they are in none of the amounts. 0 if no price is known at all.
+    unknown: int = 0
+    # The average also counted for pieces that nobody has recorded a price for, or not one in its currency.
+    estimated: bool = False
 
 
 # (module name, provider, can_see), or None as long as no module has registered one.

@@ -119,16 +119,34 @@ def cost_of(article, quantity, piece_ids, preferred_currency):
     known = [part for part in parts if part[1] is not None]
     if not known:
         return Cost(own=len(own), prices=summary)
-    if len({currency for _, _, currency in known}) > 1:
-        return Cost(basis=Basis.CURRENCIES, own=len(own), prices=summary)
+    exact = {}
+    for pieces, price, part_currency in known:
+        exact[part_currency] = exact.get(part_currency, 0) + pieces * price
+    amounts = {part_currency: to_cent(Fraction(amount)) for part_currency, amount in exact.items()}
+    if others and summary is not None:
+        # The pieces that count in the currency of the average, and all that were bought.
+        counted = others + sum(line.price is not None and line.currency == currency for line in own)
+        estimated = summary.known < max(summary.bought, counted)
+    else:
+        estimated = False
+    fields = {
+        "own": len(own),
+        "prices": summary,
+        "without_shares": any(line.without_shares for line in used),
+        "amounts": amounts,
+        "unknown": sum(pieces for pieces, price, _ in parts if price is None),
+        "estimated": estimated,
+    }
+    if len(amounts) > 1:
+        return Cost(basis=Basis.CURRENCIES, **fields)
     if len(known) < len(parts):
         basis = Basis.AT_LEAST
     elif not others:
         basis = Basis.PIECE
     else:
         basis = Basis.PRICE if summary.lowest == summary.highest else Basis.AVERAGE
-    amount = to_cent(Fraction(sum(pieces * price for pieces, price, _ in known)))
-    return Cost(amount, known[0][2], basis, len(own), summary, any(line.without_shares for line in used))
+    [(currency, amount)] = amounts.items()
+    return Cost(amount, currency, basis, **fields)
 
 
 def answer_costs(inventory_id, questions, currency):
