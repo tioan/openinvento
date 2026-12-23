@@ -168,6 +168,36 @@ test.describe('in lists', () => {
     await expect(page.getByText(t('search.empty'))).toBeVisible()
   })
 
+  test('filter a box with boxes inside it', async ({ page }) => {
+    test.skip(!has('src/utils/boxes.ts'), 'no boxes inside boxes')
+    const id = stamp()
+    const area = await fixtures.entry(`Cellar ${id}`, { type: 'area' })
+    const outer = await fixtures.entry(`Outer ${id}`, { type: 'box', parent: area })
+    const inner = await fixtures.entry(`Inner ${id}`, { type: 'box', parent: outer })
+    const deepest = await fixtures.entry(`Deepest ${id}`, { type: 'box', parent: inner })
+    await fixtures.entry(`Empty ${id}`, { type: 'box', parent: outer })
+    await fixtures.entry(`Drill ${id}`, { parent: deepest })
+    await fixtures.entry(`Hammer ${id}`, { parent: outer })
+    for (let number = 1; number <= 8; number++) await fixtures.entry(`Screw ${number} ${id}`, { parent: outer })
+
+    await page.goto(`/app/boxes/${outer}`)
+    const headings = page.getByRole('main').getByRole('heading', { level: 3 })
+    // Two boxes and nine articles are directly in it.
+    await expect(headings).toHaveCount(11)
+    // What is deeper inside shows the box to open.
+    await page.getByRole('searchbox').fill('drill')
+    await expect(headings).toHaveText([`Inner ${id}`])
+    await page.getByRole('searchbox').fill('hammer')
+    await expect(headings).toHaveText([`Hammer ${id}`])
+    // The box itself is not part of its contents.
+    await page.getByRole('searchbox').fill('outer')
+    await expect(page.getByText(t('search.empty'))).toBeVisible()
+
+    // The page of the area only shows the outer box for it.
+    await page.goto(`/app/areas/${area}?q=drill`)
+    await expect(headings).toHaveText([`Outer ${id}`])
+  })
+
   test('filter a box and the areas', async ({ page }) => {
     const id = stamp()
     const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
