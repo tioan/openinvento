@@ -72,7 +72,7 @@ def create_server(inventory):
     async def create_entry(name: str, entry_type: str, parent: str = "", description: str = "", quantity: int = 1,
                      stock_tracking: bool = False, category: str = "", tags: list[str] | None = None,
                      icon: str = "") -> dict:
-        """Create an area, shelf, box, or article. For shelf/box, supply the UUID or printed identifier of a compatible parent; articles may be root entries."""
+        """Create an area, shelf, box, or article. For shelf/box, supply the UUID or printed identifier of a compatible parent; articles may be root entries. Find an existing parent with search_entries first."""
         return await run_tool("create_entry", {
             "name": name, "entry_type": entry_type, "parent": parent, "description": description,
             "quantity": quantity, "stock_tracking": stock_tracking, "category": category,
