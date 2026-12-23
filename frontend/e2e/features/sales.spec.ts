@@ -50,7 +50,7 @@ test('offer an article, keep two pieces, sell some and undo it', async ({ page }
   await expectFitsOnPhone(page)
 
   page.once('dialog', (question) => void question.accept())
-  await sale.getByRole('button').click()
+  await sale.getByRole('button', { name: t('sales.undoTitle', { name }), exact: true }).click()
   await expect(sale).toHaveCount(0)
   await expect(offer).toContainText(t('sales.countForSale_other', { count: 8, quantity: 10 }))
 })
