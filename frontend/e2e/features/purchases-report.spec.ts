@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { day, has, locale, t } from '../support.ts'
+import { call, selectedInventory } from './api.ts'
 import { button, createArticle, expectFitsOnPhone } from './helpers.ts'
 import { card, field, line, money, openPurchases, pick, price } from './purchases.ts'
 
@@ -191,6 +192,27 @@ test('a recorded piece is chosen and marked as gone', async ({ page }) => {
   await button(page, 'purchases.disposals.add').click()
   await expect(dialog.getByRole('checkbox', { name: t('purchases.returns.removeStock') })).toBeVisible()
   await expect(dialog.getByRole('checkbox', { name: serial })).toHaveCount(0)
+})
+
+test('a sold piece is not offered for a disposal', async ({ page }) => {
+  skipWithoutDisposals()
+  test.skip(!has('../backend/modules/sold.py'), 'purchases do not know what was sold')
+  const radio = `Radio ${id}`
+  await createArticle(page, radio, 2)
+  const entry = page.url().split('/').at(-1)!.split('?')[0]
+  const { uuid } = await selectedInventory(page)
+  await call(page, 'POST', `/api/entries/${entry}/pieces/`, { pieces: [{ serial_number: `R1-${id}` }, { serial_number: `R2-${id}` }] })
+  const pieces: { uuid: string; serial_number: string }[] = (await call(page, 'GET', `/api/purchases/entries/${entry}/`)).pieces
+  await call(page, 'PATCH', `/api/sales/inventories/${uuid}/`, { currency: 'EUR' })
+  await call(page, 'PUT', `/api/sales/entries/${entry}/`, { price: '5' })
+  const sold = pieces.find(({ serial_number }) => serial_number === `R1-${id}`)!
+  await call(page, 'POST', `/api/sales/entries/${entry}/sell/`, { quantity: 1, price: '5', pieces: [sold.uuid] })
+
+  await openArticle(page, radio)
+  await button(page, 'purchases.disposals.add').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('checkbox', { name: `R2-${id}` })).toBeVisible()
+  await expect(dialog.getByRole('checkbox', { name: `R1-${id}` })).toHaveCount(0)
 })
 
 test('members who may not see purchases get neither report nor disposals', async ({ page }) => {

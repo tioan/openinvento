@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { inflateRawSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createArticle, expectFitsOnPhone } from './helpers.ts'
+import { button, createArticle, expectFitsOnPhone, takeScreenshot } from './helpers.ts'
 import { card, field, line, money, openPurchases, price } from './purchases.ts'
 
 test.skip(!has('modules/purchases/EntryValueCard.tsx'), 'purchases do not know what things are worth')
@@ -153,6 +153,24 @@ test('the export has the value of the articles', async ({ page }) => {
   const [header, ...rows] = readFromZip(await (await download).path(), 'entries.csv').split('\r\n')
   expect(header).toContain('purchase_value,value_currency,purchase_value_basis,replacement_value,replacement_value_currency')
   expect(rows.find((row) => row.includes(lamp))).toMatch(/,60\.00,EUR,average,,$/)
+})
+
+test('sums in two currencies stay on the right on a phone', async ({ page }) => {
+  const totals = (name: string, currencies: string[]) => ({
+    uuid: `00000000-0000-4000-8000-0000000000${name.length}`, name, articles: 3, replacement: [],
+    purchase: currencies.map((currency) => ({ currency, amount: '12345.00' })),
+    notes: { without_price: 3, at_least: 0, estimated: 0, without_shares: 0, without_replacement: 0 },
+  })
+  await page.route('**/api/purchases/inventories/*/value/', (route) => route.fulfill({ json: {
+    total: totals('', ['EUR', 'USD']), areas: [totals('Attic', ['EUR', 'USD']), totals('Garden', ['EUR'])], elsewhere: { ...totals('', []), articles: 0 },
+  } }))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/app/purchases?view=value')
+  const rows = page.getByRole('list', { name: t('purchases.value.byArea') }).getByRole('listitem')
+  await expect(rows).toHaveCount(2)
+  await takeScreenshot(page)
+  const gaps = await rows.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().right - item.lastElementChild!.getBoundingClientRect().right))
+  expect(Math.abs(gaps[0] - gaps[1])).toBeLessThan(1)
 })
 
 test('a page of articles that failed can be loaded again', async ({ page }) => {
