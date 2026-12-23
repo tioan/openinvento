@@ -6,7 +6,7 @@ const RETRIES = 6
 type CardPhotoProps = { src: string; className: string }
 
 /**
- * A photo on a card of a public page. Whoever moves quickly through many cards asks for more photos at once than
+ * A photo on a card or in a list. Whoever moves quickly through many cards asks for more photos at once than
  * the server allows, so a refused one is tried again while it is near the visible area.
  */
 export default function CardPhoto(props: CardPhotoProps) {
