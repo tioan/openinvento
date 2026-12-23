@@ -3,12 +3,13 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArchiveIcon, BoxIcon, EyeIcon, EyeOffIcon, ImageIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
 
+import CardPhoto from "@/components/card-photo"
 import TakeOverButton from "@/components/public-link/TakeOverButton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import BaseScreen from "@/layouts/BaseScreen"
-import { ApiError } from "@/utils/api/base"
+import { ApiError, getSmallPhotoUrl } from "@/utils/api/base"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
 import { collectionErrorMessage, collectionsApi, type Candidate, type CollectionDetail, type EditMode, type LoanRequest } from "./api"
@@ -261,7 +262,7 @@ function CollectionView({ uuid }: { uuid: string }) {
                 <div key={entry.uuid} className="flex items-center justify-between gap-4 border-b p-3 last:border-b-0">
                   <Link to={entry.type === "box" ? `/app/boxes/${entry.uuid}` : `/app/articles/${entry.uuid}`} className="flex min-w-0 items-center gap-3 hover:text-primary">
                     {entry.image ? (
-                      <img src={entry.image} alt="" className="size-10 shrink-0 rounded-md object-cover" />
+                      <CardPhoto src={getSmallPhotoUrl(entry.image) ?? ""} className="size-10 shrink-0 rounded-md object-cover" />
                     ) : (
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/40">
                         {entry.type === "box" ? <BoxIcon className="size-4 text-muted-foreground" /> : <ArchiveIcon className="size-4 text-muted-foreground" />}
