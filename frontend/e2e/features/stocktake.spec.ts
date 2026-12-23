@@ -349,8 +349,10 @@ test('the purchases record what is lost', async ({ page }) => {
   })
   await button(page, 'stocktake.missing.lost_one', { count: 1 }).click()
   await expect(dialog(page).locator('[data-lost="1"]')).toBeVisible()
+  // Other tests leave disposals of their own in this inventory.
   const disposals = async () => (await call(page, 'GET', `/api/purchases/inventories/${made.inventory}/disposals/`)).disposals
-  expect((await disposals())[0]).toMatchObject({ reason: 'lost', quantity: 1 })
+    .filter(({ entry }: { entry: string | null }) => entry === drill.uuid)
+  expect(await disposals()).toMatchObject([{ reason: 'lost', quantity: 1 }])
   await button(page, 'stocktake.finish.goOn').click()
   await filter(page, 'lost')
   await correct(page, drill)
