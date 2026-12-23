@@ -80,20 +80,35 @@ class PublicPageView(PublicView):
         })
 
 
+class PublicImageThrottle(AnonRateThrottle):
+    # The overview loads all photos of the article at once, so the general anonymous rate would leave some of them out.
+    scope = "publicpage_image"
+    rate = "600/minute"
+
+
+def wants_small(request):
+    """?small=1 gets the version of a photo for tiles."""
+    return request.query_params.get("small") == "1"
+
+
 class PublicPhotoView(PublicView):
+    throttle_classes = (PublicImageThrottle,)
+
     def get(self, request, **scan):
         page = get_public_entry(**scan)
         if not (page.show_photo and page.entry.image):
             raise Http404
-        return public_entry_image_response(page.entry)
+        return public_entry_image_response(page.entry, small=wants_small(request))
 
 
 class PublicFurtherPhotoView(PublicView):
+    throttle_classes = (PublicImageThrottle,)
+
     def get(self, request, photo, **scan):
         page = get_public_entry(**scan)
         if not page.show_photo:
             raise Http404
-        return public_photo_response(get_object_or_404(page.entry.photos, pk=photo))
+        return public_photo_response(get_object_or_404(page.entry.photos, pk=photo), small=wants_small(request))
 
 
 class ContactThrottle(AnonRateThrottle):

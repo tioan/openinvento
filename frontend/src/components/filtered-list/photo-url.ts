@@ -1,7 +1,7 @@
 import { getApiUrl } from "@/utils/api/base"
 
 /** The address of a public photo. keep: the browser may use it again without asking the server. */
-export function photoUrl(path: string, { small = false, keep = false }) {
+export function photoUrl(path: string, { small = false, keep = false } = {}) {
   // The address of an image already has a query with its version.
   const [address, version] = path.split("?")
   const query = new URLSearchParams(version)
