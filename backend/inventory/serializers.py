@@ -5,10 +5,16 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
 from .barcodes import BarcodeKind, detect_kind, is_valid, normalize
+from .entry_events import (
+    entry_changes_by,
+    publish_entry_created,
+    track_entry_changes,
+)
 from .models import (
     CATEGORY_PREFIX_MAX_LENGTH,
     CODE_CHARACTERS,
@@ -264,12 +270,10 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
         tags = validated_data.pop("tags", None)
-        entry = super().create(validated_data)
-        if tags is not None:
-            entry.tags.set(tags)
-        self._save_field_values(entry, values)
-        self._remove_field_values(entry, fields_to_remove)
-        self._save_barcodes(entry, barcodes)
+        with transaction.atomic(), entry_changes_by(self._user()):
+            entry = super().create(validated_data)
+            self._save_related(entry, tags, values, fields_to_remove, barcodes)
+            publish_entry_created(entry)
         return entry
 
     def update(self, instance, validated_data):
@@ -278,13 +282,28 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
         tags = validated_data.pop("tags", None)
-        entry = super().update(instance, validated_data)
+        compared = {
+            "tags": tags is not None,
+            "barcodes": barcodes is not None,
+            "field_values": values is not None or fields_to_remove is not None,
+        }
+        with (
+            entry_changes_by(self._user()),
+            track_entry_changes(instance, [name for name, given in compared.items() if given]),
+        ):
+            entry = super().update(instance, validated_data)
+            self._save_related(entry, tags, values, fields_to_remove, barcodes)
+        return entry
+
+    def _user(self):
+        return getattr(self.context.get("request"), "user", None)
+
+    def _save_related(self, entry, tags, values, fields_to_remove, barcodes):
         if tags is not None:
             entry.tags.set(tags)
         self._save_field_values(entry, values)
         self._remove_field_values(entry, fields_to_remove)
         self._save_barcodes(entry, barcodes)
-        return entry
 
     @staticmethod
     def _save_barcodes(entry, barcodes):

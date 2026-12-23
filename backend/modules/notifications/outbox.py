@@ -6,6 +6,8 @@ from django.db.models import Count, F, Q
 from django.utils import timezone
 
 from account_auth.models import InstanceSettings
+from inventory.entry_events import DELETED
+from inventory.models import Inventory
 
 from .models import Channel, Delivery, Webhook
 from .webhooks import event_payload
@@ -32,6 +34,28 @@ def enqueue_event(event):
     # Not again for somebody who gets an old notification for the first time.
     if event.is_new and event.inventory:
         enqueue_webhooks(event.kind, event.inventory, link=event.link, entry=event.entry)
+
+
+def enqueue_entry_event(event):
+    """Handler for changes of entries. Only for webhooks: for people, that would be far too many messages."""
+    if not module_enabled():
+        return
+    entry = event.entry
+    link = "" if event.kind == DELETED else entry_link(entry)
+    enqueue_webhooks(event.kind, entry.inventory, link=link, entry=entry)
+    if "inventory" in event.changes:
+        # The inventory it was in before hears that it left, but not where it is now.
+        before, _ = event.changes["inventory"]
+        for inventory in Inventory.objects.filter(pk=before["id"]):
+            enqueue_webhooks(event.kind, inventory, entry=entry)
+
+
+def entry_link(entry):
+    """The page that shows an entry. A shelf is shown on the page of its area."""
+    if entry.type == "shelf":
+        return f"/app/areas/{entry.parent_id}"
+    page = {"area": "areas", "box": "boxes"}.get(entry.type, "articles")
+    return f"/app/{page}/{entry.pk}"
 
 
 def enqueue_webhooks(kind, inventory, **details):

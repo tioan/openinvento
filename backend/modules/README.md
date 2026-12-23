@@ -111,6 +111,34 @@ It gets a `NotificationEvent` with the notifications that are new, in the same
 transaction. It must not send anything itself, because it runs inside the request
 or job. If it fails, the error is logged and the notifications in the app stay.
 
+## Changes of entries
+
+A module can hear about every entry that is created, updated, moved or deleted,
+or whose quantity changes, no matter if it was done in the app, with an API key,
+by the AI chat or through MCP:
+
+```python
+from inventory.entry_events import register_entry_event_handler
+
+register_entry_event_handler("<module-name>", store_for_later)
+```
+
+The handler gets an `EntryEvent` with `kind`, `entry`, `changes` (the values
+before and after, by field) and `user`. As for notifications, it runs in the same
+transaction as the change and only stores what it has to do. It also runs while
+its module is disabled, so it checks that itself.
+
+A module that changes entries itself without `InventoryEntrySerializer` wraps the
+change, so that the others hear about it:
+
+```python
+from inventory.entry_events import entry_changes_by, track_entry_changes
+
+with entry_changes_by(request.user), track_entry_changes(entry):
+    entry.quantity -= 1
+    entry.save()
+```
+
 ## Daily jobs
 
 A module can run a job once a day. It registers the job in the `ready()` of its

@@ -10,6 +10,7 @@ from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 
 from account_auth.models import CustomUser, UserAPIKey
+from inventory.entry_events import ENTRY_EVENT_KINDS
 from inventory.models import Inventory, InventoryEntry
 from test_support import CREDENTIAL
 
@@ -163,7 +164,9 @@ class WebhookAPITests(OutboxTestCase):
         self.assertTrue(data["signing_key"].startswith("oi_whk_"))
         self.assertEqual((data["host"], data["needs_url"], data["kinds"]), ("example.org", False, ["date_reminder", "low_stock"]))
         listed = self.client.get(self.url)
-        self.assertEqual(listed.json()["kinds"], [{"kind": "low_stock", "module": None}, {"kind": "date_reminder", "module": None}])
+        self.assertEqual(listed.json()["kinds"], [
+            {"kind": kind, "module": None} for kind in ("low_stock", "date_reminder", *ENTRY_EVENT_KINDS)
+        ])
         self.assertIsNone(listed.json()["webhooks"][0]["signing_key"])
         for answer in (response, listed, self.patch(data["id"], name="New", kinds=[])):
             self.assertNotIn(SECRET, answer.content.decode())
@@ -222,3 +225,105 @@ class WebhookAPITests(OutboxTestCase):
         self.assertEqual(self.client.delete(self.url.replace(str(self.inventory.uuid), str(other.uuid)) + f"{pk}/").status_code, 404)
         set_modules()
         self.assertEqual(self.client.get(self.url).status_code, 404)
+
+
+class EntryEventWebhookTests(OutboxTestCase):
+    def setUp(self):
+        super().setUp()
+        self.area = InventoryEntry.objects.create(inventory=self.inventory, name="Garage", type="area")
+        self.hook = self.webhook(self.inventory, ENTRY_EVENT_KINDS)
+        self.client.force_login(self.anna)
+
+    def webhook(self, inventory, kinds):
+        webhook = Webhook(inventory=inventory, name="Hook", kinds=list(kinds))
+        webhook.set_url("https://example.org")
+        webhook.set_new_signing_key()
+        webhook.save()
+        return webhook
+
+    def request(self, method, path, **data):
+        response = getattr(self.client, method)(f"/api/entries/{path}", data, content_type="application/json")
+        self.assertLess(response.status_code, 300, response.content)
+        return response
+
+    def create(self, name="Screws", entry_type="article"):
+        values = {"inventory": str(self.inventory.pk), "name": name, "type": entry_type, "parent": str(self.area.pk)}
+        return InventoryEntry.objects.get(pk=self.request("post", "", **values).json()["uuid"])
+
+    def payloads(self, webhook=None):
+        """What waits to be sent, the oldest first."""
+        deliveries = Delivery.objects.filter(webhook=webhook or self.hook).order_by("pk")
+        return [(delivery.kind, delivery.payload["entry"]["name"], delivery.payload["link"]) for delivery in deliveries]
+
+    def test_all_events(self):
+        entry = self.create()
+        link = f"https://inventory.example/app/articles/{entry.pk}"
+        self.request("patch", f"{entry.pk}/", name="Bolts")
+        self.request("patch", f"{entry.pk}/", quantity=9)
+        self.request("patch", f"{entry.pk}/", parent=None)
+        self.request("delete", f"{entry.pk}/")
+        self.assertEqual(self.payloads(), [
+            ("entry_created", "Screws", link), ("entry_updated", "Bolts", link), ("entry_quantity_changed", "Bolts", link),
+            ("entry_moved", "Bolts", link), ("entry_deleted", "Bolts", ""),
+        ])
+        # The entry and no values, as for notifications.
+        self.assertEqual(
+            set(Delivery.objects.first().payload), {"event", "created_at", "inventory", "entry", "link"},
+        )
+        self.assertEqual(Delivery.objects.first().payload["entry"]["id"], str(entry.pk))
+
+    def test_links_to_places(self):
+        shelf, box = self.create("Rack", "shelf"), self.create("Box", "box")
+        self.assertEqual([link.rpartition("/app/")[2] for _, _, link in self.payloads()], [
+            f"areas/{shelf.parent_id}", f"boxes/{box.pk}",
+        ])
+        self.assertEqual(outbox.entry_link(self.area), f"/app/areas/{self.area.pk}")
+
+    def test_only_for_webhooks_that_want_them_and_never_for_people(self):
+        self.anna_channel.kinds = [*KINDS, *ENTRY_EVENT_KINDS]
+        self.anna_channel.save()
+        self.hook.kinds = ["entry_deleted"]
+        self.hook.save()
+        entry = self.create()
+        self.assertFalse(Delivery.objects.exists())
+        self.request("delete", f"{entry.pk}/")
+        self.assertEqual([delivery.webhook for delivery in Delivery.objects.all()], [self.hook])
+
+    def test_nothing_while_the_module_is_disabled(self):
+        set_modules()
+        self.create()
+        self.assertFalse(Delivery.objects.exists())
+
+    def test_the_old_inventory_does_not_learn_where_an_entry_went(self):
+        entry = self.create()
+        other = Inventory.objects.create(name="Club")
+        self.anna.inventories.add(other)
+        other_hook = self.webhook(other, ENTRY_EVENT_KINDS)
+        Delivery.objects.all().delete()
+        self.request("patch", f"{entry.pk}/", inventory=str(other.pk), parent=None)
+        [(kind, _, link)] = self.payloads()
+        self.assertEqual((kind, link), ("entry_moved", ""))
+        self.assertNotIn("Club", str(Delivery.objects.get(webhook=self.hook).payload))
+        self.assertEqual(self.payloads(other_hook)[0][0], "entry_moved")
+
+    def test_a_deleted_inventory_leaves_nothing_behind(self):
+        self.create()
+        self.inventory.delete()
+        self.assertFalse(Delivery.objects.exists())
+
+    def test_offered_for_webhooks_only_and_off_in_a_new_one(self):
+        url = f"/api/outbound-notifications/inventories/{self.inventory.pk}/webhooks/"
+        offered = [kind["kind"] for kind in self.client.get(url).json()["kinds"]]
+        self.assertEqual(offered[-len(ENTRY_EVENT_KINDS):], list(ENTRY_EVENT_KINDS))
+        created = self.client.post(url, {"name": "New", "url": "https://example.org"}, content_type="application/json")
+        self.assertFalse(set(created.json()["kinds"]) & set(ENTRY_EVENT_KINDS))
+        changed = self.client.patch(
+            f"{url}{created.json()['id']}/", {"kinds": ["entry_moved"]}, content_type="application/json",
+        )
+        self.assertEqual(changed.json()["kinds"], ["entry_moved"])
+        channels = "/api/outbound-notifications/channels/"
+        self.assertFalse({kind["kind"] for kind in self.client.get(channels).json()["kinds"]} & set(ENTRY_EVENT_KINDS))
+        refused = self.client.patch(
+            f"{channels}{self.anna_channel.pk}/", {"kinds": ["entry_moved"]}, content_type="application/json",
+        )
+        self.assertEqual(refused.status_code, 400)

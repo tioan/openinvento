@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 from django.db.models import Q
 
+from inventory.entry_events import entry_changes_by
 from inventory.models import ArticleCategory, InventoryEntry, Tag
 from inventory.serializers import InventoryEntrySerializer
 
@@ -86,7 +87,8 @@ def _execute_inventory_tool(inventory, user, name, arguments):
     if name == "delete_entry":
         item = find_entry(str(args.get("identifier", "")))
         item_name = item.name
-        item.delete()
+        with entry_changes_by(user):
+            item.delete()
         return {"deleted": True, "name": item_name}
     if name == "update_entry":
         item = find_entry(str(args.get("identifier", "")))

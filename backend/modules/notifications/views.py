@@ -7,6 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from inventory.entry_events import ENTRY_EVENT_KINDS
 from openinvento.api_errors import ApiError, api_error
 
 from .models import Channel, Delivery, Webhook
@@ -104,7 +105,8 @@ class WebhookListView(InventoryView):
         webhooks = Webhook.objects.filter(inventory=self.inventory)
         return Response({
             "webhooks": WebhookSerializer(webhooks, many=True).data,
-            "kinds": [{"kind": kind.kind, "module": kind.module} for kind in available_kinds(webhooks=True)],
+            "kinds": [{"kind": kind.kind, "module": kind.module} for kind in available_kinds(webhooks=True)]
+            + [{"kind": kind, "module": None} for kind in ENTRY_EVENT_KINDS],
             "sender_running": sender_running(),
         })
 

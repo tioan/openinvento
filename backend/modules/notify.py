@@ -74,12 +74,17 @@ def register_notification_handler(name, handler):
 
 
 def publish(event):
-    """Hand an event to all handlers. A failing one is logged and changes nothing for the others."""
-    for name, handler in tuple(_handlers.items()):
+    """Hand an event to all handlers."""
+    call_handlers(_handlers, event, logger)
+
+
+def call_handlers(handlers, event, logger):
+    """Call all handlers. A failing one is logged and changes nothing for the others."""
+    for name, handler in tuple(handlers.items()):
         try:
             # A savepoint: what the handler stores is committed together with the notifications, but
             # an error in it doesn't take them along.
             with transaction.atomic():
                 handler(event)
         except Exception:
-            logger.exception("Notification handler failed: %s", name)
+            logger.exception("Handler failed: %s", name)

@@ -625,6 +625,11 @@
       },
       "kinds": {
         "date_reminder": "Rappels de dates",
+        "entry_created": "Élément créé",
+        "entry_deleted": "Élément supprimé",
+        "entry_moved": "Élément déplacé",
+        "entry_quantity_changed": "Quantité modifiée",
+        "entry_updated": "Élément modifié",
         "low_stock": "Stock faible",
         "publicpage": "Messages de personnes ayant trouvé quelque chose",
         "update_available": "Nouvelles versions d'OpenInvento (administrateurs)"

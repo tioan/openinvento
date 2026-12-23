@@ -638,6 +638,11 @@
       },
       "kinds": {
         "date_reminder": "Reminders of dates",
+        "entry_created": "Entry created",
+        "entry_deleted": "Entry deleted",
+        "entry_moved": "Entry moved",
+        "entry_quantity_changed": "Quantity changed",
+        "entry_updated": "Entry changed",
         "low_stock": "Low stock",
         "publicpage": "Messages from people who found something",
         "update_available": "New versions of OpenInvento (administrators)"

@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from inventory.entry_events import ENTRY_EVENT_KINDS
 from modules.notify import get_notification_kinds
 from openinvento.api_errors import ApiError, api_error, field_error, required_parameter
 
@@ -36,6 +37,8 @@ class TargetSerializer(serializers.ModelSerializer):
     needs_url = serializers.BooleanField(read_only=True)
     kinds = serializers.ListField(child=serializers.CharField(max_length=40), required=False)
     last_delivery = serializers.SerializerMethodField()
+    # Besides the kinds of notifications.
+    more_kinds = frozenset()
 
     def get_last_delivery(self, target):
         # A row that still waits for its first attempt says nothing about the target yet.
@@ -45,6 +48,7 @@ class TargetSerializer(serializers.ModelSerializer):
     def validate_kinds(self, value):
         # Also the kinds of modules that are disabled at the moment, so a target keeps them.
         known = {kind.kind for kind in get_notification_kinds()} | set(self.instance.kinds if self.instance else ())
+        known |= self.more_kinds
         if set(value) - known:
             raise serializers.ValidationError("Unknown kind of notification.")
         return sorted(set(value))
@@ -100,6 +104,8 @@ class ChannelSerializer(TargetSerializer):
 class WebhookSerializer(TargetSerializer):
     # Only in the answer to the request that created the key.
     signing_key = serializers.SerializerMethodField()
+    # Chosen by the user: they aren't in a new webhook, because an active inventory has many of them.
+    more_kinds = frozenset(ENTRY_EVENT_KINDS)
 
     class Meta:
         model = Webhook

@@ -46,6 +46,7 @@ from .code_utils import (
     qr_code_value,
     scan_base_url,
 )
+from .entry_events import entry_changes_by, track_entry_changes
 from .export_utils import generate_inventory_csv_export
 from .importers import import_inventory
 from .label_codes import (
@@ -342,7 +343,8 @@ class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
         if not isinstance(credentials, dict):
             raise ValidationError({"credentials": "Expected an object of source-specific credentials."})
         try:
-            result = import_inventory(source, inventory, credentials)
+            with entry_changes_by(request.user):
+                result = import_inventory(source, inventory, credentials)
         except ValueError as exc:
             raise ValidationError({"import": str(exc)}) from exc
         return Response(result)
@@ -409,9 +411,18 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
         if instance.type == "box":
             delete_contents = request.query_params.get("delete_contents", "false").lower() in ("true", "1", "on")
             if not delete_contents:
-                instance.children.update(parent_id=instance.parent_id)
-        self.perform_destroy(instance)
+                self._move_contents_up(instance)
+        with entry_changes_by(request.user):
+            self.perform_destroy(instance)
         return Response(status=204)
+
+    def _move_contents_up(self, box):
+        with entry_changes_by(self.request.user):
+            for child in box.children.select_related("inventory"):
+                with track_entry_changes(child):
+                    child.parent = box.parent
+                    # Not save(): it would check the entry, and one that isn't valid any more has to move too.
+                    InventoryEntry.objects.filter(pk=child.pk).update(parent=box.parent)
 
 
 class ArticleCategoryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):

@@ -625,6 +625,11 @@
       },
       "kinds": {
         "date_reminder": "Recordatorios de fechas",
+        "entry_created": "Elemento creado",
+        "entry_deleted": "Elemento eliminado",
+        "entry_moved": "Elemento movido",
+        "entry_quantity_changed": "Cantidad modificada",
+        "entry_updated": "Elemento modificado",
         "low_stock": "Existencias bajas",
         "publicpage": "Mensajes de personas que encontraron algo",
         "update_available": "Nuevas versiones de OpenInvento (administradores)"
