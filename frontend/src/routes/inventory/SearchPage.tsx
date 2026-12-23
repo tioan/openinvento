@@ -42,9 +42,13 @@ export default function SearchPage() {
     FILTER_PARAMS.map((param) => [param, [...new Set(searchParams.getAll(param).map((name) => name.trim().toLowerCase()))]]),
   ) as Filters
   const chosenMore = moreFilters(searchParams).size
-  // Open while something is chosen, until the button was used.
-  const [toggled, setToggled] = useState<boolean | null>(null)
-  const moreOpen = toggled ?? chosenMore > 0
+  // Opens when the address brings filters, and stays open when they are reset.
+  const [moreOpen, setMoreOpen] = useState(chosenMore > 0)
+  const [hadMore, setHadMore] = useState(chosenMore > 0)
+  if (hadMore !== chosenMore > 0) {
+    setHadMore(chosenMore > 0)
+    if (chosenMore > 0) setMoreOpen(true)
+  }
   const moreId = useId()
 
   const table = isTable(searchParams)
@@ -175,7 +179,7 @@ export default function SearchPage() {
             onChange={(next) => change((params) => writeFilters(params, next, options))}
           />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            <Button type="button" variant="outline" aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setToggled(!moreOpen)}>
+            <Button type="button" variant="outline" aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen(!moreOpen)}>
               <SlidersHorizontalIcon />{chosenMore > 0 ? `${t("search.more.title")} (${chosenMore})` : t("search.more.title")}
             </Button>
             <p className="text-muted-foreground" role="status">{!loading && t("filteredList.found", { count: found.count })}</p>
