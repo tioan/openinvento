@@ -5,6 +5,8 @@ import { refreshEnabledModules, type ModuleUse } from "./modules"
 export type InstanceSettings = {
   allow_email_login: boolean
   allow_signup: boolean
+  /** Also true without the login by email, if the instance has a mail server for notifications. */
+  users_have_email: boolean
   qr_codes_include_url: boolean
   enabled_modules: string[]
   available_modules: AvailableModule[]
