@@ -133,6 +133,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
       setSelectedCategory(fetchedArticle?.category ?? null)
       setSelectedShelf(fetchedArticle?.shelf ?? null)
       setSelectedBox(fetchedArticle?.box ?? null)
+      setSelectedIcon(fetchedArticle?.icon ?? null)
       setBarcodes(toBarcodeDrafts(fetchedArticle?.barcodes))
       setTags(fetchedTags)
       setSelectedTags(fetchedArticle?.tag_details?.map((tag) => tag.uuid) ?? [])
@@ -328,6 +329,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
     setImage(null)
     setImagePreview(null)
     setImageChanged(true)
+    setUnsavedChanges(true)
   }
 
   async function uploadAttachment(event: ChangeEvent<HTMLInputElement>) {
@@ -399,6 +401,8 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const availableGlobalFields = globalFields.filter((field) => !selectedGlobalFieldIds.has(field.uuid) && isShown(field))
   const imageAttachments = attachments.filter((attachment) => attachment.is_image)
   const fileAttachments = attachments.filter((attachment) => !attachment.is_image)
+  // A chosen or removed image shows at once, before it is saved.
+  const shownImage = imageChanged ? imagePreview : getMediaUrl(article.image) || null
 
   return (
     <section className="w-full">
@@ -413,9 +417,9 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
         {/* Article Header */}
         <div className="mb-8 flex flex-col gap-5 border-b pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            {imagePreview || getMediaUrl(article.image) ? (
+            {shownImage ? (
               <FullscreenImagePreview
-                imageSrc={imagePreview || getMediaUrl(article.image) || ""}
+                imageSrc={shownImage}
                 alt={article.name}
                 className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-primary/10 text-primary focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-12"
               />
@@ -461,11 +465,14 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
                 {t("articles.page.fields.stockTracking")}
               </label>
               <Field label={t("articles.page.fields.icon")}>
-                <ArticleIconPicker value={selectedIcon} onChange={setSelectedIcon} />
+                <ArticleIconPicker
+                  value={selectedIcon}
+                  onChange={(icon) => { setSelectedIcon(icon); setUnsavedChanges(true) }}
+                />
               </Field>
               <Field label={t("articles.page.fields.image")}>
                 <ImageUploadField
-                  imageSrc={imagePreview || getMediaUrl(article.image) || null}
+                  imageSrc={shownImage}
                   fileName={image?.name}
                   alt={t("articles.page.fields.image")}
                   chooseLabel={t("articles.page.fields.chooseImage")}
