@@ -773,6 +773,8 @@
     "lookingUp": "Inventarelement wird gesucht...",
     "preparing": "Kamera wird vorbereitet...",
     "retry": "Suche wiederholen",
+    "slowStart": "Das dauert länger als sonst. Erlaube die Kamera, falls der Browser danach fragt, oder starte sie neu.",
+    "startAgain": "Neu starten",
     "starting": "Kamera wird gestartet...",
     "title": "Code scannen"
   },

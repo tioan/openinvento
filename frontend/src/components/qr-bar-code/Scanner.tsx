@@ -30,6 +30,9 @@ function hasLight(track: MediaStreamTrack): boolean {
 	return Array.isArray(torch) ? torch.includes(true) && torch.includes(false) : torch === true
 }
 
+/** After this time without a picture, the scanner offers to start the camera again. */
+const SLOW_START_MS = 8000
+
 type ScannerProps = {
 	onClose: () => void
 	onCodeDetected: (barcode: string) => Promise<void>
@@ -43,6 +46,9 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 	const hasDetectedCodeRef = useRef(false)
 	const [status, setStatus] = useState<"starting" | "scanning" | "looking-up" | "error">("starting")
 	const [error, setError] = useState<string | null>(null)
+	const [isSlow, setIsSlow] = useState(false)
+	// Each new number starts the camera again.
+	const [attempt, setAttempt] = useState(0)
 	const [lightAvailable, setLightAvailable] = useState(false)
 	// Kept here, because some versions of Safari report an old value in getSettings().
 	const [lightOn, setLightOn] = useState(false)
@@ -55,8 +61,11 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 	useEffect(() => {
 		let isActive = true
 		let lightTimer: number | undefined
+		// Neither getUserMedia() nor play() has a time limit of its own.
+		const slowTimer = window.setTimeout(() => setIsSlow(true), SLOW_START_MS)
 
 		const stopScanner = () => {
+			window.clearTimeout(slowTimer)
 			window.clearTimeout(lightTimer)
 			if (frameRef.current !== null) {
 				cancelAnimationFrame(frameRef.current)
@@ -117,11 +126,17 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 					video: { facingMode: { ideal: "environment" } },
 					audio: false,
 				})
+				// The camera can answer after the scanner was closed or started again. Nothing else would stop it then.
+				if (!videoRef.current || !isActive) {
+					stream.getTracks().forEach((track) => track.stop())
+					return
+				}
 				streamRef.current = stream
-
-				if (!videoRef.current || !isActive) return
 				videoRef.current.srcObject = stream
 				await videoRef.current.play()
+				if (!isActive) return
+				window.clearTimeout(slowTimer)
+				setIsSlow(false)
 				setStatus("scanning")
 
 				// Chrome only knows the capabilities a moment after the camera has started.
@@ -133,6 +148,8 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 				const detector = new BarcodeDetector()
 				void scan(detector)
 			} catch (cameraError) {
+				// An attempt that was given up must not stop the camera of the next one.
+				if (!isActive) return
 				stopScanner()
 				setStatus("error")
 				setError(cameraError instanceof Error ? cameraError.message : translate("scanner.errors.access"))
@@ -145,7 +162,12 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 			isActive = false
 			stopScanner()
 		}
-	}, [])
+	}, [attempt])
+
+	const startAgain = () => {
+		setIsSlow(false)
+		setAttempt((current) => current + 1)
+	}
 
 	const switchLight = async () => {
 		const track = streamRef.current?.getVideoTracks()[0]
@@ -183,6 +205,14 @@ export default function Scanner({ onClose, onCodeDetected }: ScannerProps) {
 					<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950/80 text-white">
 						<LoaderCircle className="size-7 animate-spin" />
 						<span className="text-sm">{status === "looking-up" ? t("scanner.lookingUp") : t("scanner.starting")}</span>
+						{status === "starting" && isSlow && (
+							<>
+								<p role="status" className="max-w-sm px-6 text-center text-sm">{t("scanner.slowStart")}</p>
+								<Button variant="secondary" onClick={startAgain}>
+									<RotateCcw /> {t("scanner.startAgain")}
+								</Button>
+							</>
+						)}
 					</div>
 				)}
 				{status === "error" && (

@@ -726,6 +726,8 @@
     "lookingUp": "Buscando el elemento del inventario...",
     "preparing": "Preparando la cámara...",
     "retry": "Reintentar búsqueda",
+    "slowStart": "Está tardando más de lo normal. Si el navegador pide acceso a la cámara, permítelo, o vuelve a iniciarla.",
+    "startAgain": "Volver a iniciar",
     "starting": "Iniciando la cámara...",
     "title": "Escanear un código"
   },

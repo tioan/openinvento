@@ -726,6 +726,8 @@
     "lookingUp": "Recherche de l’élément dans l’inventaire...",
     "preparing": "Préparation de la caméra...",
     "retry": "Réessayer la recherche",
+    "slowStart": "Cela prend plus de temps que d’habitude. Si le navigateur demande l’accès à la caméra, autorisez-le, ou redémarrez-la.",
+    "startAgain": "Redémarrer",
     "starting": "Démarrage de la caméra...",
     "title": "Scanner un code"
   },

@@ -773,6 +773,8 @@
     "lookingUp": "Finding the inventory item...",
     "preparing": "Preparing the camera...",
     "retry": "Retry lookup",
+    "slowStart": "This takes longer than usual. If the browser asks for the camera, allow it, or start again.",
+    "startAgain": "Start again",
     "starting": "Starting camera...",
     "title": "Scan a code"
   },
