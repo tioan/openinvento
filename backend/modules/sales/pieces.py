@@ -1,13 +1,16 @@
-"""How many pieces of articles are held for buyers and can be sold."""
+"""How many pieces of articles are held for buyers and can be sold, and which of them are recorded.
+
+The recorded pieces with their serial numbers are in inventory/pieces.py."""
 
 from datetime import date
 
 from django.db.models import F, Sum
 from django.utils import timezone
 
+from inventory.models import Piece
 from modules import lending
 
-from .models import Hold, HoldItem, Offer
+from .models import Hold, HoldItem, Offer, SalePiece
 
 
 def held_for_buyers(entry_ids):
@@ -46,3 +49,27 @@ def sellable(entry, unheld, free=None):
     # The kept pieces can be the ones that are lent out. The held ones are missing in both numbers.
     unheld = max(unheld, 0)
     return min(unheld, free.get(entry.pk, unheld))
+
+
+def update_sold_pieces(instance, created, **kwargs):
+    """Correcting a piece also corrects the sales it is in. In another inventory, other people do that."""
+    if not created:
+        SalePiece.objects.filter(piece=instance, sale__inventory=instance.entry.inventory_id).update(
+            serial_number=instance.serial_number, note=instance.note,
+        )
+
+
+def recorded_pieces(items):
+    """What to ask when pairs of article and pieces are sold: the recorded pieces of the articles that have some."""
+    in_stock = {}
+    for piece in Piece.objects.filter(entry__in=[entry.pk for entry, _ in items], gone_at=None):
+        in_stock.setdefault(piece.entry_id, []).append(piece)
+    return [
+        {
+            "entry": entry.pk,
+            "entry_name": entry.name,
+            "quantity": quantity,
+            "pieces": in_stock[entry.pk],
+        }
+        for entry, quantity in items if entry.pk in in_stock
+    ]

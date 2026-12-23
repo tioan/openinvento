@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from inventory.models import Piece
 from inventory.serializers import ProtectedImageField
 from modules.public_filters import PublicFiltersValidationMixin, filter_choices
 
@@ -10,6 +11,7 @@ from .models import (
     Offer,
     Sale,
     SaleItem,
+    SalePiece,
     SalesSettings,
     StockMode,
 )
@@ -191,25 +193,59 @@ class ListedKitSerializer(serializers.Serializer):
 
 
 class NewSaleSerializer(serializers.ModelSerializer):
+    # The recorded ones among what is sold. The others aren't recorded, or nobody knows which ones they were.
+    pieces = serializers.ListField(child=serializers.UUIDField(), required=False)
+
     class Meta:
         model = Sale
-        fields = ("quantity", "price")
+        fields = ("quantity", "price", "pieces")
+
+
+class ChoosablePieceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Piece
+        fields = ("uuid", "serial_number", "note")
+
+
+class RecordedPiecesSerializer(serializers.Serializer):
+    """See recorded_pieces()."""
+
+    entry = serializers.UUIDField()
+    entry_name = serializers.CharField()
+    quantity = serializers.IntegerField()
+    pieces = ChoosablePieceSerializer(many=True)
+
+
+class SalePieceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SalePiece
+        fields = ("serial_number", "note")
 
 
 class SaleItemSerializer(serializers.ModelSerializer):
+    pieces = SalePieceSerializer(many=True, read_only=True)
+
     class Meta:
         model = SaleItem
-        fields = ("entry", "entry_name", "quantity")
+        fields = ("entry", "entry_name", "quantity", "pieces")
 
 
 class SaleSerializer(serializers.ModelSerializer):
+    """For members only: buyers never see which piece they got."""
+
     can_restore = serializers.BooleanField(read_only=True)
     # Only of kits.
     items = SaleItemSerializer(many=True, read_only=True)
+    # The recorded ones. Those of a kit are in its items.
+    pieces = serializers.SerializerMethodField()
 
     class Meta:
         model = Sale
         fields = (
             "id", "entry", "kit_id", "entry_name", "quantity", "price", "currency", "sold_at", "can_restore", "items",
+            "pieces",
         )
         read_only_fields = fields
+
+    def get_pieces(self, sale):
+        return SalePieceSerializer([piece for piece in sale.pieces.all() if piece.item_id is None], many=True).data

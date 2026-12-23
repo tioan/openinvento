@@ -8,6 +8,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+from inventory.models import SERIAL_NUMBER_MAX_LENGTH
 from modules.public_filters import PublicFilters
 from modules.public_links import OwnedPublicLink
 from modules.visitor_requests import RequestRetention, VisitorRequest
@@ -299,6 +300,26 @@ class SaleItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity} x {self.entry_name}"
+
+
+class SalePiece(models.Model):
+    """A recorded piece that was sold. For the members only: buyers never see a serial number."""
+
+    sale = models.ForeignKey(Sale, on_delete=models.CASCADE, related_name="pieces")
+    # Set for a kit: the article it was sold as.
+    item = models.ForeignKey(SaleItem, on_delete=models.CASCADE, null=True, blank=True, related_name="pieces")
+    piece = models.ForeignKey(
+        "inventory.Piece", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    # Copies, still there when the piece is deleted. They follow its corrections, see update_sold_pieces().
+    serial_number = models.CharField(max_length=SERIAL_NUMBER_MAX_LENGTH, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ("pk",)
+
+    def __str__(self):
+        return self.serial_number or self.note
 
 
 class PurchaseRequestQuerySet(models.QuerySet):
