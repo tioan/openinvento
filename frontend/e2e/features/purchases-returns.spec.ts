@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { button, createArticle, expectFitsOnPhone } from './helpers.ts'
-import { card, field, line, money, openPurchases, total } from './purchases.ts'
+import { card, field, line, money, openPurchases, price, total } from './purchases.ts'
 
 test.skip(!has('modules/purchases/ReturnDialog.tsx'), 'no returns')
 
@@ -14,7 +14,7 @@ test('some pieces go back to the shop, and a mistake is taken back', async ({ pa
   await field(dialog, 'purchases.fields.shop').fill('Corner Shop')
   await field(dialog, 'purchases.line.kind').selectOption('stock')
   await field(dialog, 'purchases.line.quantity').fill('5')
-  await line(dialog, 1).getByRole('spinbutton').last().fill('50')
+  await price(line(dialog, 1)).fill('50')
   await dialog.locator('button[type=submit]').click()
   await expect(dialog).toHaveCount(0)
   const article = page.url()
