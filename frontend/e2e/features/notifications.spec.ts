@@ -48,6 +48,8 @@ test('an administrator has to confirm that data leaves the instance', async ({ p
   let question = ''
   page.once('dialog', (dialog) => { question = dialog.message() })
   const name = t('modules.notifications.name')
+  // Not the label of a field, which had the same key once.
+  expect(name).not.toBe(t('modules.notifications.nameLabel'))
   await page.getByRole('switch', { name }).click()
   await expect(page.getByRole('switch', { name })).toBeChecked()
   expect(question).toBe(t('settings.admin.modules.outboundConfirm', { name }))

@@ -48,6 +48,12 @@ test('add the selected entries of an area to a collection', async ({ page }) => 
   const boxCheckbox = page.getByRole('checkbox', { name: `Box ${id}` })
   await expect(boxCheckbox).not.toBeChecked()
   await expectFitsOnBoth(page)
+  // On a phone, nothing covers the buttons. A trial click checks that without clicking.
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const name of [t('collections.addSelected.title'), t('inventory.selection.stop')]) {
+    await toolbar(page).getByRole('button', { name }).click({ trial: true })
+  }
+  await page.setViewportSize({ width: 1280, height: 720 })
 
   // It can still be selected by hand. The whole card takes the click and doesn't open the page.
   await page.getByRole('heading', { name: `Box ${id}` }).click()
