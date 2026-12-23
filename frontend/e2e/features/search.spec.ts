@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { day, has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnPhone } from './helpers.ts'
+import { button, expectFitsOnPhone, picture } from './helpers.ts'
 
 test.skip(!hasText('search.allInventories'), 'the search has no filters')
 
@@ -15,6 +15,9 @@ test.beforeEach(async ({ page }) => {
   fixtures = new Fixtures(page, (await selectedInventory(page)).uuid)
 })
 test.afterEach(() => fixtures.remove())
+
+// The switch had texts of its own before the gallery.
+const TABLE = hasText('inventory.view.table') ? 'inventory.view.table' : 'search.table.table'
 
 const results = (page: Page) => page.getByRole('main').getByRole('heading', { level: 3 })
 const chip = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name, exact: true })
@@ -101,7 +104,7 @@ test('search all inventories and open a result of another one', async ({ page })
 
   await page.goto(`/app/search?q=${id}`)
   await expect(results(page)).toHaveText([`Tent at home ${id}`])
-  await page.getByRole('main').getByLabel(t('search.inventory')).selectOption({ label: t('search.allInventories') })
+  await page.getByRole('main').getByLabel(t('search.inventory'), { exact: true }).selectOption({ label: t('search.allInventories') })
   await expect(results(page)).toHaveCount(2)
   await expect(page.getByText(`Club ${id}`).last()).toBeVisible()
   await results(page).filter({ hasText: `Tent ${id}` }).click()
@@ -238,7 +241,7 @@ test.describe('more filters', () => {
 })
 
 test.describe('table', () => {
-  test.skip(!hasText('search.table.table'), 'the search has no table')
+  test.skip(!hasText(TABLE), 'the search has no table')
 
   test('show, sort and export results as a table', async ({ page }) => {
     const id = stamp()
@@ -246,7 +249,7 @@ test.describe('table', () => {
     await fixtures.entry(`Drill ${id}`, { parent: area, quantity: 2, manufacturer: 'Bosch' })
     await fixtures.entry(`Saw ${id}`, { quantity: 10, manufacturer: 'Disston' })
     await page.goto(`/app/search?q=${id}&kind=article`)
-    await button(page, 'search.table.table').click()
+    await button(page, TABLE).click()
     const names = page.getByRole('main').getByRole('rowheader')
     await expect(names).toHaveText([`Drill ${id}`, `Saw ${id}`])
     await expect(page.getByRole('cell', { name: `Shed ${id}` })).toBeVisible()
@@ -294,7 +297,7 @@ test.describe('saved filters', () => {
     await fixtures.entry(`Shed ${id}`, { type: 'area' })
     await page.goto('/app/search')
     // Without a search, there is nothing to save.
-    await expect(button(page, 'search.table.table')).toBeVisible()
+    await expect(button(page, TABLE)).toBeVisible()
     await expect(button(page, 'search.saved.save')).toHaveCount(0)
     await page.goto(`/app/search?q=${id}&kind=article&view=table`)
     await button(page, 'search.saved.save').click()
@@ -413,4 +416,90 @@ test('filter by what is missing: a box, tags, a value, and by dates and quantity
   await page.reload()
   await expect(quantity.getByLabel(t('search.more.from'), { exact: true })).toHaveValue('2')
   await expect(results(page)).toHaveText([`Drill ${id}`])
+})
+
+test.describe('gallery', () => {
+  test.skip(!hasText('inventory.view.gallery'), 'there is no gallery')
+
+  const setPhoto = async (page: Page, method: string, url: string, color: string) => {
+    const token = (await page.context().cookies()).find((cookie) => cookie.name === 'csrftoken')?.value ?? ''
+    const response = await page.request.fetch(url, {
+      method, multipart: { image: await picture(page, `${color}.jpg`, color) }, headers: { 'X-CSRFToken': token, Referer: page.url() },
+    })
+    expect(response.ok(), `${method} ${url}: ${response.status()} ${await response.text()}`).toBe(true)
+  }
+
+  test('search results, the same views in the same order, and the photos', async ({ page }) => {
+    const id = stamp()
+    const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
+    const box = await fixtures.entry(`Box ${id}`, { type: 'box', parent: area })
+    const several = await fixtures.entry(`Drill ${id}`, { parent: box })
+    const one = await fixtures.entry(`Saw ${id}`, { parent: box })
+    await setPhoto(page, 'PATCH', `/api/entries/${several}/`, 'red')
+    await setPhoto(page, 'POST', `/api/entries/${several}/photos/`, 'blue')
+    await setPhoto(page, 'PATCH', `/api/entries/${one}/`, 'green')
+
+    await page.goto(`/app/search?q=${id}`)
+    const views = page.getByRole('group', { name: t('inventory.view.label'), exact: true }).getByRole('button')
+    const names = (...keys: string[]) => keys.map((key) => t(`inventory.view.${key}`))
+    await expect.poll(() => views.evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))).toEqual(names('grid', 'list', 'gallery', 'table'))
+    await button(page, 'inventory.view.list').click()
+    await expect(page).toHaveURL(/view=list/)
+    await button(page, 'inventory.view.gallery').click()
+    await expect(page).toHaveURL(/view=gallery/)
+    const card = (name: string) => page.getByRole('main').getByRole('article').filter({ hasText: `${name} ${id}` }).first()
+    await expect(card('Drill')).toContainText(`Shed ${id} / Box ${id}`)
+    const photo = card('Drill').locator('img')
+    await expect(photo).toHaveAttribute('src', /small=1/)
+    await expect.poll(() => photo.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    await expectFitsOnPhone(page)
+
+    // With the shift key the photos, several as tiles first.
+    await card('Drill').locator('img').click({ modifiers: ['Shift'] })
+    const viewer = page.getByRole('dialog')
+    await expect(viewer.getByRole('listitem')).toHaveCount(2)
+    await button(page, 'photoViewer.close').click()
+    await expect(viewer).toHaveCount(0)
+    await card('Saw').locator('img').click({ modifiers: ['Shift'] })
+    await expect(viewer.locator('img')).toHaveCount(1)
+    await button(page, 'photoViewer.close').click()
+    await expect(viewer).toHaveCount(0)
+    await expect(page).toHaveURL(/view=gallery/)
+    // Without a shift key, the menu has them too.
+    await page.getByRole('button', { name: t('actions.actionsFor', { label: `Saw ${id}` }), exact: true }).click({ force: true })
+    await page.getByRole('main').getByRole('button', { name: t('actions.showPhotos'), exact: true }).click()
+    await expect(viewer.locator('img')).toHaveCount(1)
+    await button(page, 'photoViewer.close').click()
+    await expect(viewer).toHaveCount(0)
+
+    await card('Drill').locator('img').click()
+    await expect(page).toHaveURL(new RegExp(`/app/articles/${several}`))
+  })
+
+  test('areas, boxes and the overview share the chosen view', async ({ page }) => {
+    const id = stamp()
+    const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
+    const box = await fixtures.entry(`Box ${id}`, { type: 'box', parent: area })
+    const inArea = await fixtures.entry(`Drill ${id}`, { parent: area })
+    const inBox = await fixtures.entry(`Saw ${id}`, { parent: box })
+    const loose = await fixtures.entry(`Loose ${id}`)
+    for (const entry of [inArea, inBox, loose]) await setPhoto(page, 'PATCH', `/api/entries/${entry}/`, 'red')
+    const width = async (name: string) => (await page.getByRole('article').filter({ hasText: `${name} ${id}` }).first().locator('img').boundingBox())?.width ?? 0
+
+    await page.goto(`/app/areas/${area}`)
+    await expect.poll(() => width('Drill')).toBeLessThan(50)
+    await button(page, 'inventory.view.gallery').first().click()
+    await expect.poll(() => width('Drill')).toBeGreaterThan(100)
+    // Dragging doesn't get in the way.
+    await page.getByRole('article').filter({ hasText: `Drill ${id}` }).first().locator('img').click({ modifiers: ['Shift'] })
+    await expect(page.getByRole('dialog').locator('img')).toHaveCount(1)
+    await button(page, 'photoViewer.close').click()
+    await expectFitsOnPhone(page)
+    await page.goto(`/app/boxes/${box}`)
+    await expect.poll(() => width('Saw')).toBeGreaterThan(100)
+    await page.goto('/app/areas')
+    await expect.poll(() => width('Loose')).toBeGreaterThan(100)
+    await button(page, 'inventory.view.grid').click()
+    await expect.poll(() => width('Loose')).toBeLessThan(50)
+  })
 })
