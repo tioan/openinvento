@@ -29,7 +29,7 @@ export function InventoryDisplayOptions({ viewMode, setViewMode, showTags, setSh
           </label>
           <div className="grid gap-1 border-t pt-3">
             <p className="text-xs font-medium text-muted-foreground">{t("inventory.view.label")}</p>
-            {(["grid", "list", "compact"] as const).map((mode) => (
+            {(["grid", "list", "gallery", "compact"] as const).map((mode) => (
               <button key={mode} type="button" onClick={() => setViewMode(mode)} aria-pressed={viewMode === mode} className={`rounded-md px-2 py-1.5 text-left text-sm ${viewMode === mode ? "bg-secondary font-medium" : "hover:bg-muted"}`}>
                 {t(`inventory.view.${mode}`)}
               </button>

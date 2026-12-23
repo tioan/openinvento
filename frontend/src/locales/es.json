@@ -17,7 +17,8 @@
     "closeActions": "Cerrar acciones",
     "close": "Cerrar",
     "more": "Más",
-    "actionsFor": "Acciones para {{label}}"
+    "actionsFor": "Acciones para {{label}}",
+    "showPhotos": "Mostrar fotos"
   },
   "areas": {
     "areaName": "Nombre del área",
@@ -520,7 +521,9 @@
       "grid": "Vista de cuadrícula",
       "label": "Distribución del inventario",
       "list": "Vista de lista",
-      "compact": "Compacta"
+      "compact": "Compacta",
+      "gallery": "Vista de galería",
+      "table": "Vista de tabla"
     },
     "displayOptions": {
       "title": "Opciones de visualización",
@@ -1120,7 +1123,6 @@
     "submit": "Buscar",
     "serialNumbers": "Número de serie: {{numbers}}",
     "table": {
-      "cards": "Tarjetas",
       "choose": "Columnas",
       "columns": {
         "barcodes": "Códigos de barras",
@@ -1138,9 +1140,7 @@
         "updated": "Modificado"
       },
       "export": "Exportar CSV",
-      "exportHint": "Primero busca o filtra. En los ajustes del inventario puedes exportar todo.",
-      "table": "Tabla",
-      "view": "Resultados como"
+      "exportHint": "Primero busca o filtra. En los ajustes del inventario puedes exportar todo."
     },
     "types": {
       "area": "área",

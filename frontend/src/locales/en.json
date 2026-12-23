@@ -9,7 +9,8 @@
     "closeActions": "Close actions",
     "delete": "Delete",
     "more": "More",
-    "rename": "Rename"
+    "rename": "Rename",
+    "showPhotos": "Show photos"
   },
   "aiChat": {
     "clear": "Clear chat",
@@ -823,7 +824,9 @@
       "compact": "Compact",
       "grid": "Grid view",
       "label": "Inventory layout",
-      "list": "List view"
+      "list": "List view",
+      "gallery": "Gallery view",
+      "table": "Table view"
     }
   },
   "inventoryMove": {
@@ -2082,7 +2085,6 @@
     "serialNumbers": "Serial number: {{numbers}}",
     "submit": "Search",
     "table": {
-      "cards": "Cards",
       "choose": "Columns",
       "columns": {
         "barcodes": "Barcodes",
@@ -2100,9 +2102,7 @@
         "updated": "Changed"
       },
       "export": "Export CSV",
-      "exportHint": "Search or filter first. The inventory settings export everything.",
-      "table": "Table",
-      "view": "Results as"
+      "exportHint": "Search or filter first. The inventory settings export everything."
     },
     "types": {
       "area": "Area",

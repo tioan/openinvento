@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from "react"
-import { BookmarkIcon, DownloadIcon, LayoutGridIcon, LoaderCircle, Search, SlidersHorizontalIcon, TableIcon } from "lucide-react"
+import { BookmarkIcon, DownloadIcon, LoaderCircle, Search, SlidersHorizontalIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router"
 
@@ -10,15 +10,17 @@ import { ColumnChooser, EntryTable } from "@/components/inventory/EntryTable"
 import MoreFilters from "@/components/inventory/MoreFilters"
 import { SavedFilterDialog } from "@/components/inventory/SavedFilterDialog"
 import { AreaCard, ArticleCard, BoxCard, ShelfCard } from "@/components/inventory/entity-cards"
+import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useEntrySearch } from "@/hooks/use-entry-search"
 import { useSearchFilters } from "@/hooks/use-search-filters"
+import { entryListClass } from "@/hooks/use-inventory-view-mode"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useTableColumns } from "@/hooks/use-table-columns"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type SearchResult } from "@/utils/api/inventory"
-import { ALL_INVENTORIES, API_NAMES, isSearch, isTable, moreFilters, removeMoreFilters, searchRequest } from "@/utils/entry-search"
+import { ALL_INVENTORIES, API_NAMES, isSearch, moreFilters, removeMoreFilters, searchRequest, searchView, type SearchView } from "@/utils/entry-search"
 import { openInventoryOfEntry } from "@/utils/scan-code"
 import { queryToSave } from "@/utils/saved-filters"
 
@@ -53,7 +55,8 @@ export default function SearchPage() {
   }
   const moreId = useId()
 
-  const table = isTable(searchParams)
+  const view = searchView(searchParams)
+  const table = view === "table"
   const { columns, setColumns } = useTableColumns()
   const fieldColumns = useSearchFilters(table ? inventory : null).filters?.columns ?? []
   const [exporting, setExporting] = useState(false)
@@ -126,14 +129,12 @@ export default function SearchPage() {
     }
   }
 
-  function changeView(view: "cards" | "table") {
+  function changeView(next: SearchView) {
     change((params) => {
-      if (view === "table") params.set("view", "table")
-      else {
-        params.delete("view")
-        // The cards can't show or change it.
-        params.delete("sort")
-      }
+      if (next === "grid") params.delete("view")
+      else params.set("view", next)
+      // Only the table can show or change it.
+      if (next !== "table") params.delete("sort")
     })
   }
 
@@ -199,10 +200,10 @@ export default function SearchPage() {
                   <DownloadIcon />{t("search.table.export")}
                 </Button>
               )}
-              <div className="flex items-center gap-1" role="group" aria-label={t("search.table.view")}>
-                <Button type="button" size="icon" variant={table ? "ghost" : "secondary"} title={t("search.table.cards")} aria-label={t("search.table.cards")} aria-pressed={!table} onClick={() => changeView("cards")}><LayoutGridIcon /></Button>
-                <Button type="button" size="icon" variant={table ? "secondary" : "ghost"} title={t("search.table.table")} aria-label={t("search.table.table")} aria-pressed={table} onClick={() => changeView("table")}><TableIcon /></Button>
-              </div>
+              <InventoryViewToggle
+                viewMode={view} onTable={() => changeView("table")}
+                setViewMode={(mode) => changeView(mode === "compact" ? "list" : mode)}
+              />
             </div>
           </div>
           <div id={moreId} hidden={!moreOpen}>
@@ -218,11 +219,11 @@ export default function SearchPage() {
               />
             </div>
           ) : (
-            <ul className={`grid grid-cols-1 gap-3 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${loading ? "opacity-60" : ""}`}>
+            <ul className={`${entryListClass(view)} transition-opacity ${loading ? "opacity-60" : ""}`}>
               {found.results.map((entry) => (
                 <li key={entry.uuid} className="min-w-0">
                   <ResultCard
-                    entry={entry} onOpen={() => void open(entry)}
+                    entry={entry} view={view} onOpen={() => void open(entry)}
                     inventoryName={inventory === ALL_INVENTORIES ? inventories.find(({ uuid }) => uuid === entry.inventory)?.name : undefined}
                   />
                 </li>
@@ -244,10 +245,11 @@ export default function SearchPage() {
   )
 }
 
-function ResultCard({ entry, inventoryName, onOpen }: { entry: SearchResult; inventoryName?: string; onOpen: () => void }) {
+function ResultCard({ entry, view, inventoryName, onOpen }: { entry: SearchResult; view: Exclude<SearchView, "table">; inventoryName?: string; onOpen: () => void }) {
   const { t } = useTranslation()
+  const place = entry.columns?.location
   const subtitle = [
-    entry.identifier,
+    view === "gallery" ? typeof place === "string" && place : entry.identifier,
     entry.type === "article" ? t("search.quantity", { count: entry.quantity ?? 0 }) : t(`search.types.${entry.type}`),
     entry.serial_numbers.length > 0 && t("search.serialNumbers", {
       numbers: entry.serial_numbers
@@ -257,8 +259,8 @@ function ResultCard({ entry, inventoryName, onOpen }: { entry: SearchResult; inv
     inventoryName,
   ].filter(Boolean).join(" · ")
   if (entry.type === "article") {
-    return <ArticleCard name={entry.name} subtitle={subtitle} articleIcon={entry.icon} articleImage={entry.image} onOpen={onOpen} />
+    return <ArticleCard uuid={entry.uuid} viewMode={view} name={entry.name} subtitle={subtitle} articleIcon={entry.icon} articleImage={entry.image} onOpen={onOpen} />
   }
   const Card = { area: AreaCard, shelf: ShelfCard, box: BoxCard }[entry.type]
-  return <Card name={entry.name} subtitle={subtitle} onOpen={onOpen} />
+  return <Card viewMode={view} name={entry.name} subtitle={subtitle} onOpen={onOpen} />
 }

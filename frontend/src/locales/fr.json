@@ -17,7 +17,8 @@
     "closeActions": "Fermer les actions",
     "close": "Fermer",
     "more": "Plus",
-    "actionsFor": "Actions pour {{label}}"
+    "actionsFor": "Actions pour {{label}}",
+    "showPhotos": "Afficher les photos"
   },
   "areas": {
     "areaName": "Nom de la zone",
@@ -520,7 +521,9 @@
       "grid": "Vue en grille",
       "label": "Disposition de l’inventaire",
       "list": "Vue en liste",
-      "compact": "Compact"
+      "compact": "Compact",
+      "gallery": "Vue en galerie",
+      "table": "Vue en tableau"
     },
     "displayOptions": {
       "title": "Options d’affichage",
@@ -1120,7 +1123,6 @@
     "submit": "Rechercher",
     "serialNumbers": "Numéro de série : {{numbers}}",
     "table": {
-      "cards": "Cartes",
       "choose": "Colonnes",
       "columns": {
         "barcodes": "Codes-barres",
@@ -1138,9 +1140,7 @@
         "updated": "Modifié"
       },
       "export": "Exporter en CSV",
-      "exportHint": "Recherchez ou filtrez d’abord. Les paramètres de l’inventaire permettent de tout exporter.",
-      "table": "Tableau",
-      "view": "Résultats sous forme de"
+      "exportHint": "Recherchez ou filtrez d’abord. Les paramètres de l’inventaire permettent de tout exporter."
     },
     "types": {
       "area": "Zone",
