@@ -1116,7 +1116,11 @@
       "warrantyDate": "Article {{line}} : indiquez la date d’achat ou, au lieu des mois, le dernier jour de la garantie.",
       "purchases_article_gone": "L’article n’est plus dans cet inventaire.",
       "purchases_piece_disposed": "Un de ces exemplaires appartient déjà à une autre sortie.",
-      "purchases_piece_sold": "Un de ces exemplaires a été vendu. Annulez d’abord la vente."
+      "purchases_piece_sold": "Un de ces exemplaires a été vendu. Annulez d’abord la vente.",
+      "purchases_cancelled": "Cet achat est annulé et ne peut plus être modifié.",
+      "purchases_cancel_instead": "Ces achats sont désormais professionnels et peuvent seulement être annulés. Rechargez la page.",
+      "purchases_not_commercial": "Ces achats ne sont plus professionnels. Rechargez la page.",
+      "purchases_receipt_kept": "Ces achats sont désormais professionnels, les justificatifs sont seulement marqués comme remplacés. Rechargez la page."
     },
     "fields": {
       "addDiscount": "Ajouter une remise",
@@ -1130,7 +1134,9 @@
       "orderNumber": "Numéro de commande (facultatif)",
       "postage": "Frais de port ({{currency}})",
       "postageHint": "Les frais de port sont répartis entre les articles selon leur prix.",
-      "shop": "Magasin"
+      "shop": "Magasin",
+      "invoiceNumber": "Numéro de facture (facultatif)",
+      "invoiceDate": "Date de la facture (facultatif)"
     },
     "limits": "Ceci ne remplace pas une comptabilité : OpenInvento enregistre ce que les membres saisissent, ne vérifie aucune facture et ne calcule aucune taxe.",
     "line": {
@@ -1233,7 +1239,12 @@
       "savedWithout": "L’achat est enregistré, mais pas tous les justificatifs.",
       "title": "Justificatifs",
       "tryAgain": "Enregistrer le justificatif",
-      "without": "Terminer sans"
+      "without": "Terminer sans",
+      "replaced": "Remplacé",
+      "replace": "Marquer comme remplacé",
+      "replaceName": "Marquer comme remplacé : {{name}}",
+      "restore": "Reste valable",
+      "restoreName": "Reste valable : {{name}}"
     },
     "record": "Enregistrer un achat",
     "recordHint": "Reprenez ce qui figure sur le justificatif. Vous pourrez tout corriger plus tard.",
@@ -1309,7 +1320,20 @@
       "ownerGone": "Le propriétaire des achats a quitté cet inventaire.",
       "passOn": "Transmettre",
       "passOnHint": "Un autre membre décide alors des accès. Vous pouvez encore enregistrer des achats, jusqu’à ce qu’il change cela.",
-      "takeOver": "Devenir propriétaire"
+      "takeOver": "Devenir propriétaire",
+      "kind": "De quel type d’achats s’agit-il ?",
+      "kinds": {
+        "private": "Privés",
+        "commercial": "Professionnels"
+      },
+      "kindHints": {
+        "private": "Seul le prix final compte.",
+        "commercial": "Avec numéro de facture, montants nets et taux de taxe. Chaque modification est consignée, et les achats sont annulés au lieu d’être supprimés."
+      },
+      "kindConfirm": {
+        "commercial": "Passer aux achats professionnels ? Cela vaut pour tous les achats de cet inventaire, même antérieurs. Désormais, chaque modification est consignée avec le nom du membre, les achats peuvent seulement être annulés, et l’inventaire ne peut pas être supprimé tant qu’il contient des achats.",
+        "private": "Revenir aux achats privés ? Les numéros de facture, montants nets et taux de taxe sont conservés mais ne sont plus affichés. Les achats et tout l’inventaire pourront de nouveau être supprimés. Les modifications consignées restent, et les achats supprimés s’y ajoutent."
+      }
     },
     "showMore": "Afficher plus ({{shown}} sur {{count}})",
     "toSettings": "Réglages des achats",
@@ -1462,7 +1486,95 @@
       "chooseArticle": "Choisissez un article.",
       "articlesError": "Les articles n’ont pas pu être chargés.",
       "loadError": "Les sorties n’ont pas pu être chargées."
-    }
+    },
+    "invoiceNumber": "Numéro de facture",
+    "invoiceDate": "Date de la facture",
+    "tax": {
+      "net": "Net ({{currency}})",
+      "netFor": "{{label}}, net ({{currency}})",
+      "rate": "Taux de taxe (%)",
+      "rateFor": "{{label}}, taux de taxe (%)",
+      "suggest": {
+        "net": "Le montant net manque.",
+        "gross": "Le prix taxes comprises manque.",
+        "rate": "Le taux de taxe manque."
+      },
+      "use": "Utiliser {{value}}",
+      "mismatch": "Le montant net et le taux de taxe donneraient {{value}} taxes comprises. Votre saisie est enregistrée telle quelle, car les factures arrondissent différemment.",
+      "discountHint": "Si la remise porte sur plusieurs taux de taxe, saisissez plutôt des prix plus bas pour les articles.",
+      "netOf": "{{net}} net",
+      "rateOf": "{{rate}} % de taxe",
+      "paidCounts": "Les valeurs et les comparaisons avec une vente utilisent toujours le montant payé, taxes comprises."
+    },
+    "cancelled": {
+      "action": "Annuler l’achat",
+      "back": "Le garder",
+      "title": "Annuler cet achat ?",
+      "description": "Il reste visible avec ses justificatifs, mais ne compte plus nulle part. C’est irréversible.",
+      "reason": "Motif",
+      "on": "Annulé le {{date}}",
+      "hint": "Cet achat ne compte nulle part : ni dans les valeurs, ni dans les coûts, ni dans les rapports.",
+      "short": "Annulé",
+      "stockStays": "Le stock ne change pas."
+    },
+    "changes": {
+      "title": "Modifications consignées",
+      "hint": "Qui a modifié quoi et quand. Personne ne peut modifier cette liste dans OpenInvento. Quiconque a accès à la base de données le peut malgré tout.",
+      "none": "Aucune modification consignée pour l’instant.",
+      "loadError": "Les modifications consignées n’ont pas pu être chargées.",
+      "by": "{{when}}, {{user}}",
+      "values_one": "{{count}} valeur",
+      "values_other": "{{count}} valeurs",
+      "ofArticle": "{{field}} ({{name}})",
+      "fromTo": "{{before}} → {{after}}",
+      "nothing": "vide",
+      "yes": "oui",
+      "actions": {
+        "recorded": "Achat enregistré",
+        "changed": "Achat modifié",
+        "line_added": "Article ajouté",
+        "line_removed": "Article retiré",
+        "returned": "Retourné au magasin",
+        "return_deleted": "Retour supprimé",
+        "receipt_added": "Justificatif ajouté",
+        "receipt_marked": "Justificatif marqué",
+        "receipt_deleted": "Justificatif supprimé",
+        "cancelled": "Achat annulé",
+        "deleted": "Achat supprimé",
+        "kind": "Passage entre privé et professionnel"
+      },
+      "fields": {
+        "shop": "Magasin",
+        "purchased_on": "Date d’achat",
+        "order_number": "Numéro de commande",
+        "currency": "Devise",
+        "postage": "Frais de port",
+        "discount": "Remise",
+        "note": "Note",
+        "invoice_number": "Numéro de facture",
+        "invoice_date": "Date de la facture",
+        "postage_tax_rate": "Taux de taxe des frais de port",
+        "postage_net": "Frais de port, net",
+        "discount_tax_rate": "Taux de taxe de la remise",
+        "discount_net": "Remise, net",
+        "cancel_reason": "Motif de l’annulation",
+        "quantity": "Quantité",
+        "amount": "Prix",
+        "stock_added": "Ajouté au stock",
+        "warranty_until": "Garantie jusqu’au",
+        "tax_rate": "Taux de taxe",
+        "net_amount": "Montant net",
+        "refund": "Remboursement",
+        "returned_on": "Date de retour",
+        "stock_removed": "Retiré du stock",
+        "serial_number": "Numéro de série",
+        "link": "Lien vers le justificatif",
+        "file": "Fichier du justificatif",
+        "replaced": "Justificatif remplacé",
+        "kind": "Type d’achats"
+      }
+    },
+    "privacyCommercial": "Les administrateurs de cette instance peuvent lire et modifier la base de données et ses sauvegardes."
   },
   "publicpage": {
     "card": {
@@ -2341,7 +2453,8 @@
         "description": "Configurez l’accès Model Context Protocol pour cet inventaire.",
         "enable": "Activer MCP",
         "enableDescription": "Autoriser les intégrations MCP à accéder à cet inventaire."
-      }
+      },
+      "commercialPurchases": "Cet inventaire contient des achats professionnels : il ne peut donc pas être supprimé, et son dernier membre ne peut pas le quitter. Le propriétaire des achats peut d’abord les passer en privé dans leurs réglages."
     },
     "language": {
       "description": "Sélectionnez la langue de votre choix"

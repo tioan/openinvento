@@ -1944,7 +1944,8 @@
         "enable": "Enable MCP",
         "enableDescription": "Allow MCP integrations to work with this inventory.",
         "title": "MCP"
-      }
+      },
+      "commercialPurchases": "This inventory has commercial purchases, so it can’t be deleted, and its last member can’t leave. The owner of the purchases can switch them to private in their settings first."
     },
     "language": {
       "description": "Select which language do you prefer"
@@ -2061,7 +2062,11 @@
       "warrantyDate": "Article {{line}}: enter the date of purchase, or the last day of the warranty instead of months.",
       "purchases_article_gone": "The article isn’t in this inventory any more.",
       "purchases_piece_disposed": "One of these pieces is in another disposal already.",
-      "purchases_piece_sold": "One of these pieces was sold. Undo the sale first."
+      "purchases_piece_sold": "One of these pieces was sold. Undo the sale first.",
+      "purchases_cancelled": "This purchase is cancelled and can’t be changed any more.",
+      "purchases_cancel_instead": "These purchases are commercial now, so they can only be cancelled. Reload the page.",
+      "purchases_not_commercial": "These purchases aren’t commercial any more. Reload the page.",
+      "purchases_receipt_kept": "These purchases are commercial now, so receipts are only marked as replaced. Reload the page."
     },
     "fields": {
       "addDiscount": "Add discount",
@@ -2075,7 +2080,9 @@
       "orderNumber": "Order number (optional)",
       "postage": "Postage ({{currency}})",
       "postageHint": "Postage is split among the articles according to their price.",
-      "shop": "Shop"
+      "shop": "Shop",
+      "invoiceNumber": "Invoice number (optional)",
+      "invoiceDate": "Invoice date (optional)"
     },
     "limits": "This doesn’t replace bookkeeping: OpenInvento stores what members enter, checks no invoice and calculates no tax.",
     "line": {
@@ -2178,7 +2185,12 @@
       "savedWithout": "The purchase is saved, but not every receipt.",
       "title": "Receipts",
       "tryAgain": "Save receipt",
-      "without": "Finish without it"
+      "without": "Finish without it",
+      "replaced": "Replaced",
+      "replace": "Mark as replaced",
+      "replaceName": "Mark as replaced: {{name}}",
+      "restore": "Counts after all",
+      "restoreName": "Counts after all: {{name}}"
     },
     "record": "Record a purchase",
     "recordHint": "Copy what is on the receipt. You can correct everything later.",
@@ -2254,7 +2266,20 @@
       "ownerGone": "The owner of the purchases has left this inventory.",
       "passOn": "Pass on",
       "passOnHint": "Another member then decides about access. You may still record purchases until they change that.",
-      "takeOver": "Become the owner"
+      "takeOver": "Become the owner",
+      "kind": "What are these purchases?",
+      "kinds": {
+        "private": "Private",
+        "commercial": "Commercial"
+      },
+      "kindHints": {
+        "private": "Only the final price counts.",
+        "commercial": "With invoice number, net amounts and tax rates. Every change is recorded, and purchases are cancelled instead of deleted."
+      },
+      "kindConfirm": {
+        "commercial": "Switch to commercial? This is for all purchases of this inventory, also the earlier ones. From now on every change is recorded with the member’s name, purchases can only be cancelled, and the inventory can’t be deleted while it has purchases.",
+        "private": "Switch back to private? Invoice numbers, net amounts and tax rates are kept but no longer shown. Purchases and the whole inventory can then be deleted again. The recorded changes stay, and deleted purchases are added to them."
+      }
     },
     "showMore": "Show more ({{shown}} of {{count}})",
     "toSettings": "Settings of the purchases",
@@ -2407,6 +2432,94 @@
       "chooseArticle": "Choose an article.",
       "articlesError": "The articles couldn’t be loaded.",
       "loadError": "The disposals couldn’t be loaded."
-    }
+    },
+    "invoiceNumber": "Invoice number",
+    "invoiceDate": "Invoice date",
+    "tax": {
+      "net": "Net ({{currency}})",
+      "netFor": "{{label}}, net ({{currency}})",
+      "rate": "Tax rate (%)",
+      "rateFor": "{{label}}, tax rate (%)",
+      "suggest": {
+        "net": "The net amount is missing.",
+        "gross": "The price with tax is missing.",
+        "rate": "The tax rate is missing."
+      },
+      "use": "Use {{value}}",
+      "mismatch": "Net amount and tax rate would make {{value}} with tax. It is saved the way you entered it, because invoices round differently.",
+      "discountHint": "If the discount covers several tax rates, enter lower prices for the articles instead.",
+      "netOf": "{{net}} net",
+      "rateOf": "{{rate}} % tax",
+      "paidCounts": "Values and comparisons with a sale always use what was paid, with the tax."
+    },
+    "cancelled": {
+      "action": "Cancel purchase",
+      "back": "Keep it",
+      "title": "Cancel this purchase?",
+      "description": "It stays visible with its receipts, but counts nowhere any more. This can’t be taken back.",
+      "reason": "Reason",
+      "on": "Cancelled on {{date}}",
+      "hint": "This purchase counts nowhere: not in values, costs or reports.",
+      "short": "Cancelled",
+      "stockStays": "The stock stays as it is."
+    },
+    "changes": {
+      "title": "Recorded changes",
+      "hint": "Who changed what and when. Nobody can edit this list in OpenInvento. Whoever has access to the database still can.",
+      "none": "No changes recorded yet.",
+      "loadError": "The recorded changes couldn’t be loaded.",
+      "by": "{{when}}, {{user}}",
+      "values_one": "{{count}} value",
+      "values_other": "{{count}} values",
+      "ofArticle": "{{field}} ({{name}})",
+      "fromTo": "{{before}} → {{after}}",
+      "nothing": "empty",
+      "yes": "yes",
+      "actions": {
+        "recorded": "Purchase recorded",
+        "changed": "Purchase changed",
+        "line_added": "Article added",
+        "line_removed": "Article removed",
+        "returned": "Returned to the shop",
+        "return_deleted": "Return deleted",
+        "receipt_added": "Receipt added",
+        "receipt_marked": "Receipt marked",
+        "receipt_deleted": "Receipt deleted",
+        "cancelled": "Purchase cancelled",
+        "deleted": "Purchase deleted",
+        "kind": "Switched between private and commercial"
+      },
+      "fields": {
+        "shop": "Shop",
+        "purchased_on": "Date of purchase",
+        "order_number": "Order number",
+        "currency": "Currency",
+        "postage": "Postage",
+        "discount": "Discount",
+        "note": "Note",
+        "invoice_number": "Invoice number",
+        "invoice_date": "Invoice date",
+        "postage_tax_rate": "Tax rate of the postage",
+        "postage_net": "Postage, net",
+        "discount_tax_rate": "Tax rate of the discount",
+        "discount_net": "Discount, net",
+        "cancel_reason": "Reason for cancelling",
+        "quantity": "Quantity",
+        "amount": "Price",
+        "stock_added": "Added to the stock",
+        "warranty_until": "Warranty until",
+        "tax_rate": "Tax rate",
+        "net_amount": "Net amount",
+        "refund": "Refund",
+        "returned_on": "Date of return",
+        "stock_removed": "Taken out of the stock",
+        "serial_number": "Serial number",
+        "link": "Link to the receipt",
+        "file": "File of the receipt",
+        "replaced": "Receipt is replaced",
+        "kind": "Kind of purchases"
+      }
+    },
+    "privacyCommercial": "Administrators of this instance can read and change the database and its backups."
   }
 }

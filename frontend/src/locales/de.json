@@ -1944,7 +1944,8 @@
         "enable": "MCP aktivieren",
         "enableDescription": "Erlaube MCP-Integrationen den Zugriff auf dieses Inventar.",
         "title": "MCP"
-      }
+      },
+      "commercialPurchases": "Dieses Inventar hat gewerbliche Einkäufe. Deshalb lässt es sich nicht löschen, und das letzte Mitglied kann es nicht verlassen. Der Besitzer der Einkäufe kann sie vorher in deren Einstellungen auf privat stellen."
     },
     "language": {
       "description": "Wähle deine bevorzugte Sprache aus."
@@ -2061,7 +2062,11 @@
       "warrantyDate": "Artikel {{line}}: Gib das Kaufdatum an oder statt der Monate den letzten Tag der Garantie.",
       "purchases_article_gone": "Der Artikel ist nicht mehr in diesem Inventar.",
       "purchases_piece_disposed": "Eines dieser Stücke gehört schon zu einem anderen Abgang.",
-      "purchases_piece_sold": "Eines dieser Stücke wurde verkauft. Mach zuerst den Verkauf rückgängig."
+      "purchases_piece_sold": "Eines dieser Stücke wurde verkauft. Mach zuerst den Verkauf rückgängig.",
+      "purchases_cancelled": "Dieser Einkauf ist storniert und lässt sich nicht mehr ändern.",
+      "purchases_cancel_instead": "Diese Einkäufe sind jetzt gewerblich und lassen sich nur stornieren. Lade die Seite neu.",
+      "purchases_not_commercial": "Diese Einkäufe sind nicht mehr gewerblich. Lade die Seite neu.",
+      "purchases_receipt_kept": "Diese Einkäufe sind jetzt gewerblich, Belege werden nur als ersetzt markiert. Lade die Seite neu."
     },
     "fields": {
       "addDiscount": "Rabatt hinzufügen",
@@ -2075,7 +2080,9 @@
       "orderNumber": "Bestellnummer (optional)",
       "postage": "Versand ({{currency}})",
       "postageHint": "Der Versand wird nach dem Preis auf die Artikel verteilt.",
-      "shop": "Geschäft"
+      "shop": "Geschäft",
+      "invoiceNumber": "Rechnungsnummer (optional)",
+      "invoiceDate": "Rechnungsdatum (optional)"
     },
     "limits": "Das ersetzt keine Buchhaltung: OpenInvento speichert, was Mitglieder eintragen, prüft keine Rechnung und berechnet keine Steuer.",
     "line": {
@@ -2178,7 +2185,12 @@
       "savedWithout": "Der Einkauf ist gespeichert, aber nicht jeder Beleg.",
       "title": "Belege",
       "tryAgain": "Beleg speichern",
-      "without": "Ohne ihn fertigstellen"
+      "without": "Ohne ihn fertigstellen",
+      "replaced": "Ersetzt",
+      "replace": "Als ersetzt markieren",
+      "replaceName": "Als ersetzt markieren: {{name}}",
+      "restore": "Gilt doch",
+      "restoreName": "Gilt doch: {{name}}"
     },
     "record": "Einkauf erfassen",
     "recordHint": "Übernimm, was auf dem Beleg steht. Du kannst später alles korrigieren.",
@@ -2254,7 +2266,20 @@
       "ownerGone": "Wem die Einkäufe gehörten, ist nicht mehr in diesem Inventar.",
       "passOn": "Weitergeben",
       "passOnHint": "Dann entscheidet ein anderes Mitglied über den Zugriff. Du darfst weiter Einkäufe erfassen, bis es das ändert.",
-      "takeOver": "Einkäufe übernehmen"
+      "takeOver": "Einkäufe übernehmen",
+      "kind": "Was für Einkäufe sind das?",
+      "kinds": {
+        "private": "Privat",
+        "commercial": "Gewerblich"
+      },
+      "kindHints": {
+        "private": "Nur der Endpreis zählt.",
+        "commercial": "Mit Rechnungsnummer, Nettobeträgen und Steuersätzen. Jede Änderung wird festgehalten, und Einkäufe werden storniert statt gelöscht."
+      },
+      "kindConfirm": {
+        "commercial": "Auf gewerblich umstellen? Das gilt für alle Einkäufe dieses Inventars, auch für frühere. Ab jetzt wird jede Änderung mit dem Namen des Mitglieds festgehalten, Einkäufe lassen sich nur stornieren, und das Inventar lässt sich nicht löschen, solange es Einkäufe hat.",
+        "private": "Zurück auf privat stellen? Rechnungsnummern, Nettobeträge und Steuersätze bleiben gespeichert, werden aber nicht mehr gezeigt. Einkäufe und das ganze Inventar lassen sich dann wieder löschen. Die festgehaltenen Änderungen bleiben, und gelöschte Einkäufe kommen dazu."
+      }
     },
     "showMore": "Mehr anzeigen ({{shown}} von {{count}})",
     "toSettings": "Einstellungen der Einkäufe",
@@ -2407,6 +2432,94 @@
       "chooseArticle": "Wähle einen Artikel.",
       "articlesError": "Die Artikel konnten nicht geladen werden.",
       "loadError": "Die Abgänge konnten nicht geladen werden."
-    }
+    },
+    "invoiceNumber": "Rechnungsnummer",
+    "invoiceDate": "Rechnungsdatum",
+    "tax": {
+      "net": "Netto ({{currency}})",
+      "netFor": "{{label}}, netto ({{currency}})",
+      "rate": "Steuersatz (%)",
+      "rateFor": "{{label}}, Steuersatz (%)",
+      "suggest": {
+        "net": "Der Nettobetrag fehlt.",
+        "gross": "Der Preis mit Steuer fehlt.",
+        "rate": "Der Steuersatz fehlt."
+      },
+      "use": "{{value}} übernehmen",
+      "mismatch": "Nettobetrag und Steuersatz ergäben {{value}} mit Steuer. Gespeichert wird, was du eingegeben hast, denn Rechnungen runden verschieden.",
+      "discountHint": "Gilt der Rabatt für mehrere Steuersätze, trage stattdessen niedrigere Preise bei den Artikeln ein.",
+      "netOf": "{{net}} netto",
+      "rateOf": "{{rate}} % Steuer",
+      "paidCounts": "Werte und Vergleiche mit einem Verkauf nehmen immer den bezahlten Betrag mit Steuer."
+    },
+    "cancelled": {
+      "action": "Einkauf stornieren",
+      "back": "Behalten",
+      "title": "Diesen Einkauf stornieren?",
+      "description": "Er bleibt mit seinen Belegen sichtbar, zählt aber nirgends mehr mit. Das lässt sich nicht zurücknehmen.",
+      "reason": "Grund",
+      "on": "Storniert am {{date}}",
+      "hint": "Dieser Einkauf zählt nirgends mit: nicht bei Werten, Kosten und Berichten.",
+      "short": "Storniert",
+      "stockStays": "Der Bestand bleibt, wie er ist."
+    },
+    "changes": {
+      "title": "Festgehaltene Änderungen",
+      "hint": "Wer wann was geändert hat. In OpenInvento kann niemand diese Liste bearbeiten. Wer Zugriff auf die Datenbank hat, kann es trotzdem.",
+      "none": "Noch keine Änderungen festgehalten.",
+      "loadError": "Die festgehaltenen Änderungen konnten nicht geladen werden.",
+      "by": "{{when}}, {{user}}",
+      "values_one": "{{count}} Wert",
+      "values_other": "{{count}} Werte",
+      "ofArticle": "{{field}} ({{name}})",
+      "fromTo": "{{before}} → {{after}}",
+      "nothing": "leer",
+      "yes": "ja",
+      "actions": {
+        "recorded": "Einkauf erfasst",
+        "changed": "Einkauf geändert",
+        "line_added": "Artikel hinzugefügt",
+        "line_removed": "Artikel entfernt",
+        "returned": "An das Geschäft zurückgegeben",
+        "return_deleted": "Rückgabe gelöscht",
+        "receipt_added": "Beleg hinzugefügt",
+        "receipt_marked": "Beleg markiert",
+        "receipt_deleted": "Beleg gelöscht",
+        "cancelled": "Einkauf storniert",
+        "deleted": "Einkauf gelöscht",
+        "kind": "Zwischen privat und gewerblich gewechselt"
+      },
+      "fields": {
+        "shop": "Geschäft",
+        "purchased_on": "Kaufdatum",
+        "order_number": "Bestellnummer",
+        "currency": "Währung",
+        "postage": "Versand",
+        "discount": "Rabatt",
+        "note": "Notiz",
+        "invoice_number": "Rechnungsnummer",
+        "invoice_date": "Rechnungsdatum",
+        "postage_tax_rate": "Steuersatz des Versands",
+        "postage_net": "Versand, netto",
+        "discount_tax_rate": "Steuersatz des Rabatts",
+        "discount_net": "Rabatt, netto",
+        "cancel_reason": "Grund der Stornierung",
+        "quantity": "Menge",
+        "amount": "Preis",
+        "stock_added": "Zum Bestand gezählt",
+        "warranty_until": "Garantie bis",
+        "tax_rate": "Steuersatz",
+        "net_amount": "Nettobetrag",
+        "refund": "Erstattung",
+        "returned_on": "Rückgabedatum",
+        "stock_removed": "Aus dem Bestand genommen",
+        "serial_number": "Seriennummer",
+        "link": "Link zum Beleg",
+        "file": "Datei des Belegs",
+        "replaced": "Beleg ist ersetzt",
+        "kind": "Art der Einkäufe"
+      }
+    },
+    "privacyCommercial": "Wer diese Instanz administriert, kann die Datenbank und ihre Sicherungen lesen und ändern."
   }
 }

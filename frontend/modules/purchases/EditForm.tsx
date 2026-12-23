@@ -4,11 +4,13 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-import { purchasesApi, purchasesErrorMessage, type Purchase, type PurchaseFields } from "./api"
-import { cleanFields, totalCents } from "./drafts"
+import { isCommercial, purchasesApi, purchasesErrorMessage, type CommercialFields, type Purchase, type PurchaseFields } from "./api"
+import { cleanCommercial, cleanFields, totalCents } from "./drafts"
 import { ReceiptFootFields, ReceiptHeadFields } from "./FieldsEditor"
 import { formatMoney, toCents } from "./money"
 import { errorClass } from "./styles"
+import { noTax, toTaxFields, type TaxDraft } from "./tax"
+import TaxFields from "./TaxFields"
 import { warrantyEnd, type WarrantyDraft } from "./warranty"
 import WarrantyInput from "./WarrantyInput"
 
@@ -26,9 +28,19 @@ export default function EditForm({ purchase, shops, onSaved, onCancel }: Props) 
   const [warranties, setWarranties] = useState(() => new Map<number, WarrantyDraft>(
     purchase.lines.map((line) => [line.id, line.warranty_until ? { unit: "date", value: line.warranty_until } : { unit: "months", value: "" }]),
   ))
+  const [commercial, setCommercial] = useState<CommercialFields | null>(() => isCommercial(purchase) ? {
+    invoice_number: purchase.invoice_number ?? "", invoice_date: purchase.invoice_date ?? null,
+    postage_tax_rate: purchase.postage_tax_rate ?? null, postage_net: purchase.postage_net ?? null,
+    discount_tax_rate: purchase.discount_tax_rate ?? null, discount_net: purchase.discount_net ?? null,
+  } : null)
+  const [taxes, setTaxes] = useState(() => new Map<number, TaxDraft>(
+    purchase.lines.map((line) => [line.id, { net: line.net_amount ?? "", rate: line.tax_rate ?? "" }]),
+  ))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const change = (changes: Partial<PurchaseFields>) => setFields((current) => ({ ...current, ...changes }))
+  const changeCommercial = (changes: Partial<CommercialFields>) => setCommercial((current) => current && { ...current, ...changes })
+  const setAmount = (id: number, amount: string) => setAmounts((current) => new Map(current).set(id, amount))
   const total = totalCents([...amounts.values()].map((amount) => amount === "" ? null : toCents(amount)), fields)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -45,10 +57,10 @@ export default function EditForm({ purchase, shops, onSaved, onCancel }: Props) 
     setError("")
     try {
       onSaved(await purchasesApi.change(purchase.uuid, {
-        ...cleanFields(fields),
+        ...cleanFields(fields), ...(commercial && cleanCommercial(commercial, fields)),
         lines: [...amounts].map(([id, amount]) => {
           const warranty = warranties.get(id)
-          return { id, amount: amount === "" ? null : amount, warranty_until: warranty ? warrantyEnd(warranty, fields.purchased_on) : null }
+          return { id, amount: amount === "" ? null : amount, warranty_until: warranty ? warrantyEnd(warranty, fields.purchased_on) : null, ...(commercial && toTaxFields(taxes.get(id) ?? noTax)) }
         }),
       }))
     } catch (err) {
@@ -59,14 +71,22 @@ export default function EditForm({ purchase, shops, onSaved, onCancel }: Props) 
 
   return (
     <form className="grid gap-5 rounded-xl border bg-card p-4" onSubmit={handleSubmit}>
-      <ReceiptHeadFields fields={fields} shops={shops} disabled={busy} onChange={change} />
+      <ReceiptHeadFields fields={fields} shops={shops} disabled={busy} onChange={change} commercial={commercial} onCommercial={changeCommercial} />
       <fieldset className="grid gap-3" disabled={busy}>
         <legend className="mb-1.5 font-medium">{t("purchases.prices")}</legend>
         {purchase.lines.map((line) => (
-          <label key={line.id} className="grid gap-1.5 sm:grid-cols-[1fr_10rem] sm:items-center">
-            <span className="min-w-0 break-words">{t("purchases.line.priceOf", { count: line.quantity, name: line.entry_name, currency: fields.currency })}</span>
-            <Input type="number" min={0} max={99999999.99} step="0.01" value={amounts.get(line.id) ?? ""} onChange={(event) => setAmounts((current) => new Map(current).set(line.id, event.target.value))} />
-          </label>
+          <div key={line.id} className="grid gap-3">
+            <label className="grid gap-1.5 sm:grid-cols-[1fr_10rem] sm:items-center">
+              <span className="min-w-0 break-words">{t("purchases.line.priceOf", { count: line.quantity, name: line.entry_name, currency: fields.currency })}</span>
+              <Input type="number" min={0} max={99999999.99} step="0.01" value={amounts.get(line.id) ?? ""} onChange={(event) => setAmount(line.id, event.target.value)} />
+            </label>
+            {commercial && (
+              <TaxFields
+                label={line.entry_name} gross={amounts.get(line.id) ? toCents(amounts.get(line.id) ?? "") : null} value={taxes.get(line.id) ?? noTax}
+                currency={fields.currency} disabled={busy} onChange={(tax) => setTaxes((current) => new Map(current).set(line.id, tax))} onGross={(amount) => setAmount(line.id, amount)}
+              />
+            )}
+          </div>
         ))}
         <p className="text-muted-foreground">{t("purchases.pricesHint")}</p>
       </fieldset>
@@ -81,7 +101,7 @@ export default function EditForm({ purchase, shops, onSaved, onCancel }: Props) 
           ))}
         </div>
       </details>
-      <ReceiptFootFields fields={fields} disabled={busy} onChange={change} />
+      <ReceiptFootFields fields={fields} disabled={busy} onChange={change} commercial={commercial} onCommercial={changeCommercial} />
       <p className="font-semibold">{total === null ? t("purchases.totalUnknown") : t("purchases.total", { total: formatMoney(total / 100, fields.currency, i18n.language) })}</p>
       {error && <p role="alert" className={errorClass}>{error}</p>}
       <div className="flex flex-wrap gap-2">

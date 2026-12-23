@@ -101,7 +101,7 @@ function PurchaseRow({ purchase, onOpen }: { purchase: Purchase; onOpen: (purcha
           <span className="line-clamp-2 break-words text-muted-foreground">{articles.join(", ") || t("purchases.noLines")}</span>
         </span>
         <span className="text-muted-foreground">{purchase.purchased_on ? formatDay(purchase.purchased_on, i18n.language) : t("purchases.noDate")}</span>
-        <span className="font-medium">{purchase.total === null ? t("purchases.priceUnknown") : formatMoney(purchase.total, purchase.currency, i18n.language)}</span>
+        <span className="font-medium">{purchase.cancelled ? t("purchases.cancelled.short") : purchase.total === null ? t("purchases.priceUnknown") : formatMoney(purchase.total, purchase.currency, i18n.language)}</span>
       </button>
     </li>
   )

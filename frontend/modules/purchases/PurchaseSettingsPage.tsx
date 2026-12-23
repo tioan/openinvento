@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button"
 import type { SettingPageProps } from "@/slots/slot-manager"
 import { inventoryApi } from "@/utils/api/inventory"
 
-import { purchasesApi, purchasesErrorMessage, type Access, type MemberAccess } from "./api"
+import { purchasesApi, purchasesErrorMessage, type Access, type MemberAccess, type PurchaseKind } from "./api"
 import CurrencySelect from "./CurrencySelect"
 import SetUpForm from "./SetUpForm"
 import { errorClass, selectClass } from "./styles"
 import { useAccess } from "./useAccess"
 
+const KINDS: PurchaseKind[] = ["private", "commercial"]
 const LEVELS: MemberAccess[] = ["none", "see", "record"]
 
 /** Who may see and record purchases. Only the owner decides. */
@@ -67,7 +68,7 @@ function InventorySettings({ inventory }: { inventory: string }) {
         />
       )}
       {access.is_owner && <OwnerSettings access={access} busy={busy} run={run} />}
-      <p className="text-muted-foreground">{t("purchases.privacy")}</p>
+      <p className="text-muted-foreground">{t(access.kind === "commercial" ? "purchases.privacyCommercial" : "purchases.privacy")}</p>
       <p className="text-muted-foreground">{t("purchases.limits")}</p>
     </div>
   )
@@ -75,8 +76,12 @@ function InventorySettings({ inventory }: { inventory: string }) {
 
 function OwnerSettings({ access, busy, run }: { access: Access; busy: boolean; run: (action: () => Promise<Access>) => Promise<void> }) {
   const { t } = useTranslation()
-  const { inventory, members = [], all_members: everyone = "none" } = access
+  const { inventory, members = [], all_members: everyone = "none", kind = "private" } = access
   const levels = LEVELS.map((level) => <option key={level} value={level}>{t(`purchases.settings.levels.${level}`)}</option>)
+
+  function changeKind(next: PurchaseKind) {
+    if (window.confirm(t(`purchases.settings.kindConfirm.${next}`))) void run(() => purchasesApi.changeSettings(inventory, { kind: next }))
+  }
 
   return (
     <>
@@ -84,6 +89,13 @@ function OwnerSettings({ access, busy, run }: { access: Access; busy: boolean; r
         {t("purchases.fields.currency")}
         <CurrencySelect value={access.currency ?? ""} disabled={busy} onChange={(currency) => void run(() => purchasesApi.changeSettings(inventory, { currency }))} />
         <span className="font-normal text-muted-foreground">{t("purchases.settings.currencyHint")}</span>
+      </label>
+      <label className="grid max-w-sm gap-1.5 font-medium">
+        {t("purchases.settings.kind")}
+        <select className={selectClass} value={kind} disabled={busy} onChange={(event) => changeKind(event.target.value as PurchaseKind)}>
+          {KINDS.map((each) => <option key={each} value={each}>{t(`purchases.settings.kinds.${each}`)}</option>)}
+        </select>
+        <span className="font-normal text-muted-foreground">{t(`purchases.settings.kindHints.${kind}`)}</span>
       </label>
       <section className="grid gap-3" aria-labelledby="purchase-members">
         <h3 id="purchase-members" className="text-base font-semibold">{t("purchases.settings.members")}</h3>

@@ -8,6 +8,7 @@ import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 
 import { purchasesErrorMessage, type PurchaseLine } from "./api"
+import ChangeList from "./ChangeList"
 import DisposalList from "./DisposalList"
 import NotedArticles from "./NotedArticles"
 import PurchaseDetails from "./PurchaseDetails"
@@ -75,6 +76,17 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
   if (parameters.get("view") === "disposals") return <DisposalList inventory={inventory} currency={access.currency ?? ""} canRecord={access.can_record} />
   if (parameters.get("view") === "report") return <ReportForm inventory={inventory} />
 
+  if (parameters.get("view") === "changes") {
+    return (
+      <div className="grid gap-4 text-sm">
+        <Link to="/app/purchases" className="justify-self-start text-primary hover:underline">{t("purchases.backToList")}</Link>
+        <h2 className="text-lg font-semibold">{t("purchases.changes.title")}</h2>
+        <p className="text-muted-foreground">{t("purchases.changes.hint")}</p>
+        <ChangeList inventory={inventory} />
+      </div>
+    )
+  }
+
   return (
     <div className="grid gap-4 text-sm">
       {access.can_take_over && <p className="rounded-lg border p-3">{t("purchases.settings.ownerGone")} {settings}</p>}
@@ -91,11 +103,12 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
         <Link to="/app/purchases?view=value" className="text-primary hover:underline">{t("purchases.value.toOverview")}</Link>
         <Link to="/app/purchases?view=disposals" className="text-primary hover:underline">{t("purchases.disposals.title")}</Link>
         <Link to="/app/purchases?view=report" className="text-primary hover:underline">{t("purchases.report.title")}</Link>
+        {(access.kind === "commercial" || access.has_changes) && <Link to="/app/purchases?view=changes" className="text-primary hover:underline">{t("purchases.changes.title")}</Link>}
       </div>
       <PurchaseList inventory={inventory} onOpen={open} onShops={setShops} />
       {recording && (
         <RecordDialog
-          inventory={inventory} currency={access.currency ?? ""}
+          inventory={inventory} currency={access.currency ?? ""} kind={access.kind}
           onClose={(purchase) => { setRecording(false); if (purchase) open(purchase.uuid) }}
         />
       )}

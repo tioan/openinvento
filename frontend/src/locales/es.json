@@ -1116,7 +1116,11 @@
       "warrantyDate": "Artículo {{line}}: indica la fecha de compra o, en lugar de los meses, el último día de la garantía.",
       "purchases_article_gone": "El artículo ya no está en este inventario.",
       "purchases_piece_disposed": "Una de estas unidades ya está en otra baja.",
-      "purchases_piece_sold": "Una de estas unidades se vendió. Deshaz primero la venta."
+      "purchases_piece_sold": "Una de estas unidades se vendió. Deshaz primero la venta.",
+      "purchases_cancelled": "Esta compra está anulada y ya no se puede modificar.",
+      "purchases_cancel_instead": "Estas compras son ahora comerciales y solo se pueden anular. Recarga la página.",
+      "purchases_not_commercial": "Estas compras ya no son comerciales. Recarga la página.",
+      "purchases_receipt_kept": "Estas compras son ahora comerciales y los justificantes solo se marcan como sustituidos. Recarga la página."
     },
     "fields": {
       "addDiscount": "Añadir descuento",
@@ -1130,7 +1134,9 @@
       "orderNumber": "Número de pedido (opcional)",
       "postage": "Gastos de envío ({{currency}})",
       "postageHint": "Los gastos de envío se reparten entre los artículos según su precio.",
-      "shop": "Tienda"
+      "shop": "Tienda",
+      "invoiceNumber": "Número de factura (opcional)",
+      "invoiceDate": "Fecha de la factura (opcional)"
     },
     "limits": "Esto no sustituye a la contabilidad: OpenInvento guarda lo que introducen los miembros, no comprueba facturas ni calcula impuestos.",
     "line": {
@@ -1233,7 +1239,12 @@
       "savedWithout": "La compra está guardada, pero no todos los justificantes.",
       "title": "Justificantes",
       "tryAgain": "Guardar justificante",
-      "without": "Terminar sin él"
+      "without": "Terminar sin él",
+      "replaced": "Sustituido",
+      "replace": "Marcar como sustituido",
+      "replaceName": "Marcar como sustituido: {{name}}",
+      "restore": "Sí es válido",
+      "restoreName": "Sí es válido: {{name}}"
     },
     "record": "Registrar una compra",
     "recordHint": "Copia lo que pone en el justificante. Puedes corregirlo todo más tarde.",
@@ -1309,7 +1320,20 @@
       "ownerGone": "Quien gestionaba las compras ya no está en este inventario.",
       "passOn": "Traspasar",
       "passOnHint": "Otro miembro decide entonces sobre el acceso. Puedes seguir registrando compras hasta que lo cambie.",
-      "takeOver": "Pasar a gestionarlas"
+      "takeOver": "Pasar a gestionarlas",
+      "kind": "¿Qué tipo de compras son?",
+      "kinds": {
+        "private": "Privadas",
+        "commercial": "Comerciales"
+      },
+      "kindHints": {
+        "private": "Solo cuenta el precio final.",
+        "commercial": "Con número de factura, importes netos y tipos de impuesto. Cada cambio queda registrado y las compras se anulan en lugar de borrarse."
+      },
+      "kindConfirm": {
+        "commercial": "¿Cambiar a comerciales? Vale para todas las compras de este inventario, también las anteriores. A partir de ahora cada cambio queda registrado con el nombre del miembro, las compras solo se pueden anular y el inventario no se puede borrar mientras tenga compras.",
+        "private": "¿Volver a privadas? Los números de factura, importes netos y tipos de impuesto se conservan, pero ya no se muestran. Las compras y todo el inventario se podrán borrar de nuevo. Los cambios registrados se conservan, y las compras borradas se añaden a ellos."
+      }
     },
     "showMore": "Mostrar más ({{shown}} de {{count}})",
     "toSettings": "Ajustes de las compras",
@@ -1462,7 +1486,95 @@
       "chooseArticle": "Elige un artículo.",
       "articlesError": "No se pudieron cargar los artículos.",
       "loadError": "No se pudieron cargar las bajas."
-    }
+    },
+    "invoiceNumber": "Número de factura",
+    "invoiceDate": "Fecha de la factura",
+    "tax": {
+      "net": "Neto ({{currency}})",
+      "netFor": "{{label}}, neto ({{currency}})",
+      "rate": "Tipo de impuesto (%)",
+      "rateFor": "{{label}}, tipo de impuesto (%)",
+      "suggest": {
+        "net": "Falta el importe neto.",
+        "gross": "Falta el precio con impuestos.",
+        "rate": "Falta el tipo de impuesto."
+      },
+      "use": "Usar {{value}}",
+      "mismatch": "El importe neto y el tipo de impuesto darían {{value}} con impuestos. Se guarda lo que has introducido, porque las facturas redondean de formas distintas.",
+      "discountHint": "Si el descuento abarca varios tipos de impuesto, introduce en su lugar precios más bajos en los artículos.",
+      "netOf": "{{net}} netos",
+      "rateOf": "{{rate}} % de impuesto",
+      "paidCounts": "Los valores y las comparaciones con una venta usan siempre lo que se pagó, con impuestos."
+    },
+    "cancelled": {
+      "action": "Anular compra",
+      "back": "Mantenerla",
+      "title": "¿Anular esta compra?",
+      "description": "Sigue visible con sus justificantes, pero ya no cuenta en ningún sitio. No se puede deshacer.",
+      "reason": "Motivo",
+      "on": "Anulada el {{date}}",
+      "hint": "Esta compra no cuenta en ningún sitio: ni en valores, ni en costes, ni en informes.",
+      "short": "Anulada",
+      "stockStays": "Las existencias no cambian."
+    },
+    "changes": {
+      "title": "Cambios registrados",
+      "hint": "Quién cambió qué y cuándo. Nadie puede editar esta lista en OpenInvento. Quien tenga acceso a la base de datos sí puede.",
+      "none": "Aún no hay cambios registrados.",
+      "loadError": "No se pudieron cargar los cambios registrados.",
+      "by": "{{when}}, {{user}}",
+      "values_one": "{{count}} valor",
+      "values_other": "{{count}} valores",
+      "ofArticle": "{{field}} ({{name}})",
+      "fromTo": "{{before}} → {{after}}",
+      "nothing": "vacío",
+      "yes": "sí",
+      "actions": {
+        "recorded": "Compra registrada",
+        "changed": "Compra modificada",
+        "line_added": "Artículo añadido",
+        "line_removed": "Artículo quitado",
+        "returned": "Devuelto a la tienda",
+        "return_deleted": "Devolución borrada",
+        "receipt_added": "Justificante añadido",
+        "receipt_marked": "Justificante marcado",
+        "receipt_deleted": "Justificante borrado",
+        "cancelled": "Compra anulada",
+        "deleted": "Compra borrada",
+        "kind": "Cambio entre privadas y comerciales"
+      },
+      "fields": {
+        "shop": "Tienda",
+        "purchased_on": "Fecha de compra",
+        "order_number": "Número de pedido",
+        "currency": "Moneda",
+        "postage": "Gastos de envío",
+        "discount": "Descuento",
+        "note": "Nota",
+        "invoice_number": "Número de factura",
+        "invoice_date": "Fecha de la factura",
+        "postage_tax_rate": "Tipo de impuesto de los gastos de envío",
+        "postage_net": "Gastos de envío, neto",
+        "discount_tax_rate": "Tipo de impuesto del descuento",
+        "discount_net": "Descuento, neto",
+        "cancel_reason": "Motivo de la anulación",
+        "quantity": "Cantidad",
+        "amount": "Precio",
+        "stock_added": "Sumado a las existencias",
+        "warranty_until": "Garantía hasta",
+        "tax_rate": "Tipo de impuesto",
+        "net_amount": "Importe neto",
+        "refund": "Reembolso",
+        "returned_on": "Fecha de devolución",
+        "stock_removed": "Retirado de las existencias",
+        "serial_number": "Número de serie",
+        "link": "Enlace al justificante",
+        "file": "Archivo del justificante",
+        "replaced": "El justificante está sustituido",
+        "kind": "Tipo de compras"
+      }
+    },
+    "privacyCommercial": "Quienes administran esta instancia pueden leer y modificar la base de datos y sus copias de seguridad."
   },
   "publicpage": {
     "card": {
@@ -2341,7 +2453,8 @@
         "description": "Configura el acceso de Model Context Protocol para este inventario.",
         "enable": "Activar MCP",
         "enableDescription": "Permitir que las integraciones MCP accedan a este inventario."
-      }
+      },
+      "commercialPurchases": "Este inventario tiene compras comerciales, por eso no se puede borrar y su último miembro no puede salir. El propietario de las compras puede cambiarlas antes a privadas en sus ajustes."
     },
     "language": {
       "description": "Selecciona el idioma que prefieres"
