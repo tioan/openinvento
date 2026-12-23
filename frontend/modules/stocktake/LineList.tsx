@@ -58,14 +58,15 @@ export default function LineList({ stocktake, lines, running, here, busy, onTick
         ? t("stocktake.move.done", { from: line.moved.from_name, to: line.moved.to_name })
         : t("stocktake.move.doneLoose", { to: line.moved.to_name })),
       line.count && t("stocktake.count.done", { counted: line.count.counted, expected: line.count.before - line.count.lent }),
-      !isOpen(line) && line.state !== "found" && t(`stocktake.states.${line.state}`),
+      line.lost && t("stocktake.lost.done", { count: line.lost.pieces }),
+      !isOpen(line) && line.state !== "found" && line.state !== "lost" && t(`stocktake.states.${line.state}`),
     ].filter(Boolean).join(" · ")
   }
 
   return (
     <section className="grid gap-4" aria-label={t("stocktake.list")}>
       <div className="flex flex-wrap items-center gap-2">
-        {FILTER_NAMES.filter((name) => running || name !== "uncounted").map((name) => (
+        {FILTER_NAMES.filter((name) => (name === "uncounted" ? running : name !== "lost" || filter === name || lines.some(FILTERS.lost))).map((name) => (
           <Button key={name} type="button" size="sm" variant={filter === name ? "default" : "outline"} aria-pressed={filter === name} data-filter={name} onClick={() => { setFilter(name); setOpened(null) }}>
             {label(name)} {lines.filter(FILTERS[name]).length.toLocaleString(i18n.language)}
           </Button>
@@ -96,7 +97,7 @@ export default function LineList({ stocktake, lines, running, here, busy, onTick
               {group.lines.map((line) => {
                 const Icon = line.type === "box" ? BoxIcon : ArchiveIcon
                 const found = line.found_at !== null
-                const correctable = running && found && line.now !== null && (line.type === "article" || line.moved !== null)
+                const correctable = running && line.now !== null && ((found && line.type === "article") || line.moved !== null || line.lost !== null)
                 const correcting = correctable && (filter === "uncounted" || opened === line.id)
                 const name = <span className="block font-medium wrap-anywhere">{line.name}</span>
                 return (

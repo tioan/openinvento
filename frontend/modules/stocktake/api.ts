@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next"
 
-import { deleteData, fetchData, patchData, postData } from "@/utils/api/base"
+import { deleteData, downloadFile, fetchData, patchData, postData } from "@/utils/api/base"
 import { pieceError } from "@/utils/pieces"
 import { isUnanswered, scanErrorMessage } from "@/utils/scan-actions"
 
@@ -19,11 +19,11 @@ export type Stocktake = {
   finished_at: string | null
   finished_by: Person | null
   // found: how many of the expected ones are ticked off.
-  counts: { expected: number; found: number; unexpected: number; missing: number }
+  counts: { expected: number; found: number; unexpected: number; missing: number; lost: number }
 }
 
-/** "open" while it is running, "missing" after the end. The others are not there for a reason. */
-export type LineState = "open" | "found" | "missing" | "lent_out" | "out_of_stock" | "moved_away" | "deleted"
+/** "open" while it is running, "missing" after the end. "lost" was given up. The others are not there for a reason. */
+export type LineState = "open" | "found" | "missing" | "lost" | "lent_out" | "out_of_stock" | "moved_away" | "deleted"
 
 /** One checked box or article. */
 export type Line = {
@@ -49,6 +49,8 @@ export type Line = {
   moved: { from: string | null; from_name: string; to: string | null; to_name: string; by: Person | null; at: string } | null
   // before is the stock before the first count, with what is lent out. gone: the recorded pieces that are missing.
   count: { counted: number; lent: number; before: number; change: number; gone: string[]; by: Person | null; at: string } | null
+  // Given up by somebody, also if it was found after that. before is the stock before it.
+  lost: { pieces: number; before: number; lent: number; by: Person | null; at: string } | null
   // How it is now. null if it is gone, and after the end.
   now: Now | null
 }
@@ -65,7 +67,12 @@ export type LinesAnswer = {
   states: Record<string, LineState>
   // The ids of all lines that weren't on the list.
   unexpected: number[]
+  // Whether what this person marks as lost is also recorded in the purchases.
+  records_losses: boolean
 }
+
+/** skipped: the entries that somebody has found or changed in the meantime. */
+export type Handled = { lines: Line[]; skipped: string[] }
 
 /** elsewhere compares it with the place of this scan, line.elsewhere with that of the first one. */
 export type FoundResult = { line: Line; already: boolean; elsewhere: boolean }
@@ -96,6 +103,12 @@ export const stocktakeApi = {
   undoCount: async (uuid: string, entry: string) => (await postData<{ line: Line }>(`${base}${uuid}/count/undo/`, { entry })).line,
   pieceBack: async (uuid: string, entry: string, piece: string) =>
     (await postData<{ line: Line }>(`${base}${uuid}/piece-back/`, { entry, piece })).line,
+  // Neither ticks them off. Moving one back to moved.from undoes the move.
+  moveMissing: (uuid: string, entries: string[], parent: string | null, expected_parent?: string | null) =>
+    postData<Handled>(`${base}${uuid}/missing/move/`, { entries, parent, expected_parent }),
+  markLost: (uuid: string, entries: string[]) => postData<Handled>(`${base}${uuid}/missing/lost/`, { entries }),
+  undoLost: async (uuid: string, entry: string) => (await postData<Handled>(`${base}${uuid}/missing/lost/undo/`, { entry })).lines[0],
+  download: (uuid: string) => downloadFile(`${base}${uuid}/csv/`, "stocktake.csv"),
   finish: (uuid: string) => postData<Stocktake>(`${base}${uuid}/finish/`),
   /** All areas, shelves and boxes of an inventory, each with the names of what it is in. */
   places: async (inventory: string): Promise<Place[]> => {
@@ -135,6 +148,7 @@ export function stocktakeErrorMessage(t: TFunction, reason: unknown) {
     case "stocktake_finished":
     case "stocktake_entry_not_found":
     case "stocktake_undo_first":
+    case "stocktake_loss_recorded":
       return t(`stocktake.errors.${code}`)
     case "stocktake_stock_changed":
       return t("stocktake.errors.stocktake_stock_changed", { count: Number(params?.expected) })

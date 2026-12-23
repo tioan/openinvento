@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type MouseEvent } from "react"
-import { FlagIcon, PencilIcon, Trash2Icon } from "lucide-react"
+import { DownloadIcon, FlagIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 
@@ -57,7 +57,8 @@ function StocktakeView({ uuid }: { uuid: string }) {
     )
   }
 
-  const { stocktake, lines } = data
+  const { stocktake, lines, recordsLosses } = data
+  const lost = lines.filter((line) => line.state === "lost").length
   const running = stocktake.finished_at === null
   const when = (value: string) => new Date(value).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })
 
@@ -85,8 +86,8 @@ function StocktakeView({ uuid }: { uuid: string }) {
     apply(changed ? [changed] : [], changed ? undefined : line.entry)
   })
 
-  function change(line: Line, moved: boolean) {
-    apply([line])
+  function change(changed: Line[], moved: boolean) {
+    apply(changed)
     if (!moved) return
     window.dispatchEvent(new Event("openinvento:inventory-moved"))
     // The place of everything in a box has changed with it.
@@ -130,6 +131,7 @@ function StocktakeView({ uuid }: { uuid: string }) {
       ].join(" · ")}
       actions={name === null ? (
         <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => void run([], () => stocktakeApi.download(uuid))}><DownloadIcon />{t("stocktake.download")}</Button>
           <Button type="button" variant="outline" onClick={() => setName(stocktake.name)}><PencilIcon />{t("stocktake.rename")}</Button>
           <Button type="button" variant="outline" onClick={() => void remove()}><Trash2Icon />{t("stocktake.delete")}</Button>
         </div>
@@ -150,6 +152,7 @@ function StocktakeView({ uuid }: { uuid: string }) {
             <p className="text-sm" role="status">
               {t(stocktake.finished_by ? "stocktake.finishedBy" : "stocktake.finishedAt", { name: stocktake.finished_by?.name, time: when(stocktake.finished_at ?? "") })}
               {" "}{t("stocktake.missingCount", { count: lines.filter(isOpen).length })}
+              {lost > 0 && ` ${t("stocktake.lostCount", { count: lost })}`}
             </p>
           )}
         </div>
@@ -159,7 +162,7 @@ function StocktakeView({ uuid }: { uuid: string }) {
           <div data-scan-field>
             <ScanPanel
               stocktake={stocktake} lines={lines} input={input} onInput={setInput} here={here} onHere={setHere}
-              onFound={(results) => apply(results.map(({ line }) => line))} onTakeBack={takeBack} onChange={change} onOutdated={() => void load(true)}
+              onFound={(results) => apply(results.map(({ line }) => line))} onTakeBack={takeBack} onChange={(line, moved) => change([line], moved)} onOutdated={() => void load(true)}
             />
           </div>
         )}
@@ -168,7 +171,7 @@ function StocktakeView({ uuid }: { uuid: string }) {
         <LineList
           stocktake={uuid} lines={lines} running={running} here={here?.uuid ?? null} busy={busy}
           onTick={(line) => void tick([line.entry], "hand")} onTakeBack={(line) => void takeBack(line)} onAllThere={allThere}
-          onChange={change} onOutdated={() => void load(true)}
+          onChange={(line, moved) => change([line], moved)} onOutdated={() => void load(true)}
         />
 
         {running && (
@@ -177,7 +180,12 @@ function StocktakeView({ uuid }: { uuid: string }) {
           </div>
         )}
       </div>
-      {finishing && running && <FinishDialog lines={lines} onFinish={finish} onClose={() => setFinishing(false)} />}
+      {finishing && running && (
+        <FinishDialog
+          stocktake={stocktake} lines={lines} recordsLosses={recordsLosses} onChange={change} onOutdated={() => void load(true)}
+          onFinish={finish} onClose={() => setFinishing(false)}
+        />
+      )}
     </BaseScreen>
   )
 }

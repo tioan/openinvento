@@ -1758,9 +1758,10 @@
       "reload": "No se han podido cargar los últimos cambios. Puede que la lista no esté actualizada.",
       "stocktake_entry_not_found": "Esto no está en el inventario del recuento.",
       "stocktake_finished": "Este recuento ha terminado, ya no se puede cambiar nada.",
-      "stocktake_undo_first": "Aquí se ha movido o contado. Deshazlo primero.",
+      "stocktake_undo_first": "Aquí se ha movido, contado o marcado como perdido. Deshazlo primero.",
       "stocktake_stock_changed_one": "Las existencias han cambiado entretanto: ahora se espera {{count}} aquí. Comprueba la cantidad.",
-      "stocktake_stock_changed_other": "Las existencias han cambiado entretanto: ahora se esperan {{count}} aquí. Comprueba la cantidad."
+      "stocktake_stock_changed_other": "Las existencias han cambiado entretanto: ahora se esperan {{count}} aquí. Comprueba la cantidad.",
+      "stocktake_loss_recorded": "Esta pérdida también está registrada en las compras. Solo quien puede hacerlo puede anularla."
     },
     "filters": {
       "all": "Todo",
@@ -1768,7 +1769,8 @@
       "found": "Encontrado",
       "missing": "Falta",
       "open": "Pendiente",
-      "uncounted": "Sin contar"
+      "uncounted": "Sin contar",
+      "lost": "Perdido"
     },
     "finish": {
       "button": "Terminar",
@@ -1800,7 +1802,8 @@
       "missing": "No falta nada.",
       "open": "Todo está marcado. Puedes terminar el recuento.",
       "search": "Nada de aquí coincide con la búsqueda.",
-      "uncounted": "Todo lo encontrado está contado."
+      "uncounted": "Todo lo encontrado está contado.",
+      "lost": "No hay nada marcado como perdido."
     },
     "pageDescription": "Comprueba lo que hay de verdad, a solas o con otras personas.",
     "progress": "{{found}} de {{expected}} encontradas",
@@ -1879,6 +1882,32 @@
     "piece": {
       "back": "De nuevo en existencias",
       "gone": "El número de serie {{number}} está marcado como no disponible."
+    },
+    "download": "Resultado como archivo",
+    "lostCount_one": "{{count}} está perdida.",
+    "lostCount_other": "{{count}} están perdidas.",
+    "lost": {
+      "done_one": "marcado como perdido: {{count}} unidad",
+      "done_other": "marcado como perdido: {{count}} unidades",
+      "undo": "No está perdido",
+      "isThere": "Sí que está aquí"
+    },
+    "missing": {
+      "all": "Seleccionar todo",
+      "hint": "Puedes dejarlas como están; entonces el resultado dirá que faltan. O selecciona algunas y haz algo con ellas.",
+      "lost_one": "Marcar {{count}} artículo como perdido",
+      "lost_other": "Marcar {{count}} artículos como perdidos",
+      "lostQuestion_one": "¿Marcar {{count}} artículo como perdido? Sus existencias bajan a lo que está prestado, normalmente a 0. El artículo se conserva.",
+      "lostQuestion_other": "¿Marcar {{count}} artículos como perdidos? Sus existencias bajan a lo que está prestado, normalmente a 0. Los artículos se conservan.",
+      "lostRecorded": "La pérdida también se registra en las compras.",
+      "markedLost_one": "{{count}} artículo está marcado como perdido. Puedes anularlo en la lista, en «{{filter}}».",
+      "markedLost_other": "{{count}} artículos están marcados como perdidos. Puedes anularlo en la lista, en «{{filter}}».",
+      "move_one": "Mover {{count}} entrada",
+      "move_other": "Mover {{count}} entradas",
+      "selected_one": "{{count}} seleccionada",
+      "selected_other": "{{count}} seleccionadas",
+      "skipped_one": "{{count}} entrada se ha encontrado o cambiado entretanto y se ha omitido.",
+      "skipped_other": "{{count}} entradas se han encontrado o cambiado entretanto y se han omitido."
     }
   },
   "purchases": {

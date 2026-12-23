@@ -29,7 +29,7 @@ type CorrectionsProps = {
 
 type PiecesQuestion = { pieces: Piece[]; count: number; unrecorded: number; quantity: number; resolve: (gone: string[] | null) => void }
 
-/** Puts one entry right: moving it to where it was seen, and how many pieces are here. Both with undo. */
+/** Puts one entry right: where it is, how many pieces are here, and that it isn't lost after all. */
 export default function Corrections({ stocktake, line, target, onChange, onOutdated, onCounted }: CorrectionsProps) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
@@ -39,7 +39,8 @@ export default function Corrections({ stocktake, line, target, onChange, onOutda
   // Somebody else was faster: their number and one's own.
   const [conflict, setConflict] = useState<{ theirs: number; name: string | null; mine: number } | null>(null)
   const [question, setQuestion] = useState<PiecesQuestion | null>(null)
-  const { moved, count, now } = line
+  const { moved, count, lost, now } = line
+  const found = line.found_at !== null
   const number = Number(value)
   const valid = value.trim() !== "" && Number.isInteger(number) && number >= 0 && number <= MAX_COUNT
 
@@ -58,6 +59,12 @@ export default function Corrections({ stocktake, line, target, onChange, onOutda
 
   const move = (parent: string | null) => run(async () => {
     onChange(await stocktakeApi.move(stocktake, line.entry, parent, now?.parent ?? null), true)
+  })
+
+  // Nobody has seen it yet, so undoing the move doesn't tick it off.
+  const moveBack = (parent: string | null) => found ? move(parent) : run(async () => {
+    const { lines } = await stocktakeApi.moveMissing(stocktake, [line.entry], parent, now?.parent ?? null)
+    onChange(lines[0], true)
   })
 
   function showCount(changed: Line) {
@@ -101,6 +108,7 @@ export default function Corrections({ stocktake, line, target, onChange, onOutda
     onCounted?.()
   })
 
+  const undoLost = () => run(async () => showCount(await stocktakeApi.undoLost(stocktake, line.entry)))
   const undoCount = () => run(async () => showCount(await stocktakeApi.undoCount(stocktake, line.entry)))
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -119,11 +127,18 @@ export default function Corrections({ stocktake, line, target, onChange, onOutda
         <div className="flex flex-wrap items-center gap-2" data-moved>
           <p className="wrap-anywhere">{moved.from ? t("stocktake.move.done", { from: moved.from_name, to: moved.to_name }) : t("stocktake.move.doneLoose", { to: moved.to_name })}</p>
           {target && now && now.parent !== target.uuid && <Button {...small} onClick={() => void move(target.uuid)}>{t("stocktake.move.here", { place: target.name })}</Button>}
-          <Button {...small} onClick={() => void move(moved.from)}>{t("stocktake.move.undo")}</Button>
+          <Button {...small} onClick={() => void moveBack(moved.from)}>{t("stocktake.move.undo")}</Button>
         </div>
       )}
 
-      {conflict ? (
+      {lost && (
+        <div className="flex flex-wrap items-center gap-2" data-lost={lost.pieces}>
+          <p>{t("stocktake.lost.done", { count: lost.pieces })}</p>
+          <Button {...small} variant={found ? "default" : "outline"} onClick={() => void undoLost()}>{t(found ? "stocktake.lost.isThere" : "stocktake.lost.undo")}</Button>
+        </div>
+      )}
+
+      {found && !lost && (conflict ? (
         <div role="alert" className="grid gap-2 rounded-lg border border-amber-600/40 p-3">
           <p>{t(conflict.name ? "stocktake.count.conflict" : "stocktake.count.conflictUnknown", conflict)}</p>
           <div className="flex flex-wrap gap-2">
@@ -157,7 +172,7 @@ export default function Corrections({ stocktake, line, target, onChange, onOutda
           )}
           {!asking && !count && now?.here !== undefined && <Button {...small} variant="ghost" onClick={() => setCounting(true)}>{t("stocktake.count.open")}</Button>}
         </>
-      )}
+      ))}
 
       {error && <p role="alert" className="wrap-anywhere text-destructive">{error}</p>}
       {question && <GonePiecesDialog {...question} onCancel={() => question.resolve(null)} onConfirm={question.resolve} />}

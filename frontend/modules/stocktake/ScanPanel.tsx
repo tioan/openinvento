@@ -96,8 +96,8 @@ export default function ScanPanel({ stocktake, lines, input, onInput, here, onHe
     const [result] = await stocktakeApi.found(stocktake.uuid, { entries: [match.uuid], seen_in: target?.uuid ?? null, how: "scan" })
     onFound([result])
     let failure = ""
-    // Not a box: it is scanned to say where one is. And nothing that was moved before, that may be a second pile of it.
-    if (movesAll.current && target && match.type === "article" && result.elsewhere && !result.line.moved) {
+    // Not a box: it is scanned to say where one is. And nothing that was found and moved before, that may be a second pile.
+    if (movesAll.current && target && match.type === "article" && result.elsewhere && !(result.already && result.line.moved)) {
       try {
         result.line = await stocktakeApi.move(stocktake.uuid, match.uuid, target.uuid, result.line.now?.parent ?? null)
         onChange(result.line, true)
@@ -221,6 +221,8 @@ function LastScan({ stocktake, card, line, onTakeBack, onTakenBack, onChange, on
   const { already, target } = card
   const elsewhere = card.elsewhere && line.now?.parent !== target?.uuid
   const wrong = elsewhere || !line.expected
+  // A move from before that, when it was missing, doesn't matter.
+  const changedSince = line.moved !== null && line.found_at !== null && line.moved.at >= line.found_at
   const time = line.found_at && new Date(line.found_at).toLocaleTimeString(i18n.language, { timeStyle: "short" })
   const Icon = wrong ? CircleAlertIcon : CircleCheckIcon
 
@@ -266,7 +268,7 @@ function LastScan({ stocktake, card, line, onTakeBack, onTakenBack, onChange, on
           <Corrections stocktake={stocktake} line={line} target={card.elsewhere ? target : null} onChange={onChange} onOutdated={onOutdated} onCounted={onCounted} />
         </div>
       </div>
-      {!already && !line.moved && !line.count && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void takeBack()}>{t("stocktake.takeBack")}</Button>}
+      {!already && !changedSince && !line.count && <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void takeBack()}>{t("stocktake.takeBack")}</Button>}
     </div>
   )
 }

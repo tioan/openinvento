@@ -3041,6 +3041,7 @@
     },
     "delete": "Delete",
     "deleteConfirm": "Delete the stocktake “{{name}}” and its result? The entries stay as they are.",
+    "download": "Result as a file",
     "empty": "There is no stocktake in this inventory yet.",
     "errors": {
       "codeUnknown": "Nothing was found for this code.",
@@ -3050,14 +3051,16 @@
       "reload": "The latest changes couldn't be loaded. The list may be out of date.",
       "stocktake_entry_not_found": "This isn't in the inventory of the stocktake.",
       "stocktake_finished": "This stocktake is finished, so nothing can be changed any more.",
+      "stocktake_loss_recorded": "This loss is also recorded in the purchases. Only somebody who may do that can take it back.",
       "stocktake_stock_changed_one": "The stock has changed meanwhile: now {{count}} is expected here. Please check the number.",
       "stocktake_stock_changed_other": "The stock has changed meanwhile: now {{count}} are expected here. Please check the number.",
-      "stocktake_undo_first": "It was moved or counted here. Undo that first."
+      "stocktake_undo_first": "It was moved, counted or marked as lost here. Undo that first."
     },
     "filters": {
       "all": "All",
       "elsewhere": "Elsewhere",
       "found": "Found",
+      "lost": "Lost",
       "missing": "Missing",
       "open": "Open",
       "uncounted": "Not counted"
@@ -3080,6 +3083,31 @@
     "foundBy": "found by {{name}}, {{time}}",
     "list": "What is checked",
     "loading": "Loading…",
+    "lost": {
+      "done_one": "marked as lost: {{count}} piece",
+      "done_other": "marked as lost: {{count}} pieces",
+      "isThere": "It is there after all",
+      "undo": "Not lost after all"
+    },
+    "lostCount_one": "{{count}} is lost.",
+    "lostCount_other": "{{count}} are lost.",
+    "missing": {
+      "all": "Select all",
+      "hint": "You can leave them as they are, then the result says that they are missing. Or select some and do something with them.",
+      "lostQuestion_one": "Mark {{count}} article as lost? Its stock falls to what is lent out, usually to 0. The article itself stays.",
+      "lostQuestion_other": "Mark {{count}} articles as lost? Their stock falls to what is lent out, usually to 0. The articles themselves stay.",
+      "lostRecorded": "The loss is also recorded in the purchases.",
+      "lost_one": "Mark {{count}} article as lost",
+      "lost_other": "Mark {{count}} articles as lost",
+      "markedLost_one": "{{count}} article is marked as lost. You can take that back in the list under “{{filter}}”.",
+      "markedLost_other": "{{count}} articles are marked as lost. You can take that back in the list under “{{filter}}”.",
+      "move_one": "Move {{count}} entry",
+      "move_other": "Move {{count}} entries",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "skipped_one": "{{count}} entry was found or changed in the meantime, so it was left out.",
+      "skipped_other": "{{count}} entries were found or changed in the meantime, so they were left out."
+    },
     "missingCount_one": "{{count}} entry is missing.",
     "missingCount_other": "{{count}} entries are missing.",
     "move": {
@@ -3096,6 +3124,7 @@
       "all": "There was nothing to check here.",
       "elsewhere": "Nothing was found in a wrong place so far.",
       "found": "Nothing was found so far.",
+      "lost": "Nothing is marked as lost.",
       "missing": "Nothing is missing.",
       "open": "Everything is ticked off. You can finish the stocktake.",
       "search": "Nothing here matches the search.",

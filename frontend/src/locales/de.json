@@ -3041,6 +3041,7 @@
     },
     "delete": "Löschen",
     "deleteConfirm": "Die Inventur „{{name}}“ mit ihrem Ergebnis löschen? Die Einträge selbst bleiben, wie sie sind.",
+    "download": "Ergebnis als Datei",
     "empty": "In diesem Inventar gibt es noch keine Inventur.",
     "errors": {
       "codeUnknown": "Zu diesem Code wurde nichts gefunden.",
@@ -3050,14 +3051,16 @@
       "reload": "Die neuesten Änderungen konnten nicht geladen werden. Die Liste ist vielleicht nicht aktuell.",
       "stocktake_entry_not_found": "Das ist nicht im Inventar dieser Inventur.",
       "stocktake_finished": "Diese Inventur ist abgeschlossen, daran lässt sich nichts mehr ändern.",
+      "stocktake_loss_recorded": "Dieser Verlust ist auch bei den Einkäufen erfasst. Nur wer das darf, kann ihn zurücknehmen.",
       "stocktake_stock_changed_one": "Der Bestand hat sich inzwischen geändert: Jetzt wird hier {{count}} erwartet. Bitte prüfe die Anzahl.",
       "stocktake_stock_changed_other": "Der Bestand hat sich inzwischen geändert: Jetzt werden hier {{count}} erwartet. Bitte prüfe die Anzahl.",
-      "stocktake_undo_first": "Das wurde hier verschoben oder gezählt. Mach das zuerst rückgängig."
+      "stocktake_undo_first": "Das wurde hier verschoben, gezählt oder als verloren markiert. Mach das zuerst rückgängig."
     },
     "filters": {
       "all": "Alle",
       "elsewhere": "Woanders",
       "found": "Gefunden",
+      "lost": "Verloren",
       "missing": "Fehlt",
       "open": "Offen",
       "uncounted": "Nicht gezählt"
@@ -3080,6 +3083,31 @@
     "foundBy": "gefunden von {{name}}, {{time}}",
     "list": "Was geprüft wird",
     "loading": "Wird geladen …",
+    "lost": {
+      "done_one": "als verloren markiert: {{count}} Stück",
+      "done_other": "als verloren markiert: {{count}} Stück",
+      "isThere": "Es ist doch da",
+      "undo": "Doch nicht verloren"
+    },
+    "lostCount_one": "{{count}} ist verloren.",
+    "lostCount_other": "{{count}} sind verloren.",
+    "missing": {
+      "all": "Alle auswählen",
+      "hint": "Du kannst sie so lassen, dann steht im Ergebnis, dass sie fehlen. Oder du wählst welche aus und machst etwas mit ihnen.",
+      "lostQuestion_one": "{{count}} Artikel als verloren markieren? Sein Bestand sinkt auf das, was ausgeliehen ist, meist auf 0. Der Artikel selbst bleibt.",
+      "lostQuestion_other": "{{count}} Artikel als verloren markieren? Ihr Bestand sinkt auf das, was ausgeliehen ist, meist auf 0. Die Artikel selbst bleiben.",
+      "lostRecorded": "Der Verlust wird auch bei den Einkäufen erfasst.",
+      "lost_one": "{{count}} Artikel als verloren markieren",
+      "lost_other": "{{count}} Artikel als verloren markieren",
+      "markedLost_one": "{{count}} Artikel ist als verloren markiert. Zurücknehmen kannst du das in der Liste unter „{{filter}}“.",
+      "markedLost_other": "{{count}} Artikel sind als verloren markiert. Zurücknehmen kannst du das in der Liste unter „{{filter}}“.",
+      "move_one": "{{count}} Eintrag verschieben",
+      "move_other": "{{count}} Einträge verschieben",
+      "selected_one": "{{count}} ausgewählt",
+      "selected_other": "{{count}} ausgewählt",
+      "skipped_one": "{{count}} Eintrag wurde inzwischen gefunden oder geändert und deshalb ausgelassen.",
+      "skipped_other": "{{count}} Einträge wurden inzwischen gefunden oder geändert und deshalb ausgelassen."
+    },
     "missingCount_one": "{{count}} Eintrag fehlt.",
     "missingCount_other": "{{count}} Einträge fehlen.",
     "move": {
@@ -3096,6 +3124,7 @@
       "all": "Hier gab es nichts zu prüfen.",
       "elsewhere": "Bisher lag nichts am falschen Ort.",
       "found": "Bisher wurde nichts gefunden.",
+      "lost": "Nichts ist als verloren markiert.",
       "missing": "Es fehlt nichts.",
       "open": "Alles ist abgehakt. Du kannst die Inventur abschließen.",
       "search": "Hier passt nichts zur Suche.",

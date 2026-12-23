@@ -7,7 +7,7 @@ const RELOAD_MS = 10_000
 
 /** A stocktake with its lines. While it is running and the page is visible, the changes of others are loaded too. */
 export function useStocktake(uuid: string) {
-  const [data, setData] = useState<{ stocktake: Stocktake; lines: Line[] } | null>(null)
+  const [data, setData] = useState<{ stocktake: Stocktake; lines: Line[]; recordsLosses: boolean } | null>(null)
   const [error, setError] = useState<unknown>(null)
   const asOf = useRef<string | null>(null)
   // Goes up with each request and each change of one's own. An answer from before that would take the change back.
@@ -19,7 +19,9 @@ export function useStocktake(uuid: string) {
       const answer = await stocktakeApi.lines(uuid, all ? null : asOf.current)
       if (own !== version.current) return
       asOf.current = answer.as_of
-      setData((current) => ({ stocktake: answer.stocktake, lines: mergeLines(current?.lines ?? [], answer) }))
+      setData((current) => ({
+        stocktake: answer.stocktake, lines: mergeLines(current?.lines ?? [], answer), recordsLosses: answer.records_losses,
+      }))
       setError(null)
     } catch (reason) {
       if (own === version.current) setError(reason)
