@@ -7,6 +7,17 @@ from django.db import models
 from third_party_providers.secrets import decrypt_secret, encrypt_secret
 
 from .services import describe_url
+from .webhooks import host_of, new_signing_key
+
+
+def _readable(*secrets):
+    """Whether these can still be decrypted. They can't after a change of SECRET_KEY."""
+    try:
+        for secret in secrets:
+            decrypt_secret(secret)
+    except InvalidToken:
+        return False
+    return True
 
 
 class Channel(models.Model):
@@ -52,17 +63,51 @@ class Channel(models.Model):
     @property
     def needs_url(self):
         """Whether the URL has to be entered again, because SECRET_KEY has changed since."""
-        if self.type != self.Type.APPRISE:
-            return False
-        try:
-            decrypt_secret(self.url)
-        except InvalidToken:
-            return True
-        return False
+        return self.type == self.Type.APPRISE and not _readable(self.url)
+
+
+class Webhook(models.Model):
+    """A URL that is called when something happens in an inventory."""
+
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="webhooks")
+    name = models.CharField(max_length=100)
+    # Encrypted, because URLs like these often contain a token. Only the host is shown again.
+    url = models.TextField()
+    host = models.CharField(max_length=255)
+    # Encrypted. Shown once, when it is created.
+    signing_key = models.TextField()
+    # The events that call this webhook. What a module adds later isn't in here, so it stays off.
+    kinds = models.JSONField(default=list, blank=True)
+    enabled = models.BooleanField(default=True)
+    # Events left out because of the hourly limit. One request sums them up later.
+    suppressed = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("created_at", "pk")
+
+    def __str__(self):
+        return f"{self.name} ({self.inventory})"
+
+    def set_url(self, url):
+        """Store a URL. Raises InvalidURLError if it isn't one that can be called."""
+        self.host = host_of(url)
+        self.url = encrypt_secret(url)
+
+    def set_new_signing_key(self):
+        """Store a new key and return it."""
+        key = new_signing_key()
+        self.signing_key = encrypt_secret(key)
+        return key
+
+    @property
+    def needs_url(self):
+        """Whether the URL has to be entered again, because SECRET_KEY has changed since."""
+        return not _readable(self.url, self.signing_key)
 
 
 class Delivery(models.Model):
-    """The outbox: one message to one channel. A row is stored with the notification and sent later."""
+    """The outbox: one message to one channel or webhook. Stored with the notification and sent later."""
 
     # The kind of a message that somebody sends to check a channel.
     TEST = "test"
@@ -75,11 +120,14 @@ class Delivery(models.Model):
 
     # Stays the same over all attempts, so a receiver can recognize a message that arrives twice.
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
-    channel = models.ForeignKey(Channel, on_delete=models.CASCADE, related_name="deliveries")
+    # Either a channel or a webhook.
+    channel = models.ForeignKey(Channel, on_delete=models.CASCADE, null=True, related_name="deliveries")
+    webhook = models.ForeignKey(Webhook, on_delete=models.CASCADE, null=True, related_name="deliveries")
     # Only for members of this inventory. Checked again before sending.
     inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, null=True, related_name="+")
     kind = models.CharField(max_length=40, blank=True)
-    # What is sent. Emptied as soon as the row is finished.
+    # What is sent. For channels it is emptied as soon as the row is finished. For webhooks it holds no
+    # message text and stays, so that it can be sent again.
     payload = models.JSONField(default=dict, blank=True)
     state = models.CharField(max_length=10, choices=State.choices, default=State.PENDING)
     attempts = models.PositiveSmallIntegerField(default=0)
@@ -93,6 +141,13 @@ class Delivery(models.Model):
 
     class Meta:
         ordering = ("-created_at", "-pk")
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(channel__isnull=False, webhook__isnull=True)
+                | models.Q(channel__isnull=True, webhook__isnull=False),
+                name="delivery_has_one_target",
+            ),
+        )
         indexes = (models.Index(fields=("state", "next_attempt_at"), name="delivery_due"),)
 
     def __str__(self):
@@ -101,4 +156,4 @@ class Delivery(models.Model):
     @property
     def owner(self):
         """Whose messages are sent one after the other."""
-        return self.channel.user_id
+        return ("inventory", self.webhook.inventory_id) if self.webhook_id else ("user", self.channel.user_id)

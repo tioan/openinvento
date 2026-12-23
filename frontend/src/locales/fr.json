@@ -599,7 +599,7 @@
         "title": "Notifications hors de l'application"
       },
       "deleteConfirm": "Supprimer {{name}} ? Vous n'y recevrez plus de notifications.",
-      "description": "Envoie aussi les notifications de l'application par e-mail ou vers des services de chat et de push comme ntfy, Matrix ou Telegram. Chaque personne choisit ce qu'elle reçoit.",
+      "description": "Envoie aussi les notifications de l'application par e-mail ou vers des services de chat et de push comme ntfy, Matrix ou Telegram. Chaque personne choisit ce qu'elle reçoit. Les inventaires peuvent appeler des webhooks.",
       "emailName": "E-mail",
       "enableChannel": "Envoyer les notifications à {{name}}",
       "errors": {
@@ -610,6 +610,7 @@
         "email_not_configured": "Cette instance n'a pas de serveur de messagerie.",
         "expired": "Elle était trop ancienne pour être envoyée.",
         "internal_error": "Un problème est survenu sur cette instance. Le journal du serveur en dit plus.",
+        "invalid_webhook_url": "Saisissez une adresse commençant par https:// ou http://.",
         "no_address": "Votre compte n'a pas d'adresse e-mail.",
         "not_accepted": "Le service n'a pas pu être joint ou n'a pas accepté le message. Vérifiez l'URL.",
         "rejected": "Le serveur a refusé le message.",
@@ -618,6 +619,7 @@
         "timed_out": "Le serveur a mis trop de temps à répondre.",
         "too_many_channels": "Vous ne pouvez pas avoir plus de {{limit}} canaux.",
         "too_many_tests": "Attendez une minute avant le prochain test.",
+        "too_many_webhooks": "Un inventaire ne peut pas avoir plus de {{limit}} webhooks.",
         "unknown_service": "Ce n'est pas l'URL d'un service pris en charge.",
         "url_unreadable": "L'URL enregistrée n'est plus lisible. Saisissez-la à nouveau."
       },
@@ -636,11 +638,36 @@
       "requestFailed": "Cela n'a pas fonctionné. Veuillez réessayer.",
       "sendTest": "Envoyer un test",
       "servicesLink": "Services et leurs URL",
+      "states": {
+        "failed": "Échec",
+        "pending": "En attente",
+        "sending": "Envoi en cours",
+        "sent": "Envoyé"
+      },
       "testRunning": "Envoi du test…",
       "testSent": "Le test a été envoyé.",
       "testTimeout": "Le test n'a pas encore été envoyé. Le planificateur de tâches de cette instance n'est peut-être pas actif.",
       "url": "URL du service",
-      "urlHint": "Au format d'Apprise. Elle est enregistrée chiffrée et n'est plus jamais affichée."
+      "urlHint": "Au format d'Apprise. Elle est enregistrée chiffrée et n'est plus jamais affichée.",
+      "webhooks": {
+        "add": "Ajouter un webhook",
+        "deleteConfirm": "Supprimer {{name}} ? Il ne sera plus appelé.",
+        "description": "Appelez un autre serveur quand quelque chose se passe dans cet inventaire.",
+        "enable": "Appeler {{name}}",
+        "events": "Événements",
+        "hideDeliveries": "Masquer les dernières requêtes",
+        "keyOnce": "Clé de signature, affichée seulement maintenant. Le destinataire s'en sert pour vérifier qu'une requête vient d'ici :",
+        "leftOutEvent": "Résumé des événements omis",
+        "newKey": "Nouvelle clé de signature",
+        "newKeyConfirm": "Créer une nouvelle clé de signature ? L'ancienne cesse aussitôt de fonctionner.",
+        "noDeliveries": "Aucune requête ces 7 derniers jours.",
+        "sendAgain": "Renvoyer",
+        "showDeliveries": "Afficher les dernières requêtes",
+        "testEvent": "Test",
+        "title": "Webhooks",
+        "url": "Adresse",
+        "urlHint": "Elle est enregistrée chiffrée et seul le nom du serveur est affiché ensuite."
+      }
     }
   },
   "navActions": {

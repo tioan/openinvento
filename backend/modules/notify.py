@@ -19,6 +19,8 @@ class NotificationKind:
     kind: str
     # None for the kinds of core.
     module: str | None
+    # False for something that concerns the whole instance. Webhooks of an inventory never get that.
+    about_inventory: bool = True
 
 
 @dataclass(frozen=True)
@@ -44,7 +46,7 @@ _kinds: dict[str, NotificationKind] = {}
 _handlers: dict[str, Callable[[NotificationEvent], object]] = {}
 
 
-def register_notification_kind(kind, module=None):
+def register_notification_kind(kind, module=None, *, about_inventory=True):
     """Announce a kind of notification, so people can choose where it goes.
 
     A module passes its name and lists "notify" in its module.json.
@@ -52,7 +54,7 @@ def register_notification_kind(kind, module=None):
     registered = _kinds.get(kind)
     if registered is not None and registered.module != module:
         raise ValueError(f"There already is a notification kind named {kind!r}.")
-    _kinds[kind] = NotificationKind(kind, module)
+    _kinds[kind] = NotificationKind(kind, module, about_inventory)
 
 
 def get_notification_kinds():

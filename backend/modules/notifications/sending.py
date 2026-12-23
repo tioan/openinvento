@@ -18,6 +18,7 @@ from .mail import prepare_email
 from .models import Channel, Delivery
 from .outbox import enqueue_summaries, module_enabled
 from .services import prepare_apprise
+from .webhooks import prepare_webhook
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +94,9 @@ def _claim_next(busy):
     while True:
         due = Delivery.objects.filter(state=Delivery.State.PENDING, next_attempt_at__lte=timezone.now())
         delivery = (
-            due.exclude(channel__user__in=busy).select_related("channel__user").order_by("next_attempt_at", "pk").first()
+            due.exclude(channel__user__in=[pk for kind, pk in busy if kind == "user"])
+            .exclude(webhook__inventory__in=[pk for kind, pk in busy if kind == "inventory"])
+            .select_related("channel__user", "webhook").order_by("next_attempt_at", "pk").first()
         )
         if delivery is None:
             return None
@@ -112,6 +115,8 @@ def _claim_next(busy):
 
 def _still_wanted(delivery):
     """Between the notification and sending it, people can leave the inventory or switch a channel off."""
+    if delivery.webhook_id:
+        return delivery.webhook.enabled or delivery.kind == Delivery.TEST
     user = delivery.channel.user
     if not user.is_active:
         return False
@@ -127,6 +132,8 @@ def _still_wanted(delivery):
 
 def _prepare(delivery):
     try:
+        if delivery.webhook_id:
+            return prepare_webhook(delivery)
         return _PREPARE[delivery.channel.type](delivery)
     except Exception as error:
         _log_error(delivery.pk, error)
@@ -156,7 +163,8 @@ def _finish(delivery, result):
     else:
         values |= {
             "state": Delivery.State.SENT if result.ok else Delivery.State.FAILED, "finished_at": timezone.now(),
-            "payload": {},
         }
+        if delivery.channel_id:
+            values["payload"] = {}
     # The row is gone if somebody deleted the channel in the meantime.
     Delivery.objects.filter(pk=delivery.pk).update(**values)

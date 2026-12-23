@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next"
 import { kindLabel, type NotificationKind } from "./api"
 
 /** Checkboxes for the kinds of notifications. Kinds of disabled modules aren't shown, but stay chosen. */
-export default function KindChoice({ kinds, chosen, disabled, onChange }: {
+export default function KindChoice({ title, kinds, chosen, disabled, onChange }: {
+  title: string
   kinds: NotificationKind[]
   chosen: string[]
   disabled: boolean
@@ -12,7 +13,7 @@ export default function KindChoice({ kinds, chosen, disabled, onChange }: {
   const { t } = useTranslation()
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-2 text-sm font-medium">{t("modules.notifications.kindsTitle")}</legend>
+      <legend className="mb-2 text-sm font-medium">{title}</legend>
       {kinds.map((kind) => (
         <label key={kind.kind} className="flex items-center gap-2 text-sm">
           <input

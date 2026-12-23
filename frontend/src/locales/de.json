@@ -612,7 +612,7 @@
         "title": "Benachrichtigungen außerhalb der App"
       },
       "deleteConfirm": "{{name}} löschen? Du bekommst dort dann keine Benachrichtigungen mehr.",
-      "description": "Schickt die Benachrichtigungen der App zusätzlich per E-Mail oder an Chat- und Push-Dienste wie ntfy, Matrix oder Telegram. Jede Person wählt selbst aus, was sie bekommt.",
+      "description": "Schickt die Benachrichtigungen der App zusätzlich per E-Mail oder an Chat- und Push-Dienste wie ntfy, Matrix oder Telegram. Jede Person wählt selbst aus, was sie bekommt. Inventare können Webhooks aufrufen.",
       "emailName": "E-Mail",
       "enableChannel": "Benachrichtigungen an {{name}} senden",
       "errors": {
@@ -623,6 +623,7 @@
         "email_not_configured": "Diese Instanz hat keinen Mailserver.",
         "expired": "Sie war zu alt, um noch gesendet zu werden.",
         "internal_error": "Auf dieser Instanz ist etwas schiefgegangen. Mehr steht im Protokoll des Servers.",
+        "invalid_webhook_url": "Gib eine Adresse ein, die mit https:// oder http:// beginnt.",
         "no_address": "Dein Konto hat keine E-Mail-Adresse.",
         "not_accepted": "Der Dienst war nicht erreichbar oder hat die Nachricht nicht angenommen. Prüfe die URL.",
         "rejected": "Der Server hat die Nachricht abgelehnt.",
@@ -631,6 +632,7 @@
         "timed_out": "Der Server hat zu lange für eine Antwort gebraucht.",
         "too_many_channels": "Mehr als {{limit}} Kanäle sind nicht möglich.",
         "too_many_tests": "Warte eine Minute bis zum nächsten Test.",
+        "too_many_webhooks": "Ein Inventar kann nicht mehr als {{limit}} Webhooks haben.",
         "unknown_service": "Das ist keine URL eines unterstützten Dienstes.",
         "url_unreadable": "Die gespeicherte URL ist nicht mehr lesbar. Gib sie noch einmal ein."
       },
@@ -649,11 +651,36 @@
       "requestFailed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
       "sendTest": "Test senden",
       "servicesLink": "Dienste und ihre URLs",
+      "states": {
+        "failed": "Fehlgeschlagen",
+        "pending": "Wartet",
+        "sending": "Wird gesendet",
+        "sent": "Gesendet"
+      },
       "testRunning": "Der Test wird gesendet …",
       "testSent": "Der Test wurde gesendet.",
       "testTimeout": "Der Test wurde noch nicht gesendet. Vielleicht läuft der Aufgabenplaner dieser Instanz nicht.",
       "url": "URL des Dienstes",
-      "urlHint": "Im Format von Apprise. Sie wird verschlüsselt gespeichert und nie wieder angezeigt."
+      "urlHint": "Im Format von Apprise. Sie wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "webhooks": {
+        "add": "Webhook hinzufügen",
+        "deleteConfirm": "{{name}} löschen? Der Webhook wird dann nicht mehr aufgerufen.",
+        "description": "Rufe einen anderen Server auf, wenn in diesem Inventar etwas passiert.",
+        "enable": "{{name}} aufrufen",
+        "events": "Ereignisse",
+        "hideDeliveries": "Letzte Anfragen ausblenden",
+        "keyOnce": "Signaturschlüssel, nur jetzt sichtbar. Damit prüft der Empfänger, dass eine Anfrage von hier kommt:",
+        "leftOutEvent": "Zusammenfassung ausgelassener Ereignisse",
+        "newKey": "Neuer Signaturschlüssel",
+        "newKeyConfirm": "Neuen Signaturschlüssel erzeugen? Der alte gilt dann sofort nicht mehr.",
+        "noDeliveries": "Keine Anfragen in den letzten 7 Tagen.",
+        "sendAgain": "Erneut senden",
+        "showDeliveries": "Letzte Anfragen anzeigen",
+        "testEvent": "Test",
+        "title": "Webhooks",
+        "url": "Adresse",
+        "urlHint": "Sie wird verschlüsselt gespeichert, und nur der Servername wird wieder angezeigt."
+      }
     },
     "publicpage": {
       "description": "Zeigt Personen, die ein Label ohne Anmeldung scannen, eine Kontaktseite, damit sie einen Fund melden können.",

@@ -83,6 +83,9 @@ from modules.notify import register_notification_kind
 register_notification_kind("<kind>", module="<module-name>")
 ```
 
+A kind that concerns the whole instance and not one inventory is registered with
+`about_inventory=False`, so the webhooks of inventories don't offer it.
+
 ```python
 from account_auth.services import notify_users
 

@@ -612,7 +612,7 @@
         "title": "Notifications outside the app"
       },
       "deleteConfirm": "Delete {{name}}? You won't get notifications there any more.",
-      "description": "Sends the notifications of the app by email or to chat and push services such as ntfy, Matrix or Telegram as well. Everybody chooses for themselves what they get.",
+      "description": "Sends the notifications of the app by email or to chat and push services such as ntfy, Matrix or Telegram as well. Everybody chooses for themselves what they get. Inventories can call webhooks.",
       "emailName": "Email",
       "enableChannel": "Send notifications to {{name}}",
       "errors": {
@@ -623,6 +623,7 @@
         "email_not_configured": "This instance has no mail server.",
         "expired": "It was too old to be sent.",
         "internal_error": "Something went wrong on this instance. The log of the server says more.",
+        "invalid_webhook_url": "Enter an address that starts with https:// or http://.",
         "no_address": "Your account has no email address.",
         "not_accepted": "The service couldn't be reached or didn't accept the message. Check the URL.",
         "rejected": "The server refused the message.",
@@ -631,6 +632,7 @@
         "timed_out": "The server took too long to answer.",
         "too_many_channels": "You can't have more than {{limit}} channels.",
         "too_many_tests": "Wait a minute before the next test.",
+        "too_many_webhooks": "An inventory can't have more than {{limit}} webhooks.",
         "unknown_service": "This is not the URL of a supported service.",
         "url_unreadable": "The stored URL can't be read any more. Enter it again."
       },
@@ -649,11 +651,36 @@
       "requestFailed": "That didn't work. Please try again.",
       "sendTest": "Send test",
       "servicesLink": "Services and their URLs",
+      "states": {
+        "failed": "Failed",
+        "pending": "Waiting",
+        "sending": "Being sent",
+        "sent": "Sent"
+      },
       "testRunning": "Sending the test…",
       "testSent": "The test was sent.",
       "testTimeout": "The test hasn't been sent yet. Maybe the task scheduler of this instance isn't running.",
       "url": "URL of the service",
-      "urlHint": "In the format of Apprise. It is stored encrypted and never shown again."
+      "urlHint": "In the format of Apprise. It is stored encrypted and never shown again.",
+      "webhooks": {
+        "add": "Add webhook",
+        "deleteConfirm": "Delete {{name}}? It won't be called any more.",
+        "description": "Call another server when something happens in this inventory.",
+        "enable": "Call {{name}}",
+        "events": "Events",
+        "hideDeliveries": "Hide the last requests",
+        "keyOnce": "Signing key, only shown now. The receiver uses it to check that a request comes from here:",
+        "leftOutEvent": "Summary of left out events",
+        "newKey": "New signing key",
+        "newKeyConfirm": "Create a new signing key? The old one stops working at once.",
+        "noDeliveries": "No requests in the last 7 days.",
+        "sendAgain": "Send again",
+        "showDeliveries": "Show the last requests",
+        "testEvent": "Test",
+        "title": "Webhooks",
+        "url": "Address",
+        "urlHint": "It is stored encrypted, and only the server name is shown again."
+      }
     },
     "publicpage": {
       "description": "Shows a contact page to people who scan a label without signing in, so they can report a found item.",

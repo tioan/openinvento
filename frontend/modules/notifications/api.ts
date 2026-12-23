@@ -49,6 +49,39 @@ export const channelsApi = {
   delivery: (id: number, uuid: string) => fetchData<Delivery>(`${CHANNELS}${id}/deliveries/${uuid}/`),
 }
 
+export type Webhook = {
+  id: number
+  name: string
+  host: string
+  needs_url: boolean
+  kinds: string[]
+  enabled: boolean
+  /** Only in the answer to the request that created the key. */
+  signing_key: string | null
+  last_delivery: Delivery | null
+}
+
+export type WebhookList = { webhooks: Webhook[]; kinds: NotificationKind[]; sender_running: boolean | null }
+
+const webhooksPath = (inventory: string) => `/api/outbound-notifications/inventories/${inventory}/webhooks/`
+
+export const webhooksApi = {
+  list: (inventory: string) => fetchData<WebhookList>(webhooksPath(inventory)),
+  create: (inventory: string, webhook: { name: string; url: string }) => postData<Webhook>(webhooksPath(inventory), webhook),
+  update: (inventory: string, id: number, changes: Partial<{ name: string; url: string; kinds: string[]; enabled: boolean }>) =>
+    patchData<Webhook>(`${webhooksPath(inventory)}${id}/`, changes),
+  delete: (inventory: string, id: number) => deleteData(`${webhooksPath(inventory)}${id}/`),
+  newKey: (inventory: string, id: number) => postData<Webhook>(`${webhooksPath(inventory)}${id}/key/`),
+  test: (inventory: string, id: number) => postData<Delivery>(`${webhooksPath(inventory)}${id}/test/`),
+  deliveries: (inventory: string, id: number) => fetchData<Delivery[]>(`${webhooksPath(inventory)}${id}/deliveries/`),
+  sendAgain: (inventory: string, id: number, delivery: string) =>
+    postData<Delivery>(`${webhooksPath(inventory)}${id}/deliveries/${delivery}/again/`),
+}
+
+/** Whether a message is still on its way. One that failed and is tried again much later isn't. */
+export const isRunning = (delivery: Delivery) =>
+  delivery.state === "sending" || (delivery.state === "pending" && delivery.attempts === 0)
+
 /** The translation of an error code of the server, or null for one this version doesn't know. */
 export function errorText(t: TFunction, code: string, params: Record<string, unknown> = {}) {
   return t(`modules.notifications.errors.${code}`, { ...params, defaultValue: "" }) || null

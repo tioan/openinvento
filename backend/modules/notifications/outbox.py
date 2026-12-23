@@ -7,10 +7,13 @@ from django.utils import timezone
 
 from account_auth.models import InstanceSettings
 
-from .models import Channel, Delivery
+from .models import Channel, Delivery, Webhook
+from .webhooks import event_payload
 
 # Messages to one channel within an hour. What comes on top is counted and summed up in one message.
 MAX_PER_HOUR = 30
+# Programs cope with more than people.
+MAX_PER_HOUR_WEBHOOK = 300
 KEEP_DAYS = 7
 
 
@@ -19,51 +22,95 @@ def module_enabled():
 
 
 def enqueue_event(event):
-    """Handler of the `notify` extension point: one row for each channel that wants this kind."""
+    """Handler of the `notify` extension point: one row for each channel and webhook that wants this kind."""
     if not event.created or not module_enabled():
         return
-    now = timezone.now()
-    channels = with_messages_last_hour(
-        Channel.objects.filter(user__in=[notification.user_id for notification in event.created], enabled=True), now,
+    _enqueue(
+        Channel.objects.filter(user__in=[notification.user_id for notification in event.created]), event.kind,
+        {"title": event.title, "message": event.message, "link": event.link}, inventory=event.inventory,
     )
+    # Not again for somebody who gets an old notification for the first time.
+    if event.is_new and event.inventory:
+        enqueue_webhooks(event.kind, event.inventory, link=event.link, entry=event.entry)
+
+
+def enqueue_webhooks(kind, inventory, **details):
+    """One row for each webhook of the inventory that wants this kind."""
+    _enqueue(
+        Webhook.objects.filter(inventory=inventory), kind, event_payload(kind, inventory=inventory, **details),
+        inventory=inventory,
+    )
+
+
+def _enqueue(targets, kind, payload, *, inventory):
+    now = timezone.now()
     deliveries, too_many = [], []
-    for channel in channels:
-        if event.kind not in channel.kinds:
+    for target in _with_messages_last_hour(targets.filter(enabled=True), now):
+        if kind not in target.kinds:
             continue
-        if channel.last_hour >= MAX_PER_HOUR:
-            too_many.append(channel.pk)
+        if target.last_hour >= _limit(target):
+            too_many.append(target.pk)
             continue
-        deliveries.append(Delivery(
-            channel=channel, inventory=event.inventory, kind=event.kind, next_attempt_at=now,
-            payload={"title": event.title, "message": event.message, "link": event.link},
-        ))
+        deliveries.append(_delivery(target, now, payload, kind=kind, inventory=inventory))
     Delivery.objects.bulk_create(deliveries)
     if too_many:
-        Channel.objects.filter(pk__in=too_many).update(suppressed=F("suppressed") + 1)
+        targets.model.objects.filter(pk__in=too_many).update(suppressed=F("suppressed") + 1)
 
 
-def with_messages_last_hour(channels, now):
-    return channels.annotate(
+def _limit(target):
+    return MAX_PER_HOUR_WEBHOOK if isinstance(target, Webhook) else MAX_PER_HOUR
+
+
+def _delivery(target, now, payload, **values):
+    field = "webhook" if isinstance(target, Webhook) else "channel"
+    return Delivery(**{field: target}, next_attempt_at=now, payload=payload, **values)
+
+
+def _with_messages_last_hour(targets, now):
+    return targets.annotate(
         last_hour=Count("deliveries", filter=Q(deliveries__created_at__gt=now - timedelta(hours=1))),
     )
 
 
-def enqueue_summaries():
-    """Tell the owners of channels that went over the limit how much they missed, once there is room again."""
+def enqueue_test(target):
+    """Put a test message into the outbox and return its row."""
     now = timezone.now()
-    for channel in with_messages_last_hour(Channel.objects.filter(suppressed__gt=0), now):
-        if channel.last_hour >= MAX_PER_HOUR:
-            continue
-        # Only subtract what the message names, because more may have come in since.
-        Channel.objects.filter(pk=channel.pk).update(suppressed=F("suppressed") - channel.suppressed)
-        if not channel.enabled:
-            continue
-        more = "1 more notification" if channel.suppressed == 1 else f"{channel.suppressed} more notifications"
-        Delivery.objects.create(channel=channel, next_attempt_at=now, payload={
-            "title": more,
-            "message": f"There were too many notifications at once, so {more} only appeared in OpenInvento.",
+    if isinstance(target, Webhook):
+        payload = event_payload(Delivery.TEST, inventory=target.inventory)
+    else:
+        payload = {
+            "title": "Test from OpenInvento",
+            "message": "This channel works. You will get your notifications here.",
             "link": "/app/dashboard",
-        })
+        }
+    delivery = _delivery(target, now, payload, kind=Delivery.TEST)
+    delivery.save()
+    return delivery
+
+
+def enqueue_summaries():
+    """Tell the owners of channels and webhooks that went over the limit how much they missed."""
+    now = timezone.now()
+    for model in (Channel, Webhook):
+        for target in _with_messages_last_hour(model.objects.filter(suppressed__gt=0), now):
+            # Waits until there is room again.
+            if target.last_hour >= _limit(target):
+                continue
+            # Only subtract what the message names, because more may have come in since.
+            model.objects.filter(pk=target.pk).update(suppressed=F("suppressed") - target.suppressed)
+            if target.enabled:
+                _delivery(target, now, _summary(target)).save()
+
+
+def _summary(target):
+    if isinstance(target, Webhook):
+        return event_payload("events_left_out", inventory=target.inventory, count=target.suppressed)
+    more = "1 more notification" if target.suppressed == 1 else f"{target.suppressed} more notifications"
+    return {
+        "title": more,
+        "message": f"There were too many notifications at once, so {more} only appeared in OpenInvento.",
+        "link": "/app/dashboard",
+    }
 
 
 def delete_old_deliveries():

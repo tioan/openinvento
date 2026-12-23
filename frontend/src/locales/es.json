@@ -599,7 +599,7 @@
         "title": "Notificaciones fuera de la aplicación"
       },
       "deleteConfirm": "¿Eliminar {{name}}? Ya no recibirás notificaciones allí.",
-      "description": "Envía las notificaciones de la aplicación también por correo o a servicios de chat y push como ntfy, Matrix o Telegram. Cada persona elige lo que recibe.",
+      "description": "Envía las notificaciones de la aplicación también por correo o a servicios de chat y push como ntfy, Matrix o Telegram. Cada persona elige lo que recibe. Los inventarios pueden llamar a webhooks.",
       "emailName": "Correo",
       "enableChannel": "Enviar notificaciones a {{name}}",
       "errors": {
@@ -610,6 +610,7 @@
         "email_not_configured": "Esta instancia no tiene servidor de correo.",
         "expired": "Era demasiado antigua para enviarla.",
         "internal_error": "Algo falló en esta instancia. El registro del servidor dice más.",
+        "invalid_webhook_url": "Introduce una dirección que empiece por https:// o http://.",
         "no_address": "Tu cuenta no tiene dirección de correo.",
         "not_accepted": "No se pudo contactar con el servicio o no aceptó el mensaje. Comprueba la URL.",
         "rejected": "El servidor rechazó el mensaje.",
@@ -618,6 +619,7 @@
         "timed_out": "El servidor tardó demasiado en responder.",
         "too_many_channels": "No puedes tener más de {{limit}} canales.",
         "too_many_tests": "Espera un minuto antes de la siguiente prueba.",
+        "too_many_webhooks": "Un inventario no puede tener más de {{limit}} webhooks.",
         "unknown_service": "Esta no es la URL de un servicio compatible.",
         "url_unreadable": "La URL guardada ya no se puede leer. Introdúcela de nuevo."
       },
@@ -636,11 +638,36 @@
       "requestFailed": "No ha funcionado. Inténtalo de nuevo.",
       "sendTest": "Enviar prueba",
       "servicesLink": "Servicios y sus URL",
+      "states": {
+        "failed": "Fallido",
+        "pending": "En espera",
+        "sending": "Enviando",
+        "sent": "Enviado"
+      },
       "testRunning": "Enviando la prueba…",
       "testSent": "La prueba se envió.",
       "testTimeout": "La prueba aún no se ha enviado. Quizá el planificador de tareas de esta instancia no esté en marcha.",
       "url": "URL del servicio",
-      "urlHint": "En el formato de Apprise. Se guarda cifrada y no se vuelve a mostrar."
+      "urlHint": "En el formato de Apprise. Se guarda cifrada y no se vuelve a mostrar.",
+      "webhooks": {
+        "add": "Añadir webhook",
+        "deleteConfirm": "¿Eliminar {{name}}? Ya no se llamará.",
+        "description": "Llama a otro servidor cuando ocurra algo en este inventario.",
+        "enable": "Llamar a {{name}}",
+        "events": "Eventos",
+        "hideDeliveries": "Ocultar las últimas solicitudes",
+        "keyOnce": "Clave de firma, solo se muestra ahora. El receptor comprueba con ella que una solicitud viene de aquí:",
+        "leftOutEvent": "Resumen de eventos omitidos",
+        "newKey": "Nueva clave de firma",
+        "newKeyConfirm": "¿Crear una nueva clave de firma? La anterior deja de funcionar al instante.",
+        "noDeliveries": "Ninguna solicitud en los últimos 7 días.",
+        "sendAgain": "Enviar de nuevo",
+        "showDeliveries": "Mostrar las últimas solicitudes",
+        "testEvent": "Prueba",
+        "title": "Webhooks",
+        "url": "Dirección",
+        "urlHint": "Se guarda cifrada y solo se vuelve a mostrar el nombre del servidor."
+      }
     }
   },
   "navActions": {

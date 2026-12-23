@@ -97,7 +97,7 @@ export default function ChannelCard({ channel, kinds, emailAddress, onChange, on
         })}
       </p>}
 
-      <KindChoice kinds={kinds} chosen={channel.kinds} disabled={saving} onChange={(chosen) => void update({ kinds: chosen })} />
+      <KindChoice title={t("modules.notifications.kindsTitle")} kinds={kinds} chosen={channel.kinds} disabled={saving} onChange={(chosen) => void update({ kinds: chosen })} />
 
       {(changingUrl || channel.needs_url) && <form onSubmit={(event) => void saveUrl(event)} className="flex flex-col gap-2 sm:flex-row">
         <Input
