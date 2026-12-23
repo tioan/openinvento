@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -19,6 +20,8 @@ from ..models import (
 
 class SearchTestCase(TestCase):
     def setUp(self):
+        # The rate limit counts in the cache, together with all other tests of the process.
+        cache.clear()
         self.user = CustomUser.objects.create_user(username="owner")
         self.inventory = Inventory.objects.create(name="Home")
         self.inventory.users.add(self.user)
