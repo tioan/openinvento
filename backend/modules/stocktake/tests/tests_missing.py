@@ -137,6 +137,15 @@ class LostTests(MissingTestCase):
         self.missing("lost", self.drill)
         self.assertEqual((self.stock(self.drill), Piece.objects.filter(gone_at=None).count()), (0, 2))
 
+    def test_somebody_deletes_what_is_lost(self):
+        self.missing("lost", self.screw)
+        InventoryEntry.objects.filter(pk=self.screw.pk).delete()
+        for action, data in (("lost", {}), ("move", {"parent": str(self.lost_and_found.pk)})):
+            with self.subTest(action):
+                answer = self.missing(action, self.screw, self.drill, **data)
+                self.assertEqual(answer["skipped"], [str(self.screw.pk)])
+        self.assertEqual(self.undo_lost(self.screw, status=400)["code"], "stocktake_entry_not_found")
+
     def test_found_after_all(self):
         self.missing("lost", self.screw)
         line = self.found(self.screw)["results"][0]["line"]

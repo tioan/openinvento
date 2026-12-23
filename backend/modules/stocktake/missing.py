@@ -23,7 +23,7 @@ from .tree import Tree
 
 @dataclass
 class Missing:
-    # Those that can still be changed, stored at the end, and those that somebody found or changed in the meantime.
+    # Those that can still be changed, stored at the end, and those that somebody found, changed or deleted in the meantime.
     lines: list[Line]
     skipped: list[Line]
     tree: Tree
@@ -46,11 +46,9 @@ def _missing(stocktake, entry_ids, state, losses=None):
         lines = [line for line in lines if line.entry_uuid in wanted]
         if not lines:
             raise api_error(ApiError.STOCKTAKE_ENTRY_NOT_FOUND)
-        this = Missing(
-            [line for line in lines if now_there.get(line.pk) in state],
-            [line for line in lines if now_there.get(line.pk) not in state],
-            tree, now, recorder,
-        )
+        # What was lost stays so after it was deleted or moved to another inventory, but there is nothing left to change.
+        changeable = [line for line in lines if now_there.get(line.pk) in state and tree.get(line.entry_id)]
+        this = Missing(changeable, [line for line in lines if line not in changeable], tree, now, recorder)
         yield this
         for line in this.lines:
             line.updated_at = now
@@ -101,10 +99,10 @@ def mark_lost(stocktake, entry_ids, user):
 def undo_lost(stocktake, entry_id, user):
     """The article isn't lost: its pieces are back in the stock. Also after it was found."""
     with _missing(stocktake, [entry_id], (Line.Outcome.LOST, None), recording_losses(user, stocktake.inventory_id)) as this:
+        if any(line.lost_at for line in this.skipped):
+            raise api_error(ApiError.STOCKTAKE_ENTRY_NOT_FOUND)
         for line in this.lines:
             entry = this.tree.get(line.entry_id)
-            if entry is None:
-                raise api_error(ApiError.STOCKTAKE_ENTRY_NOT_FOUND)
             if line.lost_at is None:
                 continue
             if not line.loss_record:
