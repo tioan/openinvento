@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
+import { expectFitsOnPhone, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('src/components/inventory/entry-attachments.tsx'), 'needs the attachments section')
 
@@ -29,6 +30,9 @@ const recordUploads = (page: Page) => page.evaluate(() => {
 })
 const recordedUploads = (page: Page) => page.evaluate(() => (window as unknown as { uploads: string[][] }).uploads)
 
+// Since attachments have kinds, their name and kind are changed together.
+const edit = hasText('articles.page.attachments.edit') ? 'edit' : 'rename'
+
 const section = (page: Page) => page.getByRole('region', { name: text('title') })
 
 test('name documents at the upload, rename them and remove the name', async ({ page }) => {
@@ -45,24 +49,86 @@ test('name documents at the upload, rename them and remove the name', async ({ p
   await section(page).getByRole('button', { name: text('upload'), exact: true }).click()
   await expect(section(page).getByRole('listitem').filter({ hasText: name })).toBeVisible()
   // The name of the file doesn't leave the browser.
-  expect(await recordedUploads(page)).toEqual([['file:file.pdf', name]])
+  expect(await recordedUploads(page)).toEqual([['file:file.pdf', name, ...(edit === 'edit' ? ['other'] : [])]])
 
   const download = page.waitForEvent('download')
   await section(page).getByRole('link', { name: text('download', { name }) }).click()
   expect((await download).suggestedFilename()).toBe(`${name}.pdf`)
 
-  await section(page).getByRole('button', { name: text('rename', { name }) }).click()
+  await section(page).getByRole('button', { name: text(edit, { name }) }).click()
   await page.keyboard.press('Escape')
-  await section(page).getByRole('button', { name: text('rename', { name }) }).click()
+  await section(page).getByRole('button', { name: text(edit, { name }) }).click()
   await section(page).getByLabel(text('nameOf', { name })).fill(`${name} new`)
   await page.keyboard.press('Enter')
   await expect(section(page).getByRole('listitem').filter({ hasText: `${name} new` })).toBeVisible()
   await page.reload()
-  await section(page).getByRole('button', { name: text('rename', { name: `${name} new` }) }).click()
+  await section(page).getByRole('button', { name: text(edit, { name: `${name} new` }) }).click()
   await section(page).getByLabel(text('nameOf', { name: `${name} new` })).fill('')
   await page.keyboard.press('Enter')
   await expect(section(page).getByRole('listitem').filter({ hasText: name })).toHaveCount(0)
   await expect(section(page).getByRole('listitem').filter({ hasText: /^PDF / }).first()).toBeVisible()
+})
+
+test('choose the kind of documents and add links', async ({ page, context }) => {
+  test.skip(!hasText('articles.page.attachments.kinds.manual'), 'needs kinds of attachments')
+  await openArticle(page)
+  const list = (kind: string) => section(page).getByRole('list', { name: text(`kinds.${kind}`), exact: true })
+  const name = `Warranty card ${Date.now()}`
+  await section(page).locator('input[type=file]').first().setInputFiles(pdf(`${name}.pdf`))
+  await section(page).getByLabel(text('kindOf', { name: `${name}.pdf` })).selectOption('warranty')
+  await section(page).getByRole('button', { name: text('upload'), exact: true }).click()
+  await expect(list('warranty').getByRole('listitem').filter({ hasText: name })).toBeVisible()
+  await section(page).getByRole('button', { name: text('edit', { name }) }).click()
+  await section(page).getByLabel(text('kindOf', { name })).selectOption('receipt')
+  await section(page).getByRole('button', { name: t('save'), exact: true }).click()
+  await expect(list('receipt').getByRole('listitem').filter({ hasText: name })).toBeVisible()
+
+  await section(page).getByRole('button', { name: text('addLink') }).click()
+  const video = `Video ${Date.now()}`
+  await section(page).getByLabel(text('linkAddress')).fill('javascript:alert(1)')
+  await section(page).getByLabel(text('linkName'), { exact: true }).fill(video)
+  await section(page).locator('select[name=kind]').selectOption('manual')
+  await section(page).getByRole('button', { name: text('addLink') }).last().click()
+  await expect(section(page).getByLabel(text('linkAddress'))).toBeVisible()
+  await context.route('https://maker.example/**', (route) => route.fulfill({ body: 'maker' }))
+  await section(page).getByLabel(text('linkAddress')).fill('https://maker.example/video')
+  await section(page).getByRole('button', { name: text('addLink') }).last().click()
+  await expect(list('manual').getByRole('listitem').filter({ hasText: video })).toContainText('maker.example')
+  const opened = context.waitForEvent('page')
+  await section(page).getByRole('link', { name: text('openLink', { name: video }) }).click()
+  await expect(await opened).toHaveURL('https://maker.example/video')
+  await section(page).getByRole('button', { name: text('remove', { name: video }) }).click()
+  await expect(section(page).getByRole('listitem').filter({ hasText: video })).toHaveCount(0)
+})
+
+/** Drop files on an element, or paste them there. */
+const give = (target: Locator, event: 'drop' | 'paste', files: { name: string; mimeType: string; buffer: Buffer }[], text = '') =>
+  target.evaluate((element, { event, files, text }) => {
+    const transfer = new DataTransfer()
+    for (const { name, type, data } of files) transfer.items.add(new File([Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0))], name, { type }))
+    if (text) transfer.setData('text/plain', text)
+    const options = { bubbles: true, cancelable: true }
+    if (event === 'paste') return element.dispatchEvent(new ClipboardEvent('paste', { ...options, clipboardData: transfer }))
+    element.dispatchEvent(new DragEvent('dragover', { ...options, dataTransfer: transfer }))
+    return element.dispatchEvent(new DragEvent('drop', { ...options, dataTransfer: transfer }))
+  }, { event, text, files: files.map(({ name, mimeType, buffer }) => ({ name, type: mimeType, data: buffer.toString('base64') })) })
+
+test('drop and paste files', async ({ page }) => {
+  test.skip(!has('src/hooks/use-incoming-files.ts'), 'needs drag and drop')
+  await openArticle(page)
+  await expect(section(page).getByText(text('dropHint'))).toBeVisible()
+  await give(section(page), 'drop', [pdf('Dropped.pdf'), { name: 'tool.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('MZ') }])
+  await expect(section(page).getByRole('alert')).toContainText('tool.exe')
+  await expect(section(page).getByLabel(text('nameOf', { name: 'Dropped.pdf' }))).toHaveValue('Dropped')
+  await give(page.locator('body'), 'paste', [pdf('Pasted.pdf')])
+  await expect(section(page).getByLabel(text('nameOf', { name: 'Pasted.pdf' }))).toHaveValue('Pasted')
+
+  // Text for a text field stays there, even if a file comes with it.
+  await give(page.locator('textarea[name=description]'), 'paste', [pdf('With text.pdf')], 'some text')
+  await expect(section(page).getByLabel(text('nameOf', { name: 'With text.pdf' }))).toHaveCount(0)
+  // Next to the section, a file is refused instead of replacing the page.
+  expect(await give(page.locator('h1').first(), 'drop', [pdf('Missed.pdf')])).toBe(false)
+  await expect(section(page).getByLabel(text('nameOf', { name: 'Missed.pdf' }))).toHaveCount(0)
 })
 
 test('images have a number instead of the name of their file', async ({ page }) => {
@@ -71,6 +137,25 @@ test('images have a number instead of the name of their file', async ({ page }) 
   await section(page).locator('input[type=file]').last().setInputFiles(png('Jane Doe at home.png'))
   await expect(section(page).getByRole('img', { name: text('imageNumber', { number: 1 }), exact: true })).toBeVisible()
   await expect(page.getByText('Jane Doe')).toHaveCount(0)
+})
+
+test('images are in the list of all attachments, with a preview', async ({ page }) => {
+  test.skip(!hasText('articles.page.attachments.noName'), 'needs one list for all attachments')
+  await openArticle(page)
+  await section(page).locator('input[type=file]').first().setInputFiles(png('Jane Doe at home.png'))
+  // The name of an image is not suggested, because it says little and can be personal.
+  await expect(section(page).getByLabel(text('nameOf', { name: 'Jane Doe at home.png' }))).toHaveValue('')
+  await section(page).getByLabel(text('kindOf', { name: 'Jane Doe at home.png' })).selectOption('receipt')
+  await section(page).getByRole('button', { name: text('upload'), exact: true }).click()
+  await expect(page.getByLabel(/Jane Doe/)).toHaveCount(0)
+  const image = section(page).getByRole('list', { name: text('kinds.receipt'), exact: true }).getByRole('listitem').filter({ hasText: /^PNG / }).first()
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await section(page).evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+  await takeScreenshot(page)
+  await image.getByRole('button', { name: new RegExp(`^${t('photoViewer.open', { name: 'PNG' })} `) }).click()
+  await expect(page.getByRole('dialog').getByRole('img')).toBeVisible()
+  await page.getByRole('button', { name: t('photoViewer.close') }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 test('an article keeps the values of its fields', async ({ page }) => {
@@ -161,5 +246,86 @@ test.describe('shelves', () => {
     await page.getByRole('link', { name: t('boxes.backToArea') }).click()
     await expect(page.getByRole('heading', { name: 'Kitchen', exact: true })).toBeVisible()
     await expect(page.getByText(`${name} B`, { exact: true })).toBeVisible()
+  })
+})
+
+test.describe('photos of all entry types', () => {
+  test.skip(!has('src/components/inventory/entry-photos.tsx'), 'needs photos of all entry types')
+
+  const photoText = (key: string, values = {}) => t(`articles.page.photos.${key}`, values)
+  const photos = (page: Page) => page.getByRole('region', { name: photoText('titleAll'), exact: true })
+  const mainPhoto = (page: Page) => photos(page).getByRole('button', { name: photoText('openMain') }).locator('img')
+  const answer = (page: Page, accept: boolean) => page.once('dialog', (dialog) => accept ? dialog.accept() : dialog.dismiss())
+
+  test('the first photo of a place is the main one, and another one can replace it', async ({ page }) => {
+    await page.goto('/app/areas')
+    await page.getByRole('button', { name: t('areas.newArea') }).first().click()
+    const name = `Attic ${Date.now()}`
+    await page.locator('input[name=name]').fill(name)
+    await page.getByRole('dialog').locator('button[type=submit]').click()
+    await page.getByRole('heading', { name, exact: true }).click()
+
+    await expect(photos(page).locator('input[type=file]')).toBeEnabled()
+    await photos(page).locator('input[type=file]').setInputFiles([png('a.png'), png('b.png')])
+    await expect(mainPhoto(page)).toBeVisible()
+    await expect(photos(page).getByRole('listitem')).toHaveCount(2)
+    const source = async () => new URL((await mainPhoto(page).getAttribute('src'))!, page.url()).pathname
+    const first = await source()
+
+    // It isn't public, so the page asks first.
+    answer(page, false)
+    await photos(page).getByRole('button', { name: photoText('makeMain', { number: 2 }) }).click()
+    expect(await source()).toBe(first)
+    answer(page, true)
+    await photos(page).getByRole('button', { name: photoText('makeMain', { number: 2 }) }).click()
+    await expect.poll(source).not.toBe(first)
+    await expect(photos(page).getByRole('listitem')).toHaveCount(2)
+    const second = await source()
+    await expectFitsOnPhone(page)
+    await takeScreenshot(page)
+
+    await page.goto('/app/areas')
+    const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
+    await expect(card.locator('img')).toHaveAttribute('src', new RegExp(`${second}$`))
+    await card.click()
+    answer(page, true)
+    await photos(page).getByRole('button', { name: photoText('removeMain') }).click()
+    await expect(photos(page).getByRole('listitem')).toHaveCount(1)
+    await page.reload()
+    await expect(photos(page).getByRole('listitem')).toHaveCount(1)
+    await expect(mainPhoto(page)).toHaveCount(0)
+  })
+
+  test('pasted pictures go to the photos, or to the attachments if they are pasted there', async ({ page }) => {
+    await page.goto('/app/areas')
+    await page.getByRole('heading', { name: 'Kitchen', exact: true }).click()
+    await page.getByRole('heading', { name: 'Pantry box', exact: true }).click()
+    await expect(photos(page)).toBeVisible()
+    const before = await photos(page).getByRole('listitem').count()
+    await give(page.locator('body'), 'paste', [png('screen.png')])
+    await expect(photos(page).getByRole('listitem')).toHaveCount(before + 1)
+    await expect(section(page).getByLabel(text('nameOf', { name: 'screen.png' }))).toHaveCount(0)
+    await give(section(page).getByRole('button', { name: text('addLink') }), 'paste', [png('receipt.png')])
+    await expect(section(page).getByLabel(text('nameOf', { name: 'receipt.png' }))).toBeVisible()
+    await expect(photos(page).getByRole('listitem')).toHaveCount(before + 1)
+    await give(photos(page), 'drop', [png('dropped.png')])
+    await expect(photos(page).getByRole('listitem')).toHaveCount(before + 2)
+  })
+
+  test('a further photo of an article becomes its image, and an unsaved change to the image is dropped', async ({ page }) => {
+    await openArticle(page)
+    const further = page.getByRole('region', { name: photoText('title'), exact: true })
+    const before = await further.getByRole('listitem').count()
+    await further.locator('input[type=file]').setInputFiles(png('a.png'))
+    await expect(further.getByRole('listitem')).toHaveCount(before + 1)
+    await page.getByRole('main').locator('form input[type=file]').first().setInputFiles(png('unsaved.png'))
+    const image = page.getByRole('main').locator('form').getByRole('img').first()
+    await expect(image).toHaveAttribute('src', /^blob:/)
+    answer(page, true)
+    await further.getByRole('button', { name: photoText('makeMain', { number: before + 1 }) }).click()
+    await expect(image).toHaveAttribute('src', /\/photos\//)
+    const path = new URL((await image.getAttribute('src'))!, page.url()).pathname
+    await page.reload()
+    await expect(image).toHaveAttribute('src', new RegExp(`${path}$`))
   })
 })

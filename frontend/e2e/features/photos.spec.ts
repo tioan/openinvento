@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { addPhotos, button, createArticle, expectFitsOnPhone, photoSection, takeScreenshot } from './helpers.ts'
 
-test.skip(!has('src/components/inventory/article-photos.tsx'), 'only one photo per article')
+test.skip(!has('src/components/inventory/article-photos.tsx') && !has('src/components/inventory/entry-photos.tsx'), 'only one photo per article')
 
 /** The addresses of the small versions, in their order on the page. */
 const order = (page: Page) => photoSection(page).locator('li img').evaluateAll((images) => images.map((image) => (image as HTMLImageElement).src))
