@@ -40,13 +40,13 @@ test('a visitor asks for a kit together with an entry', async ({ page, browser }
   await form.locator('input[name=email]').fill('kim@example.org')
   await look(visitor, 'kits-form')
   await form.locator('button[type=submit]').click()
-  await expect(button(visitor, 'collections.requests.done')).toBeVisible()
+  await expect(button(visitor, 'visitorRequests.done')).toBeVisible()
 
   await page.reload()
   const request = page.getByRole('listitem').filter({ hasText: 'kim@example.org' })
   await expect(request.getByText(t('collections.requests.free'))).toHaveCount(2)
-  await request.getByRole('button', { name: t('collections.requests.accept'), exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: t('collections.requests.accept'), exact: true }).click()
+  await request.getByRole('button', { name: t('visitorRequests.accept'), exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: t('visitorRequests.accept'), exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(request).toContainText(t('collections.requests.state.accepted'))
 
