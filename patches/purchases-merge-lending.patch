@@ -1,0 +1,247 @@
+diff --git a/backend/modules/purchases/recording.py b/backend/modules/purchases/recording.py
+index 5878373..def7622 100644
+--- a/backend/modules/purchases/recording.py
++++ b/backend/modules/purchases/recording.py
+@@ -4,6 +4,7 @@ Every step changes the quantity of the articles together with the purchase, or n
+ """
+ 
+ from contextlib import contextmanager
++from datetime import date
+ 
+ from django.db import transaction
+ from django.db.models import F, Max, Sum
+@@ -13,6 +14,8 @@ from rest_framework.exceptions import ValidationError
+ 
+ from inventory.models import InventoryEntry
+ from inventory.serializers import InventoryEntrySerializer
++from modules import lending
++from modules.holds import held_for_buyers
+ from openinvento.api_errors import ApiError, api_error
+ 
+ from .costs import total
+@@ -137,18 +140,33 @@ def add_line(purchase, line, request):
+         return current
+ 
+ 
++def free_pieces(entries):
++    """{entry id: pieces that are here and neither lent out, reserved nor held for a buyer}.
++
++    The number of queries doesn't depend on the number of entries.
++    """
++    entries = list(entries)
++    if entries and lending.can_book():
++        # Pieces that are held for buyers are missing here too.
++        return lending.free_pieces_by_entry(entries, timezone.localdate(), date.max)
++    held = held_for_buyers([entry.pk for entry in entries])
++    return {entry.pk: max(entry.quantity - held.get(entry.pk, 0), 0) for entry in entries}
++
++
+ def _take_out_of_stock(purchase, lines):
+-    """Take the pieces out again that these lines had added, as far as they are still there.
++    """Take the pieces out again that these lines had added, as far as they are still there and free.
+ 
+     Pieces that went back to the shop have already left the stock.
+     """
+     entries = _lock_articles(purchase.inventory_id, [line.entry_id for line in lines if line.entry_id])
++    free = free_pieces(entries.values())
+     for line in lines:
+         entry = entries.get(line.entry_id)
+         if entry is not None:
+             returned = sum(line.returns.values_list("stock_removed", flat=True))
+-            pieces = min(max(line.stock_added - returned, 0), max(entry.quantity, 0))
++            pieces = min(max(line.stock_added - returned, 0), free[entry.pk])
+             if pieces:
++                free[entry.pk] -= pieces
+                 _change_quantity(entry, -pieces)
+ 
+ 
+@@ -186,6 +204,9 @@ def return_pieces(line, fields, remove_stock):
+         entry = _lock_articles(current.inventory_id, [now.entry_id]).get(now.entry_id) if remove_stock else None
+         pieces = min(fields["quantity"], max(entry.quantity, 0)) if entry else 0
+         if pieces:
++            free = free_pieces([entry])[entry.pk]
++            if pieces > free:
++                raise api_error(ApiError.PURCHASES_PIECES_TAKEN, params={"available": free})
+             _change_quantity(entry, -pieces)
+         PurchaseReturn.objects.create(line=now, stock_removed=pieces, **fields)
+         check_total(current)
+diff --git a/backend/modules/purchases/tests/tests_lending.py b/backend/modules/purchases/tests/tests_lending.py
+new file mode 100644
+index 0000000..16ee748
+--- /dev/null
++++ b/backend/modules/purchases/tests/tests_lending.py
+@@ -0,0 +1,58 @@
++from datetime import timedelta
++
++from django.utils import timezone
++
++from account_auth.models import InstanceSettings
++from modules import lending
++from modules.sales.models import Hold, Offer
++
++from .base import PurchasesTestCase
++
++
++class TakenPiecesTests(PurchasesTestCase):
++    """Pieces that are lent out, reserved or held for a buyer stay in the stock."""
++
++    def setUp(self):
++        super().setUp()
++        self.enable("purchases", "loans", "sales")
++        self.recorded = self.purchase(self.line(quantity=5, kind="stock"))
++
++    @staticmethod
++    def enable(*modules):
++        settings = InstanceSettings.get_solo()
++        settings.enabled_modules = list(modules)
++        settings.save()
++
++    def reserve(self, quantity):
++        day = timezone.localdate() + timedelta(days=30)
++        self.article.refresh_from_db()
++        lending.book(self.article, self.owner, day, day, quantity)
++
++    def undo(self):
++        response = self.call(self.recorder, "delete", f"purchases/{self.recorded['uuid']}/?remove_stock=true")
++        self.assertEqual(response.status_code, 204)
++
++    def test_undoing_leaves_reserved_pieces(self):
++        self.reserve(12)
++        purchase = self.call(self.recorder, "get", f"purchases/{self.recorded['uuid']}/").json()
++        self.assertEqual((purchase["lines"][0]["stock"], purchase["lines"][0]["free"]), (15, 3))
++        self.undo()
++        self.assertEqual(self.quantity(), 12)
++
++    def test_undoing_leaves_held_pieces_also_without_loans(self):
++        offer = Offer.objects.create(entry=self.article, inventory=self.inventory, price=1)
++        Hold.objects.create(offer=offer, quantity=13)
++        for modules in (("purchases", "sales"), ("purchases", "loans", "sales")):
++            self.enable(*modules)
++            line = self.call(self.recorder, "get", f"purchases/{self.recorded['uuid']}/").json()["lines"][0]
++            self.assertEqual(line["free"], 2)
++        self.undo()
++        self.assertEqual(self.quantity(), 13)
++
++    def test_returning_needs_free_pieces(self):
++        self.reserve(12)
++        self.assertError(self.return_pieces(self.recorded, quantity=4), 409, "purchases_pieces_taken")
++        self.assertEqual(self.quantity(), 15)
++        self.give_back(self.recorded, quantity=3)
++        self.give_back(self.recorded, quantity=1, remove_stock=False)
++        self.assertEqual(self.quantity(), 12)
+diff --git a/backend/modules/purchases/views.py b/backend/modules/purchases/views.py
+index f1f48f5..0f0d1a2 100644
+--- a/backend/modules/purchases/views.py
++++ b/backend/modules/purchases/views.py
+@@ -29,6 +29,7 @@ from .recording import (
+     add_line,
+     change,
+     delete_return,
++    free_pieces,
+     locked,
+     locked_purchase,
+     record,
+@@ -114,7 +115,13 @@ class PurchasesView(APIView):
+         return purchases.prefetch_related("lines__entry", "lines__purchase", "lines__returns", "receipts")
+ 
+     def purchase_response(self, purchase, status=200):
+-        return Response(purchase_data(self.loaded(Purchase.objects).get(pk=purchase.pk)), status=status)
++        data = purchase_data(self.loaded(Purchase.objects).get(pk=purchase.pk))
++        # Only for a single purchase: the dialogs that take pieces out of the stock need it, lists don't.
++        ids = [line["entry"] for line in data["lines"] if line["entry"]]
++        free = {str(pk): pieces for pk, pieces in free_pieces(InventoryEntry.objects.filter(pk__in=ids)).items()}
++        for line in data["lines"]:
++            line["free"] = free.get(line["entry"])
++        return Response(data, status=status)
+ 
+ 
+ class SettingsView(PurchasesView):
+diff --git a/backend/openinvento/api_errors.py b/backend/openinvento/api_errors.py
+index b0eadf6..7769de8 100644
+--- a/backend/openinvento/api_errors.py
++++ b/backend/openinvento/api_errors.py
+@@ -165,6 +165,7 @@ class ApiError(Enum):
+     PURCHASES_DISCOUNT_TOO_HIGH = (400, "The discount is higher than the prices and the postage together.")
+     PURCHASES_RETURN_TOO_MANY = (400, "More pieces than this purchase still has can't be returned.")
+     PURCHASES_REFUND_TOO_HIGH = (400, "The refunds are higher than the total of the purchase.")
++    PURCHASES_PIECES_TAKEN = (409, "Some of these pieces are lent out, reserved or held for a buyer.")
+ 
+     def __init__(self, status, detail):
+         self.status = status
+diff --git a/frontend/modules/purchases/RemoveDialog.tsx b/frontend/modules/purchases/RemoveDialog.tsx
+index 7b7db80..3cede23 100644
+--- a/frontend/modules/purchases/RemoveDialog.tsx
++++ b/frontend/modules/purchases/RemoveDialog.tsx
+@@ -23,9 +23,9 @@ type Props = {
+ function removablePieces(lines: PurchaseLine[]) {
+   const left = new Map<string, number>()
+   let pieces = 0
+-  for (const { entry, stock, stock_added, returns } of lines) {
++  for (const { entry, stock, free, stock_added, returns } of lines) {
+     if (!entry || stock === null) continue
+-    const available = left.get(entry) ?? Math.max(stock, 0)
++    const available = left.get(entry) ?? Math.max(free ?? stock, 0)
+     const returned = returns.reduce((sum, { stock_removed }) => sum + stock_removed, 0)
+     const taken = Math.min(available, Math.max(stock_added - returned, 0))
+     left.set(entry, available - taken)
+diff --git a/frontend/modules/purchases/api.ts b/frontend/modules/purchases/api.ts
+index 02d2b0a..5b09dc7 100644
+--- a/frontend/modules/purchases/api.ts
++++ b/frontend/modules/purchases/api.ts
+@@ -39,6 +39,8 @@ export type PurchaseLine = {
+   quantity: number
+   // How many pieces of the article there are now.
+   stock: number | null
++  // How many of them aren't lent out, reserved or held for a buyer. Only there for a single purchase.
++  free?: number | null
+   stock_added: number
+   // For all pieces, as a decimal text. Null means unknown.
+   amount: string | null
+diff --git a/frontend/src/locales/de.json b/frontend/src/locales/de.json
+index d5452bf..ad2a3a3 100644
+--- a/frontend/src/locales/de.json
++++ b/frontend/src/locales/de.json
+@@ -1020,6 +1020,7 @@
+       "purchases_cannot_take_over": "Inzwischen hat jemand anderes die Einkäufe übernommen.",
+       "purchases_discount_too_high": "Der Rabatt ist höher als Preise und Versand zusammen.",
+       "purchases_owner_required": "Das kann nur, wem die Einkäufe gehören.",
++      "purchases_pieces_taken": "Einige dieser Stücke sind verliehen, reserviert oder für jemanden zurückgelegt. Frei: {{available}}.",
+       "purchases_record_required": "Du kannst in diesem Inventar keine Einkäufe erfassen oder ändern.",
+       "purchases_refund_too_high": "Die Erstattungen sind höher als die Summe des Einkaufs.",
+       "purchases_return_too_many": "So viele Stücke dieses Einkaufs sind nicht mehr da, um sie zurückzugeben. Möglich sind noch {{left}}.",
+diff --git a/frontend/src/locales/en.json b/frontend/src/locales/en.json
+index 9bafd6d..19b0df3 100644
+--- a/frontend/src/locales/en.json
++++ b/frontend/src/locales/en.json
+@@ -1020,6 +1020,7 @@
+       "purchases_cannot_take_over": "Someone else has become the owner in the meantime.",
+       "purchases_discount_too_high": "The discount is higher than the prices and the postage together.",
+       "purchases_owner_required": "Only the owner of the purchases can do this.",
++      "purchases_pieces_taken": "Some of these pieces are lent out, reserved or held for a buyer. Free: {{available}}.",
+       "purchases_record_required": "You can’t record or change purchases of this inventory.",
+       "purchases_refund_too_high": "The refunds are higher than the total of the purchase.",
+       "purchases_return_too_many": "This purchase has fewer pieces left to return: {{left}}.",
+diff --git a/frontend/src/locales/es.json b/frontend/src/locales/es.json
+index b9d3020..c775aaf 100644
+--- a/frontend/src/locales/es.json
++++ b/frontend/src/locales/es.json
+@@ -817,6 +817,7 @@
+       "purchases_cannot_take_over": "Mientras tanto, otra persona ha pasado a gestionarlas.",
+       "purchases_discount_too_high": "El descuento es mayor que los precios y los gastos de envío juntos.",
+       "purchases_owner_required": "Solo puede hacerlo quien gestiona las compras.",
++      "purchases_pieces_taken": "Algunas de estas unidades están prestadas, reservadas o apartadas para un comprador. Libres: {{available}}.",
+       "purchases_record_required": "No puedes registrar ni cambiar compras en este inventario.",
+       "purchases_refund_too_high": "Los reembolsos superan el total de la compra.",
+       "purchases_return_too_many": "Esta compra ya no tiene tantas unidades para devolver. Quedan {{left}}.",
+diff --git a/frontend/src/locales/fr.json b/frontend/src/locales/fr.json
+index b709919..2f8f26e 100644
+--- a/frontend/src/locales/fr.json
++++ b/frontend/src/locales/fr.json
+@@ -817,6 +817,7 @@
+       "purchases_cannot_take_over": "Quelqu’un d’autre est devenu propriétaire entre-temps.",
+       "purchases_discount_too_high": "La remise dépasse le total des prix et des frais de port.",
+       "purchases_owner_required": "Seul le propriétaire des achats peut faire cela.",
++      "purchases_pieces_taken": "Certaines de ces pièces sont prêtées, réservées ou mises de côté pour un acheteur. Libres : {{available}}.",
+       "purchases_record_required": "Vous ne pouvez pas enregistrer ni modifier d’achats dans cet inventaire.",
+       "purchases_refund_too_high": "Les remboursements dépassent le total de l’achat.",
+       "purchases_return_too_many": "Cet achat n’a plus autant de pièces à retourner. Il en reste {{left}}.",
