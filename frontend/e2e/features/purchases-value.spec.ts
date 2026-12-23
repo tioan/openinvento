@@ -74,13 +74,20 @@ test('areas, the dashboard and the overview add up and lead to what is missing',
   const missing = valueCard(page).getByRole('link', { name: /\d/ }).first()
   const label = await missing.textContent()
   await missing.click()
-  await expect(page.getByRole('heading', { level: 2 })).toContainText(`${label} (Garage)`)
+  await expect(page.getByRole('heading', { level: 2, name: `${label} (Garage)` })).toBeVisible()
   await expect(page.getByRole('main')).toContainText(t('purchases.value.noteHints.without_price'))
+  // The way back stays with the inventory of the note, whichever is selected.
+  await expect(page.getByRole('link', { name: t('purchases.value.toOverview') })).toHaveAttribute('href', /view=value&inventory=[0-9a-f-]{36}$/)
   await expectFitsOnPhone(page)
   // Other tests leave articles without a price here too, so it can be on a later page.
   const more = page.getByRole('main').getByRole('button')
   const found = page.getByRole('link', { name: unpriced })
-  while (!await found.count() && await more.count()) await more.last().click()
+  const listed = page.getByRole('main').getByRole('listitem')
+  while (!await found.count() && await more.count()) {
+    const before = await listed.count()
+    await more.last().click()
+    await expect.poll(() => listed.count()).toBeGreaterThan(before)
+  }
   await found.click()
   await expect(valueCard(page)).toContainText(t('purchases.value.article.noPrice'))
 
@@ -146,4 +153,21 @@ test('the export has the value of the articles', async ({ page }) => {
   const [header, ...rows] = readFromZip(await (await download).path(), 'entries.csv').split('\r\n')
   expect(header).toContain('purchase_value,value_currency,purchase_value_basis,replacement_value,replacement_value_currency')
   expect(rows.find((row) => row.includes(lamp))).toMatch(/,60\.00,EUR,average,,$/)
+})
+
+test('a page of articles that failed can be loaded again', async ({ page }) => {
+  let failures = 0
+  const article = (number: number) => ({ uuid: `00000000-0000-4000-8000-00000000000${number}`, name: `Example ${number}`, quantity: 1, place: [] })
+  await page.route('**/value/articles/**', async (route) => {
+    const second = new URL(route.request().url()).searchParams.get('page') === '2'
+    if (second && failures++ === 0) return route.fulfill({ status: 500, json: {} })
+    return route.fulfill({ json: { count: 2, page: second ? 2 : 1, pages: 2, entry_name: '', articles: [article(second ? 2 : 1)] } })
+  })
+  await page.goto('/app/purchases?note=without_price&inventory=00000000-0000-4000-8000-000000000000')
+  const more = page.getByRole('button', { name: t('purchases.showMore', { shown: 1, count: 2 }) })
+  await more.click()
+  await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
+  await more.click()
+  await expect(page.getByRole('link', { name: 'Example 2' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
 })
