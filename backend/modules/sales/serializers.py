@@ -1,8 +1,8 @@
 from rest_framework import serializers
 
 from inventory.serializers import ProtectedImageField
+from modules.public_filters import PublicFiltersValidationMixin, filter_choices
 
-from .filters import filter_choices
 from .models import (
     CURRENCY_PATTERN,
     Hold,
@@ -14,10 +14,10 @@ from .models import (
     StockMode,
 )
 from .pieces import held_for_buyers, sellable
-from .public import linkable_collections
+from .public import linkable_collections, offered_entries
 
 
-class SalesSettingsSerializer(serializers.ModelSerializer):
+class SalesSettingsSerializer(PublicFiltersValidationMixin, serializers.ModelSerializer):
     # Not blank: once there are prices, they need a currency.
     currency = serializers.RegexField(CURRENCY_PATTERN)
 
@@ -27,13 +27,6 @@ class SalesSettingsSerializer(serializers.ModelSerializer):
             "currency", "description", "members_offer", "requests_enabled", "members_decide", "request_retention_days",
             "count_views", "show_manufacturer", "public_categories", "public_tags",
         )
-
-    def _of_inventory(self, components):
-        if any(component.inventory_id != self.instance.inventory_id for component in components):
-            raise serializers.ValidationError("Choose only from the same inventory.")
-        return components
-
-    validate_public_categories = validate_public_tags = _of_inventory
 
     def to_representation(self, sales):
         data = super().to_representation(sales)
@@ -48,7 +41,7 @@ class SalesSettingsSerializer(serializers.ModelSerializer):
             "has_public_link": sales.public_token is not None,
             # Those the page can be narrowed down to with a link.
             "collections": linkable_collections(sales) if works else [],
-            "filter_choices": filter_choices(sales.inventory_id) if permissions["is_owner"] else None,
+            "filter_choices": filter_choices(sales.inventory_id, offered_entries(sales.inventory_id)) if permissions["is_owner"] else None,
             "permissions": permissions,
         }
 

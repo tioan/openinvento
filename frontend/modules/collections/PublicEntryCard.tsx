@@ -1,16 +1,17 @@
 import { useTranslation } from "react-i18next"
 import { CheckIcon, CircleCheckIcon, ClockIcon, ImageIcon, PackageOpenIcon, PlusIcon } from "lucide-react"
 
-import CardPhoto from "@/components/card-photo"
+import CardPhotos from "@/components/filtered-list/CardPhotos"
 import { Button } from "@/components/ui/button"
 import { getPublicOfferView } from "@/slots/slot-manager"
-import { getApiUrl } from "@/utils/api/base"
 
-import type { PublicOffer } from "./api"
+import type { PublicCollectionEntry, PublicOffer } from "./api"
 import { kitContents } from "./request-items"
 
 type PublicEntryCardProps = {
   entry: PublicOffer
+  // The entry itself, or the ones of a kit that are on the page.
+  entries: PublicCollectionEntry[]
   // What the offers of the page have in common, missing while none are shown.
   offers: object | null
   // Missing while visitors can't ask to borrow entries.
@@ -25,17 +26,16 @@ type PublicEntryCardProps = {
 }
 
 /** One entry or kit on the public page of a collection. */
-export default function PublicEntryCard({ entry, offers, requesting }: PublicEntryCardProps) {
+export default function PublicEntryCard({ entry, entries, offers, requesting }: PublicEntryCardProps) {
   const { t, i18n } = useTranslation()
   const PlaceholderIcon = entry.items ? PackageOpenIcon : ImageIcon
   const OfferView = getPublicOfferView()?.component
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground">
-      {entry.image ? (
-        <CardPhoto src={getApiUrl(entry.image)} className="aspect-square w-full object-cover" />
-      ) : (
-        <div className="flex aspect-square w-full items-center justify-center bg-muted/40"><PlaceholderIcon className="size-8 text-muted-foreground" /></div>
-      )}
+      <CardPhotos
+        name={entry.name} articles={entries} aspect="aspect-square"
+        placeholder={<div className="flex aspect-square w-full items-center justify-center bg-muted/40"><PlaceholderIcon className="size-8 text-muted-foreground" /></div>}
+      />
       <div className="grid gap-1 p-3">
         <p className="font-medium break-words">{entry.name}</p>
         {entry.items && <p className="text-sm break-words text-muted-foreground">{t("collections.kits.contents", { items: kitContents(i18n.language, entry.items) })}</p>}

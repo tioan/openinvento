@@ -1,19 +1,28 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useParams } from "react-router"
+import { useParams, useSearchParams } from "react-router"
 
+import FilterFields from "@/components/filtered-list/FilterFields"
+import { filterOptions, filterTexts, kitValues, matchesFilters, readFilters, writeFilters, type Filters } from "@/components/filtered-list/filters"
+import { matches, SEARCH_FROM, STEP } from "@/components/filtered-list/search"
+import SearchField from "@/components/filtered-list/SearchField"
+import ShowMore from "@/components/filtered-list/ShowMore"
 import { VisitorLanguage } from "@/components/language-select"
 import PoweredBy from "@/components/powered-by"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
 import { Button } from "@/components/ui/button"
 import { ApiError, getApiUrl } from "@/utils/api/base"
 
-import { collectionsApi, type PublicCollection, type PublicOffer } from "./api"
+import { collectionsApi, type PublicCollection, type PublicCollectionEntry, type PublicOffer } from "./api"
 import LoanRequestDialog from "./LoanRequestDialog"
 import PublicEntryCard from "./PublicEntryCard"
 import { loanRequestStore } from "./loan-request-store"
 import { allDays, itemNames, requestState } from "./request-items"
 import { EMPTY_DRAFT, MAX_ITEMS, useBusyPeriods, withEntry, withoutEntry } from "./request-draft"
+
+/** The entry itself, or the ones of a kit that are on the page. */
+const entriesOf = (offer: PublicOffer, entries: PublicCollectionEntry[]) =>
+  offer.items ? offer.items.flatMap(({ entry }) => entries.find(({ id }) => id === entry) ?? []) : [offer]
 
 /** The public view of a collection at /public/collections/<token>, the same for everyone, signed in or not. */
 export default function PublicCollectionPage() {
@@ -29,11 +38,20 @@ function PublicCollectionView({ token }: { token: string }) {
   const [attempt, setAttempt] = useState(0)
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   const [formOpen, setFormOpen] = useState(false)
+  const [search, setSearch] = useState("")
+  // How many cards are on the page. The rest is added as the visitor scrolls.
+  const [shown, setShown] = useState(STEP)
+  const [searchParams, setSearchParams] = useSearchParams()
   const chosen = draft.lines.map((line) => line.entry.id)
   const busyPeriods = useBusyPeriods(token, collection?.requests?.period_info === "calendar" ? draft.lines.map((line) => line.entry) : [])
-  const offers: PublicOffer[] = collection
-    ? [...collection.entries, ...collection.kits.map((kit) => ({ ...kit, image: null, can_choose_quantity: false }))]
-    : []
+  const entries = collection?.entries ?? []
+  const offers: PublicOffer[] = [...entries, ...(collection?.kits ?? [])]
+  const valuesOf = (offer: PublicOffer) => kitValues(entriesOf(offer, entries))
+  const filters = readFilters(searchParams, offers.map(valuesOf))
+  const searched = offers.filter((offer) =>
+    matches(search, [offer.name, ...(offer.items ?? []).map((item) => item.name), ...filterTexts(valuesOf(offer))]))
+  const found = searched.filter((offer) => matchesFilters(valuesOf(offer), filters))
+  const options = filterOptions(searched.map(valuesOf), offers.map(valuesOf), filters)
 
   useEffect(() => {
     let active = true
@@ -52,6 +70,12 @@ function PublicCollectionView({ token }: { token: string }) {
     document.title = name
     return () => { document.title = previous }
   }, [name])
+
+  /** The filters are part of the address. The request that is put together stays. */
+  function changeFilters(next: Filters) {
+    setSearchParams((before) => { writeFilters(before, next, options); return before }, { preventScrollReset: true })
+    setShown(STEP)
+  }
 
   function discard() {
     setDraft(EMPTY_DRAFT)
@@ -91,25 +115,33 @@ function PublicCollectionView({ token }: { token: string }) {
           {offers.length === 0 ? (
             <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.public.empty")}</p>
           ) : (
-            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {offers.map((entry) => (
-                <PublicEntryCard
-                  key={entry.id}
-                  entry={entry}
-                  offers={collection.offers}
-                  requesting={!collection.requests ? undefined : {
-                    collecting: chosen.length > 0,
-                    chosen: chosen.includes(entry.id),
-                    full: chosen.length >= MAX_ITEMS,
-                    onChange: (add) => {
-                      setDraft(add ? withEntry(draft, entry) : withoutEntry(draft, entry.id))
-                      // The first entry opens the form; more are only chosen on purpose, from there.
-                      if (chosen.length === 0) setFormOpen(true)
-                    },
-                  }}
-                />
-              ))}
-            </ul>
+            <>
+              {(search || offers.length >= SEARCH_FROM) && (
+                <SearchField label={t("collections.public.search")} value={search} count={found.length} onChange={(value) => { setSearch(value); setShown(STEP) }} />
+              )}
+              <FilterFields options={options} filters={filters} count={search.trim() ? null : found.length} onChange={changeFilters} />
+              <ul className="grid grid-cols-2 gap-4 empty:hidden sm:grid-cols-3 lg:grid-cols-4">
+                {found.slice(0, shown).map((entry) => (
+                  <PublicEntryCard
+                    key={entry.id}
+                    entry={entry}
+                    entries={entriesOf(entry, entries)}
+                    offers={collection.offers}
+                    requesting={!collection.requests ? undefined : {
+                      collecting: chosen.length > 0,
+                      chosen: chosen.includes(entry.id),
+                      full: chosen.length >= MAX_ITEMS,
+                      onChange: (add) => {
+                        setDraft(add ? withEntry(draft, entry) : withoutEntry(draft, entry.id))
+                        // The first entry opens the form; more are only chosen on purpose, from there.
+                        if (chosen.length === 0) setFormOpen(true)
+                      },
+                    }}
+                  />
+                ))}
+              </ul>
+              {found.length > shown && <ShowMore key={shown} onMore={() => setShown(shown + STEP)} />}
+            </>
           )}
           {collection.requests && chosen.length > 0 && !formOpen && (
             <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">

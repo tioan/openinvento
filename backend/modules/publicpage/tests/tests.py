@@ -170,6 +170,28 @@ class PublicPageViewTests(PublicPageTestCase):
         response = self.client.get(self.public_url(suffix=f"photos/{off.pk}/"))
         self.assertEqual((response.status_code, response.json()), (404, NOT_FOUND_BODY))
 
+    def test_small_versions_for_the_overview(self):
+        def picture():
+            photo = io.BytesIO()
+            Image.new("RGB", (1200, 900), "red").save(photo, format="JPEG")
+            return SimpleUploadedFile("photo.jpg", photo.getvalue(), content_type="image/jpeg")
+
+        self.backpack.image = picture()
+        self.backpack.save()
+        shown = EntryPhoto.objects.create(entry=self.backpack, image=picture(), is_public=True)
+        hidden = EntryPhoto.objects.create(entry=self.backpack, image=picture())
+
+        for suffix in ("photo/", f"photos/{shown.pk}/"):
+            for query, width in (("", 1200), ("?small=1", 480)):
+                with self.subTest(suffix=suffix, query=query):
+                    response = self.client.get(self.public_url(suffix=suffix) + query)
+                    with Image.open(io.BytesIO(response.content)) as image:
+                        self.assertEqual(image.width, width)
+        self.assertEqual(self.client.get(self.public_url(suffix=f"photos/{hidden.pk}/") + "?small=1").status_code, 404)
+        PublicPage.objects.filter(entry=self.backpack).update(show_photo=False)
+        for suffix in ("photo/", f"photos/{shown.pk}/"):
+            self.assertEqual(self.client.get(self.public_url(suffix=suffix) + "?small=1").status_code, 404)
+
     def test_unknown_and_not_opted_in_entries_get_the_same_404(self):
         foreign = Inventory.objects.create(name="Foreign", identifier="OTHER")
         InventoryEntry.objects.create(name="Bag", type="article", identifier="BAG1", inventory=foreign)

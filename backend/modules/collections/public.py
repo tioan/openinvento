@@ -5,23 +5,29 @@ the collection up by its public link again, so switching the public view off, hi
 removing it takes effect at once.
 """
 
-import io
-
-from django.http import Http404, HttpResponse
+from django.db.models import Prefetch
+from django.http import Http404
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
-from PIL import Image, ImageOps
 from rest_framework import serializers
 from rest_framework.response import Response
 
+from inventory.models import EntryPhoto, InventoryEntry
+from inventory.public_images import (
+    public_entry_image_response,
+    public_image_response,
+    public_photo_response,
+)
 from modules import visitor_requests
 from modules.availability import get_availability
+from modules.public_filters import released_values
 from modules.public_links import PublicView
 from modules.public_offers import public_offers
 from modules.visitor_requests import get_request_by_token, withdraw_request
 from openinvento.api_errors import ApiError
 from openinvento.throttling import AnonRateThrottle
 
-from .kits import collection_kits, kit_contents
+from .kits import collection_kits
 from .loan_requests import (
     RequestStatusSerializer,
     accepts_requests,
@@ -33,32 +39,37 @@ from .loan_requests import (
 )
 from .models import Collection, CollectionEntry, LoanRequest, PeriodInfo
 
-# Longest side in pixels of the images visitors get; the web app scales entry photos to the same size.
-MAX_IMAGE_SIZE = 1600
-
 
 class PublicEntrySerializer(serializers.ModelSerializer):
     """One entry of a public collection. Everything listed here is visible to anyone with the link."""
 
     id = serializers.UUIDField(source="public_id", read_only=True)
     name = serializers.CharField(source="entry.name", read_only=True)
-    image = serializers.SerializerMethodField()
+    # Addresses, the image of the entry first. The further ones only if members made them public.
+    photos = serializers.SerializerMethodField()
     # "available" or "lent_out", or null while the loans module is disabled.
     availability = serializers.SerializerMethodField()
     # Whether a request can be for several pieces; false while visitors can't ask to borrow entries.
     can_choose_quantity = serializers.SerializerMethodField()
     # What another module offers it for, or null. Only if the owner shows it.
     offer = serializers.SerializerMethodField()
+    # Only what the owner released, see modules/public_filters.py. A category that isn't looks the same as none.
+    manufacturer = serializers.SerializerMethodField()
+    category = serializers.SerializerMethodField()
+    tags = serializers.SerializerMethodField()
 
     class Meta:
         model = CollectionEntry
-        fields = ("id", "name", "image", "availability", "can_choose_quantity", "offer")
+        fields = (
+            "id", "name", "photos", "availability", "can_choose_quantity", "offer", "manufacturer", "category", "tags",
+        )
         read_only_fields = fields
 
-    def get_image(self, item):
-        if not item.entry.image:
-            return None
-        return reverse("collection-public-entry-image", args=(item.collection.public_token, item.public_id))
+    def get_photos(self, item):
+        address = (item.collection.public_token, item.public_id)
+        first = [reverse("collection-public-entry-image", args=address)] if item.entry.image else []
+        further = [reverse("collection-public-entry-photo", args=(*address, photo.pk)) for photo in item.entry.public_photos]
+        return first + further
 
     def get_availability(self, item):
         return self.context["availability"].get(item.entry_id)
@@ -69,6 +80,15 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     def get_offer(self, item):
         offers = self.context["offers"]
         return offers.entries.get(item.entry_id) if offers else None
+
+    def get_manufacturer(self, item):
+        return self.context["manufacturers"].get(item.entry_id)
+
+    def get_category(self, item):
+        return self.context["categories"].get(item.entry.category_id)
+
+    def get_tags(self, item):
+        return self.context["tags"].get(item.entry_id, [])
 
 
 class PublicCollectionSerializer(serializers.ModelSerializer):
@@ -101,25 +121,35 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
         return {**offers.page, "group": str(collection.public_id)} if offers else None
 
     def get_entries(self, collection):
-        items = list(collection.public_items().select_related("entry", "collection"))
+        photos = Prefetch("entry__photos", EntryPhoto.objects.filter(is_public=True), to_attr="public_photos")
+        items = list(collection.public_items().select_related("entry", "collection").prefetch_related(photos))
         availability = get_availability(item.entry for item in items)
+        manufacturers, categories, tags = released_values(
+            collection, InventoryEntry.objects.filter(collection_items__in=collection.public_items().order_by()),
+        )
         context = {
-            **self.context, "availability": availability, "accepts_requests": accepts_requests(collection),
+            **self.context, "manufacturers": manufacturers, "categories": categories, "tags": tags, "availability": availability, "accepts_requests": accepts_requests(collection),
             "offers": self._offers(collection),
         }
         return PublicEntrySerializer(items, many=True, context=context).data
 
     def get_kits(self, collection):
         offers = self._offers(collection)
+        kits = collection_kits(collection, public=True)
+        public_ids = dict(collection.public_items().order_by().values_list("entry_id", "public_id")) if kits else {}
         return [
             {
                 "id": str(row.public_id),
                 "name": kit.name,
-                "items": kit_contents(kit),
+                # entry is the id of the entry on this page, or null if it isn't there itself. Then only its name is public.
+                "items": [
+                    {"name": entry.name, "quantity": quantity, "entry": public_ids.get(entry.pk)}
+                    for entry, quantity in kit.items
+                ],
                 "availability": kit.availability,
                 "offer": offers.kits.get(kit.pk) if offers else None,
             }
-            for row, kit in collection_kits(collection, public=True)
+            for row, kit in kits
         ]
 
     def get_requests(self, collection):
@@ -130,29 +160,6 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
             "period_info": collection.period_info,
             "retention_days": collection.request_retention_days,
         }
-
-
-def image_response(image_file):
-    """The picture alone: a photo's metadata can hold the coordinates of where it was taken."""
-    try:
-        with image_file.open("rb") as source, Image.open(source) as original:
-            image_format = "PNG" if original.format == "PNG" else "JPEG"
-            icc_profile = original.info.get("icc_profile")
-            # Loads large JPEGs at a reduced size, which is faster.
-            original.draft(None, (MAX_IMAGE_SIZE, MAX_IMAGE_SIZE))
-            image = ImageOps.exif_transpose(original)
-            image.thumbnail((MAX_IMAGE_SIZE, MAX_IMAGE_SIZE))
-    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
-        raise Http404 from None
-    # Pillow writes some of these back into the new file.
-    transparency = image.info.get("transparency")
-    image.info = {} if transparency is None else {"transparency": transparency}
-    options = {"icc_profile": icc_profile} if icc_profile else {}
-    if image_format == "JPEG":
-        options["quality"] = 85
-    output = io.BytesIO()
-    image.save(output, format=image_format, **options)
-    return HttpResponse(output.getvalue(), content_type=f"image/{image_format.lower()}")
 
 
 class PublicImageThrottle(AnonRateThrottle):
@@ -186,17 +193,24 @@ class PublicCoverView(PublicPageView):
         collection = self.get_collection(token)
         if not collection.cover:
             raise Http404
-        return image_response(collection.cover)
+        return public_image_response(collection.cover)
 
 
 class PublicEntryImageView(PublicPageView):
+    """The image of an entry, or one of its further photos. ?small=1 gets the version for cards."""
+
     throttle_classes = (PublicImageThrottle,)
 
-    def get(self, request, token, public_id):
+    def get(self, request, token, public_id, photo_id=None):
         item = self.get_collection(token).public_items().filter(public_id=public_id).select_related("entry").first()
-        if item is None or not item.entry.image:
+        if item is None:
             raise Http404
-        return image_response(item.entry.image)
+        small = request.query_params.get("small") == "1"
+        if photo_id is not None:
+            return public_photo_response(get_object_or_404(item.entry.photos, pk=photo_id), small=small)
+        if not item.entry.image:
+            raise Http404
+        return public_entry_image_response(item.entry, small=small)
 
 
 class PublicEntryRequestView(PublicPageView):

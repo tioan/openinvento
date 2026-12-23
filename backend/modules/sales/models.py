@@ -8,6 +8,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+from modules.public_filters import PublicFilters
 from modules.public_links import OwnedPublicLink
 from modules.visitor_requests import RequestRetention, VisitorRequest
 
@@ -17,7 +18,7 @@ OPEN_REQUEST_DAYS = 60
 PRICE = {"max_digits": 10, "decimal_places": 2, "validators": [MinValueValidator(0)]}
 
 
-class SalesSettings(OwnedPublicLink, models.Model):
+class SalesSettings(OwnedPublicLink, PublicFilters):
     """The sales settings of one inventory, and its sales page for visitors. Without a row, it has neither.
 
     Until someone makes the page public for the first time and so becomes its owner, all members are equal.
@@ -49,10 +50,6 @@ class SalesSettings(OwnedPublicLink, models.Model):
     )
     # Whether the page counts how often it is looked at, see view_counts.py.
     count_views = models.BooleanField(default=False)
-    # What visitors can filter the page by, see filters.py. Its names are public, so nothing is until it is chosen.
-    show_manufacturer = models.BooleanField(default=False)
-    public_categories = models.ManyToManyField("inventory.ArticleCategory", blank=True, related_name="+")
-    public_tags = models.ManyToManyField("inventory.Tag", blank=True, related_name="+")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

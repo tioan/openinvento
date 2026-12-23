@@ -10,6 +10,7 @@ from django.db import models
 from django.utils import timezone
 
 from inventory.models import validate_file_size, validate_pure_image
+from modules.public_filters import PublicFilters
 from modules.public_links import OwnedPublicLink
 from modules.visitor_requests import RequestRetention, VisitorRequest
 
@@ -46,7 +47,7 @@ class PeriodInfo(models.TextChoices):
     CALENDAR = "calendar", "Calendar of taken days"
 
 
-class Collection(OwnedPublicLink, models.Model):
+class Collection(OwnedPublicLink, PublicFilters):
     """A group of articles and boxes of one inventory, wherever they are stored.
 
     Members of the inventory see every collection. Who may change it depends on edit_mode; changing

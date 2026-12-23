@@ -64,6 +64,11 @@ always clean, and `public_photo_response()` sends one if members have made it
 public (`is_public`), otherwise a 404. Both responses take `small=True` for the
 version with 480 pixels, for lists and cards.
 
+Names of categories, tags and manufacturers can be internal. A public page that
+visitors can filter by them uses `modules/public_filters.py`, in which the owner
+releases each one, and the components in `src/components/filtered-list`: search,
+filters, their settings, the photos of a card, and long lists in steps.
+
 ## Django app
 
 Each enabled module must provide one `AppConfig` subclass in `apps.py`.

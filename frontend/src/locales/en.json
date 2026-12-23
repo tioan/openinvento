@@ -1362,10 +1362,10 @@
       "title": "Public view",
       "badge": "Public",
       "enable": "Share through a public link",
-      "enableHint": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry. Locations and other details are never shown.",
-      "memberHint": "This collection is public. Anyone with the link sees its name, description and cover image, and the name and photo of each entry.",
+      "enableHint": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry. Of the further photos, only the ones that members made public. Locations are never shown, and other details only if you release them.",
+      "memberHint": "This collection is public. Anyone with the link sees its name, description and cover image, and the name and photo of each entry. Of the further photos, only the ones that members made public.",
       "confirmTitle": "Make this collection public?",
-      "confirmText": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry, without signing in. You can hide single entries from the public view.",
+      "confirmText": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry, without signing in. Of the further photos, only the ones that members made public. You can hide single entries from the public view.",
       "sharedWarning": "All members of the inventory can edit this collection. Any member who adds an entry makes its name and photo public.",
       "confirm": "Make public",
       "modeConfirm": "Let all members edit it?",
@@ -1381,7 +1381,8 @@
       "available": "Available",
       "lentOut": "Lent out",
       "loanHint": "If the loans module is on, visitors also see whether an entry is available or lent out, but not who has it or until when.",
-      "loanHintDays": "Visitors also see whether an entry is available or lent out, and can find out on which days it is taken, but not who has it."
+      "loanHintDays": "Visitors also see whether an entry is available or lent out, and can find out on which days it is taken, but not who has it.",
+      "search": "Search this collection"
     },
     "requests": {
       "title": "Loan requests",
@@ -1514,7 +1515,8 @@
       "collection_request_period_taken": "It isn't free on these days, or not in this quantity. Try other days.",
       "collection_request_all_or_nothing": "The visitor needs everything together.",
       "addKit": "The kit couldn't be added.",
-      "collection_kit_not_found": "One of the kits doesn't exist any more, is empty or belongs to another inventory."
+      "collection_kit_not_found": "One of the kits doesn't exist any more, is empty or belongs to another inventory.",
+      "filters": "Could not save the filters."
     },
     "kits": {
       "title": "Kits",
@@ -1527,6 +1529,11 @@
       "show": "Show what is for sale",
       "showHint": "Visitors also see the price of entries that are for sale, as long as the sales page is public. If it takes requests, they can say that they’re interested. That opens the sales page, so they get its link too.",
       "nameHint": "If the sales page is public and something in this collection is for sale, visitors can also read the name of the collection there."
+    },
+    "filters": {
+      "hint": "Everyone with the link sees the names you choose here, and which entries have them. If you rename one later, the new name is public. New categories and tags stay private until you choose them.",
+      "manufacturerHint_one": "{{count}} manufacturer in the entries visitors see",
+      "manufacturerHint_other": "{{count}} manufacturers in the entries visitors see"
     }
   },
   "publicLink": {
@@ -1826,8 +1833,6 @@
       "pickCollection": "Choose a collection",
       "collectionLinkTo": "Link to the collection “{{name}}”",
       "forSale": "For sale: {{price}}",
-      "openPhotos_one": "Open the photo of {{name}}",
-      "openPhotos_other": "Open {{count}} photos of {{name}}",
       "keepPhotos": "Keep photos in this browser",
       "keepPhotosHint_one": "Off: every visit loads the photos again. On: this browser keeps them for {{count}} day, so the page loads faster and uses less data.",
       "keepPhotosHint_other": "Off: every visit loads the photos again. On: this browser keeps them for {{count}} days, so the page loads faster and uses less data."
@@ -1915,36 +1920,16 @@
       }
     },
     "search": "Search what is for sale",
-    "found_one": "{{count}} found",
-    "found_other": "{{count}} found",
     "filters": {
-      "label": "Filters",
-      "manufacturer": "Manufacturer",
-      "type": "Product type",
-      "tag": "Tags",
-      "all": "All",
-      "addMore": "Add more",
-      "none": "Not specified",
-      "remove": "Remove the filter {{name}}",
-      "reset": "Reset filters",
-      "title": "Filters for visitors",
       "hint": "Everyone with the link sees the names you choose here, and which offers have them. If you rename one later, the new name is public. New categories and tags stay private until you choose them.",
-      "rangeHint": "To choose a range, click the first one and then the last one with Shift.",
       "manufacturerHint_one": "{{count}} manufacturer in the offers",
-      "manufacturerHint_other": "{{count}} manufacturers in the offers",
-      "types": "Product types (categories)",
-      "selectAll": "All",
-      "selectNone": "None",
-      "allOf": "{{name}}: all",
-      "noneOf": "{{name}}: none",
-      "save": "Save filters"
+      "manufacturerHint_other": "{{count}} manufacturers in the offers"
     },
-    "showMore": "Show more",
     "photos": {
       "title": "Further photos for buyers",
       "showAll": "Show all",
       "hideAll": "Hide all",
-      "hint": "Buyers always see the image of the article. Tap a photo to show or hide it.",
+      "hint": "Buyers always see the image of the article. The photos you choose here are shown on every public page of this article. Tap a photo to show or hide it.",
       "visible": "Buyers see {{visible}} of {{count}} further photos.",
       "toggle": "Show photo {{number}} to buyers"
     },
@@ -2014,5 +1999,29 @@
     "showAll": "Show all",
     "hideAll": "Hide all",
     "toggle": "Show photo {{number}} to visitors"
+  },
+  "filteredList": {
+    "label": "Filters",
+    "manufacturer": "Manufacturer",
+    "type": "Product type",
+    "tag": "Tags",
+    "all": "All",
+    "addMore": "Add more",
+    "none": "Not specified",
+    "remove": "Remove the filter {{name}}",
+    "reset": "Reset filters",
+    "title": "Filters for visitors",
+    "rangeHint": "To choose a range, click the first one and then the last one with Shift.",
+    "types": "Product types (categories)",
+    "selectAll": "All",
+    "selectNone": "None",
+    "allOf": "{{name}}: all",
+    "noneOf": "{{name}}: none",
+    "save": "Save filters",
+    "found_one": "{{count}} found",
+    "found_other": "{{count}} found",
+    "showMore": "Show more",
+    "openPhotos_one": "Open the photo of {{name}}",
+    "openPhotos_other": "Open {{count}} photos of {{name}}"
   }
 }

@@ -1362,10 +1362,10 @@
       "title": "Vista pública",
       "badge": "Pública",
       "enable": "Compartir mediante un enlace público",
-      "enableHint": "Cualquiera que tenga el enlace ve el nombre, la descripción y la portada, además del nombre y la foto de cada entrada. Las ubicaciones y otros datos nunca se muestran.",
-      "memberHint": "Esta colección es pública. Cualquiera que tenga el enlace ve su nombre, descripción y portada, además del nombre y la foto de cada entrada.",
+      "enableHint": "Cualquiera que tenga el enlace ve el nombre, la descripción y la portada, además del nombre y la foto de cada entrada. De las demás fotos, solo las que los miembros han hecho públicas. Las ubicaciones nunca se muestran, y otros datos solo si los autorizas.",
+      "memberHint": "Esta colección es pública. Cualquiera que tenga el enlace ve su nombre, descripción y portada, además del nombre y la foto de cada entrada. De las demás fotos, solo las que los miembros han hecho públicas.",
       "confirmTitle": "¿Hacer pública esta colección?",
-      "confirmText": "Cualquiera que tenga el enlace ve, sin iniciar sesión, el nombre, la descripción y la portada, además del nombre y la foto de cada entrada. Puedes ocultar entradas concretas en la vista pública.",
+      "confirmText": "Cualquiera que tenga el enlace ve, sin iniciar sesión, el nombre, la descripción y la portada, además del nombre y la foto de cada entrada. De las demás fotos, solo las que los miembros han hecho públicas. Puedes ocultar entradas concretas en la vista pública.",
       "sharedWarning": "Todos los miembros del inventario pueden editar esta colección. Si un miembro añade una entrada, su nombre y su foto pasan a ser públicos.",
       "confirm": "Hacer pública",
       "modeConfirm": "¿Permitir que todos los miembros la editen?",
@@ -1381,7 +1381,8 @@
       "available": "Disponible",
       "lentOut": "Prestado",
       "loanHint": "Si el módulo de préstamos está activado, los visitantes también ven si una entrada está disponible o prestada, pero no quién la tiene ni hasta cuándo.",
-      "loanHintDays": "Los visitantes también ven si una entrada está disponible o prestada y pueden averiguar qué días está ocupada, pero no quién la tiene."
+      "loanHintDays": "Los visitantes también ven si una entrada está disponible o prestada y pueden averiguar qué días está ocupada, pero no quién la tiene.",
+      "search": "Buscar en esta colección"
     },
     "requests": {
       "title": "Solicitudes de préstamo",
@@ -1514,7 +1515,8 @@
       "collection_request_period_taken": "No está libre en estos días, o no en esta cantidad. Prueba con otros días.",
       "collection_request_all_or_nothing": "La persona lo necesita todo junto.",
       "addKit": "No se pudo añadir el kit.",
-      "collection_kit_not_found": "Uno de los kits ya no existe, está vacío o pertenece a otro inventario."
+      "collection_kit_not_found": "Uno de los kits ya no existe, está vacío o pertenece a otro inventario.",
+      "filters": "No se pudieron guardar los filtros."
     },
     "kits": {
       "title": "Kits",
@@ -1527,6 +1529,11 @@
       "show": "Mostrar lo que está en venta",
       "showHint": "Los visitantes también ven el precio de las entradas en venta mientras la página de ventas sea pública. Si acepta solicitudes, pueden indicar que les interesa algo. Eso abre la página de ventas, así que también obtienen su enlace.",
       "nameHint": "Si la página de ventas es pública y algo de esta colección está en venta, los visitantes también pueden leer allí el nombre de la colección."
+    },
+    "filters": {
+      "hint": "Cualquiera con el enlace ve los nombres que elijas aquí y qué entradas los tienen. Si más tarde cambias un nombre, el nuevo será público. Las categorías y etiquetas nuevas son privadas hasta que las elijas.",
+      "manufacturerHint_one": "{{count}} fabricante en las entradas que ven los visitantes",
+      "manufacturerHint_other": "{{count}} fabricantes en las entradas que ven los visitantes"
     }
   },
   "publicLink": {
@@ -1826,8 +1833,6 @@
       "pickCollection": "Elige una colección",
       "collectionLinkTo": "Enlace a la colección «{{name}}»",
       "forSale": "En venta: {{price}}",
-      "openPhotos_one": "Abrir la foto de {{name}}",
-      "openPhotos_other": "Abrir {{count}} fotos de {{name}}",
       "keepPhotos": "Guardar las fotos en este navegador",
       "keepPhotosHint_one": "Desactivado: las fotos se cargan de nuevo en cada visita. Activado: este navegador las guarda durante {{count}} día, así que la página carga más rápido y usa menos datos.",
       "keepPhotosHint_other": "Desactivado: las fotos se cargan de nuevo en cada visita. Activado: este navegador las guarda durante {{count}} días, así que la página carga más rápido y usa menos datos."
@@ -1915,36 +1920,16 @@
       }
     },
     "search": "Buscar en las ofertas",
-    "found_one": "{{count}} resultado",
-    "found_other": "{{count}} resultados",
     "filters": {
-      "label": "Filtros",
-      "manufacturer": "Fabricante",
-      "type": "Tipo de producto",
-      "tag": "Etiquetas",
-      "all": "Todos",
-      "addMore": "Añadir más",
-      "none": "Sin especificar",
-      "remove": "Quitar el filtro {{name}}",
-      "reset": "Restablecer filtros",
-      "title": "Filtros para visitantes",
       "hint": "Cualquiera con el enlace ve los nombres que elijas aquí y qué ofertas los tienen. Si más tarde cambias un nombre, el nuevo será público. Las categorías y etiquetas nuevas son privadas hasta que las elijas.",
-      "rangeHint": "Para elegir un intervalo, haz clic en el primero y luego en el último con Mayús.",
       "manufacturerHint_one": "{{count}} fabricante en las ofertas",
-      "manufacturerHint_other": "{{count}} fabricantes en las ofertas",
-      "types": "Tipos de producto (categorías)",
-      "selectAll": "Todos",
-      "selectNone": "Ninguno",
-      "allOf": "{{name}}: todos",
-      "noneOf": "{{name}}: ninguno",
-      "save": "Guardar filtros"
+      "manufacturerHint_other": "{{count}} fabricantes en las ofertas"
     },
-    "showMore": "Mostrar más",
     "photos": {
       "title": "Más fotos para compradores",
       "showAll": "Mostrar todas",
       "hideAll": "Ocultar todas",
-      "hint": "La imagen del artículo siempre se ve. Toca una foto para mostrarla u ocultarla.",
+      "hint": "La imagen del artículo siempre se ve. Las fotos que elijas aquí se ven en todas las páginas públicas de este artículo. Toca una foto para mostrarla u ocultarla.",
       "visible": "Fotos adicionales visibles: {{visible}} de {{count}}.",
       "toggle": "Mostrar la foto {{number}} a los compradores"
     },
@@ -2014,5 +1999,29 @@
     "showAll": "Mostrar todas",
     "hideAll": "Ocultar todas",
     "toggle": "Mostrar la foto {{number}} a los visitantes"
+  },
+  "filteredList": {
+    "label": "Filtros",
+    "manufacturer": "Fabricante",
+    "type": "Tipo de producto",
+    "tag": "Etiquetas",
+    "all": "Todos",
+    "addMore": "Añadir más",
+    "none": "Sin especificar",
+    "remove": "Quitar el filtro {{name}}",
+    "reset": "Restablecer filtros",
+    "title": "Filtros para visitantes",
+    "rangeHint": "Para elegir un intervalo, haz clic en el primero y luego en el último con Mayús.",
+    "types": "Tipos de producto (categorías)",
+    "selectAll": "Todos",
+    "selectNone": "Ninguno",
+    "allOf": "{{name}}: todos",
+    "noneOf": "{{name}}: ninguno",
+    "save": "Guardar filtros",
+    "found_one": "{{count}} resultado",
+    "found_other": "{{count}} resultados",
+    "showMore": "Mostrar más",
+    "openPhotos_one": "Abrir la foto de {{name}}",
+    "openPhotos_other": "Abrir {{count}} fotos de {{name}}"
   }
 }

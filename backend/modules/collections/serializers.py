@@ -1,8 +1,10 @@
+from django.db import transaction
 from rest_framework import serializers
 
 from inventory.models import Inventory, InventoryEntry
 from inventory.serializers import ProtectedImageField
 from modules import lending
+from modules.public_filters import PublicFiltersValidationMixin, filter_choices
 from modules.public_offers import has_public_offers
 
 from .kits import collection_kits, kit_contents
@@ -117,9 +119,10 @@ class CollectionDetailSerializer(CollectionSerializer):
     entries = serializers.SerializerMethodField()
     kits = serializers.SerializerMethodField()
     request_settings = serializers.SerializerMethodField()
+    filter_settings = serializers.SerializerMethodField()
 
     class Meta(CollectionSerializer.Meta):
-        fields = CollectionSerializer.Meta.fields + ("entries", "kits", "request_settings")
+        fields = CollectionSerializer.Meta.fields + ("entries", "kits", "request_settings", "filter_settings")
 
     def get_kits(self, collection):
         return [
@@ -139,6 +142,19 @@ class CollectionDetailSerializer(CollectionSerializer):
             # Requests need a module that lends; without one the form isn't shown.
             "can_lend": lending.can_book(),
         }
+
+    def get_filter_settings(self, collection):
+        """What visitors can filter by, and what the owner can release. Nobody else needs it."""
+        if not self.get_permissions(collection)["is_owner"]:
+            return None
+        settings = FilterSettingsSerializer(collection).data
+        shown = InventoryEntry.objects.filter(collection_items__in=collection.public_items().order_by())
+        choices = filter_choices(collection.inventory_id, shown)
+        # A collection often holds a small part of the inventory, so only what its entries have, or what is released.
+        for key in ("categories", "tags"):
+            released = settings[f"public_{key}"]
+            choices[key] = [choice for choice in choices[key] if choice["count"] or choice["uuid"] in released]
+        return {**settings, "choices": choices}
 
     def get_entries(self, collection):
         items = list(collection.visible_items().select_related("entry"))
@@ -185,3 +201,16 @@ class RequestSettingsSerializer(ChangedFieldsMixin, serializers.ModelSerializer)
     class Meta:
         model = Collection
         fields = ("requests_enabled", "members_decide", "period_info", "request_retention_days", "show_offers")
+
+
+class FilterSettingsSerializer(PublicFiltersValidationMixin, ChangedFieldsMixin, serializers.ModelSerializer):
+    class Meta:
+        model = Collection
+        fields = ("show_manufacturer", "public_categories", "public_tags")
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        for field in ("public_categories", "public_tags"):
+            if field in validated_data:
+                getattr(instance, field).set(validated_data.pop(field))
+        return super().update(instance, validated_data)

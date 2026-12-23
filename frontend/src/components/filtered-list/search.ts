@@ -1,4 +1,4 @@
-// Below this many offers, a search field is more in the way than it helps.
+// Below this many items, a search field is more in the way than it helps.
 export const SEARCH_FROM = 12
 
 // How many cards or rows are added at once. The photos of a step have to stay below the limit of requests per second in nginx.conf.

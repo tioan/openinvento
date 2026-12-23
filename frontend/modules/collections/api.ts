@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next"
 
+import type { FilterChoices, FilterValues, ReleasedFilters } from "@/components/filtered-list/filters"
 import { ApiError, deleteData, fetchData, getApiUrl, patchData, postData, putData } from "@/utils/api/base"
 
 export type EditMode = "shared" | "owner"
@@ -79,6 +80,8 @@ export type CollectionDetail = Collection & {
   kits: CollectionKit[]
   // can_lend: whether the loans module is on, which requests need. can_show_offers: whether a module with offers is.
   request_settings: RequestSettings & { can_lend: boolean; can_show_offers: boolean }
+  // What visitors can filter by, and what can be released. Only for the owner.
+  filter_settings: (ReleasedFilters & { choices: FilterChoices }) | null
 }
 
 // "accepted" until it is lent out.
@@ -124,28 +127,30 @@ export type LoanRequest = {
 export type Candidate = { uuid: string; name: string; type: "article" | "box" }
 
 // What anyone with the public link gets.
-export type PublicCollectionEntry = {
+type PublicItem = {
   id: string
   name: string
-  // API path of the photo, or null.
-  image: string | null
   // null while the loans module is disabled.
   availability: "available" | "lent_out" | null
-  can_choose_quantity: boolean
   // From a module that offers it, see registerPublicOffer(), or null.
   offer: object | null
 }
 
-export type PublicCollectionKit = {
-  id: string
-  name: string
-  items: KitContent[]
-  availability: PublicCollectionEntry["availability"]
-  offer: PublicCollectionEntry["offer"]
+export type PublicCollectionEntry = PublicItem & FilterValues & {
+  // Addresses for photoUrl(), the image of the entry first.
+  photos: string[]
+  can_choose_quantity: boolean
+  items?: undefined
+}
+
+export type PublicCollectionKit = PublicItem & {
+  // entry is the id of the entry on the page, or null if it isn't there itself.
+  items: (KitContent & { entry: string | null })[]
+  can_choose_quantity?: undefined
 }
 
 /** What visitors can ask for: an entry, or a kit if it has items. */
-export type PublicOffer = PublicCollectionEntry & { items?: KitContent[] }
+export type PublicOffer = PublicCollectionEntry | PublicCollectionKit
 
 export type PublicCollection = {
   name: string
@@ -210,6 +215,8 @@ export const collectionsApi = {
     patchData<CollectionDetail>(`${base}${uuid}/entries/${entry}/`, { hidden }),
   updateRequestSettings: (uuid: string, settings: Partial<RequestSettings>) =>
     patchData<CollectionDetail>(`${base}${uuid}/public/requests/`, settings),
+  updateFilters: (uuid: string, filters: ReleasedFilters) =>
+    patchData<CollectionDetail>(`${base}${uuid}/public/filters/`, filters),
   requests: (uuid: string) => fetchData<LoanRequest[]>(`${base}${uuid}/requests/`),
   // The items that aren't named are declined.
   acceptRequest: (uuid: string, request: string, items: number[], answer: string) =>

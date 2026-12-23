@@ -84,7 +84,11 @@ class PublicKitTests(CollectionKitTestCase):
     def test_visitors_see_the_name_the_contents_and_whether_it_is_there(self):
         self.assertEqual(self.public_kits(), [{
             "id": str(self.row().public_id), "name": "Site kit", "availability": "available", "offer": None,
-            "items": [{"name": "Drill", "quantity": 2}, {"name": "Lamp", "quantity": 1}],
+            "items": [
+                {"name": "Drill", "quantity": 2, "entry": str(self.collection.items.get(entry=self.drill).public_id)},
+                # Not in the collection itself, so visitors only learn its name.
+                {"name": "Lamp", "quantity": 1, "entry": None},
+            ],
         }])
         # One of three drills may be out, two may not.
         for state in ("available", "lent_out"):

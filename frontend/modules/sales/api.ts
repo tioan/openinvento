@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next"
 
+import type { FilterChoices, FilterValues, ReleasedFilters } from "@/components/filtered-list/filters"
 import { ApiError, deleteData, fetchData, patchData, postData, putData } from "@/utils/api/base"
 
 export type StockMode = "keep" | "fixed"
@@ -94,11 +95,8 @@ export type EntrySales = {
   kits: EntryKit[]
 }
 
-/** A category or tag, with the number of articles for sale that have it. */
-export type FilterChoice = { uuid: string; name: string; offers: number }
-
 /** Of an inventory, with its public page. */
-export type SalesSettings = {
+export type SalesSettings = ReleasedFilters & {
   currency: string
   // For visitors, above the offers.
   description: string
@@ -109,12 +107,8 @@ export type SalesSettings = {
   request_retention_days: number
   // Whether views of the public page are counted.
   count_views: boolean
-  // What visitors can filter by. Lists of uuids.
-  show_manufacturer: boolean
-  public_categories: string[]
-  public_tags: string[]
   // What can be released. Only for the owner.
-  filter_choices: { manufacturers: number; categories: FilterChoice[]; tags: FilterChoice[] } | null
+  filter_choices: FilterChoices | null
   owner: { uuid: string; name: string } | null
   is_public: boolean
   // For every member while the page is public, otherwise only for its owner.
@@ -141,16 +135,12 @@ export type PublicItem = PriceInput & {
   state: PublicState
 }
 
-export type PublicArticle = PublicItem & {
+export type PublicArticle = PublicItem & FilterValues & {
   // Addresses for photoUrl(), the image of the article first.
   photos: string[]
   // Then there is no price.
   only_in_kits: boolean
   kits: { id: string; name: string }[]
-  // null or empty also if the owner of the page didn't release it.
-  manufacturer: string | null
-  category: string | null
-  tags: string[]
 }
 
 export type PublicKit = PublicItem & {
