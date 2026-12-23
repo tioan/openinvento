@@ -8,6 +8,8 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
+from openinvento.api_errors import ApiError, api_error, field_error
+
 from .barcodes import BarcodeKind, detect_kind, is_valid, normalize
 from .models import (
     CATEGORY_PREFIX_MAX_LENGTH,
@@ -20,7 +22,14 @@ from .models import (
     Inventory,
     InventoryEntry,
     InventoryEntryType,
+    Piece,
     Tag,
+)
+from .pieces import (
+    MAX_PIECES_PER_REQUEST,
+    SERIAL_NUMBER_KEY,
+    change_stock,
+    locked_entries,
 )
 
 
@@ -96,6 +105,8 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     # Replaces all barcodes of the entry: [{"kind": "ean" | "isbn" | "pzn" | "other" | "", "value": "..."}].
     # An empty kind is detected from the value.
     barcodes_input = serializers.JSONField(required=False, write_only=True, source="_barcodes")
+    # Pieces that are gone with this change of the quantity, as a list of their UUIDs. Both are saved together.
+    gone_pieces = serializers.JSONField(required=False, write_only=True, source="_gone_pieces")
     # The fixed code on printed labels, or null until the entry is first printed with it.
     label_code = serializers.SerializerMethodField()
 
@@ -103,7 +114,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         model = InventoryEntry
         fields = ("uuid", "identifier", "label_code", "inventory", "created_at", "updated_at", "name", "type", "parent",
                   "description", "quantity", "stock_tracking", "image", "icon", "category", "field_values", "field_values_input",
-                  "category_fields", "barcodes", "barcodes_input", "field_values_remove_input", "tags", "tag_details")
+                  "category_fields", "barcodes", "barcodes_input", "field_values_remove_input", "gone_pieces", "tags", "tag_details")
         read_only_fields = ("uuid", "created_at", "updated_at")
 
     def __init__(self, *args, **kwargs):
@@ -187,6 +198,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
                 if not isinstance(notify, bool) or (notify and field.field_type != "date"):
                     raise serializers.ValidationError({"field_values_input": "Invalid date notification setting."})
                 seen_fields.add(field_id)
+                self._refuse_serial_number_next_to_pieces(field, value.get("value"))
             for field_id in fields_to_remove or []:
                 field_id = str(field_id)
                 if field_id not in fields or field_id in seen_fields:
@@ -195,8 +207,31 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
 
         if attrs.get("_barcodes") is not None:
             attrs["_barcodes"] = self._clean_barcodes(attrs["_barcodes"])
+        if "_gone_pieces" in attrs:
+            attrs["_gone_pieces"] = self._clean_gone_pieces(attrs["_gone_pieces"])
 
         return attrs
+
+    def _clean_gone_pieces(self, values):
+        if self.instance is None:
+            raise serializers.ValidationError({"gone_pieces": "A new article has no pieces yet."})
+        if not isinstance(values, list):
+            raise serializers.ValidationError({"gone_pieces": "Expected a JSON list of piece UUIDs."})
+        try:
+            return [uuid.UUID(str(value)) for value in values]
+        except ValueError as exc:
+            raise serializers.ValidationError({"gone_pieces": "Each piece must be a valid UUID."}) from exc
+
+    def _refuse_serial_number_next_to_pieces(self, field, value):
+        """An article with pieces has its serial numbers there. A value that is stored already is no new one."""
+        if field.key != SERIAL_NUMBER_KEY or value in (None, "") or self.instance is None:
+            return
+        if not self.instance.pieces.exists() or self.instance.field_values.filter(field=field, value=value).exists():
+            return
+        raise api_error(
+            ApiError.SERIAL_NUMBER_IN_PIECES,
+            fields={"field_values_input": field_error(ApiError.SERIAL_NUMBER_IN_PIECES)},
+        )
 
     @staticmethod
     def _clean_barcodes(values):
@@ -272,7 +307,15 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
         tags = validated_data.pop("tags", None)
-        entry = super().update(instance, validated_data)
+        gone_pieces = validated_data.pop("_gone_pieces", None)
+        if gone_pieces:
+            with locked_entries([instance.pk]) as entries:
+                stored = entries[instance.pk]
+                change_stock(stored, gone=gone_pieces)
+                validated_data.setdefault("quantity", stored.quantity)
+                entry = super().update(instance, validated_data)
+        else:
+            entry = super().update(instance, validated_data)
         if tags is not None:
             entry.tags.set(tags)
         self._save_field_values(entry, values)
@@ -357,6 +400,30 @@ class InventoryScopedSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {field_name: "This object must belong to the same inventory."}
                 )
+        return attrs
+
+
+class PieceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Piece
+        fields = ("uuid", "entry", "serial_number", "note", "gone_at", "created_at")
+        read_only_fields = ("uuid", "entry", "gone_at", "created_at")
+
+    def validate(self, attrs):
+        values = [attrs.get(name, getattr(self.instance, name, "")) for name in ("serial_number", "note")]
+        if not any(values):
+            raise api_error(ApiError.PIECE_INCOMPLETE)
+        return attrs
+
+
+class AddPiecesSerializer(serializers.Serializer):
+    pieces = PieceSerializer(many=True, max_length=MAX_PIECES_PER_REQUEST, default=list)
+    raise_stock = serializers.BooleanField(default=False)
+    take_field = serializers.BooleanField(default=False)
+
+    def validate(self, attrs):
+        if not attrs["pieces"] and not attrs["take_field"]:
+            raise api_error(ApiError.PARAMETER_REQUIRED, params={"parameter": "pieces"})
         return attrs
 
 

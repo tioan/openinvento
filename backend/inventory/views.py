@@ -2,6 +2,7 @@ import os
 import tempfile
 import uuid
 from collections.abc import Mapping
+from contextlib import contextmanager
 from datetime import timedelta
 from typing import ClassVar
 from venv import logger
@@ -9,13 +10,13 @@ from venv import logger
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Case, Count, Prefetch, When
+from django.db.models import Case, Count, Prefetch, Q, When
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.fields import get_error_detail
+from rest_framework.fields import BooleanField, get_error_detail
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -76,17 +77,30 @@ from .models import (
     InventoryEntry,
     Label,
     LabelCodeGrouping,
+    Piece,
     Tag,
 )
 from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
+from .pieces import (
+    add_pieces,
+    edit_piece,
+    field_serial_numbers,
+    find_serial_numbers,
+    locked_entries,
+    mark_back,
+    mark_gone,
+    same_numbers_elsewhere,
+)
 from .serializers import (
+    AddPiecesSerializer,
     ArticleAttachmentSerializer,
     ArticleCategorySerializer,
     CategoryFieldSerializer,
     InventoryCreateSerializer,
     InventoryEntrySerializer,
     InventorySerializer,
+    PieceSerializer,
     TagSerializer,
 )
 
@@ -479,9 +493,113 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         return Response(status=204)
 
 
+# region Pieces
+
+class PiecesAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Pieces with their own serial number, for everyone who can access the article.
+
+    Every answer except that of a DELETE is the state of the whole article, because most changes also change its stock:
+    {"quantity", "field_serial_number", "pieces": [{uuid, entry, serial_number, note, gone_at, created_at,
+    other_entries: [{uuid, name}]}]}. field_serial_number is the value of the category field, which the first
+    pieces take over. other_entries are articles of the inventory with the same serial number.
+    """
+
+    def get_entry_id(self, entry_uuid):
+        entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories(), type="article")
+        return get_object_or_404(entries.values_list("pk", flat=True), uuid=entry_uuid)
+
+    def get_piece(self, piece_uuid):
+        return get_object_or_404(Piece, uuid=piece_uuid, entry__inventory__in=self.get_accessible_inventories())
+
+    @contextmanager
+    def locked_entry(self, entry_id):
+        """The article, locked. Someone else can have moved it to another inventory since its id was looked up."""
+        with locked_entries([entry_id]) as entries:
+            entry = entries.get(entry_id)
+            if entry is None or not self.get_accessible_inventories().filter(pk=entry.inventory_id).exists():
+                raise Http404
+            yield entry
+
+    @staticmethod
+    def state(entry, status=200):
+        pieces = list(entry.pieces.all())
+        elsewhere = same_numbers_elsewhere(entry, pieces)
+        field_values = field_serial_numbers(entry)
+        return Response({
+            "quantity": entry.quantity,
+            "field_serial_number": field_values[0].serial_number if field_values else None,
+            "pieces": [
+                {**PieceSerializer(piece).data, "other_entries": elsewhere.get(piece.serial_number_key, [])}
+                for piece in pieces
+            ],
+        }, status=status)
+
+    def flag(self, name):
+        """An optional boolean of the request body that is on by default."""
+        if not isinstance(self.request.data, Mapping):
+            raise invalid_parameter(name)
+        try:
+            return BooleanField().run_validation(self.request.data.get(name, True))
+        except ValidationError:
+            raise invalid_parameter(name) from None
+
+
+class EntryPiecesView(PiecesAPIView):
+    def get(self, request, entry_uuid):
+        return self.state(InventoryEntry.objects.get(pk=self.get_entry_id(entry_uuid)))
+
+    def post(self, request, entry_uuid):
+        entry_id = self.get_entry_id(entry_uuid)
+        serializer = AddPiecesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with self.locked_entry(entry_id) as entry:
+            add_pieces(entry, **serializer.validated_data)
+            return self.state(entry, status=201)
+
+
+class PieceView(PiecesAPIView):
+    def patch(self, request, piece_uuid):
+        entry_id = self.get_piece(piece_uuid).entry_id
+        with self.locked_entry(entry_id) as entry:
+            piece = self.get_piece(piece_uuid)
+            serializer = PieceSerializer(piece, data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            values = {"serial_number": piece.serial_number, "note": piece.note, **serializer.validated_data}
+            edit_piece(piece, **values)
+            return self.state(entry)
+
+    def delete(self, request, piece_uuid):
+        """Delete the record of a piece for good. The stock doesn't change."""
+        self.get_piece(piece_uuid).delete()
+        return Response(status=204)
+
+
+class PieceGoneView(PiecesAPIView):
+    def post(self, request, piece_uuid):
+        change = self.flag("change_stock")
+        entry_id = self.get_piece(piece_uuid).entry_id
+        with self.locked_entry(entry_id) as entry:
+            mark_gone(entry, piece_uuid, lower_stock=change)
+            return self.state(entry)
+
+
+class PieceBackView(PiecesAPIView):
+    def post(self, request, piece_uuid):
+        change = self.flag("change_stock")
+        entry_id = self.get_piece(piece_uuid).entry_id
+        with self.locked_entry(entry_id) as entry:
+            mark_back(entry, piece_uuid, raise_stock=change)
+            return self.state(entry)
+
+# endregion Pieces
+
+
 class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """
-    Search for articles in the inventory.
+    Search for articles and boxes in the inventory by name, and for articles by serial number.
+
+    Each result has serial_numbers: those that match the search, as {serial_number, piece, gone}. piece is null for
+    a number in the category field. The list is empty if only the name matches.
     """
     def get(self, request, *args, **kwargs):
         query = request.query_params.get("q", "")
@@ -491,25 +609,31 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         inventory = validate_inventory_uuid_param(request.query_params.get("inventory"))
         if not inventory:
             raise required_parameter("inventory")
+        serial_numbers = find_serial_numbers(
+            self.get_accessible_inventories().filter(uuid=inventory), query, exact=False
+        )
         entries = InventoryEntry.objects.filter(
+            Q(name__icontains=query) | Q(pk__in=serial_numbers),
             inventory__in=self.get_accessible_inventories(),
             inventory__uuid=inventory,
-            name__icontains=query
         ).filter(type__in=("article", "box")).select_related("inventory", "parent", "category", "label").prefetch_related("field_values__field", "barcodes")
         results = InventoryEntrySerializer(entries, many=True, context={"request": request}).data
-        return Response(results)
+        return Response([
+            {**result, "serial_numbers": serial_numbers.get(entry.pk, [])}
+            for entry, result in zip(entries, results, strict=True)
+        ])
 
 
 # region QR/ BARCODE VIEWS
 
 class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
-    """Find the entries for a scanned code: a label code, an entry identifier or a product barcode.
+    """Find the entries for a scanned code: a label code, an entry identifier, a product barcode or a serial number.
 
     POST body:
     - label_code: for a label code scan URL (/i/<label_code>). Only label codes are searched; separators,
       lowercase and the letters Crockford reads as digits are accepted. Not combined with identifier.
     - identifier: the scanned code. Required without label_code. A valid label code (correct check character)
-      is looked up as one first, then as an identifier, then as a barcode.
+      is looked up as one first, then as an identifier, then as a barcode and a serial number.
     - inventory_identifier: for a scan URL (/i/<inventory_identifier>/<identifier>), which names
       its inventory. Only this inventory's identifiers are searched. An unknown inventory and one the user
       is not a member of get the same 404, which does not reveal whether it exists.
@@ -517,12 +641,14 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
       then all other inventories the user can access.
 
     Response: {"matches": [{uuid, identifier, name, type, inventory: {uuid, name}, matched_by}]}, where
-    matched_by is "label_code", "identifier" or "barcode". A label code and an identifier are unique, so they
-    come back alone. A barcode can be
-    on several entries, so all of them come back, those of the given inventory first. No match is a 404.
+    matched_by is "label_code", "identifier", "barcode" or "serial_number". A label code and an identifier are
+    unique, so they come back alone. A barcode and a serial number can be on several entries, and one number can be
+    both, so all of them come back: barcodes first, and within each kind those of the given inventory first. A match
+    by serial number also has serial_number: {serial_number, piece, gone}, where piece is null for a number in the
+    category field. No match is a 404.
     """
 
-    MAX_BARCODE_MATCHES = 50
+    MAX_MATCHES = 50
 
     def post(self, request, *args, **kwargs):
         accessible_inventories = self.get_accessible_inventories()
@@ -548,11 +674,15 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         else:
             preferred_inventory = self.preferred_inventory(request)
             item = self.find_by_bare_identifier(code, accessible_inventories, preferred_inventory)
-            matches = (
-                [(item, "identifier")]
-                if item
-                else [(entry, "barcode") for entry in self.find_by_barcode(code, accessible_inventories, preferred_inventory)]
-            )
+            if item is None:
+                found = [
+                    self.serialize_match(entry, "barcode")
+                    for entry in self.find_by_barcode(code, accessible_inventories, preferred_inventory)
+                ] + self.find_by_serial_number(code, accessible_inventories, preferred_inventory)
+                if not found:
+                    raise api_error(ApiError.CODE_NOT_FOUND)
+                return Response({"matches": found})
+            matches = [(item, "identifier")]
 
         if not matches:
             raise api_error(ApiError.CODE_NOT_FOUND)
@@ -618,14 +748,24 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     def find_by_barcode(cls, code, accessible_inventories, preferred_inventory):
         # Barcodes are stored normalized per type, so try every normalized form of the scanned code.
         candidates = {code} | {normalize(kind, code) for kind in BarcodeKind.values}
-        entries = (
-            InventoryEntry.objects.filter(inventory__in=accessible_inventories, barcodes__value__in=candidates)
-            .select_related("inventory")
-            .distinct()
+        entries = InventoryEntry.objects.filter(inventory__in=accessible_inventories, barcodes__value__in=candidates)
+        return cls.preferred_first(entries.distinct(), preferred_inventory)
+
+    @classmethod
+    def find_by_serial_number(cls, code, accessible_inventories, preferred_inventory):
+        found = find_serial_numbers(accessible_inventories, code)
+        entries = cls.preferred_first(InventoryEntry.objects.filter(pk__in=found), preferred_inventory)
+        return [
+            {**cls.serialize_match(entry, "serial_number"), "serial_number": found[entry.pk][0]} for entry in entries
+        ]
+
+    @classmethod
+    def preferred_first(cls, entries, preferred_inventory):
+        return list(
+            entries.select_related("inventory")
             .annotate(preferred=Case(When(inventory__uuid=preferred_inventory, then=0), default=1))
-            .order_by("preferred", "name", "uuid")
+            .order_by("preferred", "name", "uuid")[:cls.MAX_MATCHES]
         )
-        return list(entries[:cls.MAX_BARCODE_MATCHES])
 
     @staticmethod
     def serialize_match(entry, matched_by):
