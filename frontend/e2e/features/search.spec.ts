@@ -284,3 +284,88 @@ test.describe('table', () => {
     await expect(page.locator('input[name=quantity]')).toHaveValue('10')
   })
 })
+
+test.describe('saved filters', () => {
+  test.skip(!hasText('search.saved.save'), 'the search has no saved filters')
+
+  test('save a search, open it from the sidebar, rename and delete it', async ({ page }) => {
+    const id = stamp()
+    await fixtures.entry(`Drill ${id}`)
+    await fixtures.entry(`Shed ${id}`, { type: 'area' })
+    await page.goto('/app/search')
+    // Without a search, there is nothing to save.
+    await expect(button(page, 'search.table.table')).toBeVisible()
+    await expect(button(page, 'search.saved.save')).toHaveCount(0)
+    await page.goto(`/app/search?q=${id}&kind=article&view=table`)
+    await button(page, 'search.saved.save').click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('textbox').fill(`Mine ${id}`)
+    await dialog.getByRole('switch').click()
+    await dialog.locator('button[type=submit]').click()
+    await expect(dialog).toHaveCount(0)
+
+    await page.goto('/app/areas')
+    const link = page.getByRole('link', { name: `Mine ${id}` })
+    await link.click()
+    await expect(page.getByRole('rowheader')).toHaveText([`Drill ${id}`])
+    await expect(page).toHaveURL(/kind=article.*view=table.*inventory=/)
+
+    // The same name replaces the search.
+    await page.goto(`/app/search?q=${id}&kind=area`)
+    await button(page, 'search.saved.save').click()
+    await dialog.getByRole('textbox').fill(`Mine ${id}`)
+    await expect(dialog.getByText(t('search.saved.replaces'))).toBeVisible()
+    await dialog.locator('button[type=submit]').click()
+    await expect(dialog).toHaveCount(0)
+    await page.goto('/app/areas')
+    await link.click()
+    await expect(results(page)).toHaveText([`Shed ${id}`])
+
+    const actions = async (name: string) => {
+      await page.getByRole('link', { name }).hover()
+      await page.getByRole('button', { name: t('search.saved.actions', { name }) }).click()
+    }
+    await actions(`Mine ${id}`)
+    await page.getByRole('menuitem', { name: t('search.saved.edit') }).click()
+    await dialog.getByRole('textbox').fill(`Renamed ${id}`)
+    await dialog.locator('button[type=submit]').click()
+    await expect(page.getByRole('link', { name: `Renamed ${id}` })).toBeVisible()
+    await expect(link).toHaveCount(0)
+    page.once('dialog', (question) => void question.accept())
+    await actions(`Renamed ${id}`)
+    await page.getByRole('menuitem', { name: t('search.saved.delete') }).click()
+    await expect(page.getByRole('link', { name: `Renamed ${id}` })).toHaveCount(0)
+  })
+})
+
+test('find a piece by its serial number and open it', async ({ page }) => {
+  test.skip(!hasText('search.serialNumbers'), 'articles have no pieces')
+  const id = stamp()
+  const radio = await fixtures.entry(`Radio ${id}`, { quantity: 2, stock_tracking: true })
+  const { pieces } = await call(page, 'POST', `/api/entries/${radio}/pieces/`, {
+    pieces: [{ serial_number: `SN-${id}-A`, note: '' }, { serial_number: `SN-${id}-B`, note: '' }],
+  })
+  // Together with a word of the name, and without the hyphens.
+  await page.goto(`/app/search?q=${encodeURIComponent(`radio sn${id}b`)}`)
+  await expect(results(page)).toHaveText([`Radio ${id}`])
+  await expect(page.getByRole('main').getByText(`SN-${id}-B`)).toBeVisible()
+  await expect(page.getByRole('main').getByText(`SN-${id}-A`)).toHaveCount(0)
+  await results(page).first().click()
+  const piece = pieces.find((one: { serial_number: string }) => one.serial_number.endsWith('B'))
+  await expect(page).toHaveURL(new RegExp(`/app/articles/${radio}\\?piece=${piece.uuid}`))
+})
+
+test('filter by collection', async ({ page }) => {
+  test.skip(!hasText('search.moduleFilters.collection.label'), 'the search has no filter for collections')
+  const id = stamp()
+  const drill = await fixtures.entry(`Drill ${id}`)
+  await fixtures.entry(`Saw ${id}`)
+  const collection = await fixtures.create('collections', { name: `Tools ${id}` })
+  await call(page, 'POST', `/api/collections/${collection}/entries/`, { entries: [drill] })
+  await page.goto(`/app/search?q=${id}`)
+  await expect(results(page)).toHaveCount(2)
+  await button(page, 'search.more.title').click()
+  await page.getByLabel(t('search.moduleFilters.collection.label'), { exact: true }).selectOption({ label: `Tools ${id}` })
+  await expect(results(page)).toHaveText([`Drill ${id}`])
+  await expect(page).toHaveURL(new RegExp(`module\\.collection=${collection}`))
+})
