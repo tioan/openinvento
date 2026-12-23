@@ -37,6 +37,9 @@ without running the module's code:
   instance settings show a fixed sentence for each, and enabling a module with
   `public-page` asks for confirmation.
 
+- `api` and `requires` are only for modules from outside of this repository, see
+  [Version of the module API](#version-of-the-module-api).
+
 The manifest is read strictly: a missing file, unknown keys, unknown `uses`
 values or a missing `name` stop the start with a message that names the module
 and the problem.
@@ -56,6 +59,28 @@ Views that may be opened without signing in must not send stored photos as they
 are, because a photo can hold the coordinates of where it was taken. Use
 `public_image_response()` from `inventory/public_images.py`, which sends a copy
 without metadata.
+
+## Version of the module API
+
+What this page describes is the contract between core and modules. Its version is
+`API_VERSION` in `modules/contract.py`. Modules in this repository are changed
+together with core and don't name it. A module from outside names the version it
+was written for, and the later additions it needs:
+
+```json
+"api": 1,
+"requires": ["some-addition"]
+```
+
+A module that doesn't fit isn't loaded, and none of its code runs. The instance
+settings show it with the reason, it can't be enabled, and a system check
+(`modules.W001`) warns about it. Its data stays in the database.
+
+For changes to core:
+
+- Something is removed, or changed so that existing modules break: raise
+  `API_VERSION` and empty `ADDITIONS`.
+- Something is added: add a name for it to `ADDITIONS`.
 
 ## Django app
 

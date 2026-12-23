@@ -308,13 +308,18 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
                 <FieldLabel className="flex-row items-center text-sm font-normal gap-4 mt-1">
                   <Switch
                     checked={enabledModules.includes(module.name)}
-                    disabled={saving}
+                    // One that was enabled before an update can still be switched off.
+                    disabled={saving || (module.problem !== null && !enabledModules.includes(module.name))}
                     onCheckedChange={(checked) => void handleModuleChange(module, checked)}
                   />
                   {moduleLabel(module)}
                 </FieldLabel>
                 <div className="grid gap-1 pl-12 text-sm text-muted-foreground">
                   {moduleDescription(module) && <p>{moduleDescription(module)}</p>}
+                  {module.problem && <p className="font-semibold text-destructive">
+                    {t(`settings.admin.modules.problems.${module.problem.code}`)}
+                    {module.problem.missing.length > 0 && ` ${t("settings.admin.modules.problems.missing", { names: module.problem.missing.join(", ") })}`}
+                  </p>}
                   {module.uses.length > 0 && (
                     <ul className="list-disc pl-5">
                       {module.uses.map((use) => (

@@ -784,7 +784,12 @@
           "setting-page": "Ajoute une page de réglages à chaque inventaire.",
           "public-page": "Rend des pages ou des données accessibles aux personnes non connectées."
         },
-        "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?"
+        "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?",
+        "problems": {
+          "missing": "Il manque : {{names}}.",
+          "needs_newer_core": "Ce module ne fonctionne pas : il a besoin d'une version plus récente d'OpenInvento.",
+          "needs_newer_module": "Ce module ne fonctionne pas : il a été écrit pour une version plus ancienne d'OpenInvento et doit être mis à jour."
+        }
       },
       "name": "Nom",
       "newUser": "Nouvel utilisateur",

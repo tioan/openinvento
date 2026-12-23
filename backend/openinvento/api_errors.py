@@ -43,6 +43,7 @@ class ApiError(Enum):
     LAST_ADMIN_REQUIRED = (400, "The instance must keep at least one administrator.")
     INVALID_MODULE_LIST = (400, "Provide a list of module names.")
     MODULE_UNAVAILABLE = (400, "One or more modules are unavailable.")
+    MODULE_INCOMPATIBLE = (400, "One or more modules don't fit this version of OpenInvento.")
     RELEASE_INFO_UNAVAILABLE = (503, "Could not fetch release information.")
 
     # Requests of the inventory API

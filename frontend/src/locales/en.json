@@ -828,6 +828,11 @@
       "modules": {
         "description": "Choose which optional modules are available in this instance",
         "noAvailableModules": "No optional modules are installed.",
+        "problems": {
+          "missing": "Missing: {{names}}.",
+          "needs_newer_core": "This module isn't running: it needs a newer version of OpenInvento.",
+          "needs_newer_module": "This module isn't running: it was written for an older version of OpenInvento and needs an update."
+        },
         "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?",
         "title": "Modules",
         "uses": {

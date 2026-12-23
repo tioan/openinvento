@@ -784,7 +784,12 @@
           "setting-page": "Añade una página de ajustes a cada inventario.",
           "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión."
         },
-        "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?"
+        "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?",
+        "problems": {
+          "missing": "Falta: {{names}}.",
+          "needs_newer_core": "Este módulo no está en marcha: necesita una versión más reciente de OpenInvento.",
+          "needs_newer_module": "Este módulo no está en marcha: se escribió para una versión anterior de OpenInvento y necesita una actualización."
+        }
       },
       "name": "Nombre",
       "newUser": "Nuevo usuario",

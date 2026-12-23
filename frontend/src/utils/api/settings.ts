@@ -11,7 +11,10 @@ export type InstanceSettings = {
 }
 
 /** A module as its module.json describes it; label and description are the English fallback texts. */
-export type AvailableModule = { name: string; label: string; description: string; uses: ModuleUse[] }
+export type AvailableModule = { name: string; label: string; description: string; uses: ModuleUse[]; problem: ModuleProblem | null }
+
+/** Why a module can't run in this version. The code is translated below settings.admin.modules.problems. */
+export type ModuleProblem = { code: "needs_newer_core" | "needs_newer_module"; missing: string[] }
 
 
 export async function getInstanceSettings() {

@@ -3,6 +3,8 @@
 An administrator decides whether to enable a module from what the instance settings show, and
 "public-page" is shown as a warning there. So a module that serves pages or data to people who
 aren't signed in has to say so, and this check makes sure it does.
+
+Another check warns about modules that don't fit the module API of this version (see contract.py).
 """
 
 from django.core import checks
@@ -110,3 +112,18 @@ def check_anonymous_module_views(app_configs=None, **kwargs):
     from modules.registry import get_available_modules
 
     return [error for module in get_available_modules() for error in check_module(module)]
+
+
+@checks.register(checks.Tags.compatibility)
+def check_incompatible_modules(app_configs=None, **kwargs):
+    """Only a warning: the instance runs without these modules."""
+    from modules.registry import get_incompatible_modules
+
+    return [
+        checks.Warning(
+            f"Module {module.name!r} is not loaded. {module.manifest.problem.text}",
+            hint="Install a version of the module that fits this version of OpenInvento.",
+            id="modules.W001",
+        )
+        for module in get_incompatible_modules()
+    ]

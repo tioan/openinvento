@@ -12,11 +12,15 @@ enables the module, and so it can be read and checked without running the module
 
 name and description are English. The frontend shows translations from its locale files
 (modules.<name>.name and modules.<name>.description) and falls back to these texts.
+
+"api" and "requires" are for modules from outside of this repository, see contract.py.
 """
 
 import json
 from dataclasses import dataclass
 from pathlib import Path
+
+from .contract import ContractProblem, find_problem
 
 MANIFEST_FILE = "module.json"
 
@@ -33,7 +37,7 @@ USES = (
     "public-page",
 )
 
-_KEYS = {"name", "description", "uses"}
+_KEYS = {"name", "description", "uses", "api", "requires"}
 
 
 class ManifestError(ValueError):
@@ -45,6 +49,8 @@ class ModuleManifest:
     name: str
     description: str
     uses: tuple[str, ...]
+    # Why this version of OpenInvento can't run the module, or None. Such a module isn't loaded.
+    problem: ContractProblem | None = None
 
 
 def load_manifest(module_name, module_dir):
@@ -63,6 +69,19 @@ def load_manifest(module_name, module_dir):
 
     if not isinstance(data, dict):
         fail("must contain a JSON object.")
+
+    api = data.get("api")
+    if "api" in data and (not isinstance(api, int) or isinstance(api, bool) or api < 1):
+        fail('has an "api" that is not a whole number from 1.')
+    requires = data.get("requires", [])
+    if not isinstance(requires, list) or not all(isinstance(value, str) for value in requires):
+        fail('has a "requires" that is not a list of texts.')
+    problem = find_problem(api, requires)
+    if problem:
+        # Written for another contract, so the rest may well look different. Only take the texts.
+        texts = [data.get(key) if isinstance(data.get(key), str) else "" for key in ("name", "description")]
+        return ModuleManifest(name=texts[0].strip() or module_name, description=texts[1].strip(), uses=(), problem=problem)
+
     unknown = sorted(set(data) - _KEYS)
     if unknown:
         fail(f"has unknown keys: {', '.join(unknown)}. Allowed: {', '.join(sorted(_KEYS))}.")

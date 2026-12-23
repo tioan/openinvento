@@ -26,7 +26,7 @@ from account_auth.permissions import (
 )
 from account_auth.serializers import InstanceSettingsSerializer
 from inventory.models import ArticleAttachment, InventoryEntry
-from modules.registry import get_available_modules
+from modules.registry import get_available_modules, get_incompatible_modules
 
 from .api_errors import ApiError, api_error, field_error
 from .instance_notifications import get_current_version
@@ -47,6 +47,8 @@ def health_view(request):
 def modules_view(request):
     """Return the optional modules enabled on this instance and the extension points each one uses."""
     enabled = InstanceSettings.get_solo().enabled_modules
+    incompatible = {module.name for module in get_incompatible_modules()}
+    enabled = [name for name in enabled if name not in incompatible]
     uses = {module.name: list(module.manifest.uses) for module in get_available_modules() if module.name in enabled}
     return Response({"modules": enabled, "uses": uses})
 
@@ -148,12 +150,32 @@ def _enabled_modules_error(code):
 
 def _module_details(module):
     """Name, description and extension points of a module for the module list in the instance settings."""
+    problem = module.manifest.problem
     return {
         "name": module.name,
         "label": module.manifest.name,
         "description": module.manifest.description,
         "uses": list(module.manifest.uses),
+        # Why the module can't run here, with the names of what is missing, or None.
+        "problem": {"code": problem.code, "missing": list(problem.missing)} if problem else None,
     }
+
+
+def _module_list():
+    modules = (*get_available_modules(), *get_incompatible_modules())
+    return [_module_details(module) for module in sorted(modules, key=lambda module: module.name)]
+
+
+def _check_modules(requested, enabled):
+    """Raise an error if one of these modules can't be enabled."""
+    if len(requested) != len(set(requested)):
+        raise _enabled_modules_error(ApiError.MODULE_UNAVAILABLE)
+    incompatible = {module.name for module in get_incompatible_modules()}
+    # One that was enabled before an update stays in the list, so the others can still be changed.
+    if (set(requested) - set(enabled)) & incompatible:
+        raise _enabled_modules_error(ApiError.MODULE_INCOMPATIBLE)
+    if not set(requested) <= {module.name for module in get_available_modules()} | incompatible:
+        raise _enabled_modules_error(ApiError.MODULE_UNAVAILABLE)
 
 
 class InstanceSettingsView(APIView):
@@ -162,10 +184,7 @@ class InstanceSettingsView(APIView):
             **InstanceSettingsSerializer(InstanceSettings.get_solo()).data,
             "allow_signup": settings.ENABLE_SIGNUP and not settings.DISABLE_LOCAL_LOGIN,
             "enabled_modules": InstanceSettings.get_solo().enabled_modules,
-            "available_modules": [
-                _module_details(module)
-                for module in get_available_modules()
-            ],
+            "available_modules": _module_list(),
         })
 
     def patch(self, request):
@@ -176,9 +195,7 @@ class InstanceSettingsView(APIView):
             requested = request.data["enabled_modules"]
             if not isinstance(requested, list) or not all(isinstance(name, str) for name in requested):
                 raise _enabled_modules_error(ApiError.INVALID_MODULE_LIST)
-            available = {module.name for module in get_available_modules()}
-            if len(requested) != len(set(requested)) or not set(requested).issubset(available):
-                raise _enabled_modules_error(ApiError.MODULE_UNAVAILABLE)
+            _check_modules(requested, instance_settings.enabled_modules)
             instance_settings.enabled_modules = requested
             instance_settings.save(update_fields=("enabled_modules",))
         serializer = InstanceSettingsSerializer(instance_settings, data=request.data, partial=True)
@@ -188,10 +205,7 @@ class InstanceSettingsView(APIView):
                 **serializer.data,
                 "allow_signup": settings.ENABLE_SIGNUP and not settings.DISABLE_LOCAL_LOGIN,
                 "enabled_modules": instance_settings.enabled_modules,
-                "available_modules": [
-                    _module_details(module)
-                    for module in get_available_modules()
-                ],
+                "available_modules": _module_list(),
             })
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
