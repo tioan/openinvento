@@ -97,19 +97,24 @@ def new_line(stocktake, entry, tree, now, expected):
 def states(stocktake, lines, tree):
     """What is known now about each line that nobody has found, by its ID: open, or why it can't be there."""
     result, possible = {}, {}
+    moved = _moved_by_stocktake(lines, tree)
     for line in lines:
         if line.found_at is not None:
             continue
         entry = tree.get(line.entry_id)
-        if line.entry_id is None:
+        around = tree.around(line.entry_id) if entry else []
+        if line.lost_at is not None:
+            result[line.pk] = Line.Outcome.LOST.value
+        elif line.entry_id is None:
             result[line.pk] = Line.Outcome.DELETED.value
         elif entry is None or (
             stocktake.scope == Stocktake.Scope.PLACE
-            and (stocktake.place_id is None or not tree.is_in(entry.pk, stocktake.place_id))
+            and not any(one.pk == stocktake.place_id for one in around)
+            and not any(one.pk in moved for one in (entry, *around))
         ):
             result[line.pk] = Line.Outcome.MOVED_AWAY.value
         else:
-            possible[line.pk] = [entry, *tree.around(entry.pk)]
+            possible[line.pk] = [entry, *around]
     # What is in a box that is lent out isn't there either.
     entries = {entry.pk: entry for entry in chain.from_iterable(possible.values())}
     availability = get_availability(entries.values())
@@ -121,6 +126,12 @@ def states(stocktake, lines, tree):
         else:
             result[pk] = OPEN
     return result
+
+
+def _moved_by_stocktake(lines, tree):
+    """The entries that are still where the stocktake moved them. They stay part of it, wherever that is."""
+    moved = ((line, tree.get(line.entry_id)) for line in lines if line.moved_at is not None)
+    return {entry.pk for line, entry in moved if entry is not None and entry.parent_id == line.moved_to}
 
 
 def is_elsewhere(entry_id, seen_in, tree):
@@ -176,13 +187,14 @@ def mark_found(stocktake, entry_ids, seen_in, how, user):
 def mark_not_found(stocktake, entry_id):
     """Take a tick back. An entry that wasn't on the list leaves it again, then there is no line any more.
 
-    What was moved or counted was seen, so that has to be undone before. Otherwise the result wouldn't tell of it.
+    What was moved or counted was seen, so that has to be undone before. Otherwise the result wouldn't tell of it. A
+    move from before that, when it was missing, stays.
     """
     with running(stocktake) as now:
         line = stocktake.lines.filter(entry_uuid=entry_id).first()
         if line is None:
             raise api_error(ApiError.STOCKTAKE_ENTRY_NOT_FOUND)
-        if line.moved_at is not None or line.counted is not None:
+        if line.counted is not None or (line.moved_at and line.found_at and line.moved_at >= line.found_at):
             raise api_error(ApiError.STOCKTAKE_UNDO_FIRST)
         if not line.expected:
             line.delete()

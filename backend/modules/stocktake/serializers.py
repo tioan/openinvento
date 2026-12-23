@@ -36,6 +36,14 @@ class MoveEntrySerializer(EntrySerializer, MoveSerializer):
     pass
 
 
+class EntriesSerializer(serializers.Serializer):
+    entries = serializers.ListField(child=serializers.UUIDField(), allow_empty=False, max_length=500)
+
+
+class MoveMissingSerializer(EntriesSerializer, MoveSerializer):
+    pass
+
+
 class CountSerializer(EntrySerializer):
     counted = serializers.IntegerField(min_value=0, max_value=1_000_000)
     previous = serializers.IntegerField(allow_null=True, default=None)
@@ -64,7 +72,8 @@ def stocktake_data(stocktake, counts):
         "started_by": person(stocktake.started_by),
         "finished_at": stocktake.finished_at,
         "finished_by": person(stocktake.finished_by),
-        # expected: how many are on the list since the start; found: how many of these are ticked off.
+        # expected: how many are on the list since the start; found: how many of these are ticked off. Of the others, some
+        # are missing or lost, and some can't be there.
         "counts": counts,
     }
 
@@ -85,6 +94,7 @@ class Overview:
             "found": sum(line.found_at is not None for line in expected),
             "unexpected": len(self.lines) - len(expected),
             "missing": sum(self.states.get(line.pk, line.outcome) in (OPEN, Line.Outcome.MISSING) for line in expected),
+            "lost": sum(line.found_at is None and line.lost_at is not None for line in expected),
         }
 
     def data(self, lines):
@@ -104,8 +114,10 @@ def _now(entry, tree, lent):
     if entry.type == "article":
         lent = lent.get(entry.pk, 0)
         here = max(entry.quantity - lent, 0)
-        # Nobody is asked for the number of something that is there once, unless its stock is tracked.
-        data |= {"quantity": entry.quantity, "lent": lent, "here": here, "ask": here > 1 or entry.stock_tracking}
+        # Nobody is asked for the number of something that is there once, unless its stock is tracked. No stock at all
+        # can't be right for something that was seen.
+        ask = here > 1 or entry.stock_tracking or entry.quantity <= 0
+        data |= {"quantity": entry.quantity, "lent": lent, "here": here, "ask": ask}
     return data
 
 
@@ -145,6 +157,14 @@ def _line_data(line, tree, entry, state, lent):
             "by": person(line.counted_by),
             "at": line.counted_at,
         } if line.counted is not None else None,
+        # Given up, and how many pieces that were.
+        "lost": {
+            "pieces": -line.quantity_change,
+            "before": line.quantity_before,
+            "lent": line.lent,
+            "by": person(line.lost_by),
+            "at": line.lost_at,
+        } if line.lost_at else None,
         # How it is now. Empty if it was deleted or is in another inventory, and after the end.
         "now": _now(entry, tree, lent) if entry else None,
     }

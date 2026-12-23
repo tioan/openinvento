@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from account_auth.models import InstanceSettings
 from inventory.models import EntryHistory, InventoryEntry, Piece
+from inventory.pieces import locked_entries, mark_back
 from modules.loans.models import Loan, Reservation
 from modules.loans.tests.simultaneous import run_simultaneously
 from openinvento.api_errors import ApiException
@@ -118,6 +119,10 @@ class CountTests(CorrectingTestCase):
         InventoryEntry.objects.filter(pk=self.lamp.pk).update(stock_tracking=True)
         results = self.found(self.screw, self.drill, self.lamp, self.box)["results"]
         self.assertEqual([result["line"]["now"].get("ask") for result in results], [True, False, True, None])
+
+    def test_something_without_any_stock_is_there(self):
+        InventoryEntry.objects.filter(pk=self.drill.pk).update(quantity=0)
+        self.assertTrue(self.found(self.drill)["results"][0]["line"]["now"]["ask"])
 
     def test_counting_changes_the_stock_at_once(self):
         self.found(self.screw)
@@ -245,6 +250,13 @@ class PieceTests(CorrectingTestCase):
         self.count(self.drill, 2, gone=self.ids(2))
         line = self.back(2)["line"]
         self.assertEqual((line["count"]["counted"], line["count"]["change"], self.stock(self.drill)), (3, 0, 3))
+        self.undo_count(self.drill)
+        self.assertEqual((self.gone(), self.stock(self.drill)), ([], 3))
+
+    def test_a_piece_came_back_outside_of_the_stocktake(self):
+        self.count(self.drill, 1, gone=self.ids(1, 2))
+        with locked_entries([self.drill.pk]) as entries:
+            mark_back(entries[self.drill.pk], self.pieces[1].pk)
         self.undo_count(self.drill)
         self.assertEqual((self.gone(), self.stock(self.drill)), ([], 3))
 

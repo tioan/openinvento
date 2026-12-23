@@ -1,7 +1,7 @@
 """Putting right what a stocktake shows: moving an entry to where it was seen, and counting an article.
 
 Both take effect at once and can be undone as long as the stocktake is running. Whoever moves or counts something has
-seen it, so it is ticked off with it.
+seen it, so it is ticked off with it. What nobody has seen is in missing.py.
 """
 
 from contextlib import contextmanager
@@ -62,27 +62,50 @@ def move(stocktake, entry_id, parent_id, user, expected_parent=ANYWHERE):
         line, entry, before = this.line, this.entry, this.entry.parent_id
         if before == parent_id:
             return this
-        parent = InventoryEntry.objects.filter(pk=parent_id, inventory=stocktake.inventory_id).first() if parent_id else None
-        if parent_id and parent is None:
-            raise invalid_parameter("parent")
-        move_entry(entry, parent, expected_parent)
-        # Somebody could have moved it outside of the stocktake since the last move.
-        if line.moved_at is None or before != line.moved_to:
-            origin = this.tree.get(before)
-            line.moved_from, line.moved_from_name = before, origin.name if origin else ""
-        if parent_id == line.moved_from:
-            line.clear_move()
-        else:
-            line.moved_to, line.moved_to_name = parent_id, parent.name if parent else ""
-            line.moved_by, line.moved_at = user, this.now
+        move_line(line, entry, find_parent(this.tree, parent_id), expected_parent, this.tree, user, this.now)
+        if line.moved_at is not None:
             # It was seen there, wherever somebody else saw it before.
             line.seen_in, line.seen_in_name = line.moved_to, line.moved_to_name
     return this
 
 
+def find_parent(tree, parent_id):
+    """The place to move something to, or None for no place."""
+    parent = tree.get(parent_id) if parent_id else None
+    if parent_id and parent is None:
+        raise invalid_parameter("parent")
+    return parent
+
+
+def move_line(line, entry, parent, expected_parent, tree, user, now):
+    """Move a locked entry, and note in its line where it was before the stocktake moved it. The line isn't stored yet."""
+    before = entry.parent_id
+    if not move_entry(entry, parent, expected_parent):
+        return
+    # Somebody could have moved it outside of the stocktake since the last move.
+    if line.moved_at is None or before != line.moved_to:
+        origin = tree.get(before)
+        line.moved_from, line.moved_from_name = before, origin.name if origin else ""
+    if entry.parent_id == line.moved_from:
+        line.clear_move()
+    else:
+        line.moved_to, line.moved_to_name = entry.parent_id, parent.name if parent else ""
+        line.moved_by, line.moved_at = user, now
+
+
 def _marked_gone(line, entry):
-    """The recorded pieces that the count of this line marked as gone, without those that are back by now."""
+    """The recorded pieces that the stocktake marked as gone, without those that are back by now."""
     return set(entry.pieces.filter(pk__in=line.gone_pieces, gone_at__isnull=False).values_list("pk", flat=True))
+
+
+def take_back_stock(line, entry):
+    """Take back what a count or a loss changed. What was sold or added since then stays."""
+    # A piece that came back in another way is part of the stock already.
+    returned = entry.pieces.filter(pk__in=line.gone_pieces, gone_at=None).count()
+    change = -line.quantity_change - returned
+    if change:
+        adjust_stock(entry, change, back=_marked_gone(line, entry))
+    line.clear_stock_change()
 
 
 def count(stocktake, entry_id, counted, user, previous=None, expected=None, gone=()):
@@ -96,6 +119,8 @@ def count(stocktake, entry_id, counted, user, previous=None, expected=None, gone
         line, entry = this.line, this.entry
         if entry.type != "article":
             raise api_error(ApiError.STOCK_ONLY_FOR_ARTICLES)
+        if line.lost_at is not None:
+            raise api_error(ApiError.STOCKTAKE_UNDO_FIRST)
         # Sent again after a lost connection, or somebody else came to the same number.
         if line.counted == counted != previous:
             return this
@@ -122,11 +147,9 @@ def count(stocktake, entry_id, counted, user, previous=None, expected=None, gone
 
 
 def undo_count(stocktake, entry_id, user):
-    """Take back what the count changed. What was sold or added since then stays."""
     with _correcting(stocktake, entry_id, user, tick=False) as this:
-        if this.line.quantity_change:
-            adjust_stock(this.entry, -this.line.quantity_change, back=_marked_gone(this.line, this.entry))
-        this.line.clear_count()
+        if this.line.counted is not None:
+            take_back_stock(this.line, this.entry)
     return this
 
 
@@ -147,6 +170,7 @@ def piece_back(stocktake, entry_id, piece_id, user):
         mark_back(entry, piece.pk, raise_stock=line.counted is None or pieces_in_stock(entry) >= entry.quantity)
         if line.counted is not None:
             line.counted += entry.quantity - before
+        if line.counted is not None or line.lost_at is not None:
             line.quantity_change += entry.quantity - before
             line.gone_pieces = [pk for pk in line.gone_pieces if pk != str(piece.pk)]
     return this

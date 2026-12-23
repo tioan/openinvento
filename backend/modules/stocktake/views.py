@@ -1,9 +1,11 @@
 from datetime import timedelta
 
 from django.db.models import Count, Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.utils.http import content_disposition_header
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -12,16 +14,21 @@ from rest_framework.response import Response
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from inventory.params import validate_inventory_uuid_param
+from modules.losses import may_record_losses
 from openinvento.api_errors import invalid_parameter, required_parameter
 
 from .checking import finish, is_elsewhere, mark_found, mark_not_found, start
 from .correcting import count, move, piece_back, undo_count
+from .missing import mark_lost, move_missing, undo_lost
 from .models import Line, Stocktake
+from .result_csv import result_csv
 from .serializers import (
     CountSerializer,
+    EntriesSerializer,
     EntrySerializer,
     FoundSerializer,
     MoveEntrySerializer,
+    MoveMissingSerializer,
     Overview,
     PieceSerializer,
     RenameSerializer,
@@ -64,17 +71,17 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
             raise required_parameter("inventory")
         # Without a look at each entry, so what is lent out or moved away counts as missing while one is running.
         expected = Q(lines__expected=True)
+        not_found = expected & Q(lines__found_at=None)
         rows = self.get_queryset().filter(inventory=inventory).annotate(
             expected=Count("lines", filter=expected),
             found=Count("lines", filter=expected & Q(lines__found_at__isnull=False)),
             unexpected=Count("lines", filter=Q(lines__expected=False)),
-            missing=Count("lines", filter=expected & Q(lines__found_at=None) & Q(
-                lines__outcome__in=("", Line.Outcome.MISSING),
-            )),
+            missing=Count("lines", filter=not_found & Q(lines__lost_at=None, lines__outcome__in=("", Line.Outcome.MISSING))),
+            lost=Count("lines", filter=not_found & Q(lines__lost_at__isnull=False)),
             # Django leaves out the ordering of the model in a query that counts.
         ).order_by(*Stocktake._meta.ordering)
         return Response([
-            stocktake_data(row, {name: getattr(row, name) for name in ("expected", "found", "unexpected", "missing")})
+            stocktake_data(row, {name: getattr(row, name) for name in ("expected", "found", "unexpected", "missing", "lost")})
             for row in rows
         ])
 
@@ -102,7 +109,8 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
 
         Then states has the state of all lines that nobody has found and that aren't open, by their ID, and unexpected
         the IDs of all unexpected lines. Both can change without a change of the line. full says whether all lines are in the
-        answer, which is also the case when a place was changed.
+        answer, which is also the case when a place was changed. records_losses says whether what this person marks as lost
+        is also recorded by another module.
         """
         as_of = timezone.now() - OVERLAP
         stocktake = self.get_object()
@@ -130,6 +138,7 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
             "lines": overview.data(lines),
             "states": {pk: state for pk, state in overview.states.items() if state != "open"},
             "unexpected": [line.pk for line in overview.lines if not line.expected],
+            "records_losses": stocktake.finished_at is None and may_record_losses(request.user, stocktake.inventory_id),
         })
 
     @action(detail=True, methods=["post"])
@@ -151,7 +160,7 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
     def not_found(self, request, pk):
         """Take a tick back: {"entry": <uuid>}. The line is null if the entry wasn't on the list.
 
-        409 stocktake_undo_first if it was moved or counted.
+        409 stocktake_undo_first if it was moved or counted since then.
         """
         stocktake = self.get_object()
         line = mark_not_found(stocktake, self.read(EntrySerializer)["entry"])
@@ -180,7 +189,7 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
         previous is the count of the line that the person sees, or null. If somebody else has counted in between, the answer
         is 409 stocktake_counted_meanwhile with their name and number. expected, which is optional, is now.here of the
         line. If it isn't true any more, the answer is 409 stocktake_stock_changed with the right number. gone names recorded
-        pieces that are missing. The same count again changes nothing.
+        pieces that are missing. The same count again changes nothing. 409 stocktake_undo_first if it was marked as lost.
         """
         stocktake, data = self.get_object(), self.read(CountSerializer)
         return self.corrected(count(stocktake, data.pop("entry"), data.pop("counted"), request.user, **data))
@@ -196,8 +205,50 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
         stocktake, data = self.get_object(), self.read(PieceSerializer)
         return self.corrected(piece_back(stocktake, data["entry"], data["piece"], request.user))
 
+    def handled(self, stocktake, missing):
+        """The lines of missing entries after a change. skipped names those that somebody found or changed meanwhile."""
+        skipped = [str(line.entry_uuid) for line in missing.skipped]
+        overview = Overview(stocktake)
+        entries = {line.pk for line in (*missing.lines, *missing.skipped)}
+        return Response({"lines": overview.data([line for line in overview.lines if line.pk in entries]), "skipped": skipped})
+
+    @action(detail=True, methods=["post"], url_path="missing/move")
+    def move_missing(self, request, pk):
+        """Move entries that nobody has found: {"entries": [<uuid>], "parent": <uuid or null>, "expected_parent": <uuid or null>}.
+
+        Unlike move, it doesn't tick them off. Moving one back to moved.from undoes it.
+        """
+        stocktake, data = self.get_object(), self.read(MoveMissingSerializer)
+        return self.handled(stocktake, move_missing(stocktake, data.pop("entries"), data.pop("parent"), request.user, **data))
+
+    @action(detail=True, methods=["post"], url_path="missing/lost")
+    def mark_lost(self, request, pk):
+        """Give articles up that nobody has found: {"entries": [<uuid>]}. Their stock falls to what is lent out."""
+        stocktake = self.get_object()
+        return self.handled(stocktake, mark_lost(stocktake, self.read(EntriesSerializer)["entries"], request.user))
+
+    @action(detail=True, methods=["post"], url_path="missing/lost/undo")
+    def undo_lost(self, request, pk):
+        """An article isn't lost after all: {"entry": <uuid>}. Its pieces are back in the stock.
+
+        409 stocktake_loss_recorded if another module has recorded the loss and this person may not do that.
+        """
+        stocktake = self.get_object()
+        return self.handled(stocktake, undo_lost(stocktake, self.read(EntrySerializer)["entry"], request.user))
+
     @action(detail=True, methods=["post"])
     def finish(self, request, pk):
         stocktake = self.get_object()
         finish(stocktake, request.user)
         return self.answer(stocktake)
+
+    @action(detail=True)
+    def csv(self, request, pk):
+        """The lines as a file for a spreadsheet, also while the stocktake is running."""
+        stocktake = self.get_object()
+        response = HttpResponse(result_csv(Overview(stocktake)), content_type="text/csv; charset=utf-8")
+        name = f"stocktake-{timezone.localtime(stocktake.finished_at or stocktake.updated_at).date().isoformat()}.csv"
+        response["Content-Disposition"] = content_disposition_header(True, name)
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response

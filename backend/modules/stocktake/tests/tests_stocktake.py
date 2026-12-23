@@ -91,7 +91,7 @@ class StartTests(StocktakeTestCase):
     def test_a_place_with_everything_in_it(self):
         answer = self.start(self.shelf)
         self.assertEqual((answer["name"], answer["scope"], answer["place_name"]), ("Shelf", "place", "Shelf"))
-        self.assertEqual(answer["counts"], {"expected": 4, "found": 0, "unexpected": 0, "missing": 4})
+        self.assertEqual(answer["counts"], {"expected": 4, "found": 0, "unexpected": 0, "missing": 4, "lost": 0})
         # Neither the place itself nor anything around it.
         self.assertEqual(self.names(state="open"), ["Box", "Drill", "Inner box", "Screw"])
         self.assertEqual(self.line(self.screw)["expected_path"], ["Basement", "Shelf", "Box", "Inner box"])
@@ -195,7 +195,7 @@ class FoundTests(StocktakeTestCase):
         self.assertEqual((result["line"]["expected"], result["elsewhere"]), (False, True))
         self.assertEqual(result["line"]["now"]["path"], ["Attic"])
         counts = self.lines()["stocktake"]["counts"]
-        self.assertEqual(counts, {"expected": 4, "found": 0, "unexpected": 1, "missing": 4})
+        self.assertEqual(counts, {"expected": 4, "found": 0, "unexpected": 1, "missing": 4, "lost": 0})
 
     def test_several_at_once_leave_out_what_is_gone(self):
         self.start(self.shelf)
@@ -314,7 +314,7 @@ class FinishTests(StocktakeTestCase):
         InventoryEntry.objects.filter(pk=self.inner.pk).update(parent=self.attic)
         answer = self.act("finish", user=self.ben)
         self.assertEqual(answer["finished_by"]["name"], "ben")
-        self.assertEqual(answer["counts"], {"expected": 4, "found": 1, "unexpected": 1, "missing": 1})
+        self.assertEqual(answer["counts"], {"expected": 4, "found": 1, "unexpected": 1, "missing": 1, "lost": 0})
         InventoryEntry.objects.all().delete()
         self.ben.delete()
         result = self.lines()
@@ -352,7 +352,7 @@ class FinishTests(StocktakeTestCase):
 
     def test_the_number_of_queries_does_not_grow(self):
         def queries():
-            with self.assertNumQueries(6):
+            with self.assertNumQueries(7):
                 self.lines()
             with self.assertNumQueries(10):
                 self.found(self.drill, seen_in=self.shelf)

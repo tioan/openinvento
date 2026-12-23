@@ -53,6 +53,7 @@ class Line(models.Model):
     class Outcome(models.TextChoices):
         FOUND = "found", "Found"
         MISSING = "missing", "Missing"
+        LOST = "lost", "Lost"
         LENT_OUT = "lent_out", "Lent out"
         OUT_OF_STOCK = "out_of_stock", "Used up meanwhile"
         MOVED_AWAY = "moved_away", "Moved away meanwhile"
@@ -97,14 +98,23 @@ class Line(models.Model):
     counted = models.PositiveIntegerField(null=True, blank=True)
     lent = models.PositiveIntegerField(default=0)
     # The stock before the first count, and what all counts together changed. Other changes in between aren't part of it.
+    # A loss uses these too, because nothing is counted and lost at once.
     quantity_before = models.IntegerField(null=True, blank=True)
     quantity_change = models.IntegerField(default=0)
-    # The IDs of the recorded pieces that the count marked as gone.
+    # The IDs of the recorded pieces that were marked as gone with it.
     gone_pieces = models.JSONField(default=list, blank=True)
     counted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
     )
     counted_at = models.DateTimeField(null=True, blank=True)
+
+    # Nobody found the article and it was given up, so its stock is what is lent out.
+    lost_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    lost_at = models.DateTimeField(null=True, blank=True)
+    # What the module that recorded the loss calls it (modules/losses.py). Empty if only the stock was changed.
+    loss_record = models.CharField(max_length=100, blank=True)
 
     # Both are only set when the stocktake is finished. Until then they follow from the entry as it is now.
     # elsewhere: found, but in another place than where it belongs.
@@ -112,7 +122,7 @@ class Line(models.Model):
     outcome = models.CharField(max_length=20, choices=Outcome.choices, blank=True)
     updated_at = models.DateTimeField(default=timezone.now)
 
-    PEOPLE = ("found_by", "moved_by", "counted_by")
+    PEOPLE = ("found_by", "moved_by", "counted_by", "lost_by")
 
     class Meta:
         ordering = ("name", "pk")
@@ -128,7 +138,8 @@ class Line(models.Model):
         self.moved_from = self.moved_to = self.moved_by = self.moved_at = None
         self.moved_from_name = self.moved_to_name = ""
 
-    def clear_count(self):
-        self.counted = self.quantity_before = self.counted_by = self.counted_at = None
+    def clear_stock_change(self):
+        """Neither counted nor lost any more."""
+        self.counted = self.quantity_before = self.counted_by = self.counted_at = self.lost_by = self.lost_at = None
         self.lent = self.quantity_change = 0
-        self.gone_pieces = []
+        self.gone_pieces, self.loss_record = [], ""
