@@ -126,7 +126,7 @@ export type SearchPageResult = {
   filters: Record<"manufacturer" | "category" | "tag" | "type", SearchChoice[]>
 }
 // A field to filter by. Without categories, all entries have it.
-export type SearchField = Pick<CategoryField, "key" | "label" | "options"> & { field_type: "date" | "number" | "boolean" | "select"; categories: string[] }
+export type SearchField = Pick<CategoryField, "key" | "label" | "options"> & { field_type: string; categories: string[] }
 export type SearchFilters = {
   areas: { uuid: string; name: string; inventory: string }[]
   fields: SearchField[]

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { InventoryDisplayOptions } from "@/components/inventory/InventoryDisplayOptions"
 import { useEntryListFilter, withAncestors } from "@/hooks/use-entry-list-filter"
-import { useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
+import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/inventory-dnd"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
 import {
@@ -231,10 +231,11 @@ export default function AreaDetailScreen() {
       {shownArticles.filter((article) => article.shelf === null && article.box === null).length > 0 && (
         <div>
           <h2 className="mb-3 text-lg font-semibold">{t("areas.detail.articles")}</h2>
-          <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
+          <div className={entryListClass(viewMode)}>
             {shownArticles.filter((article) => article.shelf === null && article.box === null).map((article) => (
               <InventoryDraggable key={article.uuid} item={{ kind: "article", id: article.uuid }}>
                 <ArticleCard
+                  uuid={article.uuid}
                   viewMode={viewMode}
                   tags={article.tags ?? article.tag_details}
                   showTags={showTags}
@@ -297,7 +298,7 @@ export default function AreaDetailScreen() {
       {shownBoxes.filter((box) => box.shelf === null).length > 0 && (
         <div>
           <h2 className="mb-3 text-lg font-semibold">{t("areas.detail.otherItems")}</h2>
-          <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
+          <div className={entryListClass(viewMode)}>
             {shownBoxes
               .filter((box) => box.shelf === null)
               .map((box) => (

@@ -9,7 +9,8 @@
     "closeActions": "Close actions",
     "delete": "Delete",
     "more": "More",
-    "rename": "Rename"
+    "rename": "Rename",
+    "showPhotos": "Show photos"
   },
   "aiChat": {
     "clear": "Clear chat",
@@ -823,7 +824,9 @@
       "compact": "Compact",
       "grid": "Grid view",
       "label": "Inventory layout",
-      "list": "List view"
+      "list": "List view",
+      "gallery": "Gallery view",
+      "table": "Table view"
     }
   },
   "inventoryMove": {
@@ -2054,16 +2057,37 @@
     "loading": "Loading...",
     "moduleFilters": {
       "collection": {
-        "label": "Collection"
+        "label": "Collection",
+        "none": "In no collection"
       },
       "loan": {
         "label": "Loans",
         "lent": "On loan",
         "overdue": "Overdue (lent by you)"
+      },
+      "reservation": {
+        "label": "Reservations",
+        "reserved": "Reserved"
+      },
+      "kit": {
+        "label": "Kits",
+        "any": "In a kit"
+      },
+      "sale": {
+        "label": "Sale",
+        "offered": "For sale",
+        "not_offered": "Not for sale",
+        "no_price": "For sale without a price",
+        "held": "Held for a buyer"
+      },
+      "purchase": {
+        "label": "Purchase",
+        "recorded": "Recorded",
+        "missing": "Not recorded"
       }
     },
     "more": {
-      "addField": "Filter by a field",
+      "addField": "Filter by a field, date or quantity",
       "area": "Area",
       "attachment": "Attachments",
       "days": "In the next days",
@@ -2075,14 +2099,26 @@
         "low": "At or below the minimum",
         "tracked": "Tracked",
         "untracked": "Not tracked",
-        "zero": "None left"
+        "zero": "None left",
+        "unnumbered": "Serial numbers missing"
       },
       "title": "More filters",
       "to": "To",
       "type": "Type",
       "with": "With",
       "without": "Without",
-      "yes": "Yes"
+      "yes": "Yes",
+      "place": "Place",
+      "places": {
+        "no_box": "In no box",
+        "direct": "Directly in an area",
+        "none": "Without a place"
+      },
+      "quantity": "Quantity",
+      "created": "Created",
+      "updated": "Changed",
+      "lastDays": "In the last days",
+      "empty": "Not filled in"
     },
     "noInventory": "No inventory available.",
     "placeholder": "Search by name, description, code or serial number",
@@ -2108,7 +2144,6 @@
     "serialNumbers": "Serial number: {{numbers}}",
     "submit": "Search",
     "table": {
-      "cards": "Cards",
       "choose": "Columns",
       "columns": {
         "barcodes": "Barcodes",
@@ -2126,9 +2161,7 @@
         "updated": "Changed"
       },
       "export": "Export CSV",
-      "exportHint": "Search or filter first. The inventory settings export everything.",
-      "table": "Table",
-      "view": "Results as"
+      "exportHint": "Search or filter first. The inventory settings export everything."
     },
     "types": {
       "area": "Area",

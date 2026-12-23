@@ -7,7 +7,7 @@ import {
   InventoryDropTarget,
 } from "@/components/inventory/inventory-dnd"
 import type { Article, Box, Shelf } from "@/utils/api/inventory"
-import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
+import { entryListClass, type InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 
 type ShelfSectionProps = {
   shelf: Shelf
@@ -101,7 +101,7 @@ export function ShelfSection({
 
           {isOpen && (
             <div className="border-t p-4">
-              <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
+              <div className={entryListClass(viewMode)}>
                 {sectionBoxes.map((box) => (
                   <InventoryDraggable
                     key={box.uuid}
@@ -131,6 +131,7 @@ export function ShelfSection({
                     item={{ kind: "article", id: article.uuid }}
                   >
                     <ArticleCard
+                      uuid={article.uuid}
                       viewMode={viewMode}
                         tags={article.tags ?? article.tag_details}
                         showTags={showTags}

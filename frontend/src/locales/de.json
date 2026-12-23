@@ -9,7 +9,8 @@
     "closeActions": "Aktionen schließen",
     "delete": "Löschen",
     "more": "Mehr",
-    "rename": "Umbenennen"
+    "rename": "Umbenennen",
+    "showPhotos": "Fotos zeigen"
   },
   "aiChat": {
     "clear": "Chat leeren",
@@ -823,7 +824,9 @@
       "compact": "Kompakt",
       "grid": "Rasteransicht",
       "label": "Inventaransicht",
-      "list": "Listenansicht"
+      "list": "Listenansicht",
+      "gallery": "Galerieansicht",
+      "table": "Tabellenansicht"
     }
   },
   "inventoryMove": {
@@ -2054,16 +2057,37 @@
     "loading": "Wird geladen...",
     "moduleFilters": {
       "collection": {
-        "label": "Kollektion"
+        "label": "Kollektion",
+        "none": "In keiner Kollektion"
       },
       "loan": {
         "label": "Ausleihe",
         "lent": "Verliehen",
         "overdue": "Überfällig (von dir verliehen)"
+      },
+      "reservation": {
+        "label": "Reservierungen",
+        "reserved": "Reserviert"
+      },
+      "kit": {
+        "label": "Kits",
+        "any": "In einem Kit"
+      },
+      "sale": {
+        "label": "Verkauf",
+        "offered": "Wird angeboten",
+        "not_offered": "Wird nicht angeboten",
+        "no_price": "Angeboten ohne Preis",
+        "held": "Für Käufer zurückgelegt"
+      },
+      "purchase": {
+        "label": "Kauf",
+        "recorded": "Erfasst",
+        "missing": "Nicht erfasst"
       }
     },
     "more": {
-      "addField": "Nach einem Feld filtern",
+      "addField": "Nach Feld, Datum oder Menge filtern",
       "area": "Bereich",
       "attachment": "Anhänge",
       "days": "In den nächsten Tagen",
@@ -2075,14 +2099,26 @@
         "low": "Am oder unter dem Mindestbestand",
         "tracked": "Wird überwacht",
         "untracked": "Wird nicht überwacht",
-        "zero": "Nichts mehr da"
+        "zero": "Nichts mehr da",
+        "unnumbered": "Seriennummern fehlen"
       },
       "title": "Weitere Filter",
       "to": "Bis",
       "type": "Typ",
       "with": "Mit",
       "without": "Ohne",
-      "yes": "Ja"
+      "yes": "Ja",
+      "place": "Platz",
+      "places": {
+        "no_box": "In keiner Kiste",
+        "direct": "Direkt im Bereich",
+        "none": "Ohne Ort"
+      },
+      "quantity": "Menge",
+      "created": "Angelegt",
+      "updated": "Geändert",
+      "lastDays": "In den letzten Tagen",
+      "empty": "Nicht ausgefüllt"
     },
     "noInventory": "Kein Inventar verfügbar.",
     "placeholder": "Nach Name, Beschreibung, Code oder Seriennummer suchen",
@@ -2108,7 +2144,6 @@
     "serialNumbers": "Seriennummer: {{numbers}}",
     "submit": "Suche",
     "table": {
-      "cards": "Karten",
       "choose": "Spalten",
       "columns": {
         "barcodes": "Barcodes",
@@ -2126,9 +2161,7 @@
         "updated": "Geändert"
       },
       "export": "CSV exportieren",
-      "exportHint": "Erst suchen oder filtern. Alles exportieren kannst du in den Inventareinstellungen.",
-      "table": "Tabelle",
-      "view": "Ergebnisse als"
+      "exportHint": "Erst suchen oder filtern. Alles exportieren kannst du in den Inventareinstellungen."
     },
     "types": {
       "area": "Bereich",
