@@ -1077,6 +1077,7 @@
     "tag": "Tags",
     "all": "All",
     "addMore": "Add more",
+    "noTags": "No tags",
     "none": "Not specified",
     "remove": "Remove the filter {{name}}",
     "reset": "Reset filters",

@@ -1046,6 +1046,7 @@
     "tag": "Étiquettes",
     "all": "Tous",
     "addMore": "En ajouter",
+    "noTags": "Sans étiquette",
     "none": "Non précisé",
     "remove": "Retirer le filtre {{name}}",
     "reset": "Réinitialiser les filtres",
