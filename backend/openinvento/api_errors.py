@@ -174,6 +174,7 @@ class ApiError(Enum):
     PURCHASES_PIECE_LISTED = (400, "This piece is in the purchase already.")
     PURCHASES_PIECE_RETURNED = (400, "This piece was returned to the shop. Delete the return first.")
     PURCHASES_PIECE_DISPOSED = (400, "This piece is in another disposal already.")
+    PURCHASES_PIECE_SOLD = (400, "This piece was sold. Undo the sale first.")
     PURCHASES_ARTICLE_GONE = (409, "The article isn't in this inventory any more.")
 
     # Notifications outside the app

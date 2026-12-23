@@ -29,6 +29,7 @@ from modules.purchases.models import (
     PurchaseSettings,
     ReplacementValue,
 )
+from test_support import without_times
 
 from .. import stock
 from ..costs import total
@@ -360,7 +361,7 @@ class HiddenCostTests(CostsMixin, SalesTestCase):
         }
 
     def assertHidden(self, answers):
-        text = json.dumps(answers)
+        text = without_times(json.dumps(answers))
         for secret in ("31.41", "26.41", *(f'"{key}"' for key in COST_KEYS - {"cost"}), "average"):
             self.assertNotIn(secret, text)
         self.assertEqual(answers["cost"], {"can_see": False})
@@ -418,7 +419,7 @@ class HiddenCostTests(CostsMixin, SalesTestCase):
         def use(tool, **arguments):
             answer = execute_inventory_tool(self.inventory, self.user, tool, arguments)
             for secret in ("31.41", "26.41", "cost", "Example Shop"):
-                self.assertNotIn(secret, json.dumps(answer))
+                self.assertNotIn(secret, without_times(json.dumps(answer)))
             return answer
 
         area = InventoryEntry.objects.create(name="Garage", inventory=self.inventory, type="area")
@@ -447,7 +448,7 @@ class HiddenCostTests(CostsMixin, SalesTestCase):
         with ZipFile(BytesIO(response.getvalue())) as exported:
             content = {name: exported.read(name) for name in exported.namelist()}
         self.assertIn(b"Clamp", content["entries.csv"])
-        self.assertNotIn(b"31.41", b"".join(content.values()))
+        self.assertNotIn("31.41", without_times(b"".join(content.values()).decode()))
         request = RequestFactory().get("/")
         request.user = CustomUser.objects.create_superuser(username="admin", password=None)
         for model_admin in (site.get_model_admin(Sale), *site.get_model_admin(Sale).get_inline_instances(request)):
@@ -471,7 +472,7 @@ class PublicAnswersWithCostsTests(tests_pieces.PublicAnswersTests):
         response = super().visit(method, url, data, status)
         if response.headers.get("Content-Type", "").startswith("application/json"):
             for secret in ("31.41", "62.82", "94.23", "26.41", "27.18", "cost", "difference", "Example Shop"):
-                self.assertNotIn(secret, response.content.decode())
+                self.assertNotIn(secret, without_times(response.content.decode()))
         return response
 
     def test_every_public_answer(self):

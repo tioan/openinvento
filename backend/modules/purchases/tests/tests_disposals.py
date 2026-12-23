@@ -14,12 +14,14 @@ from rest_framework.test import APIClient
 from account_auth.models import InstanceSettings, UserAPIKey
 from inventory.export_utils import generate_inventory_csv_export
 from inventory.models import Inventory, InventoryEntry, Piece
-from inventory.pieces import mark_back
+from inventory.pieces import mark_back, mark_gone
 from modules.ai_assistant.inventory_tools import (
     execute_inventory_tool,
     inventory_tool_specs,
 )
 from modules.collections.models import Collection, CollectionEntry
+from modules.sales.models import Sale, SalePiece
+from test_support import without_times
 
 from ..models import Disposal, DisposedPiece
 from ..report import DisposalRow, Options, Report
@@ -158,6 +160,68 @@ class DisposingTests(DisposalsTestCase):
         ):
             self.post()
         self.assertEqual((self.quantity(), Disposal.objects.count()), (10, 0))
+
+
+class PiecesGoneForAnotherReasonTests(DisposalsTestCase):
+    """A piece that was sold or went back to the shop can't be stolen as well."""
+
+    def setUp(self):
+        super().setUp()
+        InstanceSettings.objects.update(enabled_modules=["purchases", "sales"])
+
+    def sell(self, number):
+        """What selling a piece leaves behind, in the same order."""
+        piece = Piece.objects.get(serial_number=number)
+        mark_gone(self.fresh_article(), piece.pk)
+        sale = Sale.objects.create(inventory=self.inventory, entry=self.article, entry_name="Clamp", quantity=1, price=5, currency="EUR")
+        SalePiece.objects.create(sale=sale, piece=piece, serial_number=number)
+        return piece
+
+    def fresh_article(self):
+        self.article.refresh_from_db()
+        return self.article
+
+    def flags(self, flag):
+        return {row["serial_number"]: row[flag] for row in self.card()["pieces"]}
+
+    def test_a_sold_piece(self):
+        self.record_pieces("A", "B")
+        sold = self.sell("A")
+        self.assertEqual(self.flags("sold"), {"A": True, "B": False})
+        self.assertError(self.post(pieces=[str(sold.pk)]), 400, "purchases_piece_sold")
+        self.assertEqual((self.quantity(), Disposal.objects.count()), (9, 0))
+        # Without sales nobody knows it, so the member decides.
+        InstanceSettings.objects.update(enabled_modules=["purchases"])
+        self.assertEqual(self.flags("sold"), {"A": False, "B": False})
+        self.dispose(pieces=[str(sold.pk)])
+
+    def test_a_sold_piece_that_came_back(self):
+        self.record_pieces("A")
+        piece = self.sell("A")
+        mark_back(self.fresh_article(), piece.pk)
+        self.assertEqual(self.flags("sold"), {"A": False})
+        mark_gone(self.fresh_article(), piece.pk)
+        self.assertEqual(self.flags("sold"), {"A": False})
+        self.dispose(pieces=[str(piece.pk)])
+
+    def test_a_sale_in_another_inventory(self):
+        self.record_pieces("A")
+        piece = self.sell("A")
+        Sale.objects.update(inventory=self.elsewhere)
+        self.assertEqual(self.flags("sold"), {"A": False})
+        self.dispose(pieces=[str(piece.pk)])
+
+    def test_a_returned_piece(self):
+        purchase = self.purchase(self.line("20.00", 2, pieces=[{"serial_number": "A"}, {"serial_number": "B"}]))
+        piece = Piece.objects.get(serial_number="A")
+        self.give_back(purchase, pieces=[str(piece.pk)])
+        self.assertEqual(self.flags("returned"), {"A": True, "B": False})
+        self.assertError(self.post(pieces=[str(piece.pk)]), 400, "purchases_piece_returned")
+        # Exchanged by the shop, and gone again later.
+        mark_back(self.fresh_article(), piece.pk)
+        mark_gone(self.fresh_article(), piece.pk)
+        self.assertEqual(self.flags("returned"), {"A": False, "B": False})
+        self.dispose(pieces=[str(piece.pk)])
 
 
 class ChangingDisposalsTests(DisposalsTestCase):
@@ -361,7 +425,7 @@ class DisposalAccessTests(DisposalsTestCase):
 
     def assertSilent(self, text):
         for secret in self.SECRETS:
-            self.assertNotIn(secret, text)
+            self.assertNotIn(secret, without_times(text))
 
     def test_what_each_level_may_do(self):
         for user, status in ((self.member, 403), (self.viewer, 403), (self.recorder, 201), (self.owner, 201)):

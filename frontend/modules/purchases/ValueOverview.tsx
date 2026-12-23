@@ -43,7 +43,7 @@ function AreaRow({ name, to, totals }: { name: string; to?: string; totals: Valu
         {to ? <Link to={to} className="font-medium break-words hover:text-primary">{name}</Link> : <span className="font-medium">{name}</span>}
         {missing.map((note) => <p key={note} className="text-muted-foreground">{t(`purchases.value.notes.${note}`, { count: notes[note] })}</p>)}
       </div>
-      <div className="text-right">
+      <div className="ml-auto text-right">
         <p className="font-medium wrap-anywhere">
           {totals.articles === 0 ? "–" : purchase.length === 0 ? t("purchases.value.unknown") : notes.at_least > 0 ? t("purchases.value.atLeast", { amount: sums }) : sums}
         </p>

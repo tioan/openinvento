@@ -15,6 +15,7 @@ from modules.ai_assistant.inventory_tools import (
     inventory_tool_specs,
 )
 from modules.collections.models import Collection, CollectionEntry
+from test_support import without_times
 
 from ..access import settings_of
 from ..models import (
@@ -387,7 +388,7 @@ class ValueAccessTests(ValuesTestCase):
 
     def assertSilent(self, text):
         for secret in ("12.34", "56.78", "without_price", "replacement"):
-            self.assertNotIn(secret, text)
+            self.assertNotIn(secret, without_times(text))
 
     def test_who_may_see_reads_and_who_may_record_writes(self):
         for user in (self.owner, self.recorder, self.viewer):

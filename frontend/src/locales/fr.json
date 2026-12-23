@@ -1716,7 +1716,8 @@
       "undo": "La suppression a échoué.",
       "warrantyDate": "Article {{line}} : indiquez la date d’achat ou, au lieu des mois, le dernier jour de la garantie.",
       "purchases_article_gone": "L’article n’est plus dans cet inventaire.",
-      "purchases_piece_disposed": "Un de ces exemplaires appartient déjà à une autre sortie."
+      "purchases_piece_disposed": "Un de ces exemplaires appartient déjà à une autre sortie.",
+      "purchases_piece_sold": "Un de ces exemplaires a été vendu. Annulez d’abord la vente."
     },
     "fields": {
       "addDiscount": "Ajouter une remise",
