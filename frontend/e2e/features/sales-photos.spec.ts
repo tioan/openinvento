@@ -1,10 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, t } from '../support.ts'
+import { has, hasText, t } from '../support.ts'
 import { addPhotos, button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, photoSection, picture, publicLinkField, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('modules/sales/PublicPhotos.tsx'), 'one photo per offer')
 
 const pageSwitch = (page: Page) => page.getByRole('switch', { name: t('sales.public.enable') })
+
+/** With the overview, a click on a card shows all photos as tiles first. */
+const hasOverview = hasText('photoViewer.overview')
+const tile = (page: Page, name: string, number: number, count: number) => button(page, 'photoViewer.openNumber', { name, number, count })
 
 test.afterEach(async ({ page }) => {
   // The page belongs to the inventory, so it would stay public for the next test.
@@ -58,13 +62,23 @@ test('visitors see the photos that members show', async ({ page, browser }) => {
   await photos.focus()
   await visitor.keyboard.press('Enter')
   const viewer = visitor.getByRole('dialog')
+  if (hasOverview) {
+    await tile(visitor, name, 1, 2).focus()
+    await visitor.keyboard.press('Enter')
+    await expect(button(visitor, 'photoViewer.overview')).toBeFocused()
+  }
   await expect(viewer.getByText(t('photoViewer.position', { number: 1, count: 2 }), { exact: true })).toBeVisible()
   await expect(viewer.getByRole('img', { name })).toHaveJSProperty('naturalWidth', 1200)
-  await expect(button(visitor, 'photoViewer.close')).toBeFocused()
+  if (!hasOverview) await expect(button(visitor, 'photoViewer.close')).toBeFocused()
   await visitor.keyboard.press('ArrowRight')
   await expect(viewer.getByText(t('photoViewer.position', { number: 2, count: 2 }), { exact: true })).toBeVisible()
   await takeScreenshot(visitor)
   await visitor.keyboard.press('Escape')
+  if (hasOverview) {
+    // Back to the photo that was open last, then out.
+    await expect(tile(visitor, name, 2, 2)).toBeFocused()
+    await visitor.keyboard.press('Escape')
+  }
   await expect(viewer).toHaveCount(0)
   await expect(photos).toBeFocused()
 
@@ -112,6 +126,13 @@ test('a kit shows the photos of its articles, and a finger moves between them', 
 
   const visitor = await openAsVisitor(browser, await publishSales(page))
   await button(visitor, 'sales.public.openPhotos_other', { name, count: 2 }).click()
+  if (hasOverview) {
+    // The kit has no photo of its own, so each tile says from which article it is.
+    await expect(visitor.getByRole('dialog').getByText(clamp, { exact: true })).toHaveCount(2)
+    await visitor.waitForTimeout(200)
+    await takeScreenshot(visitor)
+    await tile(visitor, clamp, 1, 2).click()
+  }
   const viewer = visitor.getByRole('dialog')
   const position = (number: number) => viewer.getByText(t('photoViewer.position', { number, count: 2 }), { exact: true })
   await expect(position(1)).toBeVisible()
