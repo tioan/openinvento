@@ -30,7 +30,7 @@ export default function ScanMatchesModal({ matches, onClose, onSelect }: ScanMat
 				</DialogHeader>
 				<ul className="mt-4 min-h-0 divide-y overflow-y-auto rounded-lg border">
 					{matches.map((match) => (
-						<li key={match.uuid}>
+						<li key={`${match.matched_by}-${match.uuid}`}>
 							<button
 								type="button"
 								className="flex min-h-16 w-full flex-col items-start justify-center gap-0.5 p-3 text-left transition-colors hover:bg-muted/50 sm:min-h-0"
@@ -43,6 +43,12 @@ export default function ScanMatchesModal({ matches, onClose, onSelect }: ScanMat
 								<span className="text-xs text-muted-foreground">
 									{t(`manageCodes.types.${match.type}`, { defaultValue: match.type })} · {match.inventory.name}
 								</span>
+								{match.serial_number && (
+									<span className="text-xs wrap-anywhere text-muted-foreground">
+										{t("search.serialNumbers", { numbers: match.serial_number.serial_number })}
+										{match.serial_number.gone && ` (${t("articles.pieces.noLongerInStock")})`}
+									</span>
+								)}
 							</button>
 						</li>
 					))}
