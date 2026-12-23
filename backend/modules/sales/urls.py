@@ -12,6 +12,7 @@ from .purchase_requests import (
 )
 from .view_counts import CountView
 from .views import (
+    CostView,
     EntryView,
     HoldsView,
     HoldView,
@@ -22,7 +23,10 @@ from .views import (
     OfferListView,
     PublicLinkView,
     SaleListView,
+    SellCostView,
+    SellHoldCostView,
     SellHoldView,
+    SellKitCostView,
     SellKitView,
     SellView,
     SettingsView,
@@ -49,13 +53,17 @@ urlpatterns = [
     path("requests/<uuid:request_uuid>/decline/", DeclineView.as_view(), name="sales-request-decline"),
     path("entries/<uuid:entry_uuid>/", EntryView.as_view(), name="sales-entry"),
     path("entries/<uuid:entry_uuid>/sell/", SellView.as_view(), name="sales-sell"),
+    path("entries/<uuid:entry_uuid>/sell/cost/", SellCostView.as_view(), name="sales-sell-cost"),
     path("entries/<uuid:entry_uuid>/holds/", HoldsView.as_view(), name="sales-holds"),
     path("kits/<int:kit_id>/", KitView.as_view(), name="sales-kit"),
     path("kits/<int:kit_id>/sell/", SellKitView.as_view(), name="sales-kit-sell"),
+    path("kits/<int:kit_id>/sell/cost/", SellKitCostView.as_view(), name="sales-kit-sell-cost"),
     path("kits/<int:kit_id>/holds/", KitHoldsView.as_view(), name="sales-kit-holds"),
     path("holds/<int:hold_id>/", HoldView.as_view(), name="sales-hold"),
     path("holds/<int:hold_id>/sell/", SellHoldView.as_view(), name="sales-hold-sell"),
+    path("holds/<int:hold_id>/sell/cost/", SellHoldCostView.as_view(), name="sales-hold-sell-cost"),
     path("sales/<int:sale_id>/undo/", UndoSaleView.as_view(), name="sales-undo"),
+    path("sales/<int:sale_id>/cost/", CostView.as_view(), name="sales-cost"),
     # Public: the token of the link to an inventory's sales page.
     path("public/<str:token>/", PublicSalesView.as_view(), name="sales-public-page"),
     path("public/<str:token>/offers/<uuid:public_id>/image/", PublicImageView.as_view(), name="sales-public-image"),

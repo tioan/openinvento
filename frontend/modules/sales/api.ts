@@ -88,6 +88,33 @@ export type NewHold = { quantity: number; note: string }
 /** A recorded piece that was sold, also after it is deleted. */
 export type SoldPiece = Pick<Piece, "serial_number" | "note">
 
+/** How a cost was found. Empty: it is unknown. currencies: bought in several, so there is no sum. */
+export type CostBasis = "" | "currencies" | "at_least" | "average" | "price" | "piece"
+
+/** What sold pieces had cost together, or null if that is unknown. */
+export type Cost = { cost: string | null; cost_currency: string; cost_basis: CostBasis }
+
+/** The cost of an article that is about to be sold, with the prices it was bought for, each for one piece. */
+export type ArticleCost = Cost & {
+  entry: string
+  entry_name: string
+  quantity: number
+  // How many of them count with their own price instead of the average.
+  own: number
+  // null if no price is known. known of the bought pieces have a price in this currency.
+  prices: { currency: string; average: string; lowest: string; highest: string; last: string; known: number; bought: number } | null
+  // Postage and discount couldn't be split in one of the purchases.
+  without_shares: boolean
+}
+
+/** What a sale would save as its cost. Only members who may see purchases get it. */
+export type SaleCost = { can_see: false } | (Cost & { can_see: true; items: ArticleCost[] })
+
+type SavedCost = Cost & {
+  // What was paid for all of it minus the cost, or null if one of them isn't exactly known or in another currency.
+  difference: string | null
+}
+
 export type Sale = {
   id: number
   entry: string | null
@@ -103,7 +130,8 @@ export type Sale = {
   items: (ItemOfKit & { pieces: SoldPiece[] })[]
   // Those of a kit are in its items.
   pieces: SoldPiece[]
-}
+  // Missing for members who may not see purchases.
+} & (SavedCost | { [key in keyof SavedCost]?: undefined })
 
 export type EntrySales = {
   inventory: string
@@ -262,12 +290,14 @@ export const salesApi = {
   withdraw: (entry: string) => deleteData<void>(`${base}entries/${entry}/`),
   recordedPieces: (target: SaleTarget) => fetchData<RecordedPieces[]>(`${base}${target}/sell/`),
   sell: (target: SaleTarget, sale: NewSale) => postData<Sale>(`${base}${target}/sell/`, sale),
+  cost: (target: SaleTarget, sale: Omit<NewSale, "price">) => postData<SaleCost>(`${base}${target}/sell/cost/`, sale),
   hold: (entry: string, hold: NewHold) => postData<Hold>(`${base}entries/${entry}/holds/`, hold),
   kits: (inventory: string) => fetchData<ListedKit[]>(`${base}inventories/${inventory}/kits/`),
   offerKit: (kit: number, offer: KitOfferInput) => putData<ListedKit>(`${base}kits/${kit}/`, offer),
   withdrawKit: (kit: number) => deleteData<void>(`${base}kits/${kit}/`),
   holdKit: (kit: number, hold: NewHold) => postData<Hold>(`${base}kits/${kit}/holds/`, hold),
   release: (hold: number) => deleteData<void>(`${base}holds/${hold}/`),
+  calculateCost: (sale: number) => postData<Sale>(`${base}sales/${sale}/cost/`),
   undo: (sale: number) => postData<void>(`${base}sales/${sale}/undo/`),
   settings: (inventory: string) => fetchData<SalesSettings>(`${base}inventories/${inventory}/`),
   changeSettings: (inventory: string, changes: ChangedSettings) =>

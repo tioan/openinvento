@@ -9,6 +9,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from inventory.models import SERIAL_NUMBER_MAX_LENGTH
+from modules.costs import Basis
 from modules.public_filters import PublicFilters
 from modules.public_links import OwnedPublicLink
 from modules.visitor_requests import RequestRetention, VisitorRequest
@@ -246,8 +247,27 @@ class HoldItem(models.Model):
         return f"{self.quantity} x {self.entry}"
 
 
-class Sale(models.Model):
-    """Pieces of an article, or kits, that were sold. It stays when they are deleted, and doesn't name the buyer."""
+class SavedCost(models.Model):
+    """What sold pieces of an article had cost together, from modules/costs.py at the time of the sale.
+
+    A later purchase doesn't change it, only CostView does. Not every member may see it, see costs.py.
+    """
+
+    # Room for the highest price times the highest number of pieces. Null while the basis has no amount.
+    cost = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    # Empty without a cost. It can differ from the currency of the sale.
+    cost_currency = models.CharField(max_length=3, blank=True)
+    cost_basis = models.CharField(max_length=10, choices=Basis.choices, default=Basis.UNKNOWN, blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class Sale(SavedCost):
+    """Pieces of an article, or kits, that were sold. It stays when they are deleted, and doesn't name the buyer.
+
+    The cost of a kit is saved with its items.
+    """
 
     inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="sales")
     entry = models.ForeignKey(
@@ -281,7 +301,7 @@ class Sale(models.Model):
         return f"{self.quantity} x {self.entry_name}"
 
 
-class SaleItem(models.Model):
+class SaleItem(SavedCost):
     """The pieces of an article that were sold in kits."""
 
     sale = models.ForeignKey(Sale, on_delete=models.CASCADE, related_name="items")

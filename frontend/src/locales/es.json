@@ -2119,6 +2119,29 @@
       "sold_one": "Unidad vendida: {{pieces}}",
       "sold_other": "Unidades vendidas: {{pieces}}"
     },
+    "cost": {
+      "title": "Coste",
+      "exact": "Coste: {{cost}}",
+      "average": "Coste: {{cost}} de media",
+      "atLeast": "Coste: al menos {{cost}}",
+      "unknown": "Coste: desconocido",
+      "currencies": "Coste: comprado en varias monedas",
+      "difference": "Diferencia: {{difference}}",
+      "differenceHint": "La diferencia es el precio de venta menos el coste. No incluye las comisiones ni el envío de la venta.",
+      "each": "Comprado por {{price}} cada unidad.",
+      "eachOnAverage": "Comprado por {{average}} de media cada unidad. Más bajo {{lowest}}, más alto {{highest}}, último {{last}}.",
+      "basedOn_one": "Calculado con {{count}} de {{bought}} unidades compradas. El precio de las demás se desconoce o está en otra moneda.",
+      "basedOn_other": "Calculado con {{count}} de {{bought}} unidades compradas. El precio de las demás se desconoce o está en otra moneda.",
+      "own_one": "{{count}} unidad elegida cuenta con su propio precio y el resto con la media.",
+      "own_other": "{{count}} unidades elegidas cuentan con su propio precio y el resto con la media.",
+      "onlyOwn_one": "El precio de la compra de esta unidad.",
+      "onlyOwn_other": "Los precios de las compras de estas unidades.",
+      "pieceUnknown": "No se conocen todos los precios.",
+      "withoutShares": "Sin envío ni descuento, porque se desconoce otro precio de la misma compra.",
+      "again": "Calcular de nuevo",
+      "againTitle": "Calcular de nuevo el coste de {{name}}",
+      "againConfirm": "¿Calcular de nuevo el coste con las compras tal como están ahora? Esto sustituye el coste guardado."
+    },
     "undo": "Deshacer",
     "undoTitle": "Deshacer la venta de {{name}}",
     "undoConfirm_one": "¿Deshacer esta venta? {{count}} unidad de «{{name}}» vuelve a las existencias.",
@@ -2174,7 +2197,10 @@
       "sales_request_all_or_nothing": "El comprador necesita todo junto, así que solo puedes aceptarlo todo.",
       "sales_request_closed": "La solicitud ya se respondió, se retiró o caducó.",
       "sales_request_not_available": "No se puede apartar todo.",
-      "sales_request_not_finished": "Solo se pueden eliminar las solicitudes terminadas."
+      "sales_request_not_finished": "Solo se pueden eliminar las solicitudes terminadas.",
+      "cost": "No se pudo calcular el coste.",
+      "sales_costs_hidden": "No puedes ver lo que costaron las cosas en este inventario.",
+      "sales_cost_article_gone": "El artículo ya no está en este inventario, así que su coste no se puede calcular de nuevo."
     },
     "kits": {
       "offers": "Kits en venta",

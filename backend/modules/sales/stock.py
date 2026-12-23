@@ -13,8 +13,10 @@ from django.utils import timezone
 from inventory.models import Piece
 from inventory.pieces import change_stock, locked_entries
 from modules import lending
+from modules.costs import CostQuestion, costs
 from openinvento.api_errors import ApiError, api_error
 
+from .costs import cost_fields
 from .kits import KitStock, kit_lines, kit_stock
 from .models import (
     Hold,
@@ -154,6 +156,10 @@ def _chosen_pieces(piece_ids, sold):
     return chosen
 
 
+def _cost_question(entry_id, quantity, recorded):
+    return CostQuestion(entry_id, quantity, tuple(piece.pk for piece in recorded))
+
+
 def _record_pieces(sale, pieces, item=None):
     SalePiece.objects.bulk_create(
         SalePiece(sale=sale, item=item, piece=piece, serial_number=piece.serial_number, note=piece.note) for piece in pieces
@@ -209,10 +215,11 @@ def sell(entry_id, inventory_id, user, quantity, price, pieces=(), hold_id=None)
         if held:
             _close_hold(held, stay_held)
         recorded = _chosen_pieces(pieces, {entry_id: quantity}).get(entry_id, [])
+        [cost] = costs(inventory_id, [_cost_question(entry_id, quantity, recorded)], currency_of(inventory_id))
         taken = _take(entry, offer, quantity, recorded)
         sale = Sale.objects.create(
             inventory_id=inventory_id, entry=entry, entry_name=entry.name, quantity=quantity, price=price,
-            currency=currency, sold_by=user, **taken,
+            currency=currency, sold_by=user, **taken, **cost_fields(cost),
         )
         _record_pieces(sale, recorded)
         return sale
@@ -245,12 +252,18 @@ def sell_kit(kit_id, inventory_id, user, quantity, price, pieces=(), hold_id=Non
             if held:
                 _close_hold(held, stay_held)
             recorded = _chosen_pieces(pieces, {line.entry.pk: quantity * line.quantity for line in lines})
+            found = costs(
+                inventory_id,
+                [_cost_question(line.entry.pk, quantity * line.quantity, recorded.get(line.entry.pk, [])) for line in lines],
+                currency_of(inventory_id),
+            )
             sold = [
                 SaleItem(
                     entry=line.entry, entry_name=line.entry.name, quantity=quantity * line.quantity,
                     **_take(line.entry, line.offer, quantity * line.quantity, recorded.get(line.entry.pk, [])),
+                    **cost_fields(cost),
                 )
-                for line in lines
+                for line, cost in zip(lines, found, strict=True)
             ]
             # Like an article: once there isn't a whole kit left, restocking alone doesn't offer it again.
             ended = any(item.ended_offer or item.entry.quantity < line.quantity for item, line in zip(sold, lines, strict=True))
@@ -268,13 +281,42 @@ def sell_kit(kit_id, inventory_id, user, quantity, price, pieces=(), hold_id=Non
             return sale
 
 
+def _items_to_sell(offer, held):
+    """Pairs of article and pieces, for one that is sold."""
+    if isinstance(offer, Offer):
+        return [(offer.entry, 1)]
+    return _held_items(held) if held else _kit_items(offer.pk, offer, offer.inventory_id)
+
+
 def recorded_to_sell(offer, held=None):
     """The recorded pieces to choose from when an offer, or what is held of it, is sold. The quantities are for one."""
-    if isinstance(offer, Offer):
-        items = [(offer.entry, 1)]
-    else:
-        items = _held_items(held) if held else _kit_items(offer.pk, offer, offer.inventory_id)
-    return recorded_pieces(items)
+    return recorded_pieces(_items_to_sell(offer, held))
+
+
+def costs_to_sell(offer, quantity, pieces=(), held=None):
+    """What sell() or sell_kit() would save as the cost, as triples of article, pieces and Cost. Changes nothing."""
+    items = [(entry, quantity * each) for entry, each in _items_to_sell(offer, held)]
+    recorded = _chosen_pieces(pieces, {entry.pk: count for entry, count in items})
+    questions = [_cost_question(entry.pk, count, recorded.get(entry.pk, [])) for entry, count in items]
+    found = costs(offer.inventory_id, questions, currency_of(offer.inventory_id))
+    return [(entry, count, cost) for (entry, count), cost in zip(items, found, strict=True)]
+
+
+def calculate_costs_again(sale):
+    """Replace the saved cost by what the purchases say now. An article that is gone keeps the one it has."""
+    pieces = {}
+    for pk, entry_id in Piece.objects.filter(pk__in=sale.pieces.values("piece")).values_list("pk", "entry"):
+        pieces.setdefault(entry_id, []).append(pk)
+    rows = [sale] if sale.kit_id is None else list(sale.items.select_related("entry"))
+    rows = [row for row in rows if row.entry is not None and row.entry.inventory_id == sale.inventory_id]
+    if not rows:
+        raise api_error(ApiError.SALES_COST_ARTICLE_GONE)
+    questions = [CostQuestion(row.entry_id, row.quantity, tuple(pieces.get(row.entry_id, ()))) for row in rows]
+    found = costs(sale.inventory_id, questions, sale.currency or currency_of(sale.inventory_id))
+    with transaction.atomic():
+        for row, cost in zip(rows, found, strict=True):
+            # Not save(): someone else may have undone the sale since.
+            type(row).objects.filter(pk=row.pk).update(**cost_fields(cost))
 
 
 def undo(sale):

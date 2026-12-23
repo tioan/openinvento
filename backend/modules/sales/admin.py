@@ -41,9 +41,15 @@ class HoldAdmin(admin.ModelAdmin):
     inlines = (HoldItemInline,)
 
 
+# Whoever decides about the purchases of an inventory also decides who sees what things had cost. Purchases aren't in the
+# admin site either.
+COST_FIELDS = ("cost", "cost_currency", "cost_basis")
+
+
 class SaleItemInline(admin.TabularInline):
     model = SaleItem
     extra = 0
+    exclude = COST_FIELDS
     raw_id_fields = ("entry",)
 
 
@@ -59,6 +65,7 @@ class SaleAdmin(admin.ModelAdmin):
     list_filter = ("sold_at",)
     search_fields = ("entry_name",)
     raw_id_fields = ("entry", "sold_by")
+    exclude = COST_FIELDS
     inlines = (SaleItemInline, SalePieceInline)
 
 
