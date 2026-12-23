@@ -258,4 +258,19 @@ def same_numbers_elsewhere(entry, pieces):
             elsewhere.setdefault(key, {})[other.pk] = {"uuid": str(other.pk), "name": other.name}
     return {key: list(entries.values()) for key, entries in elsewhere.items()}
 
+
+def serial_numbers_in_stock(inventory):
+    """The serial numbers of all articles that have one, by the id of the article: of pieces in stock or in the field."""
+    pieces = Piece.objects.filter(entry__inventory=inventory)
+    numbers, with_pieces = {}, set()
+    for entry_id, number, gone_at in pieces.order_by("created_at", "pk").values_list("entry_id", "serial_number", "gone_at"):
+        with_pieces.add(entry_id)
+        if number and gone_at is None:
+            numbers.setdefault(entry_id, []).append(number)
+    for value in _with_serial_number(_visible_field_values().filter(entry__inventory=inventory)):
+        # As soon as an article has pieces, only they count.
+        if value.entry_id not in with_pieces:
+            numbers.setdefault(value.entry_id, []).append(value.serial_number)
+    return numbers
+
 # endregion Finding serial numbers
