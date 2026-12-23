@@ -14,7 +14,7 @@ from inventory.serializers import InventoryEntrySerializer
 def inventory_tool_specs():
     """JSON-schema representation required by OpenAI-compatible and Gemini APIs."""
     return [
-        {"type": "function", "function": {"name": "search_entries", "description": "Find entries or locations by words in their name, description, codes or text fields. All words have to match, in any order, so use few. Use this first to find a location, then call list_contents to see everything stored inside it.", "parameters": {"type": "object", "properties": {"query": {"type": "string"}, "entry_type": {"type": "string", "enum": ["", "area", "shelf", "box", "article"]}, "limit": {"type": "integer"}}}}},
+        {"type": "function", "function": {"name": "search_entries", "description": "Find entries or locations by words in their name, description, codes or text fields. All words have to match, in any order, so use few. The words are not looked up in tags and categories: filter by those with tags and category, with names from list_tags and list_categories, and leave query empty if there is nothing else to look for. Use this first to find a location, then call list_contents to see everything stored inside it.", "parameters": {"type": "object", "properties": {"query": {"type": "string"}, "entry_type": {"type": "string", "enum": ["", "area", "shelf", "box", "article"]}, "category": {"type": "string", "description": "Only articles of this category."}, "tags": {"type": "array", "items": {"type": "string"}, "description": "Only entries that have all of these tags."}, "limit": {"type": "integer"}}}}},
         {"type": "function", "function": {"name": "list_contents", "description": "List all nested entries inside an area, shelf, or box. Use the location UUID or printed identifier returned by search_entries. Returns up to the requested limit and reports whether results were truncated.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "limit": {"type": "integer"}}, "required": ["identifier"]}}},
         {"type": "function", "function": {"name": "list_categories", "description": "List categories in this inventory.", "parameters": {"type": "object", "properties": {}}}},
         {"type": "function", "function": {"name": "list_tags", "description": "List tags in this inventory.", "parameters": {"type": "object", "properties": {}}}},
@@ -137,6 +137,24 @@ def _find_entry(entries, identifier):
     return result
 
 
+def _search_filters(inventory, args):
+    """The filters of search_entries. An unknown name is an error, so that a model doesn't report that nothing has it."""
+    category, tags = args.get("category") or "", args.get("tags") or []
+    if isinstance(tags, str):
+        tags = [tags]
+    if not isinstance(category, str) or not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+        raise ValueError("category must be a name and tags a list of names.")
+    wanted = {"category": [category] if category.strip() else [], "tag": [tag for tag in tags if tag.strip()]}
+    for name, model, tool in (("category", ArticleCategory, "list_categories"), ("tag", Tag, "list_tags")):
+        if not wanted[name]:
+            continue
+        known = {value.strip().lower() for value in model.objects.filter(inventory=inventory).values_list("name", flat=True)}
+        for value in wanted[name]:
+            if value.strip().lower() not in known:
+                raise ValueError(f"There is no {name} with this name: {value[:100]}. Call {tool} for the names.")
+    return wanted
+
+
 def _execute_inventory_tool(inventory, user, name, arguments):
     args = arguments if isinstance(arguments, dict) else {}
     entries = InventoryEntry.objects.filter(inventory=inventory)
@@ -146,12 +164,12 @@ def _execute_inventory_tool(inventory, user, name, arguments):
 
     context = {"request": SimpleNamespace(user=user, headers={})}
     if name == "search_entries":
-        query = str(args.get("query", ""))[:255]
+        query = str(args.get("query") or "")[:255]
         if args.get("entry_type"):
             entries = entries.filter(type=args["entry_type"])
         limit = max(1, min(int(args.get("limit", 20)), 50))
         # The same search as on the search page.
-        found, _ = search_entries(entries, query)
+        found, _ = search_entries(entries, query, _search_filters(inventory, args))
         by_id = entries.in_bulk(found[:limit])
         results = [by_id[pk] for pk in found[:limit] if pk in by_id]
         return InventoryEntrySerializer(results, many=True, context=context).data

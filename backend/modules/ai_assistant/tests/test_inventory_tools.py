@@ -2,7 +2,7 @@ from django.test import TestCase
 from rest_framework.exceptions import ValidationError
 
 from account_auth.models import CustomUser
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import ArticleCategory, Inventory, InventoryEntry, Tag
 from modules.ai_assistant.inventory_tools import execute_inventory_tool
 
 
@@ -152,3 +152,31 @@ class InventoryToolTests(TestCase):
         tool("update_entry", identifier=drill["uuid"], name="Impact driver")
         self.assertEqual(found("impact bosch"), ["Impact driver"])
         self.assertEqual([entry["name"] for entry in tool("list_contents", identifier=area["uuid"])["entries"]], ["Impact driver"])
+
+    def test_search_filters_by_tag_and_category(self):
+        def tool(tool_name, **arguments):
+            return execute_inventory_tool(self.inventory, self.user, tool_name, arguments)
+
+        category = ArticleCategory.objects.create(inventory=self.inventory, name="electronics")
+        tools, cables = (Tag.objects.create(inventory=self.inventory, name=name) for name in ("Tools", "Cables"))
+        other = Inventory.objects.create(name="Other inventory")
+        Tag.objects.create(inventory=other, name="Secret")
+        for name, tags, of_category in (
+            ("Cordless drill", (tools,), None), ("Soldering iron", (tools, cables), category), ("Tools catalog", (), category),
+        ):
+            InventoryEntry.objects.create(inventory=self.inventory, name=name, type="article", category=of_category).tags.set(tags)
+
+        def found(**arguments):
+            return [entry["name"] for entry in tool("search_entries", **arguments)]
+
+        self.assertEqual(found(tags=["Tools"]), ["Cordless drill", "Soldering iron"])
+        self.assertEqual(found(tags=[" tools", "CABLES"]), ["Soldering iron"])
+        self.assertEqual(found(tags="Tools"), ["Cordless drill", "Soldering iron"])
+        self.assertEqual(found(category="Electronics"), ["Soldering iron", "Tools catalog"])
+        self.assertEqual(found(query="iron", category="electronics", tags=["Tools"], entry_type="article"), ["Soldering iron"])
+        self.assertEqual(len(found(query="", category="", tags=[])), 3)
+        self.assertEqual(len(found(query=None, category=None, tags=None, entry_type="article")), 3)
+        # "Nothing found" would be a wrong answer to a wrong name.
+        for arguments, hint in (({"tags": ["Secret"]}, "list_tags"), ({"category": "Tools"}, "list_categories"), ({"tags": [1]}, "list of names")):
+            with self.assertRaisesMessage(ValueError, hint):
+                tool("search_entries", **arguments)
