@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import type { SlotProps } from "@/slots/slot-manager"
-import { announceArticleQuantity } from "@/utils/article-quantity"
+import { announceArticleQuantity, subscribeToArticleQuantity } from "@/utils/article-quantity"
 
 import { salesApi, salesErrorMessage, type EntrySales, type Hold, type StockMode } from "./api"
 import HoldDialog from "./HoldDialog"
@@ -56,7 +56,11 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
   // Translated when shown, so a language change doesn't load the card again.
   const [loadError, setLoadError] = useState<unknown>(null)
 
+  // Counts what is shown or being loaded, so a late answer doesn't replace something newer.
+  const latest = useRef(0)
+
   function show(loaded: EntrySales) {
+    latest.current += 1
     setCurrent(loaded)
     setDraft(loaded.offer && !loaded.offer.ended_at ? toDraft(loaded) : null)
   }
@@ -70,6 +74,19 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
     })
     return () => { active = false }
   }, [entryUuid])
+
+  // Another module, such as the purchases, can change the quantity while the card is open. What is typed stays.
+  const reloadStock = useEffectEvent(async (changed: string) => {
+    if (changed !== entryUuid) return
+    const reload = ++latest.current
+    try {
+      const loaded = await salesApi.entry(entryUuid)
+      if (reload === latest.current) setCurrent(loaded)
+    } catch {
+      // The card keeps the old quantity until the page is loaded again.
+    }
+  })
+  useEffect(() => subscribeToArticleQuantity(({ article }) => void reloadStock(article)), [])
 
   async function run(action: () => Promise<void>, fallbackKey: string) {
     setBusy(true)
