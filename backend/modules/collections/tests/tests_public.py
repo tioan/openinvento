@@ -74,7 +74,7 @@ class PublicTestCase(CollectionTestCase):
         """The view, the cover and the drill's photo, checked to work."""
         data = self.view().data
         urls = [f"/api/collections/public/{self.collection.public_token}/", data["cover"],
-                next(entry["image"] for entry in data["entries"] if entry["name"] == "Drill")]
+                next(entry["photos"][0] for entry in data["entries"] if entry["name"] == "Drill")]
         for url in urls:
             self.assertEqual(self.visitor.get(url).status_code, 200, url)
         return urls
@@ -96,11 +96,12 @@ class PublicViewTests(PublicTestCase):
             "description": "Ask me",
             "cover": f"/api/collections/public/{token}/cover/",
             "entries": [
-                {"id": ids["Bits"], "name": "Bits", "image": None, "availability": None,
-                 "can_choose_quantity": False, "offer": None},
+                {"id": ids["Bits"], "name": "Bits", "photos": [], "availability": None,
+                 "can_choose_quantity": False, "offer": None, "manufacturer": None, "category": None, "tags": []},
                 {"id": ids["Drill"], "name": "Drill",
-                 "image": f"/api/collections/public/{token}/entries/{ids['Drill']}/image/",
-                 "availability": None, "can_choose_quantity": False, "offer": None},
+                 "photos": [f"/api/collections/public/{token}/entries/{ids['Drill']}/image/"],
+                 "availability": None, "can_choose_quantity": False, "offer": None,
+                 "manufacturer": None, "category": None, "tags": []},
             ],
             "kits": [],
             "requests": None,
@@ -212,7 +213,9 @@ class PublicImageTests(PublicTestCase):
         # Photos from before uploads were cleaned still have it. save() would remove it.
         image = photo_with_location()
         self.drill.image.save(image.name, image, save=False)
-        type(self.drill).objects.filter(pk=self.drill.pk).update(image=self.drill.image.name)
+        type(self.drill).objects.filter(pk=self.drill.pk).update(
+            image=self.drill.image.name, image_is_clean=False, image_small="",
+        )
         with self.drill.image.open("rb") as stored:
             self.assertIn(b"SECRET garage", stored.read())  # Otherwise this test would prove nothing.
         self.publish()

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import FilterSettings from "@/components/filtered-list/FilterSettings"
 import PublicLink from "@/components/public-link/PublicLink"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -61,6 +62,15 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
       {collection.request_settings.can_show_offers && <p className="text-muted-foreground">{t("collections.offers.nameHint")}</p>}
       {link && <PublicLink link={link} busy={busy} onReplace={isOwner ? () => void replaceLink() : undefined} />}
       {isOwner && collection.is_public && <RequestSettingsFields collection={collection} busy={busy} run={run} />}
+      {collection.is_public && collection.filter_settings && (
+        <div className="border-t pt-4">
+          <FilterSettings
+            settings={collection.filter_settings} choices={collection.filter_settings.choices} hint={t("collections.filters.hint")}
+            manufacturerHint={t("collections.filters.manufacturerHint", { count: collection.filter_settings.choices.manufacturers })}
+            busy={busy} onSave={(changes) => void run(() => collectionsApi.updateFilters(collection.uuid, changes), "collections.errors.filters")}
+          />
+        </div>
+      )}
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>

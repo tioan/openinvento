@@ -733,10 +733,10 @@
       "title": "Vue publique",
       "badge": "Publique",
       "enable": "Partager par un lien public",
-      "enableHint": "Toute personne disposant du lien voit le nom, la description et l’image de couverture, ainsi que le nom et la photo de chaque entrée. Les emplacements et les autres informations ne sont jamais affichés.",
-      "memberHint": "Cette collection est publique. Toute personne disposant du lien voit son nom, sa description et son image de couverture, ainsi que le nom et la photo de chaque entrée.",
+      "enableHint": "Toute personne disposant du lien voit le nom, la description et l’image de couverture, ainsi que le nom et la photo de chaque entrée. Parmi les autres photos, uniquement celles que des membres ont rendues publiques. Les emplacements ne sont jamais affichés, et les autres informations seulement si vous les autorisez.",
+      "memberHint": "Cette collection est publique. Toute personne disposant du lien voit son nom, sa description et son image de couverture, ainsi que le nom et la photo de chaque entrée. Parmi les autres photos, uniquement celles que des membres ont rendues publiques.",
       "confirmTitle": "Rendre cette collection publique ?",
-      "confirmText": "Toute personne disposant du lien voit, sans se connecter, le nom, la description et l’image de couverture, ainsi que le nom et la photo de chaque entrée. Vous pouvez masquer certaines entrées dans la vue publique.",
+      "confirmText": "Toute personne disposant du lien voit, sans se connecter, le nom, la description et l’image de couverture, ainsi que le nom et la photo de chaque entrée. Parmi les autres photos, uniquement celles que des membres ont rendues publiques. Vous pouvez masquer certaines entrées dans la vue publique.",
       "sharedWarning": "Tous les membres de l’inventaire peuvent modifier cette collection. Si un membre ajoute une entrée, son nom et sa photo deviennent publics.",
       "confirm": "Rendre publique",
       "modeConfirm": "Autoriser tous les membres à la modifier ?",
@@ -752,7 +752,8 @@
       "available": "Disponible",
       "lentOut": "Prêté",
       "loanHint": "Si le module de prêts est activé, les visiteurs voient aussi si une entrée est disponible ou prêtée, mais pas qui l’a ni jusqu’à quand.",
-      "loanHintDays": "Les visiteurs voient aussi si une entrée est disponible ou prêtée et peuvent découvrir quels jours elle est occupée, mais pas qui l’a."
+      "loanHintDays": "Les visiteurs voient aussi si une entrée est disponible ou prêtée et peuvent découvrir quels jours elle est occupée, mais pas qui l’a.",
+      "search": "Rechercher dans cette collection"
     },
     "requests": {
       "title": "Demandes de prêt",
@@ -885,7 +886,8 @@
       "collection_request_period_taken": "Ce n’est pas libre à ces dates, ou pas dans cette quantité. Essayez d’autres dates.",
       "collection_request_all_or_nothing": "La personne a besoin de tout ensemble.",
       "addKit": "Impossible d’ajouter le kit.",
-      "collection_kit_not_found": "L’un des kits n’existe plus, est vide ou appartient à un autre inventaire."
+      "collection_kit_not_found": "L’un des kits n’existe plus, est vide ou appartient à un autre inventaire.",
+      "filters": "Impossible d’enregistrer les filtres."
     },
     "kits": {
       "title": "Kits",
@@ -898,6 +900,11 @@
       "show": "Afficher ce qui est à vendre",
       "showHint": "Les visiteurs voient aussi le prix des entrées à vendre, tant que la page de vente est publique. Si elle accepte les demandes, ils peuvent indiquer qu’un article les intéresse. Cela ouvre la page de vente : ils obtiennent donc aussi son lien.",
       "nameHint": "Si la page de vente est publique et qu’un élément de cette collection est à vendre, les visiteurs peuvent aussi y lire le nom de la collection."
+    },
+    "filters": {
+      "hint": "Toute personne ayant le lien voit les noms choisis ici et les entrées auxquelles ils correspondent. Si vous en renommez un plus tard, le nouveau nom est public. Les nouvelles catégories et étiquettes restent privées tant que vous ne les choisissez pas.",
+      "manufacturerHint_one": "{{count}} fabricant dans les entrées visibles par les visiteurs",
+      "manufacturerHint_other": "{{count}} fabricants dans les entrées visibles par les visiteurs"
     }
   },
   "filteredList": {
@@ -1344,7 +1351,7 @@
       "title": "Autres photos pour les acheteurs",
       "showAll": "Tout afficher",
       "hideAll": "Tout masquer",
-      "hint": "L’image de l’article est toujours visible. Touchez une photo pour l’afficher ou la masquer.",
+      "hint": "L’image de l’article est toujours visible. Les photos choisies ici sont affichées sur toutes les pages publiques de cet article. Touchez une photo pour l’afficher ou la masquer.",
       "visible": "Autres photos visibles : {{visible}} sur {{count}}.",
       "toggle": "Montrer la photo {{number}} aux acheteurs"
     },

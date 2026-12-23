@@ -15,12 +15,14 @@ type CardPhotosProps = {
   // Whether the browser may keep the photos.
   keep?: boolean
   onOpen?: () => void
+  // The shape of the card's photo.
+  aspect?: string
   // Without any photo.
   placeholder: ReactNode
 }
 
 /** The photo of an article on its card, or one of each article of a kit. A click shows all of them as tiles, or a single one in full size. */
-export default function CardPhotos({ name, articles, keep = false, onOpen, placeholder }: CardPhotosProps) {
+export default function CardPhotos({ name, articles, keep = false, onOpen, aspect = "aspect-[4/3]", placeholder }: CardPhotosProps) {
   const { t } = useTranslation()
   const [openIndex, setOpenIndex] = useState<number | null>(null)
   const [overviewOpen, setOverviewOpen] = useState(false)
@@ -34,7 +36,7 @@ export default function CardPhotos({ name, articles, keep = false, onOpen, place
         className="relative block w-full cursor-zoom-in focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
         onClick={() => { if (photos.length > 1) setOverviewOpen(true); else setOpenIndex(0); onOpen?.() }}
       >
-        <span className={`grid aspect-[4/3] w-full gap-px ${shown.length > 1 ? "grid-cols-2" : ""}`}>
+        <span className={`grid ${aspect} w-full gap-px ${shown.length > 1 ? "grid-cols-2" : ""}`}>
           {shown.map((path) => <CardPhoto key={path} src={photoUrl(path, { small: true, keep })} className="size-full min-h-0 min-w-0 object-cover" />)}
         </span>
         {photos.length > shown.length && (

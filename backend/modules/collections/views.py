@@ -1,5 +1,6 @@
 import uuid
 
+from django.db import transaction
 from django.db.models import Count, Exists, F, OuterRef, Q
 from django.http import FileResponse, Http404
 from rest_framework import serializers, status, viewsets
@@ -24,6 +25,7 @@ from .serializers import (
     CollectionDetailSerializer,
     CollectionSerializer,
     CoverSerializer,
+    FilterSettingsSerializer,
     collection_permissions,
 )
 
@@ -241,6 +243,16 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         collection.replace_link()
         return self.respond_with(collection)
 
+    @action(detail=True, methods=("patch",), url_path="public/filters")
+    def filter_settings(self, request, pk=None):
+        """What visitors can filter by. Its names are public, so only the owner releases them."""
+        collection = self.get_object()
+        self.check_is_owner(collection)
+        serializer = FilterSettingsSerializer(collection, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.respond_with(collection)
+
     @action(detail=True, methods=("post",))
     def transfer(self, request, pk=None):
         """Passes the collection on to another member of its inventory: {"owner": <user uuid>}."""
@@ -256,14 +268,19 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
     def take_over(self, request, pk=None):
         """Makes the user the owner of a collection whose owner is gone, and the collection private.
 
-        Visitors can't send loan requests or see offers either until the new owner allows it. {"keep_link": true} keeps the public
-        link for when the new owner makes the collection public again. Otherwise the next one is new.
+        Visitors can't send loan requests, see offers or filter either until the new owner allows it. {"keep_link": true}
+        keeps the public link for when the new owner makes the collection public again. Otherwise the next one is new.
         """
         collection = self.get_object()
         serializer = TakeOverSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        if not collection.take_over(request.user, serializer.validated_data["keep_link"], requests_enabled=False, show_offers=False):
-            raise api_error(ApiError.COLLECTION_HAS_OWNER)
+        keep_link = serializer.validated_data["keep_link"]
+        reset = {"requests_enabled": False, "show_offers": False, "show_manufacturer": False}
+        with transaction.atomic():
+            if not collection.take_over(request.user, keep_link, **reset):
+                raise api_error(ApiError.COLLECTION_HAS_OWNER)
+            collection.public_categories.clear()
+            collection.public_tags.clear()
         return self.respond_with(collection)
 
     @action(detail=True, methods=("get", "put", "delete"))

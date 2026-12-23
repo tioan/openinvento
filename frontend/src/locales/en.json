@@ -733,10 +733,10 @@
       "title": "Public view",
       "badge": "Public",
       "enable": "Share through a public link",
-      "enableHint": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry. Locations and other details are never shown.",
-      "memberHint": "This collection is public. Anyone with the link sees its name, description and cover image, and the name and photo of each entry.",
+      "enableHint": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry. Of the further photos, only the ones that members made public. Locations are never shown, and other details only if you release them.",
+      "memberHint": "This collection is public. Anyone with the link sees its name, description and cover image, and the name and photo of each entry. Of the further photos, only the ones that members made public.",
       "confirmTitle": "Make this collection public?",
-      "confirmText": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry, without signing in. You can hide single entries from the public view.",
+      "confirmText": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry, without signing in. Of the further photos, only the ones that members made public. You can hide single entries from the public view.",
       "sharedWarning": "All members of the inventory can edit this collection. Any member who adds an entry makes its name and photo public.",
       "confirm": "Make public",
       "modeConfirm": "Let all members edit it?",
@@ -752,7 +752,8 @@
       "available": "Available",
       "lentOut": "Lent out",
       "loanHint": "If the loans module is on, visitors also see whether an entry is available or lent out, but not who has it or until when.",
-      "loanHintDays": "Visitors also see whether an entry is available or lent out, and can find out on which days it is taken, but not who has it."
+      "loanHintDays": "Visitors also see whether an entry is available or lent out, and can find out on which days it is taken, but not who has it.",
+      "search": "Search this collection"
     },
     "requests": {
       "title": "Loan requests",
@@ -885,7 +886,8 @@
       "collection_request_period_taken": "It isn't free on these days, or not in this quantity. Try other days.",
       "collection_request_all_or_nothing": "The visitor needs everything together.",
       "addKit": "The kit couldn't be added.",
-      "collection_kit_not_found": "One of the kits doesn't exist any more, is empty or belongs to another inventory."
+      "collection_kit_not_found": "One of the kits doesn't exist any more, is empty or belongs to another inventory.",
+      "filters": "Could not save the filters."
     },
     "kits": {
       "title": "Kits",
@@ -898,6 +900,11 @@
       "show": "Show what is for sale",
       "showHint": "Visitors also see the price of entries that are for sale, as long as the sales page is public. If it takes requests, they can say that they’re interested. That opens the sales page, so they get its link too.",
       "nameHint": "If the sales page is public and something in this collection is for sale, visitors can also read the name of the collection there."
+    },
+    "filters": {
+      "hint": "Everyone with the link sees the names you choose here, and which entries have them. If you rename one later, the new name is public. New categories and tags stay private until you choose them.",
+      "manufacturerHint_one": "{{count}} manufacturer in the entries visitors see",
+      "manufacturerHint_other": "{{count}} manufacturers in the entries visitors see"
     }
   },
   "filteredList": {
@@ -1344,7 +1351,7 @@
       "title": "Further photos for buyers",
       "showAll": "Show all",
       "hideAll": "Hide all",
-      "hint": "Buyers always see the image of the article. Tap a photo to show or hide it.",
+      "hint": "Buyers always see the image of the article. The photos you choose here are shown on every public page of this article. Tap a photo to show or hide it.",
       "visible": "Buyers see {{visible}} of {{count}} further photos.",
       "toggle": "Show photo {{number}} to buyers"
     },

@@ -23,6 +23,8 @@ urlpatterns = [
     path("public/<str:token>/cover/", PublicCoverView.as_view(), name="collection-public-cover"),
     path("public/<str:token>/entries/<uuid:public_id>/image/", PublicEntryImageView.as_view(),
          name="collection-public-entry-image"),
+    path("public/<str:token>/entries/<uuid:public_id>/photos/<uuid:photo_id>/", PublicEntryImageView.as_view(),
+         name="collection-public-entry-photo"),
     path("public/<str:token>/entries/<uuid:public_id>/requests/", PublicEntryRequestView.as_view(),
          name="collection-public-entry-request"),
     path("public/<str:token>/entries/<uuid:public_id>/busy/", PublicEntryBusyView.as_view(),

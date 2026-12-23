@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import { GlobeIcon } from "lucide-react"
 
+import { PublicPhotoPicker } from "@/components/inventory/public-photo-picker"
 import type { SlotProps } from "@/slots/slot-manager"
 
 import { collectionErrorMessage, collectionsApi, type Collection } from "./api"
@@ -11,10 +12,10 @@ import { collectionErrorMessage, collectionsApi, type Collection } from "./api"
 export default function CollectionsCard({ entryUuid, entryType }: SlotProps["entry-details"]) {
   if (entryType !== "article" && entryType !== "box") return null
   // Entry pages stay mounted when navigating to another entry; a new card keeps one entry's state off the next.
-  return <EntryCollectionsCard key={entryUuid} entryUuid={entryUuid} />
+  return <EntryCollectionsCard key={entryUuid} entryUuid={entryUuid} isArticle={entryType === "article"} />
 }
 
-function EntryCollectionsCard({ entryUuid }: { entryUuid: string }) {
+function EntryCollectionsCard({ entryUuid, isArticle }: { entryUuid: string; isArticle: boolean }) {
   const { t } = useTranslation()
   const [collections, setCollections] = useState<Collection[] | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -84,6 +85,7 @@ function EntryCollectionsCard({ entryUuid }: { entryUuid: string }) {
         </ul>
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {isArticle && collections.some((collection) => collection.is_public && collection.has_entry) && <PublicPhotoPicker entryUuid={entryUuid} />}
     </section>
   )
 }

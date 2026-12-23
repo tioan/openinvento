@@ -52,7 +52,9 @@ class PublicLoanStatusTests(PublicTestCase):
         response = self.view()
 
         for entry in response.json()["entries"]:
-            self.assertEqual(set(entry), {"id", "name", "image", "availability", "can_choose_quantity", "offer"})
+            self.assertEqual(set(entry), {
+                "id", "name", "photos", "availability", "can_choose_quantity", "offer", "manufacturer", "category", "tags",
+            })
         body = response.content.decode()
         for private in ("SECRET", "2031", "2030", self.member.username, str(self.member.uuid)):
             self.assertNotIn(private, body)
