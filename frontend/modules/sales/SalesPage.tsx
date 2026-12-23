@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
 import { ImageIcon } from "lucide-react"
 
+import CardPhoto from "@/components/card-photo"
 import FilterFields from "@/components/filtered-list/FilterFields"
 import { filterOptions, filterTexts, matchesFilters, readFilters, writeFilters, type Filters } from "@/components/filtered-list/filters"
 import { matches, SEARCH_FROM, STEP } from "@/components/filtered-list/search"
@@ -10,7 +11,7 @@ import SearchField from "@/components/filtered-list/SearchField"
 import ShowMore from "@/components/filtered-list/ShowMore"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
-import { getMediaUrl } from "@/utils/api/base"
+import { getSmallPhotoUrl } from "@/utils/api/base"
 
 import { salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type PurchaseRequest, type Sale, type SalesSettings, type ViewTotals } from "./api"
 import CurrencySelect from "./CurrencySelect"
@@ -166,11 +167,11 @@ function InventorySales({ inventory }: { inventory: string }) {
         ) : (
           <ul className="grid gap-2">
             {offers.slice(0, shownOffers).map((offer) => {
-              const image = getMediaUrl(offer.image)
+              const image = getSmallPhotoUrl(offer.image)
               return (
                 <li key={offer.entry} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
                   {image
-                    ? <img src={image} alt="" loading="lazy" className="size-12 shrink-0 rounded-lg object-cover" />
+                    ? <CardPhoto src={image} className="size-12 shrink-0 rounded-lg object-cover" />
                     : <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-muted/40"><ImageIcon className="size-5 text-muted-foreground" /></span>}
                   <div className="min-w-0 flex-1 basis-40">
                     <Link to={`/app/articles/${offer.entry}`} className="block truncate font-medium hover:text-primary">{offer.entry_name}</Link>

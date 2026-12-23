@@ -59,6 +59,11 @@ export function getMediaUrl(path: string | null | undefined) {
   return buildUrl(path)
 }
 
+/** The small version of the photo of an entry, for lists and cards. */
+export function getSmallPhotoUrl(image: string | null | undefined) {
+  return getMediaUrl(image ? `${image}?small=1` : null)
+}
+
 function getCookie(name: string) {
   if (typeof document === "undefined") {
     return null
