@@ -1,0 +1,122 @@
+import { expect, test, type Page } from '@playwright/test'
+import { hasText, t } from '../support.ts'
+import { call, Fixtures, selectedInventory } from './api.ts'
+import { button, expectFitsOnPhone } from './helpers.ts'
+
+test.skip(!hasText('search.allInventories'), 'the search has no filters')
+
+let fixtures: Fixtures
+const stamp = () => String(Date.now())
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/app/areas')
+  await expect(page.getByRole('heading', { name: 'Garage', exact: true })).toBeVisible()
+  fixtures = new Fixtures(page, (await selectedInventory(page)).uuid)
+})
+test.afterEach(() => fixtures.remove())
+
+const results = (page: Page) => page.getByRole('main').getByRole('heading', { level: 3 })
+const chip = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name, exact: true })
+
+async function search(page: Page, text: string) {
+  await page.getByRole('searchbox').fill(text)
+  await page.locator('main form button[type=submit]').click()
+}
+
+async function choose(page: Page, list: string, option: string) {
+  await page.getByRole('main').getByRole('combobox', { name: new RegExp(`^${list}`) }).click()
+  await page.getByRole('option', { name: option }).click()
+  await page.keyboard.press('Escape')
+}
+
+test('find entries of all types by words in any order', async ({ page }) => {
+  const id = stamp()
+  const area = await fixtures.entry(`Müller Werkstatt ${id}`, { type: 'area' })
+  const shelf = await fixtures.entry(`Shelf ${id}`, { type: 'shelf', parent: area })
+  await fixtures.entry(`Box ${id}`, { type: 'box', parent: shelf })
+  const article = await fixtures.entry(`Drill ${id}`, { description: 'Green, from Müller' })
+
+  await page.goto('/app/search')
+  await search(page, `${id} mueller`)
+  await expect(results(page)).toHaveText([`Müller Werkstatt ${id}`, `Drill ${id}`])
+  await expect(page).toHaveURL(new RegExp(`q=${id}\\+mueller&inventory=`))
+  await search(page, id)
+  await expect(results(page)).toHaveText([`Box ${id}`, `Drill ${id}`, `Müller Werkstatt ${id}`, `Shelf ${id}`])
+
+  // A shelf is shown on the page of its area.
+  await results(page).filter({ hasText: 'Shelf' }).click()
+  await expect(page).toHaveURL(new RegExp(`/app/areas/${area}$`))
+  await page.goBack()
+  await results(page).filter({ hasText: 'Drill' }).click()
+  await expect(page).toHaveURL(new RegExp(`/app/articles/${article}$`))
+  await page.goBack()
+  await search(page, `nothing ${id}`)
+  await expect(page.getByText(t('search.empty'))).toBeVisible()
+})
+
+test('filter with and without a text, and share the address', async ({ page, browser }) => {
+  const id = stamp()
+  const tools = await fixtures.create('article-categories', { name: `Tools ${id}` })
+  const toys = await fixtures.create('article-categories', { name: `Toys ${id}` })
+  const loud = await fixtures.create('tags', { name: `Loud ${id}`, color: '#ff0000' })
+  const garden = await fixtures.create('tags', { name: `Garden ${id}`, color: '#00ff00' })
+  await fixtures.entry(`Drill ${id}`, { category: tools, tags: [loud, garden], manufacturer: `Bosch ${id}` })
+  await fixtures.entry(`Saw ${id}`, { category: tools, tags: [loud], manufacturer: `BOSCH ${id}` })
+  await fixtures.entry(`Train ${id}`, { category: toys, tags: [loud] })
+
+  await page.goto('/app/search')
+  await choose(page, t('search.category'), `Tools ${id} (2)`)
+  await expect(results(page)).toHaveText([`Drill ${id}`, `Saw ${id}`])
+  await expect(page.getByRole('status')).toHaveText(t('filteredList.found_other', { count: 2 }))
+  await choose(page, t('search.category'), `Toys ${id} (1)`)
+  await expect(results(page)).toHaveCount(3)
+  await chip(page, `Garden ${id} (1)`).click()
+  await expect(results(page)).toHaveText([`Drill ${id}`])
+  await expect(chip(page, `Garden ${id} (1)`)).toHaveAttribute('aria-pressed', 'true')
+  await expectFitsOnPhone(page)
+
+  // The address has everything, also for somebody else.
+  const context = await browser.newContext({ storageState: await page.context().storageState() })
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await expect(results(other)).toHaveText([`Drill ${id}`])
+  await context.close()
+
+  await page.goBack()
+  await expect(results(page)).toHaveCount(3)
+  await button(page, 'filteredList.reset').click()
+  await expect(page.getByText(`(3)`).first()).toBeVisible()
+  await expect(page).not.toHaveURL(/type=|tag=/)
+  await choose(page, t('filteredList.manufacturer'), `(2)`)
+  await expect(results(page)).toHaveText([`Drill ${id}`, `Saw ${id}`])
+})
+
+test('search all inventories and open a result of another one', async ({ page }) => {
+  const id = stamp()
+  const inventory = await call(page, 'POST', '/api/inventories/', { name: `Club ${id}` })
+  const club = new Fixtures(page, inventory.uuid)
+  await club.entry(`Tent ${id}`, { type: 'area' })
+  await fixtures.entry(`Tent at home ${id}`)
+
+  await page.goto(`/app/search?q=${id}`)
+  await expect(results(page)).toHaveText([`Tent at home ${id}`])
+  await page.getByRole('main').getByLabel(t('search.inventory')).selectOption({ label: t('search.allInventories') })
+  await expect(results(page)).toHaveCount(2)
+  await expect(page.getByText(`Club ${id}`).last()).toBeVisible()
+  await results(page).filter({ hasText: `Tent ${id}` }).click()
+  await expect(page.getByRole('heading', { name: `Tent ${id}`, level: 1 })).toBeVisible()
+  await page.evaluate((home) => {
+    for (const [key, value] of Object.entries(localStorage)) if (/^[0-9a-f-]{36}$/.test(value)) localStorage.setItem(key, home)
+  }, fixtures.inventory)
+  await club.remove()
+})
+
+test('load more results while scrolling', async ({ page }) => {
+  const id = stamp()
+  for (let number = 1; number <= 30; number++) await fixtures.entry(`Screw ${String(number).padStart(2, '0')} ${id}`)
+  await page.goto(`/app/search?q=${id}`)
+  await expect(results(page).first()).toBeVisible()
+  await results(page).last().scrollIntoViewIfNeeded()
+  await expect(results(page)).toHaveCount(30)
+  await expect(results(page).last()).toHaveText(`Screw 30 ${id}`)
+})
