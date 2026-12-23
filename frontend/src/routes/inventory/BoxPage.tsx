@@ -13,6 +13,7 @@ import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view
 import { InventoryDraggable } from "@/components/inventory/inventory-dnd"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
 import { inventoryApi, type Area, type Article, type Box, type Shelf } from "@/utils/api/inventory"
+import { EntryHistoryCard } from "@/components/inventory/entry-history"
 import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
@@ -182,6 +183,7 @@ export default function BoxPage() {
           </div></EntrySelection>
         )}
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
+        <EntryHistoryCard entryUuid={box.uuid} createdAt={box.created_at} updatedAt={box.updated_at} className="mt-4" />
       </>}
       {area && box && !identifierOpen && !editOpen && <FloatingCreateButton areaId={area.uuid} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
       {box && (

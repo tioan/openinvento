@@ -8,7 +8,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser, InstanceSettings
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import EntryHistory, Inventory, InventoryEntry
 from modules.ai_assistant.models import AIAssistantSettings
 from test_support import CREDENTIAL
 from third_party_providers.models import ThirdPartyProvider
@@ -67,6 +67,24 @@ class LLMChatProviderTests(TestCase):
         self.assertEqual(response.json(), {"reply": "Check the workshop.", "entries": []})
         self.assertEqual(post.call_args.args[0], "https://api.openai.com/v1/chat/completions")
         self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer test-key")
+
+    def test_what_the_chat_changes_is_in_the_history(self):
+        provider = self.create_provider("openai", api_key="test-key")
+        call = {"id": "1", "type": "function", "function": {
+            "name": "create_entry", "arguments": '{"name": "Shed", "entry_type": "area"}',
+        }}
+        answers = [{"content": None, "role": "assistant", "tool_calls": [call]}, {"content": "Done."}]
+        upstreams = [
+            SimpleNamespace(
+                status_code=200, json=lambda message=message: {"choices": [{"message": message}]}, raise_for_status=Mock(),
+            )
+            for message in answers
+        ]
+        with patch("requests.post", side_effect=upstreams):
+            response = self.chat(provider)
+        self.assertEqual(response.status_code, 200, response.content)
+        row = EntryHistory.objects.get()
+        self.assertEqual((row.entry_name, row.kind, row.user, row.source), ("Shed", "entry_created", self.user, "ai_chat"))
 
     def test_chat_error_includes_upstream_message_without_api_key(self):
         provider = self.create_provider("openai", api_key="test-key")

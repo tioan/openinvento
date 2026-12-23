@@ -55,10 +55,23 @@ class UserAPIKey(AbstractAPIKey):
     scope = models.CharField(max_length=10, choices=ApiKeyScope.choices, default=ApiKeyScope.WRITE)
 
 
+class EntryHistoryKept(models.TextChoices):
+    """How long the history of entries is kept. OFF records nothing new and leaves what is there."""
+
+    FOREVER = "forever", "Forever"
+    ONE_YEAR = "1_year", "1 year"
+    TWO_YEARS = "2_years", "2 years"
+    FIVE_YEARS = "5_years", "5 years"
+    OFF = "off", "Off"
+
+
 class InstanceSettings(models.Model):
     allow_email_login = models.BooleanField(default=False)
     enabled_modules = models.JSONField(default=list, blank=True)
     qr_codes_include_url = models.BooleanField(default=True)
+    entry_history = models.CharField(max_length=10, choices=EntryHistoryKept.choices, default=EntryHistoryKept.FOREVER)
+    # Otherwise the name of a deleted account disappears from the history.
+    history_keeps_names = models.BooleanField(default=False)
 
     @classmethod
     def get_solo(cls):

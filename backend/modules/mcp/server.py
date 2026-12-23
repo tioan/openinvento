@@ -7,6 +7,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field
 
+from inventory.entry_events import Source, entry_changes_by
 from modules.ai_assistant.inventory_tools import execute_inventory_tool
 
 
@@ -24,7 +25,11 @@ class EntryBatchItem(BaseModel):
     icon: str = ""
 
 
-def create_server(inventory):
+def create_server(token):
+    inventory = token.inventory
+    # Whoever created the token: what happens here is done in their name.
+    user = token.created_by
+
     # These typed wrappers define MCP's public JSON schemas. All operation logic
     # delegates to the same functions used by the internal AI chat.
     server = FastMCP(
@@ -37,11 +42,14 @@ def create_server(inventory):
         # DNS rebinding either way, because every request needs a bearer token.
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
-    user = inventory.users.first()
+
+    def execute(name, arguments):
+        with entry_changes_by(user, Source.MCP, token.name):
+            return execute_inventory_tool(inventory, user, name, arguments)
 
     async def run_tool(name, arguments):
         # FastMCP runs in the event loop, where Django refuses to use the database.
-        return await sync_to_async(execute_inventory_tool, thread_sensitive=True)(inventory, user, name, arguments)
+        return await sync_to_async(execute, thread_sensitive=True)(name, arguments)
 
     @server.tool()
     async def search_entries(query: str = "", entry_type: str = "", limit: int = 20, category: str = "",

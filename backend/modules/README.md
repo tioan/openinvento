@@ -323,20 +323,30 @@ register_entry_event_handler("<module-name>", store_for_later)
 ```
 
 The handler gets an `EntryEvent` with `kind`, `entry`, `changes` (the values
-before and after, by field) and `user`. As for notifications, it runs in the same
+before and after, by field), `user`, `source` (one of `Source`, for example `app`
+or `api_key`) and `source_name` (the name of the key or token). `moved_from` is the
+ID of the inventory the entry was in before, if the same change moved it to another
+one: what it was there is not for the members of the new one. As for notifications, it runs in the same
 transaction as the change and only stores what it has to do. It also runs while
 its module is disabled, so it checks that itself.
+
+Core stores these events as the history of the entry, which every member of the
+inventory can see. A module whose data not every member may see doesn't put it into
+the entry.
 
 A module that changes entries itself without `InventoryEntrySerializer` wraps the
 change, so that the others hear about it:
 
 ```python
-from inventory.entry_events import entry_changes_by, track_entry_changes
+from inventory.entry_events import track_entry_changes
 
-with entry_changes_by(request.user), track_entry_changes(entry):
+with track_entry_changes(entry):
     entry.quantity -= 1
     entry.save()
 ```
+
+Who did it comes from the request. Only code without one names the person, with
+`entry_changes_by(user, source)`.
 
 ## Daily jobs
 

@@ -522,8 +522,8 @@ export const inventoryApi = {
   deletePiece: (uuid: string) => deleteData<void>(`/api/pieces/${uuid}/`),
   deleteThirdPartyProvider: (uuid: string) =>
     deleteData<void>(`/api/third-party-providers/${uuid}/`),
-  exportInventoryCsv: (inventory: string) =>
-    downloadFile(`/api/inventories/${inventory}/export/`, `inventory-${inventory}-csv-export.zip`),
+  exportInventoryCsv: (inventory: string, historyNames: boolean) =>
+    downloadFile(`/api/inventories/${inventory}/export/?history_names=${historyNames}`, `inventory-${inventory}-csv-export.zip`),
   importInventory: (inventory: string, payload: InventoryImportPayload) =>
     postData<ImportInventoryResult>(`/api/inventories/${inventory}/import/`, payload),
   generateCodesPdf: (options: CodePdfOptions) =>

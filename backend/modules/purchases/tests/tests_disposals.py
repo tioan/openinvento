@@ -515,3 +515,24 @@ class DisposalAccessTests(DisposalsTestCase):
 
     def test_the_day_is_the_one_that_was_entered(self):
         self.assertEqual(Disposal.objects.get().disposed_on, date(2026, 5, 4))
+
+
+class HistoryTests(DisposalsTestCase):
+    """The history of the entry has the stock and who changed it, and nothing that says it was a purchase."""
+
+    def test_every_change_of_the_stock_has_its_person(self):
+        purchase = self.purchase(self.line("50.00", quantity=5, kind="stock"), shop="Secret shop")
+        returned = self.give_back(purchase, quantity=2, refund="20.00", note="Secret note")
+        self.call(self.recorder, "delete", f"returns/{returned}/")
+        self.undo(self.dispose(3, note="Secret note"))
+        client = APIClient()
+        client.force_authenticate(self.member)
+        response = client.get(f"/api/entries/{self.article.pk}/history/")
+        rows = response.json()["results"][::-1]
+        self.assertEqual(
+            [(change["before"], change["after"]) for row in rows for change in row["changes"]],
+            [(10, 15), (15, 13), (13, 15), (15, 12), (12, 15)],
+        )
+        self.assertEqual({(row["user"], row["source"], row["kind"]) for row in rows}, {("recorder", "app", "entry_quantity_changed")})
+        for private in ("Secret", "50.00", "purchase", "stolen"):
+            self.assertNotIn(private, response.content.decode())

@@ -1403,7 +1403,23 @@
       "generalSettingsDescription": "Connexion par e-mail et URL dans les codes QR.",
       "maintenance": "Maintenance",
       "maintenanceDescription": "Sauvegardez cette instance ou recherchez des mises à jour.",
-      "userManagementDescription": "Créez, modifiez et supprimez des comptes utilisateur."
+      "userManagementDescription": "Créez, modifiez et supprimez des comptes utilisateur.",
+      "history": {
+        "deleteConfirm": "Les modifications plus anciennes seront supprimées définitivement chaque jour. Les conserver pendant : {{time}} ?",
+        "description": "Enregistre qui a créé, modifié, déplacé ou supprimé des entrées. Tous les membres d’un inventaire peuvent le voir.",
+        "keep": {
+          "1_year": "1 an",
+          "2_years": "2 ans",
+          "5_years": "5 ans",
+          "forever": "Sans limite",
+          "off": "Ne pas enregistrer les nouvelles modifications"
+        },
+        "keepLabel": "Conserver les modifications",
+        "keepNames": "Conserver les noms des comptes supprimés",
+        "keepNamesDescription": "Sinon, l’historique affiche « Compte supprimé ». Ne vaut que pour les comptes supprimés pendant que cette option est activée.",
+        "namesConfirm": "Les noms des comptes supprimés conservés jusqu’ici seront retirés définitivement de l’historique. Continuer ?",
+        "title": "Historique des entrées"
+      }
     },
     "adminTab": "Paramètres d’administration (instance)",
     "qrCodesIncludeUrl": "URL dans les codes QR",
@@ -2945,5 +2961,63 @@
     "showMore": "Afficher plus",
     "openPhotos_one": "Ouvrir la photo de {{name}}",
     "openPhotos_other": "Ouvrir {{count}} photos de {{name}}"
+  },
+  "history": {
+    "all": "Toutes les modifications",
+    "cameFromInventory": "Venu d’un autre inventaire",
+    "changed": "{{field}} : {{before}} → {{after}}",
+    "createdBy": "Créé par {{name}}, {{date}}",
+    "createdOn": "Créé le {{date}}",
+    "deletedAccount": "Compte supprimé",
+    "deletedAccountNamed": "{{name}} (compte supprimé)",
+    "description": "Qui a créé, modifié, déplacé ou supprimé des entrées de cet inventaire.",
+    "empty": "Aucune modification enregistrée pour l’instant.",
+    "everybody": "Tout le monde",
+    "exportNames": "Nommer les personnes dans l’historique (history.csv)",
+    "fields": {
+      "barcodes": "Codes-barres",
+      "category": "Catégorie",
+      "description": "Description",
+      "icon": "Icône",
+      "identifier": "Identifiant",
+      "name": "Nom",
+      "quantity": "Quantité",
+      "stock_tracking": "Suivi du stock",
+      "tags": "Étiquettes",
+      "type": "Type"
+    },
+    "filterKind": "Modification",
+    "filterPerson": "Personne",
+    "kinds": {
+      "entry_created": "Créé",
+      "entry_deleted": "Supprimé",
+      "entry_moved": "Déplacé",
+      "entry_quantity_changed": "Quantité modifiée",
+      "entry_updated": "Modifié"
+    },
+    "lastChangedBy": "Dernière modification par {{name}}, {{date}}",
+    "leftInventory": "Déplacé vers un autre inventaire",
+    "loadError": "Impossible de charger l’historique.",
+    "menuDescription": "Modifications de toutes les entrées, y compris supprimées",
+    "more": "Afficher les modifications plus anciennes",
+    "moved": "Déplacé de {{before}} vers {{after}}",
+    "movedOut": "Retiré de {{before}}",
+    "movedTo": "Déplacé vers {{after}}",
+    "no": "Non",
+    "nobody": "Inconnu",
+    "notRecording": "L’historique est désactivé. Les nouvelles modifications ne sont pas enregistrées.",
+    "photoAdded": "Photo ajoutée",
+    "photoRemoved": "Photo supprimée",
+    "photoReplaced": "Photo remplacée",
+    "reminderOff": "{{field}} : rappel désactivé",
+    "reminderOn": "{{field}} : rappel activé",
+    "sources": {
+      "ai_chat": "Chat IA",
+      "api_key": "Clé API",
+      "import": "Importation",
+      "mcp": "MCP"
+    },
+    "title": "Historique",
+    "yes": "Oui"
   }
 }

@@ -1403,7 +1403,23 @@
       "generalSettingsDescription": "Inicio de sesión por correo y URL en códigos QR.",
       "maintenance": "Mantenimiento",
       "maintenanceDescription": "Haz una copia de seguridad o busca actualizaciones.",
-      "userManagementDescription": "Crea, edita y elimina cuentas de usuario."
+      "userManagementDescription": "Crea, edita y elimina cuentas de usuario.",
+      "history": {
+        "deleteConfirm": "Los cambios más antiguos se eliminarán definitivamente cada día. ¿Conservarlos durante este tiempo: {{time}}?",
+        "description": "Registra quién creó, cambió, movió o eliminó entradas. Todos los miembros de un inventario pueden verlo.",
+        "keep": {
+          "1_year": "1 año",
+          "2_years": "2 años",
+          "5_years": "5 años",
+          "forever": "Para siempre",
+          "off": "No registrar cambios nuevos"
+        },
+        "keepLabel": "Conservar los cambios",
+        "keepNames": "Conservar los nombres de las cuentas eliminadas",
+        "keepNamesDescription": "De lo contrario, el historial muestra «Cuenta eliminada». Solo vale para las cuentas que se eliminen mientras esté activado.",
+        "namesConfirm": "Los nombres de cuentas eliminadas conservados hasta ahora se quitarán definitivamente del historial. ¿Continuar?",
+        "title": "Historial de las entradas"
+      }
     },
     "adminTab": "Configuración de administración (instancia)",
     "qrCodesIncludeUrl": "URL en los códigos QR",
@@ -2945,5 +2961,63 @@
     "showMore": "Mostrar más",
     "openPhotos_one": "Abrir la foto de {{name}}",
     "openPhotos_other": "Abrir {{count}} fotos de {{name}}"
+  },
+  "history": {
+    "all": "Todos los cambios",
+    "cameFromInventory": "Llegó de otro inventario",
+    "changed": "{{field}}: {{before}} → {{after}}",
+    "createdBy": "Creado por {{name}}, {{date}}",
+    "createdOn": "Creado el {{date}}",
+    "deletedAccount": "Cuenta eliminada",
+    "deletedAccountNamed": "{{name}} (cuenta eliminada)",
+    "description": "Quién creó, cambió, movió o eliminó entradas de este inventario.",
+    "empty": "Todavía no hay cambios registrados.",
+    "everybody": "Todas las personas",
+    "exportNames": "Nombrar a las personas en el historial (history.csv)",
+    "fields": {
+      "barcodes": "Códigos de barras",
+      "category": "Categoría",
+      "description": "Descripción",
+      "icon": "Icono",
+      "identifier": "Identificador",
+      "name": "Nombre",
+      "quantity": "Cantidad",
+      "stock_tracking": "Control de existencias",
+      "tags": "Etiquetas",
+      "type": "Tipo"
+    },
+    "filterKind": "Cambio",
+    "filterPerson": "Persona",
+    "kinds": {
+      "entry_created": "Creado",
+      "entry_deleted": "Eliminado",
+      "entry_moved": "Movido",
+      "entry_quantity_changed": "Cantidad cambiada",
+      "entry_updated": "Cambiado"
+    },
+    "lastChangedBy": "Último cambio de {{name}}, {{date}}",
+    "leftInventory": "Movido a otro inventario",
+    "loadError": "No se pudo cargar el historial.",
+    "menuDescription": "Cambios de todas las entradas, también las eliminadas",
+    "more": "Mostrar cambios anteriores",
+    "moved": "Movido de {{before}} a {{after}}",
+    "movedOut": "Sacado de {{before}}",
+    "movedTo": "Movido a {{after}}",
+    "no": "No",
+    "nobody": "Desconocido",
+    "notRecording": "El historial está desactivado. No se registran cambios nuevos.",
+    "photoAdded": "Foto añadida",
+    "photoRemoved": "Foto eliminada",
+    "photoReplaced": "Foto sustituida",
+    "reminderOff": "{{field}}: recordatorio desactivado",
+    "reminderOn": "{{field}}: recordatorio activado",
+    "sources": {
+      "ai_chat": "Chat de IA",
+      "api_key": "Clave de API",
+      "import": "Importación",
+      "mcp": "MCP"
+    },
+    "title": "Historial",
+    "yes": "Sí"
   }
 }

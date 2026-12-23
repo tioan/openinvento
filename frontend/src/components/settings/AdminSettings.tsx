@@ -8,6 +8,8 @@ import {
   addUser,
   downloadInstanceBackup,
   deleteUser,
+  ENTRY_HISTORY_KEPT,
+  type EntryHistoryKept,
   fetchVersionCheck,
   getInstanceSettings,
   getUsers,
@@ -47,6 +49,8 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
   const [allowEmailLogin, setAllowEmailLogin] = useState(false)
   const [usersHaveEmail, setUsersHaveEmail] = useState(false)
   const [qrCodesIncludeUrl, setQrCodesIncludeUrl] = useState(true)
+  const [entryHistory, setEntryHistory] = useState<EntryHistoryKept>("forever")
+  const [historyKeepsNames, setHistoryKeepsNames] = useState(false)
   // The switch stays disabled until the stored value is known, so a click can't be overwritten by the load.
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [enabledModules, setEnabledModules] = useState<string[]>([])
@@ -78,6 +82,8 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
         setAllowEmailLogin(settings.allow_email_login)
         setUsersHaveEmail(settings.users_have_email)
         setQrCodesIncludeUrl(settings.qr_codes_include_url)
+        setEntryHistory(settings.entry_history)
+        setHistoryKeepsNames(settings.history_keeps_names)
         setSettingsLoaded(true)
         setEnabledModules(settings.enabled_modules)
         setAvailableModules(settings.available_modules)
@@ -113,6 +119,25 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
       await updateInstanceSettings({ qr_codes_include_url: value })
     } catch {
       setQrCodesIncludeUrl(!value)
+      setSettingsError(t("settings.instanceSettingsSaveError"))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function saveHistorySettings(changes: { entry_history?: EntryHistoryKept; history_keeps_names?: boolean }) {
+    // Both delete something that can't be brought back.
+    if (changes.entry_history?.endsWith("_year") || changes.entry_history?.endsWith("_years")) {
+      if (!window.confirm(t("settings.admin.history.deleteConfirm", { time: t(`settings.admin.history.keep.${changes.entry_history}`) }))) return
+    }
+    if (changes.history_keeps_names === false && !window.confirm(t("settings.admin.history.namesConfirm"))) return
+    setSaving(true)
+    setSettingsError(null)
+    try {
+      const updated = await updateInstanceSettings(changes)
+      setEntryHistory(updated.entry_history)
+      setHistoryKeepsNames(updated.history_keeps_names)
+    } catch {
       setSettingsError(t("settings.instanceSettingsSaveError"))
     } finally {
       setSaving(false)
@@ -301,6 +326,28 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
             {t("settings.admin.enableQrCodesIncludeUrl")}
           </FieldLabel>
         </Field>
+      </section>
+
+      <section className="border-b pb-7">
+        <div className="mb-4">
+          <h2 className="font-semibold">{t("settings.admin.history.title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("settings.admin.history.description")}</p>
+        </div>
+        <div className="grid gap-4">
+          <Field>
+            <FieldLabel htmlFor="entry-history" className="text-sm font-normal">{t("settings.admin.history.keepLabel")}</FieldLabel>
+            <select id="entry-history" className="h-9 w-full max-w-xs rounded-lg border bg-background px-2 text-sm" value={entryHistory} disabled={saving || !settingsLoaded} onChange={(event) => void saveHistorySettings({ entry_history: event.target.value as EntryHistoryKept })}>
+              {ENTRY_HISTORY_KEPT.map((value) => <option key={value} value={value}>{t(`settings.admin.history.keep.${value}`)}</option>)}
+            </select>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="history-keeps-names" className="flex-row items-center text-sm font-normal">
+              <Switch id="history-keeps-names" checked={historyKeepsNames} disabled={saving || !settingsLoaded} onCheckedChange={(checked: boolean) => void saveHistorySettings({ history_keeps_names: checked })} />
+              {t("settings.admin.history.keepNames")}
+            </FieldLabel>
+            <FieldDescription>{t("settings.admin.history.keepNamesDescription")}</FieldDescription>
+          </Field>
+        </div>
       </section>
       </>}
 

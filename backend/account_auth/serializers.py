@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib.auth import password_validation
+from django.db import transaction
 from rest_framework import serializers
 
 from .models import CustomUser, InstanceSettings, Notification
@@ -174,4 +175,13 @@ class CredentialResetSerializer(serializers.Serializer):
 class InstanceSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = InstanceSettings
-        fields = ('allow_email_login', 'qr_codes_include_url')
+        fields = ('allow_email_login', 'qr_codes_include_url', 'entry_history', 'history_keeps_names')
+
+    def update(self, instance, validated_data):
+        from inventory.history import forget_names
+
+        with transaction.atomic():
+            instance = super().update(instance, validated_data)
+            if not instance.history_keeps_names:
+                forget_names()
+        return instance
