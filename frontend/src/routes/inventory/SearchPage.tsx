@@ -1,20 +1,23 @@
 import { useEffect, useId, useState, type FormEvent } from "react"
-import { LoaderCircle, Search, SlidersHorizontalIcon } from "lucide-react"
+import { DownloadIcon, LayoutGridIcon, LoaderCircle, Search, SlidersHorizontalIcon, TableIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router"
 
 import FilterFields from "@/components/filtered-list/FilterFields"
 import ShowMore from "@/components/filtered-list/ShowMore"
 import { FILTER_PARAMS, writeFilters, type FilterOption, type FilterParam, type Filters } from "@/components/filtered-list/filters"
+import { ColumnChooser, EntryTable } from "@/components/inventory/EntryTable"
 import MoreFilters from "@/components/inventory/MoreFilters"
 import { AreaCard, ArticleCard, BoxCard, ShelfCard } from "@/components/inventory/entity-cards"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useEntrySearch } from "@/hooks/use-entry-search"
+import { useSearchFilters } from "@/hooks/use-search-filters"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { useTableColumns } from "@/hooks/use-table-columns"
 import BaseScreen from "@/layouts/BaseScreen"
-import type { SearchResult } from "@/utils/api/inventory"
-import { ALL_INVENTORIES, API_NAMES, isSearch, moreFilters, removeMoreFilters, searchRequest } from "@/utils/entry-search"
+import { inventoryApi, type SearchResult } from "@/utils/api/inventory"
+import { ALL_INVENTORIES, API_NAMES, isSearch, isTable, moreFilters, removeMoreFilters, searchRequest } from "@/utils/entry-search"
 import { openInventoryOfEntry } from "@/utils/scan-code"
 
 /** Searches and filters entries. Everything that was chosen is in the address, so a search can be bookmarked or sent. */
@@ -44,7 +47,12 @@ export default function SearchPage() {
   const moreOpen = toggled ?? chosenMore > 0
   const moreId = useId()
 
-  const request = inventory === null ? null : searchRequest(searchParams, inventory)
+  const table = isTable(searchParams)
+  const { columns, setColumns } = useTableColumns()
+  const fieldColumns = useSearchFilters(table ? inventory : null).filters?.columns ?? []
+  const [exporting, setExporting] = useState(false)
+
+  const request = inventory === null ? null : searchRequest(searchParams, inventory, columns)
   const { found, error, loading, loadMore } = useEntrySearch(request)
   const options = Object.fromEntries(
     FILTER_PARAMS.map((param) => [param, found?.filters[API_NAMES[param]] ?? []]),
@@ -89,6 +97,33 @@ export default function SearchPage() {
     } catch (reason) {
       setOpenError(reason instanceof Error ? reason.message : t("search.errors.search"))
     }
+  }
+
+  async function exportResults() {
+    if (!request) return
+    setExporting(true)
+    setOpenError("")
+    try {
+      const exported = new URLSearchParams(request)
+      exported.delete("columns")
+      for (const column of ["name", ...columns]) exported.append("columns", column)
+      await inventoryApi.exportSearch(exported.toString())
+    } catch (reason) {
+      setOpenError(reason instanceof Error ? reason.message : t("search.errors.search"))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  function changeView(view: "cards" | "table") {
+    change((params) => {
+      if (view === "table") params.set("view", "table")
+      else {
+        params.delete("view")
+        // The cards can't show or change it.
+        params.delete("sort")
+      }
+    })
   }
 
   const message = openError || error
@@ -144,12 +179,32 @@ export default function SearchPage() {
               <SlidersHorizontalIcon />{chosenMore > 0 ? `${t("search.more.title")} (${chosenMore})` : t("search.more.title")}
             </Button>
             <p className="text-muted-foreground" role="status">{!loading && t("filteredList.found", { count: found.count })}</p>
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+              {table && <ColumnChooser columns={columns} fields={fieldColumns} onChange={setColumns} />}
+              {table && (
+                // The search API needs something to search for, or it would export everything by mistake.
+                <Button type="button" variant="outline" disabled={exporting || loading || !searches || found.count === 0} title={searches ? undefined : t("search.table.exportHint")} onClick={() => void exportResults()}>
+                  <DownloadIcon />{t("search.table.export")}
+                </Button>
+              )}
+              <div className="flex items-center gap-1" role="group" aria-label={t("search.table.view")}>
+                <Button type="button" size="icon" variant={table ? "ghost" : "secondary"} title={t("search.table.cards")} aria-label={t("search.table.cards")} aria-pressed={!table} onClick={() => changeView("cards")}><LayoutGridIcon /></Button>
+                <Button type="button" size="icon" variant={table ? "secondary" : "ghost"} title={t("search.table.table")} aria-label={t("search.table.table")} aria-pressed={table} onClick={() => changeView("table")}><TableIcon /></Button>
+              </div>
+            </div>
           </div>
           <div id={moreId} hidden={!moreOpen}>
             {moreOpen && inventory && <MoreFilters params={searchParams} inventory={inventory} inventories={inventories} types={found.filters.type} onChange={change} />}
           </div>
           {found.results.length === 0 ? (
             <p className="mt-4 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
+          ) : table ? (
+            <div className={`min-w-0 transition-opacity ${loading ? "opacity-60" : ""}`}>
+              <EntryTable
+                entries={found.results} columns={columns} fields={fieldColumns} sort={searchParams.get("sort") ?? ""} onOpen={(entry) => void open(entry)}
+                onSort={(sort) => change((params) => { if (sort) params.set("sort", sort); else params.delete("sort") })}
+              />
+            </div>
           ) : (
             <ul className={`grid grid-cols-1 gap-3 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${loading ? "opacity-60" : ""}`}>
               {found.results.map((entry) => (

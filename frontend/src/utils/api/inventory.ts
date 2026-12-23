@@ -90,7 +90,8 @@ export type Article = InventoryEntry & {
 
 export type MagicArticleDraft = Pick<Article, "name" | "description" | "quantity" | "icon" | "area" | "shelf" | "box" | "category" | "stock_tracking">
 
-export type SearchResult = InventoryEntry
+// columns has the values that were asked for with the parameter columns.
+export type SearchResult = InventoryEntry & { columns?: Record<string, unknown> }
 // A manufacturer, category or tag, and how many entries are left with it. The key "" stands for entries without one.
 export type SearchChoice = { key: string; name: string; count: number }
 export type SearchPageResult = {
@@ -103,6 +104,8 @@ export type SearchField = Pick<CategoryField, "key" | "label" | "options"> & { f
 export type SearchFilters = {
   areas: { uuid: string; name: string; inventory: string }[]
   fields: SearchField[]
+  // All fields, as columns of the table.
+  columns: Pick<CategoryField, "key" | "label">[]
   modules: { name: string; choices: { value: string; name: string }[] }[]
 }
 
@@ -530,6 +533,8 @@ export const inventoryApi = {
     deleteData<void>(`/api/inventories/${inventory}/members/${userUuid}/`),
   // inventory is a uuid or "all". Names to filter by can be there several times.
   search: (params: URLSearchParams) => fetchData<SearchPageResult>(`/api/search/?${params.toString()}`),
+  // request has the parameters of the search and the columns.
+  exportSearch: (request: string) => downloadFile(`/api/search/export/?${request}`, "entries.csv"),
   // What the search page offers besides the filters with counts.
   searchFilters: (inventory: string) => fetchData<SearchFilters>(`/api/search/filters/?inventory=${encodeURIComponent(inventory)}`),
   update: async <T>(kind: EntityPath, uuid: string, payload: CreatePayload) => {

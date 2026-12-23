@@ -766,6 +766,29 @@
         "lent": "Verliehen",
         "overdue": "Überfällig (von dir verliehen)"
       }
+    },
+    "table": {
+      "view": "Ergebnisse als",
+      "cards": "Karten",
+      "table": "Tabelle",
+      "choose": "Spalten",
+      "export": "CSV exportieren",
+      "exportHint": "Erst suchen oder filtern. Alles exportieren kannst du in den Inventareinstellungen.",
+      "columns": {
+        "name": "Name",
+        "type": "Typ",
+        "location": "Ort",
+        "category": "Kategorie",
+        "quantity": "Menge",
+        "tags": "Tags",
+        "identifier": "Kennung",
+        "label_code": "Etikettencode",
+        "barcodes": "Barcodes",
+        "description": "Beschreibung",
+        "inventory": "Inventar",
+        "created": "Angelegt",
+        "updated": "Geändert"
+      }
     }
   },
   "settings": {

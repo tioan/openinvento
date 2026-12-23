@@ -1,10 +1,11 @@
-import { useEffect, useId, useState, type ReactNode } from "react"
+import { useId, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { inventoryApi, type Inventory, type SearchChoice, type SearchField, type SearchFilters } from "@/utils/api/inventory"
+import { useSearchFilters } from "@/hooks/use-search-filters"
+import type { Inventory, SearchChoice, SearchField } from "@/utils/api/inventory"
 import { removeMoreFilters, moreFilters } from "@/utils/entry-search"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 
@@ -23,22 +24,13 @@ const SELECT = "h-8 w-full min-w-0 rounded-lg border bg-background px-2 text-sm"
 /** The filters without counts: type, place, stock, photo, attachments, fields and those of modules. */
 export default function MoreFilters({ params, inventory, inventories, types, onChange }: Props) {
   const { t } = useTranslation()
-  const [loaded, setLoaded] = useState<{ inventory: string; filters: SearchFilters } | null>(null)
-  const [error, setError] = useState("")
+  const { filters, error } = useSearchFilters(inventory)
   // Fields that were added but have no value yet, so they aren't in the address.
   const [added, setAdded] = useState<string[]>([])
-  useEffect(() => {
-    let active = true
-    inventoryApi.searchFilters(inventory).then(
-      (filters) => { if (active) { setLoaded({ inventory, filters }); setError("") } },
-      (reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : t("search.errors.search")) },
-    )
-    return () => { active = false }
-  }, [inventory, t])
 
   if (error) return <p role="alert" className="text-sm text-destructive">{error}</p>
-  if (loaded?.inventory !== inventory) return <p className="text-sm text-muted-foreground">{t("search.loading")}</p>
-  const { areas, fields, modules } = loaded.filters
+  if (!filters) return <p className="text-sm text-muted-foreground">{t("search.loading")}</p>
+  const { areas, fields, modules } = filters
 
   const set = (name: string, values: string | string[]) => onChange((next) => {
     next.delete(name)

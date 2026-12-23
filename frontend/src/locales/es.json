@@ -740,6 +740,29 @@
         "lent": "Prestado",
         "overdue": "Con retraso (prestado por ti)"
       }
+    },
+    "table": {
+      "view": "Resultados como",
+      "cards": "Tarjetas",
+      "table": "Tabla",
+      "choose": "Columnas",
+      "export": "Exportar CSV",
+      "exportHint": "Primero busca o filtra. En los ajustes del inventario puedes exportar todo.",
+      "columns": {
+        "name": "Nombre",
+        "type": "Tipo",
+        "location": "Lugar",
+        "category": "Categoría",
+        "quantity": "Cantidad",
+        "tags": "Etiquetas",
+        "identifier": "Identificador",
+        "label_code": "Código de etiqueta",
+        "barcodes": "Códigos de barras",
+        "description": "Descripción",
+        "inventory": "Inventario",
+        "created": "Creado",
+        "updated": "Modificado"
+      }
     }
   },
   "settings": {

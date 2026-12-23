@@ -766,6 +766,29 @@
         "lent": "On loan",
         "overdue": "Overdue (lent by you)"
       }
+    },
+    "table": {
+      "view": "Results as",
+      "cards": "Cards",
+      "table": "Table",
+      "choose": "Columns",
+      "export": "Export CSV",
+      "exportHint": "Search or filter first. The inventory settings export everything.",
+      "columns": {
+        "name": "Name",
+        "type": "Type",
+        "location": "Place",
+        "category": "Category",
+        "quantity": "Quantity",
+        "tags": "Tags",
+        "identifier": "Identifier",
+        "label_code": "Label code",
+        "barcodes": "Barcodes",
+        "description": "Description",
+        "inventory": "Inventory",
+        "created": "Created",
+        "updated": "Changed"
+      }
     }
   },
   "settings": {

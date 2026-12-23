@@ -740,6 +740,29 @@
         "lent": "Prêté",
         "overdue": "En retard (prêté par vous)"
       }
+    },
+    "table": {
+      "view": "Résultats sous forme de",
+      "cards": "Cartes",
+      "table": "Tableau",
+      "choose": "Colonnes",
+      "export": "Exporter en CSV",
+      "exportHint": "Recherchez ou filtrez d’abord. Les paramètres de l’inventaire permettent de tout exporter.",
+      "columns": {
+        "name": "Nom",
+        "type": "Type",
+        "location": "Emplacement",
+        "category": "Catégorie",
+        "quantity": "Quantité",
+        "tags": "Étiquettes",
+        "identifier": "Identifiant",
+        "label_code": "Code d’étiquette",
+        "barcodes": "Codes-barres",
+        "description": "Description",
+        "inventory": "Inventaire",
+        "created": "Créé",
+        "updated": "Modifié"
+      }
     }
   },
   "settings": {
