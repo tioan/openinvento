@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { day, has, locale, t } from '../support.ts'
 import { button, createArticle, expectFitsOnPhone, expectNoSidewaysScrolling, picture, takeScreenshot } from './helpers.ts'
-import { card, field, line, money, openPurchases, pick, total } from './purchases.ts'
+import { card, field, line, money, openPurchases, pick, price, total } from './purchases.ts'
 
 test.skip(!has('modules/purchases/PurchasesCard.tsx'), 'no purchases module')
 test.describe.configure({ mode: 'serial' })
@@ -22,19 +22,19 @@ test('record a receipt with a new article, more of one and one that is already c
   await pick(page, line(dialog, 1), 'purchases.line.place', 'Garage')
   await field(line(dialog, 1), 'purchases.line.quantity').fill('3')
   await field(line(dialog, 1), 'purchases.line.priceFor').selectOption('piece')
-  await line(dialog, 1).getByRole('spinbutton').last().fill('5')
+  await price(line(dialog, 1)).fill('5')
   await expect(line(dialog, 1)).toContainText(t('purchases.line.makesAll', { price: money(15) }))
 
   await dialog.getByRole('button', { name: t('purchases.line.add'), exact: true }).click()
   await field(line(dialog, 2), 'purchases.line.kind').selectOption('stock')
   await pick(page, line(dialog, 2), 'purchases.line.article', saw)
   await field(line(dialog, 2), 'purchases.line.quantity').fill('2')
-  await line(dialog, 2).getByRole('spinbutton').last().fill('20')
+  await price(line(dialog, 2)).fill('20')
 
   // Forgetting the article says which line it is.
   await dialog.getByRole('button', { name: t('purchases.line.add'), exact: true }).click()
   await field(line(dialog, 3), 'purchases.line.kind').selectOption('document')
-  await line(dialog, 3).getByRole('spinbutton').last().fill('65')
+  await price(line(dialog, 3)).fill('65')
   await field(dialog, 'purchases.fields.postage', { currency: 'EUR' }).fill('5')
   await dialog.locator('button[type=submit]').click()
   await expect(dialog.getByRole('alert')).toHaveText(t('purchases.errors.lineIncomplete', { line: 3 }))
@@ -100,7 +100,7 @@ test('record from the page of an article, which then knows the new quantity', as
   await field(dialog, 'purchases.fields.date').fill(day(-3))
   await field(dialog, 'purchases.line.kind').selectOption('stock')
   await field(dialog, 'purchases.line.quantity').fill('4')
-  await line(dialog, 1).getByRole('spinbutton').last().fill('10')
+  await price(line(dialog, 1)).fill('10')
   await dialog.locator('button[type=submit]').click()
   await expect(dialog).toHaveCount(0)
   await expect(card(page)).toContainText(t('purchases.card.pieces_other', { count: 4, price: money(2.5) }))
@@ -141,7 +141,7 @@ test('correct a purchase, change its articles and receipts, then undo it', async
 
   await button(page, 'purchases.line.add').click()
   await field(dialog, 'purchases.line.name').fill(hook)
-  await dialog.getByRole('spinbutton').last().fill('3')
+  await price(dialog).fill('3')
   await dialog.locator('button[type=submit]').click()
   await expect(dialog).toHaveCount(0)
   await expect(main).toContainText(total(15.5))

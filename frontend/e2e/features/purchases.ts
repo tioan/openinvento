@@ -8,6 +8,7 @@ export const line = (dialog: Locator, number: number) => dialog.getByRole('group
 /** A field by the start of its label. Hints below a field belong to the label too. */
 export const field = (part: Locator, key: string, values?: Record<string, string>) =>
   part.getByLabel(new RegExp(`^\\s*${t(key, values).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)).first()
+export const price = (part: Locator) => field(part, 'purchases.line.price', { currency: 'EUR' })
 export const total = (amount: number) => t('purchases.total', { total: money(amount) })
 
 /** Choose an article or a place in one line of the form. */
