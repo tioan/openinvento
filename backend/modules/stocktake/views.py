@@ -10,17 +10,20 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from modules.losses import may_record_losses
 from openinvento.api_errors import invalid_parameter, required_parameter
 
 from .checking import finish, is_elsewhere, mark_found, mark_not_found, start
+from .checks import PlaceChecks, last_found, last_missing
 from .correcting import count, move, piece_back, undo_count
 from .missing import mark_lost, move_missing, undo_lost
-from .models import Line, Stocktake
+from .models import CHECKED_TYPES, Line, Stocktake
 from .result_csv import result_csv
 from .serializers import (
     CountSerializer,
@@ -34,8 +37,10 @@ from .serializers import (
     RenameSerializer,
     StartSerializer,
     lines_data,
+    person,
     stocktake_data,
 )
+from .tree import Tree
 
 # A change gets its time a moment before others can see it. Sending a few lines twice does no harm.
 OVERLAP = timedelta(seconds=10)
@@ -252,3 +257,35 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+class EntryChecksView(StandardOrAPIKeyAuthMixin, APIView):
+    """When an entry was last checked, for the card on its page. Each part is null if there is nothing to say.
+
+    checked is when it was found, or for a place, when a stocktake of all of it was finished. missing is there if the
+    last stocktake didn't find it. running is one that a box or place belongs to.
+    """
+
+    api_key_scope = READ_WRITE
+    permission_classes = (IsAuthenticated,)
+    http_method_names = ("get", "options")
+
+    def get(self, request, entry_uuid):
+        entry = get_object_or_404(InventoryEntry, pk=entry_uuid, inventory__in=request.user.inventories.all())
+        checked = missing = running = None
+        if entry.type in CHECKED_TYPES and (line := last_found(entry)):
+            checked = {"at": line.found_at, "by": person(line.found_by), "how": line.found_how, **_name(line.stocktake)}
+        if entry.type != "article":
+            checks = PlaceChecks(entry.inventory_id, Tree(entry.inventory_id))
+            # A box is ticked off itself in the stocktakes around it, only its own ones say more.
+            of_place = checks.finished.get(entry.pk) if entry.type == "box" else checks.last(entry.pk)
+            if of_place and (checked is None or checked["at"] < of_place.finished_at):
+                checked = {"at": of_place.finished_at, "by": person(of_place.finished_by), "how": "", **_name(of_place)}
+            running = checks.running_for(entry.pk)
+        if entry.type in CHECKED_TYPES and (line := last_missing(entry, checked and checked["at"])):
+            missing = {"at": line.stocktake.finished_at, "lost": line.outcome == Line.Outcome.LOST, **_name(line.stocktake)}
+        return Response({"checked": checked, "missing": missing, "running": running and _name(running)["stocktake"]})
+
+
+def _name(stocktake):
+    return {"stocktake": {"uuid": str(stocktake.pk), "name": stocktake.name}}

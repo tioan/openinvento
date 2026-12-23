@@ -7,7 +7,7 @@ class Tree:
     def __init__(self, inventory_id):
         entries = InventoryEntry.objects.filter(inventory=inventory_id).order_by("name", "pk")
         self.entries = {
-            entry.pk: entry for entry in entries.only("name", "type", "identifier", "parent_id", "quantity", "stock_tracking", "inventory_id", "updated_at")
+            entry.pk: entry for entry in entries.only("name", "type", "identifier", "parent_id", "quantity", "stock_tracking", "inventory_id", "created_at", "updated_at")
         }
 
     def get(self, pk):
