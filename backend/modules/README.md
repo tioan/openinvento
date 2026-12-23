@@ -86,7 +86,7 @@ registerSlot("entry-details", "<module-name>", MyCard)
 and lists the slot's `uses` value in its `module.json`.
 The available slots and the props they pass are listed in
 `frontend/src/slots/slot-manager.ts`; `entry-details` is shown on the article,
-box and area pages and in the shelf edit dialog.
+box, shelf and area pages.
 
 A module can also have pages of its own. Register them in the same
 `index.ts`; each page gets a route below `/app/<path>` and, with `sidebar`,

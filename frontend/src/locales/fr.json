@@ -944,6 +944,15 @@
     "settingsOverview": "Aperçu des paramètres"
   },
   "aiChat": { "title": "Chat IA", "description": "Posez des questions sur votre inventaire et trouvez des articles.", "welcome": "Comment puis-je aider ?", "placeholder": "Message au chat IA...", "send": "Envoyer", "clear": "Effacer le chat", "thinking": "Réflexion...", "error": "Aucune réponse reçue.", "notConfigured": "Le chat IA n’est pas configuré pour cet inventaire.", "disclaimer": "Les réponses de l’IA peuvent être inexactes. Vérifiez les détails avant toute modification." },
+  "shelves": {
+    "edit": "Modifier l’étagère",
+    "errors": {
+      "edit": "Impossible de modifier l’étagère.",
+      "load": "Impossible de charger l’étagère."
+    },
+    "loading": "Chargement de l’étagère…",
+    "open": "Ouvrir {{name}}"
+  },
   "sidebar": {
     "aiChat": "Chat IA",
     "areas": "Zones",

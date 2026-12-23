@@ -983,6 +983,15 @@
     "userSettingsDescription": "Manage your account, API access, and interface preferences.",
     "userTab": "User settings"
   },
+  "shelves": {
+    "edit": "Edit shelf",
+    "errors": {
+      "edit": "Could not update this shelf.",
+      "load": "Could not load this shelf."
+    },
+    "loading": "Loading shelf...",
+    "open": "Open {{name}}"
+  },
   "sidebar": {
     "aiChat": "AI Chat",
     "areas": "Areas",

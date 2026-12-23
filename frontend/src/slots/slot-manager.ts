@@ -13,7 +13,7 @@ export type EntryType = "article" | "box" | "shelf" | "area"
 
 /** The props each slot passes to its components. */
 export interface SlotProps {
-  /** Below the details of an entry: the article, box and area pages and the shelf edit dialog. */
+  /** Below the details of an entry: the pages of articles, boxes, shelves and areas. */
   "entry-details": { entryUuid: string; entryType: EntryType }
 }
 

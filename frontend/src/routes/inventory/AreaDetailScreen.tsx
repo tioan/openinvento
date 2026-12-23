@@ -263,6 +263,7 @@ export default function AreaDetailScreen() {
               [shelf.uuid]: openShelves[shelf.uuid] === false,
             }))
           }
+          onOpenShelf={() => navigate(`/app/shelves/${shelf.uuid}`)}
           onEditShelf={() => {
             setEditAreaId(shelf.area)
             setModal({ kind: "shelf", item: shelf })
@@ -344,8 +345,6 @@ export default function AreaDetailScreen() {
           className="h-10 rounded-lg border bg-background px-3 font-normal"
         />
       </label>
-
-      {modal?.kind === "shelf" && modal.item && <Slot name="entry-details" entryUuid={modal.item.uuid} entryType="shelf" />}
 
       {modal?.item && <label className="grid gap-1.5 text-sm font-medium">
         {t("areas.detail.fields.area")}

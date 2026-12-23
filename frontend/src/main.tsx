@@ -11,6 +11,7 @@ import InventorySettingsPage from './routes/InventorySettings.tsx'
 import AreasPage from './routes/inventory/AreasPage.tsx'
 import AreaDetailScreen from './routes/inventory/AreaDetailScreen.tsx'
 import BoxPage from './routes/inventory/BoxPage.tsx'
+import ShelfPage from './routes/inventory/ShelfPage.tsx'
 import ArticleCreateScreen from './routes/inventory/ArticleCreateScreen.tsx'
 import ArticlePage from './routes/inventory/ArticlePage.tsx'
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -96,6 +97,10 @@ const coreAppRoutes: RouteObject[] = [
       {
         path: "areas/:areaId",
         element: <AreaDetailScreen />,
+      },
+      {
+        path: "shelves/:shelfId",
+        element: <ShelfPage />,
       },
       {
         path: "boxes/:boxId",

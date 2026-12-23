@@ -103,7 +103,7 @@ class EntryDetailsTests(TestCase):
         links = {item.metadata["article_name"]: item.link for item in Notification.objects.filter(kind="date_reminder")}
         self.assertEqual(links, {
             "Workshop": f"/app/areas/{self.area.pk}",
-            "Shelf A": f"/app/areas/{self.area.pk}",
+            "Shelf A": f"/app/shelves/{self.shelf.pk}",
             "First-aid box": f"/app/boxes/{self.box.pk}",
             "Plaster": f"/app/articles/{self.article.pk}",
         })

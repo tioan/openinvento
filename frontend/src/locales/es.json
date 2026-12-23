@@ -944,6 +944,15 @@
     "settingsOverview": "Resumen de configuración"
   },
   "aiChat": { "title": "Chat de IA", "description": "Pregunta sobre tu inventario y encuentra artículos.", "welcome": "¿Cómo puedo ayudarte?", "placeholder": "Mensaje para el chat de IA...", "send": "Enviar", "clear": "Borrar chat", "thinking": "Pensando...", "error": "No se pudo obtener una respuesta.", "notConfigured": "El chat de IA no está configurado para este inventario.", "disclaimer": "Las respuestas de la IA pueden ser inexactas. Revisa los detalles antes de realizar cambios." },
+  "shelves": {
+    "edit": "Editar estante",
+    "errors": {
+      "edit": "No se pudo actualizar el estante.",
+      "load": "No se pudo cargar el estante."
+    },
+    "loading": "Cargando estante...",
+    "open": "Abrir {{name}}"
+  },
   "sidebar": {
     "aiChat": "Chat de IA",
     "areas": "áreas",

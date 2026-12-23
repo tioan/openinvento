@@ -143,8 +143,8 @@ export function InventoryDndBoundary({ children }: { children: ReactNode }) {
   const [error, setError] = useState("")
 
   const load = useCallback(() => {
-    const scopedRoute = location.pathname.match(/^\/app\/(?:areas|boxes)\/([^/]+)\/?$/)
-    // Outside an area or box page there is nothing to drag. State is set only when the request settles.
+    const scopedRoute = location.pathname.match(/^\/app\/(?:areas|shelves|boxes)\/([^/]+)\/?$/)
+    // Outside the page of an area, a shelf or a box there is nothing to drag. State is set only when the request settles.
     const entriesRequest = scopedRoute ? inventoryApi.listEntries({ within: scopedRoute[1] }) : Promise.resolve([])
     return entriesRequest.then((entries) => {
       setShelves(entries.filter((entry) => entry.type === "shelf") as Shelf[])

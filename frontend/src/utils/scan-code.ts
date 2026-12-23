@@ -3,7 +3,6 @@ import {
   inventoryApi,
   setSelectedInventory,
   type CodeLookupMatch,
-  type Shelf,
 } from "@/utils/api/inventory"
 
 // A label can contain a bare code or a scan URL: {SCAN_BASE_URL or APP_URL}/i/{label code} or, for labels
@@ -56,21 +55,18 @@ export async function openInventoryOfEntry(result: CodeLookupMatch) {
   const inventoryChanged = getSelectedInventoryUuid() !== result.inventory.uuid
   if (inventoryChanged) setSelectedInventory(result.inventory.uuid)
 
-  const path = await getEntryPath(result)
+  const path = getEntryPath(result)
   return path ? { path, inventoryChanged } : null
 }
 
-async function getEntryPath(result: CodeLookupMatch) {
+function getEntryPath(result: CodeLookupMatch) {
   switch (result.type) {
     case "article":
       return `/app/articles/${result.uuid}`
     case "area":
       return `/app/areas/${result.uuid}`
-    case "shelf": {
-      // Shelves have no page of their own, they are shown on the page of their area.
-      const shelf = await inventoryApi.getEntry<Shelf>(result.uuid)
-      return shelf ? `/app/areas/${shelf.area}` : null
-    }
+    case "shelf":
+      return `/app/shelves/${result.uuid}`
     case "box":
       return `/app/boxes/${result.uuid}`
     default:

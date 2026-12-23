@@ -983,6 +983,15 @@
     "userSettingsDescription": "Verwalte dein Konto, den API-Zugriff und Oberflächeneinstellungen.",
     "userTab": "Benutzereinstellungen"
   },
+  "shelves": {
+    "edit": "Regal bearbeiten",
+    "errors": {
+      "edit": "Regal konnte nicht geändert werden.",
+      "load": "Regal konnte nicht geladen werden."
+    },
+    "loading": "Regal wird geladen …",
+    "open": "{{name}} öffnen"
+  },
   "sidebar": {
     "aiChat": "KI-Chat",
     "areas": "Bereiche",

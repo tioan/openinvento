@@ -132,7 +132,7 @@ export default function AIChatPage() {
                                   navigate(`/app/areas/${entry.uuid}`)
                                   break
                                 case "shelf":
-                                  if (entry.parent) navigate(`/app/areas/${entry.parent}`)
+                                  navigate(`/app/shelves/${entry.uuid}`)
                                   break
                                 case "box":
                                   navigate(`/app/boxes/${entry.uuid}`)

@@ -5,14 +5,7 @@ from account_auth.models import Notification
 from account_auth.permissions import is_instance_admin
 from inventory.models import ArticleFieldValue, Inventory
 
-ENTRY_PAGES = {"area": "areas", "box": "boxes", "article": "articles"}
-
-
-def entry_link(entry):
-    """The page that shows an entry. A shelf is shown on the page of its area."""
-    if entry.type == "shelf":
-        return f"/app/areas/{entry.parent_id}"
-    return f"/app/{ENTRY_PAGES[entry.type]}/{entry.uuid}"
+ENTRY_PAGES = {"area": "areas", "shelf": "shelves", "box": "boxes", "article": "articles"}
 
 
 def sync_date_field_notifications(user):
@@ -40,7 +33,7 @@ def sync_date_field_notifications(user):
                 "kind": "date_reminder",
                 "title": f"Date reminder: {field.label}",
                 "message": f"{entry.inventory.name}: {entry.name} - {today}",
-                "link": entry_link(entry),
+                "link": f"/app/{ENTRY_PAGES[entry.type]}/{entry.uuid}",
                 "metadata": {
                     "article_name": entry.name,
                     "inventory_name": entry.inventory.name,
