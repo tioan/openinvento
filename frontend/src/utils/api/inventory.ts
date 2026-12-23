@@ -333,8 +333,16 @@ export function getAvailableInventories() {
   return availableInventories
 }
 
+/** Another tab can choose an inventory that was created after this one loaded the list. */
+export function isSelectedInventoryUnknown() {
+  const storedUuid = getSelectedInventoryUuid()
+  return storedUuid !== null && !availableInventories.some(({ uuid }) => uuid === storedUuid)
+}
+
 export function subscribeToInventoryChanges(listener: () => void) {
-  const sync = () => {
+  const sync = (event: Event) => {
+    // Falling back to a known inventory would undo that choice in all tabs. The sidebar loads the list again.
+    if (event.type === "storage" && isSelectedInventoryUnknown()) return
     updateInventoryState()
     listener()
   }
