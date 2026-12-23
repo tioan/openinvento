@@ -1099,7 +1099,7 @@
       }
     },
     "more": {
-      "addField": "Filtrer par un champ",
+      "addField": "Filtrer par champ, date ou quantité",
       "area": "Zone",
       "attachment": "Pièces jointes",
       "days": "Dans les prochains jours",
@@ -1119,7 +1119,18 @@
       "type": "Type",
       "with": "Avec",
       "without": "Sans",
-      "yes": "Oui"
+      "yes": "Oui",
+      "place": "Emplacement",
+      "places": {
+        "no_box": "Dans aucune boîte",
+        "direct": "Directement dans une zone",
+        "none": "Sans emplacement"
+      },
+      "quantity": "Quantité",
+      "created": "Créé",
+      "updated": "Modifié",
+      "lastDays": "Dans les derniers jours",
+      "empty": "Non rempli"
     },
     "noInventory": "Aucun inventaire disponible.",
     "placeholder": "Rechercher par nom, description, code ou numéro de série",

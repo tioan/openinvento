@@ -183,6 +183,8 @@ class SearchFilterTests(SearchTestCase):
         self.assertEqual(self.names(category="tools"), ["Drill", "Saw"])
         self.assertEqual(self.names(category=["Tools", "Toys"]), ["Drill", "Saw", "Train"])
         self.assertEqual(self.names(tag=["loud", "garden"]), ["Drill"])
+        self.assertEqual(self.names(tag=""), ["Keller"])
+        self.assertEqual(self.names(tag=["", "loud"]), [])
         self.assertEqual(self.names(manufacturer="bosch"), ["Drill", "Saw"])
         self.assertEqual(self.names(manufacturer=["bosch", ""]), ["Drill", "Keller", "Rope", "Saw"])
         self.assertEqual(self.names(category="tools", tag="garden", manufacturer="bosch"), ["Drill"])
@@ -190,7 +192,7 @@ class SearchFilterTests(SearchTestCase):
 
     def test_counts_what_each_choice_leaves(self):
         self.assertEqual(self.choices("category"), [("Tools", 2), ("Toys", 1), ("", 2)])
-        self.assertEqual(self.choices("tag"), [("loud", 3), ("garden", 2)])
+        self.assertEqual(self.choices("tag"), [("loud", 3), ("garden", 2), ("", 1)])
         self.assertEqual(self.choices("manufacturer")[0][1], 2)
         # A second category would widen the choice, a second tag narrows it.
         self.assertEqual(self.choices("category", category="Tools"), [("Tools", 2), ("Toys", 1), ("", 2)])

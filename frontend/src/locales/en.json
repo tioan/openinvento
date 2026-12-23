@@ -2087,7 +2087,7 @@
       }
     },
     "more": {
-      "addField": "Filter by a field",
+      "addField": "Filter by a field, date or quantity",
       "area": "Area",
       "attachment": "Attachments",
       "days": "In the next days",
@@ -2107,7 +2107,18 @@
       "type": "Type",
       "with": "With",
       "without": "Without",
-      "yes": "Yes"
+      "yes": "Yes",
+      "place": "Place",
+      "places": {
+        "no_box": "In no box",
+        "direct": "Directly in an area",
+        "none": "Without a place"
+      },
+      "quantity": "Quantity",
+      "created": "Created",
+      "updated": "Changed",
+      "lastDays": "In the last days",
+      "empty": "Not filled in"
     },
     "noInventory": "No inventory available.",
     "placeholder": "Search by name, description, code or serial number",

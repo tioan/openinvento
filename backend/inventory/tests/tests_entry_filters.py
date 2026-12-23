@@ -109,6 +109,72 @@ class EntryFilterTests(SearchTestCase):
         self.assertEqual(self.names(**{"field.level.is": "low", "field.read.is": "false"}), [])
         self.assertEqual(self.names(**{"field.missing.is": "true"}), [])
 
+    def test_place(self):
+        shelf = self.add("Shelf", type="shelf")
+        box = self.add("Box", type="box", parent=shelf)
+        inner = self.add("Inner box", type="box", parent=box)
+        self.add("On the shelf", parent=shelf)
+        self.add("In the box", parent=box)
+        machine = self.add("In the inner box", parent=inner)
+        self.add("Part in the box", parent=machine)
+        drill = self.add("In the area")
+        self.add("Part in the area", parent=drill)
+        self.add("Nowhere", parent=None)
+        self.assertEqual(self.names(place="no_box"), ["In the area", "Nowhere", "On the shelf", "Part in the area"])
+        self.assertEqual(self.names(place="direct"), ["In the area"])
+        self.assertEqual(self.names(place="none"), ["Nowhere"])
+        self.assertEqual(self.names(place="no_box", within=str(shelf.pk)), ["On the shelf"])
+        self.assertEqual(self.names(place="no_box", within=str(self.area.pk)), ["In the area", "On the shelf", "Part in the area"])
+        self.refused(place="box")
+
+    def test_quantity(self):
+        for name, quantity in (("None", 0), ("One", 1), ("Ten", 10)):
+            self.add(name, quantity=quantity)
+        self.assertEqual(self.names(**{"quantity.from": "1"}), ["One", "Ten"])
+        self.assertEqual(self.names(**{"quantity.from": "1", "quantity.to": "9"}), ["One"])
+        self.assertEqual(self.names(**{"quantity.to": "0"}), ["None"])
+        for value in ("x", "1.5", "9999999999"):
+            self.refused(**{"quantity.to": value})
+
+    def test_created_and_updated(self):
+        now = timezone.now()
+        for name, created, updated in (("Old", 400, 390), ("Changed", 400, 2), ("New", 2, 1)):
+            entry = self.add(name)
+            InventoryEntry.objects.filter(pk=entry.pk).update(
+                created_at=now - timedelta(days=created), updated_at=now - timedelta(days=updated),
+            )
+
+        def day(ago):
+            return (timezone.localdate() - timedelta(days=ago)).isoformat()
+
+        self.assertEqual(self.names(type="article", **{"created.days": "2"}), ["New"])
+        self.assertEqual(self.names(type="article", **{"created.days": "1"}), [])
+        self.assertEqual(self.names(**{"updated.to": day(365)}), ["Old"])
+        self.assertEqual(self.names(**{"updated.from": day(2), "updated.to": day(2)}), ["Changed"])
+        self.assertEqual(self.names(**{"created.to": day(300), "updated.days": "30"}), ["Changed"])
+        for name, value in (("created.from", "yesterday"), ("updated.days", "-1"), ("updated.to", "2026-13-01")):
+            self.refused(**{name: value})
+        self.refused(**{"created.is": "true"})
+
+    def test_empty_fields(self):
+        tools = ArticleCategory.objects.create(inventory=self.inventory, name="Tools")
+        self.set_value(self.add("Known"), "bought", "2026-01-01", field_type="date")
+        for name, value in (("Null", None), ("Blank", " "), ("List", [])):
+            self.set_value(self.add(name), "bought", value)
+        self.add("Missing")
+        # Neither other types nor articles of a category without the field.
+        self.add("Box", type="box")
+        self.set_value(self.add("Drill", category=tools), "volts", 0, field_type="number", category=tools)
+        self.set_value(self.add("Saw", category=tools), "read", False, field_type="boolean", category=tools)
+        self.assertEqual(self.names(**{"field.bought.empty": "true"}), ["Blank", "Drill", "List", "Missing", "Null", "Saw"])
+        self.assertEqual(self.names(**{"field.volts.empty": "true"}), ["Saw"])
+        self.assertEqual(self.names(**{"field.read.empty": "true"}), ["Drill"])
+        self.assertEqual(self.names(**{"field.unknown.empty": "true"}), [])
+        # A field with the same key in another inventory doesn't count.
+        self.add("Elsewhere", inventory=self.other_inventory)
+        self.assertNotIn("Elsewhere", self.names(inventory="all", **{"field.bought.empty": "true"}))
+        self.refused(**{"field.bought.empty": "false"})
+
     def test_refuses_what_it_does_not_know(self):
         self.refused(q="x", colour="red")
         self.refused(**{"field.pages.like": "1"})
@@ -126,7 +192,8 @@ class EntryFilterTests(SearchTestCase):
         fields = {field["key"]: (field["options"], field["categories"]) for field in found["fields"]}
         self.assertEqual(fields["level"], (["low", "high"], []))
         self.assertEqual(fields["warranty"], ([], ["Tools"]))
-        self.assertNotIn("note", fields)
+        # Texts are found by the search, but whether there is one can be asked too.
+        self.assertIn("note", fields)
         self.assertNotIn("secret", fields)
         self.assertEqual(self.client.get("/api/search/filters/").status_code, 400)
 

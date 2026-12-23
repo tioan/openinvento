@@ -85,6 +85,7 @@ class _Entry:
     category: tuple
     type: tuple
     manufacturer: tuple = ("",)
+    # The names of the tags, or an empty name if there are none.
     tag: list = field(default_factory=list)
 
     def fits(self, filters, name):
@@ -130,6 +131,8 @@ def _load(entries, with_texts):
     for pk, name in tags.values_list("inventoryentry", "tag__name"):
         if pk in found:
             found[pk].tag.append(name)
+    for entry in found.values():
+        entry.tag = entry.tag or [""]
     return list(found.values())
 
 

@@ -1099,7 +1099,7 @@
       }
     },
     "more": {
-      "addField": "Filtrar por un campo",
+      "addField": "Filtrar por campo, fecha o cantidad",
       "area": "Área",
       "attachment": "Archivos adjuntos",
       "days": "En los próximos días",
@@ -1119,7 +1119,18 @@
       "type": "Tipo",
       "with": "Con",
       "without": "Sin",
-      "yes": "Sí"
+      "yes": "Sí",
+      "place": "Lugar",
+      "places": {
+        "no_box": "En ninguna caja",
+        "direct": "Directamente en un área",
+        "none": "Sin lugar"
+      },
+      "quantity": "Cantidad",
+      "created": "Creado",
+      "updated": "Modificado",
+      "lastDays": "En los últimos días",
+      "empty": "Sin rellenar"
     },
     "noInventory": "No hay inventario disponible.",
     "placeholder": "Buscar por nombre, descripción, código o número de serie",
