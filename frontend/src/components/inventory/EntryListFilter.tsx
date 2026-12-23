@@ -14,9 +14,13 @@ export function EntryListFilter({ state }: { state: EntryListFilterState }) {
   const { t } = useTranslation()
   const id = useId()
   const chosen = FILTER_PARAMS.reduce((sum, param) => sum + state.filters[param].length, 0)
-  // Open while something is chosen, until the button was used.
-  const [toggled, setToggled] = useState<boolean | null>(null)
-  const open = toggled ?? chosen > 0
+  // Opens when the address brings filters, and stays open when they are reset.
+  const [open, setOpen] = useState(chosen > 0)
+  const [hadChosen, setHadChosen] = useState(chosen > 0)
+  if (hadChosen !== chosen > 0) {
+    setHadChosen(chosen > 0)
+    if (chosen > 0) setOpen(true)
+  }
   if (state.total < SEARCH_FROM && !state.active) return null
 
   const hasFilters = FILTER_PARAMS.some((param) => state.options[param].length > 0)
@@ -31,7 +35,7 @@ export function EntryListFilter({ state }: { state: EntryListFilterState }) {
           />
         </div>
         {hasFilters && (
-          <Button type="button" variant="outline" aria-expanded={open} aria-controls={id} onClick={() => setToggled(!open)}>
+          <Button type="button" variant="outline" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
             <FunnelIcon />{chosen > 0 ? `${t("filteredList.label")} (${chosen})` : t("filteredList.label")}
           </Button>
         )}
