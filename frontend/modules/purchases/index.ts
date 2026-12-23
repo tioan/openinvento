@@ -2,7 +2,8 @@ import { ReceiptTextIcon } from "lucide-react"
 
 import { registerPage, registerSettingPage, registerSlot } from "@/slots/slot-manager"
 
-import PurchasesCard from "./PurchasesCard"
+import DashboardValue from "./DashboardValue"
+import EntryCards from "./EntryCards"
 import PurchaseSettingsPage from "./PurchaseSettingsPage"
 import PurchasesPage from "./PurchasesPage"
 
@@ -21,4 +22,5 @@ registerSettingPage({
   descriptionKey: "purchases.settings.menuDescription",
   icon: ReceiptTextIcon,
 })
-registerSlot("entry-details", "purchases", PurchasesCard)
+registerSlot("entry-details", "purchases", EntryCards)
+registerSlot("dashboard", "purchases", DashboardValue)

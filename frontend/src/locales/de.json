@@ -2274,6 +2274,65 @@
       "unit": "{{label}}: Monate oder letzter Tag",
       "until": "Garantie bis {{date}}"
     },
-    "year": "Jahr"
+    "year": "Jahr",
+    "value": {
+      "title": "Wert",
+      "ofInventory": "Wert des Inventars",
+      "toOverview": "Wert des Inventars",
+      "byArea": "Wert nach Bereich",
+      "purchase": "Zum Kaufpreis",
+      "replacement": "Wiederbeschaffungswert",
+      "replacementShort": "Wiederbeschaffung: {{amount}}",
+      "replacementHint": "Was es heute kosten würde, ein Stück neu zu kaufen. Dieser Wert wird nie mit den Kaufpreisen vermischt.",
+      "forOnePiece": "Für ein Stück",
+      "addReplacement": "Wiederbeschaffungswert eintragen",
+      "editReplacement": "Wiederbeschaffungswert ändern",
+      "withContents": "Mit allem, was darin ist",
+      "unknown": "Unbekannt",
+      "atLeast": "Mindestens {{amount}}",
+      "empty": "Hier sind keine Artikel auf Lager.",
+      "noArea": "Ohne Bereich",
+      "hint": "Stücke auf Lager zum Kaufpreis mit Versand und Rabatt, nach Erstattungen. Währungen werden nicht umgerechnet.",
+      "loadError": "Der Wert konnte nicht geladen werden.",
+      "notes": {
+        "without_price_one": "{{count}} Artikel ohne Preis",
+        "without_price_other": "{{count}} Artikel ohne Preis",
+        "at_least_one": "{{count}} Artikel mit Stücken ohne bekannten Preis",
+        "at_least_other": "{{count}} Artikel mit Stücken ohne bekannten Preis",
+        "estimated_one": "{{count}} Artikel teilweise geschätzt",
+        "estimated_other": "{{count}} Artikel teilweise geschätzt",
+        "without_shares_one": "{{count}} Artikel ohne Versand und Rabatt",
+        "without_shares_other": "{{count}} Artikel ohne Versand und Rabatt",
+        "without_replacement_one": "{{count}} Artikel ohne Wiederbeschaffungswert",
+        "without_replacement_other": "{{count}} Artikel ohne Wiederbeschaffungswert"
+      },
+      "noteHints": {
+        "without_price": "Sie fehlen in der Summe. Erfasse einen Einkauf mit Preis, damit sie mitzählen.",
+        "at_least": "Einige ihrer Stücke fehlen in der Summe, weil der Preis in ihrem Einkauf unbekannt ist.",
+        "estimated": "Nicht für jedes Stück ist ein Preis erfasst. Für die anderen zählt der Durchschnitt der bekannten Preise.",
+        "without_shares": "Ein anderer Preis im selben Einkauf ist unbekannt. Deshalb lassen sich Versand und Rabatt nicht aufteilen.",
+        "without_replacement": "Sie fehlen in der Summe der Wiederbeschaffungswerte."
+      },
+      "article": {
+        "notInStock": "Nicht auf Lager, zählt deshalb nirgends mit.",
+        "noPrice": "Es ist kein Preis bekannt.",
+        "each_one": "{{count}} Stück zu {{price}}",
+        "each_other": "{{count}} Stück zu je {{price}} im Schnitt",
+        "inStock_one": "{{count}} Stück auf Lager",
+        "inStock_other": "{{count}} Stück auf Lager",
+        "ownPrices_one": "{{count}} Stück mit eigenem Preis",
+        "ownPrices_other": "{{count}} Stück, jedes mit eigenem Preis",
+        "someOwn_one": "{{count}} von {{stock}} Stück mit eigenem Preis, der Rest zu je {{price}} im Schnitt",
+        "someOwn_other": "{{count}} von {{stock}} Stück mit eigenem Preis, der Rest zu je {{price}} im Schnitt",
+        "unknown_one": "{{count}} Stück fehlt hier, weil sein Preis unbekannt ist.",
+        "unknown_other": "{{count}} Stück fehlen hier, weil ihr Preis unbekannt ist.",
+        "currencies": "In mehreren Währungen gekauft. Es wird nichts umgerechnet.",
+        "estimated_one": "Teilweise geschätzt: Der Durchschnitt stammt von {{count}} gekauften Stück mit bekanntem Preis.",
+        "estimated_other": "Teilweise geschätzt: Der Durchschnitt stammt von {{count}} gekauften Stücken mit bekanntem Preis.",
+        "withoutShares": "Ohne Versand und Rabatt, weil ein anderer Preis im selben Einkauf unbekannt ist.",
+        "replacementEach_one": "{{count}} Stück zu {{price}}",
+        "replacementEach_other": "{{count}} Stück zu je {{price}}"
+      }
+    }
   }
 }

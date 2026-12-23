@@ -2274,6 +2274,65 @@
       "unit": "{{label}}: months or last day",
       "until": "Warranty until {{date}}"
     },
-    "year": "Year"
+    "year": "Year",
+    "value": {
+      "title": "Value",
+      "ofInventory": "Value of the inventory",
+      "toOverview": "Value of the inventory",
+      "byArea": "Value by area",
+      "purchase": "At purchase prices",
+      "replacement": "Replacement value",
+      "replacementShort": "Replacement: {{amount}}",
+      "replacementHint": "What buying one piece again would cost today. It is never mixed with the purchase prices.",
+      "forOnePiece": "For one piece",
+      "addReplacement": "Enter replacement value",
+      "editReplacement": "Change replacement value",
+      "withContents": "With everything in it",
+      "unknown": "Unknown",
+      "atLeast": "At least {{amount}}",
+      "empty": "There are no articles in stock here.",
+      "noArea": "Without an area",
+      "hint": "Pieces in stock at their purchase price with postage and discount, after refunds. Currencies aren’t converted.",
+      "loadError": "The value couldn’t be loaded.",
+      "notes": {
+        "without_price_one": "{{count}} article without a price",
+        "without_price_other": "{{count}} articles without a price",
+        "at_least_one": "{{count}} article with pieces of unknown price",
+        "at_least_other": "{{count}} articles with pieces of unknown price",
+        "estimated_one": "{{count}} article partly estimated",
+        "estimated_other": "{{count}} articles partly estimated",
+        "without_shares_one": "{{count}} article without postage and discount",
+        "without_shares_other": "{{count}} articles without postage and discount",
+        "without_replacement_one": "{{count}} article without a replacement value",
+        "without_replacement_other": "{{count}} articles without a replacement value"
+      },
+      "noteHints": {
+        "without_price": "They aren’t in the total. Record a purchase with a price to include them.",
+        "at_least": "Some of their pieces are missing in the total, because the price in their purchase is unknown.",
+        "estimated": "Not every piece has a recorded price. The average of the known ones counts for the others too.",
+        "without_shares": "Another price in the same purchase is unknown, so its postage and discount can’t be split.",
+        "without_replacement": "They aren’t in the total of the replacement values."
+      },
+      "article": {
+        "notInStock": "Not in stock, so it counts nowhere.",
+        "noPrice": "No price is known.",
+        "each_one": "{{count}} piece at {{price}}",
+        "each_other": "{{count}} pieces at {{price}} each on average",
+        "inStock_one": "{{count}} piece in stock",
+        "inStock_other": "{{count}} pieces in stock",
+        "ownPrices_one": "{{count}} piece with its own price",
+        "ownPrices_other": "{{count}} pieces, each with its own price",
+        "someOwn_one": "{{count}} of {{stock}} pieces with its own price, the rest at {{price}} each on average",
+        "someOwn_other": "{{count}} of {{stock}} pieces with their own price, the rest at {{price}} each on average",
+        "unknown_one": "{{count}} piece is missing here, because its price is unknown.",
+        "unknown_other": "{{count}} pieces are missing here, because their price is unknown.",
+        "currencies": "Bought in several currencies. Nothing is converted.",
+        "estimated_one": "Partly estimated: the average comes from {{count}} bought piece with a known price.",
+        "estimated_other": "Partly estimated: the average comes from {{count}} bought pieces with a known price.",
+        "withoutShares": "Without postage and discount, because another price in the same purchase is unknown.",
+        "replacementEach_one": "{{count}} piece at {{price}}",
+        "replacementEach_other": "{{count}} pieces at {{price}} each"
+      }
+    }
   }
 }

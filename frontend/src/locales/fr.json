@@ -1329,7 +1329,66 @@
       "unit": "{{label}} : mois ou dernier jour",
       "until": "Garantie jusqu’au {{date}}"
     },
-    "year": "Année"
+    "year": "Année",
+    "value": {
+      "title": "Valeur",
+      "ofInventory": "Valeur de l’inventaire",
+      "toOverview": "Valeur de l’inventaire",
+      "byArea": "Valeur par zone",
+      "purchase": "Au prix d’achat",
+      "replacement": "Valeur de remplacement",
+      "replacementShort": "Remplacement : {{amount}}",
+      "replacementHint": "Ce que coûterait aujourd’hui le rachat d’un exemplaire. Cette valeur n’est jamais mélangée aux prix d’achat.",
+      "forOnePiece": "Pour un exemplaire",
+      "addReplacement": "Saisir la valeur de remplacement",
+      "editReplacement": "Modifier la valeur de remplacement",
+      "withContents": "Avec tout son contenu",
+      "unknown": "Inconnue",
+      "atLeast": "Au moins {{amount}}",
+      "empty": "Il n’y a aucun article en stock ici.",
+      "noArea": "Sans zone",
+      "hint": "Exemplaires en stock à leur prix d’achat avec envoi et remise, après remboursements. Les devises ne sont pas converties.",
+      "loadError": "La valeur n’a pas pu être chargée.",
+      "notes": {
+        "without_price_one": "{{count}} article sans prix",
+        "without_price_other": "{{count}} articles sans prix",
+        "at_least_one": "{{count}} article avec des exemplaires au prix inconnu",
+        "at_least_other": "{{count}} articles avec des exemplaires au prix inconnu",
+        "estimated_one": "{{count}} article estimé en partie",
+        "estimated_other": "{{count}} articles estimés en partie",
+        "without_shares_one": "{{count}} article sans envoi ni remise",
+        "without_shares_other": "{{count}} articles sans envoi ni remise",
+        "without_replacement_one": "{{count}} article sans valeur de remplacement",
+        "without_replacement_other": "{{count}} articles sans valeur de remplacement"
+      },
+      "noteHints": {
+        "without_price": "Ils ne sont pas dans le total. Enregistrez un achat avec un prix pour les inclure.",
+        "at_least": "Certains exemplaires manquent dans le total, car le prix de leur achat est inconnu.",
+        "estimated": "Tous les exemplaires n’ont pas de prix enregistré. La moyenne des prix connus compte aussi pour les autres.",
+        "without_shares": "Un autre prix du même achat est inconnu, donc l’envoi et la remise ne peuvent pas être répartis.",
+        "without_replacement": "Ils ne sont pas dans le total des valeurs de remplacement."
+      },
+      "article": {
+        "notInStock": "Pas en stock, donc il ne compte dans aucun total.",
+        "noPrice": "Aucun prix n’est connu.",
+        "each_one": "{{count}} exemplaire à {{price}}",
+        "each_other": "{{count}} exemplaires à {{price}} chacun en moyenne",
+        "inStock_one": "{{count}} exemplaire en stock",
+        "inStock_other": "{{count}} exemplaires en stock",
+        "ownPrices_one": "{{count}} exemplaire avec son propre prix",
+        "ownPrices_other": "{{count}} exemplaires, chacun avec son propre prix",
+        "someOwn_one": "{{count}} exemplaire sur {{stock}} avec son propre prix, les autres à {{price}} chacun en moyenne",
+        "someOwn_other": "{{count}} exemplaires sur {{stock}} avec leur propre prix, les autres à {{price}} chacun en moyenne",
+        "unknown_one": "Il manque {{count}} exemplaire, car son prix est inconnu.",
+        "unknown_other": "Il manque {{count}} exemplaires, car leur prix est inconnu.",
+        "currencies": "Acheté en plusieurs devises. Rien n’est converti.",
+        "estimated_one": "Estimé en partie : la moyenne provient de {{count}} exemplaire acheté au prix connu.",
+        "estimated_other": "Estimé en partie : la moyenne provient de {{count}} exemplaires achetés au prix connu.",
+        "withoutShares": "Sans envoi ni remise, car un autre prix du même achat est inconnu.",
+        "replacementEach_one": "{{count}} exemplaire à {{price}}",
+        "replacementEach_other": "{{count}} exemplaires à {{price}} chacun"
+      }
+    }
   },
   "publicpage": {
     "card": {

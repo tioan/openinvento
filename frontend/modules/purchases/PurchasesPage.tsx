@@ -8,21 +8,30 @@ import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 
 import { purchasesErrorMessage, type PurchaseLine } from "./api"
+import NotedArticles from "./NotedArticles"
 import PurchaseDetails from "./PurchaseDetails"
 import PurchaseList from "./PurchaseList"
 import RecordDialog from "./RecordDialog"
 import SetUpForm from "./SetUpForm"
 import { errorClass } from "./styles"
 import { useAccess } from "./useAccess"
+import ValueOverview from "./ValueOverview"
 
 /** What was bought for the selected inventory, for those who may see it. */
 export default function PurchasesPage() {
   const { t } = useTranslation()
   const { selectedInventoryUuid } = useSelectedInventory()
+  const [parameters] = useSearchParams()
+  const [note, inventory, entry] = ["note", "inventory", "entry"].map((name) => parameters.get(name))
+  // The way back from a note leads to the value of the same inventory.
+  const shown = (parameters.get("view") === "value" && inventory) || selectedInventoryUuid
   return (
     <BaseScreen title={t("modules.purchases.name")} description={t("purchases.limits")}>
       {/* New state per inventory, so one inventory's purchases never show under another. */}
-      {selectedInventoryUuid && <InventoryPurchases key={selectedInventoryUuid} inventory={selectedInventoryUuid} />}
+      {note && inventory
+        // Linked from a total, which can be on the page of an entry in another inventory.
+        ? <NotedArticles key={`${note} ${inventory} ${entry}`} note={note} inventory={inventory} entry={entry} />
+        : shown && <InventoryPurchases key={shown} inventory={shown} />}
     </BaseScreen>
   )
 }
@@ -60,6 +69,8 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
     )
   }
 
+  if (parameters.get("view") === "value") return <ValueOverview inventory={inventory} />
+
   return (
     <div className="grid gap-4 text-sm">
       {access.can_take_over && <p className="rounded-lg border p-3">{t("purchases.settings.ownerGone")} {settings}</p>}
@@ -71,7 +82,10 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
           ))}</>}
         </p>
       )}
-      {access.can_record && <Button type="button" className="justify-self-start" onClick={() => setRecording(true)}><PlusIcon />{t("purchases.record")}</Button>}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {access.can_record && <Button type="button" onClick={() => setRecording(true)}><PlusIcon />{t("purchases.record")}</Button>}
+        <Link to="/app/purchases?view=value" className="text-primary hover:underline">{t("purchases.value.toOverview")}</Link>
+      </div>
       <PurchaseList inventory={inventory} onOpen={open} onShops={setShops} />
       {recording && (
         <RecordDialog

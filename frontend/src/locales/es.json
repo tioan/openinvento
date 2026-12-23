@@ -1329,7 +1329,66 @@
       "unit": "{{label}}: meses o último día",
       "until": "Garantía hasta el {{date}}"
     },
-    "year": "Año"
+    "year": "Año",
+    "value": {
+      "title": "Valor",
+      "ofInventory": "Valor del inventario",
+      "toOverview": "Valor del inventario",
+      "byArea": "Valor por área",
+      "purchase": "A precio de compra",
+      "replacement": "Valor de reposición",
+      "replacementShort": "Reposición: {{amount}}",
+      "replacementHint": "Lo que costaría hoy volver a comprar una unidad. Nunca se mezcla con los precios de compra.",
+      "forOnePiece": "Por una unidad",
+      "addReplacement": "Introducir valor de reposición",
+      "editReplacement": "Cambiar valor de reposición",
+      "withContents": "Con todo lo que contiene",
+      "unknown": "Desconocido",
+      "atLeast": "Al menos {{amount}}",
+      "empty": "Aquí no hay artículos en existencias.",
+      "noArea": "Sin área",
+      "hint": "Unidades en existencias a su precio de compra con envío y descuento, tras los reembolsos. Las monedas no se convierten.",
+      "loadError": "No se pudo cargar el valor.",
+      "notes": {
+        "without_price_one": "{{count}} artículo sin precio",
+        "without_price_other": "{{count}} artículos sin precio",
+        "at_least_one": "{{count}} artículo con unidades de precio desconocido",
+        "at_least_other": "{{count}} artículos con unidades de precio desconocido",
+        "estimated_one": "{{count}} artículo estimado en parte",
+        "estimated_other": "{{count}} artículos estimados en parte",
+        "without_shares_one": "{{count}} artículo sin envío ni descuento",
+        "without_shares_other": "{{count}} artículos sin envío ni descuento",
+        "without_replacement_one": "{{count}} artículo sin valor de reposición",
+        "without_replacement_other": "{{count}} artículos sin valor de reposición"
+      },
+      "noteHints": {
+        "without_price": "No están en el total. Registra una compra con precio para incluirlos.",
+        "at_least": "Faltan algunas unidades en el total porque se desconoce el precio en su compra.",
+        "estimated": "No todas las unidades tienen un precio registrado. Para las demás cuenta la media de los conocidos.",
+        "without_shares": "Se desconoce otro precio de la misma compra, así que no se pueden repartir el envío y el descuento.",
+        "without_replacement": "No están en el total de los valores de reposición."
+      },
+      "article": {
+        "notInStock": "No hay existencias, así que no cuenta en ningún total.",
+        "noPrice": "No se conoce ningún precio.",
+        "each_one": "{{count}} unidad a {{price}}",
+        "each_other": "{{count}} unidades a {{price}} de media cada una",
+        "inStock_one": "{{count}} unidad en existencias",
+        "inStock_other": "{{count}} unidades en existencias",
+        "ownPrices_one": "{{count}} unidad con su propio precio",
+        "ownPrices_other": "{{count}} unidades, cada una con su propio precio",
+        "someOwn_one": "{{count}} de {{stock}} unidades con su propio precio, el resto a {{price}} de media cada una",
+        "someOwn_other": "{{count}} de {{stock}} unidades con su propio precio, el resto a {{price}} de media cada una",
+        "unknown_one": "Falta {{count}} unidad porque se desconoce su precio.",
+        "unknown_other": "Faltan {{count}} unidades porque se desconoce su precio.",
+        "currencies": "Comprado en varias monedas. No se convierte nada.",
+        "estimated_one": "Estimado en parte: la media procede de {{count}} unidad comprada con precio conocido.",
+        "estimated_other": "Estimado en parte: la media procede de {{count}} unidades compradas con precio conocido.",
+        "withoutShares": "Sin envío ni descuento, porque se desconoce otro precio de la misma compra.",
+        "replacementEach_one": "{{count}} unidad a {{price}}",
+        "replacementEach_other": "{{count}} unidades a {{price}} cada una"
+      }
+    }
   },
   "publicpage": {
     "card": {

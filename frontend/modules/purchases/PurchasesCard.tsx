@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import { Button } from "@/components/ui/button"
-import type { SlotProps } from "@/slots/slot-manager"
 import { pieceName } from "@/utils/pieces"
 
 import { purchasesApi, purchasesErrorMessage, type CardLine, type EntryPurchases } from "./api"
@@ -11,14 +10,10 @@ import { formatDay, formatMoney } from "./money"
 import RecordDialog from "./RecordDialog"
 import { warrantyText } from "./warranty"
 
-/** The purchases of an article, shown in the entry-details slot to members who may see them. */
-export default function PurchasesCard({ entryUuid, entryType }: SlotProps["entry-details"]) {
-  if (entryType !== "article") return null
-  // Entry pages stay mounted when navigating to another entry; a new card keeps one entry's state off the next.
-  return <ArticlePurchases key={entryUuid} entryUuid={entryUuid} />
-}
+type Props = { entryUuid: string; onRecorded: () => void }
 
-function ArticlePurchases({ entryUuid }: { entryUuid: string }) {
+/** The purchases of an article, for members who may see them. */
+export default function PurchasesCard({ entryUuid, onRecorded }: Props) {
   const { t, i18n } = useTranslation()
   const [data, setData] = useState<EntryPurchases | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -37,6 +32,7 @@ function ArticlePurchases({ entryUuid }: { entryUuid: string }) {
   function handleClosed(recorded: boolean) {
     setRecording(false)
     if (!recorded) return
+    onRecorded()
     purchasesApi.entry(entryUuid).then((loaded) => {
       setData(loaded)
       setError(null)

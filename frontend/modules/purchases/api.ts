@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next"
 
-import { ApiError, deleteData, downloadFile, fetchData, patchData, postData } from "@/utils/api/base"
+import { ApiError, deleteData, downloadFile, fetchData, patchData, postData, putData } from "@/utils/api/base"
 
 export type MemberAccess = "none" | "see" | "record"
 
@@ -126,6 +126,47 @@ export type EntryPurchases = Access & {
   lines?: CardLine[]
 }
 
+export type Money = { currency: string; amount: string }
+
+/** What a total has to say about some of its articles. The texts are in purchases.value.notes. */
+export type ValueNote = "without_price" | "at_least" | "estimated" | "without_shares" | "without_replacement"
+
+/** The value of several articles. The sums are by currency, because nothing is converted. */
+export type ValueTotals = {
+  // Those in stock.
+  articles: number
+  purchase: Money[]
+  replacement: Money[]
+  // How many articles each note is about.
+  notes: Record<ValueNote, number>
+}
+
+export type ArticleValue = {
+  stock: number
+  // Several currencies only if the pieces were bought in several. Empty if no price is known.
+  purchase: Money[]
+  basis: "" | "currencies" | "at_least" | "average" | "price" | "piece"
+  // How many pieces count with their own price, and how many have none.
+  own: number
+  unknown: number
+  prices: { currency: string; average: string; known: number; bought: number } | null
+  notes: ValueNote[]
+  replacement: { each: string; currency: string; amount: string } | null
+}
+
+// The last three are only there for members who may see purchases, article and has_contents only for articles.
+export type EntryValue = Access & { total?: ValueTotals; article?: ArticleValue; has_contents?: boolean }
+export type AreaValue = ValueTotals & { uuid: string; name: string }
+export type InventoryValue = { total: ValueTotals; areas: AreaValue[]; elsewhere: ValueTotals }
+export type NotedArticles = {
+  count: number
+  page: number
+  pages: number
+  entry_name: string | null
+  // place: the names of everything the article is in, from the outside in.
+  articles: { uuid: string; name: string; quantity: number; place: string[] }[]
+}
+
 /** The entries of an inventory, as far as the form needs them. */
 export type EntryOption = { uuid: string; name: string; type: "area" | "shelf" | "box" | "article"; parent: string | null }
 
@@ -174,6 +215,16 @@ export const purchasesApi = {
   deleteReceipt: (receipt: string) => deleteData<void>(`${base}receipts/${receipt}/`),
 
   entry: (entry: string) => fetchData<EntryPurchases>(`${base}entries/${entry}/`),
+
+  value: (inventory: string) => fetchData<InventoryValue>(`${inventoryPath(inventory)}value/`),
+  notedArticles: (inventory: string, note: string, entry: string | null, page = 1) => {
+    const parameters = new URLSearchParams({ note, page: String(page), ...(entry ? { entry } : {}) })
+    return fetchData<NotedArticles>(`${inventoryPath(inventory)}value/articles/?${parameters}`)
+  },
+  entryValue: (entry: string) => fetchData<EntryValue>(`${base}entries/${entry}/value/`),
+  // For one piece.
+  setReplacementValue: (entry: string, value: Money) => putData<EntryValue>(`${base}entries/${entry}/replacement-value/`, value),
+  removeReplacementValue: (entry: string) => deleteData<EntryValue>(`${base}entries/${entry}/replacement-value/`),
 
   // Of the inventory of the purchase, which isn't always the one selected in the sidebar.
   entries: (inventory: string) => fetchData<EntryOption[]>(`/api/entries/?inventory=${inventory}`),
