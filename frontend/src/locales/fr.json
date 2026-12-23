@@ -1574,7 +1574,20 @@
         "kind": "Type d’achats"
       }
     },
-    "privacyCommercial": "Les administrateurs de cette instance peuvent lire et modifier la base de données et ses sauvegardes."
+    "privacyCommercial": "Les administrateurs de cette instance peuvent lire et modifier la base de données et ses sauvegardes.",
+    "export": {
+      "title": "Exporter les achats",
+      "hint": "Un tableau pour tableur avec une ligne par article et, sur demande, tous les justificatifs sous forme de fichiers.",
+      "period": "Seulement une période",
+      "periodHint": "C’est la date d’achat qui compte. Les achats sans date ne figurent que dans l’export sans période.",
+      "cancelled": "Avec les achats annulés",
+      "cancelledHint": "Ils portent la date et le motif de l’annulation. Laissez-les de côté si vous additionnez les montants.",
+      "private": "Les fichiers montrent les prix et les justificatifs à toute personne qui les reçoit, même si elle ne peut pas voir les achats ici.",
+      "csv": "Télécharger le CSV",
+      "zip": "CSV et justificatifs (ZIP)",
+      "creating": "Le fichier est en cours de création…",
+      "error": "Le fichier n’a pas pu être créé."
+    }
   },
   "publicpage": {
     "card": {

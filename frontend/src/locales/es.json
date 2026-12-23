@@ -1574,7 +1574,20 @@
         "kind": "Tipo de compras"
       }
     },
-    "privacyCommercial": "Quienes administran esta instancia pueden leer y modificar la base de datos y sus copias de seguridad."
+    "privacyCommercial": "Quienes administran esta instancia pueden leer y modificar la base de datos y sus copias de seguridad.",
+    "export": {
+      "title": "Exportar compras",
+      "hint": "Una tabla para la hoja de cálculo con una fila por artículo y, si se desea, todos los justificantes como archivos.",
+      "period": "Solo un periodo",
+      "periodHint": "Cuenta la fecha de compra. Las compras sin fecha solo aparecen en la exportación sin periodo.",
+      "cancelled": "Con compras anuladas",
+      "cancelledHint": "Llevan la fecha y el motivo de la anulación. Déjalas fuera si sumas los importes.",
+      "private": "Los archivos muestran precios y justificantes a cualquiera que los reciba, aunque aquí no pueda ver las compras.",
+      "csv": "Descargar CSV",
+      "zip": "CSV y justificantes (ZIP)",
+      "creating": "Se está creando el archivo…",
+      "error": "No se pudo crear el archivo."
+    }
   },
   "publicpage": {
     "card": {

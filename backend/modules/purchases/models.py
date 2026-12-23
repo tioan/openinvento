@@ -379,6 +379,11 @@ class Receipt(models.Model):
     def __str__(self):
         return self.link or self.file.name
 
+    @property
+    def extension(self):
+        """Like .pdf, or nothing for a link."""
+        return os.path.splitext(self.file.name)[1] if self.file else ""
+
 
 class ChangeAction(models.TextChoices):
     RECORDED = "recorded", "Recorded"

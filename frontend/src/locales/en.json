@@ -2520,6 +2520,19 @@
         "kind": "Kind of purchases"
       }
     },
-    "privacyCommercial": "Administrators of this instance can read and change the database and its backups."
+    "privacyCommercial": "Administrators of this instance can read and change the database and its backups.",
+    "export": {
+      "title": "Export purchases",
+      "hint": "A table for a spreadsheet with one row per article, and on request all receipts as files.",
+      "period": "Only a period",
+      "periodHint": "Counts by the date of purchase. Purchases without a date are only in the export without a period.",
+      "cancelled": "With cancelled purchases",
+      "cancelledHint": "They have a date and reason for cancelling. Leave them out when you add up the amounts.",
+      "private": "The files show prices and receipts to everybody who gets them, also if they can’t see purchases here.",
+      "csv": "Download CSV",
+      "zip": "CSV and receipts (ZIP)",
+      "creating": "The file is being created…",
+      "error": "The file couldn’t be created."
+    }
   }
 }

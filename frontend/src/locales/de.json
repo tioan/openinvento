@@ -2520,6 +2520,19 @@
         "kind": "Art der Einkäufe"
       }
     },
-    "privacyCommercial": "Wer diese Instanz administriert, kann die Datenbank und ihre Sicherungen lesen und ändern."
+    "privacyCommercial": "Wer diese Instanz administriert, kann die Datenbank und ihre Sicherungen lesen und ändern.",
+    "export": {
+      "title": "Einkäufe exportieren",
+      "hint": "Eine Tabelle für die Tabellenkalkulation mit einer Zeile je Artikel, auf Wunsch mit allen Belegen als Dateien.",
+      "period": "Nur ein Zeitraum",
+      "periodHint": "Es zählt das Kaufdatum. Einkäufe ohne Datum sind nur im Export ohne Zeitraum dabei.",
+      "cancelled": "Mit stornierten Einkäufen",
+      "cancelledHint": "Sie haben ein Stornodatum und einen Grund. Lass sie weg, wenn du die Beträge zusammenzählst.",
+      "private": "Die Dateien zeigen Preise und Belege allen, die sie bekommen, auch wenn sie hier keine Einkäufe sehen dürfen.",
+      "csv": "CSV herunterladen",
+      "zip": "CSV und Belege (ZIP)",
+      "creating": "Die Datei wird erstellt…",
+      "error": "Die Datei konnte nicht erstellt werden."
+    }
   }
 }

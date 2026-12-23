@@ -1,4 +1,3 @@
-import os
 from datetime import date
 from uuid import UUID
 
@@ -40,6 +39,12 @@ from .models import (
     Receipt,
     ReplacementValue,
 )
+from .purchase_export import (
+    exported_purchases,
+    purchases_csv,
+    purchases_zip,
+    receipt_name,
+)
 from .recording import (
     add_line,
     add_receipt,
@@ -64,6 +69,7 @@ from .serializers import (
     CancelSerializer,
     ChangedPurchaseSerializer,
     DisposalSerializer,
+    ExportSerializer,
     GonePiecesSerializer,
     LinePiecesSerializer,
     MarkedReceiptSerializer,
@@ -478,10 +484,7 @@ class ReceiptView(PurchasesView):
         receipt = self.get_receipt(receipt_uuid, Level.SEE)
         if not receipt.file or not receipt.file.storage.exists(receipt.file.name):
             raise Http404
-        day = receipt.purchase.purchased_on
-        extension = os.path.splitext(receipt.file.name)[1]
-        name = "-".join(["receipt", *([day.isoformat()] if day else []), str(receipt.pk)[:8]])
-        response = FileResponse(receipt.file.open("rb"), as_attachment=True, filename=f"{name}{extension}")
+        response = FileResponse(receipt.file.open("rb"), as_attachment=True, filename=receipt_name(receipt, receipt.purchase))
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response
@@ -654,6 +657,31 @@ class ReportView(PurchasesView):
             content, content_type = disposals_csv(report, texts), "text/csv; charset=utf-8"
         response = HttpResponse(content, content_type=content_type)
         response["Content-Disposition"] = content_disposition_header(True, name)
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
+class ExportView(PurchasesView):
+    """The purchases as a CSV file, or as a ZIP file with the receipts."""
+
+    http_method_names = ("get", "options")
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(inventory_uuid)
+        commercial = self.require(inventory, Level.SEE).kind == InventoryKind.COMMERCIAL
+        serializer = ExportSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        fields = serializer.validated_data
+        purchases = exported_purchases(inventory, fields["period"], fields["cancelled"])
+        name = f"purchases-{timezone.localdate().isoformat()}"
+        if fields["file"] == "zip":
+            content = purchases_zip(purchases, commercial, fields["cancelled"])
+            response = FileResponse(content, as_attachment=True, filename=f"{name}.zip", content_type="application/zip")
+        else:
+            content = purchases_csv(purchases, commercial, fields["cancelled"])
+            response = HttpResponse(content, content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = content_disposition_header(True, f"{name}.csv")
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"
         return response

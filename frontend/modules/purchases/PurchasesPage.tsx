@@ -10,6 +10,7 @@ import BaseScreen from "@/layouts/BaseScreen"
 import { purchasesErrorMessage, type PurchaseLine } from "./api"
 import ChangeList from "./ChangeList"
 import DisposalList from "./DisposalList"
+import ExportForm from "./ExportForm"
 import NotedArticles from "./NotedArticles"
 import PurchaseDetails from "./PurchaseDetails"
 import PurchaseList from "./PurchaseList"
@@ -76,6 +77,7 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
   if (parameters.get("view") === "disposals") return <DisposalList inventory={inventory} currency={access.currency ?? ""} canRecord={access.can_record} />
   if (parameters.get("view") === "report") return <ReportForm inventory={inventory} />
 
+  if (parameters.get("view") === "export") return <ExportForm inventory={inventory} withCancelled={access.kind === "commercial" || access.has_changes === true} />
   if (parameters.get("view") === "changes") {
     return (
       <div className="grid gap-4 text-sm">
@@ -103,6 +105,7 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
         <Link to="/app/purchases?view=value" className="text-primary hover:underline">{t("purchases.value.toOverview")}</Link>
         <Link to="/app/purchases?view=disposals" className="text-primary hover:underline">{t("purchases.disposals.title")}</Link>
         <Link to="/app/purchases?view=report" className="text-primary hover:underline">{t("purchases.report.title")}</Link>
+        <Link to="/app/purchases?view=export" className="text-primary hover:underline">{t("purchases.export.title")}</Link>
         {(access.kind === "commercial" || access.has_changes) && <Link to="/app/purchases?view=changes" className="text-primary hover:underline">{t("purchases.changes.title")}</Link>}
       </div>
       <PurchaseList inventory={inventory} onOpen={open} onShops={setShops} />

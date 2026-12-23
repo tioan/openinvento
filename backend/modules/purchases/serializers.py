@@ -261,6 +261,23 @@ class ReportSerializer(serializers.Serializer):
         return area
 
 
+class ExportSerializer(serializers.Serializer):
+    """Which purchases to export, from the address."""
+
+    file = serializers.ChoiceField(choices=("csv", "zip"))
+    # Of the purchase, both included. Without them, everything is exported.
+    first = serializers.DateField(required=False)
+    last = serializers.DateField(required=False)
+    cancelled = serializers.BooleanField(default=False)
+
+    def validate(self, attrs):
+        first, last = attrs.get("first"), attrs.get("last")
+        if (first is None) != (last is None) or (first and first > last):
+            raise serializers.ValidationError("Send the first and the last day, in this order.")
+        attrs["period"] = None if first is None else (first, last)
+        return attrs
+
+
 class DisposalSerializer(serializers.ModelSerializer):
     """What can be entered about a disposal, and changed later."""
 

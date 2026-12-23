@@ -333,6 +333,11 @@ export const purchasesApi = {
     })
     return downloadFile(`${inventoryPath(inventory)}report/?${parameters}`, `report.${file === "pdf" ? "pdf" : "csv"}`)
   },
+  // With the first and the last day, or null for everything.
+  downloadPurchases: (inventory: string, file: "csv" | "zip", period: [string, string] | null, cancelled: boolean) => {
+    const parameters = new URLSearchParams({ file, cancelled: String(cancelled), ...(period ? { first: period[0], last: period[1] } : {}) })
+    return downloadFile(`${inventoryPath(inventory)}export/?${parameters}`, `purchases.${file}`)
+  },
   // For one piece.
   setReplacementValue: (entry: string, value: Money) => putData<EntryValue>(`${base}entries/${entry}/replacement-value/`, value),
   removeReplacementValue: (entry: string) => deleteData<EntryValue>(`${base}entries/${entry}/replacement-value/`),
