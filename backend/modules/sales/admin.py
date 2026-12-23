@@ -7,6 +7,7 @@ from .models import (
     Offer,
     Sale,
     SaleItem,
+    SalePiece,
     ViewCount,
 )
 
@@ -46,13 +47,19 @@ class SaleItemInline(admin.TabularInline):
     raw_id_fields = ("entry",)
 
 
+class SalePieceInline(admin.TabularInline):
+    model = SalePiece
+    extra = 0
+    raw_id_fields = ("item", "piece")
+
+
 @admin.register(Sale)
 class SaleAdmin(admin.ModelAdmin):
     list_display = ("entry_name", "inventory", "quantity", "price", "currency", "sold_at")
     list_filter = ("sold_at",)
     search_fields = ("entry_name",)
     raw_id_fields = ("entry", "sold_by")
-    inlines = (SaleItemInline,)
+    inlines = (SaleItemInline, SalePieceInline)
 
 
 @admin.register(ViewCount)

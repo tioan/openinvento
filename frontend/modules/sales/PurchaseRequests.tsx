@@ -5,7 +5,7 @@ import { CheckIcon, MailIcon, Trash2Icon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { mailLink } from "@/components/visitor-requests/mail"
 
-import { salesApi, type NewSale, type PurchaseRequest, type PurchaseRequestItem, type RequestState } from "./api"
+import { salesApi, type PurchaseRequest, type PurchaseRequestItem, type RequestState } from "./api"
 import DecideDialog from "./DecideDialog"
 import { canHold, itemName, itemPrice, requestState } from "./purchase-items"
 import SellDialog from "./SellDialog"
@@ -126,7 +126,7 @@ export default function PurchaseRequests({ inventory, requests, currency, busy, 
       {/* Reloads also after an error: someone else may have answered, or the pieces are gone. */}
       {decision && <DecideDialog key={decision.request.uuid} {...decision} onFailed={reload} onDecided={() => { setDecision(null); reload() }} onClose={() => setDecision(null)} />}
       {selling && selling.hold !== null && (
-        <SellHeldDialog item={selling} currency={currency} sell={(sale) => salesApi.sellHold(selling.hold ?? 0, sale)} onSold={() => { setSelling(null); reload() }} onClose={() => setSelling(null)} />
+        <SellHeldDialog item={selling} hold={selling.hold} currency={currency} onSold={() => { setSelling(null); reload() }} onClose={() => setSelling(null)} />
       )}
     </section>
   )
@@ -152,17 +152,18 @@ function ItemState({ item, isAlone }: { item: PurchaseRequestItem; isAlone: bool
   return isAlone ? null : <p className="text-muted-foreground">{t(`sales.requests.state.${item.state}`)}</p>
 }
 
-type SellHeldDialogProps = { item: PurchaseRequestItem; currency: string; sell: (sale: NewSale) => Promise<unknown>; onSold: () => void; onClose: () => void }
+type SellHeldDialogProps = { item: PurchaseRequestItem; hold: number; currency: string; onSold: () => void; onClose: () => void }
 
 /** Records the sale of what is held for the buyer, at the price they agreed on. */
-function SellHeldDialog({ item, currency, sell, onSold, onClose }: SellHeldDialogProps) {
+function SellHeldDialog({ item, hold, currency, onSold, onClose }: SellHeldDialogProps) {
   const held = item.held_quantity ?? 0
   return (
     <SellDialog
+      target={`holds/${hold}`}
       group={item.kit_id === null ? "sales" : "sales.kits"} currency={currency} name={item.entry_name}
       offer={{ price: item.agreed_price, pieces_for_sale: held, held_pieces: held, unheld_pieces: 0, sellable_pieces: 0, holds: [] }}
-      hold={{ id: item.hold ?? 0, quantity: held, note: "", held_by: "", is_requested: true, created_at: item.held_at ?? "" }}
-      sell={sell} onSold={onSold} onClose={onClose}
+      hold={{ id: hold, quantity: held, note: "", held_by: "", is_requested: true, created_at: item.held_at ?? "" }}
+      onSold={onSold} onClose={onClose}
     />
   )
 }

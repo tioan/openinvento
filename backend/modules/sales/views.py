@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from inventory.models import Inventory, InventoryEntry
+from inventory.pieces import locked_entries
 from modules import lending
 from modules.public_filters import all_values
 from modules.public_links import TakeOverSerializer, TransferSerializer
@@ -26,14 +27,15 @@ from .serializers import (
     ListedOfferSerializer,
     NewSaleSerializer,
     OfferSerializer,
+    RecordedPiecesSerializer,
     SaleSerializer,
     SalesSettingsSerializer,
 )
 from .stock import (
     hold,
     hold_kit,
-    locked_entries,
     locked_kit_offer,
+    recorded_to_sell,
     require_currency,
     sell,
     sell_kit,
@@ -219,7 +221,7 @@ class SaleListView(SalesView):
 
     def get(self, request, inventory_uuid):
         sales = Sale.objects.filter(inventory=self.get_inventory(inventory_uuid))
-        return Response(SaleSerializer(sales.select_related("entry").prefetch_related("items__entry"), many=True).data)
+        return Response(SaleSerializer(sales.select_related("entry").prefetch_related("items__entry", "items__pieces", "pieces"), many=True).data)
 
 
 class EntryView(SalesView):
@@ -274,7 +276,16 @@ class EntryView(SalesView):
 
 
 class SellView(SalesView):
-    """Pieces of an offered article were sold: {"quantity": 1, "price": "40.00"}, the price per piece."""
+    """Pieces of an offered article were sold: {"quantity": 1, "price": "40.00", "pieces": [<uuid>]}, the price per piece.
+
+    ``pieces`` are the recorded ones among them, if there are any. GET lists those to choose from.
+    """
+
+    def get(self, request, entry_uuid):
+        entry = self.get_article(entry_uuid)
+        self.require_can_offer(entry.inventory)
+        offer = Offer.objects.current().select_related("entry").filter(entry=entry).first()
+        return Response(RecordedPiecesSerializer(recorded_to_sell(offer) if offer else [], many=True).data)
 
     def post(self, request, entry_uuid):
         entry = self.get_article(entry_uuid)
@@ -324,7 +335,11 @@ class HoldView(SalesView):
 class SellHoldView(HoldView):
     """What was held is sold, all or some of it, with the same data as SellView."""
 
-    http_method_names = ("post", "options")
+    http_method_names = ("get", "post", "head", "options")
+
+    def get(self, request, hold_id):
+        held = self.get_hold(hold_id)
+        return Response(RecordedPiecesSerializer(recorded_to_sell(held.offer or held.kit_offer, held), many=True).data)
 
     def post(self, request, hold_id):
         held = self.get_hold(hold_id)
@@ -382,9 +397,14 @@ class KitView(SalesView):
 
 
 class SellKitView(KitView):
-    """Whole kits were sold: {"quantity": 1, "price": "40.00"}, the price per kit."""
+    """Whole kits were sold: the same data as for SellView, with the price per kit."""
 
-    http_method_names = ("post", "options")
+    http_method_names = ("get", "post", "head", "options")
+
+    def get(self, request, kit_id):
+        self.get_kit_inventory(kit_id)
+        offer = KitOffer.objects.filter(pk=kit_id).first()
+        return Response(RecordedPiecesSerializer(recorded_to_sell(offer) if offer else [], many=True).data)
 
     def post(self, request, kit_id):
         inventory = self.get_kit_inventory(kit_id)

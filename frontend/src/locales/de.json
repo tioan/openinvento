@@ -1656,6 +1656,9 @@
     "errors": {
       "decide": "Die Antwort konnte nicht gespeichert werden.",
       "load": "Die Verkäufe konnten nicht geladen werden.",
+      "piece_already_gone": "Eines der gewählten Stücke ist nicht mehr im Bestand. Schließe dieses Fenster und versuche es noch einmal.",
+      "piece_not_found": "Eines der gewählten Stücke gibt es nicht mehr. Schließe dieses Fenster und versuche es noch einmal.",
+      "pieces": "Die erfassten Stücke konnten nicht geladen werden. Schließe dieses Fenster und versuche es noch einmal.",
       "public": "Die Verkaufsseite konnte nicht geändert werden.",
       "removeRequest": "Die Anfrage konnte nicht gelöscht werden.",
       "request": "Die Anfrage konnte nicht gesendet werden.",
@@ -1682,6 +1685,7 @@
       "sales_request_offer_gone": "Das ist nicht mehr zu verkaufen.",
       "sales_requests_full": "Diese Seite kann gerade keine weiteren Anfragen annehmen. Versuch es in ein paar Tagen wieder.",
       "sales_requests_unavailable": "Anfragen brauchen eine öffentliche Verkaufsseite.",
+      "sales_too_many_pieces_chosen": "Es sind mehr erfasste Stücke gewählt als verkauft.",
       "save": "Die Änderung konnte nicht gespeichert werden.",
       "sell": "Der Verkauf konnte nicht eingetragen werden.",
       "undo": "Der Verkauf konnte nicht rückgängig gemacht werden.",
@@ -1978,6 +1982,15 @@
       "visitors_one": "{{count}} Besucher",
       "visitors_other": "{{count}} Besucher",
       "year": "Letzte 365 Tage: {{views}}, {{visitors}}"
+    },
+    "whichSold": {
+      "chosen": "{{chosen}} von {{count}} gewählt",
+      "others_one": "Es ist nicht erfasst, oder ich weiß nicht, welches",
+      "others_other": "Die anderen sind nicht erfasst, oder ich weiß nicht, welche",
+      "question_one": "Welches Stück wurde verkauft?",
+      "question_other": "Welche {{count}} Stücke wurden verkauft?",
+      "sold_one": "Verkauftes Stück: {{pieces}}",
+      "sold_other": "Verkaufte Stücke: {{pieces}}"
     }
   },
   "save": "Speichern",

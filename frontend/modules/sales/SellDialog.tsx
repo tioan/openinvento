@@ -1,14 +1,17 @@
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 
-import { salesErrorMessage, type EntryKit, type Hold, type NewSale, type Stock, type TextGroup } from "./api"
+import { salesApi, salesErrorMessage, type EntryKit, type Hold, type RecordedPieces, type SaleTarget, type Stock, type TextGroup } from "./api"
 import { formatMoney } from "./prices"
+import { isComplete, NO_CHOICE, type Choice } from "./sold-pieces"
+import SoldPieces from "./SoldPieces"
 
 type Props = {
+  target: SaleTarget
   offer: Stock & { price: string | null }
   group?: TextGroup
   // Set to sell what is held there.
@@ -18,27 +21,43 @@ type Props = {
   currency: string
   // Shown where it isn't clear what it is about.
   name?: string
-  sell: (sale: NewSale) => Promise<unknown>
   onSold: () => void
   onClose: () => void
 }
 
 /** Records that pieces or kits were sold, at the asking price or another one. */
-export default function SellDialog({ offer, group = "sales", hold, kits = [], currency, name, sell, onSold, onClose }: Props) {
+export default function SellDialog({ target, offer, group = "sales", hold, kits = [], currency, name, onSold, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const [quantity, setQuantity] = useState(String(hold?.quantity ?? 1))
   const [price, setPrice] = useState(offer.price ?? "")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+  // The articles with recorded pieces; null until they are loaded.
+  const [recorded, setRecorded] = useState<RecordedPieces[] | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [choices, setChoices] = useState<Record<string, Choice>>({})
   const priceLabel = group === "sales" ? "sales.pricePerPiece" : "sales.kits.pricePerKit"
   const total = Number(quantity) * Number(price)
+  const questions = (recorded ?? []).map((article) => ({
+    article, count: Number(quantity) * article.quantity, choice: choices[article.entry] ?? NO_CHOICE,
+  })).filter(({ count }) => count > 0)
+
+  useEffect(() => {
+    let active = true
+    salesApi.recordedPieces(target).then((loaded) => {
+      if (active) setRecorded(loaded)
+    }).catch((err: unknown) => {
+      if (active) setLoadError(err)
+    })
+    return () => { active = false }
+  }, [target])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSaving(true)
     setError("")
     try {
-      await sell({ quantity: Number(quantity), price })
+      await salesApi.sell(target, { quantity: Number(quantity), price, pieces: questions.flatMap(({ choice }) => choice.pieces) })
       onSold()
     } catch (err) {
       setError(salesErrorMessage(err, t, "sales.errors.sell", group))
@@ -48,7 +67,7 @@ export default function SellDialog({ offer, group = "sales", hold, kits = [], cu
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose() }}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <form className="grid gap-4" onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>{name ? t("sales.sellTitle", { name }) : t("sales.sell")}</DialogTitle>
@@ -71,10 +90,17 @@ export default function SellDialog({ offer, group = "sales", hold, kits = [], cu
           {hold?.note && <p className="break-words">{hold.note}</p>}
           {!hold && offer.sellable_pieces < offer.unheld_pieces && <p>{t(`${group}.lentOut`, { count: offer.sellable_pieces })}</p>}
           {kits.length > 0 && <p className="break-words">{t("sales.kits.sellAloneHint", { names: kits.map((kit) => kit.name).join(", ") })}</p>}
+          {questions.map(({ article, count, choice }) => (
+            <SoldPieces
+              key={article.entry} article={article} count={count} showName={group === "sales.kits"} choice={choice} disabled={saving}
+              onChange={(next) => setChoices((previous) => ({ ...previous, [article.entry]: next }))}
+            />
+          ))}
+          {loadError !== null && <p role="alert" className="text-destructive">{salesErrorMessage(loadError, t, "sales.errors.pieces", group)}</p>}
           {error && <p role="alert" className="text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={onClose}>{t("sales.cancel")}</Button>
-            <Button type="submit" disabled={saving}>{saving ? t("sales.saving") : t("sales.sell")}</Button>
+            <Button type="submit" disabled={saving || recorded === null || !questions.every(({ choice, count }) => isComplete(choice, count))}>{saving ? t("sales.saving") : t("sales.sell")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

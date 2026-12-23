@@ -1656,6 +1656,9 @@
     "errors": {
       "decide": "The answer could not be saved.",
       "load": "The sales could not be loaded.",
+      "piece_already_gone": "One of the chosen pieces is no longer in stock. Close this window and try again.",
+      "piece_not_found": "One of the chosen pieces no longer exists. Close this window and try again.",
+      "pieces": "The recorded pieces could not be loaded. Close this window and try again.",
       "public": "The sales page could not be changed.",
       "removeRequest": "The request could not be deleted.",
       "request": "The request could not be sent.",
@@ -1682,6 +1685,7 @@
       "sales_request_offer_gone": "This is no longer for sale.",
       "sales_requests_full": "This page can’t take any more requests at the moment. Try again in a few days.",
       "sales_requests_unavailable": "Requests need a public sales page.",
+      "sales_too_many_pieces_chosen": "More recorded pieces are chosen than sold.",
       "save": "The change could not be saved.",
       "sell": "The sale could not be recorded.",
       "undo": "The sale could not be undone.",
@@ -1978,6 +1982,15 @@
       "visitors_one": "{{count}} visitor",
       "visitors_other": "{{count}} visitors",
       "year": "Last 365 days: {{views}}, {{visitors}}"
+    },
+    "whichSold": {
+      "chosen": "{{chosen}} of {{count}} chosen",
+      "others_one": "It isn’t recorded, or I don’t know which one",
+      "others_other": "The others aren’t recorded, or I don’t know which ones",
+      "question_one": "Which piece was sold?",
+      "question_other": "Which {{count}} pieces were sold?",
+      "sold_one": "Sold piece: {{pieces}}",
+      "sold_other": "Sold pieces: {{pieces}}"
     }
   },
   "save": "Save",

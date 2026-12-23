@@ -10,7 +10,8 @@ from django.db.models import F
 from django.http import Http404
 from django.utils import timezone
 
-from inventory.models import InventoryEntry
+from inventory.models import Piece
+from inventory.pieces import change_stock, locked_entries
 from modules import lending
 from openinvento.api_errors import ApiError, api_error
 
@@ -23,10 +24,11 @@ from .models import (
     PurchaseRequestItem,
     Sale,
     SaleItem,
+    SalePiece,
     SalesSettings,
     StockMode,
 )
-from .pieces import held_for_buyers, sellable
+from .pieces import held_for_buyers, recorded_pieces, sellable
 
 
 def currency_of(inventory_id):
@@ -47,29 +49,11 @@ def require_currency(inventory_id, price):
 
 
 @contextmanager
-def locked_entries(entry_ids):
-    """The articles as they are now, by their id, without another request changing them in between.
-
-    The update changes nothing, it takes the write lock before the first read. SQLite locks the database,
-    PostgreSQL the rows.
-    """
-    with transaction.atomic():
-        InventoryEntry.objects.filter(pk__in=entry_ids).update(quantity=F("quantity"))
-        yield {entry.pk: entry for entry in InventoryEntry.objects.filter(pk__in=entry_ids)}
-
-
-@contextmanager
 def locked_kit_offer(kit_id):
-    """The same for the offer of a kit, or None. What is in the kit is read afterwards, so its articles are locked later."""
+    """The offer of a kit, locked like the articles in locked_entries(), or None. What is in the kit is read afterwards, so its articles are locked later."""
     with transaction.atomic():
         KitOffer.objects.filter(pk=kit_id).update(name=F("name"))
         yield KitOffer.objects.filter(pk=kit_id).first()
-
-
-def _change_quantity(entry, pieces):
-    # Only these columns: saving the whole entry could undo what someone else changes at the same moment.
-    entry.quantity += pieces
-    InventoryEntry.objects.filter(pk=entry.pk).update(quantity=entry.quantity, updated_at=timezone.now())
 
 
 def _require(quantity, available, error):
@@ -154,9 +138,31 @@ def _close_hold(held, rest):
         Hold.objects.filter(pk=held.pk).delete()
 
 
-def _take(entry, offer, pieces):
+def _chosen_pieces(piece_ids, sold):
+    """The recorded pieces that are sold, by the id of their article. sold: {entry id: how many of it are sold}.
+
+    Fewer than sold are fine: the others aren't recorded, or nobody knows which ones they were.
+    """
+    piece_ids = set(piece_ids)
+    chosen = {}
+    for piece in Piece.objects.filter(pk__in=piece_ids, entry__in=sold):
+        chosen.setdefault(piece.entry_id, []).append(piece)
+    if sum(map(len, chosen.values())) != len(piece_ids):
+        raise api_error(ApiError.PIECE_NOT_FOUND)
+    if any(len(pieces) > sold[pk] for pk, pieces in chosen.items()):
+        raise api_error(ApiError.SALES_TOO_MANY_PIECES_CHOSEN)
+    return chosen
+
+
+def _record_pieces(sale, pieces, item=None):
+    SalePiece.objects.bulk_create(
+        SalePiece(sale=sale, item=item, piece=piece, serial_number=piece.serial_number, note=piece.note) for piece in pieces
+    )
+
+
+def _take(entry, offer, pieces, recorded):
     """Take sold pieces out of the stock and the offer. Returns what undoing it has to give back to the offer."""
-    _change_quantity(entry, -pieces)
+    change_stock(entry, -pieces, gone=[piece.pk for piece in recorded])
     if offer is None:
         return {}
     fixed = offer.stock_mode == StockMode.FIXED
@@ -169,9 +175,9 @@ def _take(entry, offer, pieces):
     return {"reduced_fixed_number": fixed, "ended_offer": ended}
 
 
-def _put_back(entry, sold):
+def _put_back(entry, sold, back):
     """The opposite of _take(), for a Sale or SaleItem."""
-    _change_quantity(entry, sold.quantity)
+    change_stock(entry, sold.quantity, back=back)
     offer = Offer.objects.current().filter(entry=entry).first()
     if offer is None:
         return
@@ -182,8 +188,11 @@ def _put_back(entry, sold):
     offer.save(update_fields=("stock_number", "ended_at", "updated_at"))
 
 
-def sell(entry_id, inventory_id, user, quantity, price, hold_id=None):
-    """Take sold pieces out of the stock and record the sale. With a hold, they are the ones held there."""
+def sell(entry_id, inventory_id, user, quantity, price, pieces=(), hold_id=None):
+    """Take sold pieces out of the stock and record the sale. With a hold, they are the ones held there.
+
+    ``pieces`` are the ids of the recorded ones among them.
+    """
     with locked_entries([entry_id]) as entries:
         held = Hold.objects.filter(pk=hold_id, offer=entry_id).first() if hold_id is not None else None
         stay_held = _open_hold(held, quantity) if hold_id is not None else 0
@@ -199,22 +208,33 @@ def sell(entry_id, inventory_id, user, quantity, price, hold_id=None):
         currency = require_currency(inventory_id, price)
         if held:
             _close_hold(held, stay_held)
-        taken = _take(entry, offer, quantity)
-        return Sale.objects.create(
+        recorded = _chosen_pieces(pieces, {entry_id: quantity}).get(entry_id, [])
+        taken = _take(entry, offer, quantity, recorded)
+        sale = Sale.objects.create(
             inventory_id=inventory_id, entry=entry, entry_name=entry.name, quantity=quantity, price=price,
             currency=currency, sold_by=user, **taken,
         )
+        _record_pieces(sale, recorded)
+        return sale
 
 
-def sell_kit(kit_id, inventory_id, user, quantity, price, hold_id=None):
-    """Take all articles of sold kits out of the stock and record one sale. With a hold, they are the ones held there."""
+def _held_items(held):
+    """What is in a held kit, like _kit_items()."""
+    return [(item.entry, item.quantity) for item in held.items.select_related("entry")]
+
+
+def sell_kit(kit_id, inventory_id, user, quantity, price, pieces=(), hold_id=None):
+    """Take all articles of sold kits out of the stock and record one sale. With a hold, they are the ones held there.
+
+    ``pieces`` are the ids of the recorded ones among the articles.
+    """
     with locked_kit_offer(kit_id) as offer:
         held = None
         if hold_id is None:
             items = _kit_items(kit_id, offer, inventory_id)
         else:
             held = Hold.objects.filter(pk=hold_id, kit_offer=kit_id, kit_offer__inventory=inventory_id).first()
-            items = [(item.entry, item.quantity) for item in held.items.select_related("entry")] if held else []
+            items = _held_items(held) if held else []
         with locked_entries([entry.pk for entry, _ in items]) as entries:
             stay_held = _open_hold(held, quantity) if hold_id is not None else 0
             lines = kit_lines(items, entries)
@@ -224,10 +244,11 @@ def sell_kit(kit_id, inventory_id, user, quantity, price, hold_id=None):
             currency = require_currency(inventory_id, price)
             if held:
                 _close_hold(held, stay_held)
+            recorded = _chosen_pieces(pieces, {line.entry.pk: quantity * line.quantity for line in lines})
             sold = [
                 SaleItem(
                     entry=line.entry, entry_name=line.entry.name, quantity=quantity * line.quantity,
-                    **_take(line.entry, line.offer, quantity * line.quantity),
+                    **_take(line.entry, line.offer, quantity * line.quantity, recorded.get(line.entry.pk, [])),
                 )
                 for line in lines
             ]
@@ -242,7 +263,18 @@ def sell_kit(kit_id, inventory_id, user, quantity, price, hold_id=None):
             for item in sold:
                 item.sale = sale
             SaleItem.objects.bulk_create(sold)
+            for item in sold:
+                _record_pieces(sale, recorded.get(item.entry_id, []), item)
             return sale
+
+
+def recorded_to_sell(offer, held=None):
+    """The recorded pieces to choose from when an offer, or what is held of it, is sold. The quantities are for one."""
+    if isinstance(offer, Offer):
+        items = [(offer.entry, 1)]
+    else:
+        items = _held_items(held) if held else _kit_items(offer.pk, offer, offer.inventory_id)
+    return recorded_pieces(items)
 
 
 def undo(sale):
@@ -260,10 +292,24 @@ def undo(sale):
             KitOffer.objects.filter(pk=sale.kit_id).update(ended_at=None)
 
 
+def _still_gone(sale):
+    """The pieces of a sale that didn't come back since, by the id of their article.
+
+    One that was sold again or is gone for another reason has left later than this sale was recorded.
+    """
+    gone = {}
+    for pk, entry_id in Piece.objects.filter(
+        pk__in=sale.pieces.values("piece"), gone_at__lte=sale.sold_at,
+    ).values_list("pk", "entry"):
+        gone.setdefault(entry_id, []).append(pk)
+    return gone
+
+
 def _undo(sale, items, entries):
+    back = _still_gone(sale)
     if not Sale.objects.filter(pk=sale.pk).delete()[0]:
         raise Http404  # Someone else was faster.
     for item in items:
         entry = entries.get(item.entry_id)
         if entry is not None and entry.inventory_id == sale.inventory_id:
-            _put_back(entry, item)
+            _put_back(entry, item, back.get(entry.pk, []))
