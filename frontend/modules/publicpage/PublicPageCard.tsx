@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { PublicPhotoPicker } from "@/components/inventory/public-photo-picker"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
@@ -12,12 +13,12 @@ import { publicPageApi, type PublicPageSettings } from "./api"
 const DEFAULT_SETTINGS: PublicPageSettings = { show_name: true, show_photo: false, allow_contact: true, note: "" }
 
 /** Owner settings for the public contact page of one entry, shown in the entry-details slot. */
-export default function PublicPageCard({ entryUuid }: SlotProps["entry-details"]) {
+export default function PublicPageCard({ entryUuid, entryType }: SlotProps["entry-details"]) {
   // Entry pages stay mounted when navigating to another entry; a new card keeps one entry's state off the next.
-  return <EntryPublicPageCard key={entryUuid} entryUuid={entryUuid} />
+  return <EntryPublicPageCard key={entryUuid} entryUuid={entryUuid} isArticle={entryType === "article"} />
 }
 
-function EntryPublicPageCard({ entryUuid }: { entryUuid: string }) {
+function EntryPublicPageCard({ entryUuid, isArticle }: { entryUuid: string; isArticle: boolean }) {
   const { t } = useTranslation()
   const [loaded, setLoaded] = useState(false)
   // null: no public page for this entry.
@@ -89,6 +90,7 @@ function EntryPublicPageCard({ entryUuid }: { entryUuid: string }) {
             <input type="checkbox" checked={settings.show_photo} disabled={saving} onChange={(event) => void save({ ...settings, show_photo: event.target.checked })} />
             {t("publicpage.card.showPhoto")}
           </label>
+          {isArticle && settings.show_photo && <PublicPhotoPicker entryUuid={entryUuid} />}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={settings.allow_contact} disabled={saving} onChange={(event) => void save({ ...settings, allow_contact: event.target.checked })} />
             {t("publicpage.card.allowContact")}

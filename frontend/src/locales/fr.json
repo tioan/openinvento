@@ -1024,7 +1024,9 @@
       "contactHint": "Par exemple un numéro de téléphone ou une adresse e-mail. Seuls les membres de l'inventaire le voient.",
       "send": "Envoyer au propriétaire",
       "sent": "Merci ! Le propriétaire a été averti.",
-      "error": "Le message n'a pas pu être envoyé."
+      "error": "Le message n'a pas pu être envoyé.",
+      "openPhotos_one": "Ouvrir la photo",
+      "openPhotos_other": "Ouvrir {{count}} photos"
     }
   },
   "sales": {
@@ -1901,5 +1903,13 @@
     "previous": "Photo précédente",
     "next": "Photo suivante",
     "position": "{{number}} sur {{count}}"
+  },
+  "publicPhotos": {
+    "title": "Autres photos sur les pages publiques",
+    "hint": "Les photos choisies ici sont affichées sur toutes les pages publiques de cet article. Touchez une photo pour l’afficher ou la masquer.",
+    "visible": "Autres photos visibles pour les visiteurs : {{visible}} sur {{count}}.",
+    "showAll": "Tout afficher",
+    "hideAll": "Tout masquer",
+    "toggle": "Montrer la photo {{number}} aux visiteurs"
   }
 }

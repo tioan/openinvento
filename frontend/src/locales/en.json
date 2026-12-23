@@ -1024,7 +1024,9 @@
       "contactHint": "For example a phone number or email address. Only the members of the inventory see it.",
       "send": "Send to owner",
       "sent": "Thank you! The owner has been notified.",
-      "error": "The message could not be sent."
+      "error": "The message could not be sent.",
+      "openPhotos_one": "Open photo",
+      "openPhotos_other": "Open {{count}} photos"
     }
   },
   "sales": {
@@ -1901,5 +1903,13 @@
     "previous": "Previous photo",
     "next": "Next photo",
     "position": "{{number}} of {{count}}"
+  },
+  "publicPhotos": {
+    "title": "Further photos on public pages",
+    "hint": "The photos you choose here are shown on every public page of this article. Tap a photo to show or hide it.",
+    "visible": "Visitors see {{visible}} of {{count}} further photos.",
+    "showAll": "Show all",
+    "hideAll": "Hide all",
+    "toggle": "Show photo {{number}} to visitors"
   }
 }

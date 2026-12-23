@@ -9,7 +9,7 @@ from PIL import Image
 from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser, InstanceSettings, Notification
-from inventory.models import Inventory, InventoryEntry, Label
+from inventory.models import EntryPhoto, Inventory, InventoryEntry, Label
 from test_support import CREDENTIAL
 
 from ..models import PublicPage
@@ -66,6 +66,7 @@ class PublicPageViewTests(PublicPageTestCase):
         self.assertEqual(response.json(), {
             "name": "Blue backpack",
             "has_photo": True,
+            "photos": [],
             "allow_contact": True,
             "note": "Reward: 20 EUR",
         })
@@ -78,6 +79,7 @@ class PublicPageViewTests(PublicPageTestCase):
         self.assertEqual(response.json(), {
             "name": None,
             "has_photo": False,
+            "photos": [],
             "allow_contact": True,
             "note": "Reward: 20 EUR",
         })
@@ -125,6 +127,48 @@ class PublicPageViewTests(PublicPageTestCase):
             self.assertNotIn(b"SECRET", stored.read())
         with self.backpack.image.open("rb") as stored, Image.open(stored) as image:
                 self.assertEqual(dict(image.getexif()), {})
+
+    def add_photo(self, entry=None, **fields):
+        image = SimpleUploadedFile("IMG_SECRET.png", ONE_PIXEL_PNG, content_type="image/png")
+        return EntryPhoto.objects.create(entry=entry or self.backpack, image=image, **fields)
+
+    def test_shows_further_photos_that_are_public_in_their_order(self):
+        second = self.add_photo(position=1, is_public=True)
+        first = self.add_photo(position=0, is_public=True)
+        self.add_photo(position=2)
+        Label.objects.create(entry=self.backpack, code="G65JJKSJ")
+
+        for prefix in (self.public_url(), "/api/publicpage/label/G65JJKSJ/"):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(self.client.get(prefix).json()["photos"], [str(first.pk), str(second.pk)])
+                response = self.client.get(f"{prefix}photos/{first.pk}/")
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response["Content-Type"], "image/png")
+                self.assertNotIn("Content-Disposition", response)
+
+    def test_further_photos_do_not_need_a_main_photo(self):
+        PublicPage.objects.create(entry=self.drill, show_photo=True)
+        photo = self.add_photo(self.drill, is_public=True)
+
+        body = self.client.get(self.public_url("DRILL")).json()
+
+        self.assertEqual((body["has_photo"], body["photos"]), (False, [str(photo.pk)]))
+
+    def test_other_photos_get_the_same_404(self):
+        hidden = self.add_photo()
+        PublicPage.objects.create(entry=self.drill, show_photo=True)
+        foreign = self.add_photo(self.drill, is_public=True)
+        off = self.add_photo(is_public=True)
+
+        for photo in (hidden.pk, foreign.pk, "00000000-0000-4000-8000-000000000000"):
+            with self.subTest(photo=photo):
+                response = self.client.get(self.public_url(suffix=f"photos/{photo}/"))
+                self.assertEqual((response.status_code, response.json()), (404, NOT_FOUND_BODY))
+
+        PublicPage.objects.filter(entry=self.backpack).update(show_photo=False)
+        self.assertEqual(self.client.get(self.public_url()).json()["photos"], [])
+        response = self.client.get(self.public_url(suffix=f"photos/{off.pk}/"))
+        self.assertEqual((response.status_code, response.json()), (404, NOT_FOUND_BODY))
 
     def test_unknown_and_not_opted_in_entries_get_the_same_404(self):
         foreign = Inventory.objects.create(name="Foreign", identifier="OTHER")
