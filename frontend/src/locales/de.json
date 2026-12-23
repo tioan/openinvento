@@ -1641,7 +1641,9 @@
       "none": "In diesem Inventar gibt es noch keine Kollektionen.",
       "create": "Eine anlegen",
       "open": "Öffnen",
-      "readOnly": "Nur der Besitzer kann diese Kollektion ändern."
+      "readOnly": "Nur der Besitzer kann diese Kollektion ändern.",
+      "throughTag": "über Schlagwort",
+      "byRule": "Der Eintrag ist wegen seines Schlagworts in dieser Kollektion. Entferne das Schlagwort, um ihn herauszunehmen."
     },
     "public": {
       "title": "Öffentliche Ansicht",
@@ -1667,7 +1669,11 @@
       "lentOut": "Ausgeliehen",
       "loanHint": "Ist das Modul „Ausleihen“ eingeschaltet, sehen Besucher auch, ob ein Eintrag verfügbar oder ausgeliehen ist, aber nicht, wer ihn hat oder bis wann.",
       "loanHintDays": "Besucher sehen auch, ob ein Eintrag verfügbar oder ausgeliehen ist, und können herausfinden, an welchen Tagen er belegt ist, aber nicht, wer ihn hat.",
-      "search": "Diese Kollektion durchsuchen"
+      "search": "Diese Kollektion durchsuchen",
+      "ruleShared": "Auch wer einem Eintrag eines ihrer Schlagwörter gibt, macht dessen Name und Foto öffentlich.",
+      "ruleOwner": "Einträge, die später eines dieser Schlagwörter bekommen, bleiben in der öffentlichen Ansicht ausgeblendet, bis der Besitzer sie zeigt.",
+      "ruleConfirm": "Diese Kollektion ist öffentlich. Name und Foto aller Einträge, die jetzt eines der Schlagwörter haben, sehen dann alle mit dem Link. Fortfahren?",
+      "aboveHint": "Ihre Einträge erscheinen dann auch in der öffentlichen Kollektion „{{name}}“, zu der diese gehört."
     },
     "requests": {
       "title": "Ausleih-Anfragen",
@@ -1801,7 +1807,13 @@
       "collection_request_all_or_nothing": "Die anfragende Person braucht alles zusammen.",
       "addKit": "Das Kit konnte nicht hinzugefügt werden.",
       "collection_kit_not_found": "Eines der Kits gibt es nicht mehr, es ist leer oder gehört zu einem anderen Inventar.",
-      "filters": "Die Filter konnten nicht gespeichert werden."
+      "filters": "Die Filter konnten nicht gespeichert werden.",
+      "collection_parent_wrong_inventory": "Eine Kollektion kann nur Teil einer Kollektion desselben Inventars sein.",
+      "collection_parent_read_only": "Du darfst die Kollektion nicht ändern, zu der diese gehören soll.",
+      "collection_parent_loop": "Eine Kollektion kann nicht Teil von sich selbst oder einer darunterliegenden Kollektion sein.",
+      "collection_too_deep": "Kollektionen können höchstens 5 Ebenen tief verschachtelt sein.",
+      "collection_tag_wrong_inventory": "Die Schlagwörter müssen zum Inventar der Kollektion gehören.",
+      "collection_entry_by_rule": "Der Eintrag ist wegen seines Schlagworts in der Kollektion. Entferne stattdessen das Schlagwort am Eintrag."
     },
     "kits": {
       "title": "Kits",
@@ -1819,6 +1831,24 @@
       "hint": "Alle mit dem Link sehen die Namen, die du hier auswählst, und zu welchen Einträgen sie gehören. Benennst du später etwas um, ist der neue Name öffentlich. Neue Kategorien und Tags bleiben privat, bis du sie auswählst.",
       "manufacturerHint_one": "{{count}} Hersteller in den Einträgen, die Besucher sehen",
       "manufacturerHint_other": "{{count}} Hersteller in den Einträgen, die Besucher sehen"
+    },
+    "partOf": "Teil von",
+    "partOfNone": "Keiner anderen Kollektion",
+    "partOfHint": "Die übergeordnete Kollektion zeigt dann auch die Einträge dieser hier.",
+    "fromCollection": "Aus {{name}}",
+    "below": {
+      "title": "Kollektionen darin",
+      "newName": "Name einer neuen Kollektion",
+      "create": "Hier anlegen",
+      "takeOut": "{{name}} aus dieser Kollektion herausnehmen",
+      "private": "Privat",
+      "privateHint": "Besucher der öffentlichen Ansicht sehen die Einträge dieser privaten Kollektionen nicht: {{names}}"
+    },
+    "rule": {
+      "label": "Einträge über Schlagwörter",
+      "hint": "Alle Artikel und Kisten mit einem dieser Schlagwörter gehören ebenfalls zur Kollektion, auch wenn sie es erst später bekommen.",
+      "shown": "Enthält alles mit dem Schlagwort:",
+      "through": "Über Schlagwort: {{tags}}"
     }
   },
   "publicLink": {

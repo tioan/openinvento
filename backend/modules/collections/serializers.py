@@ -1,14 +1,17 @@
+from collections import defaultdict
+
 from django.db import transaction
 from rest_framework import serializers
 
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import Inventory, InventoryEntry, Tag
 from inventory.serializers import ProtectedImageField
 from modules import lending
 from modules.public_filters import PublicFiltersValidationMixin, filter_choices
 from modules.public_offers import has_public_offers
 
 from .kits import collection_kits, kit_contents
-from .models import Collection, EditMode
+from .models import Collection, CollectionEntry, EditMode
+from .tree import CollectionTree
 
 
 def has_current_owner(collection):
@@ -37,17 +40,26 @@ class ChangedFieldsMixin:
     """
 
     def update(self, instance, validated_data):
+        many_to_many = {field.name for field in instance._meta.many_to_many}
         for field, value in validated_data.items():
-            setattr(instance, field, value)
+            if field in many_to_many:
+                getattr(instance, field).set(value)
+            else:
+                setattr(instance, field, value)
+        validated_data = [field for field in validated_data if field not in many_to_many]
         instance.save(update_fields=(*validated_data, "updated_at"))
         return instance
 
 
 class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
+    # Checked in the view, where other changes are locked out.
+    parent = serializers.PrimaryKeyRelatedField(queryset=Collection.objects.none(), required=False, allow_null=True)
+    # Whoever tags an article or box with one of these puts it into the collection. Checked in the view as well.
+    rule_tags = serializers.PrimaryKeyRelatedField(queryset=Tag.objects.none(), many=True, required=False)
     owner = serializers.SerializerMethodField()
     cover = serializers.SerializerMethodField()
-    entry_count = serializers.IntegerField(read_only=True, default=0)
+    entry_count = serializers.SerializerMethodField()
     permissions = serializers.SerializerMethodField()
     is_public = serializers.SerializerMethodField()
     public_token = serializers.SerializerMethodField()
@@ -57,7 +69,7 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = Collection
         fields = (
-            "uuid", "inventory", "name", "description", "cover", "owner", "edit_mode", "entry_count",
+            "uuid", "inventory", "parent", "name", "description", "cover", "owner", "edit_mode", "rule_tags", "entry_count",
             "permissions", "is_public", "public_token", "has_public_link", "open_request_count",
             "created_at", "updated_at",
         )
@@ -68,9 +80,21 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
         request = self.context.get("request")
         if request is not None and request.user.is_authenticated:
             self.fields["inventory"].queryset = request.user.inventories.all()
+            self.fields["rule_tags"].child_relation.queryset = Tag.objects.filter(inventory__in=request.user.inventories.all())
+            self.fields["parent"].queryset = Collection.objects.filter(inventory__in=request.user.inventories.all())
         if self.instance is not None and not isinstance(self.instance, (list, tuple)) and hasattr(self.instance, "pk"):
             # A collection stays in the inventory it was created in.
             self.fields["inventory"].read_only = True
+
+    def get_tree(self, collection):
+        """For a list, the view loads the tree once for all collections."""
+        if "tree" not in self.context:
+            self.context["tree"] = CollectionTree([collection.inventory_id])
+        return self.context["tree"]
+
+    def get_entry_count(self, collection):
+        """With the entries of the collections below it, each entry once."""
+        return len(self.get_tree(collection).items(collection.pk))
 
     def get_owner(self, collection):
         if not has_current_owner(collection):
@@ -112,6 +136,7 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
         data = super().to_representation(collection)
         if hasattr(collection, "has_entry"):
             data["has_entry"] = collection.has_entry
+            data["has_entry_by_rule"] = collection.has_entry_by_rule
         return data
 
 
@@ -120,15 +145,30 @@ class CollectionDetailSerializer(CollectionSerializer):
     kits = serializers.SerializerMethodField()
     request_settings = serializers.SerializerMethodField()
     filter_settings = serializers.SerializerMethodField()
+    # The collections above it, the top one first.
+    path = serializers.SerializerMethodField()
+    rule_tag_details = serializers.SerializerMethodField()
 
     class Meta(CollectionSerializer.Meta):
-        fields = CollectionSerializer.Meta.fields + ("entries", "kits", "request_settings", "filter_settings")
+        fields = CollectionSerializer.Meta.fields + (
+            "entries", "kits", "path", "rule_tag_details", "request_settings", "filter_settings",
+        )
 
     def get_kits(self, collection):
+        """Its own kits and those of the collections below it, like the entries."""
         return [
-            {"id": kit.pk, "name": kit.name, "items": kit_contents(kit), "added_at": row.added_at, "hidden": row.hidden}
-            for row, kit in collection_kits(collection)
+            {
+                "id": kit.pk, "name": kit.name, "items": kit_contents(kit), "added_at": row.added_at, "hidden": row.hidden,
+                "from_collection": self.from_collection(collection, row),
+            }
+            for row, kit in collection_kits(collection, self.get_tree(collection))
         ]
+
+    def from_collection(self, collection, row):
+        """The collection below that an entry or kit comes from, where it can be removed or hidden. Null for its own."""
+        if row.collection_id == collection.pk:
+            return None
+        return {"uuid": str(row.collection_id), "name": self.get_tree(collection).nodes[row.collection_id][0]}
 
     def get_request_settings(self, collection):
         return {
@@ -156,8 +196,23 @@ class CollectionDetailSerializer(CollectionSerializer):
             choices[key] = [choice for choice in choices[key] if choice["count"] or choice["uuid"] in released]
         return {**settings, "choices": choices}
 
+    def get_rule_tag_details(self, collection):
+        return [{"uuid": str(tag.pk), "name": tag.name, "color": tag.color} for tag in collection.rule_tags.all()]
+
+    def get_path(self, collection):
+        tree = self.get_tree(collection)
+        return [{"uuid": str(pk), "name": tree.nodes[pk][0]} for pk in tree.path(collection.pk)]
+
     def get_entries(self, collection):
-        items = list(collection.visible_items().select_related("entry"))
+        """Its own entries and those of the collections below it, which are named with them."""
+        tree = self.get_tree(collection)
+        items = list(CollectionEntry.objects.filter(pk__in=tree.items(collection.pk)).select_related("entry"))
+        # By entry: the names of its tags that are in the rule of this collection.
+        through_tags = defaultdict(list)
+        for entry_id, name in InventoryEntry.tags.through.objects.filter(
+            inventoryentry__collection_items__collection=collection, tag__rule_collections=collection,
+        ).order_by("tag__name").values_list("inventoryentry_id", "tag__name"):
+            through_tags[entry_id].append(name)
         # Names of the places, to show where each entry is without a query per level.
         places = {
             pk: (name, parent_id)
@@ -183,6 +238,10 @@ class CollectionDetailSerializer(CollectionSerializer):
                 "location": location,
                 "added_at": item.added_at,
                 "hidden": item.hidden,
+                # Not manual: only there by the rule, so it can't be removed here. Tags of the rule it has now.
+                "manual": item.manual,
+                "through_tags": through_tags[entry.pk] if item.collection_id == collection.pk else [],
+                "from_collection": self.from_collection(collection, item),
             })
         return result
 

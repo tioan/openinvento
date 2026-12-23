@@ -1641,7 +1641,9 @@
       "none": "Todavía no hay colecciones en este inventario.",
       "create": "Crear una",
       "open": "Abrir",
-      "readOnly": "Solo el propietario puede cambiar esta colección."
+      "readOnly": "Solo el propietario puede cambiar esta colección.",
+      "throughTag": "por etiqueta",
+      "byRule": "La entrada está en esta colección por su etiqueta. Quita la etiqueta para sacarla."
     },
     "public": {
       "title": "Vista pública",
@@ -1667,7 +1669,11 @@
       "lentOut": "Prestado",
       "loanHint": "Si el módulo de préstamos está activado, los visitantes también ven si una entrada está disponible o prestada, pero no quién la tiene ni hasta cuándo.",
       "loanHintDays": "Los visitantes también ven si una entrada está disponible o prestada y pueden averiguar qué días está ocupada, pero no quién la tiene.",
-      "search": "Buscar en esta colección"
+      "search": "Buscar en esta colección",
+      "ruleShared": "Poner una de sus etiquetas a una entrada también hace públicos su nombre y su foto.",
+      "ruleOwner": "Las entradas que reciban más tarde una de estas etiquetas quedan ocultas en la vista pública hasta que el propietario las muestre.",
+      "ruleConfirm": "Esta colección es pública. Cualquiera que tenga el enlace verá el nombre y la foto de todas las entradas que ahora tienen una de las etiquetas. ¿Continuar?",
+      "aboveHint": "Sus entradas aparecen entonces también en la colección pública «{{name}}», de la que esta forma parte."
     },
     "requests": {
       "title": "Solicitudes de préstamo",
@@ -1801,7 +1807,13 @@
       "collection_request_all_or_nothing": "La persona lo necesita todo junto.",
       "addKit": "No se pudo añadir el kit.",
       "collection_kit_not_found": "Uno de los kits ya no existe, está vacío o pertenece a otro inventario.",
-      "filters": "No se pudieron guardar los filtros."
+      "filters": "No se pudieron guardar los filtros.",
+      "collection_parent_wrong_inventory": "Una colección solo puede formar parte de otra del mismo inventario.",
+      "collection_parent_read_only": "No puedes cambiar la colección de la que esta debe formar parte.",
+      "collection_parent_loop": "Una colección no puede formar parte de sí misma ni de una colección que contiene.",
+      "collection_too_deep": "Las colecciones se pueden anidar en un máximo de 5 niveles.",
+      "collection_tag_wrong_inventory": "Las etiquetas deben pertenecer al inventario de la colección.",
+      "collection_entry_by_rule": "La entrada está en la colección por su etiqueta. Quita la etiqueta de la entrada."
     },
     "kits": {
       "title": "Kits",
@@ -1819,6 +1831,24 @@
       "hint": "Cualquiera con el enlace ve los nombres que elijas aquí y qué entradas los tienen. Si más tarde cambias un nombre, el nuevo será público. Las categorías y etiquetas nuevas son privadas hasta que las elijas.",
       "manufacturerHint_one": "{{count}} fabricante en las entradas que ven los visitantes",
       "manufacturerHint_other": "{{count}} fabricantes en las entradas que ven los visitantes"
+    },
+    "partOf": "Parte de",
+    "partOfNone": "Ninguna otra colección",
+    "partOfHint": "La colección superior muestra entonces también las entradas de esta.",
+    "fromCollection": "De {{name}}",
+    "below": {
+      "title": "Colecciones dentro de esta",
+      "newName": "Nombre de una colección nueva",
+      "create": "Crear aquí",
+      "takeOut": "Sacar {{name}} de esta colección",
+      "private": "Privada",
+      "privateHint": "Los visitantes de la vista pública no ven las entradas de estas colecciones privadas: {{names}}"
+    },
+    "rule": {
+      "label": "Entradas por etiqueta",
+      "hint": "Todos los artículos y cajas con una de estas etiquetas también pertenecen a la colección, aunque reciban la etiqueta más tarde.",
+      "shown": "Contiene todo lo que tiene la etiqueta:",
+      "through": "Por etiqueta: {{tags}}"
     }
   },
   "publicLink": {

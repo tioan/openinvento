@@ -130,6 +130,12 @@ class ApiError(Enum):
     COLLECTION_REQUEST_CLOSED = (409, "The request was already decided or is over.")
     COLLECTION_REQUEST_NOT_BOOKABLE = (409, "The entry is no longer in the inventory, or the loans module is disabled.")
     COLLECTION_REQUEST_NOT_FINISHED = (409, "Only finished requests can be deleted.")
+    COLLECTION_PARENT_WRONG_INVENTORY = (400, "A collection can only be part of one from the same inventory.")
+    COLLECTION_PARENT_READ_ONLY = (403, "You can't change the collection that this one should be part of.")
+    COLLECTION_PARENT_LOOP = (400, "A collection can't be part of itself or of a collection below it.")
+    COLLECTION_TOO_DEEP = (400, "Collections can be nested at most 5 levels deep.")
+    COLLECTION_TAG_WRONG_INVENTORY = (400, "The tags of the rule must belong to the collection's inventory.")
+    COLLECTION_ENTRY_BY_RULE = (409, "The entry is in the collection because of its tag. Remove the tag from the entry instead.")
 
     # Sales module
     SALES_ARTICLES_ONLY = (400, "Only articles can be for sale.")

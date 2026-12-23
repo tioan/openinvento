@@ -66,7 +66,8 @@ class PublicEntrySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_photos(self, item):
-        address = (item.collection.public_token, item.public_id)
+        # The link of the page, also for an entry of a collection below: that one's link is not for these visitors.
+        address = (self.context["public_token"], item.public_id)
         first = [reverse("collection-public-entry-image", args=address)] if item.entry.image else []
         further = [reverse("collection-public-entry-photo", args=(*address, photo.pk)) for photo in item.entry.public_photos]
         return first + further
@@ -122,20 +123,21 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
 
     def get_entries(self, collection):
         photos = Prefetch("entry__photos", EntryPhoto.objects.filter(is_public=True), to_attr="public_photos")
-        items = list(collection.public_items().select_related("entry", "collection").prefetch_related(photos))
+        items = list(collection.public_items().select_related("entry").prefetch_related(photos))
         availability = get_availability(item.entry for item in items)
         manufacturers, categories, tags = released_values(
             collection, InventoryEntry.objects.filter(collection_items__in=collection.public_items().order_by()),
         )
         context = {
-            **self.context, "manufacturers": manufacturers, "categories": categories, "tags": tags, "availability": availability, "accepts_requests": accepts_requests(collection),
+            **self.context, "public_token": collection.public_token, "manufacturers": manufacturers, "categories": categories,
+            "tags": tags, "availability": availability, "accepts_requests": accepts_requests(collection),
             "offers": self._offers(collection),
         }
         return PublicEntrySerializer(items, many=True, context=context).data
 
     def get_kits(self, collection):
         offers = self._offers(collection)
-        kits = collection_kits(collection, public=True)
+        kits = collection_kits(collection, collection.public_tree())
         public_ids = dict(collection.public_items().order_by().values_list("entry_id", "public_id")) if kits else {}
         return [
             {
@@ -256,7 +258,7 @@ class PublicKitBusyView(PublicPageView):
         collection = self.get_collection(token)
         if collection.period_info != PeriodInfo.CALENDAR or not accepts_requests(collection):
             raise Http404
-        for row, kit in collection_kits(collection, public=True):
+        for row, kit in collection_kits(collection, collection.public_tree()):
             if row.public_id == public_id:
                 return Response(kit_busy_days(kit))
         raise Http404

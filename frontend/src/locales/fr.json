@@ -1641,7 +1641,9 @@
       "none": "Aucune collection dans cet inventaire pour l’instant.",
       "create": "En créer une",
       "open": "Ouvrir",
-      "readOnly": "Seul le propriétaire peut modifier cette collection."
+      "readOnly": "Seul le propriétaire peut modifier cette collection.",
+      "throughTag": "par étiquette",
+      "byRule": "L’entrée est dans cette collection à cause de son étiquette. Retirez l’étiquette pour l’en sortir."
     },
     "public": {
       "title": "Vue publique",
@@ -1667,7 +1669,11 @@
       "lentOut": "Prêté",
       "loanHint": "Si le module de prêts est activé, les visiteurs voient aussi si une entrée est disponible ou prêtée, mais pas qui l’a ni jusqu’à quand.",
       "loanHintDays": "Les visiteurs voient aussi si une entrée est disponible ou prêtée et peuvent découvrir quels jours elle est occupée, mais pas qui l’a.",
-      "search": "Rechercher dans cette collection"
+      "search": "Rechercher dans cette collection",
+      "ruleShared": "Attribuer une de ses étiquettes à une entrée rend aussi publics son nom et sa photo.",
+      "ruleOwner": "Les entrées qui reçoivent une de ces étiquettes plus tard restent masquées dans la vue publique jusqu’à ce que le propriétaire les affiche.",
+      "ruleConfirm": "Cette collection est publique. Toute personne disposant du lien verra le nom et la photo de toutes les entrées qui ont maintenant une des étiquettes. Continuer ?",
+      "aboveHint": "Ses entrées apparaissent alors aussi dans la collection publique « {{name}} », dont celle-ci fait partie."
     },
     "requests": {
       "title": "Demandes de prêt",
@@ -1801,7 +1807,13 @@
       "collection_request_all_or_nothing": "La personne a besoin de tout ensemble.",
       "addKit": "Impossible d’ajouter le kit.",
       "collection_kit_not_found": "L’un des kits n’existe plus, est vide ou appartient à un autre inventaire.",
-      "filters": "Impossible d’enregistrer les filtres."
+      "filters": "Impossible d’enregistrer les filtres.",
+      "collection_parent_wrong_inventory": "Une collection ne peut faire partie que d’une collection du même inventaire.",
+      "collection_parent_read_only": "Vous ne pouvez pas modifier la collection dont celle-ci doit faire partie.",
+      "collection_parent_loop": "Une collection ne peut pas faire partie d’elle-même ni d’une collection qu’elle contient.",
+      "collection_too_deep": "Les collections peuvent être imbriquées sur 5 niveaux au maximum.",
+      "collection_tag_wrong_inventory": "Les étiquettes doivent appartenir à l’inventaire de la collection.",
+      "collection_entry_by_rule": "L’entrée est dans la collection à cause de son étiquette. Retirez plutôt l’étiquette de l’entrée."
     },
     "kits": {
       "title": "Kits",
@@ -1819,6 +1831,24 @@
       "hint": "Toute personne ayant le lien voit les noms choisis ici et les entrées auxquelles ils correspondent. Si vous en renommez un plus tard, le nouveau nom est public. Les nouvelles catégories et étiquettes restent privées tant que vous ne les choisissez pas.",
       "manufacturerHint_one": "{{count}} fabricant dans les entrées visibles par les visiteurs",
       "manufacturerHint_other": "{{count}} fabricants dans les entrées visibles par les visiteurs"
+    },
+    "partOf": "Fait partie de",
+    "partOfNone": "Aucune autre collection",
+    "partOfHint": "La collection parente affiche alors aussi les entrées de celle-ci.",
+    "fromCollection": "De {{name}}",
+    "below": {
+      "title": "Collections dans celle-ci",
+      "newName": "Nom d’une nouvelle collection",
+      "create": "Créer ici",
+      "takeOut": "Sortir {{name}} de cette collection",
+      "private": "Privée",
+      "privateHint": "Les visiteurs de la vue publique ne voient pas les entrées de ces collections privées : {{names}}"
+    },
+    "rule": {
+      "label": "Entrées par étiquette",
+      "hint": "Tous les articles et boîtes ayant une de ces étiquettes font aussi partie de la collection, même s’ils la reçoivent plus tard.",
+      "shown": "Contient tout ce qui a l’étiquette :",
+      "through": "Par étiquette : {{tags}}"
     }
   },
   "publicLink": {

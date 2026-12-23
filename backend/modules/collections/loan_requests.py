@@ -212,7 +212,7 @@ def create_request_for_several(collection, data):
         ).select_related("entry")
     }
     asks_for_kits = any("kit" in item for item in wanted)
-    kits = {row.public_id: kit for row, kit in collection_kits(collection, public=True)} if asks_for_kits else {}
+    kits = {row.public_id: kit for row, kit in collection_kits(collection, collection.public_tree())} if asks_for_kits else {}
     found = [entries.get(item.pop("entry")) if "entry" in item else kits.get(item.pop("kit")) for item in wanted]
     # Hidden or removed since the visitor opened the page.
     unknown = [{"index": index} for index, target in enumerate(found) if target is None]
