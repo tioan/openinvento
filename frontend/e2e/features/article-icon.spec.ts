@@ -73,7 +73,7 @@ test('an icon removed through the API stays removed', async ({ page }) => {
   expect(await storedIcon(page, uuid)).toBeFalsy()
 })
 
-test('a removed image counts as an unsaved change', async ({ page }) => {
+test('a removed image disappears at once and counts as an unsaved change', async ({ page }) => {
   const uuid = await fixtures.entry(`Image removed ${Date.now()}`)
   const storedImage = async () => (await call(page, 'GET', `/api/entries/${uuid}/`)).image
   await openArticle(page, uuid)
@@ -83,7 +83,10 @@ test('a removed image counts as an unsaved change', async ({ page }) => {
   expect(await storedImage()).toBeTruthy()
 
   await openArticle(page, uuid)
-  await page.getByRole('button', { name: t('articles.page.fields.removeImage'), exact: true }).click()
+  const remove = page.getByRole('button', { name: t('articles.page.fields.removeImage'), exact: true })
+  await remove.click()
+  await expect(remove).toHaveCount(0)
+  await expect(page.locator('#article-details-form img')).toHaveCount(0)
   await page.locator('main section > a[href="/app/areas"]').click()
   await expect(page.getByText(t('articles.page.errors.unsavedChanges')).first()).toBeVisible()
   await expect(page).toHaveURL(new RegExp(uuid))
