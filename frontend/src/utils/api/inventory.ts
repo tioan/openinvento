@@ -53,6 +53,8 @@ export type BarcodeProduct = {
 export type InventoryEntry = EntityBase & {
   type: "area" | "shelf" | "box" | "article"
   parent: string | null // parent entry uuid
+  // The fixed code on printed labels, or null until the entry is first printed with it.
+  label_code?: string | null
   image: string | null
   description?: string | null
   quantity?: number
