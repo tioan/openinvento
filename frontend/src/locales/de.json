@@ -1362,6 +1362,7 @@
         "title": "Module",
         "uses": {
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
+          "notify": "Verschickt Benachrichtigungen.",
           "page": "Fügt der Seitenleiste eine eigene Seite hinzu.",
           "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich.",
           "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu."

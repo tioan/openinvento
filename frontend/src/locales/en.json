@@ -1362,6 +1362,7 @@
         "title": "Modules",
         "uses": {
           "entry-card": "Shows a card on the pages of entries.",
+          "notify": "Sends notifications.",
           "page": "Adds its own page to the sidebar.",
           "public-page": "Makes pages or data available to people who are not signed in.",
           "setting-page": "Adds a settings page for each inventory."
