@@ -45,6 +45,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
   const { t } = useTranslation()
   const [menuSection, setMenuSection] = useState<string | null>(null)
   const [allowEmailLogin, setAllowEmailLogin] = useState(false)
+  const [usersHaveEmail, setUsersHaveEmail] = useState(false)
   const [qrCodesIncludeUrl, setQrCodesIncludeUrl] = useState(true)
   // The switch stays disabled until the stored value is known, so a click can't be overwritten by the load.
   const [settingsLoaded, setSettingsLoaded] = useState(false)
@@ -75,6 +76,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     Promise.all([getInstanceSettings(), getUsers()])
       .then(([settings, loadedUsers]) => {
         setAllowEmailLogin(settings.allow_email_login)
+        setUsersHaveEmail(settings.users_have_email)
         setQrCodesIncludeUrl(settings.qr_codes_include_url)
         setSettingsLoaded(true)
         setEnabledModules(settings.enabled_modules)
@@ -94,7 +96,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     setSaving(true)
     setSettingsError(null)
     try {
-      await updateInstanceSettings({ allow_email_login: value })
+      setUsersHaveEmail((await updateInstanceSettings({ allow_email_login: value })).users_have_email)
     } catch {
       setAllowEmailLogin(!value)
       setSettingsError(t("settings.instanceSettingsSaveError"))
@@ -200,7 +202,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     }
     setSaving(true)
     try {
-      const userInput = allowEmailLogin
+      const userInput = usersHaveEmail
         ? { ...form, password: form.password || undefined }
         : {
             username: form.username,
@@ -456,7 +458,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
               />
             </Field>
 
-            {allowEmailLogin && (
+            {usersHaveEmail && (
               <Field>
                 <FieldLabel htmlFor="user-email">
                   {t("settings.admin.email")}
@@ -578,7 +580,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
                       <div className="font-medium">
                         {user.name || user.username}
                       </div>
-                      {allowEmailLogin && (
+                      {usersHaveEmail && (
                         <div className="text-xs text-muted-foreground">
                           {user.email || t("settings.admin.noEmail")}
                         </div>
