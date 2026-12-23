@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from inventory.entry_events import Source, entry_changes_by
 from inventory.models import ArticleCategory, CategoryField, Inventory
 from inventory.permissions import IsInventoryMember
 from third_party_providers.models import ThirdPartyProvider
@@ -85,7 +86,8 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                     provider.provider,
                     name,
                 )
-                output = execute_inventory_tool(inventory, request.user, name, arguments)
+                with entry_changes_by(request.user, Source.AI_CHAT):
+                    output = execute_inventory_tool(inventory, request.user, name, arguments)
                 if name == "search_entries" and isinstance(output, list):
                     remember_entries(searched_entries, output)
                 elif name in ("create_entry", "create_entries"):

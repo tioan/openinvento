@@ -592,6 +592,41 @@ class Piece(models.Model):
         super().save(*args, **kwargs)
 
 
+class EntryHistory(models.Model):
+    """One change of an entry, see history.py. Written once and then only touched when the account is deleted."""
+    # Where it happened. The members of this inventory see it.
+    inventory = models.ForeignKey(Inventory, on_delete=models.CASCADE, related_name="history")
+    # Not a foreign key, because the history of a deleted entry stays.
+    entry_uuid = models.UUIDField()
+    # As they were then.
+    entry_name = models.CharField(max_length=255)
+    entry_type = models.CharField(max_length=20, choices=InventoryEntryType.choices)
+    kind = models.CharField(max_length=30)
+    # {field: [before, after]}
+    changes = models.JSONField(default=dict)
+    # None if nobody is known, or if the account is deleted.
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    user_deleted = models.BooleanField(default=False)
+    # Only of a deleted account, and only if the instance settings say so.
+    user_name = models.CharField(max_length=150, blank=True)
+    source = models.CharField(max_length=10)
+    source_name = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        # The ID and not the time, because one change can write several rows.
+        ordering = ("-id",)
+        verbose_name_plural = "Entry history"
+        indexes = (
+            models.Index(fields=("entry_uuid", "-id"), name="entry_history_entry"),
+            models.Index(fields=("inventory", "-id"), name="entry_history_inventory"),
+            models.Index(fields=("created_at",), name="entry_history_created"),
+        )
+
+    def __str__(self):
+        return f"{self.entry_name}: {self.kind}"
+
+
 class SavedFilter(models.Model):
     """A search that somebody has stored under a name, for themselves or for all members of the inventory."""
     uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)

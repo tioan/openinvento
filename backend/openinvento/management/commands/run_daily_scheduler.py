@@ -1,8 +1,9 @@
 import os
-from datetime import datetime
+from datetime import datetime, time
 
 from django.core.management.base import BaseCommand, CommandError
 
+from inventory.history import delete_old_history
 from inventory.jobs.date_field_sync import sync_date_field_notifications
 from inventory.jobs.low_stock_sync import sync_low_stock_notifications
 from modules.daily_jobs import get_module_daily_jobs
@@ -40,6 +41,8 @@ class Command(BaseCommand):
             sync_low_stock_notifications,
             low_stock_time,
         )
+
+        scheduler.register_daily_job("delete old entry history", delete_old_history, time.min)
 
         check_updates = os.environ.get("ENABLE_UPDATE_CHECKER", "true").lower() in {
             "1", "true", "yes", "on",

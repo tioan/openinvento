@@ -55,7 +55,7 @@ class MCPServerTests(TestCase):
                 "tools/call", {"name": "create_entry", "arguments": {"name": "Shed", "entry_type": "area"}}, secret,
             )
         self.assertFalse(response.json()["result"].get("isError"), response.text)
-        self.assertEqual([event.user for event in events], [second])
+        self.assertEqual([(event.user, event.source, event.source_name) for event in events], [(second, "mcp", "Second")])
 
     async def test_client_can_connect_with_the_host_name_of_the_instance(self):
         response = await self.request("initialize", {

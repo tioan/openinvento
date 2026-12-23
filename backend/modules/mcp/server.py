@@ -7,6 +7,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field
 
+from inventory.entry_events import Source, entry_changes_by
 from modules.ai_assistant.inventory_tools import execute_inventory_tool
 
 
@@ -42,9 +43,13 @@ def create_server(token):
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
 
+    def execute(name, arguments):
+        with entry_changes_by(user, Source.MCP, token.name):
+            return execute_inventory_tool(inventory, user, name, arguments)
+
     async def run_tool(name, arguments):
         # FastMCP runs in the event loop, where Django refuses to use the database.
-        return await sync_to_async(execute_inventory_tool, thread_sensitive=True)(inventory, user, name, arguments)
+        return await sync_to_async(execute, thread_sensitive=True)(name, arguments)
 
     @server.tool()
     async def search_entries(query: str = "", entry_type: str = "", limit: int = 20, category: str = "",

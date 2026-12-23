@@ -49,9 +49,15 @@ from .code_utils import (
     scan_base_url,
 )
 from .entry_columns import column_values, entries_csv, is_column, sort_by_column
-from .entry_events import entry_changes_by, track_entry_changes
+from .entry_events import (
+    ENTRY_EVENT_KINDS,
+    Source,
+    entry_changes_by,
+    track_entry_changes,
+)
 from .entry_filters import available_filters, filter_entries
 from .export_utils import generate_inventory_csv_export
+from .history import history_data, is_recording, people, summary, visible_history
 from .importers import import_inventory
 from .label_codes import (
     format_label_code,
@@ -353,8 +359,15 @@ class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 
     def get(self, request, inventory_uuid):
         inventory = self.get_inventory(request, inventory_uuid)
-        # With an API key, nobody is there to look at what the file contains, so modules add nothing private to it.
-        archive_file = generate_inventory_csv_export(inventory, request.user if request.auth is None else None)
+        # With an API key, nobody is there to look at what the file contains, so modules add nothing private to it,
+        # and the history has no names unless the request asks for them.
+        by_hand = request.auth is None
+        history_names = request.query_params.get("history_names", str(by_hand)).lower()
+        if history_names not in ("true", "false"):
+            raise invalid_parameter("history_names")
+        archive_file = generate_inventory_csv_export(
+            inventory, request.user if by_hand else None, history_names=history_names == "true",
+        )
         archive_file.seek(0)
         response = FileResponse(archive_file, content_type="application/zip")
         response["Content-Disposition"] = f'attachment; filename="inventory-{inventory.uuid}-csv-export.zip"'
@@ -374,7 +387,7 @@ class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
         if not isinstance(credentials, dict):
             raise ValidationError({"credentials": "Expected an object of source-specific credentials."})
         try:
-            with entry_changes_by(request.user):
+            with entry_changes_by(request.user, Source.IMPORT):
                 result = import_inventory(source, inventory, credentials)
         except ValueError as exc:
             raise ValidationError({"import": str(exc)}) from exc
@@ -625,6 +638,65 @@ class EntryPhotoView(EntryPhotoBaseView):
     def delete(self, request, entry_uuid, photo_uuid):
         self.get_photo(entry_uuid, photo_uuid).delete()
         return Response(status=204)
+
+
+# region History
+
+class HistoryAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Changes, newest first. limit says how many (up to 100), before continues after the ID of the last one."""
+    api_key_scope = "read"
+    MAX_LIMIT = 100
+
+    def number(self, name, default, highest=None):
+        value = self.request.query_params.get(name, default)
+        if value is None:
+            return None
+        try:
+            number = int(value)
+        except ValueError:
+            raise invalid_parameter(name) from None
+        if number < 1 or number >= 2**63 or (highest and number > highest):
+            raise invalid_parameter(name)
+        return number
+
+    def page(self, rows):
+        limit, before = self.number("limit", 20, self.MAX_LIMIT), self.number("before", None)
+        found = history_data((rows.filter(pk__lt=before) if before else rows)[:limit + 1])
+        return {"results": found[:limit], "more": len(found) > limit, "is_recording": is_recording()}
+
+
+class EntryHistoryView(HistoryAPIView):
+    """The history of one entry, with who created it and who changed it last."""
+
+    def get(self, request, entry_uuid):
+        inventories = self.get_accessible_inventories()
+        get_object_or_404(InventoryEntry.objects.filter(inventory__in=inventories), uuid=entry_uuid)
+        rows = visible_history(inventories).filter(entry_uuid=entry_uuid)
+        return Response({**self.page(rows), **summary(rows)})
+
+
+class InventoryHistoryView(InventoryAccessMixin, HistoryAPIView):
+    """The history of all entries of an inventory, also of deleted ones. kind and user (a UUID) filter it."""
+
+    def get(self, request, inventory_uuid):
+        rows = visible_history([self.get_inventory(request, inventory_uuid)])
+        everybody = people(rows)
+        if kind := request.query_params.get("kind"):
+            if kind not in ENTRY_EVENT_KINDS:
+                raise invalid_parameter("kind")
+            rows = rows.filter(kind=kind)
+        if user := validate_inventory_uuid_param(request.query_params.get("user"), "user"):
+            rows = rows.filter(user__uuid=user)
+        page = self.page(rows)
+        # Which of these entries still have a page, and where a shelf is shown.
+        found = InventoryEntry.objects.filter(pk__in={row["entry"] for row in page["results"]}, inventory=inventory_uuid)
+        existing = {str(pk): str(parent) if parent else None for pk, parent in found.values_list("pk", "parent")}
+        for row in page["results"]:
+            row["exists"] = row["entry"] in existing
+            row["parent"] = existing.get(row["entry"])
+        return Response({**page, "people": everybody})
+
+# endregion History
 
 
 # region Pieces

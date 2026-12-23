@@ -8,8 +8,9 @@ class inventoryConfig(AppConfig):
     def ready(self):
         from modules.notify import register_notification_kind
 
-        from . import entry_events
+        from . import entry_events, history
 
         entry_events.connect()
+        history.connect()
         register_notification_kind("low_stock")
         register_notification_kind("date_reminder")
