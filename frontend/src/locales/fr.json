@@ -746,7 +746,8 @@
     },
     "moduleFilters": {
       "collection": {
-        "label": "Collection"
+        "label": "Collection",
+        "none": "Dans aucune collection"
       },
       "loan": {
         "label": "Prêts",
