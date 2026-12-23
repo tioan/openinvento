@@ -31,6 +31,13 @@ export async function expectFitsOnPhone(page: Page) {
   if (size) await page.setViewportSize(size)
 }
 
+/** Take a picture at the width of a desktop, then check the page at the width of a phone. */
+export async function expectFitsOnBoth(page: Page) {
+  await expectNoSidewaysScrolling(page)
+  await takeScreenshot(page)
+  await expectFitsOnPhone(page)
+}
+
 /** A visitor with a phone and without a session. */
 export async function openAsVisitor(browser: Browser, url: string) {
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, viewport: { width: 390, height: 844 }, locale })

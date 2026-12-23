@@ -17,6 +17,8 @@ function freePort(): Promise<number> {
 // The test processes load this file again. They inherit the environment and with it the ports.
 process.env.E2E_BACKEND_PORT ??= String(await freePort())
 process.env.E2E_FRONTEND_PORT ??= String(await freePort())
+// The tests of notifications listen here for the emails of the backend.
+process.env.E2E_SMTP_PORT ??= String(await freePort())
 
 const backendURL = `http://127.0.0.1:${process.env.E2E_BACKEND_PORT}`
 const baseURL = `http://localhost:${process.env.E2E_FRONTEND_PORT}`

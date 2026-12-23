@@ -21,6 +21,9 @@ export const admin = {
   password: 'second-password-of-the-ui-tests',
 }
 
+/** A module that start-backend.ts adds. It needs something that no version of OpenInvento has. */
+export const incompatibleModule = { id: 'e2e_from_the_future', name: 'From the future', requires: 'time-travel' }
+
 /** The session that setup.ts stores for the other tests. */
 export const sessionFile = path.join(outputDirectory, 'session.json')
 
