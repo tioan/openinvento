@@ -1157,6 +1157,29 @@
       "sold_one": "Verkauftes Stück: {{pieces}}",
       "sold_other": "Verkaufte Stücke: {{pieces}}"
     },
+    "cost": {
+      "title": "Kosten",
+      "exact": "Gekostet: {{cost}}",
+      "average": "Gekostet: {{cost}} im Schnitt",
+      "atLeast": "Gekostet: mindestens {{cost}}",
+      "unknown": "Gekostet: unbekannt",
+      "currencies": "Gekostet: in mehreren Währungen gekauft",
+      "difference": "Differenz: {{difference}}",
+      "differenceHint": "Die Differenz ist der Verkaufspreis minus das, was es gekostet hat. Gebühren und Versand beim Verkauf sind nicht dabei.",
+      "each": "Gekauft für je {{price}}.",
+      "eachOnAverage": "Gekauft für je {{average}} im Schnitt. Niedrigster Preis {{lowest}}, höchster {{highest}}, letzter {{last}}.",
+      "basedOn_one": "Berechnet aus {{count}} von {{bought}} gekauften Stück. Bei den anderen ist der Preis unbekannt oder in einer anderen Währung.",
+      "basedOn_other": "Berechnet aus {{count}} von {{bought}} gekauften Stück. Bei den anderen ist der Preis unbekannt oder in einer anderen Währung.",
+      "own_one": "{{count}} gewähltes Stück zählt mit seinem eigenen Preis, der Rest mit dem Durchschnitt.",
+      "own_other": "{{count}} gewählte Stücke zählen mit ihrem eigenen Preis, der Rest mit dem Durchschnitt.",
+      "onlyOwn_one": "Der Preis aus dem Einkauf dieses Stücks.",
+      "onlyOwn_other": "Die Preise aus den Einkäufen dieser Stücke.",
+      "pieceUnknown": "Nicht jeder Preis ist bekannt.",
+      "withoutShares": "Ohne Versand und Rabatt, weil ein anderer Preis im selben Einkauf unbekannt ist.",
+      "again": "Neu berechnen",
+      "againTitle": "Kosten von {{name}} neu berechnen",
+      "againConfirm": "Die Kosten mit den Einkäufen neu berechnen, wie sie jetzt sind? Das ersetzt die gespeicherten Kosten."
+    },
     "undo": "Rückgängig",
     "undoTitle": "Verkauf von {{name}} rückgängig machen",
     "undoConfirm_one": "Verkauf rückgängig machen? {{count}} Stück von „{{name}}“ kommt zurück in den Bestand.",
@@ -1212,7 +1235,10 @@
       "sales_request_all_or_nothing": "Der Käufer braucht alles zusammen, deshalb kannst du nur alles annehmen.",
       "sales_request_closed": "Die Anfrage wurde schon beantwortet, zurückgezogen oder ist abgelaufen.",
       "sales_request_not_available": "Nicht alles kann zurückgelegt werden.",
-      "sales_request_not_finished": "Nur abgeschlossene Anfragen lassen sich löschen."
+      "sales_request_not_finished": "Nur abgeschlossene Anfragen lassen sich löschen.",
+      "cost": "Die Kosten konnten nicht berechnet werden.",
+      "sales_costs_hidden": "Du kannst in diesem Inventar nicht sehen, was etwas gekostet hat.",
+      "sales_cost_article_gone": "Der Artikel ist nicht mehr in diesem Inventar. Deshalb lassen sich seine Kosten nicht neu berechnen."
     },
     "kits": {
       "offers": "Kits zu verkaufen",

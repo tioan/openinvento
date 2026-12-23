@@ -1421,6 +1421,29 @@
       "sold_one": "Exemplaire vendu : {{pieces}}",
       "sold_other": "Exemplaires vendus : {{pieces}}"
     },
+    "cost": {
+      "title": "Coût",
+      "exact": "Coût : {{cost}}",
+      "average": "Coût : {{cost}} en moyenne",
+      "atLeast": "Coût : au moins {{cost}}",
+      "unknown": "Coût : inconnu",
+      "currencies": "Coût : acheté en plusieurs devises",
+      "difference": "Différence : {{difference}}",
+      "differenceHint": "La différence est le prix de vente moins le coût. Les frais et l’envoi liés à la vente ne sont pas compris.",
+      "each": "Acheté {{price}} l’unité.",
+      "eachOnAverage": "Acheté {{average}} l’unité en moyenne. Prix le plus bas {{lowest}}, le plus haut {{highest}}, le dernier {{last}}.",
+      "basedOn_one": "Calculé à partir de {{count}} exemplaire sur {{bought}} achetés. Le prix des autres est inconnu ou dans une autre devise.",
+      "basedOn_other": "Calculé à partir de {{count}} exemplaires sur {{bought}} achetés. Le prix des autres est inconnu ou dans une autre devise.",
+      "own_one": "{{count}} exemplaire choisi compte avec son propre prix, le reste avec la moyenne.",
+      "own_other": "{{count}} exemplaires choisis comptent avec leur propre prix, le reste avec la moyenne.",
+      "onlyOwn_one": "Le prix de l’achat de cet exemplaire.",
+      "onlyOwn_other": "Les prix des achats de ces exemplaires.",
+      "pieceUnknown": "Tous les prix ne sont pas connus.",
+      "withoutShares": "Sans envoi ni remise, car un autre prix du même achat est inconnu.",
+      "again": "Recalculer",
+      "againTitle": "Recalculer le coût de {{name}}",
+      "againConfirm": "Recalculer le coût avec les achats tels qu’ils sont maintenant ? Cela remplace le coût enregistré."
+    },
     "undo": "Annuler",
     "undoTitle": "Annuler la vente de {{name}}",
     "undoConfirm_one": "Annuler cette vente ? {{count}} pièce de « {{name}} » revient dans le stock.",
@@ -1476,7 +1499,10 @@
       "sales_request_all_or_nothing": "L’acheteur a besoin de tout ensemble, vous ne pouvez donc accepter que le tout.",
       "sales_request_closed": "La demande a déjà reçu une réponse, a été retirée ou a expiré.",
       "sales_request_not_available": "Tout ne peut pas être mis de côté.",
-      "sales_request_not_finished": "Seules les demandes terminées peuvent être supprimées."
+      "sales_request_not_finished": "Seules les demandes terminées peuvent être supprimées.",
+      "cost": "Le coût n’a pas pu être calculé.",
+      "sales_costs_hidden": "Vous ne pouvez pas voir ce que les choses ont coûté dans cet inventaire.",
+      "sales_cost_article_gone": "L’article n’est plus dans cet inventaire, son coût ne peut donc pas être recalculé."
     },
     "kits": {
       "offers": "Kits à vendre",

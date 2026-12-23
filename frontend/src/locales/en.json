@@ -1157,6 +1157,29 @@
       "sold_one": "Sold piece: {{pieces}}",
       "sold_other": "Sold pieces: {{pieces}}"
     },
+    "cost": {
+      "title": "Cost",
+      "exact": "Cost: {{cost}}",
+      "average": "Cost: {{cost}} on average",
+      "atLeast": "Cost: at least {{cost}}",
+      "unknown": "Cost: unknown",
+      "currencies": "Cost: bought in several currencies",
+      "difference": "Difference: {{difference}}",
+      "differenceHint": "The difference is the sale price minus the cost. Fees and postage for the sale aren’t included.",
+      "each": "Bought for {{price}} each.",
+      "eachOnAverage": "Bought for {{average}} each on average. Lowest {{lowest}}, highest {{highest}}, last {{last}}.",
+      "basedOn_one": "Based on {{count}} of {{bought}} bought pieces. The price of the others is unknown or in another currency.",
+      "basedOn_other": "Based on {{count}} of {{bought}} bought pieces. The price of the others is unknown or in another currency.",
+      "own_one": "{{count}} chosen piece counts with its own price, the rest with the average.",
+      "own_other": "{{count}} chosen pieces count with their own prices, the rest with the average.",
+      "onlyOwn_one": "The price in the purchase of this piece.",
+      "onlyOwn_other": "The prices in the purchases of these pieces.",
+      "pieceUnknown": "Not every price is known.",
+      "withoutShares": "Without postage and discount, because another price in the same purchase is unknown.",
+      "again": "Calculate again",
+      "againTitle": "Calculate the cost of {{name}} again",
+      "againConfirm": "Calculate the cost again with the purchases as they are now? This replaces the saved cost."
+    },
     "undo": "Undo",
     "undoTitle": "Undo the sale of {{name}}",
     "undoConfirm_one": "Undo this sale? {{count}} piece of “{{name}}” goes back into the stock.",
@@ -1212,7 +1235,10 @@
       "sales_request_all_or_nothing": "The buyer needs everything together, so you can only accept all of it.",
       "sales_request_closed": "The request was already answered, withdrawn or has expired.",
       "sales_request_not_available": "Not everything can be held.",
-      "sales_request_not_finished": "Only finished requests can be deleted."
+      "sales_request_not_finished": "Only finished requests can be deleted.",
+      "cost": "Couldn’t calculate the cost.",
+      "sales_costs_hidden": "You can’t see what things had cost in this inventory.",
+      "sales_cost_article_gone": "The article is no longer in this inventory, so its cost can’t be calculated again."
     },
     "kits": {
       "offers": "Kits for sale",

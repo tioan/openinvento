@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 
 import { salesApi, salesErrorMessage, type EntryKit, type Hold, type RecordedPieces, type SaleTarget, type Stock, type TextGroup } from "./api"
+import CostToSell from "./CostToSell"
 import { formatMoney } from "./prices"
 import { isComplete, NO_CHOICE, type Choice } from "./sold-pieces"
 import SoldPieces from "./SoldPieces"
@@ -41,6 +42,9 @@ export default function SellDialog({ target, offer, group = "sales", hold, kits 
   const questions = (recorded ?? []).map((article) => ({
     article, count: Number(quantity) * article.quantity, choice: choices[article.entry] ?? NO_CHOICE,
   })).filter(({ count }) => count > 0)
+  const pieces = questions.flatMap(({ choice }) => choice.pieces)
+  const isPossible = Number.isInteger(Number(quantity)) && Number(quantity) > 0
+    && questions.every(({ choice, count }) => choice.pieces.length <= count)
 
   useEffect(() => {
     let active = true
@@ -57,7 +61,7 @@ export default function SellDialog({ target, offer, group = "sales", hold, kits 
     setSaving(true)
     setError("")
     try {
-      await salesApi.sell(target, { quantity: Number(quantity), price, pieces: questions.flatMap(({ choice }) => choice.pieces) })
+      await salesApi.sell(target, { quantity: Number(quantity), price, pieces })
       onSold()
     } catch (err) {
       setError(salesErrorMessage(err, t, "sales.errors.sell", group))
@@ -96,6 +100,7 @@ export default function SellDialog({ target, offer, group = "sales", hold, kits 
               onChange={(next) => setChoices((previous) => ({ ...previous, [article.entry]: next }))}
             />
           ))}
+          {isPossible && recorded !== null && <CostToSell target={target} quantity={Number(quantity)} pieces={pieces} />}
           {loadError !== null && <p role="alert" className="text-destructive">{salesErrorMessage(loadError, t, "sales.errors.pieces", group)}</p>}
           {error && <p role="alert" className="text-destructive">{error}</p>}
           <DialogFooter>

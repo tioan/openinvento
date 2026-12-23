@@ -13,6 +13,7 @@ import BaseScreen from "@/layouts/BaseScreen"
 import { getMediaUrl } from "@/utils/api/base"
 
 import { salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type PurchaseRequest, type Sale, type SalesSettings, type ViewTotals } from "./api"
+import CostOfSale from "./CostOfSale"
 import CurrencySelect from "./CurrencySelect"
 import HoldDialog from "./HoldDialog"
 import HoldList from "./HoldList"
@@ -96,6 +97,12 @@ function InventorySales({ inventory }: { inventory: string }) {
     const question = !sale.can_restore ? "sales.undoConfirmGone" : sale.kit_id === null ? "sales.undoConfirm" : "sales.kits.undoConfirm"
     if (!window.confirm(t(question, { count: sale.quantity, name: sale.entry_name }))) return
     void run(() => salesApi.undo(sale.id), "sales.errors.undo")
+  }
+
+  function calculateCost(sale: Sale) {
+    // Without a saved amount, nothing gets lost.
+    if (sale.cost && !window.confirm(t("sales.cost.againConfirm"))) return
+    void run(() => salesApi.calculateCost(sale.id), "sales.errors.cost")
   }
 
   function release(hold: Hold) {
@@ -198,6 +205,7 @@ function InventorySales({ inventory }: { inventory: string }) {
 
       <section className="grid gap-3" aria-labelledby="sales-sold">
         <h2 id="sales-sold" className="text-base font-semibold">{t("sales.sold")}</h2>
+        {loaded.sales.some((sale) => typeof sale.difference === "string") && <p className="text-muted-foreground">{t("sales.cost.differenceHint")}</p>}
         {loaded.sales.length === 0 ? (
           <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">{t("sales.noSales")}</p>
         ) : (
@@ -213,6 +221,7 @@ function InventorySales({ inventory }: { inventory: string }) {
                   </p>
                   {sale.items.length > 0 && <p className="break-words text-muted-foreground">{kitContents(sale.items)}</p>}
                   {soldPieces(sale).count > 0 && <p className="wrap-anywhere text-muted-foreground">{t("sales.whichSold.sold", soldPieces(sale))}</p>}
+                  <CostOfSale sale={sale} busy={busy} onCalculate={() => calculateCost(sale)} />
                 </div>
                 {canOffer && <Button type="button" variant="ghost" disabled={busy} aria-label={t("sales.undoTitle", { name: sale.entry_name })} onClick={() => undo(sale)}>{t("sales.undo")}</Button>}
               </li>
