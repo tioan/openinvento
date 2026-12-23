@@ -1,0 +1,84 @@
+import { useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Link, useSearchParams } from "react-router"
+import { PlusIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import BaseScreen from "@/layouts/BaseScreen"
+
+import { purchasesErrorMessage, type PurchaseLine } from "./api"
+import PurchaseDetails from "./PurchaseDetails"
+import PurchaseList from "./PurchaseList"
+import RecordDialog from "./RecordDialog"
+import SetUpForm from "./SetUpForm"
+import { errorClass } from "./styles"
+import { useAccess } from "./useAccess"
+
+/** What was bought for the selected inventory, for those who may see it. */
+export default function PurchasesPage() {
+  const { t } = useTranslation()
+  const { selectedInventoryUuid } = useSelectedInventory()
+  return (
+    <BaseScreen title={t("modules.purchases.name")} description={t("purchases.limits")}>
+      {/* New state per inventory, so one inventory's purchases never show under another. */}
+      {selectedInventoryUuid && <InventoryPurchases key={selectedInventoryUuid} inventory={selectedInventoryUuid} />}
+    </BaseScreen>
+  )
+}
+
+function InventoryPurchases({ inventory }: { inventory: string }) {
+  const { t } = useTranslation()
+  const { access, setAccess, error } = useAccess(inventory)
+  const [parameters, setParameters] = useSearchParams()
+  const [recording, setRecording] = useState(false)
+  const [shops, setShops] = useState<string[]>([])
+  // The articles an undone purchase had created, null if none was undone.
+  const [undone, setUndone] = useState<PurchaseLine[] | null>(null)
+  const opened = parameters.get("purchase")
+
+  if (!access) {
+    return error !== null
+      ? <p role="alert" className={errorClass}>{purchasesErrorMessage(error, t, "purchases.errors.load")}</p>
+      : <p className="text-sm text-muted-foreground">{t("purchases.loading")}</p>
+  }
+  if (!access.set_up) return <SetUpForm inventory={inventory} onDone={setAccess} />
+
+  const settings = <Link to="/app/inventory-settings/purchases" className="text-primary hover:underline">{t("purchases.toSettings")}</Link>
+  if (!access.can_see) {
+    return <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("purchases.noAccess")}{access.can_name_owner && <> {settings}</>}</p>
+  }
+
+  const open = (purchase: string) => { setUndone(null); setParameters({ purchase }) }
+  const close = () => setParameters({})
+  if (opened) {
+    return (
+      <PurchaseDetails
+        key={opened} uuid={opened} canRecord={access.can_record} shops={shops} onBack={close}
+        onUndone={(created) => { setUndone(created); close() }}
+      />
+    )
+  }
+
+  return (
+    <div className="grid gap-4 text-sm">
+      {access.can_take_over && <p className="rounded-lg border p-3">{t("purchases.settings.ownerGone")} {settings}</p>}
+      {undone && (
+        <p role="status" className="rounded-lg border p-3">
+          {t("purchases.undone")}
+          {undone.length > 0 && <> {t("purchases.articlesStay")} {undone.map((line, index) => (
+            <span key={line.id}>{index > 0 && ", "}<Link to={`/app/articles/${line.entry}`} className="text-primary hover:underline">{line.entry_name}</Link></span>
+          ))}</>}
+        </p>
+      )}
+      {access.can_record && <Button type="button" className="justify-self-start" onClick={() => setRecording(true)}><PlusIcon />{t("purchases.record")}</Button>}
+      <PurchaseList inventory={inventory} onOpen={open} onShops={setShops} />
+      {recording && (
+        <RecordDialog
+          inventory={inventory} currency={access.currency ?? ""}
+          onClose={(purchase) => { setRecording(false); if (purchase) open(purchase.uuid) }}
+        />
+      )}
+    </div>
+  )
+}
