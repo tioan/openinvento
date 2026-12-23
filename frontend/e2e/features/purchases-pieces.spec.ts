@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { day, has, locale, t } from '../support.ts'
+import { day, has, hasText, locale, t } from '../support.ts'
 import { button, createArticle, expectFitsOnPhone } from './helpers.ts'
 import { card, field, line, openPurchases, price } from './purchases.ts'
 
@@ -226,4 +226,42 @@ test('the form shows the quantity of the latest purchase', async ({ page }) => {
   await (await overtaken)?.finished()
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)))
   await expect(quantity(page)).toHaveValue('5')
+})
+
+test('a serial number that is typed but not added is not lost', async ({ page }) => {
+  test.skip(!hasText('purchases.errors.pieceNotAdded'), 'the form does not notice it')
+  const name = `Scanner ${Date.now()}`
+  await openPurchases(page)
+  await createArticle(page, name, 2)
+  let dialog = await recordFromCard(page, 'document', '2')
+  const submit = () => dialog.locator('button[type=submit]').click()
+  await numberField(dialog).fill(' SC-1 ')
+  await submit()
+  await expect(dialog.getByRole('alert')).toHaveText(t('purchases.errors.pieceNotAddedInLine', { line: 1, typed: 'SC-1' }))
+  await expectFitsOnPhone(page)
+  await dialog.getByRole('button', { name: t('articles.pieces.add'), exact: true }).first().click()
+  await expect(dialog).toContainText(t('purchases.pieces.count', { count: 1, max: 2 }))
+
+  // A note counts too, and with an empty field the form is saved.
+  await dialog.getByText(t('articles.pieces.withoutNumber'), { exact: true }).click()
+  const note = dialog.getByRole('textbox', { name: t('articles.pieces.note'), exact: true })
+  await note.fill('Red dot')
+  await submit()
+  await expect(dialog.getByRole('alert')).toContainText('Red dot')
+  await note.fill('')
+  await save(dialog)
+  await expect(pieces(page).getByRole('listitem')).toHaveCount(1)
+  await expect(pieces(page)).toContainText('SC-1')
+
+  // The same when the other one is added later.
+  await card(page).getByRole('link', { name: 'Example Radio Shop' }).click()
+  await page.getByRole('main').getByRole('button', { name: t('purchases.pieces.ofArticle', { name }) }).click()
+  dialog = page.getByRole('dialog')
+  await numberField(dialog).fill('SC-2')
+  await submit()
+  await expect(dialog.getByRole('alert')).toHaveText(t('purchases.errors.pieceNotAdded', { typed: 'SC-2' }))
+  await expectFitsOnPhone(page)
+  await numberField(dialog).press('Enter')
+  await save(dialog)
+  await expect(page.getByRole('main').getByRole('list', { name: t('purchases.pieces.ofArticle', { name }) }).getByRole('listitem')).toHaveCount(2)
 })
