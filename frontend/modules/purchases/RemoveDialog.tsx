@@ -19,14 +19,15 @@ type Props = {
   onClose: () => void
 }
 
-/** How many pieces the server would take out: those the lines had added, as far as they are still there. */
+/** How many pieces the server would take out: those the lines had added and that weren't returned, as far as they are still there. */
 function removablePieces(lines: PurchaseLine[]) {
   const left = new Map<string, number>()
   let pieces = 0
-  for (const { entry, stock, stock_added } of lines) {
+  for (const { entry, stock, stock_added, returns } of lines) {
     if (!entry || stock === null) continue
     const available = left.get(entry) ?? Math.max(stock, 0)
-    const taken = Math.min(available, stock_added)
+    const returned = returns.reduce((sum, { stock_removed }) => sum + stock_removed, 0)
+    const taken = Math.min(available, Math.max(stock_added - returned, 0))
     left.set(entry, available - taken)
     pieces += taken
   }

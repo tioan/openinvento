@@ -18,6 +18,17 @@ export type Access = {
   members?: { uuid: string; name: string; access: MemberAccess }[]
 }
 
+/** Pieces that went back to the shop. */
+export type PurchaseReturn = {
+  id: number
+  quantity: number
+  // For all returned pieces, possibly with postage.
+  refund: string
+  returned_on: string | null
+  stock_removed: number
+  note: string
+}
+
 export type PurchaseLine = {
   id: number
   // Null if the article is deleted or in another inventory.
@@ -31,9 +42,12 @@ export type PurchaseLine = {
   stock_added: number
   // For all pieces, as a decimal text. Null means unknown.
   amount: string | null
-  // The amount with its part of postage and discount, and the same for one piece.
+  // The amount with its part of postage and discount.
   share: string | null
+  // What each piece cost that wasn't returned, after refunds.
   price_per_piece: string | null
+  left: number
+  returns: PurchaseReturn[]
 }
 
 export type Receipt = { uuid: string; link: string | null; created_at: string }
@@ -105,6 +119,9 @@ export const purchasesApi = {
   undo: (purchase: string, removeStock: boolean) => deleteData<void>(purchasePath(purchase), { remove_stock: removeStock }),
   addLine: (purchase: string, line: NewLine) => postData<Purchase>(`${purchasePath(purchase)}lines/`, line),
   removeLine: (line: number, removeStock: boolean) => deleteData<Purchase>(`${base}lines/${line}/`, { remove_stock: removeStock }),
+  returnPieces: (line: number, returned: { quantity: number; refund: string; returned_on: string | null; note: string; remove_stock: boolean }) =>
+    postData<Purchase>(`${base}lines/${line}/returns/`, returned),
+  deleteReturn: (returned: number) => deleteData<Purchase>(`${base}returns/${returned}/`),
 
   addReceipt: (purchase: string, receipt: File | string) => {
     if (typeof receipt === "string") return postData<Receipt>(`${purchasePath(purchase)}receipts/`, { link: receipt })

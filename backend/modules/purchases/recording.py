@@ -6,7 +6,7 @@ Every step changes the quantity of the articles together with the purchase, or n
 from contextlib import contextmanager
 
 from django.db import transaction
-from django.db.models import F, Max
+from django.db.models import F, Max, Sum
 from django.http import Http404
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -15,7 +15,8 @@ from inventory.models import InventoryEntry
 from inventory.serializers import InventoryEntrySerializer
 from openinvento.api_errors import ApiError, api_error
 
-from .models import Purchase, PurchaseLine, PurchaseSettings
+from .costs import total
+from .models import Purchase, PurchaseLine, PurchaseReturn, PurchaseSettings
 
 
 @contextmanager
@@ -53,11 +54,16 @@ def _change_quantity(entry, pieces):
     InventoryEntry.objects.filter(pk=entry.pk).update(quantity=entry.quantity, updated_at=timezone.now())
 
 
-def check_discount(purchase):
-    """A discount can't be higher than what it is taken from. With an unknown price, nobody can tell."""
-    amounts = list(purchase.lines.values_list("amount", flat=True))
-    if amounts and None not in amounts and purchase.discount > sum(amounts) + purchase.postage:
+def check_total(purchase):
+    """Discount and refunds can't be higher than what they are taken from. With an unknown price, nobody can tell."""
+    whole = total(list(purchase.lines.values_list("amount", flat=True)), purchase.postage, purchase.discount)
+    if whole is None:
+        return
+    if whole < 0:
         raise api_error(ApiError.PURCHASES_DISCOUNT_TOO_HIGH)
+    refunds = PurchaseReturn.objects.filter(line__purchase=purchase).aggregate(sum=Sum("refund"))["sum"] or 0
+    if refunds > whole:
+        raise api_error(ApiError.PURCHASES_REFUND_TOO_HIGH)
 
 
 def _create_article(inventory_id, article, quantity, request):
@@ -102,7 +108,7 @@ def record(inventory_id, fields, lines, request):
     with locked(inventory_id):
         purchase = Purchase.objects.create(inventory_id=inventory_id, created_by=request.user, **fields)
         _add_lines(purchase, lines, request)
-        check_discount(purchase)
+        check_total(purchase)
         return purchase
 
 
@@ -118,7 +124,7 @@ def change(purchase, fields, amounts):
         for pk, amount in amounts.items():
             lines[pk].amount = amount
             lines[pk].save(update_fields=("amount",))
-        check_discount(current)
+        check_total(current)
         return current
 
 
@@ -126,18 +132,22 @@ def add_line(purchase, line, request):
     """Add a line to a saved purchase."""
     with locked_purchase(purchase) as current:
         _add_lines(current, [line], request)
-        check_discount(current)
+        check_total(current)
         current.save(update_fields=("updated_at",))
         return current
 
 
 def _take_out_of_stock(purchase, lines):
-    """Take the pieces out again that these lines had added, as far as they are still there."""
+    """Take the pieces out again that these lines had added, as far as they are still there.
+
+    Pieces that went back to the shop have already left the stock.
+    """
     entries = _lock_articles(purchase.inventory_id, [line.entry_id for line in lines if line.entry_id])
     for line in lines:
         entry = entries.get(line.entry_id)
         if entry is not None:
-            pieces = min(line.stock_added, max(entry.quantity, 0))
+            returned = sum(line.returns.values_list("stock_removed", flat=True))
+            pieces = min(max(line.stock_added - returned, 0), max(entry.quantity, 0))
             if pieces:
                 _change_quantity(entry, -pieces)
 
@@ -151,7 +161,7 @@ def remove_line(line, remove_stock):
         if remove_stock:
             _take_out_of_stock(current, [now])
         now.delete()
-        check_discount(current)
+        check_total(current)
         current.save(update_fields=("updated_at",))
         return current
 
@@ -162,3 +172,36 @@ def undo(purchase, remove_stock):
         if remove_stock:
             _take_out_of_stock(current, list(current.lines.all()))
         current.delete()
+
+
+def return_pieces(line, fields, remove_stock):
+    """Pieces go back to the shop. With remove_stock they leave the stock, as far as they are counted there."""
+    with locked_purchase(line.purchase) as current:
+        now = current.lines.filter(pk=line.pk).first()
+        if now is None:
+            raise Http404
+        left = now.quantity - sum(now.returns.values_list("quantity", flat=True))
+        if fields["quantity"] > left:
+            raise api_error(ApiError.PURCHASES_RETURN_TOO_MANY, params={"left": left})
+        entry = _lock_articles(current.inventory_id, [now.entry_id]).get(now.entry_id) if remove_stock else None
+        pieces = min(fields["quantity"], max(entry.quantity, 0)) if entry else 0
+        if pieces:
+            _change_quantity(entry, -pieces)
+        PurchaseReturn.objects.create(line=now, stock_removed=pieces, **fields)
+        check_total(current)
+        current.save(update_fields=("updated_at",))
+        return current
+
+
+def delete_return(returned):
+    """The return was a mistake: its pieces are back in the stock."""
+    with locked_purchase(returned.line.purchase) as current:
+        now = PurchaseReturn.objects.select_related("line").filter(pk=returned.pk).first()
+        if now is None:
+            raise Http404
+        entry = _lock_articles(current.inventory_id, [now.line.entry_id]).get(now.line.entry_id)
+        if entry is not None and now.stock_removed:
+            _change_quantity(entry, now.stock_removed)
+        now.delete()
+        current.save(update_fields=("updated_at",))
+        return current

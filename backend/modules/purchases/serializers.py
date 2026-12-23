@@ -8,8 +8,15 @@ from rest_framework import serializers
 from inventory.models import ArticleFieldValue
 
 from .access import Level, can_name_owner, can_take_over, level_of, member_rows
-from .costs import exact_shares, rounded_shares, to_cent, total
-from .models import CURRENCY_PATTERN, MAX_PIECES, MemberAccess, Purchase, Receipt
+from .costs import exact_shares, price_per_piece, rounded_shares, total
+from .models import (
+    CURRENCY_PATTERN,
+    MAX_PIECES,
+    MemberAccess,
+    Purchase,
+    PurchaseReturn,
+    Receipt,
+)
 
 MAX_LINES = 200
 # The core's own field for the date an article was bought (inventory/category_defaults.py).
@@ -110,6 +117,16 @@ class ChangedPurchaseSerializer(PurchaseFieldsSerializer):
         return lines
 
 
+class ReturnSerializer(serializers.ModelSerializer):
+    """Pieces that go back to the shop. They leave the stock unless they weren't counted there."""
+
+    remove_stock = serializers.BooleanField(default=True)
+
+    class Meta:
+        model = PurchaseReturn
+        fields = ("quantity", "refund", "returned_on", "note", "remove_stock")
+
+
 class ReceiptSerializer(serializers.ModelSerializer):
     class Meta:
         model = Receipt
@@ -152,6 +169,17 @@ def receipt_data(receipt):
     return {"uuid": str(receipt.uuid), "link": receipt.link or None, "created_at": receipt.created_at}
 
 
+def return_data(returned):
+    return {
+        "id": returned.pk,
+        "quantity": returned.quantity,
+        "refund": _money(returned.refund),
+        "returned_on": returned.returned_on,
+        "stock_removed": returned.stock_removed,
+        "note": returned.note,
+    }
+
+
 def line_data(purchase):
     """The lines of a purchase with their share of postage and discount."""
     lines = list(purchase.lines.all())
@@ -161,6 +189,8 @@ def line_data(purchase):
     result = []
     for line, share, rounded in zip(lines, shares, rounded_shares(shares), strict=True):
         entry = line.current_entry
+        returns = list(line.returns.all())
+        refunds, left = sum(row.refund for row in returns), line.quantity - sum(row.quantity for row in returns)
         result.append({
             "id": line.pk,
             "entry": str(entry.pk) if entry else None,
@@ -173,7 +203,10 @@ def line_data(purchase):
             "stock_added": line.stock_added,
             "amount": _money(line.amount),
             "share": _money(rounded),
-            "price_per_piece": None if share is None else _money(to_cent(share / line.quantity)),
+            # Of the pieces that are left, after refunds.
+            "price_per_piece": _money(price_per_piece(share, refunds, left)),
+            "left": left,
+            "returns": [return_data(row) for row in returns],
         })
     return result
 

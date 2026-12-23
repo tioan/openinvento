@@ -12,7 +12,13 @@ from account_auth.models import InstanceSettings, UserAPIKey
 from inventory.models import InventoryEntry
 from modules.ai_assistant.inventory_tools import execute_inventory_tool
 
-from ..models import Purchase, PurchaseAccess, PurchaseSettings, Receipt
+from ..models import (
+    Purchase,
+    PurchaseAccess,
+    PurchaseReturn,
+    PurchaseSettings,
+    Receipt,
+)
 from .base import PDF, PurchasesTestCase
 
 
@@ -21,7 +27,8 @@ class PermissionTableTests(PurchasesTestCase):
 
     def setUp(self):
         super().setUp()
-        self.recorded = self.purchase(self.line("12.34", quantity=2), shop="Secret Shop", note="Secret note")
+        self.recorded = self.purchase(self.line("12.34", quantity=4), shop="Secret Shop", note="Secret note")
+        self.returned = self.give_back(self.recorded, quantity=1, refund="1.23", note="Secret reason")
         self.receipt = self.add_receipt(self.recorded, file=SimpleUploadedFile("secret.pdf", PDF)).json()
 
     def calls(self):
@@ -39,6 +46,8 @@ class PermissionTableTests(PurchasesTestCase):
                 ("edit", "patch", purchase, {"note": "Changed"}),
                 ("add line", "post", f"{purchase}lines/", self.line()),
                 ("add receipt", "post", f"{purchase}receipts/", {"link": "https://shop.example/1"}),
+                ("return", "post", f"lines/{line}/returns/", {"quantity": 1}),
+                ("remove return", "delete", f"returns/{self.returned}/", None),
                 ("remove line", "delete", f"lines/{line}/", None),
                 ("remove receipt", "delete", f"receipts/{self.receipt['uuid']}/", None),
                 ("undo", "delete", purchase, None),
@@ -62,6 +71,7 @@ class PermissionTableTests(PurchasesTestCase):
                 self.assertNotIn("Secret", response.content.decode())
                 self.assertNotIn("12.34", response.content.decode())
         # Nothing has changed.
+        self.assertEqual(PurchaseReturn.objects.count(), 1)
         self.assertEqual(Purchase.objects.get().note, "Secret note")
         self.assertEqual((Receipt.objects.count(), PurchaseSettings.objects.get().all_members), (1, "none"))
 
@@ -122,10 +132,12 @@ class PermissionTableTests(PurchasesTestCase):
             for method in ("get", "patch", "delete"):
                 hidden, gone = (self.call(self.member, method, each, {}) for each in (path, other))
                 self.assertEqual((hidden.status_code, hidden.content), (gone.status_code, gone.content))
-        hidden, gone = (
-            self.call(self.member, "delete", f"lines/{line}/") for line in (self.recorded["lines"][0]["id"], 999999)
-        )
-        self.assertEqual((hidden.status_code, hidden.content), (gone.status_code, gone.content))
+        line = self.recorded["lines"][0]["id"]
+        for method, path, own in (
+            ("delete", "lines/{}/", line), ("post", "lines/{}/returns/", line), ("delete", "returns/{}/", self.returned),
+        ):
+            hidden, gone = (self.call(self.member, method, path.format(each), {}) for each in (own, 999999))
+            self.assertEqual((hidden.status_code, hidden.content), (gone.status_code, gone.content))
 
     def test_module_switched_off(self):
         settings = InstanceSettings.get_solo()

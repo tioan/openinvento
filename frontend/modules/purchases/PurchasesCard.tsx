@@ -57,10 +57,13 @@ function ArticlePurchases({ entryUuid }: { entryUuid: string }) {
                 <p className="text-muted-foreground">{line.purchased_on ? formatDay(line.purchased_on, i18n.language) : t("purchases.noDate")}</p>
               </div>
               <p>
-                {line.price_per_piece === null
-                  ? t("purchases.line.summaryUnknown", { count: line.quantity })
-                  : t("purchases.card.pieces", { count: line.quantity, price: formatMoney(line.price_per_piece, line.currency, i18n.language) })}
+                {line.left === 0 ? t("purchases.returns.all") : line.price_per_piece === null
+                  ? t("purchases.line.summaryUnknown", { count: line.left })
+                  : t("purchases.card.pieces", { count: line.left, price: formatMoney(line.price_per_piece, line.currency, i18n.language) })}
               </p>
+              {line.left > 0 && line.left < line.quantity && (
+                <p className="basis-full text-muted-foreground">{t("purchases.returns.some", { count: line.quantity - line.left })}</p>
+              )}
             </li>
           ))}
         </ul>

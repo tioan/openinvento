@@ -8,9 +8,11 @@ import AddLineDialog from "./AddLineDialog"
 import { purchasesApi, purchasesErrorMessage, type Purchase, type PurchaseLine } from "./api"
 import EditForm from "./EditForm"
 import LineSummary from "./LineSummary"
-import { formatDay, formatMoney } from "./money"
+import { formatDay, formatMoney, fromCents, toCents } from "./money"
 import ReceiptSection from "./ReceiptSection"
 import RemoveDialog from "./RemoveDialog"
+import ReturnDialog from "./ReturnDialog"
+import ReturnList from "./ReturnList"
 import { errorClass } from "./styles"
 
 type Props = {
@@ -31,6 +33,7 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
   const [adding, setAdding] = useState(false)
   // A line, or the whole purchase.
   const [removing, setRemoving] = useState<PurchaseLine | "all" | null>(null)
+  const [returning, setReturning] = useState<PurchaseLine | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -76,6 +79,7 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
   }
 
   const money = (amount: string) => formatMoney(amount, purchase.currency, i18n.language)
+  const refunds = purchase.lines.flatMap(({ returns }) => returns).reduce((sum, { refund }) => sum + toCents(refund), 0)
   const facts = [
     [t("purchases.orderNumber"), purchase.order_number],
     [t("purchases.postage"), Number(purchase.postage) > 0 ? money(purchase.postage) : ""],
@@ -111,7 +115,13 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
                 {purchase.lines.map((line) => (
                   <li key={line.id} className="flex flex-wrap items-start justify-between gap-2 p-3">
                     <LineSummary line={line} purchase={purchase} />
-                    {canRecord && <Button type="button" variant="ghost" aria-label={t("purchases.line.removeName", { name: line.entry_name })} onClick={() => { setError(""); setRemoving(line) }}>{t("purchases.line.remove")}</Button>}
+                    {canRecord && (
+                      <div className="flex flex-wrap gap-1">
+                        {line.left > 0 && <Button type="button" variant="ghost" aria-label={t("purchases.returns.addName", { name: line.entry_name })} onClick={() => setReturning(line)}>{t("purchases.returns.add")}</Button>}
+                        <Button type="button" variant="ghost" aria-label={t("purchases.line.removeName", { name: line.entry_name })} onClick={() => { setError(""); setRemoving(line) }}>{t("purchases.line.remove")}</Button>
+                      </div>
+                    )}
+                    <ReturnList line={line} currency={purchase.currency} canRecord={canRecord} onChanged={setPurchase} />
                   </li>
                 ))}
               </ul>
@@ -127,12 +137,18 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
               </div>
             ))}
           </dl>}
-          <p className="text-base font-semibold">{purchase.total === null ? t("purchases.totalUnknown") : t("purchases.total", { total: money(purchase.total) })}</p>
+          <div className="grid gap-1">
+            <p className="text-base font-semibold">{purchase.total === null ? t("purchases.totalUnknown") : t("purchases.total", { total: money(purchase.total) })}</p>
+            {refunds > 0 && <p>{t("purchases.returns.refunded", { refund: money(fromCents(refunds)) })}</p>}
+          </div>
         </>
       )}
       <ReceiptSection purchase={purchase} canRecord={canRecord} onChanged={load} />
 
       {adding && <AddLineDialog purchase={purchase} onClose={() => setAdding(false)} onAdded={(changed) => { setPurchase(changed); setAdding(false) }} />}
+      {returning && (
+        <ReturnDialog line={returning} currency={purchase.currency} onClose={() => setReturning(null)} onReturned={(changed) => { setPurchase(changed); setReturning(null) }} />
+      )}
       {removing && (
         <RemoveDialog
           title={removing === "all" ? t("purchases.remove.title") : t("purchases.remove.lineTitle", { name: removing.entry_name })}

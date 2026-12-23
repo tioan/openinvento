@@ -21,16 +21,19 @@ from .models import (
     Purchase,
     PurchaseAccess,
     PurchaseLine,
+    PurchaseReturn,
     PurchaseSettings,
     Receipt,
 )
 from .recording import (
     add_line,
     change,
+    delete_return,
     locked,
     locked_purchase,
     record,
     remove_line,
+    return_pieces,
     undo,
 )
 from .serializers import (
@@ -39,6 +42,7 @@ from .serializers import (
     NewOwnerSerializer,
     NewPurchaseSerializer,
     ReceiptSerializer,
+    ReturnSerializer,
     SettingsSerializer,
     SetUpSerializer,
     access_data,
@@ -93,6 +97,13 @@ class PurchasesView(APIView):
         self.require_for(line.purchase, level)
         return line
 
+    def get_return(self, return_id, level):
+        returned = get_object_or_404(
+            PurchaseReturn.objects.select_related("line__purchase__inventory"), pk=return_id,
+        )
+        self.require_for(returned.line.purchase, level)
+        return returned
+
     def get_receipt(self, receipt_uuid, level):
         receipt = get_object_or_404(Receipt.objects.select_related("purchase__inventory"), pk=receipt_uuid)
         self.require_for(receipt.purchase, level)
@@ -100,7 +111,7 @@ class PurchasesView(APIView):
 
     @staticmethod
     def loaded(purchases):
-        return purchases.prefetch_related("lines__entry", "lines__purchase", "receipts")
+        return purchases.prefetch_related("lines__entry", "lines__purchase", "lines__returns", "receipts")
 
     def purchase_response(self, purchase, status=200):
         return Response(purchase_data(self.loaded(Purchase.objects).get(pk=purchase.pk)), status=status)
@@ -293,6 +304,25 @@ class LineView(PurchasesView):
     def delete(self, request, line_id):
         line = self.get_line(line_id, Level.RECORD)
         return self.purchase_response(remove_line(line, flag(request, "remove_stock")))
+
+
+class ReturnListView(PurchasesView):
+    """Pieces of a line go back to the shop, all or some of them."""
+
+    def post(self, request, line_id):
+        line = self.get_line(line_id, Level.RECORD)
+        serializer = ReturnSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        fields = dict(serializer.validated_data)
+        remove_stock = fields.pop("remove_stock")
+        return self.purchase_response(return_pieces(line, fields, remove_stock), status=201)
+
+
+class ReturnView(PurchasesView):
+    """Delete a return that was a mistake. The pieces it had taken out are back in the stock."""
+
+    def delete(self, request, return_id):
+        return self.purchase_response(delete_return(self.get_return(return_id, Level.RECORD)))
 
 
 class ReceiptListView(PurchasesView):

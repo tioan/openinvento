@@ -29,6 +29,16 @@ def exact_shares(amounts, quantities, postage, discount):
     return [Fraction(whole) * Fraction(weight) / Fraction(sum(weights)) for weight in weights]
 
 
+def price_per_piece(share, refunds, pieces):
+    """What each piece cost that wasn't returned, or None if that is unknown or no piece is left.
+
+    A refund can be higher than the share of its line, for example with the postage of other lines.
+    """
+    if share is None or not pieces:
+        return None
+    return to_cent(max(share - Fraction(refunds), Fraction(0)) / pieces)
+
+
 def rounded_shares(shares):
     """The shares in cents. Their sum is the same as before, so they always add up to the total.
 

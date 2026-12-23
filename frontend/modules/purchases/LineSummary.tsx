@@ -20,7 +20,9 @@ export default function LineSummary({ line, purchase }: { line: PurchaseLine; pu
           ? t("purchases.line.summaryUnknown", { count: line.quantity })
           : t("purchases.line.summary", { count: line.quantity, price: money(line.amount) })}
       </p>
-      {line.price_per_piece !== null && (line.quantity > 1 || shared) && (
+      {line.returns.length > 0 ? line.price_per_piece !== null && (
+        <p className="text-muted-foreground">{t("purchases.returns.each", { count: line.left, price: money(line.price_per_piece) })}</p>
+      ) : line.price_per_piece !== null && (line.quantity > 1 || shared) && (
         <p className="text-muted-foreground">{t(shared ? "purchases.line.eachWithShare" : "purchases.line.each", { count: line.quantity, price: money(line.price_per_piece) })}</p>
       )}
       <p className="text-muted-foreground">

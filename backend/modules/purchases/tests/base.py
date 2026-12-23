@@ -79,6 +79,16 @@ class PurchasesTestCase(TestCase):
             user or self.recorder, "post", f"purchases/{purchase['uuid']}/receipts/", data, format="multipart",
         )
 
+    def return_pieces(self, purchase, line=0, user=None, **fields):
+        path = f"lines/{purchase['lines'][line]['id']}/returns/"
+        return self.call(user or self.recorder, "post", path, {"quantity": 1, **fields})
+
+    def give_back(self, purchase, line=0, **fields):
+        """The id of a new return."""
+        response = self.return_pieces(purchase, line, **fields)
+        self.assertEqual(response.status_code, 201, response.content)
+        return response.json()["lines"][line]["returns"][-1]["id"]
+
     def card(self, user=None, entry=None):
         return self.call(user or self.viewer, "get", f"entries/{(entry or self.article).pk}/").json()
 

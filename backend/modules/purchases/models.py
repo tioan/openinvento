@@ -132,6 +132,26 @@ class PurchaseLine(models.Model):
         return None
 
 
+class PurchaseReturn(models.Model):
+    """Pieces of a line that went back to the shop. A line can have several, together at most all of its pieces."""
+
+    line = models.ForeignKey(PurchaseLine, on_delete=models.CASCADE, related_name="returns")
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1), MaxValueValidator(MAX_PIECES)])
+    # For all returned pieces together. It can include postage.
+    refund = models.DecimalField(default=0, **MONEY)
+    returned_on = models.DateField(null=True, blank=True)
+    # How many pieces left the stock. Fewer than quantity if they weren't counted there any more.
+    stock_removed = models.PositiveIntegerField(default=0)
+    note = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("created_at", "pk")
+
+    def __str__(self):
+        return f"{self.quantity} of {self.line}"
+
+
 def receipt_upload_path(instance, filename):
     """Only a UUID: the original name can say what was bought and where."""
     return f"purchase-receipts/{uuid.uuid4()}{os.path.splitext(filename)[1].lower()}"

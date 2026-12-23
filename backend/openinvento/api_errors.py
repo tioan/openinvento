@@ -86,6 +86,8 @@ class ApiError(Enum):
     PURCHASES_CANNOT_TAKE_OVER = (409, "The purchases of this inventory have an owner.")
     PURCHASES_ARTICLE_UNAVAILABLE = (400, "An article isn't in this inventory any more.")
     PURCHASES_DISCOUNT_TOO_HIGH = (400, "The discount is higher than the prices and the postage together.")
+    PURCHASES_RETURN_TOO_MANY = (400, "More pieces than this purchase still has can't be returned.")
+    PURCHASES_REFUND_TOO_HIGH = (400, "The refunds are higher than the total of the purchase.")
 
     def __init__(self, status, detail):
         self.status = status
