@@ -22,7 +22,7 @@ from rest_framework import serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from account_auth.services import create_notification
+from account_auth.services import notify_users
 from modules import lending
 from modules.lending import BookingState
 from modules.visitor_requests import (
@@ -275,16 +275,18 @@ def _save_request(collection, fields, items):
         if open_requests().filter(collection=collection).count() > MAX_OPEN_REQUESTS:
             raise api_error(ApiError.COLLECTION_REQUESTS_FULL)
         single = len(items) == 1
-        for user in collection.inventory.users.all() if collection.members_decide else [collection.owner]:
-            create_notification(
-                user,
-                kind="loan_request",
-                title=f"New request for {items[0].entry_name if single else f'{len(items)} items'}"[:160],
-                # No contact data: a notification stays after the request is deleted.
-                message=f"Someone asks to borrow {'it' if single else 'them'} through the collection {collection.name}.",
-                link=f"/app/collections/{collection.uuid}",
-                metadata={"collection_uuid": str(collection.uuid)},
-            )
+        notify_users(
+            collection.inventory.users.all() if collection.members_decide else [collection.owner],
+            kind="loan_request",
+            title=f"New request for {items[0].entry_name if single else f'{len(items)} items'}"[:160],
+            # No contact data: a notification stays after the request is deleted.
+            message=f"Someone asks to borrow {'it' if single else 'them'} through the collection {collection.name}.",
+            link=f"/app/collections/{collection.uuid}",
+            metadata={"collection_uuid": str(collection.uuid)},
+            # If only the owner decides, the other members and their webhooks don't hear about it.
+            inventory=collection.inventory if collection.members_decide else None,
+            entry=items[0].entry if single and collection.members_decide else None,
+        )
     return token
 
 

@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from account_auth.models import InstanceSettings, Notification
 from modules.daily_jobs import get_module_daily_jobs
+from test_support import notification_events
 
 from ..models import KitLoan, Loan, LoanSettings, Reservation
 from ..reminders import reminder_time, send_reminders
@@ -173,6 +174,20 @@ class WhatTests(ReminderTestCase):
                 "loan_due": self.due("Chair", 1),
                 "loan_overdue": self.overdue("Tent box", -1),
             },
+        )
+
+    def test_the_event_has_the_entry_but_a_kit_has_none(self):
+        self.lend(self.chairs, due=1)
+        kit = KitLoan.objects.create(name="Film night")
+        for entry in (self.projector, self.box):
+            Loan.objects.create(entry=entry, lent_by=self.user, due_at=self.at(1), kit_loan=kit)
+        with notification_events() as events:
+            self.remind()
+            self.remind()
+
+        self.assertCountEqual(
+            [(event.kind, event.inventory, event.entry) for event in events],
+            [("loan_due", self.inventory, self.chairs), ("loan_due", self.inventory, None)],
         )
 
 

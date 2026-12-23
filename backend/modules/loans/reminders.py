@@ -8,7 +8,7 @@ from django.db.models import F
 from django.utils.text import Truncator
 
 from account_auth.models import InstanceSettings
-from account_auth.services import create_notification
+from account_auth.services import notify_users
 
 from .availability import due_day, today
 from .models import Loan, LoanSettings, ReminderDays, Reservation
@@ -81,14 +81,17 @@ def _notify(kind, title, rows, user_field):
     for (user, (source, pk), day), items in groups.items():
         inventory = items[0].entry.inventory
         name = items[0].kit_loan.name if source == "kit" else items[0].entry.name
-        create_notification(
-            user,
+        notify_users(
+            [user],
             kind=kind,
             title=title.format(day=day.isoformat(), name=Truncator(name).chars(MAX_NAME)),
             message=f"{inventory.name}: {', '.join(_with_quantity(item) for item in items)}",
             link="/app/loans",
             metadata={"inventory_name": inventory.name, "inventory_uuid": str(inventory.pk), "date": day.isoformat()},
             source_key=f"{kind}:{source}:{pk}:{day.isoformat()}",
+            inventory=inventory,
+            # A kit has several entries.
+            entry=items[0].entry if source == "item" else None,
         )
 
 

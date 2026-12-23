@@ -195,6 +195,8 @@ notify_users(
 ```
 
 Call it once for everyone, not once per person, so that it counts as one event.
+`inventory` also tells the webhooks of the inventory, which every member can see.
+Leave it out for something the other members shouldn't hear about.
 With a `source_key`, people who already have the notification get it updated
 instead of a second one. `create_notification()` is for a single person.
 

@@ -12,6 +12,7 @@ class LoansConfig(AppConfig):
         from modules.availability import register_availability_provider
         from modules.daily_jobs import register_module_daily_job
         from modules.lending import register_lending_provider
+        from modules.notify import register_notification_kind
 
         from . import lending_provider
         from .availability_provider import loan_availability
@@ -19,4 +20,7 @@ class LoansConfig(AppConfig):
 
         register_availability_provider("loans", loan_availability)
         register_lending_provider("loans", lending_provider)
+        register_notification_kind("reservation_start", module="loans")
+        register_notification_kind("loan_due", module="loans")
+        register_notification_kind("loan_overdue", module="loans")
         register_module_daily_job("loans: reminders", send_reminders, reminder_time())
