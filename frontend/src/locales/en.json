@@ -2060,6 +2060,26 @@
         "label": "Loans",
         "lent": "On loan",
         "overdue": "Overdue (lent by you)"
+      },
+      "reservation": {
+        "label": "Reservations",
+        "reserved": "Reserved"
+      },
+      "kit": {
+        "label": "Kits",
+        "any": "In a kit"
+      },
+      "sale": {
+        "label": "Sale",
+        "offered": "For sale",
+        "not_offered": "Not for sale",
+        "no_price": "For sale without a price",
+        "held": "Held for a buyer"
+      },
+      "purchase": {
+        "label": "Purchase",
+        "recorded": "Recorded",
+        "missing": "Not recorded"
       }
     },
     "more": {

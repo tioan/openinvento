@@ -1072,6 +1072,26 @@
         "label": "Préstamos",
         "lent": "Prestado",
         "overdue": "Con retraso (prestado por ti)"
+      },
+      "reservation": {
+        "label": "Reservas",
+        "reserved": "Reservado"
+      },
+      "kit": {
+        "label": "Kits",
+        "any": "En un kit"
+      },
+      "sale": {
+        "label": "Venta",
+        "offered": "En venta",
+        "not_offered": "No está en venta",
+        "no_price": "En venta sin precio",
+        "held": "Apartado para un comprador"
+      },
+      "purchase": {
+        "label": "Compra",
+        "recorded": "Registrada",
+        "missing": "No registrada"
       }
     },
     "more": {

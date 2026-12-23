@@ -15,8 +15,9 @@ class LoansConfig(AppConfig):
 
         from . import lending_provider
         from .availability_provider import loan_availability
-        from .entry_filter import loan_filter
+        from .entry_filter import kit_filter, loan_filter, reservation_filter
 
         register_availability_provider("loans", loan_availability)
-        register_entry_filter("loans", loan_filter)
+        for entry_filter in (loan_filter, reservation_filter, kit_filter):
+            register_entry_filter("loans", entry_filter)
         register_lending_provider("loans", lending_provider)

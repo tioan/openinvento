@@ -1072,6 +1072,26 @@
         "label": "Prêts",
         "lent": "Prêté",
         "overdue": "En retard (prêté par vous)"
+      },
+      "reservation": {
+        "label": "Réservations",
+        "reserved": "Réservé"
+      },
+      "kit": {
+        "label": "Kits",
+        "any": "Dans un kit"
+      },
+      "sale": {
+        "label": "Vente",
+        "offered": "En vente",
+        "not_offered": "Pas en vente",
+        "no_price": "En vente sans prix",
+        "held": "Mis de côté pour un acheteur"
+      },
+      "purchase": {
+        "label": "Achat",
+        "recorded": "Enregistré",
+        "missing": "Non enregistré"
       }
     },
     "more": {

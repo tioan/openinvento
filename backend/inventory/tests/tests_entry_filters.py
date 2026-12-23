@@ -134,9 +134,9 @@ class ModuleFilterTests(SearchTestCase):
         # Nobody learns until when somebody else has lent something out.
         self.assertEqual(self.names(loan="overdue"), ["Mine late"])
         self.get(status=400, loan="x")
-        self.assertEqual(self.client.get("/api/search/filters/", {"inventory": "all"}).data["modules"], [{
+        self.assertEqual(self.client.get("/api/search/filters/", {"inventory": "all"}).data["modules"][0], {
             "name": "loan", "choices": [{"value": "lent", "name": "On loan"}, {"value": "overdue", "name": "Overdue (lent by you)"}],
-        }])
+        })
 
     def test_a_disabled_module_has_no_filter(self):
         self.enable()

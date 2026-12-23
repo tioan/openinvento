@@ -2060,6 +2060,26 @@
         "label": "Ausleihe",
         "lent": "Verliehen",
         "overdue": "Überfällig (von dir verliehen)"
+      },
+      "reservation": {
+        "label": "Reservierungen",
+        "reserved": "Reserviert"
+      },
+      "kit": {
+        "label": "Kits",
+        "any": "In einem Kit"
+      },
+      "sale": {
+        "label": "Verkauf",
+        "offered": "Wird angeboten",
+        "not_offered": "Wird nicht angeboten",
+        "no_price": "Angeboten ohne Preis",
+        "held": "Für Käufer zurückgelegt"
+      },
+      "purchase": {
+        "label": "Kauf",
+        "recorded": "Erfasst",
+        "missing": "Nicht erfasst"
       }
     },
     "more": {

@@ -81,7 +81,7 @@ export default function MoreFilters({ params, inventory, inventories, types, onC
         {choice("stock", t("search.more.stock"), (["low", "zero", "tracked", "untracked"] as const).map((value) => [value, t(`search.more.stocks.${value}`)]))}
         {choice("image", t("search.more.photo"), yesOrNo)}
         {choice("attachment", t("search.more.attachment"), yesOrNo)}
-        {modules.map(({ name, choices }) => choice(
+        {modules.filter(({ choices }) => choices.length > 0).map(({ name, choices }) => choice(
           `module.${name}`, t(`search.moduleFilters.${name}.label`, { defaultValue: name }),
           choices.map((option) => [option.value, t(`search.moduleFilters.${name}.${option.value}`, { defaultValue: option.name })]),
         ))}
