@@ -1366,6 +1366,8 @@
       "members": "The members couldn’t be loaded. Reload the page.",
       "more_pieces_than_stock": "The article has {{quantity}} in stock and {{recorded}} recorded. There is no room for these serial numbers.",
       "not_found": "This purchase doesn’t exist any more.",
+      "pieceNotAdded": "“{{typed}}” isn’t added yet. Choose “Add” next to it, or empty the field.",
+      "pieceNotAddedInLine": "Article {{line}}: “{{typed}}” isn’t added yet. Choose “Add” next to it, or empty the field.",
       "purchases_access_required": "You can’t see the purchases of this inventory.",
       "purchases_already_set_up": "Someone else has just set up purchases. Reload the page.",
       "purchases_article_unavailable": "Article {{line}} isn’t in this inventory any more.",

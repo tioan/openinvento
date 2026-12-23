@@ -1542,6 +1542,8 @@
       "members": "Impossible de charger les membres. Rechargez la page.",
       "more_pieces_than_stock": "L’article en a {{quantity}} en stock et {{recorded}} enregistrés. Il n’y a pas de place pour ces numéros de série.",
       "not_found": "Cet achat n’existe plus.",
+      "pieceNotAdded": "« {{typed}} » n’est pas encore ajouté. Choisissez « Ajouter » à côté ou videz le champ.",
+      "pieceNotAddedInLine": "Article {{line}} : « {{typed}} » n’est pas encore ajouté. Choisissez « Ajouter » à côté ou videz le champ.",
       "purchases_access_required": "Vous ne pouvez pas voir les achats de cet inventaire.",
       "purchases_already_set_up": "Quelqu’un d’autre vient de configurer les achats. Rechargez la page.",
       "purchases_article_unavailable": "L’article {{line}} n’est plus dans cet inventaire.",

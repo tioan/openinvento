@@ -1366,6 +1366,8 @@
       "members": "Die Mitglieder konnten nicht geladen werden. Lade die Seite neu.",
       "more_pieces_than_stock": "Der Artikel hat {{quantity}} im Bestand und {{recorded}} erfasst. Für diese Seriennummern ist kein Platz.",
       "not_found": "Diesen Einkauf gibt es nicht mehr.",
+      "pieceNotAdded": "„{{typed}}“ ist noch nicht hinzugefügt. Wähle „Hinzufügen“ daneben oder leere das Feld.",
+      "pieceNotAddedInLine": "Artikel {{line}}: „{{typed}}“ ist noch nicht hinzugefügt. Wähle „Hinzufügen“ daneben oder leere das Feld.",
       "purchases_access_required": "Du kannst die Einkäufe dieses Inventars nicht sehen.",
       "purchases_already_set_up": "Jemand anderes hat gerade die Einkäufe eingerichtet. Lade die Seite neu.",
       "purchases_article_unavailable": "Artikel {{line}} ist nicht mehr in diesem Inventar.",

@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { announceArticleQuantity } from "@/utils/article-quantity"
 
 import { purchasesApi, purchasesErrorMessage, type Purchase, type PurchaseFields } from "./api"
-import { cleanFields, isComplete, lacksWarrantyDate, lineCents, newLine, toNewLine, totalCents, type LineDraft } from "./drafts"
+import { cleanFields, isComplete, lacksWarrantyDate, lineCents, newLine, notAddedYet, toNewLine, totalCents, type LineDraft } from "./drafts"
 import { ReceiptFootFields, ReceiptHeadFields } from "./FieldsEditor"
 import LineEditor from "./LineEditor"
 import { formatMoney, today } from "./money"
@@ -56,6 +56,12 @@ export default function RecordDialog({ inventory, currency, article, onClose }: 
     const undated = lines.findIndex((line) => lacksWarrantyDate(line, fields.purchased_on))
     if (undated >= 0) {
       setError(t("purchases.errors.warrantyDate", { line: undated + 1 }))
+      return
+    }
+    const notAdded = lines.map(({ typedPiece, pieces, quantity }) => notAddedYet(typedPiece, pieces, Number(quantity)))
+    const withTyped = notAdded.findIndex((typed) => typed !== "")
+    if (withTyped >= 0) {
+      setError(t("purchases.errors.pieceNotAddedInLine", { line: withTyped + 1, typed: notAdded[withTyped] }))
       return
     }
     setBusy(true)
