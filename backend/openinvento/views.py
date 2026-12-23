@@ -29,6 +29,9 @@ from .backup import create_instance_backup
 from .instance_notifications import get_current_version
 from .version_fetching import VersionFetcher
 
+# How long the browser of a member keeps photos.
+PHOTO_CACHE_SECONDS = 7 * 24 * 60 * 60
+
 #TODO: Add option to serve user uploads through Nginx or a connected S3 storage bucket
 
 # Monitoring and container healthchecks call this without a session; LoginRequiredMiddleware would
@@ -145,7 +148,11 @@ class InstanceSettingsView(APIView):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def protected_media_view(request, path):
-    """ Serve protected media files only to authenticated users who have access to the related inventory or article."""
+    """
+    Serve protected media files only to authenticated users who have access to the related inventory or article.
+
+    ?small=1 gets the small version of the photo of an entry, for lists and cards, or the photo itself if it has none.
+    """
     media_root = Path(settings.MEDIA_ROOT).resolve()
     file_path = (media_root / path).resolve()
     if media_root not in file_path.parents or not file_path.is_file():
@@ -162,8 +169,16 @@ def protected_media_view(request, path):
 
     attachment = ArticleAttachment.objects.filter(file=path, entry__in=accessible_inventories).first()
     filename = attachment.original_name if attachment else file_path.name
+    if request.GET.get("small") == "1":
+        # The first check found the entry of the photo, so its small version is for the same people.
+        small = accessible_inventories.filter(image=path).values_list("image_small", flat=True).first()
+        if small and (media_root / small).is_file():
+            file_path = media_root / small
     response = FileResponse(file_path.open("rb"), as_attachment=attachment is not None, filename=filename)
     response["Content-Disposition"] = f'attachment; filename="{filename}"' if attachment else f'inline; filename="{filename}"'
     if settings.DEBUG:
         response["Cache-Control"] = "no-store"
+    elif attachment is None:
+        # A changed photo gets a new address, so a list doesn't have to load all of its photos again.
+        response["Cache-Control"] = f"private, max-age={PHOTO_CACHE_SECONDS}"
     return response

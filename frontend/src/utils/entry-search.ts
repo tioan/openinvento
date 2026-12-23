@@ -21,9 +21,14 @@ export function removeMoreFilters(page: URLSearchParams) {
 export const isSearch = (page: URLSearchParams) =>
   Boolean(page.get("q")?.trim()) || FILTER_PARAMS.some((param) => page.has(param)) || moreFilters(page).size > 0
 
-export const isTable = (page: URLSearchParams) => page.get("view") === "table"
+export type SearchView = "grid" | "list" | "gallery" | "table"
 
-/** The parameters of the search API for an address of the search page. The columns are only used by the table. */
+export function searchView(page: URLSearchParams): SearchView {
+  const view = page.get("view")
+  return view === "list" || view === "gallery" || view === "table" ? view : "grid"
+}
+
+/** The parameters of the search API for an address of the search page. The columns are those of the table. */
 export function searchRequest(page: URLSearchParams, inventory: string, columns: string[]) {
   const request = new URLSearchParams({ inventory })
   const text = page.get("q")?.trim()
@@ -32,7 +37,10 @@ export function searchRequest(page: URLSearchParams, inventory: string, columns:
   for (const [name, value] of page) {
     if (value && isMoreFilter(name)) request.append(name === "kind" ? "type" : name.replace(/^module\./, ""), value)
   }
-  if (isTable(page)) {
+  const view = searchView(page)
+  // It shows where things are instead of their codes.
+  if (view === "gallery") request.append("columns", "location")
+  if (view === "table") {
     const sort = page.get("sort")
     if (sort) request.set("sort", sort)
     for (const column of columns) request.append("columns", column)

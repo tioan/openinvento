@@ -8,7 +8,7 @@ import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { useEntryListFilter } from "@/hooks/use-entry-list-filter"
-import { useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
+import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { InventoryDraggable } from "@/components/inventory/inventory-dnd"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
 import { inventoryApi, type Area, type Article, type Box, type Shelf } from "@/utils/api/inventory"
@@ -167,10 +167,10 @@ export default function BoxPage() {
         {listFilter.found.size === 0 ? (
           <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t(articles.length === 0 ? "boxes.empty" : "search.empty")}</p>
         ) : (
-          <div className={viewMode === "list" ? "flex flex-col gap-2" : "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6"}>
+          <div className={entryListClass(viewMode)}>
             {articles.filter(({ uuid }) => listFilter.found.has(uuid)).map((article) => 
             <InventoryDraggable key={article.uuid} item={{ kind: "article", id: article.uuid }}>
-                <ArticleCard viewMode={viewMode} name={article.name} articleIcon={article.icon} articleImage={article.image}
+                <ArticleCard uuid={article.uuid} viewMode={viewMode} name={article.name} articleIcon={article.icon} articleImage={article.image}
                   subtitle={t("areas.detail.inStock", { count: article.quantity })} 
                   badge={getLowStockBadge(article, t("areas.detail.lowStock"))} 
                   onOpen={() => navigate(`/app/articles/${article.uuid}`)} 

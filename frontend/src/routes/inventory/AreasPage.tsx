@@ -4,17 +4,20 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 import { AreaCard, ArticleCard } from "@/components/inventory/entity-cards"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
+import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Area, type Article } from "@/utils/api/inventory"
 import { useEntryListFilter } from "@/hooks/use-entry-list-filter"
+import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 
 export default function AreasPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { selectedInventory: inventory } = useSelectedInventory()
+  const { viewMode, setViewMode } = useInventoryViewMode()
   const [areas, setAreas] = useState<Area[]>([])
   const [articlesWithoutArea, setArticlesWithoutArea] = useState<Article[]>([])
   const [modal, setModal] = useState<{ area?: Area } | null>(null)
@@ -117,11 +120,16 @@ export default function AreasPage() {
 
       {shownArticles.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 text-lg font-semibold">{t("articles.page.noArea")}</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">{t("articles.page.noArea")}</h2>
+            <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
+          </div>
+          <div className={entryListClass(viewMode)}>
             {shownArticles.map((article) => (
               <ArticleCard
                 key={article.uuid}
+                uuid={article.uuid}
+                viewMode={viewMode}
                 name={article.name}
                 articleIcon={article.icon}
                 articleImage={article.image}
