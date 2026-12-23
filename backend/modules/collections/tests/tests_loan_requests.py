@@ -9,6 +9,7 @@ from account_auth.models import InstanceSettings, Notification
 from inventory.models import InventoryEntry
 from modules.daily_jobs import get_module_daily_jobs
 from modules.loans.models import Loan, Reservation
+from test_support import notification_events
 
 from ..loan_requests import MAX_OPEN_REQUESTS, delete_old_requests
 from ..models import LoanRequest, LoanRequestItem
@@ -238,6 +239,15 @@ class AskTests(LoanRequestTestCase):
         self.asked()
 
         self.assertEqual({item.user for item in Notification.objects.all()}, {self.owner, self.member})
+
+    def test_the_inventory_only_hears_about_it_if_the_members_decide(self):
+        for members_decide, inventory, entry in ((False, None, None), (True, self.inventory, self.drill)):
+            with self.subTest(members_decide=members_decide), notification_events() as events:
+                self.set_requests(members_decide=members_decide)
+                self.asked()
+                [event] = events
+                self.assertEqual((event.kind, event.inventory, event.entry), ("loan_request", inventory, entry))
+                self.assertEqual(len(event.created), 2 if members_decide else 1)
 
     def test_ten_attempts_per_hour(self):
         for _ in range(9):

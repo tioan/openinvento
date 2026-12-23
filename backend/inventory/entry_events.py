@@ -1,0 +1,153 @@
+"""What happens to entries: created, updated, moved, quantity changed, deleted.
+
+Every place that changes entries publishes its changes here, and modules listen with register_entry_event_handler().
+The serializer does it for the API, the AI chat and the MCP tools. Code that changes entries without the serializer
+wraps the change in track_entry_changes(), because queries with update() or bulk_create() call no code at all.
+
+A deletion publishes itself, also for the contents of a deleted box and in the admin. A deleted inventory publishes
+nothing: nobody is left to tell.
+"""
+
+import logging
+from collections.abc import Callable
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+
+from django.db import transaction
+from django.db.models import QuerySet
+from django.db.models.signals import post_delete
+
+from modules.notify import call_handlers
+
+logger = logging.getLogger(__name__)
+
+CREATED = "entry_created"
+UPDATED = "entry_updated"
+MOVED = "entry_moved"
+QUANTITY_CHANGED = "entry_quantity_changed"
+DELETED = "entry_deleted"
+ENTRY_EVENT_KINDS = (CREATED, UPDATED, MOVED, QUANTITY_CHANGED, DELETED)
+
+# These changes have a kind of their own. All others are UPDATED.
+_KIND_OF_FIELD = {"inventory": MOVED, "parent": MOVED, "quantity": QUANTITY_CHANGED}
+
+
+@dataclass(frozen=True)
+class EntryEvent:
+    kind: str
+    # As it is now, if the code that changed it keeps it up to date. After a deletion it still has its values, but is no longer in the database.
+    entry: object
+    # The values before and after by the name of the field, as plain data that can be stored as JSON.
+    changes: dict[str, tuple] = field(default_factory=dict)
+    # None if nobody is known, for example for a job.
+    user: object | None = None
+
+
+_handlers: dict[str, Callable[[EntryEvent], object]] = {}
+_user = ContextVar("entry_events_user", default=None)
+_tracked = ContextVar("entry_events_tracked", default=frozenset())
+
+
+def register_entry_event_handler(name, handler):
+    """Call handler(event) for every EntryEvent. The name shows up in the log.
+
+    As with notifications, the handler runs in the same transaction as the change, only stores what it has to do, and
+    also runs while its module is disabled.
+    """
+    registered = _handlers.get(name)
+    if registered is not None and registered is not handler:
+        raise ValueError(f"There already is an entry event handler named {name!r}.")
+    _handlers[name] = handler
+
+
+@contextmanager
+def entry_changes_by(user):
+    """Name the person behind the changes in this block."""
+    token = _user.set(user if getattr(user, "pk", None) else None)
+    try:
+        yield
+    finally:
+        _user.reset(token)
+
+
+def _publish(kind, entry, changes=None):
+    call_handlers(_handlers, EntryEvent(kind, entry, changes or {}, _user.get()), logger)
+
+
+def publish_entry_created(entry):
+    """Call it once everything belonging to the new entry is stored, in the same transaction."""
+    _publish(CREATED, entry)
+
+
+@contextmanager
+def track_entry_changes(entry, relations=()):
+    """Publish what this block changes about an entry, one event for each kind of change.
+
+    Compares what is stored, because validating a change already sets some values of the entry. Tags, barcodes and field
+    values are only compared if they are named in relations, because that takes a query each. Inside of a block for the
+    same entry, another one does nothing, so that each change is published once.
+    """
+    if entry.pk in _tracked.get():
+        yield
+        return
+    with transaction.atomic():
+        before = _stored_values(entry, relations)
+        token = _tracked.set(_tracked.get() | {entry.pk})
+        try:
+            yield
+        finally:
+            _tracked.reset(token)
+        after = _stored_values(entry, relations)
+        by_kind = {}
+        for name, value in after.items():
+            if value != before[name]:
+                by_kind.setdefault(_KIND_OF_FIELD.get(name, UPDATED), {})[name] = (before[name], value)
+        for kind, changes in by_kind.items():
+            _publish(kind, entry, changes)
+
+
+def _reference(related):
+    return related and {"id": str(related.pk), "name": related.name}
+
+
+_RELATIONS = {
+    "tags": lambda entry: sorted(entry.tags.values_list("name", flat=True)),
+    "barcodes": lambda entry: sorted(entry.barcodes.values_list("value", flat=True)),
+    # By ID, because a field for all categories and one of a category can have the same key.
+    "field_values": lambda entry: {
+        str(field_id): {"key": key, "value": value, "notify_on_date": notify}
+        for field_id, key, value, notify in entry.field_values.values_list("field", "field__key", "value", "notify_on_date")
+    },
+}
+
+
+def _stored_values(entry, relations):
+    entry = type(entry).objects.select_related("inventory", "parent", "category").get(pk=entry.pk)
+    return {
+        "inventory": _reference(entry.inventory),
+        "parent": _reference(entry.parent),
+        "quantity": entry.quantity,
+        "name": entry.name,
+        "identifier": entry.identifier,
+        "type": entry.type,
+        "description": entry.description or "",
+        "stock_tracking": entry.stock_tracking,
+        "image": entry.image.name or "",
+        "icon": entry.icon or "",
+        "category": _reference(entry.category),
+        **{name: _RELATIONS[name](entry) for name in relations},
+    }
+
+
+def publish_entry_deleted(sender, instance, origin=None, **kwargs):
+    """Signal handler. The origin is what was deleted by the code, the instance may just be a part of it."""
+    model = origin.model if isinstance(origin, QuerySet) else type(origin)
+    if model is sender:
+        _publish(DELETED, instance)
+
+
+def connect():
+    from .models import InventoryEntry
+
+    post_delete.connect(publish_entry_deleted, sender=InventoryEntry, dispatch_uid="entry_events")

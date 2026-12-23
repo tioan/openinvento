@@ -43,6 +43,7 @@ class ApiError(Enum):
     LAST_ADMIN_REQUIRED = (400, "The instance must keep at least one administrator.")
     INVALID_MODULE_LIST = (400, "Provide a list of module names.")
     MODULE_UNAVAILABLE = (400, "One or more modules are unavailable.")
+    MODULE_INCOMPATIBLE = (400, "One or more modules don't fit this version of OpenInvento.")
     RELEASE_INFO_UNAVAILABLE = (503, "Could not fetch release information.")
 
     # Requests of the inventory API
@@ -174,6 +175,18 @@ class ApiError(Enum):
     PURCHASES_PIECE_RETURNED = (400, "This piece was returned to the shop. Delete the return first.")
     PURCHASES_PIECE_DISPOSED = (400, "This piece is in another disposal already.")
     PURCHASES_ARTICLE_GONE = (409, "The article isn't in this inventory any more.")
+
+    # Notifications outside the app
+    EMAIL_NOT_CONFIGURED = (400, "This instance has no mail server.")
+    ACCOUNT_WITHOUT_EMAIL = (400, "Your account has no email address.")
+    CHANNEL_EXISTS = (400, "You already get notifications by email.")
+    UNKNOWN_SERVICE = (400, "This is not the URL of a supported service.")
+    SENDER_NOT_RUNNING = (503, "Nothing is sent at the moment, because the task scheduler isn't running.")
+    TOO_MANY_TESTS = (429, "Wait a minute before the next test.")
+    INVALID_WEBHOOK_URL = (400, "Enter an address that starts with https:// or http://.")
+    TOO_MANY_WEBHOOKS = (400, "You can't add more webhooks to this inventory.")
+    TOO_MANY_CHANNELS = (400, "You can't add more channels.")
+    OWN_TARGETS_DISABLED = (403, "Adding services and webhooks is switched off on this instance.")
 
     def __init__(self, status, detail):
         self.status = status

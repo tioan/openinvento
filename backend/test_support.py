@@ -1,3 +1,8 @@
+from contextlib import contextmanager
+from unittest.mock import patch
+
+from modules import notify
+
 CREDENTIAL = "StrongPassword!123"
 ALTERNATE_CREDENTIAL = "AnotherStrongPassword!123"
 WRONG_CREDENTIAL = "wrong"
@@ -13,3 +18,11 @@ HTTP_ENDPOINT = "http://idp.example.test/token"
 SPECIAL_CLIENT_VALUE = "se:cret/ä"
 HMAC_CLIENT_VALUE = "a-client-secret-that-is-long-enough-for-hmac"
 SETTINGS_SIGNING_VALUE = "test-settings-signing-key"
+
+
+@contextmanager
+def notification_events():
+    """Collects the events that notify handlers get, instead of calling the handlers of the modules."""
+    events = []
+    with patch.dict(notify._handlers, {"test": events.append}, clear=True):
+        yield events

@@ -10,14 +10,21 @@ class LoansConfig(AppConfig):
 
     def ready(self):
         from modules.availability import register_availability_provider
+        from modules.daily_jobs import register_module_daily_job
         from modules.entry_filters import register_entry_filter
         from modules.lending import register_lending_provider
+        from modules.notify import register_notification_kind
 
         from . import lending_provider
         from .availability_provider import loan_availability
         from .entry_filter import kit_filter, loan_filter, reservation_filter
+        from .reminders import reminder_time, send_reminders
 
         register_availability_provider("loans", loan_availability)
         for entry_filter in (loan_filter, reservation_filter, kit_filter):
             register_entry_filter("loans", entry_filter)
         register_lending_provider("loans", lending_provider)
+        register_notification_kind("reservation_start", module="loans")
+        register_notification_kind("loan_due", module="loans")
+        register_notification_kind("loan_overdue", module="loans")
+        register_module_daily_job("loans: reminders", send_reminders, reminder_time())

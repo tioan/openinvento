@@ -70,8 +70,33 @@ export interface SettingPageRegistration {
   icon: LucideIcon
 }
 
+/** A page in the personal settings. Its component gets no props. */
+export type UserSettingPageRegistration = Omit<SettingPageRegistration, "component"> & { component: ComponentType }
+
+export type ListActionEntry = { uuid: string; name: string; type: EntryType }
+
+/** An action for the entries that somebody selected in a list, as a button in the bar of the selection. */
+export interface ListActionRegistration {
+  module: string
+  /** Unique within the module. */
+  id: string
+  /** The translation key of the button. */
+  labelKey: string
+  icon: LucideIcon
+  /** Only entries of these types can be selected for it. */
+  entryTypes: EntryType[]
+  /**
+   * Rendered when the button is clicked, usually a dialog. onClose(true) also ends the selection,
+   * onClose(false) keeps it. An action that changes entries dispatches "openinvento:inventory-moved",
+   * so that the list loads them again.
+   */
+  component: ComponentType<{ entries: ListActionEntry[]; onClose: (done: boolean) => void }>
+}
+
 const pages: PageRegistration[] = []
+const listActions: ListActionRegistration[] = []
 const settingPages: SettingPageRegistration[] = []
+const userSettingPages: UserSettingPageRegistration[] = []
 const corePaths = new Set<string>()
 
 // Lowercase, because React Router matches paths without regard to case.
@@ -121,6 +146,17 @@ export function registerSettingPage(page: SettingPageRegistration) {
 
 export function getSettingPageRegistrations() { return settingPages }
 
+/** Registers a page of a module in the personal settings of each user. */
+export function registerUserSettingPage(page: UserSettingPageRegistration) {
+  if (userSettingPages.some((registered) => registered.path === page.path)) {
+    console.error(`Module "${page.module}" can't register the user setting page "${page.path}": that path is already taken.`)
+    return
+  }
+  userSettingPages.push(page)
+}
+
+export function getUserSettingPageRegistrations() { return userSettingPages }
+
 /**
  * A page of a module for people who aren't signed in, at /public/<module>/<path>.
  *
@@ -146,6 +182,17 @@ export function registerPublicPage(page: PublicPageRegistration) {
 export function getPublicPageRegistrations(): PublicPageRegistration[] {
   return publicPages
 }
+
+/** Registers an action for selected entries. The module lists "list-actions" in its module.json. */
+export function registerListAction(action: ListActionRegistration) {
+  if (listActions.some(({ module, id }) => module === action.module && id === action.id)) {
+    console.error(`Module "${action.module}" can't register the list action "${action.id}": it already has one with that ID.`)
+    return
+  }
+  listActions.push(action)
+}
+
+export function getListActionRegistrations() { return listActions }
 
 /**
  * Handles the scan routes /i/<code> and /i/<inventory>/<identifier>, whose URLs are printed on labels,

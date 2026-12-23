@@ -19,8 +19,10 @@ import {
 } from "@/utils/api/settings"
 import { Button } from "../ui/button"
 import { getAuthErrorMessage } from "@/utils/api/auth-errors"
+import { ModuleSettingsForm } from "@/components/settings/ModuleSettingsForm"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
 import { Switch } from "../ui/switch"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 
 type UserForm = {
@@ -43,6 +45,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
   const { t } = useTranslation()
   const [menuSection, setMenuSection] = useState<string | null>(null)
   const [allowEmailLogin, setAllowEmailLogin] = useState(false)
+  const [usersHaveEmail, setUsersHaveEmail] = useState(false)
   const [qrCodesIncludeUrl, setQrCodesIncludeUrl] = useState(true)
   // The switch stays disabled until the stored value is known, so a click can't be overwritten by the load.
   const [settingsLoaded, setSettingsLoaded] = useState(false)
@@ -73,6 +76,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     Promise.all([getInstanceSettings(), getUsers()])
       .then(([settings, loadedUsers]) => {
         setAllowEmailLogin(settings.allow_email_login)
+        setUsersHaveEmail(settings.users_have_email)
         setQrCodesIncludeUrl(settings.qr_codes_include_url)
         setSettingsLoaded(true)
         setEnabledModules(settings.enabled_modules)
@@ -92,7 +96,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     setSaving(true)
     setSettingsError(null)
     try {
-      await updateInstanceSettings({ allow_email_login: value })
+      setUsersHaveEmail((await updateInstanceSettings({ allow_email_login: value })).users_have_email)
     } catch {
       setAllowEmailLogin(!value)
       setSettingsError(t("settings.instanceSettingsSaveError"))
@@ -121,9 +125,11 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     t(`modules.${module.name}.description`, { defaultValue: module.description })
 
   async function handleModuleChange(module: AvailableModule, enabled: boolean) {
-    // Pages for people who aren't signed in are the one thing an administrator should enable knowingly.
+    // Pages for people who aren't signed in and data that leaves the server should be enabled knowingly.
     if (enabled && module.uses.includes("public-page")
       && !window.confirm(t("settings.admin.modules.publicPageConfirm", { name: moduleLabel(module) }))) return
+    if (enabled && module.uses.includes("outbound")
+      && !window.confirm(t("settings.admin.modules.outboundConfirm", { name: moduleLabel(module) }))) return
     const moduleName = module.name
     const previous = enabledModules
     const next = enabled
@@ -196,7 +202,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     }
     setSaving(true)
     try {
-      const userInput = allowEmailLogin
+      const userInput = usersHaveEmail
         ? { ...form, password: form.password || undefined }
         : {
             username: form.username,
@@ -308,22 +314,35 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
                 <FieldLabel className="flex-row items-center text-sm font-normal gap-4 mt-1">
                   <Switch
                     checked={enabledModules.includes(module.name)}
-                    disabled={saving}
+                    // One that was enabled before an update can still be switched off.
+                    disabled={saving || (module.problem !== null && !enabledModules.includes(module.name))}
                     onCheckedChange={(checked) => void handleModuleChange(module, checked)}
                   />
                   {moduleLabel(module)}
                 </FieldLabel>
                 <div className="grid gap-1 pl-12 text-sm text-muted-foreground">
                   {moduleDescription(module) && <p>{moduleDescription(module)}</p>}
+                  {module.problem && <p className="font-semibold text-destructive">
+                    {t(`settings.admin.modules.problems.${module.problem.code}`)}
+                    {module.problem.missing.length > 0 && ` ${t("settings.admin.modules.problems.missing", { names: module.problem.missing.join(", ") })}`}
+                  </p>}
                   {module.uses.length > 0 && (
                     <ul className="list-disc pl-5">
                       {module.uses.map((use) => (
-                        <li key={use} className={use === "public-page" ? "font-semibold text-foreground" : undefined}>
+                        <li key={use} className={use === "public-page" || use === "outbound" ? "font-semibold text-foreground" : undefined}>
                           {t(`settings.admin.modules.uses.${use}`)}
                         </li>
                       ))}
                     </ul>
                   )}
+                  {module.has_settings && <Collapsible className="mt-2 text-foreground">
+                    <CollapsibleTrigger render={<Button type="button" variant="outline" size="sm" className="h-auto min-h-7 max-w-full py-1 text-left whitespace-normal" />}>
+                      <Settings2 />{t("settings.moduleSettings.title", { name: moduleLabel(module) })}
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="mt-4">
+                      <ModuleSettingsForm module={module.name} />
+                    </CollapsibleContent>
+                  </Collapsible>}
                 </div>
               </Field>
             ))}
@@ -444,7 +463,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
               />
             </Field>
 
-            {allowEmailLogin && (
+            {usersHaveEmail && (
               <Field>
                 <FieldLabel htmlFor="user-email">
                   {t("settings.admin.email")}
@@ -566,7 +585,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
                       <div className="font-medium">
                         {user.name || user.username}
                       </div>
-                      {allowEmailLogin && (
+                      {usersHaveEmail && (
                         <div className="text-xs text-muted-foreground">
                           {user.email || t("settings.admin.noEmail")}
                         </div>

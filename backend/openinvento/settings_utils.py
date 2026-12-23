@@ -1,5 +1,6 @@
 """ Utilities for parsing and validating environment variables for OpenInvento settings. """
 
+import ipaddress
 import json
 import os
 import uuid
@@ -39,6 +40,46 @@ def usable_cache_directory(preferred, fallback, logger=None):
     raise ImproperlyConfigured(
         f"Neither {preferred} nor {fallback} is writable. Set CACHE_DIR to a writable directory."
     )
+
+
+def _flag_env(name):
+    return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def smtp_mailer_env():
+    """The entry of settings.MAILERS for the mail server in the EMAIL_* variables."""
+    use_tls, use_ssl = _flag_env("EMAIL_USE_TLS"), _flag_env("EMAIL_USE_SSL")
+    if use_tls and use_ssl:
+        raise ImproperlyConfigured(
+            "Set either EMAIL_USE_TLS (STARTTLS, usually port 587) or EMAIL_USE_SSL (usually port 465), not both."
+        )
+    options = {
+        "host": os.getenv("EMAIL_HOST", "").strip(),
+        "username": os.getenv("EMAIL_HOST_USER", "").strip(),
+        "password": os.getenv("EMAIL_HOST_PASSWORD", ""),
+        "use_tls": use_tls,
+        "use_ssl": use_ssl,
+        "timeout": 10,
+    }
+    port = os.getenv("EMAIL_PORT", "").strip()
+    if port:
+        if not port.isdecimal() or not 0 < int(port) < 65536:
+            raise ImproperlyConfigured(f"EMAIL_PORT must be a port number, not {port!r}.")
+        options["port"] = int(port)
+    return {"BACKEND": "django.core.mail.backends.smtp.EmailBackend", "OPTIONS": options}
+
+
+def networks_env(name):
+    """Parse a comma-separated list of IP networks. A typo stops the start instead of being ignored."""
+    networks = []
+    for value in os.getenv(name, "").split(","):
+        if not value.strip():
+            continue
+        try:
+            networks.append(ipaddress.ip_network(value.strip()))
+        except ValueError as exc:
+            raise ImproperlyConfigured(f"{name}: {value.strip()!r} is not a network like 192.168.1.0/24.") from exc
+    return tuple(networks)
 
 
 def group_inventories_env(name):

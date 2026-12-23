@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard } from "@/components/inventory/entity-cards"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
+import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
@@ -167,7 +168,7 @@ export default function BoxPage() {
         {listFilter.found.size === 0 ? (
           <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t(articles.length === 0 ? "boxes.empty" : "search.empty")}</p>
         ) : (
-          <div className={entryListClass(viewMode)}>
+          <EntrySelection key={box.uuid} entries={articles.filter(({ uuid }) => listFilter.found.has(uuid))}><div className={entryListClass(viewMode)}>
             {articles.filter(({ uuid }) => listFilter.found.has(uuid)).map((article) => 
             <InventoryDraggable key={article.uuid} item={{ kind: "article", id: article.uuid }}>
                 <ArticleCard uuid={article.uuid} viewMode={viewMode} name={article.name} articleIcon={article.icon} articleImage={article.image}
@@ -178,7 +179,7 @@ export default function BoxPage() {
                   onDelete={() => void remove(article)} 
                 />
             </InventoryDraggable>)}
-          </div>
+          </div></EntrySelection>
         )}
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
       </>}

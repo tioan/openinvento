@@ -22,8 +22,32 @@ class EnabledModule:
     manifest: ModuleManifest
 
 
+@dataclass(frozen=True)
+class IncompatibleModule:
+    """A module written for another version of the module API (see contract.py). None of its code is loaded."""
+
+    name: str
+    manifest: ModuleManifest
+
+
+def _load_manifest(name):
+    if not _MODULE_NAME.fullmatch(name):
+        raise ValueError(f"Invalid module name {name!r}.")
+    package = f"modules.{name}"
+    spec = find_spec(package)
+    if spec is None:
+        raise ValueError(
+            f"Module {name!r} is enabled but no {package!r} package exists."
+        )
+    return load_manifest(name, next(iter(spec.submodule_search_locations)))
+
+
 def get_enabled_modules(names=None):
-    """Return enabled modules, rejecting misspelled or unavailable names."""
+    """Return enabled modules, rejecting misspelled or unavailable names.
+
+    Modules that don't fit the module API are left out, so that an update of OpenInvento doesn't stop the
+    start because of them. A system check names them.
+    """
     if names is None:
         from django.conf import settings
 
@@ -33,19 +57,12 @@ def get_enabled_modules(names=None):
 
     modules = []
     for name in names:
-        if not _MODULE_NAME.fullmatch(name):
-            raise ValueError(f"Invalid module name {name!r}.")
+        # Before apps.py, so a broken manifest is reported without running the module's code.
+        manifest = _load_manifest(name)
+        if manifest.problem:
+            continue
 
         package = f"modules.{name}"
-        spec = find_spec(package)
-        if spec is None:
-            raise ValueError(
-                f"Module {name!r} is enabled but no {package!r} package exists."
-            )
-
-        # Before apps.py, so a broken manifest is reported without running the module's code.
-        manifest = load_manifest(name, next(iter(spec.submodule_search_locations)))
-
         config_module = import_module(f"{package}.apps")
         configs = [
             value
@@ -82,11 +99,20 @@ def get_enabled_modules(names=None):
     return tuple(modules)
 
 
-def get_available_modules():
-    """Return all discoverable module packages, whether currently enabled or not."""
-    names = sorted(
+def _module_names():
+    return sorted(
         child.name for child in _MODULE_DIR.iterdir()
         if child.is_dir() and _MODULE_NAME.fullmatch(child.name)
         and (child / "apps.py").is_file()
     )
-    return get_enabled_modules(names)
+
+
+def get_available_modules():
+    """Return all discoverable module packages that can run here, whether currently enabled or not."""
+    return get_enabled_modules(_module_names())
+
+
+def get_incompatible_modules():
+    """Return the module packages that don't fit the module API of this version."""
+    modules = (IncompatibleModule(name=name, manifest=_load_manifest(name)) for name in _module_names())
+    return tuple(module for module in modules if module.manifest.problem)

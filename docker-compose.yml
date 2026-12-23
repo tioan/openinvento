@@ -41,6 +41,15 @@ services:
       #OIDC_ADMIN_GROUP: ${OIDC_ADMIN_GROUP} # Members become instance administrators, non-members lose admin access (works without OIDC_GROUP_SYNC)
       #DISABLE_LOCAL_LOGIN: ${DISABLE_LOCAL_LOGIN:-false} # Disable password login and signup for everyone except LOCAL_LOGIN_USERS
       #LOCAL_LOGIN_USERS: ${LOCAL_LOGIN_USERS} # Comma-separated break-glass usernames that keep password login (default: INIT_ADMIN_USERNAME); they sign in at /auth/login?local=1
+      # Mail server for notifications by email (optional; also enable the module in the instance settings)
+      #EMAIL_HOST: ${EMAIL_HOST} # e.g. smtp.example.com
+      #EMAIL_PORT: ${EMAIL_PORT:-587}
+      #EMAIL_USE_TLS: ${EMAIL_USE_TLS:-true} # STARTTLS, usually port 587; for port 465 use EMAIL_USE_SSL instead
+      #EMAIL_USE_SSL: ${EMAIL_USE_SSL:-false}
+      #EMAIL_HOST_USER: ${EMAIL_HOST_USER}
+      #EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD}
+      #EMAIL_FROM: ${EMAIL_FROM} # Sender, e.g. OpenInvento <inventory@example.com>
+      #NOTIFICATIONS_ALLOWED_NETWORKS: ${NOTIFICATIONS_ALLOWED_NETWORKS} # Notifications only go to public addresses. Comma-separated networks that are allowed as well, e.g. 192.168.1.0/24
     volumes:
       - openinvento-data:/data
       #- ./ca.pem:/certs/ca.pem:ro # CA certificate for OIDC_CA_BUNDLE

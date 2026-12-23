@@ -7,31 +7,44 @@ import CardPhoto from "@/components/card-photo"
 import { getSmallPhotoUrl } from "@/utils/api/base"
 import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import type { Tag } from "@/utils/api/inventory"
+import { useCardSelection } from "@/hooks/use-entry-selection"
+import type { EntryType } from "@/slots/slot-manager"
 
-type CardProps = { name: string; subtitle?: string | null; icon: LucideIcon; onOpen?: () => void; onRename?: () => void; onDelete?: () => void; badge?: string; viewMode?: InventoryViewMode; tags?: Tag[]; showTags?: boolean }
+type CardProps = { uuid?: string; name: string; subtitle?: string | null; icon: LucideIcon; onOpen?: () => void; onRename?: () => void; onDelete?: () => void; badge?: string; viewMode?: InventoryViewMode; tags?: Tag[]; showTags?: boolean }
 
-type EntityCardProps = CardProps & { image?: string | null; uuid?: string }
+type EntityCardProps = CardProps & { type: EntryType; image?: string | null }
 
 function EntityCard(props: EntityCardProps) {
   return props.viewMode === "gallery" ? <GalleryCard {...props} /> : <PlainCard {...props} />
 }
 
 /** Mostly photo. A click opens the entry, one with the shift key or the menu shows its photos. */
-function GalleryCard({ uuid, name, subtitle, icon: Icon, onOpen, onRename, onDelete, badge, image, tags = [], showTags = false }: EntityCardProps) {
+function GalleryCard({ uuid, type, name, subtitle, icon: Icon, onOpen, onRename, onDelete, badge, image, tags = [], showTags = false }: EntityCardProps) {
   const [photosOpen, setPhotosOpen] = useState(false)
   const imageUrl = getSmallPhotoUrl(image)
-  const showPhotos = uuid && image ? () => setPhotosOpen(true) : undefined
+  // While entries are being selected, a click selects the entry instead of opening it.
+  const selection = useCardSelection(uuid, type)
+  const showPhotos = uuid && image && !selection ? () => setPhotosOpen(true) : undefined
 
   function click(event: MouseEvent) {
-    if (event.shiftKey && showPhotos) showPhotos()
+    if (selection) selection.toggle()
+    else if (event.shiftKey && showPhotos) showPhotos()
     else onOpen?.()
   }
 
   return (
     <>
-      <EntityContextMenu label={name} onPhotos={showPhotos} onRename={onRename} onDelete={onDelete}>
+      <EntityContextMenu label={name} onPhotos={showPhotos} onRename={selection ? undefined : onRename} onDelete={selection ? undefined : onDelete}>
         {/* With the shift key, the browser would select the text up to here. */}
-        <article onClick={click} onMouseDown={(event) => { if (event.shiftKey) event.preventDefault() }} className="group relative cursor-pointer overflow-hidden rounded-2xl border bg-card transition hover:border-foreground/20">
+        <article onClick={click} onMouseDown={(event) => { if (event.shiftKey) event.preventDefault() }} className={`${selection?.selected ? "ring-2 ring-primary " : ""}group relative cursor-pointer overflow-hidden rounded-2xl border bg-card transition hover:border-foreground/20`}>
+          {selection && <input
+            type="checkbox"
+            aria-label={name}
+            checked={selection.selected}
+            onChange={selection.toggle}
+            onClick={(event) => event.stopPropagation()}
+            className="absolute top-3 right-3 z-10 size-5 accent-primary"
+          />}
           <div className="grid aspect-square place-items-center bg-primary/10 text-primary">
             {imageUrl ? <CardPhoto src={imageUrl} className="size-full min-h-0 min-w-0 object-cover" /> : <Icon className="size-10" />}
           </div>
@@ -48,20 +61,30 @@ function GalleryCard({ uuid, name, subtitle, icon: Icon, onOpen, onRename, onDel
   )
 }
 
-function PlainCard({ name, subtitle = null, icon: Icon, onOpen, onRename, onDelete, badge, image, viewMode = "grid", tags = [], showTags = false }: EntityCardProps) {
+function PlainCard({ uuid, type, name, subtitle = null, icon: Icon, onOpen, onRename, onDelete, badge, image, viewMode = "grid", tags = [], showTags = false }: EntityCardProps) {
   const imageUrl = getSmallPhotoUrl(image)
   const compact = viewMode === "compact"
   const list = viewMode !== "grid"
-  
+  // While entries are being selected, a click selects the entry instead of opening it.
+  const selection = useCardSelection(uuid, type)
+
   return (
-    <EntityContextMenu label={name} onRename={onRename} onDelete={onDelete}>
-      <article onClick={onOpen} className={`group relative cursor-pointer transition ${compact ? "flex min-h-12 items-center gap-3 border-b px-2 py-2 last:border-b-0 hover:bg-muted/50" : list ? "flex min-h-16 items-center gap-3 rounded-2xl border bg-card p-3 hover:border-foreground/20" : "min-h-32 rounded-2xl border bg-card p-4 hover:border-foreground/20"}`}>
+    <EntityContextMenu label={name} onRename={selection ? undefined : onRename} onDelete={selection ? undefined : onDelete}>
+      <article onClick={selection?.toggle ?? onOpen} className={`${selection?.selected ? "ring-2 ring-primary " : ""}group relative cursor-pointer transition ${compact ? "flex min-h-12 items-center gap-3 border-b px-2 py-2 last:border-b-0 hover:bg-muted/50" : list ? "flex min-h-16 items-center gap-3 rounded-2xl border bg-card p-3 hover:border-foreground/20" : "min-h-32 rounded-2xl border bg-card p-4 hover:border-foreground/20"}`}>
         <div className={list ? "flex shrink-0 items-center" : "mb-5 flex items-start justify-between"}>
           <span className={`grid place-items-center overflow-hidden bg-primary/10 text-primary ${compact ? "size-8 rounded-lg" : "size-10 rounded-xl"}`}>
             {imageUrl ? <CardPhoto src={imageUrl} className="size-full object-cover" /> : <Icon className={compact ? "size-4" : "size-5"} />}
           </span>
-          {badge && !list && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{badge}</span>}
+          {badge && !list && !selection && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{badge}</span>}
         </div>
+        {selection && <input
+          type="checkbox"
+          aria-label={name}
+          checked={selection.selected}
+          onChange={selection.toggle}
+          onClick={(event) => event.stopPropagation()}
+          className={`size-5 shrink-0 accent-primary ${list ? "order-first" : "absolute top-4 right-4"}`}
+        />}
         <div className={list ? "min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4" : ""}>
           <div className="min-w-0">
             <h3 className="truncate font-medium">{name}</h3>
@@ -75,7 +98,7 @@ function PlainCard({ name, subtitle = null, icon: Icon, onOpen, onRename, onDele
     </EntityContextMenu>
   )
 }
-export const AreaCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={DoorOpen} />
-export const ArticleCard = ({ articleIcon, articleImage, ...props }: Omit<CardProps, "icon"> & { uuid?: string; articleIcon?: string | null; articleImage?: string | null }) => <EntityCard {...props} image={articleImage} icon={getArticleIcon(articleIcon)} />
-export const BoxCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={Box} />
-export const ShelfCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={Archive} />
+export const AreaCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={DoorOpen} type="area" />
+export const ArticleCard = ({ articleIcon, articleImage, ...props }: Omit<CardProps, "icon"> & { articleIcon?: string | null; articleImage?: string | null }) => <EntityCard {...props} image={articleImage} icon={getArticleIcon(articleIcon)} type="article" />
+export const BoxCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={Box} type="box" />
+export const ShelfCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={Archive} type="shelf" />

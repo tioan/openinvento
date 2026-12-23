@@ -15,6 +15,7 @@ class SalesConfig(AppConfig):
         from modules.daily_jobs import register_module_daily_job
         from modules.entry_filters import register_entry_filter
         from modules.holds import register_holds_provider
+        from modules.notify import register_notification_kind
         from modules.public_offers import register_public_offers_provider
 
         from .entry_filter import sale_filter
@@ -26,6 +27,7 @@ class SalesConfig(AppConfig):
         post_save.connect(update_sold_pieces, sender=Piece, dispatch_uid="sales: update sold pieces")
         register_entry_filter("sales", sale_filter)
         register_holds_provider("sales", held_for_buyers)
+        register_notification_kind("purchase_request", module="sales")
         register_public_offers_provider("sales", offers_for_collections)
         register_module_daily_job("sales: delete old purchase requests", delete_old_requests)
         register_module_daily_job("sales: delete old numbers of views", delete_old_views)

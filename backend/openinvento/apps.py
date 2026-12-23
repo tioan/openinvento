@@ -9,3 +9,6 @@ class OpenInventoConfig(AppConfig):
     def ready(self):
         # Registers the system check for anonymous views in modules.
         from modules import checks  # noqa: F401
+        from modules.notify import register_notification_kind
+
+        register_notification_kind("update_available", about_inventory=False)

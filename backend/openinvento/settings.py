@@ -15,6 +15,8 @@ from .settings_utils import (
     _normalize_app_url,
     _normalize_scan_base_url,
     group_inventories_env,
+    networks_env,
+    smtp_mailer_env,
     usable_cache_directory,
 )
 
@@ -369,7 +371,19 @@ REST_AUTH = {
     'REGISTER_SERIALIZER': 'auth.serializers.CustomRegisterSerializer',
 }
 
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+# Mail server of the instance. Without EMAIL_HOST nothing can be sent by email.
+EMAIL_CONFIGURED = bool(os.getenv("EMAIL_HOST", "").strip())
+if EMAIL_CONFIGURED:
+    MAILERS = {"default": smtp_mailer_env()}
+else:
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
+DEFAULT_FROM_EMAIL = os.getenv("EMAIL_FROM", "").strip() or "openinvento@localhost"
+if EMAIL_CONFIGURED and not os.getenv("EMAIL_FROM", "").strip():
+    logger.warning("EMAIL_HOST is set without EMAIL_FROM. Most mail servers refuse messages without a real sender.")
+
+# Notifications only go to public addresses. This permits single networks as well, for example
+# 192.168.1.0/24 for an ntfy server at home.
+NOTIFICATIONS_ALLOWED_NETWORKS = networks_env("NOTIFICATIONS_ALLOWED_NETWORKS")
 
 
 TEMPLATES = [

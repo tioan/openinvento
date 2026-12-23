@@ -18,7 +18,7 @@ from rest_framework.views import APIView
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
-from account_auth.services import create_notification
+from account_auth.services import notify_users
 from inventory.models import Inventory, InventoryEntry
 from modules import lending, visitor_requests
 from modules.visitor_requests import (
@@ -202,17 +202,19 @@ def create_request(sales, data):
         # Counted after saving, the error undoes it.
         if PurchaseRequest.objects.waiting().filter(inventory=sales.inventory_id).count() > MAX_OPEN_REQUESTS:
             raise api_error(ApiError.SALES_REQUESTS_FULL)
-        what = items[0].entry_name if len(items) == 1 else f"{len(items)} items"
-        for user in sales.inventory.users.all() if sales.members_decide else [sales.owner]:
-            create_notification(
-                user,
-                kind="purchase_request",
-                title=f"New request for {what}"[:160],
-                # No contact data: a notification stays after the request is deleted.
-                message=f"Someone wants to buy something from the inventory {sales.inventory.name}.",
-                link="/app/sales",
-                metadata={"inventory_uuid": str(sales.inventory_id)},
-            )
+        single = len(items) == 1
+        notify_users(
+            sales.inventory.users.all() if sales.members_decide else [sales.owner],
+            kind="purchase_request",
+            title=f"New request for {items[0].entry_name if single else f'{len(items)} items'}"[:160],
+            # No contact data: a notification stays after the request is deleted.
+            message=f"Someone wants to buy something from the inventory {sales.inventory.name}.",
+            link="/app/sales",
+            metadata={"inventory_uuid": str(sales.inventory_id)},
+            # If only the owner decides, the other members and their webhooks don't hear about it.
+            inventory=sales.inventory if sales.members_decide else None,
+            entry=items[0].entry if single and sales.members_decide else None,
+        )
     return token
 
 

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import BaseScreen from "@/layouts/BaseScreen"
+import { getModuleSettings } from "@/utils/api/modules"
 
 import { collectionErrorMessage, collectionsApi, type Collection } from "./api"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
@@ -35,6 +36,7 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [saving, setSaving] = useState(false)
+  const [publicDefault, setPublicDefault] = useState(false)
 
   useEffect(() => {
     if (!inventory) return
@@ -46,6 +48,10 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
     }).finally(() => {
       if (active) setLoading(false)
     })
+    // Only for the hint below. Without it, the new collection still shows that it is public.
+    getModuleSettings("collections", inventory).then((fields) => {
+      if (active) setPublicDefault(fields.some((field) => field.key === "public_default" && field.type === "bool" && field.value === true))
+    }).catch(() => undefined)
     return () => { active = false }
   }, [inventory])
 
@@ -101,10 +107,11 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
 
         <section className="rounded-xl border bg-card p-5">
           <div className="mb-5 flex items-center gap-3">
-            <PlusIcon className="size-5 text-primary" />
+            <PlusIcon className="size-5 shrink-0 text-primary" />
             <div>
               <h2 className="font-semibold">{t("collections.new")}</h2>
               <p className="text-sm text-muted-foreground">{t("collections.newHint")}</p>
+              {publicDefault && <p className="mt-1 flex items-start gap-1.5 text-sm"><GlobeIcon className="mt-0.5 size-3.5 shrink-0" />{t("collections.newPublicHint")}</p>}
             </div>
           </div>
           <form className="grid gap-4" onSubmit={handleCreate}>

@@ -42,7 +42,8 @@ export function FloatingCreateButton({ articleTo, areaId, boxId }: InventoryQuic
   return (
     <div
       data-floating-create-button
-      className="fixed bottom-6 right-6 z-50 sm:bottom-8 sm:right-8"
+      // Hidden while entries are being selected, because it would cover the bar with the actions.
+      className="fixed bottom-6 right-6 z-50 sm:bottom-8 sm:right-8 [body:has([data-entry-selection])_&]:hidden"
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.stopPropagation()}

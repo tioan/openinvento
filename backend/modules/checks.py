@@ -1,8 +1,11 @@
-"""System check: only modules that list "public-page" in their module.json may have anonymous views.
+"""System checks: only modules that list "public-page" in their module.json may have anonymous views.
 
 An administrator decides whether to enable a module from what the instance settings show, and
 "public-page" is shown as a warning there. So a module that serves pages or data to people who
-aren't signed in has to say so, and this check makes sure it does.
+aren't signed in has to say so, and this check makes sure it does. The same goes for "notify" and modules that
+register kinds of notifications.
+
+Another check warns about modules that don't fit the module API of this version (see contract.py).
 """
 
 from django.core import checks
@@ -110,3 +113,42 @@ def check_anonymous_module_views(app_configs=None, **kwargs):
     from modules.registry import get_available_modules
 
     return [error for module in get_available_modules() for error in check_module(module)]
+
+
+def check_module_kinds(module, kinds):
+    """Return the check errors for the notification kinds of one module."""
+    if "notify" in module.manifest.uses:
+        return []
+    return [
+        checks.Error(
+            f"Module {module.name!r} registers the notification kind {kind.kind!r}.",
+            hint='Add "notify" to "uses" in the module\'s module.json.',
+            obj=module.app_config,
+            id="modules.E002",
+        )
+        for kind in kinds if kind.module == module.name
+    ]
+
+
+@checks.register(checks.Tags.compatibility)
+def check_module_notification_kinds(app_configs=None, **kwargs):
+    from modules.notify import get_notification_kinds
+    from modules.registry import get_available_modules
+
+    kinds = get_notification_kinds()
+    return [error for module in get_available_modules() for error in check_module_kinds(module, kinds)]
+
+
+@checks.register(checks.Tags.compatibility)
+def check_incompatible_modules(app_configs=None, **kwargs):
+    """Only a warning: the instance runs without these modules."""
+    from modules.registry import get_incompatible_modules
+
+    return [
+        checks.Warning(
+            f"Module {module.name!r} is not loaded. {module.manifest.problem.text}",
+            hint="Install a version of the module that fits this version of OpenInvento.",
+            id="modules.W001",
+        )
+        for module in get_incompatible_modules()
+    ]

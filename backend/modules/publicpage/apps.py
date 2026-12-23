@@ -7,3 +7,8 @@ class PublicPageConfig(AppConfig):
     label = "publicpage"
     verbose_name = "Public page"
     url_prefix = "publicpage/"
+
+    def ready(self):
+        from modules.notify import register_notification_kind
+
+        register_notification_kind("publicpage", module="publicpage")

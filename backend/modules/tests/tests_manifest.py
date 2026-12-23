@@ -11,7 +11,7 @@ from account_auth.models import CustomUser, InstanceSettings
 from test_support import CREDENTIAL
 
 from ..checks import check_anonymous_module_views, check_module
-from ..manifest import ManifestError, ModuleManifest, load_manifest
+from ..manifest import ManifestError, ModuleManifest, SettingField, load_manifest
 from ..registry import get_available_modules
 
 
@@ -47,10 +47,52 @@ class ManifestTests(SimpleTestCase):
         self.assert_invalid({"name": "Example", "uses": ["pages"]}, 'unknown "uses" values: pages')
         self.assert_invalid({"name": "Example", "uses": ["page", "page"]}, "more than once")
 
+    def test_settings(self):
+        manifest = self.load({"name": "Example", "settings": {
+            "instance": [
+                {"key": "days", "label": " Days ", "type": "number", "default": 7, "min": 1, "max": 90},
+                {"key": "active", "label": "Active", "type": "bool"},
+            ],
+            "inventory": [
+                {"key": "size", "label": "Size", "type": "select", "options": [{"value": "s", "label": "Small"}]},
+            ],
+        }})
+        self.assertEqual(manifest.instance_settings, (
+            SettingField(key="days", label="Days", type="number", default=7, min=1, max=90),
+            SettingField(key="active", label="Active", type="bool", default=False),
+        ))
+        self.assertEqual(manifest.settings_for("inventory"), (
+            SettingField(key="size", label="Size", type="select", options=(("s", "Small"),)),
+        ))
+
+    def test_invalid_settings_name_the_problem(self):
+        def field(**changes):
+            entry = {"key": "days", "label": "Days", "type": "number", **changes}
+            return {"name": "Example", "settings": {"instance": [entry]}}
+
+        self.assert_invalid({"name": "Example", "settings": []}, "not an object with instance and inventory")
+        self.assert_invalid({"name": "Example", "settings": {"user": []}}, "not an object with instance and inventory")
+        self.assert_invalid({"name": "Example", "settings": {"instance": {}}}, "that are not a list")
+        self.assert_invalid(field(key="Days"), 'valid "key"')
+        self.assert_invalid(field(label=""), '"label" for the setting \'days\'')
+        self.assert_invalid(field(type="date"), "unknown type")
+        self.assert_invalid(field(help="x"), "unknown keys in the setting 'days': help")
+        self.assert_invalid(field(default="7"), 'wrong "default"')
+        self.assert_invalid(field(default=0, min=1), 'wrong "default"')
+        self.assert_invalid(field(type="secret", default="x"), 'wrong "default"')
+        self.assert_invalid(field(min=5, max=1), 'wrong "min" or "max"')
+        self.assert_invalid(field(type="string", max=5), 'wrong "min" or "max"')
+        self.assert_invalid(field(type="select"), '"options"')
+        self.assert_invalid(field(type="select", options=["s"]), '"options"')
+        self.assert_invalid(field(options=[{"value": "s", "label": "Small"}]), '"options"')
+        twice = field()
+        twice["settings"]["instance"] *= 2
+        self.assert_invalid(twice, "more than once")
+
     def test_every_installed_module_has_a_manifest(self):
         modules = {module.name: module.manifest for module in get_available_modules()}
-        self.assertEqual(modules["loans"].uses, ("entry-card", "page", "public-page"))
-        self.assertEqual(modules["publicpage"].uses, ("entry-card", "public-page"))
+        self.assertEqual(modules["loans"].uses, ("entry-card", "notify", "page", "public-page"))
+        self.assertEqual(modules["publicpage"].uses, ("entry-card", "notify", "public-page"))
         self.assertEqual(modules["metrics"].uses, ())
 
 
@@ -136,10 +178,14 @@ class ModuleListAPITests(TestCase):
         modules = {module["name"]: module for module in response.data["available_modules"]}
         self.assertEqual(modules["publicpage"]["label"], "Public page")
         self.assertTrue(modules["publicpage"]["description"])
-        self.assertEqual(modules["publicpage"]["uses"], ["entry-card", "public-page"])
-        self.assertEqual(modules["loans"]["uses"], ["entry-card", "page", "public-page"])
+        self.assertEqual(modules["publicpage"]["uses"], ["entry-card", "notify", "public-page"])
+        self.assertEqual(modules["loans"]["uses"], ["entry-card", "notify", "page", "public-page"])
 
     def test_enabled_modules_come_with_their_uses(self):
         response = self.client.get("/api/modules/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data, {"modules": ["publicpage"], "uses": {"publicpage": ["entry-card", "public-page"]}})
+        self.assertEqual(response.data, {
+            "modules": ["publicpage"],
+            "uses": {"publicpage": ["entry-card", "notify", "public-page"]},
+            "inventory_settings": {},
+        })
