@@ -20,6 +20,7 @@ import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 import { useTranslation } from "react-i18next"
 import { compressArticleImage } from "@/utils/article-image"
 import { getMediaUrl } from "@/utils/api/base"
+import { EntryHistoryCard } from "@/components/inventory/entry-history"
 import Slot from "@/slots/Slot"
 import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
@@ -710,6 +711,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
           />
         )}
         <Slot name="entry-details" entryUuid={article.uuid} entryType="article" className="mt-8" />
+        <EntryHistoryCard entryUuid={article.uuid} createdAt={article.created_at} updatedAt={article.updated_at} className="mt-4" />
       </div>
       <SaveBar form="article-details-form" saving={saving} error={error}>
         {saving ? t("articles.page.saving") : t("articles.page.saveChanges")}

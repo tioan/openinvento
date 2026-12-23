@@ -22,6 +22,7 @@ import {
   type Shelf,
 } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { EntryHistoryCard } from "@/components/inventory/entry-history"
 import Slot from "@/slots/Slot"
 
 type CreateKind = "box" | "shelf"
@@ -361,6 +362,7 @@ export default function AreaDetailScreen() {
       </label>
 
       {modal?.kind === "shelf" && modal.item && <Slot name="entry-details" entryUuid={modal.item.uuid} entryType="shelf" />}
+      {modal?.kind === "shelf" && modal.item && <EntryHistoryCard entryUuid={modal.item.uuid} createdAt={modal.item.created_at} updatedAt={modal.item.updated_at} />}
 
       {modal?.item && <label className="grid gap-1.5 text-sm font-medium">
         {t("areas.detail.fields.area")}
@@ -426,6 +428,7 @@ export default function AreaDetailScreen() {
     </InventoryModal>
 
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
+    {area && <EntryHistoryCard entryUuid={area.uuid} createdAt={area.created_at} updatedAt={area.updated_at} className="mt-4" />}
     {area && !modal && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
 
   </section>)
