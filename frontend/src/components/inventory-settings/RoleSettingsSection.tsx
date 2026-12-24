@@ -4,7 +4,7 @@ import { Link } from "react-router"
 
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
-import { inventoryApi, type InventoryRole, type RoleSettings } from "@/utils/api/inventory"
+import { inventoryApi, type InventoryRole, type RoleSettings, memberThingKeys } from "@/utils/api/inventory"
 
 const SWITCHES = ["editors_delete", "borrowers_take_stock", "everybody_sees_history", "only_admins_publish"] as const
 
@@ -69,7 +69,7 @@ function PublicThings({ settings }: { settings: RoleSettings }) {
     <p>{t("roles.settings.publicThings", { count: settings.public_count })}</p>
     <ul className="mt-2 grid gap-1">
       {settings.public.map((thing) => {
-        const kind = t(`roles.things.${thing.kind}`, { count: 1 })
+        const kind = t(memberThingKeys(thing.kind), { count: 1 })
         return <li key={thing.path}>
           <Link to={thing.path} className="underline underline-offset-4">{thing.name || kind}</Link>
           <span className="text-muted-foreground">{[thing.name && kind, thing.owner].filter(Boolean).map((text) => ` · ${text}`)}</span>

@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 from account_auth.models import CustomUser, InstanceSettings
 from test_support import CREDENTIAL
 
-from ..checks import check_anonymous_module_views, check_module
+from ..checks import check_anonymous_module_views, check_module, check_module_roles
 from ..manifest import ManifestError, ModuleManifest, SettingField, load_manifest
 from ..registry import get_available_modules
 
@@ -111,6 +111,27 @@ class AnonymousViewCheckTests(SimpleTestCase):
 
         module = self.module(getattr(urls_check, patterns), uses)
         return check_module(module)
+
+    def roles(self, patterns, uses=()):
+        from modules.tests import urls_check
+
+        return check_module_roles(self.module(getattr(urls_check, patterns), uses))
+
+    def test_views_that_say_which_role_they_need_pass(self):
+        self.assertEqual(self.roles("with_roles"), [])
+
+    def test_views_that_do_not_say_which_role_they_need_fail(self):
+        # Also in a module with public pages: it says for each of them why it needs no role.
+        for uses in ((), ("public-page",)):
+            errors = self.roles("without_roles", uses)
+            self.assertEqual({error.id for error in errors}, {"modules.E005"})
+            for error, (route, reason) in zip(errors, (
+                ("signed-in", "doesn't ask for the role"), ("forgotten", "doesn't say which role"),
+                ("misspelled", "doesn't exist: edti"), ("declaring", "doesn't ask for the role"),
+                ("plain", "doesn't ask for the role"),
+            ), strict=True):
+                self.assertIn(f"/api/loans/{route}/", error.msg)
+                self.assertIn(reason, error.msg)
 
     def test_views_that_need_a_login_pass(self):
         self.assertEqual(self.check("signed_in"), [])

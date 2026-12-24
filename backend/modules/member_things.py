@@ -23,7 +23,8 @@ class MemberThing:
 
 
 def register_member_things(module_name, kind, provider, *, needs_edit, is_public):
-    """Let a module name such things. The frontend has a text for each kind (inventorySettings.members.things.<kind>).
+    """Let a module name such things. The frontend has a text for each kind (roles.things.<kind>). A
+    module from outside names its kinds "<module-name>.<kind>", with the text under modules.<module-name>.<kind>.
 
     provider(inventory_id) returns a list of MemberThing. needs_edit says whether they end for a member whose role goes
     below Editor, for example because their public page closes then. is_public is for what people without an account see

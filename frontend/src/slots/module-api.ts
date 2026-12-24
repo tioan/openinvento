@@ -15,6 +15,7 @@ export const MODULE_API = {
   "react-i18next": ["Trans", "useTranslation"],
   "@/slots/slot-manager": ["registerPage", "registerScanHandler", "registerSettingPage", "registerSlot", "registerUserSettingPage"],
   "@/utils/api/base": ["ApiError", "deleteData", "downloadFile", "fetchData", "getApiUrl", "getMediaUrl", "patchData", "postData", "putData"],
+  "@/hooks/use-can": ["useAccess", "useCan"],
   "@/hooks/use-selected-inventory": ["useSelectedInventory"],
   "@/layouts/BaseScreen": ["default"],
   "@/components/auth/session-guard": ["SessionGuard"],

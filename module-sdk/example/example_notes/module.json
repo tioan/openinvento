@@ -2,8 +2,8 @@
   "name": "Example notes",
   "description": "Notes about articles and boxes, as an example of an external module.",
   "uses": ["entry-card", "page"],
-  "version": "1.0.0",
-  "api": 1,
+  "version": "2.0.0",
+  "api": 2,
   "license": "MIT",
   "source": "https://github.com/openinvento/openinvento/tree/main/module-sdk/example"
 }

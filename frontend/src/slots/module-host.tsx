@@ -10,6 +10,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { useAccess, useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { ApiError, deleteData, downloadFile, fetchData, getApiUrl, getMediaUrl, patchData, postData, putData } from "@/utils/api/base"
@@ -46,6 +47,7 @@ const provided: Provided = {
     registerUserSettingPage: (page: Parameters<typeof registerUserSettingPage>[0]) => registerUserSettingPage({ ...page, component: guarded(page.module, page.component) }),
   },
   "@/utils/api/base": { ApiError, deleteData, downloadFile, fetchData, getApiUrl, getMediaUrl, patchData, postData, putData },
+  "@/hooks/use-can": { useAccess, useCan },
   "@/hooks/use-selected-inventory": { useSelectedInventory },
   "@/layouts/BaseScreen": { default: BaseScreen },
   "@/components/auth/session-guard": { SessionGuard },

@@ -6,7 +6,7 @@ points, the functions to import from modules.* and the slots of the frontend.
 Modules in this repository are changed together with core and don't name a version. A module from outside
 names the one it was written for in its module.json:
 
-    "api": 1,
+    "api": 2,
     "requires": ["some-addition"]
 
 - API_VERSION goes up when something is removed or changed so that modules written for it break.
@@ -19,8 +19,9 @@ A module that doesn't fit isn't loaded. The instance settings show it with the r
 
 from dataclasses import dataclass
 
-API_VERSION = 1
-ADDITIONS = ("entry-event-files", "entry-event-source", "lent-pieces", "losses", "scan-actions")
+# 2: the members of an inventory have roles, and every view says what it needs (checks.py, modules.E005).
+API_VERSION = 2
+ADDITIONS = ()
 
 
 @dataclass(frozen=True)

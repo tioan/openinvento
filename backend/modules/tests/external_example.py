@@ -8,6 +8,8 @@ import sys
 import zipfile
 from pathlib import Path
 
+from modules.contract import API_VERSION
+
 NAME = "example_ext"
 BACKEND = Path(__file__).resolve().parents[2]
 
@@ -46,6 +48,7 @@ from .models import Note
 
 class CountView(APIView):
     permission_classes = (IsAuthenticated,)
+    without_role = "only counts"
 
     def get(self, request):
         return Response({"notes": Note.objects.count()})
@@ -58,7 +61,7 @@ urlpatterns = [path("count/", CountView.as_view())]
 def module_files(on_delete="DB_CASCADE", migration_on_delete=None, name=NAME, **manifest):
     manifest = {
         "name": "Example", "description": "Counts notes.", "uses": ["page"],
-        "version": "1.0.0", "api": 1, "license": "MIT", **manifest,
+        "version": "1.0.0", "api": API_VERSION, "license": "MIT", **manifest,
     }
     return {
         "module.json": json.dumps({key: value for key, value in manifest.items() if value is not None}),
