@@ -21,7 +21,7 @@ type ReservationListProps = {
   onChange: () => Promise<void>
 }
 
-/** The open reservations of the inventory; the user's own ones can be cancelled, due ones lent out. */
+/** The open reservations of the inventory. The server says which ones the user can cancel, and which ones pick up. */
 export default function ReservationList({ reservations, onError, onChange }: ReservationListProps) {
   const { t, i18n } = useTranslation()
   const [busy, setBusy] = useState(false)
@@ -29,7 +29,7 @@ export default function ReservationList({ reservations, onError, onChange }: Res
   const [partial, setPartial] = useState<PartialBooking | null>(null)
   const selection = useSelection(reservations.filter((reservation) => reservation.can_change))
   const { withChecklist, dialog } = useChecklist()
-  const isDue = (reservation: Reservation) => reservation.starts_on <= today()
+  const canPickUp = (reservation: Reservation) => reservation.can_lend && reservation.starts_on <= today()
 
   async function run(action: () => Promise<unknown>, fallbackKey: string) {
     setBusy(true)
@@ -111,7 +111,7 @@ export default function ReservationList({ reservations, onError, onChange }: Res
               </div>
               {reservation.can_change && (
                 <div className="flex flex-wrap gap-2">
-                  {isDue(reservation) && (
+                  {canPickUp(reservation) && (
                     <Button type="button" size="sm" disabled={busy} onClick={() => void run(() => lend(group), "loans.errors.lend")}>
                       <HandCoinsIcon />{t("loans.reservations.lend")}
                     </Button>
@@ -126,7 +126,7 @@ export default function ReservationList({ reservations, onError, onChange }: Res
         })}
       </div>
       <SelectionBar count={selection.selected.length} disabled={busy} onClear={selection.clear}>
-        {selection.selected.every(isDue) && (
+        {selection.selected.every(canPickUp) && (
           <Button type="button" size="sm" disabled={busy} onClick={() => void run(() => lend(selection.selected), "loans.errors.lend")}>
             <HandCoinsIcon />{t("loans.selection.lendSelected")}
           </Button>

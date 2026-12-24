@@ -8,10 +8,10 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import BaseScreen from "@/layouts/BaseScreen"
 import { getCurrentSession } from "@/utils/api/auth"
-import { getModuleSettings } from "@/utils/api/modules"
 
 import { collectionErrorMessage, collectionsApi, type Collection } from "./api"
 import { inTreeOrder } from "./tree"
+import { useCan } from "@/hooks/use-can"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
 
 /** The collections of the selected inventory, with a form to create one. */
@@ -24,6 +24,7 @@ export default function CollectionsPage() {
 function CollectionsList({ inventory }: { inventory: string | null }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const canEdit = useCan("edit", inventory)
   const [collections, setCollections] = useState<Collection[]>([])
   const [loading, setLoading] = useState(Boolean(inventory))
   // Translated when shown, so a language change doesn't load the list again.
@@ -60,11 +61,9 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
       if (active) setLoading(false)
     })
     // Only for the hint below. Without it, the new collection still shows that it is public.
-    getModuleSettings("collections", inventory).then((fields) => {
-      if (active) setPublicDefault(fields.some((field) => field.key === "public_default" && field.type === "bool" && field.value === true))
-    }).catch(() => undefined)
+    if (canEdit) collectionsApi.startsPublic(inventory).then((isPublic) => { if (active) setPublicDefault(isPublic) }).catch(() => undefined)
     return () => { active = false }
-  }, [inventory])
+  }, [inventory, canEdit])
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -123,31 +122,33 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
           )}
         </section>
 
-        <section className="rounded-xl border bg-card p-5">
-          <div className="mb-5 flex items-center gap-3">
-            <PlusIcon className="size-5 shrink-0 text-primary" />
-            <div>
-              <h2 className="font-semibold">{t("collections.new")}</h2>
-              <p className="text-sm text-muted-foreground">{t("collections.newHint")}</p>
-              {publicDefault && <p className="mt-1 flex items-start gap-1.5 text-sm"><GlobeIcon className="mt-0.5 size-3.5 shrink-0" />{t("collections.newPublicHint")}</p>}
+        {canEdit && (
+          <section className="rounded-xl border bg-card p-5">
+            <div className="mb-5 flex items-center gap-3">
+              <PlusIcon className="size-5 shrink-0 text-primary" />
+              <div>
+                <h2 className="font-semibold">{t("collections.new")}</h2>
+                <p className="text-sm text-muted-foreground">{t("collections.newHint")}</p>
+                {publicDefault && <p className="mt-1 flex items-start gap-1.5 text-sm"><GlobeIcon className="mt-0.5 size-3.5 shrink-0" />{t("collections.newPublicHint")}</p>}
+              </div>
             </div>
-          </div>
-          <form className="grid gap-4" onSubmit={handleCreate}>
-            <label className="grid gap-1.5 text-sm">
-              {t("collections.name")}
-              <Input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} required />
-            </label>
-            <label className="grid gap-1.5 text-sm">
-              {t("collections.description")}
-              <Textarea value={description} maxLength={750} onChange={(event) => setDescription(event.target.value)} />
-            </label>
-            <div>
-              <Button type="submit" disabled={saving || !name.trim() || !inventory}>
-                {saving ? t("collections.saving") : t("collections.create")}
-              </Button>
-            </div>
-          </form>
-        </section>
+            <form className="grid gap-4" onSubmit={handleCreate}>
+              <label className="grid gap-1.5 text-sm">
+                {t("collections.name")}
+                <Input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} required />
+              </label>
+              <label className="grid gap-1.5 text-sm">
+                {t("collections.description")}
+                <Textarea value={description} maxLength={750} onChange={(event) => setDescription(event.target.value)} />
+              </label>
+              <div>
+                <Button type="submit" disabled={saving || !name.trim() || !inventory}>
+                  {saving ? t("collections.saving") : t("collections.create")}
+                </Button>
+              </div>
+            </form>
+          </section>
+        )}
       </div>
     </BaseScreen>
   )

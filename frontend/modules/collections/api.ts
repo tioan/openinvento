@@ -235,6 +235,9 @@ export const collectionsApi = {
   addEntries: (uuid: string, entries: string[]) => postData<CollectionDetail>(`${base}${uuid}/entries/`, { entries }),
   removeEntry: (uuid: string, entry: string) => deleteData<void>(`${base}${uuid}/entries/${entry}/`),
   // The kits of the collection's inventory.
+  /** Whether a new collection of the user is public at once. */
+  startsPublic: async (inventory: string) =>
+    (await fetchData<{ is_public: boolean }>(`${base}defaults/?inventory=${encodeURIComponent(inventory)}`)).is_public,
   kitCandidates: (uuid: string) => fetchData<KitCandidate[]>(`${base}${uuid}/kits/candidates/`),
   addKits: (uuid: string, kits: number[]) => postData<CollectionDetail>(`${base}${uuid}/kits/`, { kits }),
   removeKit: (uuid: string, kit: number) => deleteData<void>(`${base}${uuid}/kits/${kit}/`),

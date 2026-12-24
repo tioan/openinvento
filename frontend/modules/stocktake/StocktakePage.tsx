@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 
 import { Button } from "@/components/ui/button"
+import { useCan } from "@/hooks/use-can"
 import { Input } from "@/components/ui/input"
 import BaseScreen from "@/layouts/BaseScreen"
 import { ApiError } from "@/utils/api/base"
@@ -33,6 +34,8 @@ function StocktakeView({ uuid }: { uuid: string }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { data, error, load, apply, setStocktake } = useStocktake(uuid)
+  const canEdit = useCan("edit", data?.stocktake.inventory)
+  const isAdmin = useCan("admin", data?.stocktake.inventory)
   const [input, setInput] = useState<ScanInput | null>(null)
   const [here, setHere] = useState<Here | null>(null)
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
@@ -132,8 +135,8 @@ function StocktakeView({ uuid }: { uuid: string }) {
       actions={name === null ? (
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={() => void run([], () => stocktakeApi.download(uuid))}><DownloadIcon />{t("stocktake.download")}</Button>
-          <Button type="button" variant="outline" onClick={() => setName(stocktake.name)}><PencilIcon />{t("stocktake.rename")}</Button>
-          <Button type="button" variant="outline" onClick={() => void remove()}><Trash2Icon />{t("stocktake.delete")}</Button>
+          {canEdit && <Button type="button" variant="outline" onClick={() => setName(stocktake.name)}><PencilIcon />{t("stocktake.rename")}</Button>}
+          {isAdmin && <Button type="button" variant="outline" onClick={() => void remove()}><Trash2Icon />{t("stocktake.delete")}</Button>}
         </div>
       ) : undefined}
     >
@@ -158,7 +161,7 @@ function StocktakeView({ uuid }: { uuid: string }) {
         </div>
         {error !== null && <p role="alert" className="text-sm text-destructive">{t("stocktake.errors.reload")}</p>}
 
-        {running && (
+        {running && canEdit && (
           <div data-scan-field>
             <ScanPanel
               stocktake={stocktake} lines={lines} input={input} onInput={setInput} here={here} onHere={setHere}
@@ -169,18 +172,18 @@ function StocktakeView({ uuid }: { uuid: string }) {
 
         {failure && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{failure}</p>}
         <LineList
-          stocktake={uuid} lines={lines} running={running} here={here?.uuid ?? null} busy={busy}
+          stocktake={uuid} lines={lines} running={running} canEdit={canEdit} here={here?.uuid ?? null} busy={busy}
           onTick={(line) => void tick([line.entry], "hand")} onTakeBack={(line) => void takeBack(line)} onAllThere={allThere}
           onChange={(line, moved) => change([line], moved)} onOutdated={() => void load(true)}
         />
 
-        {running && (
+        {running && stocktake.can_finish && (
           <div>
             <Button type="button" onClick={() => { void load(true); setFinishing(true) }}><FlagIcon />{t("stocktake.finish.open")}</Button>
           </div>
         )}
       </div>
-      {finishing && running && (
+      {finishing && running && stocktake.can_finish && (
         <FinishDialog
           stocktake={stocktake} lines={lines} recordsLosses={recordsLosses} onChange={change} onOutdated={() => void load(true)}
           onFinish={finish} onClose={() => setFinishing(false)}

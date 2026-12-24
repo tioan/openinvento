@@ -65,6 +65,7 @@ def cases(world, user):
     kit = f"{about}kits/{world.camping.pk}/"
     return {
         "CollectionViewSet.list": Case("read", "get", collections, for_everybody=True),
+        "CollectionViewSet.defaults": Case("read", "get", f"{collections}defaults/?inventory={world.inventory.pk}"),
         "CollectionViewSet.retrieve": Case("read", "get", about),
         "CollectionViewSet.create": Case("edit", "post", collections, new),
         "CollectionViewSet.update": Case("edit", "put", about, new),

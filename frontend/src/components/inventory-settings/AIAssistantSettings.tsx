@@ -128,6 +128,14 @@ export default function AIAssistantSettings({ inventoryUuid }: { inventoryUuid: 
         </label>
       )}
 
+      <label className="flex items-center justify-between gap-4 rounded-lg border p-4">
+        <span>
+          <span className="block font-medium">{t("settings.inventory.ai.membersSee")}</span>
+          <span className="text-sm text-muted-foreground">{t("settings.inventory.ai.membersSeeDescription")}</span>
+        </span>
+        <Switch checked={settings.members_see_settings} disabled={saving} onCheckedChange={(checked) => void save({ members_see_settings: checked })} />
+      </label>
+
       <div className="mt-3 border-t pt-5">
         <h4 className="font-semibold">{t("settings.inventory.ai.quickCreationTitle")}</h4>
         <p className="mt-1 text-sm text-muted-foreground">

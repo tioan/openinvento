@@ -3,6 +3,7 @@ import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
+import { useCan } from "@/hooks/use-can"
 import { getMediaUrl } from "@/utils/api/base"
 import { inventoryApi, type EntryPhoto } from "@/utils/api/inventory"
 import { announceEntryPhotos, onEntryPhotosChange } from "@/utils/entry-photos"
@@ -12,6 +13,8 @@ import { salesErrorMessage } from "./api"
 /** Which further photos of an article buyers see. Every change is saved at once. */
 export default function OfferPhotos({ entryUuid }: { entryUuid: string }) {
   const { t } = useTranslation()
+  // Without this, a photo can only be taken off the public pages.
+  const canPublish = useCan("publish")
   const [photos, setPhotos] = useState<EntryPhoto[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ reason: unknown; key: string } | null>(null)
@@ -49,8 +52,8 @@ export default function OfferPhotos({ entryUuid }: { entryUuid: string }) {
   }
 
   const message = error && <p role="alert" className="text-destructive">{salesErrorMessage(error.reason, t, error.key)}</p>
-  if (photos.length === 0) return message
   const visible = photos.filter((photo) => photo.is_public).length
+  if (photos.length === 0 || (visible === 0 && !canPublish)) return message
   const setAll = (isPublic: boolean) => void change(() => inventoryApi.changeEntryPhotos(entryUuid, { is_public: isPublic }))
   return (
     <div className="grid gap-2 border-t pt-3" role="group" aria-labelledby={`sales-photos-${entryUuid}`}>
@@ -58,11 +61,11 @@ export default function OfferPhotos({ entryUuid }: { entryUuid: string }) {
       <p className="text-muted-foreground">{t("sales.photos.hint")}</p>
       <p role="status">{t("sales.photos.visible", { visible, count: photos.length })}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" disabled={busy || visible === photos.length} onClick={() => setAll(true)}>{t("sales.photos.showAll")}</Button>
+        {canPublish && <Button type="button" variant="outline" size="sm" disabled={busy || visible === photos.length} onClick={() => setAll(true)}>{t("sales.photos.showAll")}</Button>}
         <Button type="button" variant="outline" size="sm" disabled={busy || visible === 0} onClick={() => setAll(false)}>{t("sales.photos.hideAll")}</Button>
       </div>
       <ul className="flex flex-wrap gap-2">
-        {photos.map((photo, index) => (
+        {photos.map((photo, index) => (canPublish || photo.is_public) && (
           <li key={photo.uuid}>
             <button
               type="button" aria-pressed={photo.is_public} aria-disabled={busy} aria-label={t("sales.photos.toggle", { number: index + 1 })}

@@ -16,6 +16,7 @@ type LineListProps = {
   stocktake: string
   lines: Line[]
   running: boolean
+  canEdit: boolean
   here: string | null
   // The entries that are being sent.
   busy: ReadonlySet<string>
@@ -28,7 +29,7 @@ type LineListProps = {
 }
 
 /** What was checked, by place, with a tick for each line while it is running. */
-export default function LineList({ stocktake, lines, running, here, busy, onTick, onTakeBack, onAllThere, onChange, onOutdated }: LineListProps) {
+export default function LineList({ stocktake, lines, running, canEdit, here, busy, onTick, onTakeBack, onAllThere, onChange, onOutdated }: LineListProps) {
   const { t, i18n } = useTranslation()
   const [filter, setFilter] = useState<Filter>("open")
   const [query, setQuery] = useState("")
@@ -82,7 +83,7 @@ export default function LineList({ stocktake, lines, running, here, busy, onTick
 
       {groups.map((group) => {
         const box = group.place ? boxNames.get(group.place) : undefined
-        const open = running && group.place && box !== undefined ? openInBox(group.place, lines) : []
+        const open = running && canEdit && group.place && box !== undefined ? openInBox(group.place, lines) : []
         return (
           <div key={group.place ?? ""} className="overflow-hidden rounded-xl border" data-group={group.place ?? ""}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2">
@@ -97,7 +98,7 @@ export default function LineList({ stocktake, lines, running, here, busy, onTick
               {group.lines.map((line) => {
                 const Icon = line.type === "box" ? BoxIcon : ArchiveIcon
                 const found = line.found_at !== null
-                const correctable = running && line.now !== null && ((found && line.type === "article") || line.moved !== null || line.lost !== null)
+                const correctable = running && canEdit && line.now !== null && ((found && line.type === "article") || line.moved !== null || line.lost !== null)
                 const correcting = correctable && (filter === "uncounted" || opened === line.id)
                 const name = <span className="block font-medium wrap-anywhere">{line.name}</span>
                 return (
@@ -118,7 +119,7 @@ export default function LineList({ stocktake, lines, running, here, busy, onTick
                         <PencilIcon />
                       </Button>
                     )}
-                    {running ? line.state !== "deleted" && (
+                    {running && canEdit ? line.state !== "deleted" && (
                       <Button
                         type="button" size="icon" variant={found ? "default" : "outline"} className="size-10 shrink-0" aria-pressed={found} disabled={busy.has(line.entry)}
                         aria-label={t("stocktake.tick", { name: line.name })} title={t("stocktake.tick", { name: line.name })}

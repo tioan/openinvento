@@ -13,12 +13,12 @@ export type LendValues = { dueAt: string; notes: string }
 
 export const isLendable = (entry: CodeLookupMatch) => entry.type === "article" || entry.type === "box"
 
-/** The loans the user may return: their own, and those of members who left. */
+/** The loans the user may return: their own, and with a role that may edit also those of others. */
 export const returnable = ({ loans }: EntryLoans) => loans.filter((loan) => loan.can_change)
 
 /** The reservations the user can pick up today. */
 export const waiting = ({ reservations }: EntryLoans) =>
-  reservations.filter((reservation) => reservation.can_change && reservation.starts_on <= today())
+  reservations.filter((reservation) => reservation.can_lend && reservation.starts_on <= today())
 
 /**
  * Lends out and returns a scanned entry. Each step first asks what is on the checklists, in the dialog that has to be

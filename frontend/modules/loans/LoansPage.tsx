@@ -5,6 +5,7 @@ import { ArchiveIcon, CalendarDaysIcon, PackageIcon, HandCoinsIcon, ListChecksIc
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
@@ -40,6 +41,9 @@ export default function LoansPage() {
 
 function InventoryLoans({ inventory }: { inventory: string | null }) {
   const { t, i18n } = useTranslation()
+  const canBorrow = useCan("borrow", inventory)
+  const canEdit = useCan("edit", inventory)
+  const isAdmin = useCan("admin", inventory)
   const [mode, setMode] = useState<"lend" | "reserve">("lend")
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [problems, setProblems] = useState<Problem[]>([])
@@ -222,64 +226,66 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     <BaseScreen title={t("loans.title")} actions={
       <div className="flex flex-wrap gap-2">
         <Link to="/app/loans/kits" className={buttonVariants({ variant: "outline" })}><PackageIcon />{t("loans.kits.title")}</Link>
-        <Link to="/app/loans/checklists" className={buttonVariants({ variant: "outline" })}><ListChecksIcon />{t("loans.checklists.title")}</Link>
+        {isAdmin && <Link to="/app/loans/checklists" className={buttonVariants({ variant: "outline" })}><ListChecksIcon />{t("loans.checklists.title")}</Link>}
         <Link to="/app/loans/calendar" className={buttonVariants({ variant: "outline" })}><CalendarDaysIcon />{t("loans.calendar.title")}</Link>
       </div>
     }>
       <div className="mx-auto flex w-full flex-col gap-8">
         {error && <p ref={errorRef} className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
-        <section className="rounded-xl border bg-card p-5">
-          <div className="mb-5 flex items-center gap-3">
-            <HandCoinsIcon className="size-5 text-primary" />
-            <div>
-              <h2 className="font-semibold">{t(mode === "reserve" ? "loans.newReservation" : "loans.newLoan")}</h2>
-              <p className="text-sm text-muted-foreground">{t("loans.description")}</p>
+        {canBorrow && (
+          <section className="rounded-xl border bg-card p-5">
+            <div className="mb-5 flex items-center gap-3">
+              <HandCoinsIcon className="size-5 text-primary" />
+              <div>
+                <h2 className="font-semibold">{t(mode === "reserve" ? "loans.newReservation" : "loans.newLoan")}</h2>
+                <p className="text-sm text-muted-foreground">{t("loans.description")}</p>
+              </div>
             </div>
-          </div>
-          <div className="mb-4 flex gap-2" role="group" aria-label={t("loans.mode.label")}>
-            {(["lend", "reserve"] as const).map((value) => (
-              <Button key={value} type="button" variant={mode === value ? "default" : "outline"} aria-pressed={mode === value} onClick={() => setMode(value)}>
-                {t(`loans.mode.${value}`)}
-              </Button>
-            ))}
-          </div>
-          <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
-            <div className="sm:col-span-2">
-              <ItemLines lines={lines} articles={articles} boxes={boxes} kits={kits} limit={MAX_LINES} onChange={setLines} />
+            <div className="mb-4 flex gap-2" role="group" aria-label={t("loans.mode.label")}>
+              {(["lend", "reserve"] as const).map((value) => (
+                <Button key={value} type="button" variant={mode === value ? "default" : "outline"} aria-pressed={mode === value} onClick={() => setMode(value)}>
+                  {t(`loans.mode.${value}`)}
+                </Button>
+              ))}
             </div>
-            {mode === "reserve" ? (
-              <>
-                <label className="grid gap-1.5 text-sm sm:col-start-1">
-                  {t("loans.reservations.startsOn")}
-                  <Input type="date" min={today()} value={startsOn} onChange={(event) => setStartsOn(event.target.value)} required />
-                </label>
+            <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+              <div className="sm:col-span-2">
+                <ItemLines lines={lines} articles={articles} boxes={boxes} kits={kits} limit={MAX_LINES} onChange={setLines} />
+              </div>
+              {mode === "reserve" ? (
+                <>
+                  <label className="grid gap-1.5 text-sm sm:col-start-1">
+                    {t("loans.reservations.startsOn")}
+                    <Input type="date" min={today()} value={startsOn} onChange={(event) => setStartsOn(event.target.value)} required />
+                  </label>
+                  <label className="grid gap-1.5 text-sm">
+                    {t("loans.reservations.endsOn")}
+                    <Input type="date" min={startsOn || today()} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} required />
+                  </label>
+                </>
+              ) : (
                 <label className="grid gap-1.5 text-sm">
-                  {t("loans.reservations.endsOn")}
-                  <Input type="date" min={startsOn || today()} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} required />
+                  {t("loans.dueDate")}
+                  <Input type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
                 </label>
-              </>
-            ) : (
-              <label className="grid gap-1.5 text-sm">
-                {t("loans.dueDate")}
-                <Input type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
+              )}
+              <label className="grid gap-1.5 text-sm sm:col-span-2">
+                {t("loans.notes")}
+                <Input value={notes} onChange={(event) => setNotes(event.target.value)} />
               </label>
-            )}
-            <label className="grid gap-1.5 text-sm sm:col-span-2">
-              {t("loans.notes")}
-              <Input value={notes} onChange={(event) => setNotes(event.target.value)} />
-            </label>
-            <div className="sm:col-span-2">
-              <Button type="submit" className="px-4 py-3" disabled={busy || lines.length === 0}>
-                {saving ? t("loans.saving") : t(mode === "reserve" ? "loans.reservations.create" : "loans.create")}
-              </Button>
-            </div>
-          </form>
-        </section>
+              <div className="sm:col-span-2">
+                <Button type="submit" className="px-4 py-3" disabled={busy || lines.length === 0}>
+                  {saving ? t("loans.saving") : t(mode === "reserve" ? "loans.reservations.create" : "loans.create")}
+                </Button>
+              </div>
+            </form>
+          </section>
+        )}
 
         {problems.length > 0 && (
           <section className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">{t("loans.problems.title")}</h2>
-            <ProblemList problems={problems} showEntry onResolved={() => void load()} />
+            <ProblemList problems={problems} showEntry onResolved={canEdit ? () => void load() : undefined} />
           </section>
         )}
 
@@ -289,7 +295,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
             {loading
               ? <p className="text-sm text-muted-foreground">{t("loans.loading")}</p>
               : <ReservationList reservations={reservations} onError={setError} onChange={load} />}
-            <LoanSettingsSection inventory={inventory} onError={setError} />
+            {isAdmin && <LoanSettingsSection inventory={inventory} onError={setError} />}
           </section>
         )}
 

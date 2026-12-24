@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { useCan } from "@/hooks/use-can"
+
 import { loansApi, onLoansChanged, type Problem } from "./api"
 import ProblemList from "./ProblemList"
 
@@ -12,6 +14,7 @@ export default function EntryProblemsCard({ entryUuid }: { entryUuid: string }) 
 
 function EntryProblems({ entryUuid }: { entryUuid: string }) {
   const { t } = useTranslation()
+  const canEdit = useCan("edit")
   const [problems, setProblems] = useState<Problem[]>([])
   const [failed, setFailed] = useState(false)
 
@@ -32,7 +35,7 @@ function EntryProblems({ entryUuid }: { entryUuid: string }) {
   return (
     <section className="grid gap-3 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby={`loan-problems-${entryUuid}`}>
       <h2 id={`loan-problems-${entryUuid}`} className="text-sm font-semibold">{t("loans.problems.title")}</h2>
-      <ProblemList problems={problems} onResolved={({ id }) => setProblems((current) => current.filter((problem) => problem.id !== id))} />
+      <ProblemList problems={problems} onResolved={canEdit ? ({ id }) => setProblems((current) => current.filter((problem) => problem.id !== id)) : undefined} />
     </section>
   )
 }

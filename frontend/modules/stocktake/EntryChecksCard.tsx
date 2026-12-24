@@ -51,7 +51,7 @@ function Checks({ entryUuid, entryType }: SlotProps["entry-details"]) {
           </p>
         ) : !missing && <p className="text-muted-foreground" data-check="never">{t("stocktake.checks.never")}</p>}
       </div>
-      {isPlace && (
+      {isPlace && (running || checks.can_start) && (
         <Link to={running ? `/app/stocktake/${running.uuid}` : `/app/stocktake?place=${entryUuid}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
           {t(running ? "stocktake.checks.running" : "stocktake.checks.start")}
         </Link>

@@ -53,6 +53,9 @@ from .stock import (
 )
 from .view_counts import delete_views, view_totals
 
+# How the members work with it. The currency is needed for the first price, long before anything is public.
+NOT_PUBLIC = ("currency", "members_offer", "members_decide", "request_retention_days", "count_views")
+
 
 class SalesView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     """Every member of an inventory sees its offers and sales.
@@ -117,7 +120,7 @@ class SettingsView(SalesView):
 
     def patch(self, request, inventory_uuid):
         inventory, sales = self.get_managed(inventory_uuid)
-        self.require_role(inventory, publishing_action(request.data))
+        self.require_role(inventory, publishing_action(request.data, NOT_PUBLIC))
         serializer = SalesSettingsSerializer(sales, data=request.data, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
         if serializer.validated_data.get("requests_enabled") and not sales.requests_enabled:

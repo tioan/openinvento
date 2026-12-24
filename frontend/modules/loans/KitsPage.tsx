@@ -5,6 +5,7 @@ import { ArrowLeftIcon, HandCoinsIcon, PackageIcon, PencilIcon, PlusIcon, Trash2
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
@@ -31,6 +32,8 @@ export default function KitsPage() {
 function InventoryKits({ inventory }: { inventory: string }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const canBorrow = useCan("borrow", inventory)
+  const canEdit = useCan("edit", inventory)
   // Null until the server answered.
   const [kits, setKits] = useState<Kit[] | null>(null)
   const [articles, setArticles] = useState<Article[]>([])
@@ -102,7 +105,7 @@ function InventoryKits({ inventory }: { inventory: string }) {
   return (
     <div className="flex w-full flex-col gap-4">
       {error && <p ref={errorRef} className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{loanErrorMessage(t, i18n.language, error.reason, error.fallbackKey)}</p>}
-      {kits && (editing === "new" ? form(null) : (
+      {kits && canEdit && (editing === "new" ? form(null) : (
         <div><Button type="button" onClick={() => { setEditing("new"); setLending(null) }}><PlusIcon />{t("loans.kits.new")}</Button></div>
       ))}
       {kits?.length === 0 && editing !== "new" && <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("loans.kits.empty")}</div>}
@@ -121,9 +124,9 @@ function InventoryKits({ inventory }: { inventory: string }) {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" aria-expanded={lending === kit.id} disabled={saving || kit.items.length === 0} onClick={() => setLending(lending === kit.id ? null : kit.id)}><HandCoinsIcon />{t("loans.kits.lend")}</Button>
-              <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => { setEditing(kit.id); setLending(null) }}><PencilIcon />{t("loans.kits.edit")}</Button>
-              <Button type="button" variant="destructive" size="sm" disabled={saving} onClick={() => remove(kit)}><Trash2Icon />{t("actions.delete")}</Button>
+              {canBorrow && <Button type="button" size="sm" aria-expanded={lending === kit.id} disabled={saving || kit.items.length === 0} onClick={() => setLending(lending === kit.id ? null : kit.id)}><HandCoinsIcon />{t("loans.kits.lend")}</Button>}
+              {canEdit && <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => { setEditing(kit.id); setLending(null) }}><PencilIcon />{t("loans.kits.edit")}</Button>}
+              {canEdit && <Button type="button" variant="destructive" size="sm" disabled={saving} onClick={() => remove(kit)}><Trash2Icon />{t("actions.delete")}</Button>}
             </div>
           </div>
           {lending === kit.id && (

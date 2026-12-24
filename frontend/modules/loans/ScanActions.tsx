@@ -3,6 +3,7 @@ import { HandCoinsIcon, RotateCcwIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
+import { useCan } from "@/hooks/use-can"
 import type { KeptModuleAction, ScanActionProps, ScanActionResult } from "@/slots/slot-manager"
 
 import { loansApi, onLoansChanged, type EntryLoans } from "./api"
@@ -22,6 +23,7 @@ export default function ScanActions(props: ScanActionProps) {
 function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
   const { t } = useTranslation()
   const { formatDay } = useEntryLoans(entry)
+  const canBorrow = useCan("borrow", entry.inventory.uuid)
   const [state, setState] = useState<EntryLoans | null>(null)
   const [failed, setFailed] = useState(false)
   const [open, setOpen] = useState<"lend" | "return" | null>(null)
@@ -62,14 +64,15 @@ function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
   const canLend = state !== null && (state.free > 0 || waiting(state).length > 0)
   return (
     <div className="grid gap-2" role="group" aria-label={t("loans.title")}>
-      <div className="grid grid-cols-2 gap-2">
+      <div className={canBorrow ? "grid grid-cols-2 gap-2" : "grid"}>
         {/* Always both, so none moves away under a finger once the loans are known. */}
-        <Button type="button" className="h-11" variant="outline" disabled={busy || !canLend} onClick={() => setOpen("lend")}>
+        {canBorrow && <Button type="button" className="h-11" variant="outline" disabled={busy || !canLend} onClick={() => setOpen("lend")}>
           <HandCoinsIcon /> {t("loans.scan.lend")}
-        </Button>
-        <Button type="button" className="h-11" variant="outline" disabled={busy || !canReturn} onClick={() => setOpen("return")}>
+        </Button>}
+        {/* Whoever can only read may still give back what they have. */}
+        {(canBorrow || canReturn) && <Button type="button" className="h-11" variant="outline" disabled={busy || !canReturn} onClick={() => setOpen("return")}>
           <RotateCcwIcon /> {t("loans.scan.return")}
-        </Button>
+        </Button>}
       </div>
       <p role="status" className={failed ? "text-center text-xs text-destructive" : "text-center text-xs wrap-anywhere text-muted-foreground"}>
         {failed ? t("loans.errors.load") : state ? describe(state) : t("loans.loading")}

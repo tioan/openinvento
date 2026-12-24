@@ -1,4 +1,10 @@
-from account_auth.models import CustomUser, InventoryRole, Membership, Notification
+from account_auth.models import (
+    CustomUser,
+    InventoryRole,
+    InventoryRoleSettings,
+    Membership,
+    Notification,
+)
 
 from ..models import SalesSettings
 from .tests_requests import RequestTestCase
@@ -26,6 +32,17 @@ class OwnerRoleTests(RequestTestCase):
         self.assertTrue(self.settings_data()["permissions"]["can_offer"])
         self.set_role(self.user, InventoryRole.VIEWER)
         self.assertFalse(any(self.settings_data()["permissions"].values()))
+
+    def test_with_the_switch_an_editor_still_chooses_the_currency(self):
+        self.set_role(self.user, InventoryRole.EDITOR)
+        InventoryRoleSettings.objects.update_or_create(inventory=self.inventory, defaults={"only_admins_publish": True})
+        for changes, status in (
+            ({"currency": "CHF"}, 200), ({"members_offer": True, "count_views": True}, 200), ({"requests_enabled": False}, 200),
+            ({"description": "Come and get it"}, 403), ({"currency": "EUR", "show_manufacturer": True}, 403),
+        ):
+            with self.subTest(changes=changes):
+                url = f"/api/sales/inventories/{self.inventory.pk}/"
+                self.assertEqual(self.client.patch(url, changes, format="json").status_code, status)
 
     def test_only_those_who_can_decide_hear_about_a_request(self):
         self.configure(members_decide=True)

@@ -8,12 +8,14 @@ const selectClass = "h-9 max-w-full justify-self-start rounded-md border border-
 
 type RequestSettingsFieldsProps = {
   collection: CollectionDetail
+  // Otherwise visitors can only be shown less.
+  canPublish: boolean
   busy: boolean
   run: (action: () => Promise<CollectionDetail | void>, fallbackKey: string) => Promise<boolean>
 }
 
 /** The owner's settings for what visitors see of offers, and for their loan requests. */
-export default function RequestSettingsFields({ collection, busy, run }: RequestSettingsFieldsProps) {
+export default function RequestSettingsFields({ collection, canPublish, busy, run }: RequestSettingsFieldsProps) {
   const { t } = useTranslation()
   const settings = collection.request_settings
   const id = `collection-requests-${collection.uuid}`
@@ -25,7 +27,7 @@ export default function RequestSettingsFields({ collection, busy, run }: Request
 
   return (
     <div className="grid gap-4 border-t pt-4">
-      {settings.can_show_offers && (
+      {settings.can_show_offers && (canPublish || settings.show_offers) && (
         <div className="flex items-start justify-between gap-4">
           <label htmlFor={offersId}>
             <span className="block font-medium">{t("collections.offers.show")}</span>
@@ -34,13 +36,15 @@ export default function RequestSettingsFields({ collection, busy, run }: Request
           <Switch id={offersId} checked={settings.show_offers} disabled={busy} onCheckedChange={(checked) => change({ show_offers: checked })} />
         </div>
       )}
-      <div className="flex items-start justify-between gap-4">
-        <label htmlFor={id}>
-          <span className="block font-medium">{t("collections.requests.enable")}</span>
-          <span className="block text-muted-foreground">{t(settings.can_lend ? "collections.requests.enableHint" : "collections.requests.needsLoans")}</span>
-        </label>
-        <Switch id={id} checked={settings.requests_enabled} disabled={busy || (!settings.can_lend && !settings.requests_enabled)} onCheckedChange={(checked) => change({ requests_enabled: checked })} />
-      </div>
+      {(canPublish || settings.requests_enabled) && (
+        <div className="flex items-start justify-between gap-4">
+          <label htmlFor={id}>
+            <span className="block font-medium">{t("collections.requests.enable")}</span>
+            <span className="block text-muted-foreground">{t(settings.can_lend ? "collections.requests.enableHint" : "collections.requests.needsLoans")}</span>
+          </label>
+          <Switch id={id} checked={settings.requests_enabled} disabled={busy || (!settings.can_lend && !settings.requests_enabled)} onCheckedChange={(checked) => change({ requests_enabled: checked })} />
+        </div>
+      )}
       {settings.requests_enabled && (
         <>
           <div className="flex items-start justify-between gap-4">
@@ -53,7 +57,7 @@ export default function RequestSettingsFields({ collection, busy, run }: Request
           <label className="grid gap-1.5">
             <span className="font-medium">{t("collections.requests.periodInfo")}</span>
             <select className={selectClass} value={settings.period_info} disabled={busy} onChange={(event) => change({ period_info: event.target.value as PeriodInfo })}>
-              {PERIOD_INFOS.map((value) => <option key={value} value={value}>{t(`collections.requests.period.${value}`)}</option>)}
+              {PERIOD_INFOS.filter((value) => canPublish || value === "none" || value === settings.period_info).map((value) => <option key={value} value={value}>{t(`collections.requests.period.${value}`)}</option>)}
             </select>
             <span className="text-muted-foreground">{t(`collections.requests.periodHint.${settings.period_info}`)}</span>
           </label>

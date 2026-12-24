@@ -695,7 +695,9 @@
       "remindersHint": "Vous recevez une notification avant le premier jour de votre réservation et avant l'échéance de votre prêt, puis une autre s'il est en retard. Cela vaut pour tous les membres de cet inventaire.",
       "remindersOff": "Désactivés",
       "showNames": "Afficher qui prête et réserve",
-      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts, réservations et problèmes des autres. Les notes des prêts et des réservations restent toujours privées."
+      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts, réservations et problèmes des autres. Les notes des prêts et des réservations restent toujours privées.",
+      "onlyOwnReturns": "Les membres ne rendent que leurs propres emprunts",
+      "onlyOwnReturnsHint": "Sinon, toute personne pouvant modifier les entrées peut aussi rendre les emprunts des autres et annuler leurs réservations. Les personnes concernées reçoivent une notification. Les emprunts d’une personne partie peuvent toujours être rendus."
     },
     "calendar": {
       "title": "Calendrier",
@@ -1100,7 +1102,9 @@
         "purchase_request": "Demandes d’achat",
         "reservation_start": "Votre réservation commence bientôt",
         "stocktake_due": "Une zone doit être vérifiée à nouveau",
-        "update_available": "Nouvelles versions d'OpenInvento (administrateurs)"
+        "update_available": "Nouvelles versions d'OpenInvento (administrateurs)",
+        "loan_returned": "Quelqu’un d’autre a rendu votre emprunt",
+        "reservation_cancelled": "Quelqu’un d’autre a annulé votre réservation"
       },
       "kindsTitle": "Ce que vous recevez ici",
       "lastFailed": "La dernière notification n'a pas pu être envoyée : {{error}}",
@@ -1181,7 +1185,7 @@
       "settings": {
         "interval": {
           "label": "Rappeler les zones non vérifiées depuis",
-          "description": "Les membres reçoivent une notification par zone. Une zone compte comme vérifiée quand un récolement de tout son contenu est terminé.",
+          "description": "Les membres qui peuvent modifier des entrées reçoivent une notification par zone. Une zone compte comme vérifiée quand un récolement de tout son contenu est terminé.",
           "options": {
             "off": "Ne pas rappeler",
             "1": "Un mois",
@@ -1190,6 +1194,10 @@
             "12": "Un an",
             "24": "2 ans"
           }
+        },
+        "only_admins_start": {
+          "label": "Seuls les administrateurs commencent et terminent un récolement",
+          "description": "Les éditeurs peuvent toujours cocher, déplacer, compter et déclarer perdu."
         }
       }
     }
@@ -1784,7 +1792,9 @@
         "quickCreationEnableDescription": "Afficher un champ IA sur la page de création d’article.",
         "quickCreationProvider": "Fournisseur LLM pour la création rapide par IA",
         "quickCreationProviderRequired": "Choisissez un fournisseur ici pour terminer la configuration de la création rapide par IA.",
-        "quickCreationTitle": "Création rapide par IA"
+        "quickCreationTitle": "Création rapide par IA",
+        "membersSee": "Aussi pour les membres qui ne sont pas administrateurs",
+        "membersSeeDescription": "Le chat IA et la création rapide par IA ne leur apparaissent qu’avec ce réglage, car ils doivent lire ces paramètres. Seuls les administrateurs les modifient."
       },
       "mcp": {
         "title": "MCP",
@@ -2435,7 +2445,8 @@
     "setUp": {
       "confirm": "Configurer les achats",
       "owner": "Vous en devenez propriétaire. Vous seul voyez les achats, les prix et les justificatifs, jusqu’à ce que vous autorisiez d’autres membres dans les réglages de l’inventaire.",
-      "title": "Configurer les achats"
+      "title": "Configurer les achats",
+      "byAdmin": "Les achats ne sont pas encore configurés dans cet inventaire. Un administrateur peut le faire."
     },
     "settings": {
       "allMembers": "Tous les membres",

@@ -17,7 +17,7 @@
       {
         "key": "interval",
         "label": "Remind of areas that weren't checked for",
-        "description": "The members get a notification for each area. An area counts as checked when a stocktake of all of it was finished.",
+        "description": "Members who may edit entries get a notification for each area. An area counts as checked when a stocktake of all of it was finished.",
         "type": "select",
         "default": "off",
         "options": [

@@ -1307,7 +1307,9 @@
       "remindersHint": "You get a notification before the first day of your reservation and before your loan is due, and one when it is overdue. This applies to every member of this inventory.",
       "remindersOff": "Off",
       "showNames": "Show who lends and reserves",
-      "showNamesHint": "Members of this inventory see the names behind the loans, reservations and problems of others. Notes on loans and reservations always stay private."
+      "showNamesHint": "Members of this inventory see the names behind the loans, reservations and problems of others. Notes on loans and reservations always stay private.",
+      "onlyOwnReturns": "Members only give back their own things",
+      "onlyOwnReturnsHint": "Otherwise whoever may edit entries can also return what others borrowed and cancel their reservations. The others get a notification. Things of somebody who left can always be given back."
     },
     "title": "Loans",
     "unknownItem": "Inventory item",
@@ -1531,7 +1533,9 @@
         "purchase_request": "Requests to buy something",
         "reservation_start": "Your reservation starts soon",
         "stocktake_due": "An area should be checked again",
-        "update_available": "New versions of OpenInvento (administrators)"
+        "update_available": "New versions of OpenInvento (administrators)",
+        "loan_returned": "Your loan was given back by somebody else",
+        "reservation_cancelled": "Your reservation was cancelled by somebody else"
       },
       "kindsTitle": "What you get here",
       "lastFailed": "The last notification couldn't be sent: {{error}}",
@@ -1602,7 +1606,7 @@
       "settings": {
         "interval": {
           "label": "Remind of areas that weren’t checked for",
-          "description": "The members get a notification for each area. An area counts as checked when a stocktake of all of it was finished.",
+          "description": "Members who may edit entries get a notification for each area. An area counts as checked when a stocktake of all of it was finished.",
           "options": {
             "off": "Don’t remind",
             "1": "A month",
@@ -1611,6 +1615,10 @@
             "12": "A year",
             "24": "2 years"
           }
+        },
+        "only_admins_start": {
+          "label": "Only Admins start and finish a stocktake",
+          "description": "Editors still tick off, move, count and mark as lost."
         }
       }
     }
@@ -2016,7 +2024,8 @@
     "setUp": {
       "confirm": "Set up purchases",
       "owner": "You become the owner. Only you see the purchases, prices and receipts until you allow other members in the inventory settings.",
-      "title": "Set up purchases"
+      "title": "Set up purchases",
+      "byAdmin": "Purchases aren't set up in this inventory yet. An Admin can do that."
     },
     "settings": {
       "allMembers": "All members",
@@ -3099,7 +3108,9 @@
         "quickCreationProvider": "AI Quick Creation LLM provider",
         "quickCreationProviderRequired": "Choose a provider here to complete AI Quick Creation setup.",
         "quickCreationTitle": "AI Quick Creation",
-        "title": "AI Chat and AI Quick Creation"
+        "title": "AI Chat and AI Quick Creation",
+        "membersSee": "Also for members who aren't Admins",
+        "membersSeeDescription": "AI Chat and AI Quick Creation only show up for them with this switch, because they need to read these settings. Only Admins change them."
       },
       "commercialPurchases": "This inventory has commercial purchases, so it can’t be deleted, and its last member can’t leave. The owner of the purchases can switch them to private in their settings first.",
       "copyInventoryId": "Copy inventory ID",

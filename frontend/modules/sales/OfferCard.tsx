@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { useCan } from "@/hooks/use-can"
 import type { SlotProps } from "@/slots/slot-manager"
 import { announceArticleQuantity, subscribeToArticleQuantity } from "@/utils/article-quantity"
 
@@ -45,6 +46,7 @@ export default function OfferCard({ entryUuid, entryType }: SlotProps["entry-det
 
 function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
   const { t, i18n } = useTranslation()
+  const canEdit = useCan("edit")
   const [current, setCurrent] = useState<EntrySales | null>(null)
   // The form; null while the article isn't for sale.
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -164,19 +166,22 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
   const showStock = draft !== null && (current.quantity > 1 || draft.stockMode === "fixed" || draft.stockNumber !== "0")
   const sale = current.last_sale
   const { kits } = current
+  if (!canEdit && !offer && !sale && kits.length === 0) return null
 
   return (
     <section className="grid gap-4 rounded-xl border bg-muted/15 p-4 text-sm sm:p-5" aria-labelledby={`sales-${entryUuid}`}>
       <h2 id={`sales-${entryUuid}`} className="font-semibold">{t("modules.sales.name")}</h2>
-      <div className="flex items-start justify-between gap-4">
-        <label htmlFor={`sales-enable-${entryUuid}`}>
-          <span className="block font-medium">{t("sales.forSale")}</span>
-          <span className="block text-muted-foreground">{t("sales.forSaleHint")}</span>
-        </label>
-        <Switch id={`sales-enable-${entryUuid}`} checked={draft !== null} disabled={busy || !current.can_offer} onCheckedChange={toggle} />
-      </div>
+      {current.can_offer && (
+        <div className="flex items-start justify-between gap-4">
+          <label htmlFor={`sales-enable-${entryUuid}`}>
+            <span className="block font-medium">{t("sales.forSale")}</span>
+            <span className="block text-muted-foreground">{t("sales.forSaleHint")}</span>
+          </label>
+          <Switch id={`sales-enable-${entryUuid}`} checked={draft !== null} disabled={busy} onCheckedChange={toggle} />
+        </div>
+      )}
 
-      {!current.can_offer && <p className="text-muted-foreground">{t("sales.cantOffer")}</p>}
+      {canEdit && !current.can_offer && <p className="text-muted-foreground">{t("sales.cantOffer")}</p>}
       {current.is_public && (draft || current.can_offer) && <p className="text-muted-foreground">{t("sales.publicHint")}</p>}
       {kits.length > 0 && (
         <p className="break-words">
