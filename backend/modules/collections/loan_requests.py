@@ -26,10 +26,10 @@ from account_auth.role_views import publishing_action
 from account_auth.roles import members_who_may
 from account_auth.services import notify_users
 from modules import lending
-from modules.lending import BookingState
 from modules.visitor_requests import (
     AcceptSerializer,
     NewVisitorRequestSerializer,
+    RequestState,
     chosen_items,
     deciding,
     delete_after_retention,
@@ -56,32 +56,6 @@ NOT_PUBLIC = ("members_decide", "request_retention_days")
 REQUEST_UUID = r"requests/(?P<request_uuid>[0-9a-f-]{36})"
 
 
-class RequestState:
-    """What became of an item of a request: the decision, or once accepted what became of the booking."""
-
-    OPEN = "open"
-    DECLINED = "declined"
-    # Accepted and not lent out yet, or nobody knows because lending is disabled.
-    ACCEPTED = "accepted"
-    LENT = "lent"
-    RETURNED = "returned"
-    CANCELLED = "cancelled"
-    EXPIRED = "expired"
-
-    FINISHED = frozenset({DECLINED, RETURNED, CANCELLED, EXPIRED})
-    # The state of a request is the first one that one of its items has. It is finished once all of them are.
-    BY_PRIORITY = (OPEN, LENT, ACCEPTED, RETURNED, EXPIRED, CANCELLED, DECLINED)
-
-
-_BOOKING_STATES = {
-    BookingState.LENT: RequestState.LENT,
-    BookingState.RETURNED: RequestState.RETURNED,
-    BookingState.CANCELLED: RequestState.CANCELLED,
-    BookingState.GONE: RequestState.CANCELLED,
-    BookingState.EXPIRED: RequestState.EXPIRED,
-}
-
-
 def load_states(loan_requests):
     """Set ``state`` on the requests and on their items, and return the requests as a list."""
     loan_requests = list(loan_requests)
@@ -96,7 +70,7 @@ def load_states(loan_requests):
         for item in loan_request.items.all():
             item.state = _item_state(loan_request.status, item, bookings)
             states.add(item.state)
-        loan_request.state = next(state for state in RequestState.BY_PRIORITY if state in states)
+        loan_request.state = RequestState.of_request(states)
     return loan_requests
 
 
@@ -113,7 +87,7 @@ def _item_state(status, item, bookings):
         return RequestState.EXPIRED if item.is_over() else RequestState.OPEN
     if status == LoanRequest.Status.DECLINED or not item.booking_reference:
         return RequestState.DECLINED
-    return _BOOKING_STATES.get(bookings.get(item.booking_reference), RequestState.ACCEPTED)
+    return RequestState.of_booking(bookings.get(item.booking_reference))
 
 
 def open_requests():

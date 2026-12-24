@@ -10,6 +10,8 @@ from .models import (
     LoanCheck,
     LoanSettings,
     Reservation,
+    ReservationRequest,
+    ReservationRequestItem,
 )
 
 
@@ -36,7 +38,22 @@ class ReservationAdmin(admin.ModelAdmin):
     list_display = ("entry", "quantity", "starts_on", "ends_on", "reserved_by", "cancelled_at", "loan")
     list_filter = ("starts_on", "cancelled_at")
     search_fields = ("entry__name", "reserved_by__username", "reserved_by__email")
-    raw_id_fields = ("entry", "loan")
+    raw_id_fields = ("entry", "loan", "request_item")
+
+
+class ReservationRequestItemInline(admin.TabularInline):
+    model = ReservationRequestItem
+    raw_id_fields = ("entry", "kit")
+    extra = 0
+
+
+@admin.register(ReservationRequest)
+class ReservationRequestAdmin(admin.ModelAdmin):
+    list_display = ("requested_by", "inventory", "starts_on", "ends_on", "status")
+    list_filter = ("status", "starts_on")
+    search_fields = ("requested_by__username", "requested_by__email", "items__name")
+    raw_id_fields = ("requested_by", "decided_by")
+    inlines = (ReservationRequestItemInline,)
 
 
 @admin.register(LoanSettings)

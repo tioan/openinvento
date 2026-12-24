@@ -358,7 +358,10 @@ class CalendarItemSerializer(serializers.Serializer):
 class LoanSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoanSettings
-        fields = ("show_names", "lending_checklists", "return_checklists", "ask_on_return", "only_own_returns", "reminder_days")
+        fields = (
+            "show_names", "lending_checklists", "return_checklists", "ask_on_return", "only_own_returns", "reminder_days",
+            "members_can_ask", "only_admins_decide", "only_editors_hand_out",
+        )
 
 
 class ChecklistItemSerializer(serializers.ModelSerializer):

@@ -16,6 +16,7 @@ from .availability import (
     Line,
     available,
     capacity,
+    from_today,
     held_loans,
     locked_entries,
     require_available,
@@ -28,18 +29,13 @@ from .availability import (
 from .models import Kit, KitLoan, Loan, Reservation
 
 
-def _from_today(starts_on, ends_on):
-    """The part of the period that is left. The last day can be yesterday here while it is still today for the user."""
-    return min(max(starts_on, today()), ends_on), ends_on
-
-
 def free_pieces(entry, starts_on, ends_on):
-    return available(entry, *_from_today(starts_on, ends_on), usages(entry))
+    return available(entry, *from_today(starts_on, ends_on), usages(entry))
 
 
 def free_pieces_by_entry(entries, starts_on, ends_on):
     taken = usages_by_entry([entry.pk for entry in entries])
-    return {entry.pk: available(entry, *_from_today(starts_on, ends_on), taken[entry.pk]) for entry in entries}
+    return {entry.pk: available(entry, *from_today(starts_on, ends_on), taken[entry.pk]) for entry in entries}
 
 
 def unreserved_pieces(entry):
@@ -115,7 +111,7 @@ def book(entry, user, starts_on, ends_on, quantity, notes):
     with locked_entries([entry.pk]) as entries:
         if entry.pk not in entries:
             raise api_error(ApiError.ENTRY_NOT_AVAILABLE, params={"available": 0})
-        starts_on, ends_on = _from_today(starts_on, ends_on)
+        starts_on, ends_on = from_today(starts_on, ends_on)
         require_available(entries[entry.pk], starts_on, ends_on, quantity)
         reservation = Reservation.objects.create(
             entry=entries[entry.pk], reserved_by=user, quantity=quantity, starts_on=starts_on, ends_on=ends_on,
@@ -128,7 +124,7 @@ def _groups(lines):
     """The pieces each line needs. Those of a kit belong together."""
     return [
         [
-            Line(entry, *_from_today(line.starts_on, line.ends_on), quantity)
+            Line(entry, *from_today(line.starts_on, line.ends_on), quantity)
             for entry, quantity in (line.kit.items if isinstance(line, KitLine) else [(line.entry, line.quantity)])
         ]
         for line in lines
@@ -197,16 +193,21 @@ def booking_states(references):
     for reservation in Reservation.objects.filter(
         Q(pk__in=single) | Q(kit_loan__in=kit_loans),
     ).select_related("loan"):
-        state = _state(reservation)
+        state = booking_state(reservation)
         found.setdefault(str(reservation.pk), set()).add(state)
         found.setdefault(f"{KIT_PREFIX}{reservation.kit_loan_id}", set()).add(state)
     return {
-        reference: next((state for state in KIT_STATES if state in found.get(reference, ())), BookingState.GONE)
+        reference: state_of_several(found.get(reference, ()))
         for reference in references
     }
 
 
-def _state(reservation):
+def state_of_several(states):
+    """The state of a booking whose reservations have these states."""
+    return next((state for state in KIT_STATES if state in states), BookingState.GONE)
+
+
+def booking_state(reservation):
     if reservation.loan is not None:
         return BookingState.RETURNED if reservation.loan.is_returned else BookingState.LENT
     if reservation.cancelled_at is not None:

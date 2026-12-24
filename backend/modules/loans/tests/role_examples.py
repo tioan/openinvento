@@ -10,7 +10,16 @@ from account_auth.tests.tests_role_routes import Case, png
 from inventory.models import InventoryEntry
 
 from ..availability import today
-from ..models import Checklist, Kit, KitLoan, Loan, LoanCheck, LoanPhoto, Reservation
+from ..models import (
+    Checklist,
+    Kit,
+    KitLoan,
+    Loan,
+    LoanCheck,
+    LoanPhoto,
+    Reservation,
+    ReservationRequest,
+)
 
 WITHOUT_ROLE = {
     "ICalFeedView": "no account, the link belongs to a member",
@@ -19,7 +28,7 @@ WITHOUT_ROLE = {
 
 def set_up(world):
     create = InventoryEntry.objects.create
-    world.loans, world.reservations, world.kit_loans, world.loan_photos = {}, {}, {}, {}
+    world.loans, world.reservations, world.kit_loans, world.loan_photos, world.requests = {}, {}, {}, {}, {}
     world.camera = create(inventory=world.inventory, type="article", name="Camera", quantity=50)
     world.kit = Kit.objects.create(inventory=world.inventory, name="Film set")
     world.kit.items.create(entry=world.camera, quantity=1)
@@ -35,6 +44,11 @@ def set_up(world):
         Loan.objects.create(entry=world.camera, lent_by=user, kit_loan=world.kit_loans[key])
         returned = Loan.objects.create(entry=world.camera, lent_by=user, returned_at=timezone.now())
         world.loan_photos[key] = LoanPhoto.objects.create(loan=returned, image=ContentFile(png(), name="photo.png"))
+        if user:
+            world.requests[key] = ReservationRequest.objects.create(
+                inventory=world.inventory, requested_by=user, starts_on=today(), ends_on=today(),
+            )
+            world.requests[key].items.create(entry=world.camera, name="Camera")
     world.problem = LoanCheck.objects.create(
         loan=world.loan_photos[None].loan, kind="return", state="problem", text="Lens", required=False, position=0,
     )
@@ -56,6 +70,7 @@ def cases(world, user):
     problem = {"items": [{"text": "Charged"}]}
     image = lambda: {"image": SimpleUploadedFile("photo.png", png(), content_type="image/png")}
     settings, feed = f"/api/loans/settings/{inventory}/", f"/api/loans/feed/{inventory}/"
+    requests = "/api/loans/requests/"
     reservations, kits, checklists = "/api/loans/reservations/", "/api/loans/kits/", "/api/loans/checklists/"
     return {
         "LoanViewSet.list": Case("read", "get", "/api/loans/", for_everybody=True),
@@ -91,6 +106,9 @@ def cases(world, user):
         "ReservationViewSet.lend": Case("borrow", "post", f"{reservations}{reservation}/lend/"),
         "ReservationViewSet.lend of somebody who left": Case("edit", "post", f"{reservations}{left_reservation}/lend/"),
         "ReservationViewSet.lend_several": Case("borrow", "post", f"{reservations}lend/", {"reservations": [reservation]}),
+        "ReservationRequestViewSet.list": Case("read", "get", requests, for_everybody=True),
+        "ReservationRequestViewSet.create": Case("read", "post", requests, {"inventory": inventory, **items, **days}),
+        "ReservationRequestViewSet.destroy": Case("read", "delete", f"{requests}{world.requests[own].pk}/"),
         "EntryLoansView.GET": Case("read", "get", f"/api/loans/entries/{camera}/"),
         "LoanSettingsView.GET": Case("read", "get", settings),
         "LoanSettingsView.PATCH": Case("admin", "patch", settings, {"show_names": True}),

@@ -1,5 +1,7 @@
 """What a member may see and change of the loans and reservations of others."""
 
+from django.db.models import Q
+
 from account_auth import roles
 from modules.member_things import MemberThing
 
@@ -35,6 +37,16 @@ class LoanAccess:
             return self._may_do(entry, "borrow")
         return self._may_do(entry, "edit") and self._has_left(entry, user_id)
 
+    def members_can_ask(self, inventory):
+        return self._settings_of(inventory.pk).members_can_ask
+
+    def can_decide(self, request):
+        """Accept or decline a request of a member."""
+        return self._may_do(request, self.deciding_action(request))
+
+    def deciding_action(self, request):
+        return "admin" if self._settings_of(request.inventory_id).only_admins_decide else "edit"
+
     def visible_name(self, entry, user):
         if user is None or not (self.is_own(user.pk) or self._settings_of(entry.inventory_id).show_names):
             return None
@@ -64,6 +76,15 @@ class LoanAccess:
             found = LoanSettings.objects.filter(inventory=inventory_id).first()
             self._settings[inventory_id] = found or LoanSettings(inventory_id=inventory_id)
         return self._settings[inventory_id]
+
+
+def decided_inventories(user):
+    """The inventories in which the user decides on requests of members, like LoanAccess.can_decide()."""
+    strict = LoanSettings.objects.filter(only_admins_decide=True).values("inventory")
+    admins = roles.memberships_for("admin").values("pk")
+    return roles.memberships_for("edit").filter(
+        Q(pk__in=admins) | ~Q(inventory__in=strict), customuser=user,
+    ).values("inventory")
 
 
 def open_loans(inventory_id):

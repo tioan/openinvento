@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .request_views import ReservationRequestViewSet
 from .views import (
     ApplicableChecklistView,
     CalendarFeedView,
@@ -20,6 +21,7 @@ from .views import (
 router = DefaultRouter()
 # Before the loans: their detail route /<id>/ would match these paths too.
 router.register("reservations", ReservationViewSet, basename="reservation")
+router.register("requests", ReservationRequestViewSet, basename="reservation-request")
 router.register("checklists", ChecklistViewSet, basename="checklist")
 router.register("problems", ProblemViewSet, basename="problem")
 router.register("kits", KitViewSet, basename="kit")
