@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next"
 import { useParams } from "react-router"
 
+import { requestState } from "@/components/visitor-requests/decisions"
 import RequestStatusView from "@/components/visitor-requests/RequestStatusView"
 
 import { collectionErrorMessage, collectionsApi } from "./api"
 import { loanRequestStore } from "./loan-request-store"
-import { allDays, itemDays, itemName, requestState } from "./request-items"
+import { allDays, itemDays, itemName } from "./request-items"
 
 /** The private link of a visitor who asked to borrow an entry, at /public/collections/requests/<token>. */
 export default function PublicRequestPage() {

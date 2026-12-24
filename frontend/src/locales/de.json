@@ -1170,7 +1170,12 @@
         "kit_empty": "Dieses Kit hat keine Objekte.",
         "kit_item_not_available": "Es wurde nichts verliehen: Von {{item}} sind in diesem Zeitraum nur {{available}} frei.",
         "reservation_closed": "Diese Reservierung wurde storniert, schon verliehen oder ist vorbei.",
-        "reservation_not_due": "Diese Reservierung hat noch nicht begonnen."
+        "reservation_not_due": "Diese Reservierung hat noch nicht begonnen.",
+        "loan_requests_disabled": "Anfragen sind in diesem Inventar ausgeschaltet.",
+        "loan_requests_full": "Du hast schon {{max}} offene Anfragen. Zieh eine zurück oder warte auf eine Antwort.",
+        "loan_request_closed": "Diese Anfrage wurde inzwischen beantwortet oder zurückgezogen.",
+        "loan_request_all_or_nothing": "Das Mitglied braucht alles zusammen. Ein Teil davon lässt sich nicht annehmen.",
+        "loan_request_not_bookable": "Es ist nicht mehr in diesem Inventar. Du kannst nur ablehnen."
       },
       "create": "Fehler beim Erfassen der Ausleihe.",
       "feed": "Fehler beim Laden oder Ändern des Kalender-Links.",
@@ -1188,7 +1193,11 @@
       "resolve": "Fehler beim Speichern. Bitte versuche es noch einmal.",
       "return": "Fehler beim Markieren der Rückgabe.",
       "returnNote": "Es konnte nicht alles gespeichert werden. Bitte versuche es noch einmal.",
-      "settings": "Fehler beim Speichern der Einstellung."
+      "settings": "Fehler beim Speichern der Einstellung.",
+      "ask": "Fehler beim Senden der Anfrage.",
+      "decide": "Fehler beim Beantworten der Anfrage.",
+      "loadRequests": "Fehler beim Laden der Anfragen.",
+      "removeRequest": "Fehler beim Entfernen der Anfrage."
     },
     "feed": {
       "active": "Dein Link ist seit {{date}} aktiv. Er wurde nur beim Erstellen angezeigt.",
@@ -1310,7 +1319,13 @@
       "showNames": "Zeigen, wer verleiht und reserviert",
       "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat.",
       "onlyOwnReturns": "Mitglieder geben nur eigene Sachen zurück",
-      "onlyOwnReturnsHint": "Sonst kann, wer Einträge bearbeiten darf, auch Ausleihen anderer zurückgeben und ihre Reservierungen stornieren. Die Betroffenen bekommen eine Benachrichtigung. Sachen von ausgetretenen Mitgliedern lassen sich immer zurückgeben."
+      "onlyOwnReturnsHint": "Sonst kann, wer Einträge bearbeiten darf, auch Ausleihen anderer zurückgeben und ihre Reservierungen stornieren. Die Betroffenen bekommen eine Benachrichtigung. Sachen von ausgetretenen Mitgliedern lassen sich immer zurückgeben.",
+      "membersCanAsk": "Mitglieder ohne Ausleihrecht können anfragen",
+      "membersCanAskHint": "Wer das Inventar nur ansehen darf, kann dann Objekte und Sets anfragen. Jemand nimmt an oder lehnt ab. Wenn du das ausschaltest, lassen sich offene Anfragen weiter beantworten.",
+      "onlyAdminsDecide": "Nur Admins entscheiden über Anfragen",
+      "onlyAdminsDecideHint": "Sonst entscheidet auch, wer Einträge bearbeiten darf. Im eigenen Namen ausleihen können diese Mitglieder trotzdem.",
+      "onlyEditorsHandOut": "Angefragtes nur durch Bearbeitende und Admins ausgeben",
+      "onlyEditorsHandOutHint": "Sonst kann das Mitglied es nach der Zusage ab dem ersten Tag auch selbst ausleihen."
     },
     "title": "Ausleihen",
     "unknownItem": "Inventarobjekt",
@@ -1343,6 +1358,51 @@
         "return": "Jeder Scan: zurückgeben"
       },
       "returnedMeanwhile": "Es wurde inzwischen zurückgegeben. Die Ausleihe bleibt deshalb erfasst."
+    },
+    "requests": {
+      "title": "Anfragen",
+      "own": "Deine Anfragen",
+      "ask": "Ausleihen anfragen",
+      "formHint": "Wer über Ausleihen entscheidet, antwortet dir, und du bekommst eine Benachrichtigung. Dein Name und deine Nachricht sind dort sichtbar.",
+      "byName": "angefragt von {{name}}",
+      "answered_one": "{{count}} beantwortete Anfrage",
+      "answered_other": "{{count}} beantwortete Anfragen",
+      "state": {
+        "open": "Wartet auf Antwort",
+        "accepted": "Angenommen",
+        "partly": "Teilweise angenommen",
+        "declined": "Abgelehnt",
+        "lent": "Ausgeliehen",
+        "returned": "Zurückgegeben",
+        "cancelled": "Storniert",
+        "expired": "Abgelaufen"
+      },
+      "free": "An diesen Tagen frei",
+      "notFree": "An diesen Tagen nicht frei (noch verfügbar: {{available}})",
+      "answerLabel": "Nachricht an das Mitglied (optional)",
+      "acceptHint": "Damit wird es im Namen des Mitglieds reserviert. Das Mitglied bekommt eine Benachrichtigung.",
+      "acceptHintItems": "Was du ankreuzt, wird im Namen des Mitglieds reserviert, der Rest wird abgelehnt. Das Mitglied bekommt eine Benachrichtigung.",
+      "acceptHintSeveral": "Damit wird alles im Namen des Mitglieds reserviert. Das Mitglied bekommt eine Benachrichtigung.",
+      "declineHint": "Es wird nichts reserviert. Das Mitglied bekommt eine Benachrichtigung.",
+      "acceptPlaceholder": "Zum Beispiel, wo und wann die Abholung möglich ist",
+      "declinePlaceholder": "Zum Beispiel, an welchen Tagen es ginge",
+      "acceptAndHandOut": "Annehmen und ausgeben",
+      "handOut": "An {{name}} ausgeben",
+      "editorHandsOut": "Jemand mit der Rolle „Bearbeiten“ oder „Admin“ gibt es an dich aus.",
+      "withdrawConfirm": "Diese Anfrage zurückziehen? Sie wird gelöscht.",
+      "missing": {
+        "title": "Nicht mehr alles ist frei",
+        "description": "Es wurde noch nichts angenommen. Diese Objekte sind an den gewünschten Tagen nicht frei:",
+        "some": "nur {{available}} frei",
+        "needsEverything": "Das Mitglied braucht alles zusammen. Ein Teil davon lässt sich nicht annehmen.",
+        "rest": "Du kannst den Rest ohne sie annehmen: {{items}}.",
+        "acceptRest": "Rest annehmen"
+      },
+      "askRest": {
+        "description": "Es wurde noch nichts gesendet. Diese Objekte sind in diesem Zeitraum nicht frei:",
+        "rest": "Du kannst den Rest ohne sie anfragen: {{items}}.",
+        "submit": "Rest anfragen"
+      }
     }
   },
   "manageCodes": {
@@ -1536,7 +1596,10 @@
         "stocktake_due": "Ein Bereich sollte wieder geprüft werden",
         "update_available": "Neue Versionen von OpenInvento (für Administratoren)",
         "loan_returned": "Jemand anderes hat deine Ausleihe zurückgegeben",
-        "reservation_cancelled": "Jemand anderes hat deine Reservierung storniert"
+        "reservation_cancelled": "Jemand anderes hat deine Reservierung storniert",
+        "reservation_requested": "Ein Mitglied möchte etwas ausleihen",
+        "reservation_request_decided": "Deine Ausleihanfrage wurde beantwortet",
+        "loan_handed_out": "Dir wurde etwas ausgegeben"
       },
       "kindsTitle": "Was du hier bekommst",
       "lastFailed": "Die letzte Benachrichtigung konnte nicht gesendet werden: {{error}}",

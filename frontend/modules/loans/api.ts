@@ -147,14 +147,55 @@ export type Reservation = {
   is_own: boolean
   // Whether the user may cancel it.
   can_change: boolean
-  // Whether the user may pick it up. Nobody can do that for another member, so nothing is lent out in a wrong name.
+  // Whether the user may turn it into a loan. For another member only if it comes from an accepted request.
   can_lend: boolean
+  // Whether it then is the loan of the other member, whose name is known.
+  hands_out: boolean
   // Null for reservations of other members, unless the inventory shows the names.
   reserved_by_name: string | null
   // The reservations of a reserved kit share this id and name.
   kit_loan: number | null
   kit_name: string | null
   created_at: string
+}
+
+export type RequestState = "open" | "accepted" | "declined" | "lent" | "returned" | "cancelled" | "expired"
+
+/** One entry or kit that a member asks for. */
+export type ReservationRequestItem = {
+  id: number
+  // Null for a kit, and once the entry is gone.
+  entry: string | null
+  kit: number | null
+  name: string
+  quantity: number
+  state: RequestState
+  can_accept: boolean
+  // Null if it can't be accepted, or the user doesn't decide.
+  free_pieces: number | null
+  // What it became once it was accepted, several for a kit.
+  reservations: number[]
+}
+
+/** A member without the right to lend asks for something. Only they and those who decide see it. */
+export type ReservationRequest = {
+  id: number
+  inventory: string
+  items: ReservationRequestItem[]
+  starts_on: string
+  ends_on: string
+  message: string
+  // It can only be accepted as a whole.
+  needs_everything: boolean
+  state: RequestState
+  answer: string
+  created_at: string
+  decided_at: string | null
+  is_own: boolean
+  // Whether the user can answer it now.
+  can_decide: boolean
+  can_accept: boolean
+  requested_by_name: string
 }
 
 /** An open loan of an entry, as every member of its inventory sees it. */
@@ -209,6 +250,11 @@ export type LoanSettings = {
   ask_on_return: boolean
   // Whether everybody gives back and cancels only their own.
   only_own_returns: boolean
+  // Whether members without the right to lend can ask for something.
+  members_can_ask: boolean
+  only_admins_decide: boolean
+  // Whether the member can't turn an accepted request into a loan themselves.
+  only_editors_hand_out: boolean
   reminder_days: (typeof REMINDER_DAYS)[number]
 }
 
@@ -274,6 +320,14 @@ export const loansApi = {
   lendReservations: (reservations: number[], checklist: ChecklistAnswer[]) =>
     postData<Loan[]>("/api/loans/reservations/lend/", { reservations, checklist }),
   lendReservation: (id: number, checklist: ChecklistAnswer[]) => postData<Loan>(`/api/loans/reservations/${id}/lend/`, { checklist }),
+  listRequests: (inventory: string) => fetchData<ReservationRequest[]>(`/api/loans/requests/?inventory=${encodeURIComponent(inventory)}`),
+  ask: (payload: SeveralPayload & Pick<ReservationRequest, "inventory" | "starts_on" | "ends_on" | "message" | "needs_everything">) =>
+    postData<ReservationRequest>("/api/loans/requests/", payload),
+  // Withdraws an open one, or takes a finished one off the list.
+  removeRequest: (id: number) => deleteData<void>(`/api/loans/requests/${id}/`),
+  // The items that aren't chosen are declined.
+  acceptRequest: (id: number, items: number[], answer: string) => postData<ReservationRequest>(`/api/loans/requests/${id}/accept/`, { items, answer }),
+  declineRequest: (id: number, answer: string) => postData<ReservationRequest>(`/api/loans/requests/${id}/decline/`, { answer }),
   listChecklists: (inventory: string) => fetchData<Checklist[]>(`/api/loans/checklists/?inventory=${encodeURIComponent(inventory)}`),
   createChecklist: (checklist: ChecklistPayload & { kind: ChecklistKind } & Partial<ChecklistPlace>) => postData<Checklist>("/api/loans/checklists/", checklist),
   updateChecklist: (id: number, checklist: ChecklistPayload) => patchData<Checklist>(`/api/loans/checklists/${id}/`, checklist),
@@ -299,12 +353,14 @@ export const loansApi = {
 }
 
 // The server answers in English with a code; these are translated, everything else gets the fallback text.
-const ERROR_CODES = ["entry_not_available", "entries_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty", "entry_held", "entry_held_for_buyer", "checklist_incomplete", "checklist_changed", "checklist_exists"]
+const ERROR_CODES = ["entry_not_available", "entries_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty", "entry_held", "entry_held_for_buyer", "checklist_incomplete", "checklist_changed", "checklist_exists", "loan_requests_disabled", "loan_requests_full", "loan_request_closed", "loan_request_all_or_nothing", "loan_request_not_bookable"]
 
 type ErrorPayload = {
   code?: string
   params?: {
     available?: number
+    // How many open requests a member can have.
+    max?: number
     from?: string
     item?: string
     // The index is the place in the request.
@@ -320,6 +376,15 @@ const errorPayload = (reason: unknown) => reason instanceof ApiError ? reason.pa
 function missingItems(reason: unknown): MissingItem[] {
   const { items = [], kits = [] } = errorPayload(reason)?.params ?? {}
   return [...items, ...kits.map(({ name, item, available }) => ({ name: `${name}: ${item}`, available }))]
+}
+
+/** Which of the chosen items of a request aren't free, by their place among all of them. */
+export function notFreeOf(reason: unknown, chosen: Pick<ReservationRequestItem, "kit">[]) {
+  const payload = errorPayload(reason)
+  if (payload?.code !== "entries_not_available") return []
+  const places = (ofKits: boolean) => chosen.flatMap((item, index) => (item.kit !== null) === ofKits ? [index] : [])
+  const kits = new Map((payload.params?.kits ?? []).map(({ index }) => [index, { index: places(true)[index], available: 0 }]))
+  return [...(payload.params?.items ?? []).map(({ index, available }) => ({ index: places(false)[index], available })), ...kits.values()]
 }
 
 /** What can still be booked without the items and kits that aren't free, or null if that isn't the reason or nothing is left. */
@@ -347,6 +412,7 @@ export function loanErrorMessage(t: TFunction, language: string, reason: unknown
   return t(`loans.errors.codes.${payload.code}`, {
     item: payload.params?.item ?? "",
     available: payload.params?.available ?? 0,
+    max: payload.params?.max ?? 0,
     items: new Intl.ListFormat(language).format(items),
     date: payload.params?.from ? formatDays(language, payload.params.from, payload.params.from) : "",
   })

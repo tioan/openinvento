@@ -51,6 +51,13 @@ class LoanAccess:
             return self.user
         return reservation.reserved_by
 
+    def hands_out(self, reservation):
+        """Whether lending it makes it the loan of somebody else."""
+        return (
+            not self.is_own(reservation.reserved_by_id) and self.can_lend(reservation)
+            and not self._has_left(reservation.entry, reservation.reserved_by_id)
+        )
+
     def reserved_by_name(self, reservation):
         """Whoever can hand something out has to know to whom, also where names are hidden."""
         user = reservation.reserved_by

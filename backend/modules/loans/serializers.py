@@ -247,6 +247,7 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
     is_own = serializers.SerializerMethodField()
     can_change = serializers.SerializerMethodField()
     can_lend = serializers.SerializerMethodField()
+    hands_out = serializers.SerializerMethodField()
     reserved_by_name = serializers.SerializerMethodField()
     # The reservations of one kit share its kit_loan.
     kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
@@ -255,7 +256,7 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
         model = Reservation
         fields = (
             "id", "entry", "entry_name", "entry_type", "quantity", "starts_on", "ends_on", "notes",
-            "is_own", "can_change", "can_lend", "reserved_by_name", "created_at", "kit_loan", "kit_name",
+            "is_own", "can_change", "can_lend", "hands_out", "reserved_by_name", "created_at", "kit_loan", "kit_name",
         )
         read_only_fields = ("id", "created_at", "kit_loan")
 
@@ -267,6 +268,9 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
 
     def get_can_lend(self, reservation):
         return self.context["access"].can_lend(reservation)
+
+    def get_hands_out(self, reservation):
+        return self.context["access"].hands_out(reservation)
 
     def get_reserved_by_name(self, reservation):
         return self.context["access"].reserved_by_name(reservation)

@@ -301,6 +301,22 @@ class HandOutTests(DecisionTestCase):
         # Like every reservation of somebody who left: it is a loan of whoever lends it.
         self.assertEqual(Loan.objects.get().lent_by, self.user)
 
+    def test_whose_loan_it_becomes(self):
+        """The page names the member on the button, but not if it becomes the loan of the user."""
+        self.reserved(self.box, start=0)
+        self.client.post(RESERVATIONS, {
+            "entry": str(self.projector.pk), "quantity": 1, "starts_on": self.day(0), "ends_on": self.day(1),
+        }, format="json")
+
+        def handed_out(client):
+            found = client.get(RESERVATIONS, {"inventory": str(self.inventory.pk)}).data
+            return {item["entry_name"]: item["hands_out"] for item in found}
+
+        self.assertEqual(handed_out(self.client), {"Tent box": True, "Projector": False})
+        self.assertEqual(handed_out(self.viewer), {"Tent box": False, "Projector": False})
+        self.inventory.users.remove(self.other)
+        self.assertEqual(handed_out(self.client), {"Tent box": False, "Projector": False})
+
     def test_names_for_whoever_can_hand_it_out(self):
         borrower = self.client_of(self.member("bo", InventoryRole.BORROWER))
         self.reserved(self.projector, start=1, end=2)

@@ -5,11 +5,13 @@ import { ArchiveIcon, CalendarDaysIcon, PackageIcon, HandCoinsIcon, ListChecksIc
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import SwitchField from "@/components/visitor-requests/SwitchField"
 import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
-import { loanErrorMessage, loansApi, partialBooking, severalPayload, type ChecklistAnswer, type ChecklistTarget, type ItemLine, type Kit, type Loan, type MissingItem, type Problem, type Reservation } from "./api"
+import { loanErrorMessage, loansApi, partialBooking, severalPayload, type ChecklistAnswer, type ChecklistTarget, type ItemLine, type Kit, type Loan, type MissingItem, type Problem, type Reservation, type ReservationRequest } from "./api"
 import { today } from "./dates"
 import ItemLines from "./ItemLines"
 import KitLoanGroup from "./KitLoanGroup"
@@ -17,6 +19,7 @@ import LoanChecks from "./LoanChecks"
 import LoanSettingsSection from "./LoanSettingsSection"
 import MissingItemsDialog from "./MissingItemsDialog"
 import ProblemList from "./ProblemList"
+import RequestList from "./RequestList"
 import ReservationList from "./ReservationList"
 import { addPhotos, type ReturnNote } from "./return-notes"
 import ReturnNoteDialog from "./ReturnNoteDialog"
@@ -44,7 +47,14 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const canBorrow = useCan("borrow", inventory)
   const canEdit = useCan("edit", inventory)
   const isAdmin = useCan("admin", inventory)
-  const [mode, setMode] = useState<"lend" | "reserve">("lend")
+  // Whoever may not lend asks somebody who decides, if the inventory allows it.
+  const mustAsk = useCan("read", inventory) && !canBorrow
+  const [canAsk, setCanAsk] = useState(false)
+  const [chosenMode, setMode] = useState<"lend" | "reserve">("lend")
+  const mode = canBorrow ? chosenMode : "ask"
+  const [requests, setRequests] = useState<ReservationRequest[]>([])
+  const [message, setMessage] = useState("")
+  const [needsEverything, setNeedsEverything] = useState(false)
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [problems, setProblems] = useState<Problem[]>([])
   const [startsOn, setStartsOn] = useState("")
@@ -68,6 +78,8 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const { withChecklist, dialog } = useChecklist()
   const openLoans = loans.filter((loan) => loan.returned_at === null)
   const selection = useSelection(openLoans)
+  const ownRequests = requests.filter((request) => request.is_own)
+  const otherRequests = requests.filter((request) => !request.is_own)
   const noted = loans.find((loan) => loan.id === notedId)
   const busy = saving || returningId !== null || returningSelected
 
@@ -86,7 +98,8 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
       Promise.all([inventoryApi.listArticles(), inventoryApi.listBoxes(), inventory ? loansApi.listKits(inventory) : []]),
       inventory ? loansApi.listReservations(inventory) : [],
       inventory ? loansApi.listProblems({ inventory }) : [],
-    ]).then(([loanResult, inventoryResult, reservationResult, problemResult]) => {
+      inventory ? loansApi.listRequests(inventory) : [],
+    ]).then(([loanResult, inventoryResult, reservationResult, problemResult, requestResult]) => {
       // A newer load has started, for example after the next problem was resolved.
       if (thisLoad !== latestLoad.current) return
       let nextError: string | null = null
@@ -112,12 +125,25 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
       } else {
         nextError ??= t("loans.errors.problemLoad")
       }
+      if (requestResult.status === "fulfilled") {
+        setRequests(requestResult.value)
+      } else {
+        nextError ??= t("loans.errors.loadRequests")
+      }
       setError(nextError)
       setLoading(false)
     })
   }, [t, inventory])
 
   useEffect(() => { void load() }, [load])
+
+  useEffect(() => {
+    if (!inventory || !mustAsk) return
+    let active = true
+    // Without the settings, the form stays hidden. The rest of the page works without it.
+    loansApi.getSettings(inventory).then((settings) => { if (active) setCanAsk(settings.members_can_ask) }).catch(() => undefined)
+    return () => { active = false }
+  }, [inventory, mustAsk])
 
   // The message is at the top, the button that caused it may be far down the list.
   const errorRef = useRef<HTMLParagraphElement>(null)
@@ -128,12 +154,17 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     if (lines.length > 0) void book(lines)
   }
 
-  /** Lends out or reserves everything, or nothing: then the result says what could be booked without the missing items. */
-  async function bookAll(chosen: ItemLine[], answers: ChecklistAnswer[]): Promise<Loan[] | Reservation[] | PartialBooking> {
+  /** Lends out, reserves or asks for everything, or nothing: then the result says what could be booked without the missing items. */
+  async function bookAll(chosen: ItemLine[], answers: ChecklistAnswer[]): Promise<Loan[] | Reservation[] | ReservationRequest[] | PartialBooking> {
     const payload = severalPayload(chosen)
     // A single item keeps its own call: that one also lends out what is only taken by other loans.
     const single = chosen.length === 1 ? payload.items.at(0) : undefined
+    const everything = needsEverything && chosen.length > 1
     try {
+      if (mode === "ask") {
+        if (!inventory) return []
+        return [await loansApi.ask({ ...payload, inventory, starts_on: startsOn, ends_on: endsOn, message: message.trim(), needs_everything: everything })]
+      }
       if (mode === "reserve") {
         const common = { starts_on: startsOn, ends_on: endsOn, notes }
         return single ? [await loansApi.reserve({ ...single, ...common })] : await loansApi.reserveSeveral({ ...payload, ...common })
@@ -144,7 +175,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
       return created
     } catch (reason) {
       const remaining = partialBooking(reason, chosen.filter((line) => !isKit(line)), chosen.filter(isKit))
-      if (!remaining) throw reason
+      if (!remaining || (mode === "ask" && everything)) throw reason
       const parts = kits.filter((kit) => remaining.rest.some((line) => isKit(line) && line.entry === String(kit.id))).flatMap((kit) => kit.items)
       return { ...remaining, answers: answers.filter(({ entry }) => [...remaining.rest, ...parts].some((item) => item.entry === entry)) }
     }
@@ -157,7 +188,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     try {
       const payload = severalPayload(chosen)
       const target = { entry: payload.items.map((item) => item.entry), kit: payload.kits }
-      const result = mode === "reserve" || answers
+      const result = mode !== "lend" || answers
         ? await bookAll(chosen, answers ?? [])
         : await withChecklist("lend", target, "loans.errors.create", (checklist) => bookAll(chosen, checklist))
       if (!result) return
@@ -166,15 +197,18 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
         return
       }
       if (mode === "reserve" && inventory) setReservations(await loansApi.listReservations(inventory))
+      if (mode === "ask" && inventory) setRequests(await loansApi.listRequests(inventory))
       setPartial(null)
       setLines([])
       setDueAt("")
       setStartsOn("")
       setEndsOn("")
       setNotes("")
+      setMessage("")
+      setNeedsEverything(false)
     } catch (reason) {
       setPartial(null)
-      setError(loanErrorMessage(t, i18n.language, reason, mode === "reserve" ? "loans.errors.reserve" : "loans.errors.create"))
+      setError(loanErrorMessage(t, i18n.language, reason, { lend: "loans.errors.create", reserve: "loans.errors.reserve", ask: "loans.errors.ask" }[mode]))
     } finally {
       setSaving(false)
     }
@@ -232,27 +266,29 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     }>
       <div className="mx-auto flex w-full flex-col gap-8">
         {error && <p ref={errorRef} className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
-        {canBorrow && (
+        {(canBorrow || (mustAsk && canAsk)) && (
           <section className="rounded-xl border bg-card p-5">
             <div className="mb-5 flex items-center gap-3">
-              <HandCoinsIcon className="size-5 text-primary" />
+              <HandCoinsIcon className="size-5 shrink-0 text-primary" />
               <div>
-                <h2 className="font-semibold">{t(mode === "reserve" ? "loans.newReservation" : "loans.newLoan")}</h2>
-                <p className="text-sm text-muted-foreground">{t("loans.description")}</p>
+                <h2 className="font-semibold">{t({ lend: "loans.newLoan", reserve: "loans.newReservation", ask: "loans.requests.ask" }[mode])}</h2>
+                <p className="text-sm text-muted-foreground">{t(mode === "ask" ? "loans.requests.formHint" : "loans.description")}</p>
               </div>
             </div>
-            <div className="mb-4 flex gap-2" role="group" aria-label={t("loans.mode.label")}>
-              {(["lend", "reserve"] as const).map((value) => (
-                <Button key={value} type="button" variant={mode === value ? "default" : "outline"} aria-pressed={mode === value} onClick={() => setMode(value)}>
-                  {t(`loans.mode.${value}`)}
-                </Button>
-              ))}
-            </div>
+            {mode !== "ask" && (
+              <div className="mb-4 flex gap-2" role="group" aria-label={t("loans.mode.label")}>
+                {(["lend", "reserve"] as const).map((value) => (
+                  <Button key={value} type="button" variant={mode === value ? "default" : "outline"} aria-pressed={mode === value} onClick={() => setMode(value)}>
+                    {t(`loans.mode.${value}`)}
+                  </Button>
+                ))}
+              </div>
+            )}
             <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
               <div className="sm:col-span-2">
                 <ItemLines lines={lines} articles={articles} boxes={boxes} kits={kits} limit={MAX_LINES} onChange={setLines} />
               </div>
-              {mode === "reserve" ? (
+              {mode !== "lend" ? (
                 <>
                   <label className="grid gap-1.5 text-sm sm:col-start-1">
                     {t("loans.reservations.startsOn")}
@@ -269,16 +305,44 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                   <Input type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
                 </label>
               )}
-              <label className="grid gap-1.5 text-sm sm:col-span-2">
-                {t("loans.notes")}
-                <Input value={notes} onChange={(event) => setNotes(event.target.value)} />
-              </label>
+              {mode === "ask" ? (
+                <>
+                  <label className="grid gap-1.5 text-sm sm:col-span-2">
+                    {t("visitorRequests.message")}
+                    <Textarea value={message} maxLength={1000} onChange={(event) => setMessage(event.target.value)} />
+                  </label>
+                  {lines.length > 1 && (
+                    <div className="text-sm sm:col-span-2">
+                      <SwitchField checked={needsEverything} onChange={setNeedsEverything} label={t("visitorRequests.needsEverything")}>{t("visitorRequests.needsEverythingHint")}</SwitchField>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <label className="grid gap-1.5 text-sm sm:col-span-2">
+                  {t("loans.notes")}
+                  <Input value={notes} onChange={(event) => setNotes(event.target.value)} />
+                </label>
+              )}
               <div className="sm:col-span-2">
                 <Button type="submit" className="px-4 py-3" disabled={busy || lines.length === 0}>
-                  {saving ? t("loans.saving") : t(mode === "reserve" ? "loans.reservations.create" : "loans.create")}
+                  {saving ? t("loans.saving") : t({ lend: "loans.create", reserve: "loans.reservations.create", ask: "visitorRequests.send" }[mode])}
                 </Button>
               </div>
             </form>
+          </section>
+        )}
+
+        {ownRequests.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">{t("loans.requests.own")}</h2>
+            <RequestList requests={ownRequests} reservations={reservations} onError={setError} onChange={load} />
+          </section>
+        )}
+
+        {otherRequests.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">{t("loans.requests.title")}</h2>
+            <RequestList requests={otherRequests} foldAnswered reservations={reservations} onError={setError} onChange={load} />
           </section>
         )}
 
@@ -371,7 +435,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
         />
       )}
       {partial && (
-        <MissingItemsDialog missing={partial.missing} rest={partial.rest} busy={saving} onBookRest={() => void book(partial.rest, partial.answers)} onCancel={() => setPartial(null)} />
+        <MissingItemsDialog missing={partial.missing} rest={partial.rest} busy={saving} asking={mode === "ask"} onBookRest={() => void book(partial.rest, partial.answers)} onCancel={() => setPartial(null)} />
       )}
     </BaseScreen>
   )

@@ -66,6 +66,32 @@ export default function LoanSettingsSection({ inventory, onError }: LoanSettings
         </label>
         <Switch id="loans-only-own-returns" checked={settings.only_own_returns} disabled={saving} onCheckedChange={(checked: boolean) => void save({ only_own_returns: checked })} />
       </div>
+      <div className="flex items-start justify-between gap-4 p-4">
+        <label htmlFor="loans-members-can-ask">
+          <span className="block font-medium">{t("loans.settings.membersCanAsk")}</span>
+          <span className="block text-muted-foreground">{t("loans.settings.membersCanAskHint")}</span>
+        </label>
+        <Switch id="loans-members-can-ask" checked={settings.members_can_ask} disabled={saving} onCheckedChange={(checked: boolean) => void save({ members_can_ask: checked })} />
+      </div>
+      {/* They still count for what is open when asking is switched off. */}
+      {settings.members_can_ask && (
+        <>
+          <div className="flex items-start justify-between gap-4 p-4">
+            <label htmlFor="loans-only-admins-decide">
+              <span className="block font-medium">{t("loans.settings.onlyAdminsDecide")}</span>
+              <span className="block text-muted-foreground">{t("loans.settings.onlyAdminsDecideHint")}</span>
+            </label>
+            <Switch id="loans-only-admins-decide" checked={settings.only_admins_decide} disabled={saving} onCheckedChange={(checked: boolean) => void save({ only_admins_decide: checked })} />
+          </div>
+          <div className="flex items-start justify-between gap-4 p-4">
+            <label htmlFor="loans-only-editors-hand-out">
+              <span className="block font-medium">{t("loans.settings.onlyEditorsHandOut")}</span>
+              <span className="block text-muted-foreground">{t("loans.settings.onlyEditorsHandOutHint")}</span>
+            </label>
+            <Switch id="loans-only-editors-hand-out" checked={settings.only_editors_hand_out} disabled={saving} onCheckedChange={(checked: boolean) => void save({ only_editors_hand_out: checked })} />
+          </div>
+        </>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4">
         <div className="min-w-0 flex-1 basis-60">
           <p className="font-medium">{t("loans.settings.reminders")}</p>

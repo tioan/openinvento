@@ -1170,7 +1170,12 @@
         "kit_empty": "This kit has no items.",
         "kit_item_not_available": "Nothing was lent out: of {{item}}, only {{available}} are free in this period.",
         "reservation_closed": "This reservation was cancelled, already lent out or is over.",
-        "reservation_not_due": "This reservation has not started yet."
+        "reservation_not_due": "This reservation has not started yet.",
+        "loan_requests_disabled": "Asking to borrow is switched off in this inventory.",
+        "loan_requests_full": "You already have {{max}} open requests. Withdraw one, or wait for an answer.",
+        "loan_request_closed": "This request was answered or withdrawn in the meantime.",
+        "loan_request_all_or_nothing": "The member needs everything together, so a part can't be accepted.",
+        "loan_request_not_bookable": "It is no longer in this inventory. You can only decline."
       },
       "create": "Error during creating a loan.",
       "feed": "Error during loading or changing the calendar link.",
@@ -1188,7 +1193,11 @@
       "resolve": "Error during saving. Please try again.",
       "return": "Error during marking the loan as returned.",
       "returnNote": "Not everything could be saved. Please try again.",
-      "settings": "Error during saving the setting."
+      "settings": "Error during saving the setting.",
+      "ask": "Error during sending the request.",
+      "decide": "Error during answering the request.",
+      "loadRequests": "Error during loading the requests.",
+      "removeRequest": "Error during removing the request."
     },
     "feed": {
       "active": "Your link has been active since {{date}}. It was only shown when you created it.",
@@ -1310,7 +1319,13 @@
       "showNames": "Show who lends and reserves",
       "showNamesHint": "Members of this inventory see the names behind the loans, reservations and problems of others. Notes on loans and reservations always stay private.",
       "onlyOwnReturns": "Members only give back their own things",
-      "onlyOwnReturnsHint": "Otherwise whoever may edit entries can also return what others borrowed and cancel their reservations. The others get a notification. Things of somebody who left can always be given back."
+      "onlyOwnReturnsHint": "Otherwise whoever may edit entries can also return what others borrowed and cancel their reservations. The others get a notification. Things of somebody who left can always be given back.",
+      "membersCanAsk": "Members without the right to lend can ask",
+      "membersCanAskHint": "Whoever may only view the inventory can then ask for items and kits. Somebody accepts or declines. If you switch this off, open requests can still be answered.",
+      "onlyAdminsDecide": "Only Admins decide on requests",
+      "onlyAdminsDecideHint": "Otherwise Editors decide too. This doesn't keep Editors from lending something in their own name.",
+      "onlyEditorsHandOut": "Only Editors and Admins hand out what was requested",
+      "onlyEditorsHandOutHint": "Otherwise the member can also lend it out themselves once it was accepted, from its first day on."
     },
     "title": "Loans",
     "unknownItem": "Inventory item",
@@ -1343,6 +1358,51 @@
         "return": "Each scan: return"
       },
       "returnedMeanwhile": "It was returned in the meantime, so the loan stays recorded."
+    },
+    "requests": {
+      "title": "Requests",
+      "own": "Your requests",
+      "ask": "Ask to borrow",
+      "formHint": "Somebody who decides on loans answers, and you get a notification. They see your name and your message.",
+      "byName": "asked by {{name}}",
+      "answered_one": "{{count}} answered request",
+      "answered_other": "{{count}} answered requests",
+      "state": {
+        "open": "Waiting for an answer",
+        "accepted": "Accepted",
+        "partly": "Partly accepted",
+        "declined": "Declined",
+        "lent": "Lent out",
+        "returned": "Returned",
+        "cancelled": "Cancelled",
+        "expired": "Expired"
+      },
+      "free": "Free on these days",
+      "notFree": "Not free on these days (pieces left: {{available}})",
+      "answerLabel": "Message to the member (optional)",
+      "acceptHint": "This reserves it in the name of the member, who gets a notification.",
+      "acceptHintItems": "What you tick is reserved in the name of the member, the rest is declined. They get a notification.",
+      "acceptHintSeveral": "This reserves everything in the name of the member, who gets a notification.",
+      "declineHint": "Nothing is reserved. The member gets a notification.",
+      "acceptPlaceholder": "For example where and when to pick it up",
+      "declinePlaceholder": "For example other days that would work",
+      "acceptAndHandOut": "Accept and hand out",
+      "handOut": "Hand out to {{name}}",
+      "editorHandsOut": "Somebody with the role Edit or Admin hands it out to you.",
+      "withdrawConfirm": "Withdraw this request? It is deleted.",
+      "missing": {
+        "title": "Not everything is free any more",
+        "description": "Nothing has been accepted yet. These items aren't free on the requested days:",
+        "some": "only {{available}} free",
+        "needsEverything": "The member needs everything together, so a part can't be accepted.",
+        "rest": "You can accept the rest without them: {{items}}.",
+        "acceptRest": "Accept the rest"
+      },
+      "askRest": {
+        "description": "Nothing has been sent yet. These items aren't free in this period:",
+        "rest": "You can ask for the rest without them: {{items}}.",
+        "submit": "Ask for the rest"
+      }
     }
   },
   "manageCodes": {
@@ -1536,7 +1596,10 @@
         "stocktake_due": "An area should be checked again",
         "update_available": "New versions of OpenInvento (administrators)",
         "loan_returned": "Your loan was given back by somebody else",
-        "reservation_cancelled": "Your reservation was cancelled by somebody else"
+        "reservation_cancelled": "Your reservation was cancelled by somebody else",
+        "reservation_requested": "A member asks to borrow something",
+        "reservation_request_decided": "Your request to borrow something was answered",
+        "loan_handed_out": "Something was handed out to you"
       },
       "kindsTitle": "What you get here",
       "lastFailed": "The last notification couldn't be sent: {{error}}",
