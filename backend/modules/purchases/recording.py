@@ -10,6 +10,7 @@ from django.http import Http404
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from inventory.entry_events import track_entry_changes
 from inventory.models import Piece
 from inventory.pieces import add_pieces, change_stock, locked_entries
 from inventory.serializers import InventoryEntrySerializer
@@ -55,9 +56,11 @@ def _record_new_pieces(entry, pieces, bought, take_field):
     are in stock before, that stays as it is, and the card of the article asks which one is gone.
     """
     before = entry.quantity
-    created = add_pieces(entry, pieces, raise_stock=bought, take_field=take_field)
-    if entry.quantity != before:
-        change_stock(entry, before - entry.quantity)
+    # One change for the history: the stock is the same as before in the end.
+    with track_entry_changes(entry, ["pieces", "field_values"]):
+        created = add_pieces(entry, pieces, raise_stock=bought, take_field=take_field)
+        if entry.quantity != before:
+            change_stock(entry, before - entry.quantity)
     # A number from the field of the article comes first. It isn't one of these pieces.
     return created[-len(pieces):]
 

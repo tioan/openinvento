@@ -321,6 +321,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
             "tags": tags is not None,
             "barcodes": barcodes is not None,
             "field_values": values is not None or fields_to_remove is not None,
+            "pieces": bool(gone_pieces),
         }
         with (
             entry_changes_by(self._user()),

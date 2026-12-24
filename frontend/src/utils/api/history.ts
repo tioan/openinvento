@@ -6,7 +6,7 @@ export type HistoryKind = (typeof HISTORY_KINDS)[number]
 /** null before or after: there was nothing, or it belongs to another inventory. */
 export type HistoryChange = {
   field: string
-  /** null for an attachment that has no name, or whose name isn't kept. */
+  /** null for an attachment that has no name, or whose name isn't kept. Of a piece: its serial number, or its note without one. */
   label?: string | null
   /** Of an attachment: its AttachmentKind, and the type of its file or "link". */
   kind?: string
