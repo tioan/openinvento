@@ -2094,10 +2094,10 @@
     "error": "Votre session d'authentification unique a expiré. Reconnectez-vous pour continuer."
   },
   "labelPrinters": {
-    "pageDescription": "Les dernières impressions de cet inventaire. Les étiquettes s’impriment depuis la page des codes et depuis les pages des entrées.",
+    "pageDescription": "Vos dernières impressions dans cet inventaire ; les administrateurs voient celles de tout le monde. Les étiquettes s’impriment depuis la page des codes et depuis les pages des entrées.",
     "loading": "Chargement…",
     "jobs": "Impressions",
-    "noJobs": "Rien n’a été imprimé ces sept derniers jours.",
+    "noJobs": "Aucune impression ces sept derniers jours.",
     "printLabel": "Imprimer l’étiquette",
     "printHint": "L’étiquette sort de l’imprimante, quel que soit cet appareil.",
     "print": "Imprimer",

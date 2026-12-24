@@ -2094,10 +2094,10 @@
     "error": "Tu sesión de inicio de sesión único ha caducado. Vuelve a iniciar sesión para continuar."
   },
   "labelPrinters": {
-    "pageDescription": "Los últimos trabajos de impresión de este inventario. Las etiquetas se imprimen desde la página de códigos y desde las páginas de las entradas.",
+    "pageDescription": "Tus últimos trabajos de impresión en este inventario; los administradores ven los de todos. Las etiquetas se imprimen desde la página de códigos y desde las páginas de las entradas.",
     "loading": "Cargando…",
     "jobs": "Trabajos de impresión",
-    "noJobs": "No se ha imprimido nada en los últimos siete días.",
+    "noJobs": "Ningún trabajo de impresión en los últimos siete días.",
     "printLabel": "Imprimir etiqueta",
     "printHint": "La etiqueta sale de la impresora, sea cual sea este dispositivo.",
     "print": "Imprimir",

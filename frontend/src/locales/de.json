@@ -3433,10 +3433,10 @@
     "title": "Deine Sitzung ist abgelaufen"
   },
   "labelPrinters": {
-    "pageDescription": "Die letzten Druckaufträge dieses Inventars. Gedruckt wird auf der Seite mit den Codes und auf den Seiten der Einträge.",
+    "pageDescription": "Deine letzten Druckaufträge in diesem Inventar; Admins sehen die von allen. Gedruckt wird auf der Seite mit den Codes und auf den Seiten der Einträge.",
     "loading": "Wird geladen…",
     "jobs": "Druckaufträge",
-    "noJobs": "In den letzten sieben Tagen wurde nichts gedruckt.",
+    "noJobs": "Keine Druckaufträge in den letzten sieben Tagen.",
     "printLabel": "Etikett drucken",
     "printHint": "Das Etikett kommt aus dem Drucker, egal an welchem Gerät.",
     "print": "Drucken",

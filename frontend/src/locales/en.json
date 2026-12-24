@@ -3433,10 +3433,10 @@
     "title": "Your session has expired"
   },
   "labelPrinters": {
-    "pageDescription": "The last print jobs of this inventory. Labels are printed from the codes page and from the pages of entries.",
+    "pageDescription": "Your last print jobs in this inventory; Admins see those of everybody. Labels are printed from the codes page and from the pages of entries.",
     "loading": "Loading…",
     "jobs": "Print jobs",
-    "noJobs": "Nothing was printed in the last seven days.",
+    "noJobs": "No print jobs in the last seven days.",
     "printLabel": "Print label",
     "printHint": "The label comes out of the printer, whatever device this is.",
     "print": "Print",
