@@ -387,6 +387,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
           </div>
           
           <div className="flex flex-wrap gap-2 sm:shrink-0">
+            <Slot name="print-actions" entryUuids={[article.uuid]} inventoryUuid={article.inventory} className="contents" />
             <Button className="flex-1 sm:flex-none px-4 py-4" variant="destructive" onClick={() => void remove()}>
               {t("articles.page.delete")}
             </Button>

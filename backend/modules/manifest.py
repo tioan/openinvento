@@ -48,6 +48,8 @@ USES = (
     "list-actions",
     # Buttons for an entry whose label was scanned.
     "scan-actions",
+    # Buttons that print labels, on the codes page and on the pages of entries.
+    "print-actions",
     # Pages or API endpoints that people can open without signing in.
     "public-page",
     # Creates notifications of its own kinds.

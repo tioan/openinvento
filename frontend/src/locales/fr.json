@@ -1620,7 +1620,8 @@
           "public-page": "Rend des pages ou des données accessibles aux personnes non connectées.",
           "dashboard-card": "Affiche une carte sur la page d’accueil.",
           "user-setting-page": "Ajoute une page aux paramètres personnels de chaque personne.",
-          "scan-actions": "Ajoute des actions pour une entrée dont l’étiquette a été scannée."
+          "scan-actions": "Ajoute des actions pour une entrée dont l’étiquette a été scannée.",
+          "print-actions": "Ajoute un bouton pour imprimer des étiquettes à la page des codes et aux pages des entrées."
         },
         "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?",
         "updateError": "Impossible de mettre à jour les modules activés."

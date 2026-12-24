@@ -1,7 +1,7 @@
 import type { ComponentType } from "react"
 import type { LucideIcon } from "lucide-react"
 
-import type { CodeLookupMatch } from "@/utils/api/inventory"
+import type { CodeLookupMatch, CodeLabelOptions } from "@/utils/api/inventory"
 import type { ModuleUse } from "@/utils/api/modules"
 
 // Frontend slots: places in core pages where optional modules can show their own components.
@@ -46,6 +46,21 @@ export type ScanActionProps = {
   repeat?: { values: unknown; onStop: (reason: "cancelled" | "unsuitable" | { error: string }) => void }
 }
 
+export type PrintActionProps = {
+  /** One label for each of these entries, in this order. They all belong to the inventory. */
+  entryUuids: string[]
+  inventoryUuid: string
+  /** What is chosen on the codes page. Without it, on the page of an entry, the component asks for it itself. */
+  options?: Pick<CodeLabelOptions, "layout" | "name" | "content" | "grouping">
+  /**
+   * Only on the codes page. A printer decides the label size: while a component names one, the page shows its layouts
+   * and offers no other size. null gives the choice back.
+   */
+  onMediaChange?: (media: string | null) => void
+  /** Only on the codes page. Printing may have created label codes, so the page loads the entries again. */
+  onPrinted?: () => void
+}
+
 /** The props each slot passes to its components. */
 export interface SlotProps {
   /** Below the details of an entry: the pages of articles, boxes, shelves and areas. */
@@ -54,6 +69,8 @@ export interface SlotProps {
   dashboard: { inventoryUuid: string }
   /** Buttons for an entry whose label was scanned: in the sheet of the scanner and on top of the page of the entry. */
   "scan-actions": ScanActionProps
+  /** Buttons that print labels: next to the download on the codes page and on top of the pages of entries. */
+  "print-actions": PrintActionProps
 }
 
 export type SlotName = keyof SlotProps
@@ -63,6 +80,7 @@ export const SLOT_USES: Record<SlotName, ModuleUse> = {
   "entry-details": "entry-card",
   dashboard: "dashboard-card",
   "scan-actions": "scan-actions",
+  "print-actions": "print-actions",
 }
 
 export type SlotRegistration<N extends SlotName> = { module: string; component: ComponentType<SlotProps[N]> }

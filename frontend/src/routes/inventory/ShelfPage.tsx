@@ -122,6 +122,7 @@ export default function ShelfPage() {
           <div className="flex flex-wrap items-center gap-2">
             <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
             <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("shelves.edit")}</Button>
+            <Slot name="print-actions" entryUuids={[shelf.uuid]} inventoryUuid={shelf.inventory} className="contents" />
           </div>
         </div>
         <EntryListFilter state={listFilter} />

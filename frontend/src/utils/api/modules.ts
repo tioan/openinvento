@@ -3,7 +3,7 @@ import { fetchData, patchData } from "./base"
 const MODULES_CHANGED_EVENT = "openinvento:modules-changed"
 
 /** The extension points a module lists under "uses" in its module.json (backend/modules/manifest.py). */
-export type ModuleUse = "entry-card" | "dashboard-card" | "page" | "setting-page" | "list-actions" | "scan-actions" | "user-setting-page" | "public-page" | "notify" | "outbound"
+export type ModuleUse = "entry-card" | "dashboard-card" | "page" | "setting-page" | "list-actions" | "scan-actions" | "print-actions" | "user-setting-page" | "public-page" | "notify" | "outbound"
 
 type EnabledModules = {
   modules: string[]

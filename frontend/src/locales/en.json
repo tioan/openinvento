@@ -3003,7 +3003,8 @@
           "setting-page": "Adds a settings page for each inventory.",
           "dashboard-card": "Shows a card on the dashboard.",
           "user-setting-page": "Adds a page to the personal settings of each user.",
-          "scan-actions": "Adds actions for an entry whose label was scanned."
+          "scan-actions": "Adds actions for an entry whose label was scanned.",
+          "print-actions": "Adds a button for printing labels to the codes page and the pages of entries."
         }
       },
       "name": "Name",

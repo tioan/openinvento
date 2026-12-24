@@ -3003,7 +3003,8 @@
           "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu.",
           "dashboard-card": "Zeigt eine Karte auf der Startseite.",
           "user-setting-page": "Fügt den persönlichen Einstellungen jeder Person eine Seite hinzu.",
-          "scan-actions": "Ergänzt Aktionen für Einträge, deren Etikett gescannt wurde."
+          "scan-actions": "Ergänzt Aktionen für Einträge, deren Etikett gescannt wurde.",
+          "print-actions": "Ergänzt einen Knopf zum Drucken von Etiketten auf der Seite mit den Codes und auf den Seiten von Einträgen."
         }
       },
       "name": "Name",

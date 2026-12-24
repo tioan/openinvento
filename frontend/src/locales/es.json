@@ -1620,7 +1620,8 @@
           "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión.",
           "dashboard-card": "Muestra una tarjeta en la página de inicio.",
           "user-setting-page": "Añade una página a los ajustes personales de cada persona.",
-          "scan-actions": "Añade acciones para una entrada cuya etiqueta se ha escaneado."
+          "scan-actions": "Añade acciones para una entrada cuya etiqueta se ha escaneado.",
+          "print-actions": "Añade un botón para imprimir etiquetas en la página de códigos y en las páginas de las entradas."
         },
         "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?",
         "updateError": "No se pudieron actualizar los módulos activados."
