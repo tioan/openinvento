@@ -116,9 +116,6 @@ def endpoints():
             callback = pattern.callback
             cls = getattr(callback, "cls", None) or getattr(callback, "view_class", None)
             package = package_of(cls or callback)
-            # The modules get their examples one by one.
-            if package and package not in module_examples():
-                continue
             name = (f"{package}." if package and cls is not APIRootView else "") + (cls or callback).__name__
             for method, action in (getattr(callback, "actions", None) or {}).items():
                 if method not in cls.http_method_names:
@@ -432,23 +429,40 @@ class DeclarationTests(SimpleTestCase):
         self.assertEqual(declared_action(Partly, "POST"), "admin")
         self.assertEqual(declared_action(Partly, "OPTIONS"), "read")
 
-    # Whoever goes around roles.py forgets the role. Reading members, for example to notify them, is fine.
-    AROUND = re.compile(r"user\.inventories\b|inventor(y|ies)__users|memberships__|\.filter\(users=|, users=")
-    ALLOWED = ()
+    def test_every_module_has_examples(self):
+        """Without the file, a module without views of its own would go unnoticed, and so would its first view."""
+        self.assertEqual(set(module_examples()), {module.name for module in get_available_modules()})
+
+    # Whoever goes around roles.py forgets the role, both for the inventories of a user and for the members of one.
+    AROUND = re.compile(
+        r"[uU]ser\.inventories\b|inventor(y|ies)__users|memberships__|\.filter\(users=|, users=|\binventories="
+        r"|\.users\.(all|filter|exclude|values|values_list|get|iterator)\("
+    )
+    # What stays, and why: (file, part of the line).
+    ALLOWED = (
+        ("account_auth/models.py", "The columns and the table are those that Django created for"),  # only a description
+        ("inventory/views.py", "CustomUser.objects.exclude(inventories=inventory)"),  # who can still be invited
+        ("modules/loans/access.py", "entry.inventory.users.values_list("),  # who has left
+        ("modules/purchases/signals.py", "sender=CustomUser.inventories.through"),  # somebody leaves
+        ("modules/purchases/signals.py", "inventory.users.exclude(pk__in=leaving)"),  # the last member leaves
+    )
 
     def test_nobody_looks_up_the_inventories_of_a_user_without_roles_py(self):
         root = Path(settings.BASE_DIR)
-        found = defaultdict(list)
+        found, allowed = defaultdict(list), set()
         for path in root.rglob("*.py"):
             relative = path.relative_to(root)
-            if {"tests", "migrations", ".venv", "modules"} & set(relative.parts) or path.name == "roles.py":
+            if {"tests", "migrations", ".venv"} & set(relative.parts) or path.name == "roles.py":
                 continue
             for number, line in enumerate(path.read_text().splitlines(), 1):
-                if self.AROUND.search(line) and not line.lstrip().startswith("#"):
+                if not self.AROUND.search(line) or line.lstrip().startswith("#"):
+                    continue
+                reasons = {(name, part) for name, part in self.ALLOWED if name == str(relative) and part in line}
+                allowed |= reasons
+                if not reasons:
                     found[str(relative)].append(number)
-        for name in self.ALLOWED:
-            found.pop(name, None)
         self.assertEqual(dict(found), {}, "use account_auth/roles.py")
+        self.assertEqual(set(self.ALLOWED) - allowed, set(), "isn't there any more")
 
 
 class RoleAndKeyTests(World):
