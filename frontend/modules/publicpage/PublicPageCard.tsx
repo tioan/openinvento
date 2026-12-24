@@ -5,6 +5,7 @@ import { PublicPhotoPicker } from "@/components/inventory/public-photo-picker"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+import { useCan } from "@/hooks/use-can"
 import type { SlotProps } from "@/slots/slot-manager"
 import { ApiError } from "@/utils/api/base"
 
@@ -20,6 +21,9 @@ export default function PublicPageCard({ entryUuid, entryType }: SlotProps["entr
 
 function EntryPublicPageCard({ entryUuid, isArticle }: { entryUuid: string; isArticle: boolean }) {
   const { t } = useTranslation()
+  const canEdit = useCan("edit")
+  // Without this, the page and what it shows can only be switched off.
+  const canPublish = useCan("publish")
   const [loaded, setLoaded] = useState(false)
   // null: no public page for this entry.
   const [settings, setSettings] = useState<PublicPageSettings | null>(null)
@@ -70,6 +74,8 @@ function EntryPublicPageCard({ entryUuid, isArticle }: { entryUuid: string; isAr
   // Without the current settings the controls stay hidden; the switch would look off and overwrite them.
   if (!loaded) return error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null
 
+  if (!canEdit || (!settings && !canPublish)) return null
+
   return (
     <section className="grid gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby={`publicpage-${entryUuid}`}>
       <h2 id={`publicpage-${entryUuid}`} className="text-sm font-semibold">{t("publicpage.card.title")}</h2>
@@ -82,26 +88,36 @@ function EntryPublicPageCard({ entryUuid, isArticle }: { entryUuid: string; isAr
       </div>
       {settings && (
         <>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={settings.show_name} disabled={saving} onChange={(event) => void save({ ...settings, show_name: event.target.checked })} />
-            {t("publicpage.card.showName")}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={settings.show_photo} disabled={saving} onChange={(event) => void save({ ...settings, show_photo: event.target.checked })} />
-            {t("publicpage.card.showPhoto")}
-          </label>
+          {(canPublish || settings.show_name) && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={settings.show_name} disabled={saving} onChange={(event) => void save({ ...settings, show_name: event.target.checked })} />
+              {t("publicpage.card.showName")}
+            </label>
+          )}
+          {(canPublish || settings.show_photo) && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={settings.show_photo} disabled={saving} onChange={(event) => void save({ ...settings, show_photo: event.target.checked })} />
+              {t("publicpage.card.showPhoto")}
+            </label>
+          )}
           {isArticle && settings.show_photo && <PublicPhotoPicker entryUuid={entryUuid} />}
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={settings.allow_contact} disabled={saving} onChange={(event) => void save({ ...settings, allow_contact: event.target.checked })} />
-            {t("publicpage.card.allowContact")}
-          </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            {t("publicpage.card.note")}
-            <Textarea maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder={t("publicpage.card.notePlaceholder")} />
-          </label>
-          <Button type="button" variant="outline" className="justify-self-start" disabled={saving || note === settings.note} onClick={() => void save({ ...settings, note })}>
-            {t("publicpage.card.saveNote")}
-          </Button>
+          {(canPublish || settings.allow_contact) && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={settings.allow_contact} disabled={saving} onChange={(event) => void save({ ...settings, allow_contact: event.target.checked })} />
+              {t("publicpage.card.allowContact")}
+            </label>
+          )}
+          {canPublish && (
+            <>
+              <label className="grid gap-1.5 text-sm font-medium">
+                {t("publicpage.card.note")}
+                <Textarea maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder={t("publicpage.card.notePlaceholder")} />
+              </label>
+              <Button type="button" variant="outline" className="justify-self-start" disabled={saving || note === settings.note} onClick={() => void save({ ...settings, note })}>
+                {t("publicpage.card.saveNote")}
+              </Button>
+            </>
+          )}
         </>
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

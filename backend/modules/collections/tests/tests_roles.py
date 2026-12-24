@@ -1,6 +1,13 @@
 from rest_framework.test import APIClient
 
-from account_auth.models import CustomUser, InventoryRole, Membership, Notification
+from account_auth.models import (
+    CustomUser,
+    InventoryRole,
+    InventoryRoleSettings,
+    Membership,
+    Notification,
+)
+from modules.module_settings import store_values
 
 from .tests_loan_requests import LoanRequestTestCase
 
@@ -59,6 +66,30 @@ class OwnerRoleTests(LoanRequestTestCase):
         self.assertFalse(any(self.data(self.member)["permissions"].values()))
         listed = self.as_user(self.member).get("/api/collections/").json()
         self.assertFalse(any(value for found in listed for value in found["permissions"].values()))
+
+    def test_with_the_switch_an_editor_still_changes_what_visitors_never_see(self):
+        self.set_role(self.owner, InventoryRole.EDITOR)
+        InventoryRoleSettings.objects.update_or_create(inventory=self.collection.inventory, defaults={"only_admins_publish": True})
+        for changes, status in (
+            ({"members_decide": True, "request_retention_days": 7}, 200), ({"period_info": "none"}, 200),
+            ({"period_info": "until"}, 403), ({"members_decide": True, "requests_enabled": True}, 403),
+        ):
+            with self.subTest(changes=changes):
+                url = self.url(self.collection, "public/requests/")
+                self.assertEqual(self.as_user(self.owner).patch(url, changes, format="json").status_code, status)
+
+    def test_a_new_collection_says_before_whether_it_is_public(self):
+        def is_public(user):
+            answer = self.as_user(user).get(f"/api/collections/defaults/?inventory={self.collection.inventory.pk}")
+            return answer.json()["is_public"]
+
+        self.assertFalse(is_public(self.member))
+        store_values("collections", {"public_default": True}, inventory=self.collection.inventory)
+        self.set_role(self.member, InventoryRole.EDITOR)
+        self.assertTrue(is_public(self.member))
+        InventoryRoleSettings.objects.update_or_create(inventory=self.collection.inventory, defaults={"only_admins_publish": True})
+        self.assertEqual((is_public(self.member), is_public(self.owner)), (False, True))
+        self.assertEqual(self.as_user(self.member).get("/api/collections/defaults/").status_code, 400)
 
     def test_only_those_who_can_decide_hear_about_a_request(self):
         self.set_requests(members_decide=True)

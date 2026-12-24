@@ -38,6 +38,7 @@ def cases(world, user):
     cellar = str(world.cellar.pk)
     return {
         "StocktakeViewSet.list": Case("read", "get", f"/api/stocktake/stocktakes/?inventory={world.inventory.pk}", for_everybody=True),
+        "StocktakeViewSet.can_start": Case("read", "get", f"/api/stocktake/stocktakes/can-start/?inventory={world.inventory.pk}"),
         "StocktakeViewSet.create": Case(
             "edit", "post", "/api/stocktake/stocktakes/", {"inventory": str(world.inventory.pk), "place": cellar},
         ),

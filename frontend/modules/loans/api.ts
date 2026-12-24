@@ -145,7 +145,10 @@ export type Reservation = {
   // Empty for reservations of other members.
   notes: string
   is_own: boolean
+  // Whether the user may cancel it.
   can_change: boolean
+  // Whether the user may pick it up. Nobody can do that for another member, so nothing is lent out in a wrong name.
+  can_lend: boolean
   // Null for reservations of other members, unless the inventory shows the names.
   reserved_by_name: string | null
   // The reservations of a reserved kit share this id and name.
@@ -204,6 +207,8 @@ export type LoanSettings = {
   return_checklists: boolean
   // Whether every return asks for a note and photos.
   ask_on_return: boolean
+  // Whether everybody gives back and cancels only their own.
+  only_own_returns: boolean
   reminder_days: (typeof REMINDER_DAYS)[number]
 }
 

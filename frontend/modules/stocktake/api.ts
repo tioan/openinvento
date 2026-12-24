@@ -20,6 +20,8 @@ export type Stocktake = {
   finished_by: Person | null
   // found: how many of the expected ones are ticked off.
   counts: { expected: number; found: number; unexpected: number; missing: number; lost: number }
+  // Only Admins may finish it if the inventory says so.
+  can_finish: boolean
 }
 
 /** "open" while it is running, "missing" after the end. "lost" was given up. The others are not there for a reason. */
@@ -83,6 +85,8 @@ export type EntryChecks = {
   missing: { at: string; lost: boolean; stocktake: Named } | null
   // One that this box or place belongs to.
   running: Named | null
+  // Whether the user may start one here.
+  can_start: boolean
 }
 
 /** elsewhere compares it with the place of this scan, line.elsewhere with that of the first one. */
@@ -96,6 +100,8 @@ const base = "/api/stocktake/stocktakes/"
 
 export const stocktakeApi = {
   list: (inventory: string) => fetchData<Stocktake[]>(`${base}?inventory=${encodeURIComponent(inventory)}`),
+  canStart: async (inventory: string) =>
+    (await fetchData<{ can_start: boolean }>(`${base}can-start/?inventory=${encodeURIComponent(inventory)}`)).can_start,
   start: (payload: { inventory: string; place: string | null; name: string; anyway?: boolean }) => postData<Stocktake>(base, payload),
   rename: (uuid: string, name: string) => patchData<Stocktake>(`${base}${uuid}/`, { name }),
   remove: (uuid: string) => deleteData<void>(`${base}${uuid}/`),

@@ -13,6 +13,8 @@ export type AIAssistantEntry = {
 }
 export type AIAssistantSettingsData = {
   enabled: boolean
+  // Otherwise only Admins get the settings, and with them the assistant.
+  members_see_settings: boolean
   provider: string | null
   quick_creation_enabled: boolean
   quick_creation_provider: string | null

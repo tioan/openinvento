@@ -51,6 +51,8 @@ MAX_OPEN_REQUESTS = 50
 # Requests are kept this long after their last day while no enabled module knows whether the entry is back.
 UNKNOWN_BOOKING_RETENTION = timedelta(days=180)
 
+# How requests are handled. Visitors see none of it.
+NOT_PUBLIC = ("members_decide", "request_retention_days")
 REQUEST_UUID = r"requests/(?P<request_uuid>[0-9a-f-]{36})"
 
 
@@ -424,7 +426,7 @@ class LoanRequestActions:
         """Whether visitors can ask, what they learn about taken days, who decides, and how long requests are kept."""
         collection = self.get_object()
         self.check_is_owner(collection)
-        self.require_role(collection, publishing_action(request.data))
+        self.require_role(collection, publishing_action(request.data, NOT_PUBLIC))
         serializer = RequestSettingsSerializer(collection, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         switched_on = serializer.validated_data.get("requests_enabled") and not collection.requests_enabled

@@ -21,7 +21,7 @@ from inventory.permissions import IsInventoryMember
 from modules import lending
 from modules.module_settings import get_module_setting
 from modules.public_links import TakeOverSerializer, TransferSerializer
-from openinvento.api_errors import ApiError, api_error
+from openinvento.api_errors import ApiError, api_error, required_parameter
 
 from .kits import kit_contents
 from .loan_requests import LoanRequestActions, open_request_count
@@ -161,6 +161,20 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
         """
         Collection.objects.filter(inventory=inventory_id).update(parent=F("parent"))
 
+    @action(detail=False)
+    def defaults(self, request):
+        """What a new collection of this person in ?inventory=<uuid> starts with. A public one shows at once."""
+        inventory = validate_inventory_uuid_param(request.query_params.get("inventory"))
+        if inventory is None:
+            raise required_parameter("inventory")
+        return Response({"is_public": self.starts_public(self.get_inventory(request, inventory))})
+
+    def starts_public(self, inventory):
+        return bool(
+            get_module_setting("collections", "public_default", inventory=inventory)
+            and may(self.request.user, inventory, "publish")
+        )
+
     def create(self, request, *args, **kwargs):
         serializer = CollectionSerializer(data=request.data, context=self.get_serializer_context())
         serializer.is_valid(raise_exception=True)
@@ -172,10 +186,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
                 self.lock_inventory(inventory_id)
                 self.check_parent(parent, inventory_id)
             collection = serializer.save(owner=request.user)
-            if (
-                get_module_setting("collections", "public_default", inventory=collection.inventory)
-                and may(request.user, collection.inventory, "publish")
-            ):
+            if self.starts_public(collection.inventory):
                 collection.set_public(True)
             apply_rule(collection)
         return self.respond_with(collection, status.HTTP_201_CREATED)

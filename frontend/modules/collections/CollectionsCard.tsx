@@ -4,6 +4,7 @@ import { Link } from "react-router"
 import { GlobeIcon } from "lucide-react"
 
 import { PublicPhotoPicker } from "@/components/inventory/public-photo-picker"
+import { useCan } from "@/hooks/use-can"
 import type { SlotProps } from "@/slots/slot-manager"
 
 import { collectionErrorMessage, collectionsApi, type Collection } from "./api"
@@ -18,6 +19,7 @@ export default function CollectionsCard({ entryUuid, entryType }: SlotProps["ent
 
 function EntryCollectionsCard({ entryUuid, isArticle }: { entryUuid: string; isArticle: boolean }) {
   const { t } = useTranslation()
+  const canEdit = useCan("edit")
   const [collections, setCollections] = useState<Collection[] | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState("")
@@ -58,25 +60,31 @@ function EntryCollectionsCard({ entryUuid, isArticle }: { entryUuid: string; isA
   // The path only tells collections with the same name apart.
   const isAmbiguous = (name: string) => collections.filter((collection) => collection.name === name).length > 1
 
+  // Whoever can't put it anywhere only sees where it is.
+  const shown = canEdit ? collections : collections.filter((collection) => collection.has_entry)
+  if (shown.length === 0 && !canEdit) return null
+
   return (
     <section className="grid gap-3 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby={`collections-${entryUuid}`}>
       <h2 id={`collections-${entryUuid}`} className="text-sm font-semibold">{t("modules.collections.name")}</h2>
-      {collections.length === 0 ? (
+      {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {t("collections.card.none")}{" "}
           <Link to="/app/collections" className="text-primary underline-offset-4 hover:underline">{t("collections.card.create")}</Link>
         </p>
       ) : (
         <ul className="grid gap-2">
-          {inTreeOrder(collections).map((node) => ({ ...node, label: isAmbiguous(node.collection.name) ? pathName(node) : node.collection.name })).map(({ collection, label }) => (
+          {inTreeOrder(collections).filter(({ collection }) => shown.includes(collection)).map((node) => ({ ...node, label: isAmbiguous(node.collection.name) ? pathName(node) : node.collection.name })).map(({ collection, label }) => (
             <li key={collection.uuid} className="flex items-center justify-between gap-3 text-sm">
-              <label className="flex items-center gap-2" title={collection.has_entry_by_rule ? t("collections.card.byRule") : collection.permissions.can_edit ? undefined : t("collections.card.readOnly")}>
-                <input
-                  type="checkbox"
-                  checked={Boolean(collection.has_entry)}
-                  disabled={busy !== null || !collection.permissions.can_edit || collection.has_entry_by_rule}
-                  onChange={(event) => void toggle(collection, event.target.checked)}
-                />
+              <label className="flex items-center gap-2" title={collection.has_entry_by_rule ? t("collections.card.byRule") : collection.permissions.can_edit || !canEdit ? undefined : t("collections.card.readOnly")}>
+                {canEdit && (
+                  <input
+                    type="checkbox"
+                    checked={Boolean(collection.has_entry)}
+                    disabled={busy !== null || !collection.permissions.can_edit || collection.has_entry_by_rule}
+                    onChange={(event) => void toggle(collection, event.target.checked)}
+                  />
+                )}
                 {label}
                 {collection.has_entry_by_rule && <span className="text-xs text-muted-foreground">{t("collections.card.throughTag")}</span>}
                 {collection.is_public && (
@@ -91,7 +99,7 @@ function EntryCollectionsCard({ entryUuid, isArticle }: { entryUuid: string; isA
         </ul>
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {isArticle && collections.some((collection) => collection.is_public && collection.has_entry) && <PublicPhotoPicker entryUuid={entryUuid} />}
+      {canEdit && isArticle && collections.some((collection) => collection.is_public && collection.has_entry) && <PublicPhotoPicker entryUuid={entryUuid} />}
     </section>
   )
 }

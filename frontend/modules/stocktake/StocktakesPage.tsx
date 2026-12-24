@@ -19,11 +19,25 @@ export default function StocktakesPage() {
       {inventory && (
         <div key={inventory} className="grid w-full gap-8">
           <StocktakeList inventory={inventory} />
-          <StartForm inventory={inventory} />
+          <Start inventory={inventory} />
         </div>
       )}
     </BaseScreen>
   )
+}
+
+/** The form to start one, for those who may. */
+function Start({ inventory }: { inventory: string }) {
+  const [allowed, setAllowed] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    // Without an answer there is no form. The list says if the server can't be reached.
+    stocktakeApi.canStart(inventory).then((canStart) => { if (active) setAllowed(canStart) }).catch(() => undefined)
+    return () => { active = false }
+  }, [inventory])
+
+  return allowed ? <StartForm inventory={inventory} /> : null
 }
 
 function StocktakeList({ inventory }: { inventory: string }) {

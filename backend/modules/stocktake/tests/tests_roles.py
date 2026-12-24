@@ -1,3 +1,5 @@
+from rest_framework.test import APIClient
+
 from account_auth.models import InventoryRole, Membership, Notification
 from modules.module_settings import store_values
 
@@ -38,6 +40,28 @@ class RoleTests(ChecksTestCase):
         self.act("count", {"entry": str(self.screw.pk), "counted": 7}, user=self.ben)
         self.act("missing/lost", {"entries": [str(self.drill.pk)]}, user=self.ben)
         self.act("finish")
+
+    def test_the_answers_say_who_may_start_and_finish(self):
+        def rights(user):
+            card = APIClient()
+            card.force_authenticate(user)
+            mine = f"?inventory={self.inventory.pk}"
+            return {
+                self.call("get", f"can-start/{mine}", user=user)["can_start"],
+                self.call("get", mine, user=user)[0]["can_finish"],
+                self.call("get", f"{self.stocktake}/", user=user)["can_finish"],
+                self.call("get", f"{self.stocktake}/lines/", user=user)["stocktake"]["can_finish"],
+                card.get(f"/api/stocktake/entries/{self.basement.pk}/").json()["can_start"],
+            }
+
+        self.start(self.basement, user=self.ben)
+        self.assertEqual(rights(self.ben), {True})
+        self.only_admins()
+        self.assertEqual((rights(self.ben), rights(self.anna)), ({False}, {True}))
+        self.only_admins(False)
+        self.set_role(self.ben, InventoryRole.VIEWER)
+        self.assertEqual(rights(self.ben), {False})
+        self.call("get", "can-start/", status=400)
 
     def test_the_switch_counts_at_once_and_only_in_its_inventory(self):
         self.only_admins()

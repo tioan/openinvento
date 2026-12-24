@@ -6,6 +6,7 @@ import PublicLink from "@/components/public-link/PublicLink"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
+import { useCan } from "@/hooks/use-can"
 
 import { collectionsApi, publicCollectionUrl, type Collection, type CollectionDetail } from "./api"
 import RequestSettingsFields from "./RequestSettingsFields"
@@ -23,13 +24,15 @@ export default function PublicViewSection({ collection, collections, busy, run }
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
   const isOwner = collection.permissions.is_owner
+  // Without this, the owner can only switch things off.
+  const canPublish = useCan("publish", collection.inventory)
   const link = collection.is_public && collection.public_token ? publicCollectionUrl(collection.public_token) : null
   const above = collections.find((candidate) => candidate.uuid === collection.parent)
 
   // Then visitors can find out until when an entry is taken.
   const showsTakenDays = collection.request_settings.requests_enabled && collection.request_settings.period_info !== "none"
 
-  if (!isOwner && !link) return null
+  if (!(isOwner && canPublish) && !link) return null
 
   function toggle(checked: boolean) {
     if (checked) setConfirming(true)
@@ -63,9 +66,9 @@ export default function PublicViewSection({ collection, collections, busy, run }
       )}
       <p className="text-muted-foreground">{t(`collections.public.${showsTakenDays ? "loanHintDays" : "loanHint"}`)}</p>
       {collection.request_settings.can_show_offers && <p className="text-muted-foreground">{t("collections.offers.nameHint")}</p>}
-      {link && <PublicLink link={link} busy={busy} onReplace={isOwner ? () => void replaceLink() : undefined} />}
-      {isOwner && collection.is_public && <RequestSettingsFields collection={collection} busy={busy} run={run} />}
-      {collection.is_public && collection.filter_settings && (
+      {link && <PublicLink link={link} busy={busy} onReplace={isOwner && canPublish ? () => void replaceLink() : undefined} />}
+      {isOwner && collection.is_public && <RequestSettingsFields collection={collection} canPublish={canPublish} busy={busy} run={run} />}
+      {canPublish && collection.is_public && collection.filter_settings && (
         <div className="border-t pt-4">
           <FilterSettings
             settings={collection.filter_settings} choices={collection.filter_settings.choices} hint={t("collections.filters.hint")}

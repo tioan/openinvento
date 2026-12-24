@@ -35,9 +35,14 @@ def declared_action(view, method, viewset_action=None):
     return declared or "admin"
 
 
-def publishing_action(data):
-    """What changing the settings of a public page needs. Only switching things off is no publishing."""
-    switches_off = isinstance(data, dict) and all(value in (False, "none", []) for value in data.values())
+def publishing_action(data, not_public=()):
+    """What changing the settings of a public page needs. Only switching things off is no publishing.
+
+    not_public names the settings that visitors never notice.
+    """
+    switches_off = isinstance(data, dict) and all(
+        value in (False, "none", []) for name, value in data.items() if name not in not_public
+    )
     return "edit" if switches_off else "publish"
 
 

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router"
 import { PlusIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 
@@ -43,6 +44,7 @@ export default function PurchasesPage() {
 function InventoryPurchases({ inventory }: { inventory: string }) {
   const { t } = useTranslation()
   const { access, setAccess, error } = useAccess(inventory)
+  const isAdmin = useCan("admin", inventory)
   const [parameters, setParameters] = useSearchParams()
   const [recording, setRecording] = useState(false)
   const [shops, setShops] = useState<string[]>([])
@@ -55,7 +57,11 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
       ? <p role="alert" className={errorClass}>{purchasesErrorMessage(error, t, "purchases.errors.load")}</p>
       : <p className="text-sm text-muted-foreground">{t("purchases.loading")}</p>
   }
-  if (!access.set_up) return <SetUpForm inventory={inventory} onDone={setAccess} />
+  if (!access.set_up) {
+    return isAdmin
+      ? <SetUpForm inventory={inventory} onDone={setAccess} />
+      : <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("purchases.setUp.byAdmin")}</p>
+  }
 
   const settings = <Link to="/app/inventory-settings/purchases" className="text-primary hover:underline">{t("purchases.toSettings")}</Link>
   if (!access.can_see) {

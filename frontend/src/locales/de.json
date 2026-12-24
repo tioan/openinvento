@@ -1307,7 +1307,9 @@
       "remindersHint": "Du bekommst eine Benachrichtigung vor dem ersten Tag deiner Reservierung und bevor deine Ausleihe fällig ist, und eine, wenn sie überfällig ist. Das gilt für alle Mitglieder dieses Inventars.",
       "remindersOff": "Aus",
       "showNames": "Zeigen, wer verleiht und reserviert",
-      "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat."
+      "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat.",
+      "onlyOwnReturns": "Mitglieder geben nur eigene Sachen zurück",
+      "onlyOwnReturnsHint": "Sonst kann, wer Einträge bearbeiten darf, auch Ausleihen anderer zurückgeben und ihre Reservierungen stornieren. Die Betroffenen bekommen eine Benachrichtigung. Sachen von ausgetretenen Mitgliedern lassen sich immer zurückgeben."
     },
     "title": "Ausleihen",
     "unknownItem": "Inventarobjekt",
@@ -1531,7 +1533,9 @@
         "purchase_request": "Kaufanfragen",
         "reservation_start": "Deine Reservierung beginnt bald",
         "stocktake_due": "Ein Bereich sollte wieder geprüft werden",
-        "update_available": "Neue Versionen von OpenInvento (für Administratoren)"
+        "update_available": "Neue Versionen von OpenInvento (für Administratoren)",
+        "loan_returned": "Jemand anderes hat deine Ausleihe zurückgegeben",
+        "reservation_cancelled": "Jemand anderes hat deine Reservierung storniert"
       },
       "kindsTitle": "Was du hier bekommst",
       "lastFailed": "Die letzte Benachrichtigung konnte nicht gesendet werden: {{error}}",
@@ -1602,7 +1606,7 @@
       "settings": {
         "interval": {
           "label": "An Bereiche erinnern, die so lange nicht geprüft wurden",
-          "description": "Die Mitglieder bekommen je Bereich eine Benachrichtigung. Ein Bereich gilt als geprüft, wenn eine Inventur von allem darin abgeschlossen wurde.",
+          "description": "Mitglieder, die Einträge bearbeiten dürfen, bekommen je Bereich eine Benachrichtigung. Ein Bereich gilt als geprüft, wenn eine Inventur von allem darin abgeschlossen wurde.",
           "options": {
             "off": "Nicht erinnern",
             "1": "Einen Monat",
@@ -1611,6 +1615,10 @@
             "12": "Ein Jahr",
             "24": "2 Jahre"
           }
+        },
+        "only_admins_start": {
+          "label": "Nur Admins starten und beenden eine Inventur",
+          "description": "Mit „Bearbeiten“ kann man weiterhin abhaken, verschieben, zählen und als verloren markieren."
         }
       }
     }
@@ -2016,7 +2024,8 @@
     "setUp": {
       "confirm": "Einkäufe einrichten",
       "owner": "Die Einkäufe gehören dann dir. Nur du siehst Einkäufe, Preise und Belege, bis du es anderen Mitgliedern in den Inventareinstellungen erlaubst.",
-      "title": "Einkäufe einrichten"
+      "title": "Einkäufe einrichten",
+      "byAdmin": "Die Einkäufe sind in diesem Inventar noch nicht eingerichtet. Das kann ein Admin machen."
     },
     "settings": {
       "allMembers": "Alle Mitglieder",
@@ -3099,7 +3108,9 @@
         "quickCreationProvider": "LLM-Anbieter für KI-Schnellerstellung",
         "quickCreationProviderRequired": "Wähle hier einen Anbieter aus, um die Einrichtung der KI-Schnellerstellung abzuschließen.",
         "quickCreationTitle": "KI-Schnellerstellung",
-        "title": "KI-Chat und KI-Schnellerstellung"
+        "title": "KI-Chat und KI-Schnellerstellung",
+        "membersSee": "Auch für Mitglieder, die keine Admins sind",
+        "membersSeeDescription": "KI-Chat und KI-Schnellerfassung erscheinen für sie nur mit diesem Schalter, weil sie dafür diese Einstellungen lesen müssen. Ändern können sie nur Admins."
       },
       "commercialPurchases": "Dieses Inventar hat gewerbliche Einkäufe. Deshalb lässt es sich nicht löschen, und das letzte Mitglied kann es nicht verlassen. Der Besitzer der Einkäufe kann sie vorher in deren Einstellungen auf privat stellen.",
       "copyInventoryId": "Inventar-ID kopieren",
