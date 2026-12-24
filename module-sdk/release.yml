@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 tioan
+# SPDX-License-Identifier: MIT
+#
 # Builds an external module. Copy this file to .github/workflows/ in the repository of the module, which looks like
 # module-sdk/example: the folder of the backend and frontend/ at the top.
 #

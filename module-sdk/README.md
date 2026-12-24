@@ -14,8 +14,9 @@ part about external modules. This directory has what is needed on top:
 An external module runs with the same rights as OpenInvento itself. Only install
 one that you trust.
 
-The files in `example/` are under the MIT License, so that you can start your own
-module from them. Everything else here is under the license of OpenInvento.
+The files in `example/` and `release.yml` are under the
+[MIT License](example/LICENSE), so that you can start your own module from them.
+Everything else here is under the license of OpenInvento.
 
 ## Files
 
