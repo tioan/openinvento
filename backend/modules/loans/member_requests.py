@@ -11,6 +11,7 @@ from django.db.models import Q, prefetch_related_objects
 from django.utils import timezone
 from rest_framework import serializers
 
+from account_auth.profile_images import images_in
 from account_auth.roles import inventories_for, user_may
 from inventory.models import InventoryEntry
 from inventory.serializers import InventoryField
@@ -201,12 +202,14 @@ class ReservationRequestSerializer(serializers.ModelSerializer):
     can_decide = serializers.BooleanField()
     can_accept = serializers.BooleanField()
     requested_by_name = serializers.SerializerMethodField()
+    requested_by_image = serializers.SerializerMethodField()
 
     class Meta:
         model = ReservationRequest
         fields = (
             "id", "inventory", "items", "starts_on", "ends_on", "message", "needs_everything", "state", "answer",
             "created_at", "decided_at", "is_own", "can_decide", "can_accept", "requested_by_name",
+            "requested_by_image",
         )
         read_only_fields = fields
 
@@ -215,6 +218,9 @@ class ReservationRequestSerializer(serializers.ModelSerializer):
 
     def get_requested_by_name(self, request):
         return request.requested_by.name or request.requested_by.username
+
+    def get_requested_by_image(self, request):
+        return images_in(self.context).address(request.requested_by_id)
 
 
 class RequestedEntrySerializer(serializers.Serializer):
@@ -228,6 +234,7 @@ class RequestedEntrySerializer(serializers.Serializer):
     ends_on = serializers.DateField(source="request.ends_on")
     is_own = serializers.SerializerMethodField()
     requested_by_name = serializers.SerializerMethodField()
+    requested_by_image = serializers.SerializerMethodField()
 
     def get_kit_name(self, found):
         return found.item.name if found.item.kit is not None else None
@@ -237,6 +244,9 @@ class RequestedEntrySerializer(serializers.Serializer):
 
     def get_requested_by_name(self, found):
         return found.request.requested_by.name or found.request.requested_by.username
+
+    def get_requested_by_image(self, found):
+        return images_in(self.context).address(found.request.requested_by_id)
 
 
 def delete_old_requests():

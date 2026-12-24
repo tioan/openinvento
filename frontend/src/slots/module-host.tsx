@@ -3,6 +3,7 @@ import * as jsxRuntime from "react/jsx-runtime"
 import { Trans, useTranslation } from "react-i18next"
 import { Link, NavLink, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 
+import { Avatar } from "@/components/avatar"
 import { SessionGuard } from "@/components/auth/session-guard"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -81,6 +82,7 @@ const provided: Provided = {
   "@/components/ui/field": { Field, FieldDescription, FieldError, FieldGroup, FieldLabel },
   "@/components/ui/input": { Input },
   "@/components/ui/switch": { Switch },
+  "@/components/avatar": { Avatar },
   "@/components/ui/textarea": { Textarea },
 }
 

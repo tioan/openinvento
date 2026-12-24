@@ -70,7 +70,7 @@ class TestSerializer(serializers.Serializer):
     uuid = serializers.UUIDField()
 
 
-def job_data(job, *, labels=False):
+def job_data(job, images, *, labels=False):
     user = job.created_by
     data = {
         "uuid": str(job.pk),
@@ -82,7 +82,9 @@ def job_data(job, *, labels=False):
         "count": len(job.labels),
         "sent_count": job.sent_count,
         "created_at": job.created_at,
-        "created_by": user and {"uuid": str(user.uuid), "name": user.name or user.username},
+        "created_by": user and {
+            "uuid": str(user.uuid), "name": user.name or user.username, "image": images.address(user.pk),
+        },
         "first": job.labels[0]["name"] or job.labels[0]["identifier"],
     }
     if labels:

@@ -3,7 +3,7 @@
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from account_auth.models import InventoryRole
+from account_auth.models import CustomUser, InventoryRole
 from inventory.models import Inventory
 
 from ..models import ReservationRequest
@@ -35,7 +35,7 @@ class ScanTests(ShownTestCase):
         pk = self.asked((self.chairs, 3), start=3, end=5, message="Secret")
         expected = {
             "id": pk, "quantity": 3, "kit_name": None, "starts_on": self.day(3).isoformat(),
-            "ends_on": self.day(5).isoformat(), "requested_by_name": "Otto",
+            "ends_on": self.day(5).isoformat(), "requested_by_name": "Otto", "requested_by_image": None,
         }
         self.assertEqual(self.scanned(self.chairs)["requests"], [{**expected, "is_own": False}])
         self.assertEqual(self.scanned(self.chairs, self.viewer)["requests"], [{**expected, "is_own": True}])
@@ -66,6 +66,26 @@ class ScanTests(ShownTestCase):
         before = self.scanned(self.projector)["free"]
         self.asked(self.projector, start=0)
         self.assertEqual(self.scanned(self.projector)["free"], before)
+
+
+class PictureTests(ShownTestCase):
+    def test_wherever_the_name_is_shown(self):
+        """Also with hidden names: whoever decides and hands out sees who it is."""
+        self.settings(show_names=False)
+        CustomUser.objects.filter(name="Otto").update(image="otto.jpg")
+        pk = self.asked(self.box, start=0, end=2)
+        requests = f"/api/loans/requests/?inventory={self.inventory.pk}"
+        [request] = self.client.get(requests).data
+        self.assertIn("otto.jpg", request["requested_by_image"])
+        self.assertIn("otto.jpg", self.scanned(self.box)["requests"][0]["requested_by_image"])
+        self.assertIn("otto.jpg", self.calendar()[0]["user_image"])
+        accepted = self.client.post(f"/api/loans/requests/{pk}/accept/", {}, format="json")
+        self.assertIn("otto.jpg", accepted.data["requested_by_image"])
+        [reservation] = self.scanned(self.box)["reservations"]
+        self.assertEqual(reservation["reserved_by_name"], "Otto")
+        self.assertIn("otto.jpg", reservation["reserved_by_image"])
+        [hidden] = self.scanned(self.box, self.borrower)["reservations"]
+        self.assertEqual((hidden["reserved_by_name"], hidden["reserved_by_image"]), (None, None))
 
 
 class CalendarTests(ShownTestCase):

@@ -198,6 +198,7 @@ export type ReservationRequest = {
   can_decide: boolean
   can_accept: boolean
   requested_by_name: string
+  requested_by_image: string | null
 }
 
 /** An open loan of an entry, as every member of its inventory sees it. */
@@ -213,7 +214,7 @@ export type EntryLoan = Pick<Loan, "id" | "quantity" | "lent_at" | "due_at" | "k
 }
 
 /** An open request for an entry, alone or as part of a kit. */
-export type EntryRequest = Pick<ReservationRequest, "id" | "starts_on" | "ends_on" | "is_own" | "requested_by_name"> & {
+export type EntryRequest = Pick<ReservationRequest, "id" | "starts_on" | "ends_on" | "is_own" | "requested_by_name" | "requested_by_image"> & {
   quantity: number
   kit_name: string | null
 }

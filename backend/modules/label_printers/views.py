@@ -10,6 +10,7 @@ from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.models import InstanceSettings
 from account_auth.permissions import IsInstanceAdmin
+from account_auth.profile_images import ProfileImages
 from account_auth.role_views import READ_EDIT, InventoryAccessMixin
 from account_auth.roles import note_asked
 from inventory.label_contents import (
@@ -98,10 +99,11 @@ class PrintJobViewSet(InventoryAccessMixin, StandardOrAPIKeyAuthMixin, viewsets.
         if uuid is None:
             raise required_parameter("inventory")
         jobs = self.get_queryset().filter(inventory=self.get_inventory(request, uuid))[:LISTED_JOBS]
-        return Response([job_data(job) for job in jobs])
+        images = ProfileImages(request)
+        return Response([job_data(job, images) for job in jobs])
 
     def retrieve(self, request, pk):
-        return Response(job_data(self.get_object(), labels=True))
+        return Response(job_data(self.get_object(), ProfileImages(request), labels=True))
 
     def printer(self, uuid, inventory):
         """The printer, if the members of the inventory may use it."""
@@ -117,7 +119,7 @@ class PrintJobViewSet(InventoryAccessMixin, StandardOrAPIKeyAuthMixin, viewsets.
             raise api_error(ApiError.INVENTORY_NOT_ACCESSIBLE)
         self.require_role(inventory)
         if job := find_repeated(values["uuid"], request.user):
-            return Response(job_data(job))
+            return Response(job_data(job, ProfileImages(request)))
         printer = self.printer(values["printer"], inventory)
         options = read_label_options(request.data, media=printer.media)
         entries = self.entries(read_label_uuids(request.data), inventory)
@@ -133,7 +135,7 @@ class PrintJobViewSet(InventoryAccessMixin, StandardOrAPIKeyAuthMixin, viewsets.
             for entry, label in zip(entries, contents, strict=True) for _ in range(values["copies"])
         ]
         job = create_job(printer, request.user, labels, options.layout, uuid=values["uuid"], inventory=inventory)
-        return Response(job_data(job), status=201)
+        return Response(job_data(job, ProfileImages(request)), status=201)
 
     @staticmethod
     def entries(uuids, inventory):
@@ -158,7 +160,7 @@ class PrintJobViewSet(InventoryAccessMixin, StandardOrAPIKeyAuthMixin, viewsets.
         if not cancelled:
             raise api_error(ApiError.PRINT_JOB_NOT_WAITING)
         job.refresh_from_db()
-        return Response(job_data(job))
+        return Response(job_data(job, ProfileImages(request)))
 
     @action(detail=True, methods=["post"])
     def again(self, request, pk):
@@ -166,7 +168,7 @@ class PrintJobViewSet(InventoryAccessMixin, StandardOrAPIKeyAuthMixin, viewsets.
         job = self.get_job()
         values = read(RepeatSerializer, request.data)
         if repeated := find_repeated(values["uuid"], request.user):
-            return Response(job_data(repeated))
+            return Response(job_data(repeated, ProfileImages(request)))
         if job.inventory_id is None:
             raise invalid_parameter("job")
         if job.state in (PrintJob.State.QUEUED, PrintJob.State.SENDING):
@@ -182,7 +184,7 @@ class PrintJobViewSet(InventoryAccessMixin, StandardOrAPIKeyAuthMixin, viewsets.
         if InventoryEntry.objects.filter(pk__in=entries, inventory=job.inventory_id).count() != len(entries):
             raise api_error(ApiError.INACCESSIBLE_ITEMS)
         new = create_job(printer, request.user, labels, job.layout, uuid=values["uuid"], inventory=job.inventory)
-        return Response(job_data(new), status=201)
+        return Response(job_data(new, ProfileImages(request)), status=201)
 
 
 class PrinterAdministrationViewSet(viewsets.GenericViewSet):
@@ -236,8 +238,8 @@ class PrinterAdministrationViewSet(viewsets.GenericViewSet):
         printer = self.get_object()
         uuid = read(TestSerializer, request.data)["uuid"]
         if job := find_repeated(uuid, request.user):
-            return Response(job_data(job))
+            return Response(job_data(job, ProfileImages(request)))
         check_ready(printer)
         layout = printer.size.layouts[0]
         job = create_job(printer, request.user, [test_label(printer)], layout, uuid=uuid, origin=PrintJob.Origin.TEST)
-        return Response(job_data(job), status=201)
+        return Response(job_data(job, ProfileImages(request)), status=201)

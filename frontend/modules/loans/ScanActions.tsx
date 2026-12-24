@@ -94,6 +94,7 @@ function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
       </p>
       {state?.requests.map((request) => (
         <p key={`${request.id}-${request.kit_name}`} className="text-center text-xs wrap-anywhere text-muted-foreground">
+          {!request.is_own && <><Avatar name={request.requested_by_name} image={request.requested_by_image} className="size-5 align-middle" /> </>}
           {t(request.is_own ? "loans.scan.youAsked" : "loans.scan.memberAsks", { name: request.requested_by_name, days: formatDays(i18n.language, request.starts_on, request.ends_on) })}
         </p>
       ))}

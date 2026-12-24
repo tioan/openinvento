@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Avatar } from "@/components/avatar"
 import { Button } from "@/components/ui/button"
 
 import { labelPrintersApi, requestErrorText, type JobLabel, type PrintJob } from "./api"
@@ -72,7 +73,10 @@ function JobCard({ job, onChanged }: { job: PrintJob; onChanged: () => void }) {
           {new Date(job.created_at).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })}
         </p>
       </div>
-      <p className="text-sm text-muted-foreground">{[job.printer.name, job.created_by?.name].filter(Boolean).join(" · ")}</p>
+      <p className="text-sm wrap-anywhere text-muted-foreground">
+        {job.printer.name}
+        {job.created_by && <> · <Avatar name={job.created_by.name} image={job.created_by.image} className="size-5 align-middle" /> {job.created_by.name}</>}
+      </p>
       <p className={bad ? "text-sm text-destructive" : "text-sm"}>{jobText(job)}</p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex flex-wrap gap-2 empty:hidden">

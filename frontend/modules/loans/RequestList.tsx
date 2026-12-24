@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { CheckIcon, HandCoinsIcon, Trash2Icon, XIcon } from "lucide-react"
 
+import { Avatar } from "@/components/avatar"
 import DecisionDialog from "@/components/visitor-requests/DecisionDialog"
 import { canAccept, nameWithQuantity, requestState, type NotFree, type RequestTexts } from "@/components/visitor-requests/decisions"
 import FreeHint from "@/components/visitor-requests/FreeHint"
@@ -94,7 +95,7 @@ export default function RequestList({ requests, foldAnswered = false, reservatio
               <div className="grid gap-1 break-words">
                 <p>
                   {formatDays(i18n.language, request.starts_on, request.ends_on)}
-                  {!request.is_own && ` · ${t("loans.requests.byName", { name: request.requested_by_name })}`}
+                  {!request.is_own && <> · <Avatar name={request.requested_by_name} image={request.requested_by_image} className="size-5 align-middle" /> {t("loans.requests.byName", { name: request.requested_by_name })}</>}
                 </p>
                 {single && request.can_decide && <FreeHint item={single} texts={TEXTS} />}
               </div>

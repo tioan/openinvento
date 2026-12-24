@@ -22,6 +22,7 @@ export const MODULE_API = {
   "@/hooks/use-selected-inventory": ["useSelectedInventory"],
   "@/layouts/BaseScreen": ["default"],
   "@/components/auth/session-guard": ["SessionGuard"],
+  "@/components/avatar": ["Avatar"],
   "@/components/ui/button": ["Button"],
   "@/components/ui/dialog": ["Dialog", "DialogClose", "DialogContent", "DialogDescription", "DialogFooter", "DialogHeader", "DialogTitle", "DialogTrigger"],
   "@/components/ui/field": ["Field", "FieldDescription", "FieldError", "FieldGroup", "FieldLabel"],

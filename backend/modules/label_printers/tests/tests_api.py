@@ -6,7 +6,7 @@ from uuid import uuid4
 from django.test import override_settings
 from rest_framework.test import APIClient
 
-from account_auth.models import InstanceSettings, InventoryRole
+from account_auth.models import CustomUser, InstanceSettings, InventoryRole
 from account_auth.roles import change_role
 from inventory.models import Label
 
@@ -36,7 +36,9 @@ class JobTests(PrinterTestCase):
         data = self.call("get", f"jobs/{job.pk}/", user=self.ben)
         self.assertEqual([label["name"] for label in data["labels"]], ["Säge Q", "Säge Q", "Drill", "Drill"])
         self.assertEqual((data["state"], data["count"], data["first"], data["error"]), ("queued", 4, "Säge Q", None))
-        self.assertEqual(data["created_by"]["name"], "anna")
+        self.assertEqual((data["created_by"]["name"], data["created_by"]["image"]), ("anna", None))
+        CustomUser.objects.filter(pk=self.anna.pk).update(image="anna.jpg")
+        self.assertIn("anna.jpg", self.call("get", f"jobs/{job.pk}/", user=self.ben)["created_by"]["image"])
         self.assertEqual([row["uuid"] for row in self.call("get", f"jobs/?inventory={self.inventory.pk}")], [str(job.pk)])
         self.assertNotIn("127.0.0.1", str(data))
         self.call("get", f"jobs/{job.pk}/", user=self.stranger, status=404)

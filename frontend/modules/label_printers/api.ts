@@ -21,7 +21,7 @@ export type PrintJob = {
   count: number
   sent_count: number
   created_at: string
-  created_by: { uuid: string; name: string } | null
+  created_by: { uuid: string; name: string; image: string | null } | null
   // What is on the first label.
   first: string
 }
