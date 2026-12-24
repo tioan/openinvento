@@ -102,7 +102,9 @@ test('the purchases say who sets them up', async () => {
 
 test('a Borrower lends and reserves for themselves', async () => {
   await borrower.goto('/app/loans/kits')
-  await expect(button(borrower, 'loans.kits.lend')).toBeVisible()
+  // Other tests may have left kits of their own. The page is a section too, so take the innermost one.
+  const own = main(borrower).locator('section').filter({ has: borrower.getByRole('heading', { name: 'Module kit', exact: true }) }).last()
+  await expect(own.getByRole('button', { name: t('loans.kits.lend'), exact: true })).toBeVisible()
   await expect(button(borrower, 'loans.kits.new')).toHaveCount(0)
   await expect(button(borrower, 'loans.kits.edit')).toHaveCount(0)
 
