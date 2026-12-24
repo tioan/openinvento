@@ -313,6 +313,9 @@ class InventoryEntry(models.Model):
                 continue
             if not InventoryEntry.objects.filter(inventory_id=self.inventory_id, identifier=code).exists():
                 self.identifier = code
+        # Only new entries: changing a category's icon or moving an entry to another category keeps its icon.
+        if self._state.adding and not self.icon and self.category_id:
+            self.icon = self.category.icon or self.icon
         self.full_clean() # Run full validation always before saving the model
         super().save(*args, **kwargs)
         saves_image = update_fields is None or "image" in update_fields
@@ -515,6 +518,8 @@ class ArticleCategory(InventoryComponent):
             code="invalid_prefix",
         )],
     )
+    # Given to new entries in this category that come without an icon of their own.
+    icon = models.CharField(max_length=40, blank=True, default="")
 
     class Meta:
         verbose_name_plural = "Article Categories"

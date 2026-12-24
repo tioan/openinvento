@@ -197,6 +197,8 @@ export type ArticleCategory = EntityBase & {
   category_fields?: CategoryField[]
   // Put in front of the identifiers of new entries in this category; empty for none.
   prefix?: string
+  // New articles in this category start with this icon; empty for none.
+  icon?: string
 }
 
 export type DashboardData = {
