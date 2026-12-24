@@ -912,6 +912,17 @@
     }
   },
   "moduleFailed": "Le module « {{name}} » a rencontré un problème et ne peut pas afficher ceci.",
+  "printContents": {
+    "action": "Imprimer le contenu",
+    "description": "Crée un PDF avec le nom et le code QR, suivis de tout ce qui est rangé ici.",
+    "error": "Impossible de créer la liste du contenu.",
+    "firstLevelOnly": "Premier niveau uniquement",
+    "firstLevelOnlyHint": "Liste les boîtes et les étagères, mais pas leur contenu.",
+    "generating": "Création…",
+    "shelf": "Imprimer le contenu de {{name}}",
+    "submit": "Créer le PDF",
+    "title": "Imprimer le contenu : {{name}}"
+  },
   "publicpage": {
     "card": {
       "title": "Page de contact publique",

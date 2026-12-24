@@ -1667,6 +1667,17 @@
     "previous": "Vorheriges Foto"
   },
   "poweredBy": "Powered by",
+  "printContents": {
+    "action": "Inhalt drucken",
+    "description": "Erstellt ein PDF mit Name und QR-Code, gefolgt von allem, was hier gelagert ist.",
+    "error": "Die Inhaltsliste konnte nicht erstellt werden.",
+    "firstLevelOnly": "Nur die erste Ebene",
+    "firstLevelOnlyHint": "Listet Kisten und Regale auf, aber nicht deren Inhalt.",
+    "generating": "Wird erstellt…",
+    "shelf": "Inhalt von {{name}} drucken",
+    "submit": "PDF erstellen",
+    "title": "Inhalt drucken: {{name}}"
+  },
   "providerSelection": {
     "addProvider": "Provider hinzufügen",
     "barcodeLabel": "Barcode Provider",
