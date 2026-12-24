@@ -129,7 +129,7 @@ test('members who may not offer only look', async ({ page }) => {
   await page.reload()
   await expect(card).toContainText(t('sales.cantOffer'))
   await expect(card).toContainText(t('sales.offeredFor', { price: t('sales.giveAway') }))
-  await expect(card.getByRole('switch')).toBeDisabled()
+  await expect(card.getByRole('switch')).toHaveCount(0)
   await expect(card.getByRole('button')).toHaveCount(0)
   await expectFitsOnPhone(page)
 

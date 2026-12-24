@@ -1,6 +1,7 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
-import { day, has, locale, t } from '../support.ts'
+import { expect, test } from '@playwright/test'
+import { day, has, t } from '../support.ts'
 import { button, createArticle, expectFitsOnPhone, expectNoSidewaysScrolling, picture, takeScreenshot } from './helpers.ts'
+import { openAsMember } from './members.ts'
 import { card, field, line, money, openPurchases, pick, price, total } from './purchases.ts'
 
 test.skip(!has('modules/purchases/PurchasesCard.tsx'), 'no purchases module')
@@ -173,33 +174,6 @@ test('correct a purchase, change its articles and receipts, then undo it', async
   await expect(page.locator('input[name=quantity]')).toHaveValue('0')
   await expect(card(page)).toContainText(t('purchases.card.none'))
 })
-
-/** Another member of the same inventory, in an own window. */
-async function openAsMember(browser: Browser, page: Page, name: string) {
-  const token = (await page.context().cookies()).find((cookie) => cookie.name === 'csrftoken')?.value ?? ''
-  const headers = { 'X-CSRFToken': token, Referer: page.url() }
-  const password = 'a-password-only-for-the-ui-tests'
-  const created = await page.request.post('/api/users/', { headers, data: { username: name, name, email: `${name}@example.org`, password } })
-  expect(created.status(), await created.text()).toBe(201)
-  const [inventory] = await (await page.request.get('/api/inventories/')).json()
-  const added = await page.request.post(`/api/inventories/${inventory.uuid}/members/`, { headers, data: { user_uuid: (await created.json()).uuid } })
-  expect(added.status()).toBe(201)
-
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, viewport: { width: 390, height: 844 }, locale })
-  const member = await context.newPage()
-  await member.goto('/')
-  await member.locator('#identifier').fill(name)
-  await member.locator('#password').fill(password)
-  await member.locator('button[type=submit]').click()
-  await expect(member).toHaveURL(/\/app\/dashboard$|\/auth\/reset$/)
-  if (member.url().endsWith('/auth/reset')) {
-    await member.locator('#new-password').fill(`${password}-2`)
-    await member.locator('#confirm-password').fill(`${password}-2`)
-    await member.locator('button[type=submit]').click()
-    await expect(member).toHaveURL(/\/app\/dashboard$/)
-  }
-  return member
-}
 
 test('other members see nothing until the owner allows it', async ({ browser, page }) => {
   const name = `member-${Date.now()}`
