@@ -222,7 +222,7 @@ test('modules keep running when the catalog changes its key', async ({ page }) =
   const day = new Date('2026-12-24T00:00').toLocaleDateString(locale, { dateStyle: 'medium' })
   await expect(section(page)).toContainText(text('signedOn', { date: day }))
   await install(page, example)
-  await expect(section(page)).toContainText(text('done', { name: 'Example notes', version: '1.0.0' }), tried)
+  await expect(section(page)).toContainText(text('done', { name: 'Example notes', version }), tried)
   await restart(page)
   await toggle(page, example, true)
 
@@ -252,7 +252,7 @@ test('modules keep running when the catalog changes its key', async ({ page }) =
   await expect(offered(page, example).getByRole('button', { name: text('installAgain'), exact: true })).toBeVisible()
   await expectFitsOnBoth(page)
   await install(page, example)
-  await expect(section(page)).toContainText(text('done', { name: 'Example notes', version: '1.0.0' }), tried)
+  await expect(section(page)).toContainText(text('done', { name: 'Example notes', version }), tried)
   await restart(page)
   await expectNotesPage(page, true)
   await openModules(page)
