@@ -119,6 +119,8 @@ def check_module(module):
 def check_anonymous_module_views(app_configs=None, **kwargs):
     from modules.registry import get_available_modules
 
+    # The checks run in any order. This leaves out external modules whose URLs can't be imported.
+    import_module(settings.ROOT_URLCONF)
     return [error for module in get_available_modules() for error in check_module(module)]
 
 
@@ -151,7 +153,7 @@ def check_incompatible_modules(app_configs=None, **kwargs):
     """Only a warning: the instance runs without these modules."""
     from modules.registry import get_incompatible_modules
 
-    # The checks run in any order, and the URLs of an external module are only imported here.
+    # As above: otherwise a module whose URLs can't be imported would be missing.
     import_module(settings.ROOT_URLCONF)
     return [
         checks.Warning(
