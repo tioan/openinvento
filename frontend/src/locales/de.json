@@ -3594,7 +3594,7 @@
       },
       "only_admins_publish": {
         "label": "Nur Admins machen etwas öffentlich",
-        "description": "Sammlungen, die Verkaufsseite und Kontaktseiten. Sonst geht das auch mit „Bearbeiten“. Schließen ist immer möglich."
+        "description": "Sammlungen, die Verkaufsseite und Kontaktseiten. Sonst geht das auch mit „Bearbeiten“. Schließen ist immer möglich. Was schon öffentlich ist, füllt „Bearbeiten“ weiter."
       },
       "publicThings_one": "{{count}} Sache ist öffentlich und gehört keinem Admin. Der Schalter schließt sie nicht:",
       "publicThings_other": "{{count}} Sachen sind öffentlich und gehören keinem Admin. Der Schalter schließt sie nicht:",
