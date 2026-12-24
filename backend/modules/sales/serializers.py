@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from account_auth.profile_images import images_in
 from inventory.models import Piece
 from inventory.serializers import ProtectedImageField
 from modules.public_filters import PublicFiltersValidationMixin, filter_choices
@@ -37,7 +38,9 @@ class SalesSettingsSerializer(PublicFiltersValidationMixin, serializers.ModelSer
         works = sales.is_publicly_visible()
         owner = sales.owner if sales.current_owner_id() is not None else None
         return data | {
-            "owner": {"uuid": str(owner.uuid), "name": owner.name or owner.username} if owner else None,
+            "owner": {
+                "uuid": str(owner.uuid), "name": owner.name or owner.username, "image": images_in(self.context).address(owner.pk),
+            } if owner else None,
             "is_public": works,
             # For every member while it works, otherwise only for the owner.
             "public_token": sales.public_token if works or permissions["is_owner"] else None,

@@ -5,6 +5,7 @@ import { pieceError } from "@/utils/pieces"
 import { isUnanswered, scanErrorMessage } from "@/utils/scan-actions"
 
 export type Person = { uuid: string; name: string }
+export type PersonWithImage = Person & { image: string | null }
 
 export type Stocktake = {
   uuid: string
@@ -15,9 +16,9 @@ export type Stocktake = {
   place: string | null
   place_name: string
   started_at: string
-  started_by: Person | null
+  started_by: PersonWithImage | null
   finished_at: string | null
-  finished_by: Person | null
+  finished_by: PersonWithImage | null
   // found: how many of the expected ones are ticked off.
   counts: { expected: number; found: number; unexpected: number; missing: number; lost: number }
 }

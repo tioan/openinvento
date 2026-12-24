@@ -23,7 +23,7 @@ export type Collection = {
   description: string
   // API path of the cover image, or null.
   cover: string | null
-  owner: { uuid: string; username: string; name: string } | null
+  owner: { uuid: string; username: string; name: string; image: string | null } | null
   edit_mode: EditMode
   // The rule: articles and boxes with one of these tags belong to it as well.
   rule_tags: string[]

@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.models import CustomUser
+from account_auth.profile_images import ProfileImages
 from inventory.models import Inventory, InventoryEntry
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
@@ -192,7 +193,7 @@ class SettingsView(PurchasesView):
     """What the user may do here. POST sets purchases up, PATCH changes them for the owner."""
 
     def respond(self, inventory, status=200):
-        return Response(access_data(self.request.user, inventory, settings_of(inventory)), status=status)
+        return Response(access_data(self.request.user, inventory, settings_of(inventory), ProfileImages(self.request)), status=status)
 
     def get(self, request, inventory_uuid):
         return self.respond(self.get_inventory(inventory_uuid))

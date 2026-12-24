@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { HandCoinsIcon, RotateCcwIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { Avatar } from "@/components/avatar"
 import { Button } from "@/components/ui/button"
 import type { KeptModuleAction, ScanActionProps, ScanActionResult } from "@/slots/slot-manager"
 
@@ -58,6 +59,8 @@ function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
     return [...lent, free > 0 && t("loans.scan.status.free", { amount: free })].filter(Boolean).join(" · ")
   }
 
+  // The one whose name is in the status.
+  const shownLoan = !failed && state?.loans.length === 1 && !state.loans[0].is_own && state.loans[0].lent_by_name ? state.loans[0] : null
   const canReturn = state !== null && returnable(state).length > 0
   const canLend = state !== null && (state.free > 0 || waiting(state).length > 0)
   return (
@@ -72,6 +75,7 @@ function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
         </Button>
       </div>
       <p role="status" className={failed ? "text-center text-xs text-destructive" : "text-center text-xs wrap-anywhere text-muted-foreground"}>
+        {shownLoan && <><Avatar name={shownLoan.lent_by_name} image={shownLoan.lent_by_image} className="size-5 align-middle" /> </>}
         {failed ? t("loans.errors.load") : state ? describe(state) : t("loans.loading")}
       </p>
       {state && open === "lend" && (

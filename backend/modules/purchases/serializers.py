@@ -309,8 +309,11 @@ class ReceiptSerializer(serializers.ModelSerializer):
         return attrs
 
 
-def access_data(user, inventory, settings):
-    """What the user may do, and for the owner also what the others may do. Nothing else is for everybody."""
+def access_data(user, inventory, settings, images=None):
+    """What the user may do, and for the owner also what the others may do. Nothing else is for everybody.
+
+    images: the ProfileImages of the request, needed where the members are used.
+    """
     level = level_of(user, settings)
     data = {
         "inventory": str(inventory.pk),
@@ -329,7 +332,10 @@ def access_data(user, inventory, settings):
     if level == Level.OWNER:
         data["all_members"] = settings.all_members
         data["members"] = [
-            {"uuid": str(row.user.uuid), "name": row.user.name or row.user.username, "access": row.access}
+            {
+                "uuid": str(row.user.uuid), "name": row.user.name or row.user.username, "access": row.access,
+                "image": images.address(row.user.pk) if images else None,
+            }
             for row in member_rows(settings)
         ]
     return data

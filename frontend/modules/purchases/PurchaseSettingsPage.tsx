@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Avatar } from "@/components/avatar"
 import { Button } from "@/components/ui/button"
 import type { SettingPageProps } from "@/slots/slot-manager"
 import { inventoryApi } from "@/utils/api/inventory"
@@ -105,10 +106,10 @@ function OwnerSettings({ access, busy, run }: { access: Access; busy: boolean; r
             <label htmlFor="purchase-all" className="font-medium">{t("purchases.settings.allMembers")}</label>
             <select id="purchase-all" className={selectClass} value={everyone} disabled={busy} onChange={(event) => { const level = event.target.value as MemberAccess; void run(() => purchasesApi.changeSettings(inventory, { all_members: level })) }}>{levels}</select>
           </li>
-          {members.map(({ uuid, name, access: level }) => (
+          {members.map(({ uuid, name, image, access: level }) => (
             <li key={uuid} className="grid items-center gap-2 p-3 sm:grid-cols-[1fr_14rem]">
               <label htmlFor={`purchase-member-${uuid}`} className="min-w-0 break-words">
-                {name}
+                <Avatar name={name} image={image} className="mr-1 align-middle" /> {name}
                 {LEVELS.indexOf(everyone) > LEVELS.indexOf(level) && <span className="block text-muted-foreground">{t("purchases.settings.moreThroughAll")}</span>}
               </label>
               <select id={`purchase-member-${uuid}`} className={selectClass} value={level} disabled={busy} onChange={(event) => { const next = event.target.value as MemberAccess; void run(() => purchasesApi.changeSettings(inventory, { members: [{ user: uuid, access: next }] })) }}>{levels}</select>

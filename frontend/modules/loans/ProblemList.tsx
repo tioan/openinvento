@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { CheckIcon, TriangleAlertIcon } from "lucide-react"
 
+import { Avatar } from "@/components/avatar"
 import { Button } from "@/components/ui/button"
 
 import { loansApi, type Problem } from "./api"
@@ -50,6 +51,7 @@ export default function ProblemList({ problems, onResolved, showEntry = false }:
                 </p>
                 {problem.note && <p>{problem.note}</p>}
                 <p className="text-muted-foreground">
+                  {!problem.is_own && who && <><Avatar name={who} image={problem.recorded_by_image} className="size-5 align-middle" /> </>}
                   {[format.format(new Date(problem.recorded_at)), who, problem.blocks_lending && t("loans.problems.blocked", { count: problem.quantity })].filter(Boolean).join(" · ")}
                 </p>
                 {/* Once for all problems of the same return. */}

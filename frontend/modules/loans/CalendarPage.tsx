@@ -4,6 +4,7 @@ import { Link } from "react-router"
 import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, MessageSquarePlusIcon, RotateCcwIcon } from "lucide-react"
 import { cn } from "cn"
 
+import { Avatar } from "@/components/avatar"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -173,7 +174,7 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
                     <p className="text-sm text-muted-foreground">
                       <span className={cn("mr-2 inline-block rounded border px-1.5 text-xs", itemClass(item))}>{t(`loans.calendar.status.${status}`)}</span>
                       {item.ends_on ? formatDays(i18n.language, item.starts_on, item.ends_on) : t("loans.calendar.openEnd", { date: formatDays(i18n.language, item.starts_on, item.starts_on) })}
-                      {item.is_own ? ` · ${t("loans.calendar.byYou")}` : item.user_name ? ` · ${item.user_name}` : ""}
+                      {item.is_own ? ` · ${t("loans.calendar.byYou")}` : item.user_name && <> · <Avatar name={item.user_name} image={item.user_image} className="size-5 align-middle" /> {item.user_name}</>}
                     </p>
                     {item.notes && <p className="text-sm break-words text-muted-foreground">{t("loans.notesLabel")}: {item.notes}</p>}
                   </div>

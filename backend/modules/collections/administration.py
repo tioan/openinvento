@@ -12,24 +12,25 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.permissions import IsInstanceAdmin
+from account_auth.profile_images import ProfileImages
 from inventory.models import Inventory
 from openinvento.api_errors import ApiError, api_error
 
 from .models import RESET_FOR_NEW_OWNER, Collection
 
 
-def describe_user(user):
-    return {"uuid": str(user.uuid), "username": user.username, "name": user.name}
+def describe_user(user, images):
+    return {"uuid": str(user.uuid), "username": user.username, "name": user.name, "image": images.address(user.pk)}
 
 
-def describe_collection(collection, member_ids):
+def describe_collection(collection, member_ids, images):
     """What an administrator sees. An owner who left the inventory doesn't count, as everywhere else."""
     has_owner = collection.owner_id in member_ids
     return {
         "uuid": str(collection.uuid),
         "name": collection.name,
         "inventory": str(collection.inventory_id),
-        "owner": describe_user(collection.owner) if has_owner else None,
+        "owner": describe_user(collection.owner, images) if has_owner else None,
         "is_public": bool(has_owner and collection.is_public and collection.public_token),
     }
 
@@ -44,17 +45,18 @@ class CollectionAdministrationView(APIView):
     permission_classes = (IsInstanceAdmin,)
 
     def get(self, request):
+        images = ProfileImages(request)
         inventories = Inventory.objects.filter(collections__isnull=False).distinct().order_by("name", "uuid")
         members = {inventory.pk: sorted(inventory.users.all(), key=lambda user: (user.name or user.username).casefold())
                    for inventory in inventories.prefetch_related("users")}
         collections = [
-            describe_collection(collection, {user.pk for user in members.get(collection.inventory_id, ())})
+            describe_collection(collection, {user.pk for user in members.get(collection.inventory_id, ())}, images)
             for collection in Collection.objects.select_related("owner").order_by("name", "uuid")
         ]
         return Response({
             "collections": sorted(collections, key=lambda collection: collection["owner"] is not None),
             "inventories": [
-                {"uuid": str(inventory.pk), "name": inventory.name, "members": [describe_user(user) for user in members[inventory.pk]]}
+                {"uuid": str(inventory.pk), "name": inventory.name, "members": [describe_user(user, images) for user in members[inventory.pk]]}
                 for inventory in inventories
             ],
         })
@@ -85,4 +87,4 @@ class CollectionOwnerView(APIView):
                 collection.public_categories.clear()
                 collection.public_tags.clear()
             collection = Collection.objects.select_related("owner").get(pk=collection.pk)
-        return Response(describe_collection(collection, {new_owner.pk}))
+        return Response(describe_collection(collection, {new_owner.pk}, ProfileImages(request)))

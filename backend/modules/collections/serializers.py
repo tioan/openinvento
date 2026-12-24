@@ -3,12 +3,14 @@ from collections import defaultdict
 from django.db import transaction
 from rest_framework import serializers
 
+from account_auth.profile_images import images_in
 from inventory.models import Inventory, InventoryEntry, Tag
 from inventory.serializers import ProtectedImageField
 from modules import lending
 from modules.public_filters import PublicFiltersValidationMixin, filter_choices
 from modules.public_offers import has_public_offers
 
+from .administration import describe_user
 from .kits import collection_kits, kit_contents
 from .models import Collection, CollectionEntry, EditMode
 from .tree import CollectionTree
@@ -100,7 +102,7 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
         if not has_current_owner(collection):
             return None
         owner = collection.owner
-        return {"uuid": str(owner.uuid), "username": owner.username, "name": owner.name}
+        return describe_user(owner, images_in(self.context))
 
     def get_cover(self, collection):
         if not collection.cover:

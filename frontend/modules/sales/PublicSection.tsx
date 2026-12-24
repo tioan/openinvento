@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Avatar } from "@/components/avatar"
 import FilterSettings from "@/components/filtered-list/FilterSettings"
 import PublicLink from "@/components/public-link/PublicLink"
 import TakeOverButton from "@/components/public-link/TakeOverButton"
@@ -157,7 +158,7 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
           )}
         </div>
       )}
-      {!isOwner && settings.owner && <p>{t("sales.public.ownedBy", { name: settings.owner.name })}</p>}
+      {!isOwner && settings.owner && <p><Avatar name={settings.owner.name} image={settings.owner.image} className="size-6 align-middle" /> {t("sales.public.ownedBy", { name: settings.owner.name })}</p>}
       {canTakeOver && (
         <>
           <p>{t("sales.public.noOwner")}</p>

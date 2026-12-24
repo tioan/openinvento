@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from account_auth.profile_images import ProfileImages
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from modules.losses import may_record_losses
@@ -68,7 +69,7 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
         return serializer.validated_data
 
     def answer(self, stocktake, status=200):
-        return Response(stocktake_data(stocktake, Overview(stocktake).counts()), status=status)
+        return Response(stocktake_data(stocktake, Overview(stocktake).counts(), ProfileImages(self.request)), status=status)
 
     def list(self, request):
         inventory = validate_inventory_uuid_param(request.query_params.get("inventory"))
@@ -85,8 +86,9 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
             lost=Count("lines", filter=not_found & Q(lines__lost_at__isnull=False)),
             # Django leaves out the ordering of the model in a query that counts.
         ).order_by(*Stocktake._meta.ordering)
+        images = ProfileImages(request)
         return Response([
-            stocktake_data(row, {name: getattr(row, name) for name in ("expected", "found", "unexpected", "missing", "lost")})
+            stocktake_data(row, {name: getattr(row, name) for name in ("expected", "found", "unexpected", "missing", "lost")}, images)
             for row in rows
         ])
 
@@ -139,7 +141,7 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
         return Response({
             "as_of": as_of,
             "full": full,
-            "stocktake": stocktake_data(stocktake, overview.counts()),
+            "stocktake": stocktake_data(stocktake, overview.counts(), ProfileImages(request)),
             "lines": overview.data(lines),
             "states": {pk: state for pk, state in overview.states.items() if state != "open"},
             "unexpected": [line.pk for line in overview.lines if not line.expected],

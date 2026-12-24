@@ -3,6 +3,7 @@ import { DownloadIcon, FlagIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 
+import { Avatar } from "@/components/avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -150,6 +151,7 @@ function StocktakeView({ uuid }: { uuid: string }) {
           <Progress found={lines.filter((line) => line.expected && line.found_at !== null).length} expected={lines.filter((line) => line.expected).length} />
           {!running && (
             <p className="text-sm" role="status">
+              {stocktake.finished_by && <><Avatar name={stocktake.finished_by.name} image={stocktake.finished_by.image} className="size-5 align-middle" /> </>}
               {t(stocktake.finished_by ? "stocktake.finishedBy" : "stocktake.finishedAt", { name: stocktake.finished_by?.name, time: when(stocktake.finished_at ?? "") })}
               {" "}{t("stocktake.missingCount", { count: lines.filter(isOpen).length })}
               {lost > 0 && ` ${t("stocktake.lostCount", { count: lost })}`}
