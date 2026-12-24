@@ -463,6 +463,8 @@ class MoveSerializer(serializers.Serializer):
 class DuplicateEntrySerializer(serializers.Serializer):
     # The name of the copy. Without it, " (copy)" is added to the name of the original.
     name = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    # Whether the copy gets the further photos too. The image always comes along.
+    photos = serializers.BooleanField(default=False)
 
 
 class ArticleCategorySerializer(InventoryScopedSerializer):

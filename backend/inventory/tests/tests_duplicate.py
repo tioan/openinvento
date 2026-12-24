@@ -137,6 +137,34 @@ class DuplicateArticleTests(TestCase):
 		self.assertTrue(copy.image.storage.exists(copy.image.name))
 		self.assertTrue(copy.image.storage.exists(copy.image_small.name))
 
+	def add_photo(self, position, **kwargs):
+		image = SimpleUploadedFile(f"{position}.png", ONE_PIXEL_PNG, content_type="image/png")
+		return EntryPhoto.objects.create(entry=self.article, image=image, position=position, **kwargs)
+
+	def test_further_photos_come_along_if_wanted(self):
+		originals = [self.add_photo(position, is_public=True) for position in (5, 2)][::-1]
+
+		copy = self.copy(data={"photos": True})
+
+		photos = list(copy.photos.all())
+		self.assertEqual([(photo.position, photo.is_public) for photo in photos], [(0, False), (1, False)])
+		for original, photo in zip(originals, photos, strict=True):
+			for name in ("image", "image_small"):
+				with getattr(original, name).open() as file, getattr(photo, name).open() as copied:
+					self.assertNotEqual(file.name, copied.name)
+					self.assertEqual(file.read(), copied.read())
+		self.assertEqual(self.article.photos.filter(is_public=True).count(), 2)
+		history = EntryHistory.objects.filter(entry_uuid=copy.pk)
+		self.assertEqual([item.kind for item in history], ["entry_created"])
+
+	def test_a_missing_further_photo_is_left_out(self):
+		gone = self.add_photo(0)
+		self.add_photo(1)
+		gone.image.storage.delete(gone.image.name)
+
+		with self.assertLogs("inventory.duplicate", "WARNING"):
+			self.assertEqual(self.copy(data={"photos": True}).photos.count(), 1)
+
 	def test_deleting_the_copy_keeps_the_image_of_the_original(self):
 		copy = self.copy()
 		self.assertNotEqual(copy.image.name, self.article.image.name)

@@ -215,6 +215,14 @@
       "delete": "Eliminar",
       "deleteCopy": "Eliminar copia",
       "duplicate": "Duplicar",
+      "duplicatePhotos": {
+        "description": "Este artículo tiene más fotos. La foto principal siempre se copia.",
+        "title": "Duplicar {{name}}",
+        "with": "Copiar las demás fotos",
+        "withHint": "En la copia no son públicas hasta que las muestres.",
+        "without": "Omitir las demás fotos",
+        "withoutHint": "Para fotos que solo muestran esta unidad, como arañazos, un número de serie o un recibo."
+      },
       "errors": {
         "delete": "No se pudo eliminar el artículo.",
         "duplicate": "No se pudo duplicar el artículo.",

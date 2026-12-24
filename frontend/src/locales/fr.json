@@ -215,6 +215,14 @@
       "delete": "Supprimer",
       "deleteCopy": "Supprimer la copie",
       "duplicate": "Dupliquer",
+      "duplicatePhotos": {
+        "description": "Cet article a d'autres photos. La photo principale est toujours copiée.",
+        "title": "Dupliquer {{name}}",
+        "with": "Copier les autres photos",
+        "withHint": "Dans la copie, elles ne sont pas publiques tant que vous ne les affichez pas.",
+        "without": "Laisser les autres photos",
+        "withoutHint": "Pour les photos qui ne montrent que cet exemplaire, comme des rayures, un numéro de série ou un ticket de caisse."
+      },
       "errors": {
         "delete": "Impossible de supprimer l’article.",
         "duplicate": "Impossible de dupliquer l’article.",

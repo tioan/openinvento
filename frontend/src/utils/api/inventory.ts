@@ -514,8 +514,9 @@ export const inventoryApi = {
     const result = await postData<EntryRecord>(entryEndpoint(kind), toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T
   },
-  duplicateArticle: (uuid: string, name: string) =>
-    postData<{ uuid: string }>(`/api/entries/${uuid}/duplicate/`, { name }),
+  // photos: whether the copy gets the further photos too.
+  duplicateArticle: (uuid: string, name: string, photos: boolean) =>
+    postData<{ uuid: string }>(`/api/entries/${uuid}/duplicate/`, { name, photos }),
   createThirdPartyProvider: (payload: {
     inventory: string
     provider: string

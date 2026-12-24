@@ -232,6 +232,14 @@
       "delete": "Delete",
       "deleteCopy": "Delete copy",
       "duplicate": "Duplicate",
+      "duplicatePhotos": {
+        "description": "This article has further photos. The main photo always comes along.",
+        "title": "Duplicate {{name}}",
+        "with": "Copy the further photos",
+        "withHint": "They aren't public in the copy until you show them.",
+        "without": "Leave out the further photos",
+        "withoutHint": "For photos that show only this piece, such as scratches, a serial number or a receipt."
+      },
       "errors": {
         "delete": "Could not delete article.",
         "duplicate": "Could not duplicate article.",

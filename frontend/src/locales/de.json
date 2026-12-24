@@ -232,6 +232,14 @@
       "delete": "Löschen",
       "deleteCopy": "Kopie löschen",
       "duplicate": "Duplizieren",
+      "duplicatePhotos": {
+        "description": "Dieser Artikel hat weitere Fotos. Das Hauptbild kommt immer mit.",
+        "title": "{{name}} duplizieren",
+        "with": "Weitere Fotos mitkopieren",
+        "withHint": "In der Kopie sind sie erst öffentlich, wenn du sie zeigst.",
+        "without": "Weitere Fotos weglassen",
+        "withoutHint": "Für Fotos, die nur dieses Stück zeigen, zum Beispiel Kratzer, eine Seriennummer oder einen Kassenbon."
+      },
       "errors": {
         "delete": "Artikel konnte nicht gelöscht werden.",
         "duplicate": "Artikel konnte nicht dupliziert werden.",
