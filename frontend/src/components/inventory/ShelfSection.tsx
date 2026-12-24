@@ -1,4 +1,4 @@
-import { ChevronDown, Pencil, Trash2 } from "lucide-react"
+import { ArrowRight, ChevronDown, Pencil, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,7 @@ type ShelfSectionProps = {
   articles: Article[]
   isOpen: boolean
   onToggle: () => void
+  onOpenShelf: () => void
   onEditShelf: () => void
   onDeleteShelf: () => void
   onOpenBox: (box: Box) => void
@@ -42,6 +43,7 @@ export function ShelfSection({
   articles,
   isOpen,
   onToggle,
+  onOpenShelf,
   onEditShelf,
   onDeleteShelf,
   onOpenBox,
@@ -81,6 +83,15 @@ export function ShelfSection({
               </span>
             </button>
             <Button
+              title={t("shelves.open", { name: shelf.name })}
+              aria-label={t("shelves.open", { name: shelf.name })}
+              variant="ghost"
+              size="icon-xs"
+              onClick={onOpenShelf}
+            >
+              <ArrowRight />
+            </Button>
+            <Button
               title={t("areas.detail.renameShelf")}
               aria-label={t("areas.detail.renameShelf")}
               variant="ghost"
@@ -115,6 +126,7 @@ export function ShelfSection({
                         uuid={box.uuid}
                         viewMode={viewMode}
                         name={box.name}
+                        image={box.image}
                         subtitle={getBoxSummary(t, box.uuid, boxes, articles)}
                         onOpen={() => onOpenBox(box)}
                         onRename={() => onEditBox(box)}

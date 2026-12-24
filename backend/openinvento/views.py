@@ -8,6 +8,7 @@ from django.contrib.auth.decorators import login_not_required
 from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -192,14 +193,15 @@ def protected_media_view(request, path):
         raise Http404("File not found")
 
     attachment = ArticleAttachment.objects.filter(file=path, entry__in=accessible_inventories).first()
-    filename = attachment.original_name if attachment else file_path.name
+    filename = attachment.download_name if attachment else file_path.name
     if request.GET.get("small") == "1":
         # The first check found the entry of the photo, so its small version is for the same people.
         small = accessible_inventories.filter(image=path).values_list("image_small", flat=True).first()
         if small and (media_root / small).is_file():
             file_path = media_root / small
     response = FileResponse(file_path.open("rb"), as_attachment=attachment is not None, filename=filename)
-    response["Content-Disposition"] = f'attachment; filename="{filename}"' if attachment else f'inline; filename="{filename}"'
+    # FileResponse names only downloads.
+    response["Content-Disposition"] = content_disposition_header(attachment is not None, filename)
     if settings.DEBUG:
         response["Cache-Control"] = "no-store"
     elif attachment is None:

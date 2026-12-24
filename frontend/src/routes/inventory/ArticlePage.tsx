@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
-import { ArrowLeft, Download, FileText, Info, Paperclip, Plus, Tags, Trash2, Upload } from "lucide-react"
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
+import { ArrowLeft, Info, Plus, Tags } from "lucide-react"
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover"
@@ -13,9 +13,10 @@ import { BarcodeListField } from "@/components/inventory/barcode-list-field"
 import { CategoryFields } from "@/components/inventory/category-fields"
 import { barcodesPayload, toBarcodeDrafts, type BarcodeDraft } from "@/utils/barcodes"
 import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
-import { ArticleImageGallery } from "@/components/inventory/article-image-gallery"
-import { ArticlePhotos } from "@/components/inventory/article-photos"
-import { inventoryApi, type Area, type Article, type ArticleAttachment, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
+import { EntryAttachments } from "@/components/inventory/entry-attachments"
+import { EntryPhotos } from "@/components/inventory/entry-photos"
+import { inventoryApi, type Area, type Article, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
+import { readFieldValue } from "@/utils/field-values"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 import { useTranslation } from "react-i18next"
 import { compressArticleImage } from "@/utils/article-image"
@@ -65,15 +66,11 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const [barcodes, setBarcodes] = useState<BarcodeDraft[]>([])
   const [tags, setTags] = useState<Tag[]>([])
   const [selectedTags, setSelectedTags] = useState<string[]>([])
-  const [attachments, setAttachments] = useState<ArticleAttachment[]>([])
-  const [attachmentBusy, setAttachmentBusy] = useState(false)
   const [pieces, setPieces] = useState<PiecesState | null>(null)
   // Set while the page asks which pieces are gone, before it saves a lower quantity.
   const [goneQuestion, setGoneQuestion] = useState<{ quantity: number; count: number; unrecorded: number } | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const typedQuantity = useRef<string | null>(null)
-  const attachmentInputId = useId()
-  const imageInputId = useId()
   const [unsavedChanges, setUnsavedChanges] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   // React Router calls this when a navigation starts, so the warning is set like in an event handler.
@@ -158,12 +155,9 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
           .map((field) => field.uuid),
       ))
       setRemovedGlobalFieldIds(new Set())
-      // Load pieces and attachments last: if this fails, the form still holds the article's location and category,
+      // Load the pieces last: if this fails, the form still holds the article's location and category,
       // so saving another change doesn't clear them.
-      if (fetchedArticle) await Promise.all([
-        inventoryApi.getPieces(fetchedArticle.uuid).then(setPieces),
-        inventoryApi.listArticleAttachments(fetchedArticle.uuid).then(setAttachments),
-      ])
+      if (fetchedArticle) setPieces(await inventoryApi.getPieces(fetchedArticle.uuid))
     }
     catch (reason) {
       setError(reason instanceof Error ? reason.message : translate("articles.page.errors.load")) } })()
@@ -200,25 +194,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
         ),
         ...articleFields.flatMap((field) => {
           const previous = article.field_values.find((fieldValue) => fieldValue.field === field.uuid)
-          const valueControl = formElement.elements.namedItem(`custom_${field.key}`)
-          const notifyControl = formElement.elements.namedItem(`notify_date_${field.key}`)
-          if (!valueControl && !previous) return []
-
-          const rawValue = form.get(`custom_${field.key}`)?.toString()
-          const value = !valueControl
-            ? previous?.value ?? null
-            : field.field_type === "boolean"
-              ? rawValue === "true"
-              : field.field_type === "number"
-                ? rawValue ? Number(rawValue) : null
-                : rawValue ?? ""
-          const notifyOnDate = field.field_type !== "date"
-            ? false
-            : notifyControl
-              ? form.get(`notify_date_${field.key}`) === "true"
-              : previous?.notify_on_date ?? false
-
-          return [{ field: field.uuid, key: field.key, value, notify_on_date: notifyOnDate }]
+          return readFieldValue(formElement, field, previous)
         }),
       ]
       const payload = new FormData()
@@ -340,48 +316,6 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
     setUnsavedChanges(true)
   }
 
-  async function uploadAttachment(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ""
-    if (!file || !article) return
-    setAttachmentBusy(true)
-    setError("")
-    try {
-      const uploaded = await inventoryApi.uploadArticleAttachment(article.uuid, file)
-      setAttachments((current) => [...current, uploaded])
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("articles.page.attachments.uploadError"))
-    } finally {
-      setAttachmentBusy(false)
-    }
-  }
-
-  async function uploadImages(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? [])
-    event.target.value = ""
-    if (!article || files.length === 0) return
-    setAttachmentBusy(true)
-    setError("")
-    try {
-      const uploaded: ArticleAttachment[] = []
-      for (const file of files) uploaded.push(await inventoryApi.uploadArticleAttachment(article.uuid, file))
-      setAttachments((current) => [...current, ...uploaded])
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("articles.page.attachments.uploadError"))
-    } finally {
-      setAttachmentBusy(false)
-    }
-  }
-
-  async function deleteAttachment(attachment: ArticleAttachment) {
-    try {
-      await inventoryApi.removeArticleAttachment(attachment.id)
-      setAttachments((current) => current.filter((item) => item.id !== attachment.id))
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("articles.page.attachments.deleteError"))
-    }
-  }
-
   async function remove() {
     if (!article || !window.confirm(t("articles.page.confirmDelete", { name: article.name }))) return;
     try {
@@ -407,8 +341,6 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const shownGlobalFields = globalFields.filter((field) => selectedGlobalFieldIds.has(field.uuid) && isShown(field))
   const articleFields = [...shownCategoryFields, ...shownGlobalFields]
   const availableGlobalFields = globalFields.filter((field) => !selectedGlobalFieldIds.has(field.uuid) && isShown(field))
-  const imageAttachments = attachments.filter((attachment) => attachment.is_image)
-  const fileAttachments = attachments.filter((attachment) => !attachment.is_image)
   // A chosen or removed image shows at once, before it is saved.
   const shownImage = imageChanged ? imagePreview : getMediaUrl(article.image) || null
 
@@ -667,37 +599,21 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
 
         </form>
 
-        <ArticlePhotos key={article.uuid} entry={article.uuid} name={article.name} />
-
-        <section className="mt-8 grid gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby="article-attachments-heading">
-          <div className="flex items-center justify-between gap-3 border-t pt-4">
-            <h2 id="article-attachments-heading" className="flex items-center gap-2 text-sm font-semibold"><Paperclip className="size-4" />{t("articles.page.attachments.title")}</h2>
-            <label htmlFor={attachmentInputId} className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-medium text-secondary-foreground hover:bg-secondary/80">
-              <Upload className="size-4" />{attachmentBusy ? t("articles.page.attachments.uploading") : t("articles.page.attachments.add")}
-            </label>
-            <input id={attachmentInputId} type="file" accept=".pdf,.doc,.docx,.odt,.txt,.rtf,.xls,.xlsx,.csv,.ppt,.pptx,.zip" onChange={(event) => void uploadAttachment(event)} className="sr-only" disabled={attachmentBusy} />
-          </div>
-          {fileAttachments.length === 0 ? <p className="text-sm text-muted-foreground">{t("articles.page.attachments.empty")}</p> : (
-            <ul className="grid gap-2">
-              {fileAttachments.map((attachment) => (
-                <li key={attachment.id} className="flex min-w-0 items-center gap-3 rounded-lg border bg-background p-3">
-                  <FileText className="size-5 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate text-sm">{attachment.original_name}<span className="ml-2 text-xs text-muted-foreground">{(attachment.size / 1024).toFixed(0)} KB</span></span>
-                  <a className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground" href={getMediaUrl(attachment.url) ?? undefined} download aria-label={t("articles.page.attachments.download", { name: attachment.original_name })}><Download className="size-4" /></a>
-                  <button type="button" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => void deleteAttachment(attachment)} aria-label={t("articles.page.attachments.remove", { name: attachment.original_name })}><Trash2 className="size-4" /></button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex items-center justify-between gap-3 border-t pt-4">
-            <h3 className="text-sm font-semibold">{t("articles.page.attachments.images")}</h3>
-            <label htmlFor={imageInputId} className="inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-sm font-medium hover:bg-muted">
-              {t("articles.page.attachments.addImages")}
-            </label>
-            <input id={imageInputId} type="file" accept=".jpg,.jpeg,.png" multiple onChange={(event) => void uploadImages(event)} className="sr-only" disabled={attachmentBusy} />
-          </div>
-          {imageAttachments.length > 0 && <ArticleImageGallery images={imageAttachments} onRemove={(attachment) => void deleteAttachment(attachment)} />}
-        </section>
+        <div className="mt-8 grid gap-4">
+          <EntryPhotos
+            key={`photos-${article.uuid}`}
+            entry={article.uuid}
+            name={article.name}
+            onMainChange={(main) => {
+              setArticle((current) => current && { ...current, image: main })
+              // A change to the image that isn't saved yet would replace or delete the photo that was just chosen.
+              setImage(null)
+              setImagePreview(null)
+              setImageChanged(false)
+            }}
+          />
+          <EntryAttachments key={`attachments-${article.uuid}`} entry={article.uuid} />
+        </div>
         {pieces && (
           // While the form is saved, a piece could change the stock and the form would overwrite it.
           <fieldset disabled={saving} className="min-w-0">

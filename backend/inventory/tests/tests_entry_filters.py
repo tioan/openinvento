@@ -73,7 +73,7 @@ class EntryFilterTests(SearchTestCase):
         InventoryEntry.objects.filter(pk=photo.pk).update(image="x.jpg")
         bare = self.add("Bare")
         InventoryEntry.objects.filter(pk=bare.pk).update(image="")
-        ArticleAttachment.objects.create(entry=bare, file=ContentFile(b"%PDF-1.4", name="manual.pdf"), original_name="manual.pdf")
+        ArticleAttachment.objects.create(entry=bare, file=ContentFile(b"%PDF-1.4", name="manual.pdf"), name="manual.pdf")
         self.assertEqual(self.names(image="true"), ["Photo"])
         self.assertEqual(self.names(image="false", type="article"), ["Bare"])
         self.assertEqual(self.names(attachment="true"), ["Bare"])

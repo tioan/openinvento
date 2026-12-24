@@ -176,15 +176,38 @@
       "areas": "Bereiche",
       "attachments": {
         "add": "Datei hinzufügen",
-        "addImages": "Bild hinzufügen",
+        "addLink": "Link hinzufügen",
+        "changeError": "Anhang konnte nicht geändert werden.",
         "deleteError": "Datei konnte nicht entfernt werden.",
+        "dismiss": "{{name}} nicht hochladen",
         "download": "{{name}} herunterladen",
+        "dropHint": "Du kannst Dateien auch hierher ziehen oder einfügen.",
+        "edit": "{{name}} bearbeiten",
         "empty": "Noch keine Dateien angehängt.",
-        "images": "Foto-Anhänge",
+        "kind": "Art",
+        "kindOf": "Art von {{name}}",
+        "kinds": {
+          "manual": "Anleitung",
+          "other": "Sonstiges",
+          "photo": "Foto",
+          "receipt": "Beleg",
+          "warranty": "Garantie"
+        },
+        "linkAddress": "Adresse",
+        "linkError": "Link konnte nicht hinzugefügt werden.",
+        "linkName": "Name",
+        "loadError": "Anhänge konnten nicht geladen werden.",
+        "nameHint": "Alle in diesem Inventar sehen diese Namen. Lass einen Namen leer, um nur Dateityp und Datum zu zeigen.",
+        "nameOf": "Name von {{name}}",
+        "noName": "Kein Name",
+        "openLink": "{{name}} in neuem Tab öffnen",
         "remove": "{{name}} entfernen",
         "title": "Dateien und Anhänge",
+        "unnamed": "{{type}} vom {{date}}",
+        "upload": "Hochladen",
         "uploadError": "Datei konnte nicht hochgeladen werden.",
-        "uploading": "Wird hochgeladen..."
+        "uploading": "Wird hochgeladen...",
+        "wrongType": "Diese Dateien können nicht angehängt werden: {{names}}"
       },
       "backToArea": "Zurück zum Bereich",
       "barcodes": {
@@ -247,14 +270,22 @@
         "adding": "Foto {{number}} von {{count}} wird hinzugefügt …",
         "alt": "{{name}}, Foto {{number}}",
         "changeError": "Die Fotos konnten nicht geändert werden.",
+        "confirmMain": "Besucher sehen dieses Foto bisher nicht. Das Hauptfoto kann auf öffentlichen Seiten erscheinen. Zum Hauptfoto machen?",
         "confirmRemove": "Dieses Foto entfernen? Es wird gelöscht.",
+        "dropHint": "Du kannst Fotos auch hierher ziehen oder einfügen.",
         "hint": "Sie kommen nach dem Bild oben. Änderungen hier werden sofort gespeichert.",
+        "hintAll": "Das Hauptfoto steht auf den Karten und kann auf öffentlichen Seiten erscheinen. Änderungen hier werden sofort gespeichert.",
+        "main": "Hauptfoto",
+        "makeMain": "Foto {{number}} zum Hauptfoto machen",
         "moveBack": "Foto {{number}} nach hinten",
         "moveForward": "Foto {{number}} nach vorne",
         "open": "Foto {{number}} öffnen",
+        "openMain": "Hauptfoto öffnen",
         "remove": "Foto {{number}} entfernen",
+        "removeMain": "Hauptfoto entfernen",
         "retry": "Erneut versuchen",
-        "title": "Weitere Fotos"
+        "title": "Weitere Fotos",
+        "titleAll": "Fotos"
       },
       "removeGlobalField": "{{field}} entfernen",
       "saveChanges": "Änderungen speichern",
@@ -760,6 +791,11 @@
     "updatedAt": "Aktualisiert um {{time}}",
     "viewAll": "Alle anzeigen",
     "viewCategories": "Kategorien"
+  },
+  "entryFields": {
+    "loadError": "Felder konnten nicht geladen werden.",
+    "saveError": "Felder konnten nicht gespeichert werden.",
+    "title": "Felder"
   },
   "errorPage": {
     "back": "Zurück zur Startseite",
@@ -3001,6 +3037,15 @@
     "uiSettingsDescription": "Wähle Sprache, Design und Bedienungshilfen.",
     "userSettingsDescription": "Verwalte dein Konto, den API-Zugriff und Oberflächeneinstellungen.",
     "userTab": "Benutzereinstellungen"
+  },
+  "shelves": {
+    "edit": "Regal bearbeiten",
+    "errors": {
+      "edit": "Regal konnte nicht geändert werden.",
+      "load": "Regal konnte nicht geladen werden."
+    },
+    "loading": "Regal wird geladen …",
+    "open": "{{name}} öffnen"
   },
   "sidebar": {
     "aiChat": "KI-Chat",

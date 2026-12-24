@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { inventoryApi, type Piece, type PiecesState } from "@/utils/api/inventory"
+import { entryPagePath } from "@/utils/entry-path"
 import { pieceErrorMessage, pieceName, piecesInStock } from "@/utils/pieces"
 
 type ArticlePiecesProps = {
@@ -76,7 +77,7 @@ export function ArticlePieces({ article, quantity, state, highlighted, getFieldN
             {piece.other_entries.map((entry, index) => (
               <span key={entry.uuid}>
                 {index > 0 && ", "}
-                <Link className="underline" to={`/app/articles/${entry.uuid}`}>{entry.name}</Link>
+                <Link className="underline" to={entryPagePath(entry.type, entry.uuid)}>{entry.name}</Link>
               </span>
             ))}
           </p>

@@ -1,4 +1,4 @@
-"""Further photos of an article: storage, API, export, import and deletion."""
+"""Further photos of an entry: storage, API, export, import and deletion."""
 
 import csv
 import io
@@ -185,9 +185,15 @@ class EntryPhotoApiTests(EntryPhotoTestCase):
         other = InventoryEntry.objects.create(name="Saw", type="article", inventory=self.inventory)
         self.assertEqual(self.client.delete(f"/api/entries/{other.pk}/photos/{photo.pk}/").status_code, 404)
 
-    def test_only_articles_have_further_photos(self):
+    def test_places_have_further_photos_too(self):
         area = InventoryEntry.objects.create(name="Garage", type="area", inventory=self.inventory)
-        self.assertEqual(self.client.get(f"/api/entries/{area.pk}/photos/").status_code, 404)
+        shelf = InventoryEntry.objects.create(name="Shelf", type="shelf", parent=area, inventory=self.inventory)
+        box = InventoryEntry.objects.create(name="Box", type="box", parent=shelf, inventory=self.inventory)
+        for entry in (area, shelf, box):
+            url = f"/api/entries/{entry.pk}/photos/"
+            with self.subTest(type=entry.type):
+                self.assertEqual(self.client.post(url, {"image": photo_file()}, format="multipart").status_code, 201)
+                self.assertEqual(len(self.client.get(url).json()), 1)
 
     def test_api_key(self):
         _, secret = UserAPIKey.objects.create_key(name="photos", user=self.user)
@@ -206,6 +212,126 @@ class EntryPhotoApiTests(EntryPhotoTestCase):
 
         self.assertEqual(moved.status_code, 200, moved.content)
         self.assertEqual([item["uuid"] for item in self.client.get(self.url).json()], [str(photo.pk)])
+
+
+class MainPhotoTests(EntryPhotoTestCase):
+    """A further photo and the image of the entry change places."""
+
+    def make_main(self, photo):
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(f"{self.url}{photo.pk}/main/")
+
+    def content(self, path):
+        response = self.client.get(path)
+        self.assertEqual(response.status_code, 200)
+        return b"".join(response.streaming_content)
+
+    def test_the_photos_change_places_without_a_loss_of_quality(self):
+        self.article.image = photo_file(color="blue")
+        self.article.save()
+        first, chosen, last = (self.add(position=position, is_public=True) for position in range(3))
+        files = self.stored_files()
+        former = self.article.image.name, self.article.image_small.name
+        wanted = chosen.image.name, chosen.image_small.name
+
+        response = self.make_main(chosen)
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.article.refresh_from_db()
+        self.assertEqual((self.article.image.name, self.article.image_small.name), wanted)
+        self.assertTrue(self.article.image_is_clean)
+        photos = list(self.article.photos.all())
+        self.assertEqual([photos[0].pk, photos[2].pk], [first.pk, last.pk])
+        self.assertEqual((photos[1].image.name, photos[1].image_small.name), former)
+        # It could have been hidden on purpose, so visitors don't get it by itself.
+        self.assertEqual([photo.is_public for photo in photos], [True, False, True])
+        self.assertEqual(self.stored_files(), files)
+        data = response.json()
+        self.assertEqual([photo["uuid"] for photo in data["photos"]], [str(photo.pk) for photo in photos])
+        self.assertTrue(data["image"].endswith(wanted[0]))
+        for url in (data["image"], data["photos"][1]["image"], data["photos"][1]["image_small"]):
+            self.assertTrue(self.content(url))
+
+    def test_the_first_main_photo_leaves_the_further_photos(self):
+        photo = self.add()
+        files = self.stored_files()
+
+        self.assertEqual(self.make_main(photo).json()["photos"], [])
+
+        self.article.refresh_from_db()
+        self.assertTrue(self.article.image_small)
+        self.assertEqual(self.stored_files(), files)
+        # Saving the entry afterwards doesn't take the file for a new upload.
+        self.client.patch(f"/api/entries/{self.article.pk}/", {"name": "Saw"}, format="json")
+        self.assertEqual(self.stored_files(), files)
+
+    def test_a_photo_from_before_the_cleaning_is_cleaned(self):
+        self.article.image = photo_file()
+        self.article.save()
+        with open(self.article.image.path, "wb") as stored:
+            stored.write(photo_file().read())
+        InventoryEntry.objects.filter(pk=self.article.pk).update(image_is_clean=False, image_small=None)
+        old = self.article.image.name
+
+        self.assertEqual(self.make_main(self.add()).status_code, 200)
+
+        former = self.article.photos.get()
+        self.assertNotEqual(former.image.name, old)
+        with former.image.open("rb") as stored:
+            self.assertNotIn(b"SECRET", stored.read())
+        self.assertFalse(os.path.exists(os.path.join(self.media, old)))
+
+    def test_nothing_changes_if_the_former_photo_is_gone(self):
+        InventoryEntry.objects.filter(pk=self.article.pk).update(image="articles/missing.jpg")
+        photo = self.add()
+
+        self.assertEqual(self.make_main(photo).status_code, 400)
+
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.image.name, "articles/missing.jpg")
+        self.assertEqual(self.order(), [str(photo.pk)])
+        self.assertTrue(os.path.exists(photo.image.path))
+
+    def test_photos_of_other_entries_and_inventories_are_not_found(self):
+        photo = self.add()
+        other = InventoryEntry.objects.create(name="Saw", type="article", inventory=self.inventory)
+        self.assertEqual(self.client.post(f"/api/entries/{other.pk}/photos/{photo.pk}/main/").status_code, 404)
+        self.client.force_authenticate(CustomUser.objects.create_user(username="other", password=CREDENTIAL))
+        self.assertEqual(self.make_main(photo).status_code, 404)
+        self.assertTrue(EntryPhoto.objects.filter(pk=photo.pk).exists())
+
+
+class FileDeletionTests(EntryPhotoTestCase):
+    """Files are deleted once the change is final, so an undone change doesn't lose them."""
+
+    def setUp(self):
+        super().setUp()
+        self.article.image = photo_file()
+        self.article.save()
+        self.attachment = ArticleAttachment.objects.create(
+            entry=self.article, name="Manual", file=SimpleUploadedFile("a.pdf", b"%PDF-1.4"),
+        )
+
+    def test_files_stay_until_the_change_is_final(self):
+        files = self.stored_files()
+        self.assertEqual(len(files), 3)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.article.delete()
+            self.assertEqual(self.stored_files(), files)
+        self.assertEqual(self.stored_files(), [])
+
+    def test_the_file_goes_with_its_attachment(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.delete(f"/api/article-attachments/?id={self.attachment.pk}")
+        self.assertEqual(response.status_code, 204, response.content)
+        self.assertEqual(len(self.stored_files()), 2)
+
+    def test_a_replaced_or_removed_image_is_deleted(self):
+        for image, count in ((photo_file(color="blue"), 3), ("", 1)):
+            with self.subTest(count=count), self.captureOnCommitCallbacks(execute=True):
+                response = self.client.patch(f"/api/entries/{self.article.pk}/", {"image": image}, format="multipart")
+                self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(len(self.stored_files()), count)
 
 
 class PhotoExportAndImportTests(EntryPhotoTestCase):
@@ -240,4 +366,4 @@ class PhotoExportAndImportTests(EntryPhotoTestCase):
 
         self.assertTrue(entry.image)
         self.assertEqual([(photo.position, photo.is_public) for photo in entry.photos.all()], [(0, False), (1, False)])
-        self.assertEqual(list(ArticleAttachment.objects.values_list("original_name", flat=True)), ["receipt.jpg"])
+        self.assertEqual(list(ArticleAttachment.objects.values_list("name", "kind")), [("", "receipt")])

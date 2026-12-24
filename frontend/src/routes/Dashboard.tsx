@@ -24,11 +24,10 @@ function greetingKey(hour: number) {
   return "dashboard.greetingEvening"
 }
 
-// Shelves have no page of their own, they are shown on the page of their area.
 function entryPath(item: DashboardData["last_added"][number]) {
   switch (item.type) {
     case "area": return `/app/areas/${item.uuid}`
-    case "shelf": return item.parent ? `/app/areas/${item.parent}` : null
+    case "shelf": return `/app/shelves/${item.uuid}`
     case "box": return `/app/boxes/${item.uuid}`
     case "article": return `/app/articles/${item.uuid}`
   }

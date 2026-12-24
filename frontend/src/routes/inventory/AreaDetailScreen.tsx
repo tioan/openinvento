@@ -26,6 +26,9 @@ import {
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { getBoxSummary } from "@/utils/boxes"
 import { EntryHistoryCard } from "@/components/inventory/entry-history"
+import { EntryAttachments } from "@/components/inventory/entry-attachments"
+import { EntryFields } from "@/components/inventory/entry-fields"
+import { EntryPhotos } from "@/components/inventory/entry-photos"
 import Slot from "@/slots/Slot"
 
 type CreateKind = "box" | "shelf"
@@ -258,6 +261,7 @@ export default function AreaDetailScreen() {
               [shelf.uuid]: openShelves[shelf.uuid] === false,
             }))
           }
+          onOpenShelf={() => navigate(`/app/shelves/${shelf.uuid}`)}
           onEditShelf={() => {
             setEditAreaId(shelf.area)
             setModal({ kind: "shelf", item: shelf })
@@ -298,6 +302,7 @@ export default function AreaDetailScreen() {
                       uuid={box.uuid}
                       viewMode={viewMode}
                       name={box.name}
+                      image={box.image}
                       subtitle={getBoxSummary(t, box.uuid, shownBoxes, shownArticles)}
                       onOpen={() => navigate(`/app/boxes/${box.uuid}`)}
                       onRename={() => openBoxEditor(box)}
@@ -331,9 +336,6 @@ export default function AreaDetailScreen() {
           className="h-10 rounded-lg border bg-background px-3 font-normal"
         />
       </label>
-
-      {modal?.kind === "shelf" && modal.item && <Slot name="entry-details" entryUuid={modal.item.uuid} entryType="shelf" />}
-      {modal?.kind === "shelf" && modal.item && <EntryHistoryCard entryUuid={modal.item.uuid} createdAt={modal.item.created_at} updatedAt={modal.item.updated_at} />}
 
       {modal?.item?.type === "box" && boxLocation && (
         <BoxLocationFields box={modal.item} areas={allAreas} value={boxLocation} onChange={setBoxLocation} />
@@ -372,6 +374,11 @@ export default function AreaDetailScreen() {
 
     <DeleteBoxDialog box={boxPendingDeletion} onClose={() => setBoxPendingDeletion(null)} onDeleted={load} />
 
+    {area && <div className="mt-8 grid gap-4">
+      <EntryFields key={`fields-${area.uuid}`} entry={area.uuid} />
+      <EntryPhotos key={`photos-${area.uuid}`} entry={area.uuid} name={area.name} main={area.image} onMainChange={(image) => setArea((current) => current && { ...current, image })} />
+      <EntryAttachments key={`attachments-${area.uuid}`} entry={area.uuid} />
+    </div>}
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
     {area && <EntryHistoryCard entryUuid={area.uuid} createdAt={area.created_at} updatedAt={area.updated_at} className="mt-4" />}
     {area && !modal && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}

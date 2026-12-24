@@ -242,7 +242,7 @@ def serial_numbers_of(entries):
 
 
 def same_numbers_elsewhere(entry, pieces):
-    """Other articles of the inventory with a serial number of these pieces, in pieces or in the field, by its key.
+    """Other entries of the inventory with a serial number of these pieces, in pieces or in the field, by its key.
 
     That is allowed, because numbers are only unique per manufacturer, but usually a mistake.
     """
@@ -267,8 +267,8 @@ def same_numbers_elsewhere(entry, pieces):
     elsewhere = {}
     for key, other in found:
         if key in keys:
-            # By the id, so an article that has the number in both places is there once.
-            elsewhere.setdefault(key, {})[other.pk] = {"uuid": str(other.pk), "name": other.name}
+            # By the id, so an entry that has the number in both places is there once.
+            elsewhere.setdefault(key, {})[other.pk] = {"uuid": str(other.pk), "name": other.name, "type": other.type}
     return {key: list(entries.values()) for key, entries in elsewhere.items()}
 
 

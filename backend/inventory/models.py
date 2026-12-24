@@ -6,9 +6,13 @@ from io import BytesIO
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
-from django.core.validators import FileExtensionValidator, RegexValidator
+from django.core.validators import (
+    FileExtensionValidator,
+    RegexValidator,
+    URLValidator,
+)
 from django.db import models, transaction
-from django.db.models.signals import post_delete, pre_delete
+from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils.text import slugify
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -19,6 +23,7 @@ from .barcodes import BarcodeKind
 from .public_images import MAX_PUBLIC_IMAGE_SIZE, SMALL_IMAGE_SIZE, rgb_profile
 
 MAX_IMAGE_PIXELS = 40_000_000
+ATTACHMENT_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png"}
 
 INVENTORY_ENTRY_TYPE_CONFIG = {
     "area": {
@@ -143,9 +148,13 @@ def entry_photo_upload_path(instance, filename):
     return os.path.join("photos", f"{uuid.uuid4()}{file_ext}")
 
 def article_attachment_upload_path(instance, filename):
-    file_ext = os.path.splitext(os.path.basename(filename))[1].lower()
-    safe_name = slugify(os.path.splitext(os.path.basename(filename))[0])[:80] or "attachment"
-    return os.path.join("article-attachments", str(instance.entry.uuid), f"{uuid.uuid4()}-{safe_name}{file_ext}")
+    """Only a random name and the extension: the name of the uploaded file can tell more than its owner wants."""
+    return os.path.join("attachments", f"{uuid.uuid4()}{os.path.splitext(filename)[1].lower()}")
+
+def clean_attachment_name(value):
+    """A name in one line, without characters that a download can't have in its name."""
+    printable = "".join(character if character.isprintable() else " " for character in str(value or ""))
+    return " ".join(printable.split())
 
 # Crockford Base32: without I, L, O and U, so 0 and 1 can't be mistaken for letters on a label.
 # Uppercase only, because QR codes store that in alphanumeric mode, which takes 5.5 instead of 8 bits per character.
@@ -307,8 +316,8 @@ class InventoryEntry(models.Model):
         self.full_clean() # Run full validation always before saving the model
         super().save(*args, **kwargs)
         saves_image = update_fields is None or "image" in update_fields
-        if saves_image and stored is not None and stored.image_small and stored.image_small.name != self.image_small.name:
-            delete_after_commit(stored.image_small)
+        if saves_image and stored is not None and stored.image and stored.image.name != self.image.name:
+            delete_after_commit(stored.image, stored.image_small)
 
     def clean(self):
         """ Validate that the parent and category belong to the same inventory and that the parent-child relationship is valid."""
@@ -354,7 +363,7 @@ class Label(models.Model):
 
 
 class EntryPhoto(models.Model):
-    """A further photo of an article. The first one is InventoryEntry.image."""
+    """A further photo of an entry. The first one is InventoryEntry.image."""
     uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
     entry = models.ForeignKey(InventoryEntry, on_delete=models.CASCADE, related_name="photos")
     # Both are cleaned and scaled down when they are stored, so visitors can get them as they are.
@@ -385,10 +394,49 @@ class EntryPhoto(models.Model):
                 raise ValidationError({"image": "Invalid image file."}) from error
         super().save(*args, **kwargs)
 
+    @transaction.atomic
+    def make_main(self):
+        """Swap this photo with the image of the entry, which becomes a further photo in its place.
+
+        The former image isn't public as a further photo, whatever it was before. The files stay as they are.
+        """
+        entry = InventoryEntry.objects.select_for_update().get(pk=self.entry_id)
+        former = EntryPhoto(entry=entry, position=self.position)
+        if entry.image and entry.image_is_clean and entry.image_small:
+            former.image, former.image_small = entry.image.name, entry.image_small.name
+            # Not save(), which would clean the photo again and make it worse.
+            EntryPhoto.objects.bulk_create([former])
+        elif entry.image:
+            # From before photos were cleaned when they are stored.
+            with entry.image.open("rb") as image_file:
+                former.image = ContentFile(image_file.read(), name=os.path.basename(entry.image.name))
+            former.save()
+            delete_after_commit(entry.image, entry.image_small)
+        # Not save() either, because the entry would take the file for a new upload.
+        InventoryEntry.objects.filter(pk=entry.pk).update(
+            image=self.image.name, image_small=self.image_small.name, image_is_clean=True,
+        )
+        # Deletes only the row: the entry uses the files now.
+        self.image = self.image_small = ""
+        self.delete()
+
+
+class AttachmentKind(models.TextChoices):
+    MANUAL = "manual", "Manual"
+    RECEIPT = "receipt", "Receipt"
+    WARRANTY = "warranty", "Warranty"
+    PHOTO = "photo", "Photo"
+    OTHER = "other", "Other"
+
 
 class ArticleAttachment(models.Model):
+    """A file or a link of an entry of any type."""
     entry = models.ForeignKey(InventoryEntry, on_delete=models.CASCADE, related_name="attachments")
+    kind = models.CharField(max_length=10, choices=AttachmentKind.choices, default=AttachmentKind.OTHER)
+    # An address instead of a file. It is only shown; the server never opens it.
+    link = models.URLField(max_length=2000, blank=True, default="", validators=[URLValidator(schemes=["http", "https"])])
     file = models.FileField(
+        blank=True,
         upload_to=article_attachment_upload_path,
         validators=[
             FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png", "pdf", "doc", "docx", "odt", "txt", "rtf", "xls", "xlsx", "csv", "ppt", "pptx", "zip"]), 
@@ -396,25 +444,52 @@ class ArticleAttachment(models.Model):
             validate_attachment_content
         ],
     )
-    original_name = models.CharField(max_length=255)
+    # What members call it, not necessarily the name of the uploaded file. Empty for images unless somebody types one.
+    name = models.CharField(max_length=255, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(file="") ^ models.Q(link=""), name="attachment_has_a_file_or_a_link",
+            ),
+        )
+
     def __str__(self):
-        return self.original_name
+        return self.name or os.path.basename(self.file.name)
+
+    def clean(self):
+        super().clean()
+        if self.link and not self.name:
+            raise ValidationError({"name": "A link needs a name."})
+
+    @property
+    def extension(self):
+        """The type of the file in lowercase and without a dot, such as "pdf"."""
+        return os.path.splitext(self.file.name)[1].lower().lstrip(".")
+
+    @property
+    def is_image(self):
+        return self.extension in ATTACHMENT_IMAGE_EXTENSIONS
+
+    @property
+    def download_name(self):
+        """The name with the extension of the file, or without a name that of the stored file."""
+        name = clean_attachment_name(self.name).replace("/", "-").replace("\\", "-")
+        if not name:
+            return os.path.basename(self.file.name)
+        return name if name.lower().endswith(f".{self.extension}") else f"{name}.{self.extension}"
 
     def save(self, *args, **kwargs):
         stored_name = type(self).objects.filter(pk=self.pk).values_list("file", flat=True).first() if self.pk else None
-        if self.file and self.file.name != stored_name and os.path.splitext(self.file.name)[1].lower() in {".jpg", ".jpeg", ".png"}:
+        if self.file and self.file.name != stored_name and self.is_image:
             self.file = strip_image_metadata(self.file)
         super().save(*args, **kwargs)
 
 
-@receiver(pre_delete, sender=InventoryEntry)
+@receiver(post_delete, sender=InventoryEntry)
 def delete_article_image_file(sender, instance, **kwargs):
-    if instance.image:
-        instance.image.delete(save=False)
-    if instance.image_small:
-        instance.image_small.delete(save=False)
+    delete_after_commit(instance.image, instance.image_small)
 
 
 @receiver(post_delete, sender=EntryPhoto)
@@ -422,10 +497,9 @@ def delete_entry_photo_files(sender, instance, **kwargs):
     delete_after_commit(instance.image, instance.image_small)
 
 
-@receiver(pre_delete, sender=ArticleAttachment)
+@receiver(post_delete, sender=ArticleAttachment)
 def delete_article_attachment_file(sender, instance, **kwargs):
-    if instance.file:
-        instance.file.delete(save=False)
+    delete_after_commit(instance.file)
 
 class ArticleCategory(InventoryComponent):
     name = models.CharField(max_length=100)

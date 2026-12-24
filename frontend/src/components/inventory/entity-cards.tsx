@@ -10,6 +10,7 @@ import type { Tag } from "@/utils/api/inventory"
 import { useCardSelection } from "@/hooks/use-entry-selection"
 import type { EntryType } from "@/slots/slot-manager"
 
+type PlaceCardProps = Omit<CardProps, "icon"> & { image?: string | null }
 type CardProps = { uuid?: string; name: string; subtitle?: string | null; icon: LucideIcon; onOpen?: () => void; onRename?: () => void; onDelete?: () => void; badge?: string; viewMode?: InventoryViewMode; tags?: Tag[]; showTags?: boolean }
 
 type EntityCardProps = CardProps & { type: EntryType; image?: string | null }
@@ -98,7 +99,7 @@ function PlainCard({ uuid, type, name, subtitle = null, icon: Icon, onOpen, onRe
     </EntityContextMenu>
   )
 }
-export const AreaCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={DoorOpen} type="area" />
+export const AreaCard = (props: PlaceCardProps) => <EntityCard {...props} icon={DoorOpen} type="area" />
 export const ArticleCard = ({ articleIcon, articleImage, ...props }: Omit<CardProps, "icon"> & { articleIcon?: string | null; articleImage?: string | null }) => <EntityCard {...props} image={articleImage} icon={getArticleIcon(articleIcon)} type="article" />
-export const BoxCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={Box} type="box" />
-export const ShelfCard = (props: Omit<CardProps, "icon">) => <EntityCard {...props} icon={Archive} type="shelf" />
+export const BoxCard = (props: PlaceCardProps) => <EntityCard {...props} icon={Box} type="box" />
+export const ShelfCard = (props: PlaceCardProps) => <EntityCard {...props} icon={Archive} type="shelf" />

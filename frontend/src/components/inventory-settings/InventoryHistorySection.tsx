@@ -5,21 +5,10 @@ import { Link } from "react-router"
 import { HistoryList } from "@/components/inventory/history-list"
 import { Button } from "@/components/ui/button"
 import { HISTORY_KINDS, historyApi, type InventoryHistory, type InventoryHistoryRow } from "@/utils/api/history"
-
-// Shelves have no page of their own, they are shown on the page of their area.
-function entryPath(row: InventoryHistoryRow) {
-  if (!row.exists) return null
-  switch (row.entry_type) {
-    case "area": return `/app/areas/${row.entry}`
-    case "shelf": return row.parent ? `/app/areas/${row.parent}` : null
-    case "box": return `/app/boxes/${row.entry}`
-    case "article": return `/app/articles/${row.entry}`
-  }
-}
+import { entryPagePath } from "@/utils/entry-path"
 
 function EntryName({ row }: { row: InventoryHistoryRow }) {
-  const path = entryPath(row)
-  return path ? <Link to={path} className="underline-offset-4 hover:underline">{row.entry_name}</Link> : row.entry_name
+  return row.exists ? <Link to={entryPagePath(row.entry_type, row.entry)} className="underline-offset-4 hover:underline">{row.entry_name}</Link> : row.entry_name
 }
 
 /** The changes of all entries of an inventory, also of deleted ones. */

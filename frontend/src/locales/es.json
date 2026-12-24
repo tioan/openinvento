@@ -1,4 +1,9 @@
 {
+  "entryFields": {
+    "loadError": "No se pudieron cargar los campos.",
+    "saveError": "No se pudieron guardar los campos.",
+    "title": "Campos"
+  },
   "inventoryTags": {
     "label": "Etiquetas",
     "addTags": "Añadir etiquetas",
@@ -169,15 +174,38 @@
       },
       "attachments": {
         "add": "Añadir archivo",
-        "addImages": "Agregar imagen",
+        "addLink": "Añadir enlace",
+        "changeError": "No se pudo cambiar el adjunto.",
         "deleteError": "No se pudo quitar el archivo.",
+        "dismiss": "No subir {{name}}",
         "download": "Descargar {{name}}",
+        "dropHint": "También puedes arrastrar archivos aquí o pegarlos.",
+        "edit": "Editar {{name}}",
         "empty": "Todavía no hay archivos adjuntos.",
-        "images": "Adjuntos de imagen",
+        "kind": "Tipo",
+        "kindOf": "Tipo de {{name}}",
+        "kinds": {
+          "manual": "Manual",
+          "other": "Otro",
+          "photo": "Foto",
+          "receipt": "Recibo",
+          "warranty": "Garantía"
+        },
+        "linkAddress": "Dirección",
+        "linkError": "No se pudo añadir el enlace.",
+        "linkName": "Nombre",
+        "loadError": "No se pudieron cargar los adjuntos.",
+        "nameHint": "Todos los miembros de este inventario ven estos nombres. Deja un nombre vacío para mostrar solo el tipo de archivo y la fecha.",
+        "nameOf": "Nombre de {{name}}",
+        "noName": "Sin nombre",
+        "openLink": "Abrir {{name}} en una pestaña nueva",
         "remove": "Quitar {{name}}",
         "title": "Archivos y adjuntos",
+        "unnamed": "{{type}} del {{date}}",
+        "upload": "Subir",
         "uploadError": "No se pudo subir el archivo.",
-        "uploading": "Subiendo..."
+        "uploading": "Subiendo...",
+        "wrongType": "Estos archivos no se pueden adjuntar: {{names}}"
       },
       "backToArea": "Volver al área",
       "confirmDelete": "¿Eliminar {{name}}?",
@@ -225,6 +253,13 @@
       "saving": "Guardando...",
       "stockFields": "Umbrales de existencias",
       "photos": {
+        "confirmMain": "Los visitantes no ven esta foto por ahora. La foto principal puede mostrarse en páginas públicas. ¿Usarla como principal?",
+        "dropHint": "También puedes arrastrar fotos aquí o pegarlas.",
+        "hintAll": "La foto principal aparece en las tarjetas y puede mostrarse en páginas públicas. Los cambios se guardan al momento.",
+        "main": "Foto principal",
+        "makeMain": "Usar la foto {{number}} como principal",
+        "openMain": "Abrir la foto principal",
+        "removeMain": "Quitar la foto principal",
         "title": "Más fotos",
         "add": "Añadir fotos",
         "hint": "Van después de la imagen de arriba. Los cambios se guardan al momento.",
@@ -237,7 +272,8 @@
         "moveForward": "Mover la foto {{number}} hacia delante",
         "moveBack": "Mover la foto {{number}} hacia atrás",
         "remove": "Quitar la foto {{number}}",
-        "retry": "Reintentar"
+        "retry": "Reintentar",
+        "titleAll": "Fotos"
       }
     },
     "pieces": {
@@ -1709,6 +1745,15 @@
     "speechError": "No se pudo iniciar el reconocimiento de voz. Comprueba los permisos del micrófono e inténtalo de nuevo.",
     "startListening": "Iniciar dictado",
     "stopListening": "Detener dictado"
+  },
+  "shelves": {
+    "edit": "Editar estante",
+    "errors": {
+      "edit": "No se pudo actualizar el estante.",
+      "load": "No se pudo cargar el estante."
+    },
+    "loading": "Cargando estante...",
+    "open": "Abrir {{name}}"
   },
   "sidebar": {
     "aiChat": "Chat de IA",

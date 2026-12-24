@@ -51,10 +51,8 @@ def enqueue_entry_event(event):
 
 
 def entry_link(entry):
-    """The page that shows an entry. A shelf is shown on the page of its area."""
-    if entry.type == "shelf":
-        return f"/app/areas/{entry.parent_id}"
-    page = {"area": "areas", "box": "boxes"}.get(entry.type, "articles")
+    """The page that shows an entry."""
+    page = {"area": "areas", "shelf": "shelves", "box": "boxes"}.get(entry.type, "articles")
     return f"/app/{page}/{entry.pk}"
 
 

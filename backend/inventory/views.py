@@ -82,6 +82,7 @@ from .labels import (
 from .models import (
     ArticleAttachment,
     ArticleCategory,
+    AttachmentKind,
     CategoryField,
     EntryPhoto,
     Inventory,
@@ -92,6 +93,7 @@ from .models import (
     Piece,
     SavedFilter,
     Tag,
+    clean_attachment_name,
 )
 from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
@@ -526,17 +528,22 @@ class SavedFilterViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 
 
 class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
-    """ API view for managing attachments for inventory entries of type 'article'."""
+    """The attachments of an entry of any type: files, or links to other sites.
+
+    POST takes either a file or a link with a name, and optionally a kind (AttachmentKind).
+    An upload can carry a name for people to read. Without one, a document gets the name of its file, but an image
+    stays without a name, because names like IMG_4770.jpeg say nothing and can still be personal. An empty name is
+    kept empty. PATCH changes name and kind later.
+    """
     api_key_scope = READ_WRITE
-    parser_classes = (MultiPartParser, FormParser)
+    parser_classes = (JSONParser, MultiPartParser, FormParser)
 
     def get_entry(self, request):
         entry_uuid = request.query_params.get("entry")
         if not entry_uuid:
             return None
         return get_object_or_404(
-            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories(), type="article"),
-            uuid=entry_uuid,
+            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories()), uuid=entry_uuid,
         )
 
     def get(self, request):
@@ -551,9 +558,17 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if entry is None:
             raise required_parameter("entry")
         uploaded = request.FILES.get("file")
-        if uploaded is None:
+        link = str(request.data.get("link") or "").strip()
+        if uploaded is None and not link:
             raise api_error(ApiError.FILE_REQUIRED, fields={"file": field_error(ApiError.FILE_REQUIRED)})
-        attachment = ArticleAttachment(entry=entry, original_name=uploaded.name[:255], file=uploaded)
+        if uploaded is not None and link:
+            raise ValidationError({"link": "An attachment is either a file or a link."})
+        attachment = ArticleAttachment(entry=entry, file=uploaded or "", link=link)
+        attachment.kind = request.data.get("kind") or (AttachmentKind.PHOTO if attachment.is_image else AttachmentKind.OTHER)
+        if "name" in request.data:
+            attachment.name = clean_attachment_name(request.data["name"])
+        elif uploaded is not None and not attachment.is_image:
+            attachment.name = clean_attachment_name(uploaded.name)[:255]
         try:
             attachment.full_clean()
         except DjangoValidationError as error:
@@ -561,17 +576,25 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         attachment.save()
         return Response(ArticleAttachmentSerializer(attachment, context={"request": request}).data, status=201)
 
-
-    def delete(self, request):
+    def get_attachment(self, request):
         attachment_id = request.query_params.get("id")
         if not attachment_id:
             raise required_parameter("id")
-        attachment = get_object_or_404(
+        return get_object_or_404(
             ArticleAttachment.objects.filter(entry__inventory__in=self.get_accessible_inventories()),
             pk=attachment_id,
         )
-        attachment.file.delete(save=False)
-        attachment.delete()
+
+    def patch(self, request):
+        serializer = ArticleAttachmentSerializer(
+            self.get_attachment(request), data=request.data, partial=True, context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request):
+        self.get_attachment(request).delete()
         return Response(status=204)
 
 
@@ -580,7 +603,7 @@ class EntryPhotoBaseView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
     def get_entry(self, entry_uuid):
         return get_object_or_404(
-            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories(), type="article"), uuid=entry_uuid,
+            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories()), uuid=entry_uuid,
         )
 
     def photo_data(self, photos, many=False):
@@ -588,7 +611,7 @@ class EntryPhotoBaseView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
 
 class EntryPhotosView(EntryPhotoBaseView):
-    """The further photos of an article, after InventoryEntry.image."""
+    """The further photos of an entry, after InventoryEntry.image."""
     parser_classes = (JSONParser, MultiPartParser, FormParser)
 
     def get(self, request, entry_uuid):
@@ -641,6 +664,26 @@ class EntryPhotoView(EntryPhotoBaseView):
     def delete(self, request, entry_uuid, photo_uuid):
         self.get_photo(entry_uuid, photo_uuid).delete()
         return Response(status=204)
+
+
+class EntryMainPhotoView(EntryPhotoBaseView):
+    """Make a further photo the image of the entry. The former image becomes a further photo that isn't public."""
+    api_key_scope = "write"
+
+    def post(self, request, entry_uuid, photo_uuid):
+        entry = self.get_entry(entry_uuid)
+        try:
+            photo = get_object_or_404(entry.photos, pk=photo_uuid)
+            with track_entry_changes(entry):
+                photo.make_main()
+        except (DjangoValidationError, OSError) as error:
+            # The former image is missing or broken.
+            raise api_error(ApiError.INVALID_IMAGE, fields={"image": field_error(ApiError.INVALID_IMAGE)}) from error
+        entry.refresh_from_db()
+        return Response({
+            "image": InventoryEntrySerializer(entry, context={"request": request}).data["image"],
+            "photos": self.photo_data(entry.photos.all(), many=True),
+        })
 
 
 # region History
@@ -709,8 +752,8 @@ class PiecesAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
     Every answer except that of a DELETE is the state of the whole article, because most changes also change its stock:
     {"quantity", "field_serial_number", "pieces": [{uuid, entry, serial_number, note, gone_at, created_at,
-    other_entries: [{uuid, name}]}]}. field_serial_number is the value of the category field, which the first
-    pieces take over. other_entries are articles of the inventory with the same serial number.
+    other_entries: [{uuid, name, type}]}]}. field_serial_number is the value of the category field, which the first
+    pieces take over. other_entries are entries of the inventory with the same serial number.
     """
     api_key_scope = READ_WRITE
 

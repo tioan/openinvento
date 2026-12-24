@@ -26,10 +26,12 @@ from ..entry_events import publish_entry_created
 from ..models import (
     ArticleAttachment,
     ArticleFieldValue,
+    AttachmentKind,
     CategoryField,
     EntryPhoto,
     InventoryEntry,
     Tag,
+    clean_attachment_name,
 )
 
 API_TIMEOUT = (5, 30)
@@ -547,6 +549,7 @@ def _builtin_field_values(entity_details):
     ]
 
 
+LINK_MIME_TYPE = "link/url"
 ATTACHMENT_CONTENT_TYPES = {
     "application/octet-stream",
     "application/pdf",
@@ -629,10 +632,28 @@ def _save_primary_image(entry, filename, content):
     return True
 
 
+def _attachment_kind(metadata):
+    kind = metadata.get("type")
+    return kind if kind in AttachmentKind.values else AttachmentKind.OTHER
+
+
+def _save_link(entry, metadata):
+    """HomeBox keeps the address of a link in the path of the attachment."""
+    link = str(metadata.get("path") or "").strip()
+    attachment = ArticleAttachment(
+        entry=entry, link=link, name=clean_attachment_name(metadata.get("title") or link)[:255], kind=_attachment_kind(metadata),
+    )
+    try:
+        attachment.full_clean()
+    except DjangoValidationError:
+        return
+    attachment.save()
+
+
 def _save_attachments(
     entry, base_url, token, entity_id, attachments, remaining_attachments, remaining_attachment_bytes
 ):
-    if entry.type != "article" or not isinstance(attachments, list):
+    if not isinstance(attachments, list):
         return
     if len(attachments) > MAX_ATTACHMENTS_PER_ITEM or len(attachments) > remaining_attachments[0]:
         raise ValueError("HomeBox import exceeds the attachment limit.")
@@ -644,6 +665,9 @@ def _save_attachments(
             continue
         if remaining_attachment_bytes[0] <= 0:
             raise ValueError("HomeBox import exceeds the attachment size limit.")
+        if attachment.get("mimeType") == LINK_MIME_TYPE:
+            _save_link(entry, attachment)
+            continue
         payload = _download_attachment(
             base_url, token, entity_id, attachment, remaining_attachment_bytes[0]
         )
@@ -671,7 +695,10 @@ def _save_attachments(
                 continue
             photo_count += 1
             continue
-        attachment = ArticleAttachment(entry=entry, original_name=filename, file=SimpleUploadedFile(filename, content))
+        attachment = ArticleAttachment(entry=entry, file=SimpleUploadedFile(filename, content))
+        # As for uploads, images don't keep the name of their file.
+        attachment.name = "" if attachment.is_image else filename
+        attachment.kind = _attachment_kind(metadata)
         try:
             attachment.full_clean()
         except DjangoValidationError:

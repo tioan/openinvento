@@ -100,8 +100,8 @@ export type Piece = {
   note: string
   gone_at: string | null
   created_at: string
-  // Other articles of the inventory with the same serial number.
-  other_entries: { uuid: string; name: string }[]
+  // Other entries of the inventory with the same serial number.
+  other_entries: Pick<InventoryEntry, "uuid" | "name" | "type">[]
 }
 export type NewPiece = Pick<Piece, "serial_number" | "note">
 // Every change of a piece answers with this, because most of them also change the stock.
@@ -150,16 +150,24 @@ export type SavedFilter = {
   is_orphaned: boolean
 }
 
+export const ATTACHMENT_KINDS = ["manual", "receipt", "warranty", "photo", "other"] as const
+export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number]
+
 export type ArticleAttachment = {
   id: number
-  original_name: string
+  // Empty if nobody has given it one.
+  name: string
+  kind: AttachmentKind
+  // The address of a link. Empty for a file.
+  link: string
+  extension: string
   url: string
-  size: number
+  size: number | null
   is_image: boolean
   created_at: string
 }
 
-/** A further photo of an article. The first one is the image of the entry. */
+/** A further photo of an entry. The first one is the image of the entry. */
 export type EntryPhoto = {
   uuid: string
   image: string
@@ -568,11 +576,15 @@ export const inventoryApi = {
     payload.append("image", file, "photo.jpg")
     return postData<EntryPhoto>(`/api/entries/${entry}/photos/`, payload)
   },
-  // For all photos of the article at once. The order names every photo.
+  // For all further photos of the entry at once. The order names every photo.
   changeEntryPhotos: (entry: string, changes: { order?: string[]; is_public?: boolean }) =>
     patchData<EntryPhoto[]>(`/api/entries/${entry}/photos/`, changes),
   changeEntryPhoto: (entry: string, photo: string, changes: { is_public: boolean }) =>
     patchData<EntryPhoto>(`/api/entries/${entry}/photos/${photo}/`, changes),
+  // The former main photo becomes a further one that isn't public.
+  makeMainPhoto: (entry: string, photo: string) =>
+    postData<{ image: string; photos: EntryPhoto[] }>(`/api/entries/${entry}/photos/${photo}/main/`, {}),
+  removeMainPhoto: (entry: string) => patchData<InventoryEntry>(`/api/entries/${entry}/`, { image: null }),
   removeEntryPhoto: (entry: string, photo: string) => deleteData<void>(`/api/entries/${entry}/photos/${photo}/`),
   listArticles: (query?: Omit<EntryQuery, "type">) =>
     listEntryType<Article>("article", query),
@@ -627,6 +639,10 @@ export const inventoryApi = {
     deleteData<void>(`/api/article-attachments/?id=${id}`),
   removeMember: (inventory: string, userUuid: string) =>
     deleteData<void>(`/api/inventories/${inventory}/members/${userUuid}/`),
+  changeArticleAttachment: (id: number, changes: { name: string; kind: AttachmentKind }) =>
+    patchData<ArticleAttachment>(`/api/article-attachments/?id=${id}`, changes),
+  addArticleLink: (entry: string, link: { link: string; name: string; kind: AttachmentKind }) =>
+    postData<ArticleAttachment>(`/api/article-attachments/?entry=${encodeURIComponent(entry)}`, link),
   // inventory is a uuid or "all". Names to filter by can be there several times.
   search: (params: URLSearchParams) => fetchData<SearchPageResult>(`/api/search/?${params.toString()}`),
   listSavedFilters: (inventory: string) => fetchData<SavedFilter[]>(`/api/saved-filters/?inventory=${encodeURIComponent(inventory)}`),
@@ -646,9 +662,12 @@ export const inventoryApi = {
   updatePiece: (uuid: string, changes: Partial<NewPiece>) => patchData<PiecesState>(`/api/pieces/${uuid}/`, changes),
   updateThirdPartyProvider: (uuid: string, payload: { name?: string; api_key?: string }) =>
     patchData<ThirdPartyProvider>(`/api/third-party-providers/${uuid}/`, payload),
-  uploadArticleAttachment: (entry: string, file: File) => {
+  // Only the extension of the file name is sent, because the name itself can contain personal data.
+  uploadArticleAttachment: (entry: string, file: File, name: string, kind: AttachmentKind) => {
     const payload = new FormData()
-    payload.append("file", file)
+    payload.append("file", file, `file${file.name.match(/\.[^.]+$/)?.[0] ?? ""}`)
+    payload.append("name", name)
+    payload.append("kind", kind)
     return postData<ArticleAttachment>(`/api/article-attachments/?entry=${encodeURIComponent(entry)}`, payload)
   },
 }

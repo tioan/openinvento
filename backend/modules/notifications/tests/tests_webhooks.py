@@ -284,7 +284,7 @@ class EntryEventWebhookTests(OutboxTestCase):
     def test_links_to_places(self):
         shelf, box = self.create("Rack", "shelf"), self.create("Box", "box")
         self.assertEqual([link.rpartition("/app/")[2] for _, _, link in self.payloads()], [
-            f"areas/{shelf.parent_id}", f"boxes/{box.pk}",
+            f"shelves/{shelf.pk}", f"boxes/{box.pk}",
         ])
         self.assertEqual(outbox.entry_link(self.area), f"/app/areas/{self.area.pk}")
 

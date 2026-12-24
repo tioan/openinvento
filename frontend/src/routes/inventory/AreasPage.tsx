@@ -113,6 +113,7 @@ export default function AreasPage() {
               key={area.uuid} 
               uuid={area.uuid}
               name={area.name} 
+              image={area.image}
               onOpen={() => navigate(`/app/areas/${area.uuid}`)} 
               onRename={() => setModal({ area })} 
               onDelete={() => void remove(area)} 

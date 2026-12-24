@@ -5,12 +5,12 @@ import { BellDotIcon, BellIcon, MoreHorizontalIcon, PencilIcon, QrCodeIcon, Star
 import { Button } from "@/components/ui/button"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { inventoryApi, setSelectedInventory, type Area, type Box } from "@/utils/api/inventory"
+import { inventoryApi, setSelectedInventory, type Area, type Box, type Shelf } from "@/utils/api/inventory"
 import { isFavorite, toggleFavorite, type Favorite } from "@/utils/favorites"
 import { useTranslation } from "react-i18next"
 import { dismissNotification, getNotificationsOnce, type Notification } from "@/utils/api/notifications"
 
-type PageEntity = { uuid: string; name: string; identifier: string; kind: "areas" | "boxes" }
+type PageEntity = { uuid: string; name: string; identifier: string; kind: "areas" | "shelves" | "boxes" }
 
 export function NavActions() {
   const location = useLocation()
@@ -56,16 +56,18 @@ export function NavActions() {
 
   React.useEffect(() => {
     const areaId = location.pathname.match(/^\/app\/areas\/([^/]+)$/)?.[1]
+    const shelfId = location.pathname.match(/^\/app\/shelves\/([^/]+)$/)?.[1]
     const boxId = location.pathname.match(/^\/app\/boxes\/([^/]+)$/)?.[1]
+    const entryId = areaId ?? shelfId ?? boxId
     const path = location.pathname
     let active = true
-    if (!areaId && !boxId) return () => { active = false }
+    if (!entryId) return () => { active = false }
 
     void (async () => {
       try {
-        const item: Area | Box | null = await inventoryApi.getEntry<Area | Box>((areaId ?? boxId)!)
+        const item = await inventoryApi.getEntry<Area | Shelf | Box>(entryId)
         if (!active || !item) return
-        const kind = areaId ? "areas" : "boxes"
+        const kind = areaId ? "areas" : shelfId ? "shelves" : "boxes"
         const nextFavorite: Favorite | null = areaId
           ? { id: `area:${item.uuid}`, name: item.name, url: `/app/areas/${item.uuid}`, icon: "home" }
           : null
@@ -96,7 +98,7 @@ export function NavActions() {
     setSaving(true)
     setError("")
     try {
-      const updated = await inventoryApi.update<Area | Box>(entity.kind, entity.uuid, { name })
+      const updated = await inventoryApi.update<Area | Shelf | Box>(entity.kind, entity.uuid, { name })
       setLoadedPage((page) => page?.entity ? { ...page, entity: { ...page.entity, name: updated.name } } : page)
       setRenameOpen(false)
       window.location.reload()

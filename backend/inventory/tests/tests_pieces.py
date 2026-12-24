@@ -135,7 +135,7 @@ class RecordingTests(PiecesTestCase):
         elsewhere = self.article("Radio in the workshop", inventory=self.other_inventory)
         self.add("SN-1", entry=elsewhere)
         pieces = self.add("SN-1", "SN-2")["pieces"]
-        self.assertEqual(pieces[0]["other_entries"], [{"uuid": str(twin.pk), "name": "Radio, second box"}])
+        self.assertEqual(pieces[0]["other_entries"], [{"uuid": str(twin.pk), "name": "Radio, second box", "type": "article"}])
         self.assertEqual(pieces[1]["other_entries"], [])
 
     def test_the_same_number_in_the_field_of_another_article_is_a_hint(self):
@@ -144,7 +144,16 @@ class RecordingTests(PiecesTestCase):
         self.set_field("SN-2", entry=self.article("Without the category"))
         state = self.add("SN-1", "SN-2")
         self.assertEqual([piece["other_entries"] for piece in state["pieces"]],
-                         [[{"uuid": str(lamp.pk), "name": "Lamp"}], []])
+                         [[{"uuid": str(lamp.pk), "name": "Lamp", "type": "article"}], []])
+
+    def test_the_same_number_in_the_field_of_a_box_is_a_hint(self):
+        box = InventoryEntry.objects.create(inventory=self.inventory, name="Toolbox", type="box")
+        field = CategoryField.objects.create(
+            inventory=self.inventory, key="serial_number", label="Serial number", field_type="text",
+        )
+        ArticleFieldValue.objects.create(entry=box, field=field, value="SN-1")
+        self.assertEqual(self.add("SN-1")["pieces"][0]["other_entries"],
+                         [{"uuid": str(box.pk), "name": "Toolbox", "type": "box"}])
 
     def test_more_pieces_than_stock_need_an_answer(self):
         error = self.add("1", "2", "3", "4", "5", status=400)

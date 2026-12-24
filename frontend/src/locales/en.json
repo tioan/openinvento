@@ -176,15 +176,38 @@
       "areas": "Areas",
       "attachments": {
         "add": "Add file",
-        "addImages": "Add image",
+        "addLink": "Add link",
+        "changeError": "Could not change the attachment.",
         "deleteError": "Could not remove the file.",
+        "dismiss": "Don't upload {{name}}",
         "download": "Download {{name}}",
+        "dropHint": "You can also drop files here or paste them.",
+        "edit": "Edit {{name}}",
         "empty": "No files attached yet.",
-        "images": "Image attachments",
+        "kind": "Kind",
+        "kindOf": "Kind of {{name}}",
+        "kinds": {
+          "manual": "Manual",
+          "other": "Other",
+          "photo": "Photo",
+          "receipt": "Receipt",
+          "warranty": "Warranty"
+        },
+        "linkAddress": "Address",
+        "linkError": "Could not add the link.",
+        "linkName": "Name",
+        "loadError": "Could not load the attachments.",
+        "nameHint": "Everyone in this inventory sees these names. Leave a name empty to show only the file type and the date.",
+        "nameOf": "Name of {{name}}",
+        "noName": "No name",
+        "openLink": "Open {{name}} in a new tab",
         "remove": "Remove {{name}}",
         "title": "Files and attachments",
+        "unnamed": "{{type}} from {{date}}",
+        "upload": "Upload",
         "uploadError": "Could not upload the file.",
-        "uploading": "Uploading..."
+        "uploading": "Uploading...",
+        "wrongType": "These files can't be attached: {{names}}"
       },
       "backToArea": "Back to area",
       "barcodes": {
@@ -247,14 +270,22 @@
         "adding": "Adding photo {{number}} of {{count}}…",
         "alt": "{{name}}, photo {{number}}",
         "changeError": "Could not change the photos.",
+        "confirmMain": "Visitors can't see this photo so far. The main photo can appear on public pages. Make it the main photo?",
         "confirmRemove": "Remove this photo? It will be deleted.",
+        "dropHint": "You can also drop photos here or paste them.",
         "hint": "They come after the image above. Changes here are saved at once.",
+        "hintAll": "The main photo is shown on cards and can appear on public pages. Changes here are saved at once.",
+        "main": "Main photo",
+        "makeMain": "Make photo {{number}} the main photo",
         "moveBack": "Move photo {{number}} back",
         "moveForward": "Move photo {{number}} forward",
         "open": "Open photo {{number}}",
+        "openMain": "Open the main photo",
         "remove": "Remove photo {{number}}",
+        "removeMain": "Remove the main photo",
         "retry": "Try again",
-        "title": "Further photos"
+        "title": "Further photos",
+        "titleAll": "Photos"
       },
       "removeGlobalField": "Remove {{field}}",
       "saveChanges": "Save changes",
@@ -760,6 +791,11 @@
     "updatedAt": "Updated at {{time}}",
     "viewAll": "View all",
     "viewCategories": "Categories"
+  },
+  "entryFields": {
+    "loadError": "Could not load the fields.",
+    "saveError": "Could not save the fields.",
+    "title": "Fields"
   },
   "errorPage": {
     "back": "Back to the start page",
@@ -3001,6 +3037,15 @@
     "uiSettingsDescription": "Choose your language, theme, and accessibility preferences.",
     "userSettingsDescription": "Manage your account, API access, and interface preferences.",
     "userTab": "User settings"
+  },
+  "shelves": {
+    "edit": "Edit shelf",
+    "errors": {
+      "edit": "Could not update this shelf.",
+      "load": "Could not load this shelf."
+    },
+    "loading": "Loading shelf...",
+    "open": "Open {{name}}"
   },
   "sidebar": {
     "aiChat": "AI Chat",

@@ -177,7 +177,7 @@ class ArticleImageTests(TestCase):
 		image = SimpleUploadedFile("photo.png", ONE_PIXEL_PNG, content_type="image/png")
 		article = Article.objects.create(name="Article with files", inventory=self.inventory, image=image)
 		attachment = ArticleAttachment.objects.create(
-			entry=article, original_name="private.txt", file=SimpleUploadedFile("private.txt", b"private"),
+			entry=article, name="private.txt", file=SimpleUploadedFile("private.txt", b"private"),
 		)
 
 		for address in (f"/media/{article.image.name}", f"/media/{article.image.name}?small=1"):
@@ -250,7 +250,7 @@ class ArticleImageTests(TestCase):
 		article = Article.objects.create(name="Attachment owner", inventory=self.inventory)
 		attachment = ArticleAttachment.objects.create(
 			entry=article,
-			original_name="photo.jpg",
+			name="photo.jpg",
 			file=SimpleUploadedFile("photo.jpg", jpeg_with_gps_metadata(), content_type="image/jpeg"),
 		)
 
@@ -442,7 +442,7 @@ class InventoryIsolationTests(TestCase):
 	def test_attachment_download_is_inventory_scoped(self):
 		attachment = ArticleAttachment.objects.create(
 			entry=self.article,
-			original_name="private.txt",
+			name="private.txt",
 			file=SimpleUploadedFile("private.txt", b"private"),
 		)
 
