@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { backendDirectory, has, outputDirectory, python, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { button, expectFitsOnBoth } from './helpers.ts'
+import { openAsMember } from './members.ts'
 
 test.skip(!has('modules/label_printers/index.ts'), 'no label printers')
 // The queue is looked at every 2 seconds, and a printer is watched for 4 more after a job.
@@ -288,4 +289,40 @@ test('a waiting job can be cancelled', async ({ page }) => {
   await expect(dialog.getByText(text('states.retrying'))).toBeVisible({ timeout: 15_000 })
   await dialog.getByRole('button', { name: text('cancel') }).click()
   await expect(dialog.getByText(text('states.cancelled'))).toBeVisible()
+})
+
+test('printing needs the role to edit, and only Admins see the jobs of others', async ({ page, browser }) => {
+  test.skip(!has('src/hooks/use-can.ts'), 'no roles')
+  await newPrinter(page)
+  const article = await fixtures.entry('Shared drill')
+  await call(page, 'POST', '/api/label-printers/jobs/', {
+    uuid: crypto.randomUUID(), inventory: fixtures.inventory, uuids: [article],
+    printer: (await call(page, 'GET', `/api/label-printers/printers/?inventory=${fixtures.inventory}`)).printers[0].uuid,
+  })
+  const name = `printing-${Date.now()}`
+  const member = await openAsMember(browser, page, name, 'borrower')
+  const uuid = (await call(page, 'GET', `/api/inventories/${fixtures.inventory}/members/`)).members
+    .find((other: { username: string }) => other.username === name).uuid
+  const pageLink = member.getByRole('link', { name: t('modules.label_printers.name') })
+  await member.goto(`/app/articles/${article}`)
+  await expect(member.getByRole('heading', { name: 'Shared drill', level: 1 })).toBeVisible()
+  await expect(button(member, 'labelPrinters.printLabel')).toHaveCount(0)
+
+  await call(page, 'PATCH', `/api/inventories/${fixtures.inventory}/members/${uuid}/`, { role: 'editor' })
+  await member.setViewportSize({ width: 1280, height: 900 })
+  await member.reload()
+  await expect(pageLink).toBeVisible()
+  await button(member, 'labelPrinters.printLabel').click()
+  const dialog = member.getByRole('dialog')
+  await dialog.getByRole('button', { name: text('print'), exact: true }).click()
+  await expect(dialog.getByText(sent)).toBeVisible({ timeout: 30_000 })
+  await member.goto('/app/label-printers')
+  await expect(member.getByTestId('print-job')).toHaveCount(1)
+  await expect(button(member, 'labelPrinters.setup.add')).toHaveCount(0)
+  await page.goto('/app/label-printers')
+  await expect(page.getByTestId('print-job')).toHaveCount(2)
+  await expect(page.getByTestId('print-job').filter({ hasText: name }).locator('[data-slot=avatar]')).toBeVisible()
+
+  await call(page, 'DELETE', `/api/inventories/${fixtures.inventory}/members/${uuid}/`)
+  await member.context().close()
 })
