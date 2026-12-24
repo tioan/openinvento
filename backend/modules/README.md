@@ -191,6 +191,28 @@ Apply module migrations with `python manage.py migrate` after installing a new
 module. Disabling a module hides its frontend and API routes; its database
 tables and data are retained.
 
+## Roles of the members
+
+Members of an inventory are Viewer, Borrower, Editor or Admin. A view asks for an
+action, never for a role: `read`, `borrow`, `edit` or `admin`, and `publish` for
+what people without an account can see (`account_auth/roles.py`).
+
+```python
+from account_auth.role_views import READ_EDIT, InventoryAccessMixin
+
+class ThingView(InventoryAccessMixin, APIView):
+    required_action = READ_EDIT
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(request, inventory_uuid)
+```
+
+The declaration alone refuses nobody: call `get_inventory()`, or look something up in
+`get_accessible_inventories()` and pass it to `require_role()`. Without a
+declaration a view needs `admin`. Each module has one request for every route in
+`tests/role_examples.py`, which is sent with every role. A route that is missing
+there fails the tests.
+
 ## Availability of entries
 
 A module can show whether an entry is available or lent out without importing
@@ -400,16 +422,17 @@ A kind that concerns the whole instance and not one inventory is registered with
 `about_inventory=False`, so the webhooks of inventories don't offer it.
 
 ```python
+from account_auth.roles import members_who_may
 from account_auth.services import notify_users
 
 notify_users(
-    inventory.users.all(), kind="<kind>", title="...", message="...", link="/app/...",
+    members_who_may("edit", inventory), kind="<kind>", title="...", message="...", link="/app/...",
     inventory=inventory, entry=entry,
 )
 ```
 
 Call it once for everyone, not once per person, so that it counts as one event.
-`inventory` also tells the webhooks of the inventory, which every member can see.
+`inventory` also tells the webhooks of the inventory, which its Admins can see.
 Leave it out for something the other members shouldn't hear about.
 With a `source_key`, people who already have the notification get it updated
 instead of a second one. `create_notification()` is for a single person.
