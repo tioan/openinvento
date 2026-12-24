@@ -1199,6 +1199,10 @@
         }
       }
     },
+    "reports": {
+      "description": "Muestra las entradas que requieren atención, por ejemplo artículos sin imagen, categoría o ubicación.",
+      "name": "Informes"
+    },
     "sales": {
       "name": "Ventas",
       "description": "Marca artículos como en venta, con un precio y las unidades que se conservan, y registra lo que se ha vendido. En una página pública, las personas sin cuenta pueden ver las ofertas y solicitarlas."
@@ -1303,6 +1307,22 @@
     "back": "Volver a la página de inicio",
     "message": "Algo salió mal.",
     "title": "Error"
+  },
+  "reports": {
+    "incomplete": {
+      "description": "Artículos y cajas a los que todavía les falta información.",
+      "empty": "Aquí no falta nada.",
+      "missing": {
+        "category": "Sin categoría",
+        "image": "Sin imagen",
+        "location": "Sin ubicación"
+      },
+      "title": "Entradas incompletas"
+    },
+    "loadError": "No se pudo cargar el informe.",
+    "loading": "Cargando informe...",
+    "pageDescription": "Encuentra las entradas que requieren atención.",
+    "showMore": "Mostrar más"
   },
   "save": "Guardar",
   "saving": "Guardando",
