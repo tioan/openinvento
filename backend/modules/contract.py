@@ -20,7 +20,7 @@ A module that doesn't fit isn't loaded. The instance settings show it with the r
 from dataclasses import dataclass
 
 API_VERSION = 1
-ADDITIONS = ("entry-event-source", "lent-pieces", "losses")
+ADDITIONS = ("entry-event-files", "entry-event-source", "lent-pieces", "losses")
 
 
 @dataclass(frozen=True)

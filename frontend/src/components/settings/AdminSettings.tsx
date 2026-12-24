@@ -51,6 +51,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
   const [qrCodesIncludeUrl, setQrCodesIncludeUrl] = useState(true)
   const [entryHistory, setEntryHistory] = useState<EntryHistoryKept>("forever")
   const [historyKeepsNames, setHistoryKeepsNames] = useState(false)
+  const [historyKeepsAttachmentNames, setHistoryKeepsAttachmentNames] = useState(false)
   // The switch stays disabled until the stored value is known, so a click can't be overwritten by the load.
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [enabledModules, setEnabledModules] = useState<string[]>([])
@@ -84,6 +85,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
         setQrCodesIncludeUrl(settings.qr_codes_include_url)
         setEntryHistory(settings.entry_history)
         setHistoryKeepsNames(settings.history_keeps_names)
+        setHistoryKeepsAttachmentNames(settings.history_keeps_attachment_names)
         setSettingsLoaded(true)
         setEnabledModules(settings.enabled_modules)
         setAvailableModules(settings.available_modules)
@@ -125,18 +127,20 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     }
   }
 
-  async function saveHistorySettings(changes: { entry_history?: EntryHistoryKept; history_keeps_names?: boolean }) {
-    // Both delete something that can't be brought back.
+  async function saveHistorySettings(changes: { entry_history?: EntryHistoryKept; history_keeps_names?: boolean; history_keeps_attachment_names?: boolean }) {
+    // They all delete something that can't be brought back.
     if (changes.entry_history?.endsWith("_year") || changes.entry_history?.endsWith("_years")) {
       if (!window.confirm(t("settings.admin.history.deleteConfirm", { time: t(`settings.admin.history.keep.${changes.entry_history}`) }))) return
     }
     if (changes.history_keeps_names === false && !window.confirm(t("settings.admin.history.namesConfirm"))) return
+    if (changes.history_keeps_attachment_names === false && !window.confirm(t("settings.admin.history.attachmentNamesConfirm"))) return
     setSaving(true)
     setSettingsError(null)
     try {
       const updated = await updateInstanceSettings(changes)
       setEntryHistory(updated.entry_history)
       setHistoryKeepsNames(updated.history_keeps_names)
+      setHistoryKeepsAttachmentNames(updated.history_keeps_attachment_names)
     } catch {
       setSettingsError(t("settings.instanceSettingsSaveError"))
     } finally {
@@ -346,6 +350,13 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
               {t("settings.admin.history.keepNames")}
             </FieldLabel>
             <FieldDescription>{t("settings.admin.history.keepNamesDescription")}</FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="history-keeps-attachment-names" className="flex-row items-center text-sm font-normal">
+              <Switch id="history-keeps-attachment-names" checked={historyKeepsAttachmentNames} disabled={saving || !settingsLoaded} onCheckedChange={(checked: boolean) => void saveHistorySettings({ history_keeps_attachment_names: checked })} />
+              {t("settings.admin.history.keepAttachmentNames")}
+            </FieldLabel>
+            <FieldDescription>{t("settings.admin.history.keepAttachmentNamesDescription")}</FieldDescription>
           </Field>
         </div>
       </section>

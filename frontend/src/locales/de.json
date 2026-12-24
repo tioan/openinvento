@@ -870,6 +870,12 @@
   },
   "history": {
     "all": "Alle Änderungen",
+    "attachmentAdded": "Anhang hinzugefügt: {{attachment}}",
+    "attachmentKind": "Art eines Anhangs: {{before}} → {{after}}",
+    "attachmentKindOf": "Art des Anhangs {{name}}: {{before}} → {{after}}",
+    "attachmentRemoved": "Anhang gelöscht: {{attachment}}",
+    "attachmentRenamed": "Anhang umbenannt: {{attachment}}",
+    "attachmentRenamedFrom": "Anhang umbenannt: {{before}} → {{after}}",
     "cameFromInventory": "Aus einem anderen Inventar gekommen",
     "changed": "{{field}}: {{before}} → {{after}}",
     "createdBy": "Angelegt von {{name}}, {{date}}",
@@ -894,6 +900,14 @@
     },
     "filterKind": "Änderung",
     "filterPerson": "Person",
+    "furtherPhotosAdded_one": "Weiteres Foto hinzugefügt",
+    "furtherPhotosAdded_other": "{{count}} weitere Fotos hinzugefügt",
+    "furtherPhotosHidden_one": "Weiteres Foto auf öffentlichen Seiten verborgen",
+    "furtherPhotosHidden_other": "{{count}} weitere Fotos auf öffentlichen Seiten verborgen",
+    "furtherPhotosRemoved_one": "Weiteres Foto gelöscht",
+    "furtherPhotosRemoved_other": "{{count}} weitere Fotos gelöscht",
+    "furtherPhotosShown_one": "Weiteres Foto auf öffentlichen Seiten gezeigt",
+    "furtherPhotosShown_other": "{{count}} weitere Fotos auf öffentlichen Seiten gezeigt",
     "kinds": {
       "entry_created": "Angelegt",
       "entry_deleted": "Gelöscht",
@@ -903,6 +917,7 @@
     },
     "lastChangedBy": "Zuletzt geändert von {{name}}, {{date}}",
     "leftInventory": "In ein anderes Inventar verschoben",
+    "link": "Link",
     "loadError": "Der Verlauf konnte nicht geladen werden.",
     "menuDescription": "Änderungen aller Einträge, auch gelöschter",
     "more": "Ältere Änderungen anzeigen",
@@ -2831,6 +2846,7 @@
       "generalSettings": "Allgemeine Einstellungen",
       "generalSettingsDescription": "E-Mail-Anmeldung und URLs in QR-Codes.",
       "history": {
+        "attachmentNamesConfirm": "Die bisher behaltenen Namen von Anhängen werden endgültig aus dem Verlauf entfernt. Fortfahren?",
         "deleteConfirm": "Ältere Änderungen werden täglich endgültig gelöscht. So lange aufbewahren: {{time}}?",
         "description": "Zeichnet auf, wer Einträge angelegt, geändert, verschoben oder gelöscht hat. Alle Mitglieder eines Inventars können ihn sehen.",
         "keep": {
@@ -2840,6 +2856,8 @@
           "forever": "Unbegrenzt",
           "off": "Neue Änderungen nicht aufzeichnen"
         },
+        "keepAttachmentNames": "Namen von Anhängen behalten",
+        "keepAttachmentNamesDescription": "Sonst zeigt der Verlauf den Namen, den ein Anhang jetzt hat, und keinen mehr, sobald er gelöscht ist. Namen können persönlich sein, zum Beispiel bei Rechnungen. Gilt nur für Änderungen, während dies eingeschaltet ist.",
         "keepLabel": "Änderungen aufbewahren",
         "keepNames": "Namen gelöschter Konten behalten",
         "keepNamesDescription": "Sonst steht im Verlauf „Gelöschtes Konto“. Gilt nur für Konten, die gelöscht werden, während dies eingeschaltet ist.",

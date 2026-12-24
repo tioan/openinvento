@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { useDroppedFiles, usePastedFiles } from "@/hooks/use-incoming-files"
 import { getMediaUrl } from "@/utils/api/base"
 import { ATTACHMENT_KINDS, inventoryApi, type ArticleAttachment, type AttachmentKind } from "@/utils/api/inventory"
+import { attachmentsChange } from "@/utils/entry-changes"
 
 const DOCUMENT_TYPES = [".pdf", ".doc", ".docx", ".odt", ".txt", ".rtf", ".xls", ".xlsx", ".csv", ".ppt", ".pptx", ".zip"]
 const IMAGE_TYPES = [".jpg", ".jpeg", ".png"]
@@ -60,6 +61,8 @@ export function EntryAttachments({ entry }: { entry: string }) {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : fallback)
     } finally {
+      // Also after an error: some of several files can be uploaded by then.
+      attachmentsChange.announce(entry)
       setBusy(false)
     }
   }

@@ -1542,6 +1542,7 @@
       "maintenanceDescription": "Haz una copia de seguridad o busca actualizaciones.",
       "userManagementDescription": "Crea, edita y elimina cuentas de usuario.",
       "history": {
+        "attachmentNamesConfirm": "Los nombres de adjuntos conservados hasta ahora se quitarán definitivamente del historial. ¿Continuar?",
         "deleteConfirm": "Los cambios más antiguos se eliminarán definitivamente cada día. ¿Conservarlos durante este tiempo: {{time}}?",
         "description": "Registra quién creó, cambió, movió o eliminó entradas. Todos los miembros de un inventario pueden verlo.",
         "keep": {
@@ -1551,6 +1552,8 @@
           "forever": "Para siempre",
           "off": "No registrar cambios nuevos"
         },
+        "keepAttachmentNames": "Conservar los nombres de los adjuntos",
+        "keepAttachmentNamesDescription": "De lo contrario, el historial muestra el nombre que tiene ahora un adjunto, y ninguno cuando se elimina. Los nombres pueden ser personales, por ejemplo los de las facturas. Solo vale para los cambios hechos mientras esté activado.",
         "keepLabel": "Conservar los cambios",
         "keepNames": "Conservar los nombres de las cuentas eliminadas",
         "keepNamesDescription": "De lo contrario, el historial muestra «Cuenta eliminada». Solo vale para las cuentas que se eliminen mientras esté activado.",
@@ -3333,6 +3336,12 @@
   },
   "history": {
     "all": "Todos los cambios",
+    "attachmentAdded": "Adjunto añadido: {{attachment}}",
+    "attachmentKind": "Tipo de un adjunto: {{before}} → {{after}}",
+    "attachmentKindOf": "Tipo del adjunto {{name}}: {{before}} → {{after}}",
+    "attachmentRemoved": "Adjunto eliminado: {{attachment}}",
+    "attachmentRenamed": "Adjunto renombrado: {{attachment}}",
+    "attachmentRenamedFrom": "Adjunto renombrado: {{before}} → {{after}}",
     "cameFromInventory": "Llegó de otro inventario",
     "changed": "{{field}}: {{before}} → {{after}}",
     "createdBy": "Creado por {{name}}, {{date}}",
@@ -3357,6 +3366,14 @@
     },
     "filterKind": "Cambio",
     "filterPerson": "Persona",
+    "furtherPhotosAdded_one": "Otra foto añadida",
+    "furtherPhotosAdded_other": "{{count}} fotos más añadidas",
+    "furtherPhotosHidden_one": "Otra foto ocultada en las páginas públicas",
+    "furtherPhotosHidden_other": "{{count}} fotos más ocultadas en las páginas públicas",
+    "furtherPhotosRemoved_one": "Otra foto eliminada",
+    "furtherPhotosRemoved_other": "{{count}} fotos más eliminadas",
+    "furtherPhotosShown_one": "Otra foto mostrada en las páginas públicas",
+    "furtherPhotosShown_other": "{{count}} fotos más mostradas en las páginas públicas",
     "kinds": {
       "entry_created": "Creado",
       "entry_deleted": "Eliminado",
@@ -3366,6 +3383,7 @@
     },
     "lastChangedBy": "Último cambio de {{name}}, {{date}}",
     "leftInventory": "Movido a otro inventario",
+    "link": "enlace",
     "loadError": "No se pudo cargar el historial.",
     "menuDescription": "Cambios de todas las entradas, también las eliminadas",
     "more": "Mostrar cambios anteriores",

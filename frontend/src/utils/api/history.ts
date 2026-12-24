@@ -4,7 +4,18 @@ export const HISTORY_KINDS = ["entry_created", "entry_updated", "entry_moved", "
 export type HistoryKind = (typeof HISTORY_KINDS)[number]
 
 /** null before or after: there was nothing, or it belongs to another inventory. */
-export type HistoryChange = { field: string; label?: string; before: unknown; after: unknown }
+export type HistoryChange = {
+  field: string
+  /** null for an attachment that has no name, or whose name isn't kept. */
+  label?: string | null
+  /** Of an attachment: its AttachmentKind, and the type of its file or "link". */
+  kind?: string
+  type?: string
+  /** How many further photos. */
+  count?: number
+  before: unknown
+  after: unknown
+}
 
 export type HistoryAuthor = {
   at: string

@@ -353,7 +353,7 @@ class RetentionTests(HistoryTestCase):
     def test_old_rows_are_deleted_as_the_settings_say(self):
         for keep, left in (("forever", 4), ("off", 4), ("5_years", 3), ("2_years", 2), ("1_year", 1)):
             self.configure(entry_history=keep)
-            with patch.object(history, "_DELETE_CHUNK", 1):
+            with patch.object(history, "_CHUNK", 1):
                 history.delete_old_history()
             self.assertEqual(EntryHistory.objects.count(), left, keep)
 

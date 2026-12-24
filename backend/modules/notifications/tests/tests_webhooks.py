@@ -281,6 +281,19 @@ class EntryEventWebhookTests(OutboxTestCase):
         )
         self.assertEqual(Delivery.objects.first().payload["entry"]["id"], str(entry.pk))
 
+    def test_attachments_say_nothing_but_that_the_entry_changed(self):
+        entry = self.create()
+        Delivery.objects.all().delete()
+        response = self.client.post(f"/api/article-attachments/?entry={entry.pk}", {
+            "link": "https://example.org/private", "name": "Invoice Jane Doe",
+        })
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(self.payloads(), [("entry_updated", "Screws", f"https://inventory.example/app/articles/{entry.pk}")])
+        payload = Delivery.objects.get().payload
+        self.assertEqual(set(payload), {"event", "created_at", "inventory", "entry", "link"})
+        for private in ("Jane", "private"):
+            self.assertNotIn(private, json.dumps(payload))
+
     def test_links_to_places(self):
         shelf, box = self.create("Rack", "shelf"), self.create("Box", "box")
         self.assertEqual([link.rpartition("/app/")[2] for _, _, link in self.payloads()], [

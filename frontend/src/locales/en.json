@@ -870,6 +870,12 @@
   },
   "history": {
     "all": "All changes",
+    "attachmentAdded": "Attachment added: {{attachment}}",
+    "attachmentKind": "Kind of an attachment: {{before}} → {{after}}",
+    "attachmentKindOf": "Kind of the attachment {{name}}: {{before}} → {{after}}",
+    "attachmentRemoved": "Attachment deleted: {{attachment}}",
+    "attachmentRenamed": "Attachment renamed: {{attachment}}",
+    "attachmentRenamedFrom": "Attachment renamed: {{before}} → {{after}}",
     "cameFromInventory": "Came from another inventory",
     "changed": "{{field}}: {{before}} → {{after}}",
     "createdBy": "Created by {{name}}, {{date}}",
@@ -894,6 +900,14 @@
     },
     "filterKind": "Change",
     "filterPerson": "Person",
+    "furtherPhotosAdded_one": "Further photo added",
+    "furtherPhotosAdded_other": "{{count}} further photos added",
+    "furtherPhotosHidden_one": "Further photo hidden from public pages",
+    "furtherPhotosHidden_other": "{{count}} further photos hidden from public pages",
+    "furtherPhotosRemoved_one": "Further photo deleted",
+    "furtherPhotosRemoved_other": "{{count}} further photos deleted",
+    "furtherPhotosShown_one": "Further photo shown on public pages",
+    "furtherPhotosShown_other": "{{count}} further photos shown on public pages",
     "kinds": {
       "entry_created": "Created",
       "entry_deleted": "Deleted",
@@ -903,6 +917,7 @@
     },
     "lastChangedBy": "Last changed by {{name}}, {{date}}",
     "leftInventory": "Moved to another inventory",
+    "link": "link",
     "loadError": "The history could not be loaded.",
     "menuDescription": "Changes of all entries, also deleted ones",
     "more": "Show older changes",
@@ -2831,6 +2846,7 @@
       "generalSettings": "General settings",
       "generalSettingsDescription": "Email login and URLs in QR codes.",
       "history": {
+        "attachmentNamesConfirm": "The names of attachments kept until now will be removed from the history for good. Continue?",
         "deleteConfirm": "Older changes will be deleted for good every day. Keep them for this long: {{time}}?",
         "description": "Records who created, changed, moved or deleted entries. All members of an inventory can see it.",
         "keep": {
@@ -2840,6 +2856,8 @@
           "forever": "Forever",
           "off": "Don’t record new changes"
         },
+        "keepAttachmentNames": "Keep the names of attachments",
+        "keepAttachmentNamesDescription": "Otherwise the history shows the name an attachment has now, and none once it is deleted. Names can be personal, for example those of invoices. Only counts for changes made while this is on.",
         "keepLabel": "Keep changes",
         "keepNames": "Keep the names of deleted accounts",
         "keepNamesDescription": "Otherwise the history shows “Deleted account”. Only counts for accounts that are deleted while this is on.",

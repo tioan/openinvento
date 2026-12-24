@@ -72,6 +72,8 @@ class InstanceSettings(models.Model):
     entry_history = models.CharField(max_length=10, choices=EntryHistoryKept.choices, default=EntryHistoryKept.FOREVER)
     # Otherwise the name of a deleted account disappears from the history.
     history_keeps_names = models.BooleanField(default=False)
+    # Otherwise the history only shows the name an attachment has now, and none once it is deleted.
+    history_keeps_attachment_names = models.BooleanField(default=False)
 
     @classmethod
     def get_solo(cls):

@@ -127,6 +127,7 @@ export function EntryPhotos({ entry, name, main, onMainChange }: EntryPhotosProp
     try {
       await inventoryApi.removeMainPhoto(entry)
       onMainChange(null)
+      announceEntryPhotos(entry)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("articles.page.photos.changeError"))
     } finally {

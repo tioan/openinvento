@@ -573,7 +573,8 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             attachment.full_clean()
         except DjangoValidationError as error:
             raise ValidationError(get_error_detail(error)) from error
-        attachment.save()
+        with track_entry_changes(entry, ["attachments"]):
+            attachment.save()
         return Response(ArticleAttachmentSerializer(attachment, context={"request": request}).data, status=201)
 
     def get_attachment(self, request):
@@ -581,20 +582,24 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if not attachment_id:
             raise required_parameter("id")
         return get_object_or_404(
-            ArticleAttachment.objects.filter(entry__inventory__in=self.get_accessible_inventories()),
+            ArticleAttachment.objects.filter(entry__inventory__in=self.get_accessible_inventories()).select_related("entry"),
             pk=attachment_id,
         )
 
     def patch(self, request):
+        attachment = self.get_attachment(request)
         serializer = ArticleAttachmentSerializer(
-            self.get_attachment(request), data=request.data, partial=True, context={"request": request},
+            attachment, data=request.data, partial=True, context={"request": request},
         )
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        with track_entry_changes(attachment.entry, ["attachments"]):
+            serializer.save()
         return Response(serializer.data)
 
     def delete(self, request):
-        self.get_attachment(request).delete()
+        attachment = self.get_attachment(request)
+        with track_entry_changes(attachment.entry, ["attachments"]):
+            attachment.delete()
         return Response(status=204)
 
 
@@ -625,7 +630,8 @@ class EntryPhotosView(EntryPhotoBaseView):
         last = entry.photos.aggregate(last=Max("position"))["last"]
         photo = EntryPhoto(entry=entry, image=uploaded, position=0 if last is None else last + 1)
         try:
-            photo.save()
+            with track_entry_changes(entry, ["photos"]):
+                photo.save()
         except DjangoValidationError as error:
             raise ValidationError(get_error_detail(error)) from error
         return Response(self.photo_data(photo), status=201)
@@ -642,7 +648,8 @@ class EntryPhotosView(EntryPhotoBaseView):
                 photos[pk].position = position
             EntryPhoto.objects.bulk_update(photos.values(), ["position"])
         if "is_public" in serializer.validated_data:
-            entry.photos.update(is_public=serializer.validated_data["is_public"])
+            with track_entry_changes(entry, ["photos"]):
+                entry.photos.update(is_public=serializer.validated_data["is_public"])
         return Response(self.photo_data(entry.photos.all(), many=True))
 
 
@@ -658,11 +665,14 @@ class EntryPhotoView(EntryPhotoBaseView):
         serializer.is_valid(raise_exception=True)
         # Not serializer.save(), which would also write the position it had when it was loaded.
         photo.is_public = serializer.validated_data.get("is_public", photo.is_public)
-        photo.save(update_fields=["is_public"])
+        with track_entry_changes(photo.entry, ["photos"]):
+            photo.save(update_fields=["is_public"])
         return Response(self.photo_data(photo))
 
     def delete(self, request, entry_uuid, photo_uuid):
-        self.get_photo(entry_uuid, photo_uuid).delete()
+        photo = self.get_photo(entry_uuid, photo_uuid)
+        with track_entry_changes(photo.entry, ["photos"]):
+            photo.delete()
         return Response(status=204)
 
 

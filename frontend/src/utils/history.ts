@@ -23,6 +23,12 @@ function valueText(value: unknown, t: TFunction, language: string): string {
   return JSON.stringify(value)
 }
 
+/** What members can tell an attachment by: "Drill (Manual, PDF)", or without a name "Manual, PDF". */
+function attachmentText({ label, kind, type }: HistoryChange, t: TFunction) {
+  const about = `${t(`articles.page.attachments.kinds.${kind}`)}, ${type === "link" ? t("history.link") : type?.toUpperCase()}`
+  return label ? `${label} (${about})` : about
+}
+
 export function changeText(change: HistoryChange, t: TFunction, language: string): string {
   const { field, before, after } = change
   if (field === "inventory") return t(after === null ? "history.leftInventory" : "history.cameFromInventory")
@@ -32,6 +38,18 @@ export function changeText(change: HistoryChange, t: TFunction, language: string
     return t("history.moved", { before, after })
   }
   if (field === "image") return t(before && after ? "history.photoReplaced" : after ? "history.photoAdded" : "history.photoRemoved")
+  if (field === "photo") return t(after ? "history.furtherPhotosAdded" : "history.furtherPhotosRemoved", { count: change.count })
+  if (field === "photo_public") return t(after ? "history.furtherPhotosShown" : "history.furtherPhotosHidden", { count: change.count })
+  if (field === "attachment") return t(after ? "history.attachmentAdded" : "history.attachmentRemoved", { attachment: attachmentText(change, t) })
+  if (field === "attachment_name") {
+    // Without both names, all that is known is that there was a new one.
+    if (before === null || after === null) return t("history.attachmentRenamed", { attachment: attachmentText(change, t) })
+    return t("history.attachmentRenamedFrom", { before: valueText(before, t, language), after: valueText(after, t, language) })
+  }
+  if (field === "attachment_kind") {
+    const kind = (value: unknown) => t(`articles.page.attachments.kinds.${String(value)}`)
+    return t(change.label ? "history.attachmentKindOf" : "history.attachmentKind", { name: change.label, before: kind(before), after: kind(after) })
+  }
   if (field === "reminder") return t(after ? "history.reminderOn" : "history.reminderOff", { field: change.label })
   return t("history.changed", {
     field: field === "field_value" ? change.label : t(`history.fields.${field}`, { defaultValue: field }),
