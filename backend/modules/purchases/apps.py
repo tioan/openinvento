@@ -13,9 +13,11 @@ class PurchasesConfig(AppConfig):
         from modules.entry_filters import register_entry_filter
         from modules.export_columns import register_export_columns
         from modules.losses import register_losses_provider
+        from modules.member_things import register_member_things
         from modules.more_metrics import register_metrics
 
         from . import signals  # noqa: F401 - registers the receivers
+        from .access import owned_things
         from .entry_filter import purchase_filter
         from .exports import COLUMNS, entry_columns, gauges
         from .losses import may_record, recording
@@ -25,4 +27,5 @@ class PurchasesConfig(AppConfig):
         register_entry_filter("purchases", purchase_filter)
         register_export_columns("purchases", COLUMNS, entry_columns)
         register_losses_provider("purchases", may_record, recording)
+        register_member_things("purchases", "purchases", owned_things, needs_edit=True, is_public=False)
         register_metrics("purchases", gauges)

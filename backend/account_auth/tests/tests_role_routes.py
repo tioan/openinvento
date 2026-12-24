@@ -33,9 +33,15 @@ from inventory.models import (
 from modules.registry import get_available_modules
 from third_party_providers.models import ThirdPartyProvider
 
-from ..models import CustomUser, InstanceSettings, InventoryRole, UserAPIKey
+from ..models import (
+    CustomUser,
+    InstanceSettings,
+    InventoryRole,
+    InventoryRoleSettings,
+    UserAPIKey,
+)
 from ..role_views import InventoryAccessMixin, declared_action
-from ..roles import ACTIONS, ROLE_NAMES, SPECIAL_ACTIONS, add_member
+from ..roles import ACTIONS, ROLE_NAMES, SPECIAL_ACTIONS, SWITCHES, add_member
 
 # Views that need no role, each with the reason.
 WITHOUT_ROLE = {
@@ -58,6 +64,7 @@ WITHOUT_ROLE = {
     # The instance
     "UserListView": "instance administrators",
     "UserDetailView": "instance administrators",
+    "InventoriesWithoutAdminView": "instance administrators",
     "InstanceSettingsView": "instance administrators, and what everybody sees of the instance",
     "InstanceBackupView": "instance administrators",
     "VersionCheckView": "instance administrators",
@@ -142,6 +149,8 @@ class Case(NamedTuple):
     url: str
     data: Any = None
     format: str = "json"
+    # A second action it needs, where a switch can make the first one the lower of both.
+    also: str = "read"
     # The status it has with the role, if that is an error because of something else that is missing.
     status: int | None = None
     # Somebody who is no member gets an answer too, without anything of the inventory in it.
@@ -170,10 +179,15 @@ def core_cases(world, user):
         "InventoryManageView.DELETE": Case("admin", "delete", about),
         "InventoryMembersView.GET": Case("read", "get", f"{about}members/"),
         "InventoryMembersView.POST": Case("admin", "post", f"{about}members/", {"user_uuid": str(world.newcomer.uuid)}),
+        "InventoryMembersView.PATCH": Case("admin", "patch", f"{about}members/{world.member.uuid}/", {"role": "viewer"}),
+        "InventoryRoleSettingsView.GET": Case("admin", "get", f"{about}role-settings/"),
+        "InventoryRoleSettingsView.PATCH": Case("admin", "patch", f"{about}role-settings/", {"editors_delete": True}),
         "InventoryMembersView.DELETE": Case("read", "delete", f"{about}members/{user.uuid}/"),
         "InventoryMembersView.DELETE of somebody else": Case("admin", "delete", f"{about}members/{world.member.uuid}/"),
         "ExportInventoryView.GET": Case("edit", "get", f"{about}export/"),
-        "ExportInventoryView.GET with names": Case("inventory_history", "get", f"{about}export/?history_names=true"),
+        "ExportInventoryView.GET with names": Case(
+            "inventory_history", "get", f"{about}export/?history_names=true", also="edit",
+        ),
         "ImportInventoryView.POST": Case("admin", "post", f"{about}import/", {"source": "nothing"}, status=400),
         "InventoryHistoryView.GET": Case("inventory_history", "get", f"{about}history/"),
         "EntryHistoryView.GET": Case("history", "get", f"{entry}history/"),
@@ -367,12 +381,19 @@ class RouteTests(World):
         self.assertEqual(sorted(examples - names), [], "there is no such route")
 
     def test_every_route_refuses_whoever_has_a_lower_role(self):
-        levels = {**ACTIONS, **SPECIAL_ACTIONS}
+        self.check_all_roles({**ACTIONS, **{name: action.role for name, action in SPECIAL_ACTIONS.items()}})
+
+    def test_every_route_follows_the_switches(self):
+        """All of them on. One by one, they are tested without the routes in tests_role_settings.py."""
+        InventoryRoleSettings.objects.create(inventory=self.inventory, **dict.fromkeys(SWITCHES, True))
+        self.check_all_roles({**ACTIONS, **{name: action.switched for name, action in SPECIAL_ACTIONS.items()}})
+
+    def check_all_roles(self, levels):
         for role, user in self.users.items():
             for name, case in self.cases(user).items():
                 with self.subTest(role=ROLE_NAMES[role], request=name):
                     response = self.send(user, case)
-                    if role < levels[case.action]:
+                    if role < max(levels[case.action], levels[case.also]):
                         self.assertTrue(is_refused(response), response.status_code)
                     elif case.status:
                         self.assertEqual(response.status_code, case.status)

@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .member_views import InventoriesWithoutAdminView, InventoryRoleSettingsView
 from .views import (
     ArticleAttachmentsView,
     ArticleCategoryViewSet,
@@ -60,6 +61,9 @@ urlpatterns = [
     path("article-attachments/", ArticleAttachmentsView.as_view(), name="article-attachments"),
     path("inventories/<uuid:inventory_uuid>/members/", InventoryMembersView.as_view(), name="inventory-members"),
     path("inventories/<uuid:inventory_uuid>/members/<uuid:user_uuid>/", InventoryMembersView.as_view(), name="inventory-member-delete"),
+    path("inventories/<uuid:inventory_uuid>/role-settings/", InventoryRoleSettingsView.as_view(), name="inventory-role-settings"),
+    path("inventories-without-admin/", InventoriesWithoutAdminView.as_view(), name="inventories-without-admin"),
+    path("inventories-without-admin/<uuid:inventory_uuid>/", InventoriesWithoutAdminView.as_view(), name="inventory-name-admin"),
     path("inventories/<uuid:inventory_uuid>/", InventoryManageView.as_view(), name="inventory-manage"),
     path("inventories/<uuid:inventory_uuid>/export/", ExportInventoryView.as_view(), name="inventory-export"),
     path("inventories/<uuid:inventory_uuid>/history/", InventoryHistoryView.as_view(), name="inventory-history"),

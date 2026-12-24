@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from inventory.models import EntryPhoto, InventoryEntry
 from inventory.public_images import public_entry_image_response, public_photo_response
 from modules.availability import Availability, get_availability
+from modules.member_things import MemberThing
 from modules.public_filters import released_values
 from modules.public_groups import public_groups
 from modules.public_links import PublicView
@@ -302,3 +303,9 @@ class PublicImageView(PublicSalesView):
         if response.status_code == 200 and request.GET.get("keep") == "1":
             response["Cache-Control"] = f"private, max-age={PHOTO_CACHE_DAYS * 24 * 60 * 60}"
         return response
+
+
+def public_things(inventory_id):
+    """The sales page with its owner while it is public, see modules/member_things.py."""
+    page = SalesSettings.objects.filter(inventory=inventory_id).first()
+    return [MemberThing(page.owner_id, path="/app/sales")] if page and page.is_publicly_visible() else []

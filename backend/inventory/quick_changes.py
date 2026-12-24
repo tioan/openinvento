@@ -4,13 +4,16 @@ They are for actions right after a scan. Each one runs in locked_entries(), so t
 both count, and each only writes what it changes.
 """
 
+from datetime import timedelta
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 
+from account_auth.roles import may, require
 from openinvento.api_errors import ApiError, api_error, field_error, invalid_parameter
 
 from .entry_events import track_entry_changes
-from .models import InventoryEntry
+from .models import InventoryEntry, StockTaken
 from .pieces import change_stock
 
 MAX_CHANGE = 1_000_000
@@ -19,6 +22,33 @@ MAX_QUANTITY = 2_147_483_647
 
 # For move_entry() without a check where the entry is now. None is a place too: an article can have no parent.
 ANYWHERE = object()
+
+# How long somebody who may take pieces but not add any can give back what they took.
+GIVE_BACK_FOR = timedelta(hours=1)
+
+
+def adjust_stock_as(user, entry, change, gone=(), back=()):
+    """adjust_stock() as far as the role of the user allows it.
+
+    An inventory can let members take pieces who may not edit. They add none, but can give back what they just took. The
+    recorded pieces of an article stay with Editors: whoever takes one has to say which one it was.
+    """
+    require(user, entry.inventory, "take_stock")
+    if may(user, entry.inventory, "edit"):
+        adjust_stock(entry, change, gone=gone, back=back)
+        return
+    since = timezone.now() - GIVE_BACK_FOR
+    taken = StockTaken.objects.filter(user=user, entry=entry, taken_at__gte=since).first()
+    in_hand = taken.quantity if taken else 0
+    recorded = entry.pieces.filter(gone_at__isnull=True).count()
+    takes_recorded = recorded and change < 0 <= entry.quantity + change < recorded
+    if gone or back or change > in_hand or takes_recorded:
+        # Refuses it, and says which role it needs.
+        require(user, entry.inventory, "edit")
+    adjust_stock(entry, change)
+    StockTaken.objects.update_or_create(
+        user=user, entry=entry, defaults={"quantity": in_hand - change, "taken_at": timezone.now()},
+    )
 
 
 def adjust_stock(entry, change, gone=(), back=()):

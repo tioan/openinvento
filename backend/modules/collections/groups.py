@@ -1,5 +1,6 @@
 """The public collections of an inventory, for the public pages of other modules, see modules/public_groups.py."""
 
+from modules.member_things import MemberThing
 from modules.public_groups import PublicGroup
 
 from .models import Collection
@@ -24,3 +25,9 @@ def public_collections(inventory_id):
         )
         for collection in collections
     ]
+
+
+def public_things(inventory_id):
+    """The public collections with their owners, see modules/member_things.py."""
+    collections = Collection.objects.filter(inventory=inventory_id).publicly_visible().order_by("name", "uuid")
+    return [MemberThing(collection.owner_id, collection.name, f"/app/collections/{collection.pk}") for collection in collections]

@@ -139,6 +139,8 @@ class RoleInResponsesTests(RoleTestCase):
         client = APIClient()
         client.force_login(self.stranger)
         created = client.post("/api/inventories/", {"name": "Mine"}, format="json").json()
+        self.assertEqual(created["role"], "admin")
+        self.assertEqual(set(created["actions"]), ALLOWED["admin"])
         self.assertEqual(get_role(self.stranger, Inventory.objects.get(uuid=created["uuid"])), InventoryRole.ADMIN)
 
 

@@ -701,6 +701,24 @@ class EntryHistory(models.Model):
         return f"{self.entry_name}: {self.kind}"
 
 
+class StockTaken(models.Model):
+    """How many pieces of an article somebody just took who may take pieces but not add any (see quick_changes.py).
+
+    So they can give back what they took by mistake, and nothing else.
+    """
+
+    user = models.ForeignKey("account_auth.CustomUser", on_delete=models.CASCADE, related_name="+")
+    entry = models.ForeignKey(InventoryEntry, on_delete=models.CASCADE, related_name="+")
+    quantity = models.PositiveIntegerField()
+    taken_at = models.DateTimeField()
+
+    class Meta:
+        constraints = (models.UniqueConstraint(fields=("user", "entry"), name="unique_stock_taken"),)
+
+    def __str__(self):
+        return f"{self.user}: {self.quantity} x {self.entry}"
+
+
 class SavedFilter(models.Model):
     """A search that somebody has stored under a name, for themselves or for all members of the inventory."""
     uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)

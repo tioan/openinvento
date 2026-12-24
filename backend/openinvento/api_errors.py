@@ -88,6 +88,8 @@ class ApiError(Enum):
 
     # Roles of the members of an inventory
     ROLE_INSUFFICIENT = (403, "Your role in this inventory does not allow this.")
+    LAST_INVENTORY_ADMIN = (400, "The inventory must keep at least one administrator while it has other members.")
+    INVENTORY_HAS_ADMIN = (409, "This inventory has an administrator.")
 
     # Pieces with their own serial number
     PIECE_NOT_FOUND = (400, "This article has no such piece.")

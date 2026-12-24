@@ -10,11 +10,11 @@ from django.urls import reverse
 from rest_framework.exceptions import APIException
 from rest_framework.test import APIClient
 
-from account_auth import roles
 from account_auth.models import (
     CustomUser,
     InstanceSettings,
     InventoryRole,
+    InventoryRoleSettings,
     Membership,
 )
 from account_auth.roles import add_member
@@ -114,11 +114,15 @@ class ExecuteTests(ToolRoleTestCase):
     def test_whoever_may_only_take_pieces_adds_none(self):
         """An inventory can let Borrowers take pieces out of the stock."""
         borrower, drill = self.users[InventoryRole.BORROWER], str(self.drill.pk)
-        with patch.dict(roles.SPECIAL_ACTIONS, {"take_stock": InventoryRole.BORROWER}):
-            self.assertIn("change_stock", offered_tools(self.inventory, borrower))
-            self.assertEqual(self.execute(borrower, "change_stock")["quantity"], 4)
-            self.assertRefused(borrower, "change_stock", {"identifier": drill, "change": 1})
-            self.assertRefused(borrower, "update_entry", {"identifier": drill, "quantity": 9})
+        InventoryRoleSettings.objects.create(inventory=self.inventory, borrowers_take_stock=True)
+        self.assertIn("change_stock", offered_tools(self.inventory, borrower))
+        self.assertRefused(borrower, "change_stock", {"identifier": drill, "change": 1})
+        self.assertEqual(self.execute(borrower, "change_stock")["quantity"], 4)
+        self.assertRefused(borrower, "change_stock", {"identifier": drill, "change": 2})
+        self.assertRefused(borrower, "update_entry", {"identifier": drill, "quantity": 9})
+        # What they just took can go back.
+        self.assertEqual(self.execute(borrower, "change_stock", {"identifier": drill, "change": 1})["quantity"], 5)
+        self.assertEqual(self.execute(borrower, "change_stock")["quantity"], 4)
         self.drill.refresh_from_db()
         self.assertEqual(self.drill.quantity, 4)
 
