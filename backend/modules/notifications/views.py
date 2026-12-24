@@ -7,6 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from account_auth.role_views import InventoryAccessMixin
 from inventory.entry_events import ENTRY_EVENT_KINDS
 from openinvento.api_errors import ApiError, api_error
 
@@ -91,12 +92,14 @@ class ChannelDeliveryView(SessionOnlyView):
         return Response(DeliverySerializer(delivery).data)
 
 
-class InventoryView(SessionOnlyView):
-    """The webhooks of one inventory. They may be managed by all of its members."""
+class InventoryView(InventoryAccessMixin, SessionOnlyView):
+    """The webhooks of one inventory. Only Admins see and manage them: they send its data to another service."""
+
+    required_action = "admin"
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
-        self.inventory = get_object_or_404(request.user.inventories.all(), uuid=kwargs["inventory_uuid"])
+        self.inventory = self.get_inventory(request, kwargs["inventory_uuid"])
 
     def get_webhook(self, webhook_id):
         return get_object_or_404(Webhook, inventory=self.inventory, pk=webhook_id)

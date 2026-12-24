@@ -25,6 +25,7 @@ from ..roles import (
     may,
     require,
 )
+from ..services import inventory_recipients
 
 ALL_ACTIONS = (*ACTIONS, *SPECIAL_ACTIONS)
 
@@ -220,3 +221,16 @@ class NoMemberWithoutARoleTests(SimpleTestCase):
             for number, line in enumerate(path.read_text().splitlines(), 1) if self.ADDS.search(line)
         ]
         self.assertEqual(found, [], "use add_member() of account_auth/roles.py")
+
+
+class RecipientTests(TestCase):
+    def test_reminders_go_to_members_who_may_edit_and_to_instance_administrators(self):
+        inventory = Inventory.objects.create(name="Workshop")
+        for role in InventoryRole:
+            add_member(inventory, CustomUser.objects.create_user(username=role.name.lower()), role)
+        CustomUser.objects.create_user(username="instance", is_superuser=True)
+        CustomUser.objects.create_user(username="stranger")
+        both = CustomUser.objects.create_user(username="both", is_superuser=True)
+        add_member(inventory, both, InventoryRole.VIEWER)
+        names = inventory_recipients(inventory).values_list("username", flat=True)
+        self.assertEqual(sorted(names), ["admin", "both", "editor", "instance"])
