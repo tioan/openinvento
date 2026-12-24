@@ -46,10 +46,17 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.View
         history = request.data.get("messages", [])
         if not isinstance(history, list) or len(history) > 40:
             raise serializers.ValidationError({"messages": "Provide up to 40 previous messages."})
+        from .inventory_tools import (
+            execute_inventory_tool,
+            missing_tools_note,
+            tool_specs_for,
+        )
+
         messages = [
             {
                 "role": "system",
-                "content": "You are an assistant for an inventory app. Use the available inventory tools when needed. To answer questions about what is inside a location, first search for that location, then call list_contents with its UUID to inspect its nested entries. If the results are truncated, say so. Before you create or move an entry into a location the user names, always search for that location and use its UUID as the parent. Never create a location the user did not ask you to create: if the search does not find it, say so and ask. To create several related entries, use create_entries in one call: put the parent before its children, give each entry a unique ref, and use parent_ref to link a child to an earlier entry. Search once for any existing parent location, then use its UUID as the first entry's parent. Do not repeat a successful create_entries call; use its result to report what was created. Ask before deleting anything. Never claim an operation succeeded unless the tool confirms it. If tools are unavailable, say so plainly.",
+                "content": "You are an assistant for an inventory app. Use the available inventory tools when needed. To answer questions about what is inside a location, first search for that location, then call list_contents with its UUID to inspect its nested entries. If the results are truncated, say so. Before you create or move an entry into a location the user names, always search for that location and use its UUID as the parent. Never create a location the user did not ask you to create: if the search does not find it, say so and ask. To create several related entries, use create_entries in one call: put the parent before its children, give each entry a unique ref, and use parent_ref to link a child to an earlier entry. Search once for any existing parent location, then use its UUID as the first entry's parent. Do not repeat a successful create_entries call; use its result to report what was created. Ask before deleting anything. Never claim an operation succeeded unless the tool confirms it. If tools are unavailable, say so plainly."
+                + missing_tools_note(inventory, request.user),
             }
         ]
         for item in history:
@@ -63,7 +70,6 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.View
         try:
             from ai_features.llm.main import generate_reply
 
-            from .inventory_tools import execute_inventory_tool, tool_specs_for
             tools = tool_specs_for(inventory, request.user)
             searched_entries = {}
             created_entries = {}

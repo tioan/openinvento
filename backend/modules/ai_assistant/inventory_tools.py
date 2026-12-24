@@ -29,12 +29,34 @@ TOOL_ACTIONS = {
     "change_stock": "take_stock",
     "delete_entry": "delete",
 }
+# What a role without the tools can't do, in words for the model.
+CHANGES = {
+    "create_entry": "creating entries",
+    "update_entry": "changing or moving entries",
+    "change_stock": "taking pieces out of the stock or adding some",
+    "delete_entry": "deleting entries",
+}
 
 
 def offered_tools(inventory, user):
     """The names of the tools that the role of the user allows at the moment."""
     allowed = {action for action in set(TOOL_ACTIONS.values()) if may(user, inventory, action)}
     return {name for name, action in TOOL_ACTIONS.items() if action in allowed}
+
+
+def missing_tools_note(inventory, user):
+    """What the system prompt has to say about tools the role doesn't offer, or an empty text.
+
+    Otherwise a model that is asked to create something looks for a tool that isn't there, and may not answer at all.
+    """
+    offered = offered_tools(inventory, user)
+    refused = [what for name, what in CHANGES.items() if name not in offered]
+    if not refused:
+        return ""
+    return (
+        f" The role of this user in the inventory does not allow: {'; '.join(refused)}. There are no tools for that, so do not "
+        "look for one. If the user asks for it, answer right away that their role in this inventory does not allow it."
+    )
 
 
 def tool_specs_for(inventory, user):
