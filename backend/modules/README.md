@@ -442,7 +442,8 @@ The handler gets an `EntryEvent` with `kind`, `entry`, `changes` (the values
 before and after, by field), `user`, `source` (one of `Source`, for example `app`
 or `api_key`) and `source_name` (the name of the key or token). `moved_from` is the
 ID of the inventory the entry was in before, if the same change moved it to another
-one: what it was there is not for the members of the new one. As for notifications, it runs in the same
+one: what it was there is not for the members of the new one. A module from outside that
+reads `source`, `source_name` or `moved_from` requires `entry-event-source`. As for notifications, it runs in the same
 transaction as the change and only stores what it has to do. It also runs while
 its module is disabled, so it checks that itself.
 
@@ -587,7 +588,8 @@ A page for people who aren't signed in is registered with
 `registerPublicPage({ module, path, component })` and opens at
 `/public/<module-name>/<path>`, outside the app layout. As with the scan
 handler below, the component asks the module's public API, and the module lists
-`public-page`.
+`public-page`. A module from outside also lists `register-public-page` under `requires`.
+Without `public-page`, neither its public pages nor its scan handler are used.
 
 `registerUserSettingPage` does the same for the personal settings of a user. It
 takes the same fields, its component gets no props, and the module lists
@@ -611,6 +613,7 @@ The button is in the bar that shows up while entries are being selected. The
 component gets the selected `entries` and `onClose(done)`: `true` ends the
 selection, `false` keeps it. Only entries of the types in `entryTypes` can be
 selected, and without a registered action there is no selection at all.
+A module from outside lists `list-actions` under `requires`, too.
 
 The slot `scan-actions` is for buttons that do something with an entry whose
 label was scanned, as loans does to lend and return it. It is shown in the

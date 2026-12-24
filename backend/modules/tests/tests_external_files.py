@@ -54,6 +54,11 @@ class ExternalFrontendTests(TestCase):
         self.assertEqual(self.client.get(f"/api/modules/external/{NAME}/{'0' * 64}/index.js").status_code, 404)
         self.assertEqual(self.client.get(f"/api/modules/external/loans/{'0' * 64}/index.js").status_code, 404)
 
+    def test_whether_it_may_have_public_pages(self):
+        self.assertIs(self.frontends()[0]["public"], False)
+        self.install({**module_files(uses=["page", "public-page"]), **FRONTEND})
+        self.assertIs(self.frontends()[0]["public"], True)
+
     def test_nothing_from_a_disabled_module(self):
         base = self.frontends()[0]["base"]
         self.enable("loans")

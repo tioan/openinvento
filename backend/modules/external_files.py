@@ -54,6 +54,7 @@ def external_frontends_view(request):
             "base": f"/api/modules/external/{module.name}/{package_digest(module.hashes)}/",
             "style": STYLE in module.hashes,
             "locales": locales,
+            "public": "public-page" in available.manifest.uses,
         })
     response = JsonResponse({"modules": frontends})
     response["Cache-Control"] = "no-store"
