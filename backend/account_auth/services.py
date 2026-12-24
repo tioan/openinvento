@@ -3,12 +3,13 @@ from django.db.models import Q
 from inventory.models import Inventory
 from modules.notify import NotificationEvent, publish
 
-from .models import CustomUser, Notification
+from .models import CustomUser, InventoryRole, Notification
+from .roles import add_member
 
 
 def create_user_inventory(user):
     inventory = Inventory.objects.create(name=f"{user.username}'s Inventory")
-    user.inventories.add(inventory)
+    add_member(inventory, user, InventoryRole.ADMIN)
     return inventory
 
 

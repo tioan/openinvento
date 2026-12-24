@@ -12,6 +12,7 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from inventory.models import Inventory
 from inventory.serializers import InventorySerializer
 from openinvento.api_errors import (
     ApiError,
@@ -26,6 +27,7 @@ from .authentication import StandardOrAPIKeyAuthMixin
 from .models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from .oidc import local_login_allowed, oidc_enabled
 from .permissions import IsInstanceAdmin
+from .roles import access_of
 from .serializers import (
     AdminUserSerializer,
     CredentialResetSerializer,
@@ -201,7 +203,8 @@ class MeView(StandardOrAPIKeyAuthMixin, APIView):
         
         return Response({
             'authenticated': True,
-            'user': UserSerializer(request.user).data
+            'user': UserSerializer(request.user).data,
+            'inventories': [{'uuid': pk, **access} for pk, access in access_of(request.user).items()],
         })
 
 
@@ -216,10 +219,13 @@ class SidebarView(APIView):
             except PackageNotFoundError:
                 app_version = '0.1.0'
 
-        inventories = request.user.inventories.all().order_by('name')
+        access = access_of(request.user)
+        inventories = Inventory.objects.filter(pk__in=access).order_by('name')
         return Response({
             'user': {'name': request.user.name},
-            'inventories': InventorySerializer(inventories, many=True).data,
+            'inventories': [
+                {**InventorySerializer(inventory).data, **access[inventory.pk]} for inventory in inventories
+            ],
             'version': app_version,
         })
 
