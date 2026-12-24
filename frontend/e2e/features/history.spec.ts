@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, t } from '../support.ts'
+import { has, hasText, t } from '../support.ts'
 import { Fixtures, call, selectedInventory } from './api.ts'
-import { button, createArticle, expectFitsOnBoth, expectNoSidewaysScrolling, look } from './helpers.ts'
+import { addPhotos, button, createArticle, expectFitsOnBoth, expectNoSidewaysScrolling, look, photoSection } from './helpers.ts'
 
 test.skip(!has('src/components/inventory/entry-history.tsx'), 'no history')
 
@@ -64,6 +64,97 @@ test('boxes, areas and shelves have a card, and older changes come in steps', as
   await trigger(page).click()
   await expect(rows(page)).toHaveText([new RegExp(t('history.kinds.entry_created'))])
   await things.remove()
+})
+
+test('attachments and further photos show up at once, without a name after they are deleted', async ({ page }) => {
+  test.skip(!hasText('history.attachmentAdded'), 'only the main photo is recorded')
+  await createArticle(page, `History drill ${Date.now()}`, 1)
+  await trigger(page).click()
+  await expect(rows(page)).toHaveCount(1)
+  const newest = rows(page).first()
+
+  const files = page.locator('[data-entry-attachments]')
+  const text = (key: string, values = {}) => t(`articles.page.attachments.${key}`, values)
+  const about = (name: string, kind: string) => `${name} (${text(`kinds.${kind}`)}, PDF)`
+  await files.locator('input[type=file]').first().setInputFiles({ name: 'Invoice Jane Doe.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })
+  await files.getByRole('button', { name: text('upload'), exact: true }).click()
+  await expect(newest).toContainText(t('history.attachmentAdded', { attachment: about('Invoice Jane Doe', 'other') }))
+
+  await files.getByRole('button', { name: text('edit', { name: 'Invoice Jane Doe' }) }).click()
+  await files.getByLabel(text('nameOf', { name: 'Invoice Jane Doe' })).fill('Bill')
+  await files.getByLabel(text('kindOf', { name: 'Invoice Jane Doe' })).selectOption('receipt')
+  await page.keyboard.press('Tab')
+  await files.getByRole('button', { name: t('save'), exact: true }).click()
+  await expect(newest).toContainText(t('history.attachmentRenamed', { attachment: about('Bill', 'receipt') }))
+  await expect(newest).toContainText(t('history.attachmentKindOf', { name: 'Bill', before: text('kinds.other'), after: text('kinds.receipt') }))
+  await expect(card(page)).not.toContainText('Jane Doe')
+  await files.getByRole('button', { name: text('remove', { name: 'Bill' }) }).click()
+  await expect(newest).toContainText(t('history.attachmentRemoved', { attachment: `${text('kinds.receipt')}, PDF` }))
+  await expect(card(page)).not.toContainText('Bill')
+  await expect(rows(page)).toHaveCount(4)
+
+  await addPhotos(page, ['firebrick', 'seagreen'])
+  await expect(rows(page)).toHaveCount(6)
+  await expect(newest).toContainText(t('history.furtherPhotosAdded_one'))
+  const entry = new URL(page.url()).pathname.split('/').at(-1)
+  await call(page, 'PATCH', `/api/entries/${entry}/photos/`, { is_public: true })
+  await button(page, 'articles.page.photos.moveBack', { number: 1 }).click()
+  // Sorting is not recorded, but the card loads again.
+  await expect(rows(page)).toHaveCount(7)
+  await expect(newest).toContainText(t('history.furtherPhotosShown_other', { count: 2 }))
+  page.once('dialog', (question) => void question.accept())
+  await button(page, 'articles.page.photos.remove', { number: 1 }).click()
+  await expect(photoSection(page).locator('li')).toHaveCount(1)
+  await expect(newest).toContainText(t('history.furtherPhotosRemoved_one'))
+  await trigger(page).scrollIntoViewIfNeeded()
+  await look(page, 'history-files')
+  await expectFitsOnBoth(page)
+})
+
+test('an administrator chooses to keep the names of attachments', async ({ page }) => {
+  test.skip(!hasText('settings.admin.history.keepAttachmentNames'), 'only the main photo is recorded')
+  const lamp = await things.entry('History lamp')
+  const attach = () => call(page, 'POST', `/api/article-attachments/?entry=${lamp}`, { link: 'https://example.org/', name: 'Shop of Jane Doe' })
+  const removed = (attachment: string) => t('history.attachmentRemoved', { attachment })
+  const openCard = async () => {
+    await page.goto(`/app/articles/${lamp}`)
+    await trigger(page).click()
+    await expect(rows(page)).not.toHaveCount(0)
+  }
+  const openSettings = async () => {
+    await page.goto('/app/settings')
+    await page.getByRole('button', { name: new RegExp(t('settings.admin.generalSettings')) }).click()
+  }
+  const names = page.getByRole('switch', { name: t('settings.admin.history.keepAttachmentNames') })
+  const about = `${t('articles.page.attachments.kinds.other')}, ${t('history.link')}`
+  try {
+    await openSettings()
+    await expect(names).not.toBeChecked()
+    await names.click()
+    await expect(names).toBeChecked()
+    await expect.poll(async () => (await call(page, 'GET', '/api/instance-settings/')).history_keeps_attachment_names).toBe(true)
+    await names.scrollIntoViewIfNeeded()
+    await look(page, 'history-settings-attachments')
+    await expectFitsOnBoth(page)
+    await call(page, 'DELETE', `/api/article-attachments/?id=${(await attach()).id}`)
+    await openCard()
+    await expect(rows(page).first()).toContainText(removed(`Shop of Jane Doe (${about})`))
+
+    // Refused at first, because switching it off deletes the names.
+    await openSettings()
+    page.once('dialog', (dialog) => void dialog.dismiss())
+    await names.click()
+    await expect(names).toBeChecked()
+    page.once('dialog', (dialog) => void dialog.accept())
+    await names.click()
+    await expect(names).not.toBeChecked()
+    await openCard()
+    await expect(rows(page).first()).toContainText(removed(about))
+    await expect(card(page)).not.toContainText('Jane Doe')
+  } finally {
+    await settings(page, { history_keeps_attachment_names: false })
+    await things.remove()
+  }
 })
 
 test('the list of the inventory has deleted entries and filters', async ({ page }) => {
