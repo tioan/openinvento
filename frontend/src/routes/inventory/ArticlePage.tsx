@@ -16,7 +16,7 @@ import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryPhotos } from "@/components/inventory/entry-photos"
 import { inventoryApi, type Area, type Article, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
-import { readFieldValue } from "@/utils/field-values"
+import { fieldInputName, readFieldValue } from "@/utils/field-values"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 import { useTranslation } from "react-i18next"
 import { compressArticleImage } from "@/utils/article-image"
@@ -280,7 +280,19 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   }
 
   // Another category can be selected but not saved. The server still has the number then, and takes it over.
-  const typedSerialNumber = () => typed(`custom_${SERIAL_NUMBER_KEY}`) ?? pieces?.field_serial_number ?? ""
+  // A field of the category and a global one can both be for the serial number, so it is the one with the stored number.
+  function typedSerialNumber() {
+    const stored = pieces?.field_serial_number ?? ""
+    const shown = [...categoryFields, ...globalFields]
+      .filter((field) => field.key === SERIAL_NUMBER_KEY)
+      .map((field) => ({
+        number: typed(fieldInputName(field)),
+        stored: String(article?.field_values.find((value) => value.field === field.uuid)?.value ?? "").trim(),
+      }))
+      .filter(({ number }) => number !== null)
+    const field = shown.find((candidate) => candidate.stored === stored) ?? (stored ? undefined : shown[0])
+    return field?.number ?? stored
+  }
 
   // The first pieces take over the stored number, so a corrected one that isn't saved yet is stored before.
   async function storeTypedSerialNumber() {

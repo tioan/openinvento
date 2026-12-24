@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { getSelectedInventoryUuid, inventoryApi, type Area, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { fieldInputName, reminderInputName } from "@/utils/field-values"
 import { getCategoryLabel } from "@/utils/i18n-labels"
 import { compressArticleImage } from "@/utils/article-image"
 import { getBoxOptions } from "@/utils/boxes"
@@ -147,7 +148,7 @@ export default function ArticleCreateScreen() {
     setError("")
     try {
       const fieldValues = articleFields.map((field) => {
-        const rawValue = form.get(`custom_${field.key}`)?.toString()
+        const rawValue = form.get(fieldInputName(field))?.toString()
         return {
           field: field.uuid,
           key: field.key,
@@ -156,7 +157,7 @@ export default function ArticleCreateScreen() {
             : field.field_type === "number"
               ? rawValue ? Number(rawValue) : null
               : rawValue || "",
-          notify_on_date: field.field_type === "date" && form.get(`notify_date_${field.key}`) === "true",
+          notify_on_date: field.field_type === "date" && form.get(reminderInputName(field)) === "true",
         }
       })
       const payload = new FormData()
