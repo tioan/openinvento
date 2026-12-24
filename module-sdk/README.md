@@ -8,6 +8,8 @@ part about external modules. This directory has what is needed on top:
 - `example/`: a complete module, notes about articles and boxes.
 - `pack.py`: builds the ZIP file.
 - `theme.css`: the colors of OpenInvento for the style sheet of a module.
+- `release.yml`: a GitHub workflow for the repository of a module, which builds it
+  and attaches the ZIP file and its hash to a release.
 
 An external module runs with the same rights as OpenInvento itself. Only install
 one that you trust.
@@ -75,6 +77,10 @@ It prints the hash of the module. The same source and the same versions of the
 packages in `frontend/pnpm-lock.yaml` always give the same hash, so a reviewer
 can compare a ZIP file with its source.
 
+If the module has npm packages of its own, put its `package.json` and
+`pnpm-lock.yaml` next to `frontend/` and run `pnpm install --ignore-workspace`
+there first.
+
 Without a signature, a module only runs if the environment of OpenInvento names
 that hash:
 
@@ -91,3 +97,14 @@ docker restart openinvento
 ```
 
 Then enable it in the instance settings.
+
+## Release
+
+Keep the module in a repository of its own, with the same files at the top as
+`example/`. Copy `release.yml` to `.github/workflows/` there and enter the commit
+of OpenInvento it is built with. A tag like `v1.2.0` then creates a release with
+the ZIP file and its hash.
+
+To get into a catalog, the author names the repository, the commit and the hash.
+The catalog builds the module from its source again and only takes it if the hash
+is the same.
