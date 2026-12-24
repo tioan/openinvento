@@ -537,7 +537,8 @@ class ArticleCategory(InventoryComponent):
         )],
     )
     # Given to new entries in this category that come without an icon of their own.
-    icon = models.CharField(max_length=40, blank=True, default="")
+    # The default of the database is for the build before, which doesn't know the column.
+    icon = models.CharField(max_length=40, blank=True, default="", db_default="")
 
     class Meta:
         verbose_name_plural = "Article Categories"
