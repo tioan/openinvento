@@ -1,9 +1,14 @@
 from rest_framework import permissions
 
+from account_auth import roles
+from account_auth.role_views import declared_action
+
 from .models import Inventory
 
 
 class IsInventoryMember(permissions.BasePermission):
+    """Members only, and with an object only those whose role allows what the view declares (see role_views.py)."""
+
     message = "You do not have access to this inventory."
 
     def has_permission(self, request, view):
@@ -14,4 +19,5 @@ class IsInventoryMember(permissions.BasePermission):
         if inventory is None:
             return False
 
-        return request.user.inventories.filter(pk=inventory.pk).exists()
+        roles.require(request.user, inventory, declared_action(view, request.method, getattr(view, "action", None)))
+        return True
