@@ -1667,6 +1667,17 @@
     "previous": "Previous photo"
   },
   "poweredBy": "Powered by",
+  "printContents": {
+    "action": "Print contents",
+    "description": "Creates a PDF with the name and QR code, followed by everything stored here.",
+    "error": "Could not create the contents list.",
+    "firstLevelOnly": "First level only",
+    "firstLevelOnlyHint": "Lists boxes and shelves, but not what is in them.",
+    "generating": "Creating…",
+    "shelf": "Print contents of {{name}}",
+    "submit": "Create PDF",
+    "title": "Print contents: {{name}}"
+  },
   "providerSelection": {
     "addProvider": "Add provider",
     "barcodeLabel": "Barcode lookup provider",

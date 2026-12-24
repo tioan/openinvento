@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Pencil } from "lucide-react"
+import { ArrowLeft, Pencil, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
@@ -12,6 +12,7 @@ import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
 import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/inventory-dnd"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { Button } from "@/components/ui/button"
 import { useEntryListFilter, withAncestors } from "@/hooks/use-entry-list-filter"
@@ -36,6 +37,7 @@ export default function ShelfPage() {
   const [articles, setArticles] = useState<Article[]>([])
   const [error, setError] = useState("")
   const [editOpen, setEditOpen] = useState(false)
+  const [printOpen, setPrintOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   // While the list is filtered, the boxes of what was found stay, to show where it is.
   const contents = [...boxes, ...articles]
@@ -121,6 +123,7 @@ export default function ShelfPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
+            <Button variant="outline" onClick={() => setPrintOpen(true)}><Printer />{t("printContents.action")}</Button>
             <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("shelves.edit")}</Button>
           </div>
         </div>
@@ -162,7 +165,7 @@ export default function ShelfPage() {
         </div>
         <Slot name="entry-details" entryUuid={shelf.uuid} entryType="shelf" className="mt-8" />
         <EntryHistoryCard entryUuid={shelf.uuid} createdAt={shelf.created_at} updatedAt={shelf.updated_at} className="mt-4" />
-        {!editOpen && <FloatingCreateButton areaId={shelf.area} articleTo={`/app/areas/${shelf.area}/articles/new?shelf=${shelf.uuid}`} />}
+        {!editOpen && !printOpen && <FloatingCreateButton areaId={shelf.area} articleTo={`/app/areas/${shelf.area}/articles/new?shelf=${shelf.uuid}`} />}
         <InventoryModal title={t("shelves.edit")} open={editOpen} submitting={saving} onClose={() => setEditOpen(false)} onSubmit={update}>
           <label className="grid gap-1.5 text-sm font-medium">
             {t("areas.detail.fields.name")}
@@ -175,6 +178,7 @@ export default function ShelfPage() {
             </select>
           </label>
         </InventoryModal>
+        <PrintContentsDialog container={printOpen ? shelf : null} onClose={() => setPrintOpen(false)} />
       </>}
     </section>
   )
