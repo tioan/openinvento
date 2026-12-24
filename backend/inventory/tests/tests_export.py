@@ -243,15 +243,26 @@ class InventoryExportTests(TestCase):
         inventories = {row["inventory"] for table in ("categories.csv", "category_fields.csv") for row in self.rows(archive, table)}
         self.assertEqual(inventories, {str(self.inventory.uuid)})
 
-    def test_a_missing_file_makes_the_export_fail(self):
-        # One file that is gone is enough, whether it is the image, a further photo or an attachment.
+    def test_a_missing_file_is_left_out(self):
         article = self.create_article(image=ContentFile(png_bytes(), name="drill.png"))
         photo = EntryPhoto.objects.create(entry=article, image=ContentFile(png_bytes(), name="further.png"))
         attachment = ArticleAttachment.objects.create(entry=article, name="Manual.txt", file=ContentFile(b"Read me", name="Manual.txt"))
-        for file in (article.image, photo.image, attachment.file):
-            content = default_storage.open(file.name).read()
-            default_storage.delete(file.name)
-            with self.subTest(file=file.name), self.assertRaises(FileNotFoundError):
-                self.client.get(f"/api/inventories/{self.inventory.uuid}/export/")
-            default_storage.save(file.name, ContentFile(content))
-        self.export()
+        files = {
+            "entries.csv": ("image_archive_file", article.image.name),
+            "photos.csv": ("image_archive_file", photo.image.name),
+            "attachments.csv": ("archive_file", attachment.file.name),
+        }
+        for table, (column, name) in files.items():
+            with self.subTest(table=table):
+                content = default_storage.open(name).read()
+                default_storage.delete(name)
+
+                with self.assertLogs("inventory.export_utils", "WARNING") as logs:
+                    archive = self.export()
+
+                self.assertIn(name, logs.output[0])
+                self.assertEqual(self.rows(archive, table)[0][column], "")
+                # Everything else is there.
+                others = {f"files/{other}" for _, other in files.values() if other != name}
+                self.assertEqual({entry for entry in archive.namelist() if entry.startswith("files/")}, others)
+                default_storage.save(name, ContentFile(content))

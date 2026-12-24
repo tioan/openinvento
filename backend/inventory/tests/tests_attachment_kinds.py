@@ -44,6 +44,14 @@ class AttachmentKindTests(TestCase):
         self.assertEqual((changed["kind"], changed["name"]), ("warranty", "manual.pdf"))
         self.assertEqual(self.client.patch(url, {"kind": "invoice"}, format="json").status_code, 400)
 
+    def test_a_missing_file_does_not_hide_the_others(self):
+        missing, other = self.upload("missing.pdf").json(), self.upload("other.pdf").json()
+        file = ArticleAttachment.objects.get(pk=missing["id"]).file
+        file.storage.delete(file.name)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual({row["id"]: row["size"] for row in response.json()}, {missing["id"]: None, other["id"]: 8})
+
     def test_a_link_has_an_address_and_a_name_but_no_file(self):
         response = self.add_link(kind="manual")
         self.assertEqual(response.status_code, 201, response.content)

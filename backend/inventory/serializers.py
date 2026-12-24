@@ -588,7 +588,11 @@ class ArticleAttachmentSerializer(serializers.ModelSerializer):
         return name
 
     def get_size(self, obj):
-        return obj.file.size if obj.file else None
+        try:
+            return obj.file.size if obj.file else None
+        except FileNotFoundError:
+            # One file that is gone must not hide the others.
+            return None
 
     def get_url(self, obj):
         """Where to open the attachment: the file on this server, or the link."""
