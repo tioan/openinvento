@@ -393,7 +393,10 @@ class RouteTests(World):
             if name in without_role():
                 continue
             with self.subTest(view=name, method=method, action=action):
-                self.assertEqual(declared_action(cls, method, action), cases[f"{name}.{action or method}"].action)
+                example = f"{name}.{action or method}"
+                # An action of a ViewSet can have several methods.
+                case = cases.get(f"{example} {method}") or cases[example]
+                self.assertEqual(declared_action(cls, method, action), case.action)
 
 
 class DeclarationTests(SimpleTestCase):

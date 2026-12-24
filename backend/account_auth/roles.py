@@ -64,10 +64,15 @@ def was_asked(action):
     return action == "read" or _asked.get() >= _needed_role(action)
 
 
+def memberships_for(action):
+    """The memberships whose role allows this."""
+    return Membership.objects.filter(role__gte=_needed_role(action))
+
+
 def inventories_for(user, action="read"):
     """The inventories in which the user may do this."""
     note_asked(action)
-    memberships = Membership.objects.filter(customuser=user, role__gte=_needed_role(action))
+    memberships = memberships_for(action).filter(customuser=user)
     return Inventory.objects.filter(pk__in=memberships.values("inventory"))
 
 
@@ -105,9 +110,7 @@ def members_who_may(action, inventory):
 
 def user_may(action, *, user="user", inventory="inventory"):
     """A condition for a query: the user a row names may do this in the inventory it names."""
-    return Exists(Membership.objects.filter(
-        customuser=OuterRef(user), inventory=OuterRef(inventory), role__gte=_needed_role(action),
-    ))
+    return Exists(memberships_for(action).filter(customuser=OuterRef(user), inventory=OuterRef(inventory)))
 
 
 def access_of(user):

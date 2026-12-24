@@ -1,4 +1,5 @@
 import uuid
+from typing import ClassVar
 
 from django.db import transaction
 from django.db.models import Exists, F, OuterRef
@@ -12,9 +13,11 @@ from rest_framework.response import Response
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
-from account_auth.models import CustomUser
+from account_auth.role_views import READ_EDIT, InventoryAccessMixin, publishing_action
+from account_auth.roles import may, memberships_for, user_may
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
+from inventory.permissions import IsInventoryMember
 from modules import lending
 from modules.module_settings import get_module_setting
 from modules.public_links import TakeOverSerializer, TransferSerializer
@@ -59,7 +62,7 @@ def parse_uuid(value, field):
         raise ValidationError({field: ["Must be a valid UUID."]}) from None
 
 
-class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
+class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.ModelViewSet):
     """Collections of the inventories the user is a member of.
 
     ?inventory=<uuid> lists the collections of one inventory. ?entry=<uuid> lists the collections of
@@ -67,23 +70,27 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
     """
 
     api_key_scope = READ_WRITE
-    permission_classes = (IsAuthenticated,)
+    # The requests of visitors have their addresses.
+    required_action: ClassVar[dict[str, str]] = {
+        **READ_EDIT, "requests": "edit", "new_public_link": "publish",
+    }
+    permission_classes = (IsAuthenticated, IsInventoryMember)
     parser_classes = (JSONParser, MultiPartParser, FormParser)
 
     def get_serializer_class(self):
         return CollectionDetailSerializer if self.action != "list" else CollectionSerializer
 
     def get_queryset(self):
-        user = self.request.user
-        memberships = CustomUser.inventories.through.objects.filter(
-            inventory_id=OuterRef("inventory_id"), customuser_id=OuterRef("owner_id"),
-        )
+        inventories = self.get_accessible_inventories()
         queryset = (
-            Collection.objects.filter(inventory__in=user.inventories.all())
+            Collection.objects.filter(inventory__in=inventories)
             .select_related("owner", "inventory")
             .prefetch_related("rule_tags")
             .annotate(
-                owner_is_member=Exists(memberships),
+                owner_may_edit=user_may("edit", user="owner"),
+                user_may_edit=Exists(memberships_for("edit").filter(
+                    customuser=self.request.user, inventory=OuterRef("inventory"),
+                )),
                 open_requests=open_request_count(),
                 open_requests_for_members=open_request_count(members_told=True),
             )
@@ -98,7 +105,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         entry_param = self.request.query_params.get("entry")
         if entry_param:
             entry = InventoryEntry.objects.filter(
-                pk=parse_uuid(entry_param, "entry"), inventory__in=user.inventories.all(),
+                pk=parse_uuid(entry_param, "entry"), inventory__in=inventories,
             ).first()
             if entry is None:
                 return queryset.none()
@@ -165,7 +172,10 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
                 self.lock_inventory(inventory_id)
                 self.check_parent(parent, inventory_id)
             collection = serializer.save(owner=request.user)
-            if get_module_setting("collections", "public_default", inventory=collection.inventory):
+            if (
+                get_module_setting("collections", "public_default", inventory=collection.inventory)
+                and may(request.user, collection.inventory, "publish")
+            ):
                 collection.set_public(True)
             apply_rule(collection)
         return self.respond_with(collection, status.HTTP_201_CREATED)
@@ -218,7 +228,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         serializer = EntryListSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         wanted = set(serializer.validated_data["entries"])
-        found = list(InventoryEntry.objects.filter(pk__in=wanted, inventory__in=request.user.inventories.all()))
+        found = list(InventoryEntry.objects.filter(pk__in=wanted, inventory__in=self.get_accessible_inventories()))
         if len(found) != len(wanted):
             raise api_error(ApiError.COLLECTION_ENTRY_NOT_FOUND)
         for entry in found:
@@ -260,6 +270,8 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         self.check_is_owner(collection)
         serializer = HiddenSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if not serializer.validated_data["hidden"]:
+            self.require_role(collection, "publish")
         updated = collection.visible_items().filter(entry_id=parse_uuid(entry_uuid, "entry")).update(
             hidden=serializer.validated_data["hidden"],
         )
@@ -308,6 +320,8 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         self.check_is_owner(collection)
         serializer = HiddenSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if not serializer.validated_data["hidden"]:
+            self.require_role(collection, "publish")
         if not collection.kit_items.filter(kit_id=kit_id).update(hidden=serializer.validated_data["hidden"]):
             raise NotFound()
         return self.respond_with(collection)
@@ -317,6 +331,8 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         """PUT makes the collection public, DELETE private again. The link stays the same."""
         collection = self.get_object()
         self.check_is_owner(collection)
+        if request.method == "PUT":
+            self.require_role(collection, "publish")
         collection.set_public(request.method == "PUT")
         return self.respond_with(collection)
 
@@ -325,6 +341,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         """Replaces the public link; the old one stops working at once."""
         collection = self.get_object()
         self.check_is_owner(collection)
+        self.require_role(collection, "publish")
         collection.replace_link()
         return self.respond_with(collection)
 
@@ -333,6 +350,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         """What visitors can filter by. Its names are public, so only the owner releases them."""
         collection = self.get_object()
         self.check_is_owner(collection)
+        self.require_role(collection, publishing_action(request.data))
         serializer = FilterSettingsSerializer(collection, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
