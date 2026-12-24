@@ -1,9 +1,12 @@
 """Builds a catalog of external modules for the UI tests: build-catalog.py <checkout> <folder>.
 
-Signed with a key that only exists during the run. Prints the public key. The states of the catalog:
+Signed with keys that only exist during the run. Prints both public keys. The states of the catalog:
   index-1.json  the example module 1.0.0, one that doesn't start and one whose frontend fails
   index-2.json  also the example module 1.1.0
   index-3.json  1.1.0 is withdrawn
+  index-4.json  only the example 1.0.0 and the modules that register more, if the checkout has that
+  index-5.json  the same, signed with the second key
+  index-6.json  the same, signed with the first key again
 """
 
 import base64
@@ -24,7 +27,27 @@ from modules.package import read_package  # noqa: E402
 from modules.signing import ENTRY, INDEX, sign  # noqa: E402
 
 out.mkdir(parents=True)
-key = Ed25519PrivateKey.generate()
+key, second_key = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
+
+
+# A list action and a page without a login, built like a real module.
+MORE_PLACES = """
+import { createElement } from "react"
+import { useParams } from "react-router"
+import { StarIcon } from "lucide-react"
+
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { registerListAction, registerPublicPage } from "@/slots/slot-manager"
+
+registerListAction({
+  module: "MODULE", id: "show", labelKey: "modules.MODULE.show", icon: StarIcon, entryTypes: ["article"],
+  component: ({ entries, onClose }) => createElement(Dialog, { open: true, onOpenChange: () => onClose(true) },
+    createElement(DialogContent, null,
+      createElement(DialogTitle, null, "Chosen"),
+      createElement(DialogDescription, null, entries.map((entry) => entry.name).join(", ")))),
+})
+registerPublicPage({ module: "MODULE", path: "hello/:word", component: () => createElement("h1", null, `Hello ${useParams().word}`) })
+"""
 
 
 def pack(source):
@@ -48,7 +71,7 @@ def change(folder, **values):
 def small_module(folder, name, label, files):
     """A module without anything of its own."""
     module = folder / name
-    (module / "frontend").mkdir(parents=True)
+    (module / "frontend" / "locales").mkdir(parents=True)
     files = {
         "__init__.py": "", "apps.py": f'from django.apps import AppConfig\n\n\nclass SmallConfig(AppConfig):\n    name = "modules.{name}"\n',
         "module.json": json.dumps({"name": label, "description": "Only for the UI tests.", "uses": ["page"], "version": "1.0.0", "api": 1, "license": "MIT"}),
@@ -82,6 +105,20 @@ with tempfile.TemporaryDirectory() as temporary:
     no_start = pack(small_module(work / "a", "no_start", "Does not start", {"models.py": "raise RuntimeError('This module does not start')\n"}))
     no_page = pack(small_module(work / "b", "no_page", "Broken frontend", {"frontend/index.js": "throw new Error('This frontend is broken')\n"}))
 
+    later = [first]
+    if "registerPublicPage" in (checkout / "frontend" / "src" / "slots" / "module-api.ts").read_text():
+        for name, label, uses in (("more_places", "More places", ["list-actions", "public-page"]), ("hidden_page", "Hidden page", ["page"])):
+            folder = small_module(work / name, name, label, {
+                "module.json": json.dumps({
+                    "name": label, "description": "Only for the UI tests.", "uses": uses, "version": "1.0.0", "api": 1, "license": "MIT",
+                    "requires": ["list-actions", "register-public-page"],
+                }),
+                "frontend/locales/en.json": json.dumps({"name": label, "show": "Show the chosen"}),
+            })
+            (folder / "frontend").mkdir()
+            (folder / "frontend" / "index.ts").write_text(MORE_PLACES.replace("MODULE", name))
+            later.append(pack(folder))
+
 states = [
     {"modules": [first, no_start, no_page], "withdrawn": []},
     {"modules": [first, second, no_start, no_page], "withdrawn": []},
@@ -89,4 +126,8 @@ states = [
 ]
 for number, state in enumerate(states, 1):
     (out / f"index-{number}.json").write_text(json.dumps(sign(INDEX, {"counter": number, **state}, key)))
-print(base64.b64encode(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)).decode())
+for number, signer in ((4, key), (5, second_key), (6, key)):
+    entries = [sign(ENTRY, json.loads(entry["payload"]), signer) for entry in later]
+    index = {"counter": number, "created": "2026-12-24", "modules": entries, "withdrawn": []}
+    (out / f"index-{number}.json").write_text(json.dumps(sign(INDEX, index, signer)))
+print(",".join(base64.b64encode(one.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)).decode() for one in (key, second_key)))

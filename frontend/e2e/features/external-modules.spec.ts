@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { appDirectory, has, locale, t } from '../support.ts'
+import { appDirectory, has, hasText, locale, t } from '../support.ts'
 import { Fixtures, selectedInventory } from './api.ts'
-import { expectFitsOnBoth } from './helpers.ts'
+import { button, expectFitsOnBoth } from './helpers.ts'
 
 // The modules come from build-catalog.py. start-backend.ts serves the catalog and restarts the backend like the container.
 const text = (key: string, values?: Record<string, string>) => t(`settings.admin.externalModules.${key}`, values)
@@ -38,6 +38,17 @@ async function restart(page: Page) {
   await loaded
   await openModules(page)
   await expect(section(page).getByText(text('nextStart'))).toHaveCount(0)
+}
+
+/** What an administrator does on the server, which starts it again: see start-backend.ts. */
+async function onServer(page: Page, action: string) {
+  const start = async () => {
+    const response = await page.request.get('/api/external-modules/').catch(() => null)
+    return response?.ok() ? ((await response.json()) as { start: string }).start : null
+  }
+  const before = await start()
+  await tellCatalog(page, action)
+  await expect.poll(async () => { const now = await start(); return now !== null && now !== before }, { timeout: 60_000 }).toBe(true)
 }
 
 const section = (page: Page) => page.getByRole('region', { name: text('title') })
@@ -188,4 +199,106 @@ test('a public page opens when a proxy sends the list of modules to its login', 
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect({ asked, loads }).toEqual({ asked: 1, loads: 1 })
   await context.close()
+})
+
+// The indexes of the next two tests are newer than those above, which are refused from here on.
+
+/** Whether the page of the example module is there. */
+async function expectNotesPage(page: Page, there: boolean) {
+  await page.goto('/app/areas')
+  await expect(page.getByRole('heading', { name: 'Garage', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: notes('name'), exact: true })).toHaveCount(there ? 1 : 0)
+}
+
+test('modules keep running when the catalog changes its key', async ({ page }) => {
+  test.skip(!hasText('settings.admin.externalModules.installAgain'), 'a change of the key stops the modules')
+  test.setTimeout(400_000)
+  await tellCatalog(page, 'index-4.json')
+  await openModules(page)
+  const day = new Date('2026-12-24T00:00').toLocaleDateString(locale, { dateStyle: 'medium' })
+  await expect(section(page)).toContainText(text('signedOn', { date: day }))
+  await install(page, example)
+  await expect(section(page)).toContainText(text('done', { name: 'Example notes', version: '1.0.0' }), tried)
+  await restart(page)
+  await toggle(page, example, true)
+
+  // As described: trust both keys, open the page once, then trust only the new one.
+  await tellCatalog(page, 'index-5.json')
+  await onServer(page, 'keys-both')
+  await openModules(page)
+  // Only then the server has loaded the catalog.
+  await expect(offered(page, example)).toContainText(text('isInstalled'))
+  await expect(section(page).getByText(text('nextStart'))).toHaveCount(0)
+  await onServer(page, 'keys-second')
+  await expectNotesPage(page, true)
+
+  // Without the visit in between, the module stops. Opening the page and restarting repairs it.
+  await tellCatalog(page, 'index-6.json')
+  await onServer(page, 'keys-first')
+  await expectNotesPage(page, false)
+  await openModules(page)
+  await expect(section(page)).toContainText(text('nextStart'))
+  await expect(offered(page, example)).toContainText(text('isInstalled'))
+  await restart(page)
+  await expectNotesPage(page, true)
+
+  // Without its files, the same version can be installed again.
+  await onServer(page, 'lose-files')
+  await openModules(page)
+  await expect(offered(page, example).getByRole('button', { name: text('installAgain'), exact: true })).toBeVisible()
+  await expectFitsOnBoth(page)
+  await install(page, example)
+  await expect(section(page)).toContainText(text('done', { name: 'Example notes', version: '1.0.0' }), tried)
+  await restart(page)
+  await expectNotesPage(page, true)
+  await openModules(page)
+  await remove(page, example, true)
+})
+
+test('external modules can have list actions and public pages', async ({ page, browser }) => {
+  test.skip(!hasText('settings.admin.externalModules.installAgain'), 'external modules can not register them')
+  test.setTimeout(400_000)
+  // The state after the test before this one, if that ran.
+  await tellCatalog(page, 'index-6.json')
+  await openModules(page)
+  for (const name of ['More places', 'Hidden page']) {
+    await install(page, name)
+    await expect(section(page)).toContainText(text('done', { name, version: '1.0.0' }), tried)
+  }
+  await restart(page)
+  page.once('dialog', (dialog) => void dialog.accept())
+  await toggle(page, 'More places', true)
+  await toggle(page, 'Hidden page', true)
+  const things = new Fixtures(page, (await selectedInventory(page)).uuid)
+  try {
+    const area = await things.entry('Shed with chosen things', { type: 'area' })
+    await things.entry('Chosen drill', { parent: area })
+    await page.goto(`/app/areas/${area}`)
+    await button(page, 'inventory.selection.start').click()
+    await page.getByRole('checkbox', { name: 'Chosen drill' }).click()
+    const toolbar = page.getByRole('toolbar', { name: t('inventory.selection.label') })
+    // Only the module that lists "list-actions" has a button.
+    await expect(toolbar.getByRole('button', { name: 'Show the chosen' })).toHaveCount(1)
+    await toolbar.getByRole('button', { name: 'Show the chosen' }).click()
+    await expect(page.getByRole('dialog')).toContainText('Chosen drill')
+    await page.keyboard.press('Escape')
+    await expect(toolbar).toHaveCount(0)
+
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, locale })
+    const outside = await visitor.newPage()
+    const errors: string[] = []
+    outside.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
+    await outside.goto('/public/more_places/hello/visitor')
+    await expect(outside.getByRole('heading', { name: 'Hello visitor' })).toBeVisible()
+    await outside.goto('/public/hidden_page/hello/visitor')
+    await expect.poll(() => errors.join()).toContain('"hidden_page" can\'t have public pages')
+    await expect(outside.getByRole('heading', { name: 'Hello visitor' })).toHaveCount(0)
+    await visitor.close()
+  } finally {
+    await page.goto('/app/areas')
+    await things.remove()
+  }
+  await openModules(page)
+  await remove(page, 'More places', false)
+  await remove(page, 'Hidden page', false)
 })
