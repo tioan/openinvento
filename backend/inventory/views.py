@@ -487,7 +487,7 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
         options = DuplicateEntrySerializer(data=request.data)
         options.is_valid(raise_exception=True)
         with entry_changes_by(request.user):
-            copy = duplicate_article(article, name=options.validated_data["name"])
+            copy = duplicate_article(article, **options.validated_data)
         return Response(self.get_serializer(copy).data, status=201)
 
 

@@ -27,6 +27,7 @@ import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { PiecesState, Tag } from "@/utils/api/inventory"
 import { ArticlePieces } from "@/components/inventory/article-pieces"
+import { DuplicatePhotosDialog } from "@/components/inventory/duplicate-photos-dialog"
 import { GonePiecesDialog } from "@/components/inventory/gone-pieces-dialog"
 import { pieceErrorMessage, piecesInStock, SERIAL_NUMBER_KEY } from "@/utils/pieces"
 import { getBoxOptions } from "@/utils/boxes"
@@ -56,6 +57,8 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [duplicating, setDuplicating] = useState(false)
+  // Open while the page asks whether the copy gets the further photos.
+  const [photoQuestion, setPhotoQuestion] = useState(false)
   // A copy that is ready after the user has left the page must not take them away from where they are.
   const mounted = useRef(false)
   useEffect(() => {
@@ -337,7 +340,8 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
     setUnsavedChanges(true)
   }
 
-  async function duplicate() {
+  /** Create the copy. Without an answer about the further photos, ask for it if there are any. */
+  async function duplicate(photos?: boolean) {
     if (!article) return
     // The copy is made from the saved article, and the blocker would keep us from opening it.
     if (unsavedChanges) {
@@ -347,8 +351,12 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
     setDuplicating(true)
     setError("")
     try {
+      if (photos === undefined && (await inventoryApi.listEntryPhotos(article.uuid)).length > 0) {
+        setPhotoQuestion(true)
+        return
+      }
       const name = t("articles.page.copyName", { name: article.name }).slice(0, 255)
-      const copy = await inventoryApi.duplicateArticle(article.uuid, name)
+      const copy = await inventoryApi.duplicateArticle(article.uuid, name, photos ?? false)
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
       if (mounted.current) navigate(`/app/articles/${copy.uuid}`, { state: { duplicatedFrom: article.uuid } })
     } catch (reason) {
@@ -682,6 +690,15 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             />
           </fieldset>
         )}
+        <DuplicatePhotosDialog
+          name={article.name}
+          open={photoQuestion}
+          onCancel={() => setPhotoQuestion(false)}
+          onConfirm={(photos) => {
+            setPhotoQuestion(false)
+            void duplicate(photos)
+          }}
+        />
         {goneQuestion && pieces && (
           <GonePiecesDialog
             {...goneQuestion}

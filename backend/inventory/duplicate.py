@@ -3,7 +3,13 @@ import logging
 from django.db import transaction
 
 from .entry_events import publish_entry_created
-from .models import ArticleFieldValue, InventoryEntry, article_image_upload_path
+from .models import (
+    ArticleFieldValue,
+    EntryPhoto,
+    InventoryEntry,
+    article_image_upload_path,
+    entry_photo_upload_path,
+)
 from .pieces import SERIAL_NUMBER_KEY
 
 logger = logging.getLogger(__name__)
@@ -13,13 +19,14 @@ COPY_SUFFIX = " (copy)"
 
 
 @transaction.atomic
-def duplicate_article(article, name=""):
+def duplicate_article(article, name="", photos=False):
     """Create a copy of an article at the same place and return it.
 
     The copy stands for another piece of the same thing. So it gets an identifier of its own, and everything
     that belongs to one piece is left out: label code, barcodes, serial numbers (recorded pieces, the serial number
-    field and barcode fields), attachments, further photos and what modules know about the article, like loans,
-    purchases, sales and collections it was added to by hand.
+    field and barcode fields), attachments and what modules know about the article, like loans, purchases, sales and
+    collections it was added to by hand. Further photos can show the piece or what it looks like in general, so they
+    only come along if ``photos`` says so.
     """
     copy = InventoryEntry.objects.create(
         inventory=article.inventory,
@@ -41,6 +48,8 @@ def duplicate_article(article, name=""):
     # Last of what is stored, so that no file is left behind when something before it fails.
     if article.image:
         _copy_image(article, copy)
+    if photos:
+        _copy_photos(article, copy)
     publish_entry_created(copy)
     return copy
 
@@ -66,3 +75,19 @@ def _copy_image(article, copy):
     InventoryEntry.objects.filter(pk=copy.pk).update(
         image=copy.image.name, image_small=copy.image_small.name, image_is_clean=True,
     )
+
+
+def _copy_photos(article, copy):
+    """Give the copy the further photos in the same order, as files of its own. None of them is public at first."""
+    copies = []
+    for photo in article.photos.all():
+        storage = photo.image.storage
+        try:
+            with storage.open(photo.image.name) as image, storage.open(photo.image_small.name) as small:
+                names = [storage.save(entry_photo_upload_path(photo, file.name), file) for file in (image, small)]
+        except FileNotFoundError:
+            logger.warning("A photo of entry %s is missing, its copy doesn't get it.", article.pk)
+            continue
+        copies.append(EntryPhoto(entry=copy, image=names[0], image_small=names[1], position=len(copies)))
+    # Not save(), which would clean the photos again and make them worse.
+    EntryPhoto.objects.bulk_create(copies)
