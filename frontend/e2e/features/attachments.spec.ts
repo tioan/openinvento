@@ -301,7 +301,8 @@ test.describe('photos of all entry types', () => {
     await page.goto('/app/areas')
     await page.getByRole('heading', { name: 'Kitchen', exact: true }).click()
     await page.getByRole('heading', { name: 'Pantry box', exact: true }).click()
-    await expect(photos(page)).toBeVisible()
+    // The page of the area has photos too, and is there until the box has loaded.
+    await expect(page.getByRole('heading', { name: 'Pantry box', exact: true, level: 1 })).toBeVisible()
     // The photos are there once more can be added.
     await expect(photos(page).locator('input[type=file]')).toBeEnabled()
     const before = await photos(page).getByRole('listitem').count()
