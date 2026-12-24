@@ -1,4 +1,5 @@
 from datetime import date
+from typing import ClassVar
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
@@ -14,7 +15,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from account_auth.models import CustomUser
+from account_auth.role_views import READ_EDIT, InventoryAccessMixin
+from account_auth.roles import members_who_may, note_asked
 from inventory.models import Inventory, InventoryEntry
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
@@ -108,13 +110,11 @@ def flag(request, name):
     return request.query_params.get(name, "false").lower() in ("true", "1", "on")
 
 
-class PurchasesView(APIView):
+class PurchasesView(InventoryAccessMixin, APIView):
     """Purchases are private, so API keys don't work here: these views only know the session."""
 
+    required_action = READ_EDIT
     permission_classes = (IsAuthenticated,)
-
-    def get_inventory(self, inventory_uuid):
-        return get_object_or_404(Inventory, uuid=inventory_uuid, users=self.request.user)
 
     def require(self, inventory, level):
         """The settings of the inventory if the user may do this there, otherwise an error."""
@@ -129,6 +129,7 @@ class PurchasesView(APIView):
         """The same for one purchase or disposal. Whoever can't see it gets the 404 of a purchase that doesn't exist."""
         if level_of(self.request.user, settings_of(purchase.inventory)) < Level.SEE:
             raise Http404
+        self.require_role(purchase)
         self.require(purchase.inventory, level)
 
     def get_purchase(self, purchase_uuid, level):
@@ -191,14 +192,16 @@ class PurchasesView(APIView):
 class SettingsView(PurchasesView):
     """What the user may do here. POST sets purchases up, PATCH changes them for the owner."""
 
+    required_action: ClassVar[dict[str, str]] = {"GET": "read", "POST": "admin", "PATCH": "edit"}
+
     def respond(self, inventory, status=200):
         return Response(access_data(self.request.user, inventory, settings_of(inventory)), status=status)
 
     def get(self, request, inventory_uuid):
-        return self.respond(self.get_inventory(inventory_uuid))
+        return self.respond(self.get_inventory(request, inventory_uuid))
 
     def post(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         serializer = SetUpSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
@@ -209,7 +212,7 @@ class SettingsView(PurchasesView):
         return self.respond(inventory, status=201)
 
     def patch(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         self.require(inventory, Level.OWNER)
         serializer = SettingsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -229,9 +232,7 @@ class SettingsView(PurchasesView):
 
     @staticmethod
     def set_access(settings, chosen):
-        members = CustomUser.objects.filter(uuid__in=chosen, inventories=settings.inventory_id).exclude(
-            pk=settings.owner_id
-        )
+        members = members_who_may("read", settings.inventory_id).filter(uuid__in=chosen).exclude(pk=settings.owner_id)
         if len(members) != len(chosen):
             raise invalid_parameter("members")
         for member in members:
@@ -245,21 +246,24 @@ class SettingsView(PurchasesView):
 
 
 class TransferView(SettingsView):
-    """Make another member the owner. The old one may still record until the new one decides otherwise."""
+    """Make another member who may edit the owner. The old one may still record until the new one decides otherwise."""
 
     http_method_names = ("post", "options")
+    required_action = "edit"
 
     def post(self, request, inventory_uuid):
         # An instance administrator doesn't have to be a member to help an inventory without an owner.
         inventory = get_object_or_404(Inventory, uuid=inventory_uuid)
         by_admin = can_name_owner(request.user, settings_of(inventory))
-        if not by_admin:
-            self.require(self.get_inventory(inventory_uuid), Level.OWNER)
+        if by_admin:
+            # Being an instance administrator is what counts here, not a role.
+            note_asked(self.needed_action())
+        else:
+            self.require(self.get_inventory(request, inventory_uuid), Level.OWNER)
         serializer = NewOwnerSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        member = CustomUser.objects.filter(
-            uuid=serializer.validated_data["user"], inventories=inventory, is_active=True,
-        ).first()
+        editors = members_who_may("edit", inventory)
+        member = editors.filter(uuid=serializer.validated_data["user"], is_active=True).first()
         if member is None:
             raise invalid_parameter("user")
         with locked(inventory.pk):
@@ -278,12 +282,13 @@ class TransferView(SettingsView):
 
 
 class TakeOverView(SettingsView):
-    """A member who may record becomes the owner after the old one has left."""
+    """A member who may record becomes the owner after the old one has left, or has lost the role for it."""
 
     http_method_names = ("post", "options")
+    required_action = "edit"
 
     def post(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         with locked(inventory.pk):
             settings = self.require(inventory, Level.RECORD)
             if not can_take_over(request.user, settings):
@@ -297,7 +302,7 @@ class PurchaseListView(PurchasesView):
     """The purchases of an inventory in pages, the latest first, with a search and filters. POST records one."""
 
     def get(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         commercial = self.require(inventory, Level.SEE).kind == InventoryKind.COMMERCIAL
         everything = Purchase.objects.filter(inventory=inventory)
         page = Paginator(self.filtered(everything, inventory, commercial), PAGE_SIZE).get_page(request.query_params.get("page"))
@@ -339,7 +344,7 @@ class PurchaseListView(PurchasesView):
         return purchases
 
     def post(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         settings = self.require(inventory, Level.RECORD)
         serializer = NewPurchaseSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -392,7 +397,7 @@ class ChangeListView(PurchasesView):
     http_method_names = ("get", "options")
 
     def get(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         self.require(inventory, Level.SEE)
         changes = PurchaseChange.objects.filter(inventory=inventory)
         if purchase := request.query_params.get("purchase"):
@@ -511,7 +516,7 @@ class EntryView(PurchasesView):
     def get(self, request, entry_uuid):
         entry = get_object_or_404(
             InventoryEntry.objects.select_related("inventory"),
-            uuid=entry_uuid, type="article", inventory__users=request.user,
+            uuid=entry_uuid, type="article", inventory__in=self.get_accessible_inventories(),
         )
         data = access_data(request.user, entry.inventory, settings_of(entry.inventory))
         if data["can_see"]:
@@ -524,7 +529,7 @@ class DisposalListView(PurchasesView):
     """What was given away, broke, got lost or was stolen, the latest first, in pages."""
 
     def get(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         self.require(inventory, Level.SEE)
         disposals = Disposal.objects.filter(inventory=inventory)
         if reason := request.query_params.get("reason"):
@@ -541,7 +546,7 @@ class DisposalListView(PurchasesView):
         })
 
     def post(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         settings = self.require(inventory, Level.RECORD)
         serializer = NewDisposalSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -586,7 +591,7 @@ class InventoryValueView(PurchasesView):
     """What everything in an inventory is worth, with its areas. Together they are the total."""
 
     def get(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         values = load_values(self.require(inventory, Level.SEE))
         return Response({
             "total": totals_data(values.total()),
@@ -603,7 +608,7 @@ class ValuedArticlesView(PurchasesView):
     """The articles that a total has a note about, in pages. With ?entry= only those in or below that entry."""
 
     def get(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         settings = self.require(inventory, Level.SEE)
         try:
             note = Note(request.query_params.get("note", ""))
@@ -641,7 +646,7 @@ class ReportView(PurchasesView):
     """The insurance report as a file, see report.py. It is made for every request and not stored."""
 
     def get(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         settings = self.require(inventory, Level.SEE)
         serializer = ReportSerializer(data=request.query_params, context={"inventory": inventory})
         serializer.is_valid(raise_exception=True)
@@ -673,7 +678,7 @@ class ExportView(PurchasesView):
     http_method_names = ("get", "options")
 
     def get(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         commercial = self.require(inventory, Level.SEE).kind == InventoryKind.COMMERCIAL
         serializer = ExportSerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
@@ -698,7 +703,7 @@ class EntryValueView(PurchasesView):
     def get_entry(self, entry_uuid, **filters):
         return get_object_or_404(
             InventoryEntry.objects.select_related("inventory"),
-            uuid=entry_uuid, inventory__users=self.request.user, **filters,
+            uuid=entry_uuid, inventory__in=self.get_accessible_inventories(), **filters,
         )
 
     def respond(self, entry):
@@ -722,7 +727,7 @@ class ReplacementValueView(EntryValueView):
     http_method_names = ("put", "delete", "options")
 
     def get_article(self, entry_uuid):
-        entry = self.get_entry(entry_uuid, type="article")
+        entry = self.require_role(self.get_entry(entry_uuid, type="article"))
         return entry, self.require(entry.inventory, Level.RECORD)
 
     def put(self, request, entry_uuid):

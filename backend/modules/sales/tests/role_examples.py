@@ -89,8 +89,8 @@ def cases(world, user):
         "SellHoldView.POST": Case("edit", "post", f"{held}sell/", sold),
         "SellHoldCostView.POST": Case("edit", "post", f"{held}sell/cost/", {"quantity": 1}),
         "UndoSaleView.POST": Case("edit", "post", f"{sale}undo/"),
-        # Nobody has set up purchases here.
-        "CostView.POST": Case("edit", "post", f"{sale}cost/", status=403),
+        # The examples of purchases let everybody see them.
+        "CostView.POST": Case("edit", "post", f"{sale}cost/"),
         "RequestListView.GET": Case("edit", "get", f"{about}requests/"),
         "DeclineItemView.POST": Case("edit", "post", f"{about}requests/decline-item/", {"entry": str(world.clamp.pk)}),
         "RequestView.DELETE": Case("edit", "delete", declined),
