@@ -8,6 +8,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+from account_auth.roles import may
 from inventory.models import SERIAL_NUMBER_MAX_LENGTH
 from modules.costs import Basis
 from modules.public_filters import PublicFilters
@@ -41,11 +42,11 @@ class SalesSettings(OwnedPublicLink, PublicFilters):
     )
     is_public = models.BooleanField(default=False)
     public_token = models.CharField(max_length=43, unique=True, null=True, blank=True, editable=False)
-    # Every member offers and sells, not only the owner. What they offer is public with the page.
+    # Every member who may edit offers and sells, not only the owner. What they offer is public with the page.
     members_offer = models.BooleanField(default=False)
     # Whether visitors can ask for what they see.
     requests_enabled = models.BooleanField(default=False)
-    # Every member decides on requests, not only the owner.
+    # Every member who may edit decides on requests, not only the owner.
     members_decide = models.BooleanField(default=False)
     request_retention_days = models.PositiveSmallIntegerField(
         choices=RequestRetention.choices, default=RequestRetention.MONTH,
@@ -62,16 +63,18 @@ class SalesSettings(OwnedPublicLink, PublicFilters):
         return self.owner_id is not None or self.public_token is not None
 
     def permissions(self, user):
+        """What the user can do with the page and the offers. Everything needs a role that may edit."""
         owner_id = self.current_owner_id()
         is_owner = owner_id == user.pk
+        may_edit = is_owner or may(user, self.inventory, "edit")
         return {
             "is_owner": is_owner,
-            # Before there is an owner, everyone can do everything.
-            "can_manage": is_owner or not self.had_owner(),
-            "can_offer": is_owner or self.members_offer or not self.had_owner(),
-            "can_take_over": self.had_owner() and owner_id is None,
+            # Before there is an owner, everyone who may edit can do everything.
+            "can_manage": is_owner or (may_edit and not self.had_owner()),
+            "can_offer": is_owner or (may_edit and (self.members_offer or not self.had_owner())),
+            "can_take_over": may_edit and self.had_owner() and owner_id is None,
             # Contact data of visitors. Without an owner, nobody was named to them who sees it.
-            "can_decide": is_owner or (self.members_decide and owner_id is not None),
+            "can_decide": is_owner or (may_edit and self.members_decide and owner_id is not None),
         }
 
     def __str__(self):
