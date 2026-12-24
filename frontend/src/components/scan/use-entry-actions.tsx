@@ -133,6 +133,8 @@ export function useEntryActions() {
     changeStock,
     move,
     undo,
+    /** For what a module did. */
+    reportDone: ({ text, undo }: Pick<ActionResult, "text" | "undo">) => report({ state: "done", text, undo }),
     reportFailure: (text: string) => report({ state: "failed", text }),
     dialog: question && (
       <GonePiecesDialog

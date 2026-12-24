@@ -855,7 +855,37 @@
       "lendSelected": "Prêter la sélection",
       "cancelSelected": "Annuler la sélection"
     },
-    "itemOrKit": "Élément ou kit"
+    "itemOrKit": "Élément ou kit",
+    "scan": {
+      "lend": "Prêter",
+      "return": "Rendre",
+      "lent": "{{name}} : prêté",
+      "lentUntil": "{{name}} : prêté jusqu’au {{date}}",
+      "returned": "{{name}} : rendu",
+      "pickUp": "Retirer la réservation : {{name}}, jusqu’au {{date}}",
+      "withoutReservation": "Ou prêter sans la réservation :",
+      "reservedFrom": "réservé à partir du {{date}}",
+      "partOfKit": "Fait partie du kit {{name}}. Seul cet élément est rendu.",
+      "seriesHint": "S’applique aussi aux codes suivants, une pièce à chaque fois.",
+      "noUndo": "Un retour ne peut pas être annulé.",
+      "nothingToReturn": "Il n’y a rien que vous puissiez rendre.",
+      "status": {
+        "free": "{{amount}} disponible(s)",
+        "notFree": "Rien n’est disponible aujourd’hui",
+        "lent": "{{amount}} en prêt",
+        "byYou": "Prêté par vous",
+        "byName": "Prêté par {{name}}",
+        "bySomeone": "Prêté par un autre membre",
+        "until": "jusqu’au {{date}}",
+        "overdue": "à rendre depuis le {{date}}"
+      },
+      "kept": {
+        "lend": "À chaque scan : prêter une pièce",
+        "lendUntil": "À chaque scan : prêter une pièce jusqu’au {{date}}",
+        "return": "À chaque scan : rendre"
+      },
+      "returnedMeanwhile": "Il a été rendu entre-temps, le prêt reste donc enregistré."
+    }
   },
   "moduleFailed": "Le module « {{name}} » a rencontré un problème et ne peut pas afficher ceci.",
   "publicpage": {
@@ -1582,7 +1612,8 @@
           "setting-page": "Ajoute une page de réglages à chaque inventaire.",
           "public-page": "Rend des pages ou des données accessibles aux personnes non connectées.",
           "dashboard-card": "Affiche une carte sur la page d’accueil.",
-          "user-setting-page": "Ajoute une page aux paramètres personnels de chaque personne."
+          "user-setting-page": "Ajoute une page aux paramètres personnels de chaque personne.",
+          "scan-actions": "Ajoute des actions pour une entrée dont l’étiquette a été scannée."
         },
         "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?",
         "updateError": "Impossible de mettre à jour les modules activés."

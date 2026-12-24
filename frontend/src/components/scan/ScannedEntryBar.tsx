@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
 
 import { Button } from "@/components/ui/button"
+import Slot from "@/slots/Slot"
 import { inventoryApi, type CodeLookupMatch } from "@/utils/api/inventory"
 import type { ScannedState, ScanRequest } from "@/utils/scan-actions"
 import { ActionResults } from "./ActionResults"
@@ -19,7 +20,7 @@ export function ScannedEntryBar() {
 function Bar({ entry }: { entry: CodeLookupMatch }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { results, changeStock, undo, dialog } = useEntryActions()
+  const { results, changeStock, undo, reportDone, dialog } = useEntryActions()
   // Null until it is known, because the order of the buttons depends on it.
   const [stockTracking, setStockTracking] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
@@ -61,7 +62,9 @@ function Bar({ entry }: { entry: CodeLookupMatch }) {
           onStock={(change, back) => void takeOrAdd(change, back)}
           onMove={() => scanNext({ moving: entry })}
           onPutIn={() => scanNext({ target: entry })}
-        />
+        >
+          <Slot name="scan-actions" entry={entry} busy={busy} keep={false} onDone={reportDone} />
+        </EntryActions>
       </div>
       <ActionResults results={results} onUndo={(result) => void undo(result)} />
       {dialog}

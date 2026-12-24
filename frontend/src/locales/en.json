@@ -1286,7 +1286,37 @@
       "showNamesHint": "Members of this inventory see the names behind the loans, reservations and problems of others. Notes on loans and reservations always stay private."
     },
     "title": "Loans",
-    "unknownItem": "Inventory item"
+    "unknownItem": "Inventory item",
+    "scan": {
+      "lend": "Lend",
+      "return": "Return",
+      "lent": "{{name}} lent out",
+      "lentUntil": "{{name}} lent out until {{date}}",
+      "returned": "{{name}} returned",
+      "pickUp": "Pick up reservation: {{name}}, until {{date}}",
+      "withoutReservation": "Or lend it out without the reservation:",
+      "reservedFrom": "reserved from {{date}}",
+      "partOfKit": "Part of the kit {{name}}. Only this item is returned.",
+      "seriesHint": "Also applies to the next codes, one piece each.",
+      "noUndo": "Returning can't be undone.",
+      "nothingToReturn": "There is nothing you can return.",
+      "status": {
+        "free": "{{amount}} free",
+        "notFree": "Nothing is free today",
+        "lent": "{{amount}} lent out",
+        "byYou": "Lent out by you",
+        "byName": "Lent out by {{name}}",
+        "bySomeone": "Lent out by another member",
+        "until": "until {{date}}",
+        "overdue": "due since {{date}}"
+      },
+      "kept": {
+        "lend": "Each scan: lend one",
+        "lendUntil": "Each scan: lend one until {{date}}",
+        "return": "Each scan: return"
+      },
+      "returnedMeanwhile": "It was returned in the meantime, so the loan stays recorded."
+    }
   },
   "manageCodes": {
     "advanced": "Advanced",
@@ -2947,7 +2977,8 @@
           "public-page": "Makes pages or data available to people who are not signed in.",
           "setting-page": "Adds a settings page for each inventory.",
           "dashboard-card": "Shows a card on the dashboard.",
-          "user-setting-page": "Adds a page to the personal settings of each user."
+          "user-setting-page": "Adds a page to the personal settings of each user.",
+          "scan-actions": "Adds actions for an entry whose label was scanned."
         }
       },
       "name": "Name",

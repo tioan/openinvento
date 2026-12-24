@@ -21,6 +21,7 @@ from .access import LoanAccess
 from .availability import (
     DAY_TOLERANCE,
     Line,
+    available,
     due_day,
     locked_entries,
     require_all_available,
@@ -28,10 +29,12 @@ from .availability import (
     require_unreserved,
     today,
     unavailable_groups,
+    usages,
 )
 from .calendar import calendar_items, render_ical
 from .checklists import check_answers, checklist_items, open_problems, store_answers
 from .models import (
+    LENDABLE_TYPES,
     CalendarFeed,
     Checklist,
     ChecklistKind,
@@ -52,6 +55,7 @@ from .serializers import (
     ChecklistItemSerializer,
     ChecklistSerializer,
     EntryAnswersSerializer,
+    EntryLoanSerializer,
     EntryNotesSerializer,
     KitSerializer,
     LendKitSerializer,
@@ -61,6 +65,7 @@ from .serializers import (
     LoanPhotoSerializer,
     LoanSerializer,
     LoanSettingsSerializer,
+    OnlyFreeSerializer,
     ProblemSerializer,
     ReservationSerializer,
     ReserveSeveralSerializer,
@@ -127,9 +132,16 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
     def perform_create(self, serializer):
         entry = serializer.validated_data["entry"]
         answers = AnswersSerializer.read(self.request, entry=entry.pk)
+        only_free = OnlyFreeSerializer.read(self.request)
         with locked_entries([entry.pk]) as entries:
             entry = entries[entry.pk]
+            # First, because it can say from when on something is reserved.
             self.require_unreserved(serializer.validated_data, entry)
+            if only_free:
+                due = due_day(Loan(due_at=serializer.validated_data.get("due_at")))
+                require_available(
+                    entry, today(), max(due, today()) if due else None, serializer.validated_data.get("quantity", 1),
+                )
             checked = check_answers(entries, ChecklistKind.LEND, answers)
             loan = serializer.save(lent_by=self.request.user)
             store_answers([loan], ChecklistKind.LEND, checked, self.request.user)
@@ -410,6 +422,34 @@ class ReservationViewSet(
             loans = [self.lend_reservation(item, lent_at) for item in reservations]
             store_answers(loans, ChecklistKind.LEND, checked, request.user)
         return Response(LoanSerializer(loans, many=True, context={"request": request}).data, status=201)
+
+
+class EntryLoansView(StandardOrAPIKeyAuthMixin, APIView):
+    """What is out and reserved of one entry, and how much of it is free today, for all members of its inventory.
+
+    Unlike the list of loans this also shows those of others, since they decide what can be done with the entry.
+    """
+
+    api_key_scope = READ_WRITE
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request, entry_uuid):
+        entry = get_object_or_404(
+            InventoryEntry.objects.select_related("inventory"),
+            pk=entry_uuid, inventory__users=request.user, type__in=LENDABLE_TYPES,
+        )
+        loans = Loan.objects.filter(entry=entry, returned_at__isnull=True)
+        reservations = Reservation.objects.open().filter(entry=entry, ends_on__gte=today() - DAY_TOLERANCE)
+        context = {"request": request, "access": LoanAccess(request.user)}
+        return Response({
+            "free": available(entry, today(), today(), usages(entry)),
+            "loans": EntryLoanSerializer(
+                loans.select_related("entry__inventory", "lent_by", "kit_loan"), many=True, context=context,
+            ).data,
+            "reservations": ReservationSerializer(
+                reservations.select_related("entry__inventory", "reserved_by", "kit_loan"), many=True, context=context,
+            ).data,
+        })
 
 
 class LoanSettingsView(StandardOrAPIKeyAuthMixin, APIView):

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { ArrowRight, FolderInput, Minus, PackagePlus, Plus, Undo2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -17,10 +17,12 @@ type EntryActionsProps = {
   onMove: () => void
   onPutIn: () => void
   onOpen?: () => void
+  /** The buttons of modules. */
+  children?: ReactNode
 }
 
 /** The buttons for what can be done with a scanned entry. */
-export function EntryActions({ entry, stockTracking, busy, onStock, onMove, onPutIn, onOpen }: EntryActionsProps) {
+export function EntryActions({ entry, stockTracking, busy, onStock, onMove, onPutIn, onOpen, children }: EntryActionsProps) {
   const { t } = useTranslation()
   const [amount, setAmount] = useState("1")
   const count = /^\d+$/.test(amount) ? Number(amount) : 0
@@ -70,6 +72,7 @@ export function EntryActions({ entry, stockTracking, busy, onStock, onMove, onPu
   return (
     <div className="grid gap-3">
       {stockTracking ? [stock, move] : [move, stock]}
+      {children}
       {isPlace(entry) && (
         <Button type="button" className="h-11" variant="outline" disabled={busy} onClick={onPutIn}>
           <PackagePlus /> {t("scanActions.putIn")}

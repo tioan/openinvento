@@ -34,7 +34,8 @@ without running the module's code:
   `entry-details` slot), `dashboard-card` (a card in the `dashboard` slot),
   `page` (its own page with a sidebar entry),
   `setting-page` (a per-inventory settings page), `user-setting-page` (a page in
-  the personal settings), `list-actions` (actions for selected entries), `notify` (notifications of its
+  the personal settings), `list-actions` (actions for selected entries),
+  `scan-actions` (buttons for a scanned entry), `notify` (notifications of its
   own kinds), `outbound` (sends data to other servers), and `public-page` (pages
   or API endpoints for people who aren't signed in). The instance settings show
   a fixed sentence for each, and enabling a module with `public-page` or
@@ -52,7 +53,7 @@ and the problem.
 
 Two checks keep `uses` honest. `<Slot>` only shows a module's components if its
 manifest lists the slot's value (`entry-card` for `entry-details`,
-`dashboard-card` for `dashboard`). And a
+`dashboard-card` for `dashboard`, `scan-actions` for `scan-actions`). And a
 Django system check (`modules.E001`) fails if a module's API has a view that
 may be opened without signing in while its manifest doesn't list
 `public-page`. A view passes if its `permission_classes` include one of DRF's
@@ -602,6 +603,20 @@ The button is in the bar that shows up while entries are being selected. The
 component gets the selected `entries` and `onClose(done)`: `true` ends the
 selection, `false` keeps it. Only entries of the types in `entryTypes` can be
 selected, and without a registered action there is no selection at all.
+
+The slot `scan-actions` is for buttons that do something with an entry whose
+label was scanned, as loans does to lend and return it. It is shown in the
+sheet of the scanner and on top of the page of an entry that the camera of a
+phone opened. The component gets the `entry` and calls `onDone({ text, undo })`
+when something was done: the text goes into the list of what was done, `undo`
+is optional.
+
+While the person keeps actions for the next codes (`keep`), `onDone` can also
+hand over `kept`, with a label and the `values` the module needs to do the same
+again. For each further code, the component is then rendered with
+`repeat.values`: it does the same at once, shows no buttons, asks only what it
+can't do without, and always ends with `onDone` or `repeat.onStop`.
+A module from outside lists `scan-actions` under `requires`, too.
 
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the

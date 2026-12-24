@@ -46,6 +46,8 @@ USES = (
     "user-setting-page",
     # Actions for the entries that somebody selected in a list.
     "list-actions",
+    # Buttons for an entry whose label was scanned.
+    "scan-actions",
     # Pages or API endpoints that people can open without signing in.
     "public-page",
     # Creates notifications of its own kinds.

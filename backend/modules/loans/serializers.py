@@ -268,6 +268,39 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
         return data
 
 
+class EntryLoanSerializer(serializers.ModelSerializer):
+    """What a member sees of an open loan of an entry. Needs ``access`` in the context.
+
+    Like in the calendar, everybody sees the days. Notes are only for the member who lent it, the name depends on the
+    loan settings of the inventory.
+    """
+
+    is_own = serializers.SerializerMethodField()
+    can_change = serializers.SerializerMethodField()
+    lent_by_name = serializers.SerializerMethodField()
+    # Set when it was lent out as part of a kit.
+    kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
+
+    class Meta:
+        model = Loan
+        fields = ("id", "quantity", "lent_at", "due_at", "notes", "is_own", "can_change", "lent_by_name", "kit_name")
+
+    def get_is_own(self, loan):
+        return self.context["access"].is_own(loan.lent_by_id)
+
+    def get_can_change(self, loan):
+        return self.context["access"].can_change(loan.entry, loan.lent_by_id)
+
+    def get_lent_by_name(self, loan):
+        return self.context["access"].visible_name(loan.entry, loan.lent_by)
+
+    def to_representation(self, loan):
+        data = super().to_representation(loan)
+        if not data["is_own"]:
+            data["notes"] = ""
+        return data
+
+
 class CalendarRangeSerializer(serializers.Serializer):
     """The days a client asks for. "from" is a Python keyword, so the fields are declared by name."""
 
@@ -450,6 +483,18 @@ class LoanAnswerSerializer(AnswerSerializer):
 
 class LoanAnswersSerializer(AnswersSerializer):
     checklist = LoanAnswerSerializer(many=True, required=False)
+
+
+class OnlyFreeSerializer(serializers.Serializer):
+    """Whether a request that lends one entry is refused when its pieces are only taken by other loans."""
+
+    only_free = serializers.BooleanField(default=False)
+
+    @classmethod
+    def read(cls, request):
+        serializer = cls(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return serializer.validated_data["only_free"]
 
 
 class ReturnNoteSerializer(serializers.Serializer):
