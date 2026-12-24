@@ -22,6 +22,8 @@ from rest_framework import serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from account_auth.role_views import publishing_action
+from account_auth.roles import members_who_may
 from account_auth.services import notify_users
 from modules import lending
 from modules.lending import BookingState
@@ -276,7 +278,7 @@ def _save_request(collection, fields, items):
             raise api_error(ApiError.COLLECTION_REQUESTS_FULL)
         single = len(items) == 1
         notify_users(
-            collection.inventory.users.all() if collection.members_decide else [collection.owner],
+            members_who_may("edit", collection.inventory) if collection.members_decide else [collection.owner],
             kind="loan_request",
             title=f"New request for {items[0].entry_name if single else f'{len(items)} items'}"[:160],
             # No contact data: a notification stays after the request is deleted.
@@ -422,6 +424,7 @@ class LoanRequestActions:
         """Whether visitors can ask, what they learn about taken days, who decides, and how long requests are kept."""
         collection = self.get_object()
         self.check_is_owner(collection)
+        self.require_role(collection, publishing_action(request.data))
         serializer = RequestSettingsSerializer(collection, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         switched_on = serializer.validated_data.get("requests_enabled") and not collection.requests_enabled

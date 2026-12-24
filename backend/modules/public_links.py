@@ -1,6 +1,7 @@
 """Shared by modules that show something to people without an account: a secret link, and the member who owns it.
 
-Whoever has the link sees the page. Without a current owner, a member of the inventory, it counts as private.
+Whoever has the link sees the page. Without a current owner, a member of the inventory who may edit it, it counts as
+private.
 """
 
 import secrets
@@ -11,7 +12,7 @@ from rest_framework import serializers
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
-from account_auth.models import CustomUser
+from account_auth.roles import members_who_may, user_may
 
 
 def generate_public_token():
@@ -23,10 +24,7 @@ class PublicLinkQuerySet(models.QuerySet):
 
     def publicly_visible(self):
         """Those whose public link works, see is_publicly_visible()."""
-        members = CustomUser.inventories.through.objects.filter(
-            inventory_id=models.OuterRef("inventory_id"), customuser_id=models.OuterRef("owner_id"),
-        )
-        return self.filter(models.Exists(members), is_public=True, public_token__isnull=False)
+        return self.filter(user_may("edit", user="owner"), is_public=True, public_token__isnull=False)
 
 
 class OwnedPublicLink:
@@ -37,8 +35,8 @@ class OwnedPublicLink:
     """
 
     def current_owner_id(self):
-        """The owner's id, or None when there is none or they are no longer a member of the inventory."""
-        if self.owner_id and self.inventory.users.filter(pk=self.owner_id).exists():
+        """The owner's id, or None when there is none, or they left the inventory or may no longer edit it."""
+        if self.owner_id and members_who_may("edit", self.inventory).filter(pk=self.owner_id).exists():
             return self.owner_id
         return None
 
@@ -59,8 +57,8 @@ class OwnedPublicLink:
         self.save(update_fields=("public_token", "updated_at"))
 
     def transfer_to(self, member_uuid):
-        """Pass it on to another member. False if there is no such member."""
-        new_owner = self.inventory.users.filter(uuid=member_uuid).first()
+        """Pass it on to another member. False if there is no such member, or their role is too low to own something."""
+        new_owner = members_who_may("edit", self.inventory).filter(uuid=member_uuid).first()
         if new_owner is None:
             return False
         self.owner = new_owner
