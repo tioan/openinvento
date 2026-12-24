@@ -208,6 +208,8 @@ export type ArticleCategory = EntityBase & {
   category_fields?: CategoryField[]
   // Put in front of the identifiers of new entries in this category; empty for none.
   prefix?: string
+  // New articles in this category start with this icon; empty for none.
+  icon?: string
 }
 
 export type DashboardData = {
@@ -228,6 +230,14 @@ export type CodePdfOptions = {
   grouping?: LabelCodeGrouping
   // Print the entry's name above the code, shortened to fit. Always sent, so the server's default never decides.
   name: boolean
+}
+
+// The printed contents of a box, shelf or area.
+export type ContentsPdfOptions = {
+  size: "a4" | "a5" | "letter"
+  first_level_only: boolean
+  // The language of the PDF's fixed texts.
+  lang: string
 }
 
 // An entry whose name the label font can't draw, with the characters it lacks. A sheet leaves such a name out.
@@ -561,6 +571,9 @@ export const inventoryApi = {
     const result = await postData<EntryRecord>(entryEndpoint(kind), toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T
   },
+  // photos: whether the copy gets the further photos too.
+  duplicateArticle: (uuid: string, name: string, photos: boolean) =>
+    postData<{ uuid: string }>(`/api/entries/${uuid}/duplicate/`, { name, photos }),
   createThirdPartyProvider: (payload: {
     inventory: string
     provider: string
@@ -585,6 +598,9 @@ export const inventoryApi = {
     postData<ImportInventoryResult>(`/api/inventories/${inventory}/import/`, payload),
   generateCodesPdf: (options: CodePdfOptions) =>
     postData<Blob>("/api/codes/pdf/", options),
+  // Creates the container's label code if it has none yet.
+  generateContentsPdf: (uuid: string, options: ContentsPdfOptions) =>
+    postData<Blob>(`/api/entries/${uuid}/contents-pdf/`, options),
   // Asks which names a sheet would leave out. Creates no label codes and no PDF.
   checkCodeNames: (options: CodePdfOptions) =>
     postData<{ unprintable: UnprintableName[] }>("/api/codes/pdf/", { ...options, check_only: true }),

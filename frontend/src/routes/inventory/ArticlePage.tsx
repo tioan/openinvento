@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
-import { ArrowLeft, Info, Plus, Tags } from "lucide-react"
-import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router"
+import { ArrowLeft, Copy, Info, Plus, Tags } from "lucide-react"
+import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
@@ -28,6 +28,7 @@ import { TagSelector } from "@/components/inventory/tag-selector"
 import type { PiecesState, Tag } from "@/utils/api/inventory"
 import { ArticlePieces } from "@/components/inventory/article-pieces"
 import { ArticleFacts } from "@/components/inventory/article-facts"
+import { DuplicatePhotosDialog } from "@/components/inventory/duplicate-photos-dialog"
 import { GonePiecesDialog } from "@/components/inventory/gone-pieces-dialog"
 import { pieceErrorMessage, piecesInStock, SERIAL_NUMBER_KEY } from "@/utils/pieces"
 import { getBoxOptions } from "@/utils/boxes"
@@ -43,6 +44,8 @@ export default function ArticlePage() {
 function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  // Set when this article was just created as a copy of another one.
+  const duplicatedFrom = (useLocation().state as { duplicatedFrom?: string } | null)?.duplicatedFrom
   const {t} = useTranslation()
 
   const [article, setArticle] = useState<Article | null>(null)
@@ -56,6 +59,15 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const [removedGlobalFieldIds, setRemovedGlobalFieldIds] = useState<Set<string>>(new Set())
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
+  const [duplicating, setDuplicating] = useState(false)
+  // Open while the page asks whether the copy gets the further photos.
+  const [photoQuestion, setPhotoQuestion] = useState(false)
+  // A copy that is ready after the user has left the page must not take them away from where they are.
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   const [stockTracking, setStockTracking] = useState(false)
 
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
@@ -111,7 +123,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   }), [])
 
   // Navigates once the saved state has rendered, so the blocker no longer sees unsaved changes. The target
-  // is always another route, which unmounts this page, so pendingNavigation needs no reset.
+  // is always another page, which unmounts this one, so pendingNavigation needs no reset.
   useEffect(() => {
     if (!pendingNavigation || unsavedChanges) return
     navigate(pendingNavigation)
@@ -336,6 +348,32 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
     setUnsavedChanges(true)
   }
 
+  /** Create the copy. Without an answer about the further photos, ask for it if there are any. */
+  async function duplicate(photos?: boolean) {
+    if (!article) return
+    // The copy is made from the saved article, and the blocker would keep us from opening it.
+    if (unsavedChanges) {
+      setError(t("articles.page.errors.unsavedChanges"))
+      return
+    }
+    setDuplicating(true)
+    setError("")
+    try {
+      if (photos === undefined && (await inventoryApi.listEntryPhotos(article.uuid)).length > 0) {
+        setPhotoQuestion(true)
+        return
+      }
+      const name = t("articles.page.copyName", { name: article.name }).slice(0, 255)
+      const copy = await inventoryApi.duplicateArticle(article.uuid, name, photos ?? false)
+      window.dispatchEvent(new Event("openinvento:inventory-moved"))
+      if (mounted.current) navigate(`/app/articles/${copy.uuid}`, { state: { duplicatedFrom: article.uuid } })
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("articles.page.errors.duplicate"))
+    } finally {
+      setDuplicating(false)
+    }
+  }
+
   async function remove() {
     if (!article || !window.confirm(t("articles.page.confirmDelete", { name: article.name }))) return;
     try {
@@ -343,7 +381,8 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
       removeFavorite(`article:${article.uuid}`); 
       setUnsavedChanges(false)
-      setPendingNavigation(article.area ? `/app/areas/${article.area}` : "/app/areas") 
+      if (duplicatedFrom) setPendingNavigation(`/app/articles/${duplicatedFrom}`)
+      else setPendingNavigation(article.area ? `/app/areas/${article.area}` : "/app/areas")
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("articles.page.errors.delete")) 
     } 
@@ -395,12 +434,21 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             </div>
           </div>
           
-          {canDelete && <div className="flex flex-wrap gap-2 sm:shrink-0">
-            <Button className="flex-1 sm:flex-none px-4 py-4" variant="destructive" onClick={() => void remove()}>
-              {t("articles.page.delete")}
-            </Button>
+          {(canDelete || canEdit) && <div className="flex flex-wrap gap-2 sm:shrink-0">
+            {canDelete && <Button className="flex-1 sm:flex-none px-4 py-4" variant="destructive" disabled={duplicating} onClick={() => void remove()}>
+              {t(duplicatedFrom ? "articles.page.deleteCopy" : "articles.page.delete")}
+            </Button>}
+            {canEdit && <Button className="flex-1 sm:flex-none px-4 py-4" variant="outline" disabled={duplicating} onClick={() => void duplicate()}>
+              <Copy /> {t("articles.page.duplicate")}
+            </Button>}
           </div>}
         </div>
+
+        {duplicatedFrom && (
+          <p role="status" className="mb-4 rounded-lg bg-muted p-3 text-sm">
+            {t(canDelete ? "articles.page.copyHint" : "articles.page.copyHintKeep")}
+          </p>
+        )}
 
         {!canEdit && (
           <ArticleFacts
@@ -412,7 +460,8 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             fields={[...categoryFields, ...globalFields].filter(isShown)}
           />
         )}
-        {canEdit && <form ref={formRef} id="article-details-form" className="flex flex-col gap-6" onChange={() => setUnsavedChanges(true)} onSubmit={save}>
+        {/* Edits made while the copy is created would keep us from opening it. */}
+        {canEdit && <form ref={formRef} id="article-details-form" inert={duplicating} className="flex flex-col gap-6" onChange={() => setUnsavedChanges(true)} onSubmit={save}>
           {/* Core Details and Location */}
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="grid content-start gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5">
@@ -660,6 +709,15 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             />
           </fieldset>
         )}
+        <DuplicatePhotosDialog
+          name={article.name}
+          open={photoQuestion}
+          onCancel={() => setPhotoQuestion(false)}
+          onConfirm={(photos) => {
+            setPhotoQuestion(false)
+            void duplicate(photos)
+          }}
+        />
         {goneQuestion && pieces && (
           <GonePiecesDialog
             {...goneQuestion}
@@ -675,7 +733,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
         <EntryHistoryCard entryUuid={article.uuid} createdAt={article.created_at} updatedAt={article.updated_at} className="mt-4" />
       </div>
       {canEdit ? (
-        <SaveBar form="article-details-form" saving={saving} error={error}>
+        <SaveBar form="article-details-form" saving={saving || duplicating} error={error}>
           {saving ? t("articles.page.saving") : t("articles.page.saveChanges")}
         </SaveBar>
       ) : error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}

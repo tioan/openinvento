@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import logging
 import tempfile
 import zipfile
 from pathlib import PurePosixPath
@@ -28,6 +29,8 @@ from .serializers import (
     InventorySerializer,
     PieceSerializer,
 )
+
+logger = logging.getLogger(__name__)
 
 _HISTORY_COLUMNS = ("at", "entry", "entry_name", "entry_type", "kind", "changes", "source")
 _HISTORY_CHUNK = 1000
@@ -71,10 +74,12 @@ def generate_inventory_csv_export(inventory, user=None, history_names=False):
             return ""
         archive_path = f"files/{path.as_posix()}"
         if archive_path not in media_files:
-            with (
-                file_field.storage.open(file_field.name, "rb") as source,
-                archive.open(archive_path, "w") as target,
-            ):
+            try:
+                source = file_field.storage.open(file_field.name, "rb")
+            except FileNotFoundError:
+                logger.warning("The file %s is missing, the export of inventory %s goes without it.", file_field.name, inventory.pk)
+                return ""
+            with source, archive.open(archive_path, "w") as target:
                 copyfileobj(source, target)
             media_files.add(archive_path)
         return archive_path

@@ -197,6 +197,8 @@ def core_cases(world, user):
         "InventoryEntryViewSet.update": Case("edit", "put", entry, {**new, "type": "article"}),
         "InventoryEntryViewSet.partial_update": Case("edit", "patch", entry, {"name": "Renamed"}),
         "InventoryEntryViewSet.destroy": Case("delete", "delete", entry),
+        "InventoryEntryViewSet.duplicate": Case("edit", "post", f"{entry}duplicate/", {}),
+        "ContentsPdfView.POST": Case("edit", "post", f"/api/entries/{world.area.pk}/contents-pdf/", {}),
         "EntryPhotosView.GET": Case("read", "get", f"{entry}photos/"),
         "EntryPhotosView.POST": Case("edit", "post", f"{entry}photos/", {"image": image()}, "multipart"),
         "EntryPhotosView.PATCH": Case("edit", "patch", f"{entry}photos/", {"order": [str(world.photo.pk)]}),

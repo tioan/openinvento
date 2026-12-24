@@ -66,6 +66,16 @@ class RuleTests(CollectionTestCase):
         self.assertEqual(self.names(), [])
         self.assertFalse(CollectionEntry.objects.exists())
 
+    def test_a_copy_of_an_article_comes_in_by_the_rule_only(self):
+        by_hand = self.make_collection(name="By hand")
+        self.as_user(self.owner).post(self.url(by_hand, "entries/"), {"entries": [str(self.drill.uuid)]}, format="json")
+        self.set_rule(self.camping)
+        self.tag(self.drill, self.camping)
+        response = self.client.post(f"/api/entries/{self.drill.uuid}/duplicate/", {"name": "Drill 2"}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(self.names(), ["Drill", "Drill 2"])
+        self.assertEqual(self.names(by_hand), ["Drill"])
+
     def test_tags_changed_from_the_side_of_the_tag(self):
         self.set_rule(self.camping)
         self.camping.entries.add(self.drill, self.box)

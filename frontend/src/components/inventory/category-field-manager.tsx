@@ -3,6 +3,7 @@ import { CalendarIcon, FolderKanban, HashIcon, ListIcon, Pencil, Plus, SlidersHo
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import type { ArticleCategory, CategoryField } from "@/utils/api/inventory"
+import { getArticleIcon } from "@/utils/article-icons"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 
 type CategoryCardProps = {
@@ -34,7 +35,7 @@ export function CategoryCard({
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
-            <FolderKanban className="size-5" />
+            {category.icon ? (() => { const Icon = getArticleIcon(category.icon); return <Icon className="size-5" /> })() : <FolderKanban className="size-5" />}
           </span>
           <div>
             <h3 className="flex flex-wrap items-center gap-2 font-semibold">
