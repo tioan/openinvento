@@ -35,8 +35,20 @@ async function loadFrontend(frontend: ExternalFrontend) {
   await import(/* @vite-ignore */ getApiUrl(`${frontend.base}index.js`))
 }
 
+/**
+ * Not with fetchData(), because every page asks for this, also the public ones. A proxy with single sign-on in front of
+ * the app may only let visitors see those pages and send this request to its login. Then there is nothing to load, and
+ * the page must open without asking them to sign in.
+ */
+async function loadList(): Promise<ExternalFrontend[]> {
+  const response = await fetch(getApiUrl("/api/modules/external/"), { credentials: "include", redirect: "manual" })
+  if (response.type === "opaqueredirect") return []
+  if (!response.ok) throw new Error(`The list of external modules could not be loaded (${response.status}).`)
+  return ((await response.json()) as { modules: ExternalFrontend[] }).modules
+}
+
 async function loadAll() {
-  const { modules } = await fetchData<{ modules: ExternalFrontend[] }>("/api/modules/external/")
+  const modules = await loadList()
   if (modules.length === 0) return
   // In a file of its own, so that instances without external modules don't load it.
   const { provideModuleApi } = await import("./module-host")
