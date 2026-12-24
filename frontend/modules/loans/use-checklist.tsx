@@ -26,8 +26,9 @@ function isOutdated(reason: unknown) {
  * Runs an action after asking what is on the checklists for it. The dialog has to be rendered by the caller.
  * Without a checklist the action runs at once, unless a return has to ask for a note, because includeAll is set or
  * the inventory wants it. Only what has a note or photos is in notes. The result is null if the user cancelled.
+ * With focusTitle, the title gets the focus: a barcode scanner types into what has it, and its Enter would submit.
  */
-export function useChecklist() {
+export function useChecklist(focusTitle = false) {
   const { t, i18n } = useTranslation()
   const [pending, setPending] = useState<Pending | null>(null)
   const [busy, setBusy] = useState(false)
@@ -85,7 +86,7 @@ export function useChecklist() {
   }
 
   const dialog = pending && (
-    <ChecklistDialog kind={pending.kind} groups={pending.groups} busy={busy} error={error} onSubmit={(answers, notes) => void pending.submit(answers, notes)} onCancel={pending.cancel} />
+    <ChecklistDialog focusTitle={focusTitle} kind={pending.kind} groups={pending.groups} busy={busy} error={error} onSubmit={(answers, notes) => void pending.submit(answers, notes)} onCancel={pending.cancel} />
   )
   return { withChecklist, dialog }
 }

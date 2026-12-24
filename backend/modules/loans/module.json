@@ -5,6 +5,7 @@
     "entry-card",
     "notify",
     "page",
-    "public-page"
+    "public-page",
+    "scan-actions"
   ]
 }

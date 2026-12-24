@@ -1,6 +1,7 @@
 import type { ComponentType } from "react"
 import type { LucideIcon } from "lucide-react"
 
+import type { CodeLookupMatch } from "@/utils/api/inventory"
 import type { ModuleUse } from "@/utils/api/modules"
 
 // Frontend slots: places in core pages where optional modules can show their own components.
@@ -12,12 +13,47 @@ import type { ModuleUse } from "@/utils/api/modules"
 
 export type EntryType = "article" | "box" | "shelf" | "area"
 
+/** An action of a module that is kept for the codes after it. */
+export type KeptModuleAction = {
+  module: string
+  /** What the scanner shows while it is kept, translated, like "Each scan: lend". */
+  label: string
+  /** What the module needs to do the same again. */
+  values: unknown
+}
+
+/** What a module did with a scanned entry. */
+export type ScanActionResult = {
+  /** Translated, for the list of what was done. */
+  text: string
+  undo?: () => Promise<unknown>
+  /** Set if the same can be done with the next codes. Only used while the person keeps actions. */
+  kept?: KeptModuleAction
+}
+
+export type ScanActionProps = {
+  entry: CodeLookupMatch
+  /** Something else is being done with the entry. */
+  busy: boolean
+  /** Whether what is chosen now is also done with the codes after it. */
+  keep: boolean
+  onDone: (result: ScanActionResult) => void
+  /**
+   * Only for a kept action. The component does it at once and shows nothing but the questions it can't do without.
+   * It always ends with onDone or onStop: "cancelled" by the person, "unsuitable" if the entry is none for this
+   * action, so that the scanner asks what to do with it, or an error.
+   */
+  repeat?: { values: unknown; onStop: (reason: "cancelled" | "unsuitable" | { error: string }) => void }
+}
+
 /** The props each slot passes to its components. */
 export interface SlotProps {
   /** Below the details of an entry: the pages of articles, boxes, shelves and areas. */
   "entry-details": { entryUuid: string; entryType: EntryType }
   /** On the dashboard below its numbers, for the inventory that is selected. */
   dashboard: { inventoryUuid: string }
+  /** Buttons for an entry whose label was scanned: in the sheet of the scanner and on top of the page of the entry. */
+  "scan-actions": ScanActionProps
 }
 
 export type SlotName = keyof SlotProps
@@ -26,6 +62,7 @@ export type SlotName = keyof SlotProps
 export const SLOT_USES: Record<SlotName, ModuleUse> = {
   "entry-details": "entry-card",
   dashboard: "dashboard-card",
+  "scan-actions": "scan-actions",
 }
 
 export type SlotRegistration<N extends SlotName> = { module: string; component: ComponentType<SlotProps[N]> }

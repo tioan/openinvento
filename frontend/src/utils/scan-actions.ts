@@ -1,11 +1,12 @@
 import type { TFunction } from "i18next"
 
+import type { KeptModuleAction } from "@/slots/slot-manager"
 import { ApiError } from "@/utils/api/base"
 import type { CodeLookupMatch, InventoryEntry } from "@/utils/api/inventory"
 import { pieceError, pieceErrorMessage } from "@/utils/pieces"
 
 /** What the scanner does with each further code while an action is kept. */
-export type KeptAction = { kind: "stock"; change: number } | { kind: "move"; target: CodeLookupMatch }
+export type KeptAction = { kind: "stock"; change: number } | { kind: "move"; target: CodeLookupMatch } | { kind: "module"; action: KeptModuleAction }
 
 /**
  * Handed over to the scanner page in the state of the history: this entry waits for its new place, or the next

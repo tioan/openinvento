@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { CheckIcon, MessageSquarePlusIcon, TriangleAlertIcon } from "lucide-react"
 
@@ -19,6 +19,7 @@ type ChecklistDialogProps = {
   groups: ApplicableChecklist[]
   busy: boolean
   error: string | null
+  focusTitle: boolean
   onSubmit: (answers: ChecklistAnswer[], notes: ReturnNote[]) => void
   onCancel: () => void
 }
@@ -27,8 +28,9 @@ type ChecklistDialogProps = {
  * Asks what is on the checklists before something is lent out or returned, and warns of open problems. A return can
  * have a note and photos too. On a phone it fills the screen.
  */
-export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, onCancel }: ChecklistDialogProps) {
+export default function ChecklistDialog({ kind, groups, busy, error, focusTitle, onSubmit, onCancel }: ChecklistDialogProps) {
   const { t } = useTranslation()
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [notes, setNotes] = useState<Record<string, ReturnDraft>>({})
   const [openNotes, setOpenNotes] = useState<string[]>([])
@@ -68,9 +70,9 @@ export default function ChecklistDialog({ kind, groups, busy, error, onSubmit, o
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onCancel() }}>
-      <DialogContent showCloseButton={false} className="flex max-h-[85dvh] flex-col max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-0 max-sm:rounded-none sm:max-w-lg">
+      <DialogContent showCloseButton={false} initialFocus={focusTitle ? titleRef : undefined} className="flex max-h-[85dvh] flex-col max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-0 max-sm:rounded-none sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t(texts.title)}</DialogTitle>
+          <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">{t(texts.title)}</DialogTitle>
           <DialogDescription>{t(texts.description)}</DialogDescription>
         </DialogHeader>
         <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={handleSubmit}>

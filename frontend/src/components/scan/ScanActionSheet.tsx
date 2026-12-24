@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import Slot from "@/slots/Slot"
+import type { ScanActionResult } from "@/slots/slot-manager"
 import { inventoryApi, type CodeLookupMatch } from "@/utils/api/inventory"
 import { EntryActions } from "./EntryActions"
 import type { ActionOutcome } from "./use-entry-actions"
@@ -9,10 +11,13 @@ import type { ActionOutcome } from "./use-entry-actions"
 type ScanActionSheetProps = {
   entry: CodeLookupMatch
   otherInventory: boolean
+  /** Whether the next action stays for the codes after it. */
+  keep: boolean
   onStock: (change: number, back?: string[]) => Promise<ActionOutcome>
   onMove: () => void
   onPutIn: () => void
   onOpen: () => Promise<void>
+  onModuleDone: (result: ScanActionResult) => void
   onClose: () => void
   /** Dialogs that open on top of the sheet. Next to it, a click into them would close it. */
   children?: ReactNode
@@ -21,7 +26,7 @@ type ScanActionSheetProps = {
 type Details = NonNullable<Awaited<ReturnType<typeof inventoryApi.getEntryWithPlaces>>>
 
 /** Asks what to do with a scanned entry. */
-export function ScanActionSheet({ entry, otherInventory, onStock, onMove, onPutIn, onOpen, onClose, children }: ScanActionSheetProps) {
+export function ScanActionSheet({ entry, otherInventory, keep, onStock, onMove, onPutIn, onOpen, onModuleDone, onClose, children }: ScanActionSheetProps) {
   const { t } = useTranslation()
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [details, setDetails] = useState<Details | null>(null)
@@ -86,7 +91,9 @@ export function ScanActionSheet({ entry, otherInventory, onStock, onMove, onPutI
             onMove={onMove}
             onPutIn={onPutIn}
             onOpen={() => void run(onOpen)}
-          />
+          >
+            {!loading && <Slot name="scan-actions" entry={entry} busy={busy} keep={keep} onDone={onModuleDone} />}
+          </EntryActions>
         </div>
         {children}
       </SheetContent>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { loansApi, type Problem } from "./api"
+import { loansApi, onLoansChanged, type Problem } from "./api"
 import ProblemList from "./ProblemList"
 
 /** On the entry page: what was wrong when it came back. Only shown if there is something. */
@@ -17,10 +17,13 @@ function EntryProblems({ entryUuid }: { entryUuid: string }) {
 
   useEffect(() => {
     let active = true
-    loansApi.listProblems({ entry: entryUuid })
+    const load = () => loansApi.listProblems({ entry: entryUuid })
       .then((loaded) => { if (active) { setProblems(loaded); setFailed(false) } })
       .catch(() => { if (active) { setProblems([]); setFailed(true) } })
-    return () => { active = false }
+    void load()
+    // It can be returned with the actions on top of the same page.
+    const stop = onLoansChanged(entryUuid, () => void load())
+    return () => { active = false; stop() }
   }, [entryUuid])
 
   if (failed) return <p role="alert" className="text-sm text-destructive">{t("loans.errors.problemLoad")}</p>

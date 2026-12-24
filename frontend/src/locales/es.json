@@ -855,7 +855,37 @@
       "lendSelected": "Prestar selección",
       "cancelSelected": "Cancelar selección"
     },
-    "itemOrKit": "Elemento o kit"
+    "itemOrKit": "Elemento o kit",
+    "scan": {
+      "lend": "Prestar",
+      "return": "Devolver",
+      "lent": "{{name}}: prestado",
+      "lentUntil": "{{name}}: prestado hasta el {{date}}",
+      "returned": "{{name}}: devuelto",
+      "pickUp": "Recoger la reserva: {{name}}, hasta el {{date}}",
+      "withoutReservation": "O prestar sin la reserva:",
+      "reservedFrom": "reservado a partir del {{date}}",
+      "partOfKit": "Parte del kit {{name}}. Solo se devuelve este elemento.",
+      "seriesHint": "También se aplica a los códigos siguientes, una pieza cada vez.",
+      "noUndo": "Una devolución no se puede deshacer.",
+      "nothingToReturn": "No hay nada que puedas devolver.",
+      "status": {
+        "free": "{{amount}} disponible(s)",
+        "notFree": "Hoy no hay nada disponible",
+        "lent": "{{amount}} en préstamo",
+        "byYou": "Prestado por ti",
+        "byName": "Prestado por {{name}}",
+        "bySomeone": "Prestado por otro miembro",
+        "until": "hasta el {{date}}",
+        "overdue": "vencido desde el {{date}}"
+      },
+      "kept": {
+        "lend": "En cada escaneo: prestar una pieza",
+        "lendUntil": "En cada escaneo: prestar una pieza hasta el {{date}}",
+        "return": "En cada escaneo: devolver"
+      },
+      "returnedMeanwhile": "Se ha devuelto entretanto, por eso el préstamo queda registrado."
+    }
   },
   "publicpage": {
     "card": {
@@ -1507,7 +1537,8 @@
           "setting-page": "Añade una página de ajustes a cada inventario.",
           "public-page": "Hace que páginas o datos sean accesibles para personas que no han iniciado sesión.",
           "dashboard-card": "Muestra una tarjeta en la página de inicio.",
-          "user-setting-page": "Añade una página a los ajustes personales de cada persona."
+          "user-setting-page": "Añade una página a los ajustes personales de cada persona.",
+          "scan-actions": "Añade acciones para una entrada cuya etiqueta se ha escaneado."
         },
         "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?",
         "updateError": "No se pudieron actualizar los módulos activados."

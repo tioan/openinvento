@@ -1286,7 +1286,37 @@
       "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat."
     },
     "title": "Ausleihen",
-    "unknownItem": "Inventarobjekt"
+    "unknownItem": "Inventarobjekt",
+    "scan": {
+      "lend": "Verleihen",
+      "return": "Zurückgeben",
+      "lent": "{{name}} verliehen",
+      "lentUntil": "{{name}} verliehen bis {{date}}",
+      "returned": "{{name}} zurückgegeben",
+      "pickUp": "Reservierung abholen: {{name}}, bis {{date}}",
+      "withoutReservation": "Oder ohne die Reservierung verleihen:",
+      "reservedFrom": "reserviert ab {{date}}",
+      "partOfKit": "Teil des Kits {{name}}. Nur dieses Teil kommt zurück.",
+      "seriesHint": "Gilt auch für die nächsten Codes, je ein Stück.",
+      "noUndo": "Eine Rückgabe lässt sich nicht rückgängig machen.",
+      "nothingToReturn": "Hier gibt es nichts, was du zurückgeben kannst.",
+      "status": {
+        "free": "{{amount}} frei",
+        "notFree": "Heute ist nichts frei",
+        "lent": "{{amount}} verliehen",
+        "byYou": "Von dir verliehen",
+        "byName": "Verliehen von {{name}}",
+        "bySomeone": "Von einem anderen Mitglied verliehen",
+        "until": "bis {{date}}",
+        "overdue": "fällig seit {{date}}"
+      },
+      "kept": {
+        "lend": "Jeder Scan: ein Stück verleihen",
+        "lendUntil": "Jeder Scan: ein Stück verleihen bis {{date}}",
+        "return": "Jeder Scan: zurückgeben"
+      },
+      "returnedMeanwhile": "Es wurde inzwischen zurückgegeben. Die Ausleihe bleibt deshalb erfasst."
+    }
   },
   "manageCodes": {
     "advanced": "Erweitert",
@@ -2872,7 +2902,8 @@
           "public-page": "Macht Seiten oder Daten für Personen ohne Anmeldung zugänglich.",
           "setting-page": "Fügt eine Einstellungsseite für jedes Inventar hinzu.",
           "dashboard-card": "Zeigt eine Karte auf der Startseite.",
-          "user-setting-page": "Fügt den persönlichen Einstellungen jeder Person eine Seite hinzu."
+          "user-setting-page": "Fügt den persönlichen Einstellungen jeder Person eine Seite hinzu.",
+          "scan-actions": "Ergänzt Aktionen für Einträge, deren Etikett gescannt wurde."
         }
       },
       "name": "Name",

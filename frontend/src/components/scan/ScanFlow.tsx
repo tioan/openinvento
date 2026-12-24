@@ -7,6 +7,7 @@ import ExternalBarcodeScannerModal from "@/components/qr-bar-code/ExternalBarcod
 import Scanner from "@/components/qr-bar-code/Scanner"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
+import { getSlotRegistrations, type KeptModuleAction, type ScanActionResult } from "@/slots/slot-manager"
 import type { CodeLookupMatch } from "@/utils/api/inventory"
 import { canMoveTo, isPlace, type KeptAction, type ScanRequest } from "@/utils/scan-actions"
 import { lookupScannedCode } from "@/utils/scan-code"
@@ -32,10 +33,13 @@ type Session = {
   kept: KeptAction | null
 }
 
+type ModuleOutcome = ScanActionResult | "cancelled" | "unsuitable" | { error: string }
+
 // What is asked at the moment. The next code waits for the answer.
 type Question =
   | { kind: "matches"; matches: CodeLookupMatch[]; answer: (match: CodeLookupMatch | null) => void }
   | { kind: "actions"; entry: CodeLookupMatch; answer: () => void }
+  | { kind: "module"; id: number; entry: CodeLookupMatch; action: KeptModuleAction; answer: (outcome: ModuleOutcome) => void }
   | { kind: "target"; scanned: CodeLookupMatch; target: CodeLookupMatch; answer: (choice: TargetChoice) => void }
 
 function startSession(request?: ScanRequest | null): Session {
@@ -56,11 +60,12 @@ function focusField(event: MouseEvent<HTMLElement>) {
  */
 export default function ScanFlow({ input, selectedInventory, request, onOpen, onClose }: ScanFlowProps) {
   const { t } = useTranslation()
-  const { results, changeStock, move, undo, reportFailure, dialog } = useEntryActions()
+  const { results, changeStock, move, undo, reportDone, reportFailure, dialog } = useEntryActions()
   const [session, setSession] = useState(() => startSession(request))
   // The next code of the queue can come before the page is drawn again, so it reads the session from here.
   const latestSession = useRef(session)
   const [question, setQuestion] = useState<Question | null>(null)
+  const nextRun = useRef(0)
 
   function update(changes: Partial<Session>) {
     latestSession.current = { ...latestSession.current, ...changes }
@@ -83,6 +88,11 @@ export default function ScanFlow({ input, selectedInventory, request, onOpen, on
     if (typeof outcome === "object") reportFailure(`${name}: ${outcome.error}`)
     // Not in Safari.
     else if (outcome === "done") navigator.vibrate?.(60)
+  }
+
+  function finishModule(result: ScanActionResult) {
+    reportDone(result)
+    finish("done", "")
   }
 
   async function moveToScanned(entry: CodeLookupMatch, matches: CodeLookupMatch[]) {
@@ -108,6 +118,13 @@ export default function ScanFlow({ input, selectedInventory, request, onOpen, on
       // Taking a piece that is gone already is a mistake that the sheet can explain.
       if (entry.type !== "article" || entry.serial_number?.gone) return false
       finish(await changeStock(entry, kept.change), entry.name)
+      return true
+    }
+    if (kept.kind === "module") {
+      const outcome = await ask<ModuleOutcome>((answer) => ({ kind: "module", id: nextRun.current++, entry, action: kept.action, answer }))
+      if (outcome === "unsuitable") return false
+      if (outcome === "cancelled" || "error" in outcome) finish(outcome, entry.name)
+      else finishModule(outcome)
       return true
     }
     if (entry.uuid === kept.target.uuid) return true
@@ -145,6 +162,7 @@ export default function ScanFlow({ input, selectedInventory, request, onOpen, on
         <span className="min-w-0 flex-1">
           <span className="block font-medium wrap-anywhere" data-kept={session.kept?.kind}>
             {!session.kept ? t("scanActions.keep")
+              : session.kept.kind === "module" ? session.kept.action.label
               : session.kept.kind === "move" ? t("scanActions.kept.move", { place: session.kept.target.name })
               : t(session.kept.change < 0 ? "scanActions.kept.take" : "scanActions.kept.add", { amount: Math.abs(session.kept.change) })}
           </span>
@@ -155,17 +173,33 @@ export default function ScanFlow({ input, selectedInventory, request, onOpen, on
   )
   const list = <ActionResults results={results} onUndo={(result) => void undo(result)} />
 
+  const ModuleAction = question?.kind === "module"
+    ? getSlotRegistrations("scan-actions").find(({ module }) => module === question.action.module)?.component
+    : undefined
+
   // Inside of the dialog they belong to: next to it, a click into them would close it.
   const questions = (
     <>
       {question?.kind === "matches" && (
         <ScanMatchesModal matches={question.matches} onClose={() => question.answer(null)} onSelect={async (match) => question.answer(match)} />
       )}
+      {question?.kind === "module" && ModuleAction && (
+        <ModuleAction
+          // The same code twice is two runs.
+          key={question.id}
+          entry={question.entry}
+          busy={false}
+          keep={false}
+          onDone={question.answer}
+          repeat={{ values: question.action.values, onStop: question.answer }}
+        />
+      )}
       {question?.kind === "target" && <NewTargetDialog scanned={question.scanned} target={question.target} onAnswer={question.answer} />}
       {question?.kind === "actions" ? (
         <ScanActionSheet
           entry={question.entry}
           otherInventory={question.entry.inventory.uuid !== selectedInventory}
+          keep={session.keep}
           onStock={async (change, back) => {
             const outcome = await changeStock(question.entry, change, back)
             if (outcome === "done") {
@@ -177,6 +211,11 @@ export default function ScanFlow({ input, selectedInventory, request, onOpen, on
           onMove={() => { update({ moving: question.entry }); question.answer() }}
           onPutIn={() => { update({ keep: true, kept: { kind: "move", target: question.entry } }); question.answer() }}
           onOpen={() => onOpen(question.entry)}
+          onModuleDone={(result) => {
+            finishModule(result)
+            if (session.keep && result.kept) update({ kept: { kind: "module", action: result.kept } })
+            question.answer()
+          }}
           onClose={question.answer}
         >
           {dialog}

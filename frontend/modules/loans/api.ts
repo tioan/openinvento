@@ -154,6 +154,26 @@ export type Reservation = {
   created_at: string
 }
 
+/** An open loan of an entry, as every member of its inventory sees it. */
+export type EntryLoan = Pick<Loan, "id" | "quantity" | "lent_at" | "due_at" | "kit_name"> & {
+  // Empty for loans of other members.
+  notes: string
+  is_own: boolean
+  // Whether the user may return it.
+  can_change: boolean
+  // Null for loans of other members, unless the inventory shows the names.
+  lent_by_name: string | null
+}
+
+/** What is out and reserved of one entry. */
+export type EntryLoans = {
+  // The pieces that are neither lent out nor reserved today.
+  free: number
+  loans: EntryLoan[]
+  // The running and the coming ones, of all members.
+  reservations: Reservation[]
+}
+
 /** A loan or reservation in the calendar. */
 export type CalendarItem = {
   kind: "loan" | "reservation"
@@ -190,15 +210,31 @@ export type LoanSettings = {
 /** The switch for each kind of checklist. */
 export const CHECKLIST_SETTINGS = { lend: "lending_checklists", return: "return_checklists" } as const satisfies Record<ChecklistKind, keyof LoanSettings>
 
+// The loans of an entry changed. The detail is the uuid of the entry.
+const LOANS_CHANGED_EVENT = "openinvento:loans-changed"
+
+export const announceLoans = (entry: string) => window.dispatchEvent(new CustomEvent(LOANS_CHANGED_EVENT, { detail: entry }))
+
+/** Calls back when the loans of the entry change somewhere on the page. Returns how to stop that. */
+export function onLoansChanged(entry: string, callback: () => void) {
+  const listener = (event: Event) => { if ((event as CustomEvent<string>).detail === entry) callback() }
+  window.addEventListener(LOANS_CHANGED_EVENT, listener)
+  return () => window.removeEventListener(LOANS_CHANGED_EVENT, listener)
+}
+
 export const loansApi = {
   list: () => fetchData<Loan[]>("/api/loans/"),
+  ofEntry: (entry: string) => fetchData<EntryLoans>(`/api/loans/entries/${entry}/`),
   create: (payload: {
     entry: string
     quantity: number
     due_at: string | null
     notes: string
     checklist: ChecklistAnswer[]
+    // Refuse it if the pieces are only taken by other loans.
+    only_free?: boolean
   }) => postData<Loan>("/api/loans/", payload),
+  delete: (id: number) => deleteData<void>(`/api/loans/${id}/`),
   // Several entries and kits at once: all of them, or none if one isn't free.
   lendSeveral: (payload: SeveralPayload & { due_at: string | null; notes: string; checklist: ChecklistAnswer[] }) =>
     postData<Loan[]>("/api/loans/lend/", payload),
