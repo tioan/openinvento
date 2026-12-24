@@ -6,6 +6,7 @@ from .views import (
     CalendarFeedView,
     CalendarView,
     ChecklistViewSet,
+    EntryLoansView,
     ICalFeedView,
     KitViewSet,
     LoanPhotoView,
@@ -24,6 +25,7 @@ router.register("problems", ProblemViewSet, basename="problem")
 router.register("kits", KitViewSet, basename="kit")
 router.register("", LoanViewSet, basename="loan")
 urlpatterns = [
+    path("entries/<uuid:entry_uuid>/", EntryLoansView.as_view(), name="entry-loans"),
     path("settings/<uuid:inventory_uuid>/", LoanSettingsView.as_view(), name="loan-settings"),
     path("checklists/applicable/", ApplicableChecklistView.as_view(), name="checklist-applicable"),
     path("kit-loans/<int:kit_loan_id>/return/", ReturnKitView.as_view(), name="kit-loan-return"),
