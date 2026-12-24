@@ -302,7 +302,8 @@ OIDC_ALLOWED_GROUPS = _csv_env("OIDC_ALLOWED_GROUPS", [])
 OIDC_ADMIN_GROUP = os.getenv("OIDC_ADMIN_GROUP", "").strip()
 
 
-OIDC_GROUP_INVENTORIES = group_inventories_env("OIDC_GROUP_INVENTORIES")
+# OIDC_GROUP_ROLES has the groups that also give their members a role in the inventory.
+OIDC_GROUP_INVENTORIES, OIDC_GROUP_ROLES = group_inventories_env("OIDC_GROUP_INVENTORIES")
 
 if OIDC_ENABLED and not (OIDC_ISSUER and OIDC_RP_CLIENT_ID):
     logger.warning("OIDC_ENABLED is set, but OIDC_ISSUER or OIDC_CLIENT_ID is missing. OIDC login stays disabled.")

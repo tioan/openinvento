@@ -171,7 +171,7 @@ class WithoutAdminTests(MemberTestCase):
         [found] = self.listed()
         self.assertEqual((found["uuid"], found["name"]), (str(self.inventory.pk), "Workshop"))
         self.assertEqual([member["username"] for member in found["members"]], ["borrower", "editor", "viewer"])
-        self.assertEqual(set(found["members"][0]), {"uuid", "username", "name", "role"})
+        self.assertEqual(set(found["members"][0]), {"uuid", "username", "name", "role", "role_from_group"})
 
     def test_one_without_anybody_to_name_is_left_out(self):
         CustomUser.objects.filter(memberships__inventory=self.inventory).update(is_active=False)

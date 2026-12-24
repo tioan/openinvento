@@ -73,7 +73,7 @@ export function MembersSection({ membership, ownUuid, saving, onAdd, onRemove, o
       <p className="text-sm text-muted-foreground">{t(`roles.${role}.description`)}</p>
     </div>}
     {inventory.oidc_managed
-      ? <p className="mb-4 flex items-start gap-2 rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />{t("settings.inventory.managedBySso")}</p>
+      ? <p className="mb-4 flex items-start gap-2 rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" /><span>{t("settings.inventory.managedBySso")}{membership.members.some((member) => member.role_from_group) && ` ${t("roles.fromGroups")}`}</span></p>
       : isAdmin && !membership.can_invite && <p className="mb-4 text-sm text-muted-foreground">{t("settings.inventory.invitesDisabled")}</p>}
 
     <div className="overflow-hidden rounded-xl border">
@@ -95,7 +95,7 @@ export function MembersSection({ membership, ownUuid, saving, onAdd, onRemove, o
               <td className="px-4 py-3 font-medium wrap-anywhere">{name}</td>
               <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{user.username}</td>
               <td className="px-4 py-3">
-                {isAdmin
+                {isAdmin && !user.role_from_group
                   ? <Button type="button" variant="ghost" size="sm" className="-ml-2" disabled={saving} aria-label={t("roles.change", { name, role: roleName })} onClick={() => setChanging(user)}>{roleName}<Pencil /></Button>
                   : roleName}
               </td>

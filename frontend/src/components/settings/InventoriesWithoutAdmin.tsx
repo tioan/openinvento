@@ -43,16 +43,18 @@ export function InventoriesWithoutAdmin() {
       {inventories.map((inventory) => (
         <div key={inventory.uuid} className="flex flex-wrap items-center gap-2">
           <span className="min-w-40 flex-1 font-medium wrap-anywhere">{inventory.name}</span>
-          <select
+          {inventory.members.every((member) => member.role_from_group)
+            ? <p className="basis-full text-sm text-muted-foreground">{t("roles.withoutAdmin.fromGroups")}</p>
+            : <><select
             className="h-9 rounded-lg border bg-background px-2 text-sm" disabled={saving}
             aria-label={t("roles.withoutAdmin.select", { name: inventory.name })}
             value={chosen[inventory.uuid] ?? ""}
             onChange={(event) => setChosen((current) => ({ ...current, [inventory.uuid]: event.target.value }))}
           >
             <option value="">{t("roles.withoutAdmin.choose")}</option>
-            {inventory.members.map((member) => <option key={member.uuid} value={member.uuid}>{`${member.name || member.username} (${t(`roles.${member.role}.name`)})`}</option>)}
+            {inventory.members.filter((member) => !member.role_from_group).map((member) => <option key={member.uuid} value={member.uuid}>{`${member.name || member.username} (${t(`roles.${member.role}.name`)})`}</option>)}
           </select>
-          <Button size="sm" disabled={saving || !chosen[inventory.uuid]} onClick={() => void save(inventory)}>{t("roles.withoutAdmin.save")}</Button>
+          <Button size="sm" disabled={saving || !chosen[inventory.uuid]} onClick={() => void save(inventory)}>{t("roles.withoutAdmin.save")}</Button></>}
         </div>
       ))}
     </section>

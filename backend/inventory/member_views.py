@@ -19,6 +19,8 @@ from account_auth.roles import (
     locked_members,
     members_who_may,
     memberships_for,
+    require_role_by_hand,
+    sso_members,
 )
 from modules.member_things import public_things
 from openinvento.api_errors import ApiError, api_error
@@ -132,6 +134,7 @@ class InventoriesWithoutAdminView(APIView):
             user = get_object_or_404(
                 members_who_may("read", inventory).filter(is_active=True), uuid=serializer.validated_data["user"],
             )
+            require_role_by_hand(inventory, user)
             change_role(inventory, user, InventoryRole.ADMIN)
         return Response(self.describe(inventory))
 
@@ -141,6 +144,7 @@ class InventoriesWithoutAdminView(APIView):
             inventory.memberships.filter(customuser__is_active=True).select_related("customuser")
             .order_by("customuser__name", "customuser__username")
         )
+        fixed = sso_members(inventory) if inventory.oidc_sets_roles else set()
         return {
             "uuid": str(inventory.pk),
             "name": inventory.name,
@@ -148,6 +152,7 @@ class InventoriesWithoutAdminView(APIView):
                 {
                     "uuid": str(member.customuser.uuid), "username": member.customuser.username,
                     "name": member.customuser.name, "role": ROLE_NAMES[member.role],
+                    "role_from_group": member.customuser_id in fixed,
                 }
                 for member in members
             ],

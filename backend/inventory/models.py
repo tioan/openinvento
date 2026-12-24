@@ -187,7 +187,8 @@ class Inventory(models.Model):
     name = models.CharField(max_length=100)
     # Generated once and not editable; QR code URLs contain it.
     identifier = models.CharField(unique=True, max_length=30, blank=True)
-    # Group at the OpenID provider this inventory is bound to (account_auth/oidc_groups.py).
+    # Group at the OpenID provider this inventory is bound to (account_auth/oidc_groups.py). Of several mapped
+    # groups it is the first one that somebody signed in with.
     oidc_group = models.CharField(max_length=255, unique=True, null=True, blank=True)
     # Applies to every entry currently in this inventory, also to entries moved here later.
     label_code_grouping = models.CharField(
@@ -204,8 +205,25 @@ class Inventory(models.Model):
         return bool(
             settings.OIDC_GROUP_SYNC
             and self.oidc_group
-            and (self.oidc_group in settings.OIDC_GROUP_INVENTORIES or is_prefix_group(self.oidc_group))
+            and (
+                self.oidc_group in settings.OIDC_GROUP_INVENTORIES
+                or is_prefix_group(self.oidc_group)
+                # Several groups can share an inventory, and the one that bound it may have been removed.
+                or self.mapped_groups
+            )
         )
+
+    @property
+    def mapped_groups(self):
+        """ The groups that OIDC_GROUP_INVENTORIES maps to this inventory. """
+        mapping = settings.OIDC_GROUP_INVENTORIES
+        return [group for group in mapping if mapping[group] == str(self.pk)]
+
+    @property
+    def oidc_sets_roles(self):
+        """ Whether the groups also decide about the roles, so that nobody can change them by hand. """
+        roles = settings.OIDC_GROUP_ROLES
+        return bool(roles) and self.oidc_managed and any(group in roles for group in self.mapped_groups)
 
     def save(self, *args, **kwargs):
         while not self.identifier:

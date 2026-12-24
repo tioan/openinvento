@@ -3407,7 +3407,8 @@
     "tooManyRequests": "Demasiadas solicitudes. Inténtalo de nuevo más tarde.",
     "tooManyRequestsIn": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} segundos.",
     "roleInsufficient": "Tu rol no lo permite. Hace falta: {{role}}.",
-    "lastInventoryAdmin": "El inventario necesita al menos un administrador mientras tenga otros miembros. Nombra primero a otra persona."
+    "lastInventoryAdmin": "El inventario necesita al menos un administrador mientras tenga otros miembros. Nombra primero a otra persona.",
+    "managedRoleForbidden": "El rol de este miembro procede de un grupo de inicio de sesión único. Cambia los grupos en el proveedor de identidad."
   },
   "inventoryMove": {
     "errors": {
@@ -3606,8 +3607,10 @@
       "select": "Nuevo administrador de {{name}}",
       "choose": "Elegir miembro",
       "save": "Nombrar administrador",
-      "failed": "No se pudo nombrar al administrador."
+      "failed": "No se pudo nombrar al administrador.",
+      "fromGroups": "Aquí los roles proceden de grupos de inicio de sesión único. Añade a alguien a un grupo con el rol de administrador en el proveedor de identidad."
     },
+    "fromGroups": "Sus roles también proceden de los grupos y se vuelven a asignar en cada inicio de sesión.",
     "pageRefused": "Tu rol no permite esta página."
   }
 }
