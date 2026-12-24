@@ -16,7 +16,7 @@ from django.conf import settings
 from inventory.models import Inventory, is_prefix_group
 
 from .models import CustomUser, InventoryRole
-from .roles import add_member
+from .roles import add_member, inventories_for, remove_member
 from .services import create_user_inventory
 
 logger = logging.getLogger(__name__)
@@ -68,7 +68,7 @@ def apply_group_claims(user, groups):
             sync_inventory_memberships(user, groups)
     # With group sync, the personal inventory is only created for users who end up in no inventory,
     # so group members do not get an extra empty inventory next to their group's.
-    if settings.OIDC_GROUP_SYNC and not user.inventories.exists():
+    if settings.OIDC_GROUP_SYNC and not inventories_for(user).exists():
         create_user_inventory(user)
 
 
@@ -87,7 +87,7 @@ def sync_admin_access(user, groups):
 def sync_inventory_memberships(user, groups):
     """Add the user to the inventories of their groups and remove them from other managed ones.
 
-    Removal goes through users.remove() directly, never through the members API, which deletes an
+    Removal goes through remove_member() directly, never through the members API, which deletes an
     inventory once its last member leaves: a managed inventory without members keeps its data.
     """
     targets, unresolved = [], set()
@@ -106,10 +106,11 @@ def sync_inventory_memberships(user, groups):
     target_ids = {inventory.pk for inventory in targets}
     stale = [
         inventory
-        for inventory in user.inventories.filter(oidc_group__isnull=False)
+        for inventory in inventories_for(user).filter(oidc_group__isnull=False)
         if inventory.oidc_managed and inventory.pk not in target_ids and inventory.oidc_group not in unresolved
     ]
-    user.inventories.remove(*stale)
+    for inventory in stale:
+        remove_member(inventory, user)
 
 
 def bind_inventory(group):
