@@ -166,3 +166,23 @@ test('a broken module does not break the app', async ({ page }) => {
   await openModules(page)
   await remove(page, 'Broken frontend', false)
 })
+
+test('a public page opens when a proxy sends the list of modules to its login', async ({ browser }) => {
+  test.skip(!has('src/slots/external-modules.ts'), 'there are no external modules')
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, locale })
+  const page = await context.newPage()
+  let asked = 0
+  let loads = 0
+  page.on('load', () => { loads += 1 })
+  // The login of the proxy is on another origin and doesn't allow requests from here.
+  await page.route('**/api/modules/external/', (route) => {
+    asked += 1
+    return route.fulfill({ status: 302, headers: { location: `http://127.0.0.1:${process.env.E2E_CATALOG_PORT}/login` } })
+  })
+  await page.goto('/auth/login')
+  await expect(page.locator('#identifier')).toBeVisible()
+  // Without the module list the page neither loads itself again nor asks the visitor to sign in to the proxy.
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect({ asked, loads }).toEqual({ asked: 1, loads: 1 })
+  await context.close()
+})
