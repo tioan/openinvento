@@ -51,6 +51,9 @@ export default function ScanReturnDialog({ entry, state, onDone, onClose }: Scan
             <li key={loan.id} className="grid gap-3 p-3">
               <div className="wrap-anywhere">
                 <p className="font-medium">{quantityName({ entry_name: entry.name, quantity: loan.quantity })}</p>
+                {!loan.is_own && <p className="text-muted-foreground">
+                  {loan.lent_by_name ? t("loans.scan.status.byName", { name: loan.lent_by_name }) : t("loans.scan.status.bySomeone")}
+                </p>}
                 <p className="text-muted-foreground">{t("loans.due")}: {loan.due_at ? formatDay(loan.due_at) : t("loans.noDueDate")}</p>
                 {loan.kit_name && <p className="text-muted-foreground">{t("loans.scan.partOfKit", { name: loan.kit_name })}</p>}
                 {loan.notes && <p className="text-muted-foreground">{t("loans.notesLabel")}: {loan.notes}</p>}
