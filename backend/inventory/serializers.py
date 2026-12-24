@@ -9,6 +9,8 @@ from django.db import transaction
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
+from account_auth.role_views import declared_action
+from account_auth.roles import inventories_for, require
 from openinvento.api_errors import ApiError, api_error, field_error
 
 from .barcodes import BarcodeKind, detect_kind, is_valid, normalize
@@ -52,6 +54,29 @@ def _trusted_media_url(request, media_path):
         parsed_origin = urlsplit(origin)
         return f"{parsed_origin.scheme}://{parsed_origin.netloc}{media_path}"
     return media_path
+
+
+class InventoryField(serializers.PrimaryKeyRelatedField):
+    """The inventory something is created in or moves to. The role of the user has to allow what the view declares.
+
+    Without a view, as in the tools of the AI chat, it has to allow editing.
+    """
+
+    def __init__(self, **kwargs):
+        super().__init__(queryset=Inventory.objects.none(), **kwargs)
+
+    def get_queryset(self):
+        request = self.context.get("request")
+        return inventories_for(request.user) if request and request.user.is_authenticated else Inventory.objects.none()
+
+    def to_internal_value(self, data):
+        inventory = super().to_internal_value(data)
+        view, request = self.context.get("view"), self.context["request"]
+        require(
+            request.user, inventory,
+            declared_action(view, request.method, getattr(view, "action", None)) if view else "edit",
+        )
+        return inventory
 
 
 class InventorySerializer(serializers.ModelSerializer):
@@ -101,6 +126,7 @@ class ProtectedImageField(serializers.ImageField):
 
 class InventoryEntrySerializer(serializers.ModelSerializer):
     """ Serializer for InventoryEntry model, including validation for parent-child relationships and field values. """
+    inventory = InventoryField()
     type = serializers.ChoiceField(choices=InventoryEntryType.choices)
     parent = serializers.PrimaryKeyRelatedField(queryset=InventoryEntry.objects.none(), required=False, allow_null=True)
     category = serializers.PrimaryKeyRelatedField(queryset=ArticleCategory.objects.none(), required=False, allow_null=True)
@@ -132,8 +158,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         request = self.context.get("request")
-        inventories = request.user.inventories.all() if request and request.user.is_authenticated else Inventory.objects.none()
-        self.fields["inventory"].queryset = inventories
+        inventories = inventories_for(request.user) if request and request.user.is_authenticated else Inventory.objects.none()
         self.fields["parent"].queryset = InventoryEntry.objects.filter(inventory__in=inventories)
         self.fields["category"].queryset = ArticleCategory.objects.filter(inventory__in=inventories)
 
@@ -383,13 +408,13 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
 
 class InventoryScopedSerializer(serializers.ModelSerializer):
     """ Base serializer for models that are scoped to a specific inventory.  (Handle inventory + authentication) """
-    inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
+    inventory = InventoryField()
 
     def _accessible_inventories(self):
         request = self.context.get("request")
         if request is None or not request.user.is_authenticated:
             return Inventory.objects.none()
-        return request.user.inventories.all()
+        return inventories_for(request.user)
 
     def _inventory_queryset(self, model):
         return model.objects.filter(inventory__in=self._accessible_inventories())
@@ -398,10 +423,6 @@ class InventoryScopedSerializer(serializers.ModelSerializer):
         if not self._accessible_inventories().filter(pk=inventory.pk).exists():
             raise serializers.ValidationError({"inventory": "You do not have access to this inventory."})
         return inventory
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["inventory"].queryset = self._accessible_inventories()
 
     def validate(self, attrs):
         """Validate access and ownership for submitted and existing relations."""

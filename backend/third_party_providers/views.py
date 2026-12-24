@@ -5,6 +5,7 @@ from rest_framework.response import Response
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from account_auth.role_views import READ_ADMIN, InventoryAccessMixin
 from inventory.params import validate_inventory_uuid_param
 from inventory.permissions import IsInventoryMember
 
@@ -13,8 +14,9 @@ from .models import ThirdPartyProvider
 from .serializers import ThirdPartyProviderSerializer
 
 
-class ThirdPartyProviderViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
+class ThirdPartyProviderViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.ModelViewSet):
     api_key_scope = READ_WRITE
+    required_action = READ_ADMIN
     serializer_class = ThirdPartyProviderSerializer
     permission_classes = (IsAuthenticated, IsInventoryMember)
     http_method_names = ("get", "post", "patch", "delete", "head", "options")
@@ -24,6 +26,6 @@ class ThirdPartyProviderViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet
         return Response(PROVIDER_CONFIGURATIONS)
 
     def get_queryset(self):
-        queryset = ThirdPartyProvider.objects.filter(inventory__in=self.request.user.inventories.all())
+        queryset = ThirdPartyProvider.objects.filter(inventory__in=self.get_accessible_inventories())
         inventory_uuid = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
         return queryset.filter(inventory__uuid=inventory_uuid) if inventory_uuid else queryset

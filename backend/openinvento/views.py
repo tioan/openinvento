@@ -21,6 +21,7 @@ from account_auth.permissions import (
     instance_admin_required_error,
     is_instance_admin,
 )
+from account_auth.roles import inventories_for
 from account_auth.serializers import InstanceSettingsSerializer, users_have_email
 from inventory.models import ArticleAttachment, EntryPhoto, InventoryEntry
 from modules.registry import get_available_modules, get_incompatible_modules
@@ -187,7 +188,7 @@ def protected_media_view(request, path):
     if media_root not in file_path.parents or not file_path.is_file():
         raise Http404("File not found")
 
-    accessible_inventories = InventoryEntry.objects.filter(inventory__users=request.user)
+    accessible_inventories = InventoryEntry.objects.filter(inventory__in=inventories_for(request.user))
     # Check if the file is an inventory image, a further photo or an article attachment related to accessible inventories
     if (
         not accessible_inventories.filter(image=path).exists()

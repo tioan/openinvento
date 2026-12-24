@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 from django.test import TestCase
 from PIL import Image
 
+from account_auth.models import CustomUser
 from ai_features.object_detection.main import analyze_image_to_json_objects
 from inventory.models import Inventory
 
@@ -50,9 +51,9 @@ class BarcodeLookupCatalogTests(TestCase):
 
     def test_serializer_rejects_a_provider_not_listed_in_the_catalog(self):
         inventory = Inventory.objects.create(name="Home")
-        request = SimpleNamespace(
-            user=SimpleNamespace(is_authenticated=True, inventories=Inventory.objects)
-        )
+        user = CustomUser.objects.create_user(username="owner")
+        inventory.users.add(user)
+        request = SimpleNamespace(user=user)
         serializer = ThirdPartyProviderSerializer(
             data={
                 "inventory": str(inventory.pk),

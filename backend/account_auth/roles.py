@@ -8,6 +8,8 @@ Somebody who isn't a member gets a 404, so nobody learns which inventories there
 gets a 403 with the code ``role_insufficient``. An instance administrator has no role from that.
 """
 
+from contextvars import ContextVar
+
 from django.http import Http404
 
 from inventory.models import Inventory
@@ -37,6 +39,10 @@ SPECIAL_ACTIONS = {
 }
 
 
+# The highest role that was asked for in this request, to find views that forget it (see role_views.py).
+_asked = ContextVar("asked_role", default=0)
+
+
 def _needed_role(action):
     needed = ACTIONS.get(action) or SPECIAL_ACTIONS.get(action)
     if needed is None:
@@ -44,8 +50,22 @@ def _needed_role(action):
     return needed
 
 
+def forget_asked():
+    _asked.set(0)
+
+
+def note_asked(action):
+    _asked.set(max(_asked.get(), _needed_role(action)))
+
+
+def was_asked(action):
+    """Whether this request asked for the role that the action needs. Reading only gets what a member may see."""
+    return action == "read" or _asked.get() >= _needed_role(action)
+
+
 def inventories_for(user, action="read"):
     """The inventories in which the user may do this."""
+    note_asked(action)
     memberships = Membership.objects.filter(customuser=user, role__gte=_needed_role(action))
     return Inventory.objects.filter(pk__in=memberships.values("inventory"))
 
@@ -65,6 +85,7 @@ def may(user, inventory, action):
 def require(user, inventory, action):
     """Refuse the request unless the user may do this in the inventory. Returns their role."""
     needed = _needed_role(action)
+    note_asked(action)
     role = get_role(user, inventory)
     if role is None:
         raise Http404
@@ -90,3 +111,8 @@ def access_of(user):
 def add_member(inventory, user, role):
     """Make the user a member. Somebody who is one already keeps their role."""
     inventory.users.add(user, through_defaults={"role": role})
+
+
+def remove_member(inventory, user):
+    """Through the relation and not on the rows, because modules are asked first (m2m_changed)."""
+    inventory.users.remove(user)
