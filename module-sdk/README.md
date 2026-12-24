@@ -53,7 +53,8 @@ running page provides, because there may be only one React in it. Anything else
 from `@/...` stops the build. Other packages, for example the icons of
 `lucide-react`, become part of the module.
 
-The API of the module is below `/api/external/<module-name>/`.
+The API of the module is below `/api/external/<module-name>/`. Each view says which
+role it needs, and the frontend hides what the role doesn't allow (`useCan`).
 
 The texts of `frontend/locales/<language>.json` are added below
 `modules.<module-name>`, so `"name"` is `t("modules.<module-name>.name")`.
@@ -85,8 +86,8 @@ EXTERNAL_MODULES_ALLOWED=example_notes:sha256:<hash>
 In a container:
 
 ```
-docker cp dist/example_notes-1.0.0.zip openinvento:/tmp/
-docker exec --user app openinvento python manage.py module install /tmp/example_notes-1.0.0.zip
+docker cp dist/example_notes-2.0.0.zip openinvento:/tmp/
+docker exec --user app openinvento python manage.py module install /tmp/example_notes-2.0.0.zip
 docker restart openinvento
 ```
 

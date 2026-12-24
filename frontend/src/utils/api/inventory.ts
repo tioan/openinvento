@@ -271,6 +271,9 @@ export type CodeLookupResult = { matches: CodeLookupMatch[] }
 /** What depends on a member, for the question before their role is lowered. */
 export type MemberThing = { kind: string; count: number; needs_edit: boolean }
 
+/** Where its text can be: external modules bring their own, and have their name in the kind. */
+export const memberThingKeys = (kind: string) => [`roles.things.${kind}`, `modules.${kind}`]
+
 export type InventoryUser = {
   uuid: string
   username: string

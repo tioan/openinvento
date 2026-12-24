@@ -5,6 +5,9 @@ An administrator decides whether to enable a module from what the instance setti
 aren't signed in has to say so, and this check makes sure it does. The same goes for "notify" and modules that
 register kinds of notifications.
 
+Views of external modules also have to say which role they need. For the modules in this repository, a test does more
+than that (account_auth/tests/tests_role_routes.py).
+
 Another check warns about modules that can't run here (see contract.py and external.py). The last one is about the
 foreign keys of external modules, whose tables stay when they aren't loaded.
 """
@@ -28,6 +31,9 @@ from rest_framework.permissions import (
     OperandHolder,
 )
 from rest_framework.views import APIView
+
+from account_auth.role_views import InventoryAccessMixin
+from account_auth.roles import ACTIONS, SPECIAL_ACTIONS
 
 # Permission classes that refuse anonymous requests. Anything else, also a module's own permission
 # class or a subclass of these, may let them through as far as the check can tell, so a view lists
@@ -92,15 +98,19 @@ def anonymous_reason(callback):
     return None
 
 
+def _views(module):
+    patterns, _app_name, _namespace = include(module.urlconf)
+    if not isinstance(patterns, (list, tuple)):
+        patterns = getattr(patterns, "urlpatterns", [])
+    return _walk(patterns)
+
+
 def check_module(module):
     """Return the check errors for one module."""
     if module.urlpatterns is None or "public-page" in module.manifest.uses:
         return []
-    patterns, _app_name, _namespace = include(module.urlconf)
-    if not isinstance(patterns, (list, tuple)):
-        patterns = getattr(patterns, "urlpatterns", [])
     errors = []
-    for route, callback in _walk(patterns):
+    for route, callback in _views(module):
         reason = anonymous_reason(callback)
         if reason:
             errors.append(checks.Error(
@@ -120,6 +130,45 @@ def check_anonymous_module_views(app_configs=None, **kwargs):
     from modules.registry import get_available_modules
 
     return [error for module in get_available_modules() for error in check_module(module)]
+
+
+def undeclared_role(callback):
+    """Return why it is unknown which role a view needs, or None."""
+    view_class = getattr(callback, "cls", None) or getattr(callback, "view_class", None)
+    if getattr(view_class or callback, "without_role", None):
+        return None
+    if view_class is None or not issubclass(view_class, InventoryAccessMixin):
+        return "doesn't ask for the role of the user"
+    declared = view_class.required_action
+    if not declared:
+        return "doesn't say which role it needs"
+    unknown = {*(declared.values() if isinstance(declared, dict) else [declared])} - {*ACTIONS, *SPECIAL_ACTIONS}
+    return f"needs an action that doesn't exist: {', '.join(sorted(map(str, unknown)))}" if unknown else None
+
+
+def check_module_roles(module):
+    """Return the check errors for the views of one module that don't declare what they need."""
+    if module.urlpatterns is None:
+        return []
+    return [
+        checks.Error(
+            f"Module {module.name!r}: the view for /api/{module.url_prefix}{route} {reason}.",
+            hint=(
+                "Use InventoryAccessMixin and set required_action, or set without_role to the reason why the view "
+                "needs no role. See modules/README.md, Roles of the members."
+            ),
+            obj=module.app_config,
+            id="modules.E005",
+        )
+        for route, callback in _views(module) if (reason := undeclared_role(callback))
+    ]
+
+
+@checks.register(checks.Tags.security, checks.Tags.urls)
+def check_external_module_roles(app_configs=None, **kwargs):
+    from modules.registry import get_available_modules
+
+    return [error for module in get_available_modules() if module.external for error in check_module_roles(module)]
 
 
 def check_module_kinds(module, kinds):

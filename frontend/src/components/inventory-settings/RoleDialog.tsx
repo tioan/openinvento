@@ -4,7 +4,7 @@ import { TriangleAlert } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { INVENTORY_ROLES, type InventoryRole, type InventoryUser } from "@/utils/api/inventory"
+import { INVENTORY_ROLES, type InventoryRole, type InventoryUser, memberThingKeys } from "@/utils/api/inventory"
 
 type RoleDialogProps = {
   member: InventoryUser
@@ -65,7 +65,7 @@ export function RoleDialog({ member, isSelf, borrowersCanMore, onSave, onClose }
           {ending.length > 0 && <Warning>
             <p>{t("roles.ending", { name })}</p>
             <ul className="mt-1 list-disc pl-5">
-              {ending.map((thing) => <li key={thing.kind}>{t(`roles.things.${thing.kind}`, { count: thing.count })}</li>)}
+              {ending.map((thing) => <li key={thing.kind}>{t(memberThingKeys(thing.kind), { count: thing.count })}</li>)}
             </ul>
           </Warning>}
           {isSelf && present === "admin" && role !== "admin" && <Warning>{t("roles.ownRole")}</Warning>}

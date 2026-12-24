@@ -27,6 +27,7 @@ import {
   type InventoryUser,
   type LabelCodeGrouping,
   type ThirdPartyProviderConfiguration,
+  memberThingKeys,
 } from "@/utils/api/inventory"
 import { Input } from "@/components/ui/input"
 import { MembersSection } from "@/components/inventory-settings/MembersSection"
@@ -255,7 +256,7 @@ export default function InventorySettingsPage() {
     if (!membership) return
     const name = user.name || user.username
     const leaves = user.uuid === ownUuid
-    const things = (user.things ?? []).map((thing) => `- ${t(`roles.things.${thing.kind}`, { count: thing.count })}`)
+    const things = (user.things ?? []).map((thing) => `- ${t(memberThingKeys(thing.kind), { count: thing.count })}`)
     const question = leaves
       ? t("roles.leaveConfirm", { name: membership.inventory.name })
       : t("settings.inventory.removeMemberConfirm", { name })

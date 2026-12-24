@@ -14,6 +14,7 @@ from django.test import SimpleTestCase
 
 from .. import external, package
 from ..checks import check_foreign_keys, check_python_references
+from ..contract import API_VERSION
 from ..external import ModuleStore, load_external_modules, parse_allowed
 from ..manifest import ManifestError, load_manifest
 from ..package import PackageError, read_package
@@ -239,7 +240,7 @@ class ExternalModuleTests(SimpleTestCase):
             load_manifest(NAME, directory)
 
     def test_too_old_and_too_new_api(self):
-        for api, code in ((99, "needs_newer_core"), (1, None)):
+        for api, code in ((99, "needs_newer_core"), (1, "needs_newer_module"), (API_VERSION, None)):
             module, _ = self.install(api=api)
             problem = self.load(allowed=self.allowed(module)).problem
             self.assertEqual(problem and problem.code, code)
