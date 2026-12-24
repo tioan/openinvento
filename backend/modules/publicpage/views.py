@@ -7,6 +7,12 @@ from rest_framework.views import APIView
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from account_auth.role_views import (
+    READ_EDIT,
+    InventoryAccessMixin,
+    publishing_action,
+)
+from account_auth.roles import members_who_may
 from account_auth.services import notify_users
 from inventory.models import Inventory, InventoryEntry
 from inventory.public_images import public_entry_image_response, public_photo_response
@@ -22,14 +28,16 @@ class PublicPageSerializer(serializers.ModelSerializer):
         fields = ("show_name", "show_photo", "allow_contact", "note")
 
 
-class PublicPageSettingsView(StandardOrAPIKeyAuthMixin, APIView):
-    api_key_scope = READ_WRITE
-    """Owner settings for one entry: GET reads them, PUT turns the public page on or updates it, DELETE turns it off."""
+class PublicPageSettingsView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    """Settings for one entry: GET reads them, PUT turns the public page on or updates it, DELETE turns it off."""
 
+    api_key_scope = READ_WRITE
+    required_action = READ_EDIT
     permission_classes = (IsAuthenticated,)
 
     def get_entry(self, request, entry_uuid):
-        return get_object_or_404(InventoryEntry, uuid=entry_uuid, inventory__users=request.user)
+        inventories = self.get_accessible_inventories()
+        return self.require_role(get_object_or_404(InventoryEntry, uuid=entry_uuid, inventory__in=inventories))
 
     def get(self, request, entry_uuid):
         page = get_object_or_404(PublicPage, entry=self.get_entry(request, entry_uuid))
@@ -40,6 +48,8 @@ class PublicPageSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         page = PublicPage.objects.filter(entry=entry).first()
         serializer = PublicPageSerializer(page, data=request.data)
         serializer.is_valid(raise_exception=True)
+        changed = {name: value for name, value in serializer.validated_data.items() if getattr(page, name, None) != value}
+        self.require_role(entry, publishing_action(changed) if page else "publish")
         serializer.save(entry=entry)
         return Response(serializer.data)
 
@@ -114,7 +124,7 @@ class PublicFurtherPhotoView(PublicView):
 
 
 class ContactThrottle(AnonRateThrottle):
-    # Every message notifies all members of the inventory, so keep it far below the general anonymous rate.
+    # Every message notifies every member who may edit, so keep it far below the general anonymous rate.
     scope = "publicpage_contact"
     rate = "5/hour"
 
@@ -139,7 +149,7 @@ class PublicContactView(PublicView):
         if contact:
             message = f"{message}\n\nContact: {contact}"
         notify_users(
-            entry.inventory.users.all(),
+            members_who_may("edit", entry.inventory),
             kind="publicpage",
             title=f"New message about {entry.name}",
             message=message,
