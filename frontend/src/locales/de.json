@@ -1607,6 +1607,10 @@
       "description": "Hält fest, was wo und für wie viel gekauft wurde, mit Belegen. Nur Mitglieder, die es dürfen, sehen das.",
       "name": "Einkäufe"
     },
+    "reports": {
+      "description": "Listet Einträge auf, um die du dich kümmern solltest, zum Beispiel Artikel ohne Bild, Kategorie oder Ort.",
+      "name": "Berichte"
+    },
     "sales": {
       "description": "Markiert Artikel als zu verkaufen, mit Preis und der Zahl der Stücke, die bleiben, und hält fest, was verkauft wurde. Auf einer öffentlichen Seite können Leute ohne Konto die Angebote sehen und anfragen.",
       "name": "Verkauf"
@@ -2297,6 +2301,22 @@
     },
     "open": "Schnellaktionen öffnen",
     "title": "Neu erstellen"
+  },
+  "reports": {
+    "incomplete": {
+      "description": "Artikel und Kisten, bei denen noch Angaben fehlen.",
+      "empty": "Hier fehlt nichts.",
+      "missing": {
+        "category": "Ohne Kategorie",
+        "image": "Ohne Bild",
+        "location": "Ohne Ort"
+      },
+      "title": "Unvollständige Einträge"
+    },
+    "loadError": "Der Bericht konnte nicht geladen werden.",
+    "loading": "Bericht wird geladen...",
+    "pageDescription": "Finde Einträge, um die du dich kümmern solltest.",
+    "showMore": "Mehr anzeigen"
   },
   "sales": {
     "cancel": "Abbrechen",

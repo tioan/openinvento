@@ -1199,6 +1199,10 @@
         }
       }
     },
+    "reports": {
+      "description": "Liste les entrées qui demandent votre attention, par exemple les articles sans image, catégorie ou emplacement.",
+      "name": "Rapports"
+    },
     "sales": {
       "name": "Ventes",
       "description": "Marque des articles comme à vendre, avec un prix et le nombre de pièces à garder, et enregistre ce qui a été vendu. Sur une page publique, les personnes sans compte peuvent voir les offres et faire une demande."
@@ -1303,6 +1307,22 @@
     "back": "Retour à la page d’accueil",
     "message": "Un problème est survenu.",
     "title": "Erreur"
+  },
+  "reports": {
+    "incomplete": {
+      "description": "Articles et boîtes auxquels il manque encore des informations.",
+      "empty": "Il ne manque rien ici.",
+      "missing": {
+        "category": "Sans catégorie",
+        "image": "Sans image",
+        "location": "Sans emplacement"
+      },
+      "title": "Entrées incomplètes"
+    },
+    "loadError": "Impossible de charger le rapport.",
+    "loading": "Chargement du rapport...",
+    "pageDescription": "Trouvez les entrées qui demandent votre attention.",
+    "showMore": "Afficher plus"
   },
   "save": "Enregistrer",
   "saving": "Enregistrement",

@@ -1607,6 +1607,10 @@
       "description": "Records what was bought, where and for how much, with receipts. Only members who are allowed to can see it.",
       "name": "Purchases"
     },
+    "reports": {
+      "description": "Lists entries that need attention, such as articles without an image, a category or a location.",
+      "name": "Reports"
+    },
     "sales": {
       "description": "Marks articles as for sale, with a price and how many pieces to keep, and records what was sold. On a public page, people without an account can see the offers and ask for them.",
       "name": "Sales"
@@ -2297,6 +2301,22 @@
     },
     "open": "Open quick actions",
     "title": "Create an article"
+  },
+  "reports": {
+    "incomplete": {
+      "description": "Articles and boxes that still lack some information.",
+      "empty": "Nothing is missing here.",
+      "missing": {
+        "category": "No category",
+        "image": "No image",
+        "location": "No location"
+      },
+      "title": "Incomplete entries"
+    },
+    "loadError": "Could not load the report.",
+    "loading": "Loading report...",
+    "pageDescription": "Find entries that need attention.",
+    "showMore": "Show more"
   },
   "sales": {
     "cancel": "Cancel",
