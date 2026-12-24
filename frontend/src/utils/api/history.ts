@@ -21,6 +21,8 @@ export type HistoryAuthor = {
   at: string
   /** null if nobody is known, or if the account is deleted. */
   user: string | null
+  /** Their picture, if they have one and the reader shares an inventory with them. */
+  user_image: string | null
   user_deleted: boolean
   source: "app" | "api_key" | "ai_chat" | "mcp" | "import" | "other"
   source_name: string

@@ -1517,6 +1517,7 @@
       "backupTitle": "Sauvegarde de l’instance",
       "cancel": "Annuler",
       "confirmDelete": "Supprimer {{name}} ?",
+      "confirmRemovePicture": "Retirer l’image de {{name}} ?",
       "deleteUser": "Supprimer l’utilisateur",
       "deleteUserError": "Impossible de supprimer l’utilisateur.",
       "downloadBackup": "Télécharger la sauvegarde",

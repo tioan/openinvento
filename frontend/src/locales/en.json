@@ -2875,6 +2875,7 @@
       "backupTitle": "Instance backup",
       "cancel": "Cancel",
       "confirmDelete": "Delete {{name}}?",
+      "confirmRemovePicture": "Remove the picture of {{name}}?",
       "deleteUser": "Delete user",
       "deleteUserError": "Could not delete user.",
       "downloadBackup": "Download backup",

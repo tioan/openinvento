@@ -98,6 +98,10 @@ export async function deleteUser(uuid: string) {
   return deleteData<void>(`/api/users/${uuid}/`)
 }
 
+export async function removeUserImage(uuid: string) {
+  return deleteData<void>(`/api/users/${uuid}/image/`)
+}
+
 export type APIKeyScope = "read" | "write" | "admin"
 export const API_KEY_SCOPES: readonly APIKeyScope[] = ["read", "write", "admin"]
 export type APIKey = {

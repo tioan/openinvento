@@ -124,14 +124,14 @@ def people(rows):
     return [{"uuid": str(user.uuid), "name": person_name(user)} for user in users]
 
 
-def summary(rows):
-    """Who created the entry and who changed it last, as far as these rows go back."""
+def summary(rows, images=None):
+    """Who created the entry and who changed it last, as far as these rows go back. images as in history_data()."""
     created, last = rows.filter(kind=CREATED).last(), rows.first()
-    return {"created": created and _author_data(created), "last_change": last and _author_data(last)}
+    return {"created": created and _author_data(created, images), "last_change": last and _author_data(last, images)}
 
 
-def _author_data(row):
-    return {
+def _author_data(row, images=None):
+    data = {
         "at": row.created_at,
         # None without a name: either nobody was known, or the account is deleted.
         "user": person_name(row.user) if row.user else row.user_name or None,
@@ -139,10 +139,11 @@ def _author_data(row):
         "source": row.source,
         "source_name": row.source_name,
     }
+    return data if images is None else {**data, "user_image": images.address(row.user_id)}
 
 
-def history_data(rows):
-    """The rows as plain data for the API and the export."""
+def history_data(rows, images=None):
+    """The rows as plain data for the API and the export. images: the ProfileImages of a request, for the pictures."""
     rows = list(rows)
     field_ids = {
         field_id for row in rows for values in row.changes.get("field_values", ()) for field_id in values or ()
@@ -158,7 +159,7 @@ def history_data(rows):
             "entry_type": row.entry_type,
             "kind": row.kind,
             "changes": list(_changes(row.changes, field_names, attachment_names.get(row.inventory_id, {}))),
-            **_author_data(row),
+            **_author_data(row, images),
         }
         for row in rows
     ]

@@ -118,4 +118,9 @@ class ProfileImages:
         file = self._files.get(user_id)
         return trusted_media_url(self.request, reverse("media", kwargs={"path": file})) if file else None
 
+
+def images_in(context):
+    """The ProfileImages of a serializer context with ``request``. Kept there, so that a list asks the database once."""
+    return context.setdefault("profile_images", ProfileImages(context["request"]))
+
 # endregion Seeing

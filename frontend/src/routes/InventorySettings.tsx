@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router"
 import { ArrowLeft, Blocks, Copy, Download, KeyRound, Plus, Settings2, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus, Users, Database, History, QrCode, Plug, Tags } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
+import { Avatar } from "@/components/avatar"
 import { Button } from "@/components/ui/button"
 import {
   Combobox,
@@ -525,7 +526,7 @@ export default function InventorySettingsPage() {
                   <tr>
                     <td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">{t("settings.inventory.noMembers")}</td>
                   </tr> : membership.members.map((user) => <tr key={user.uuid} className="hover:bg-muted/20">
-                  <td className="px-4 py-3 font-medium">{user.name || user.username}</td>
+                  <td className="px-4 py-3 font-medium"><span className="flex items-center gap-2"><Avatar name={user.name || user.username} image={user.image} /><span className="min-w-0 wrap-anywhere">{user.name || user.username}</span></span></td>
                   <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{user.username}</td>
                   <td className="px-4 py-3 text-right">
                     {user.removable !== false && <Button type="button" variant="ghost" size="icon-sm" onClick={() => void removeMember(user.uuid, user.name || user.username)} disabled={saving} aria-label={t("settings.inventory.removeMember")}>

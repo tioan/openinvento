@@ -14,6 +14,7 @@ from django.db.models import Case, Count, Exists, Max, OuterRef, Prefetch, Q, Wh
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.functional import cached_property
 from rest_framework import viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.fields import BooleanField, get_error_detail
@@ -26,6 +27,7 @@ from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.models import CustomUser, InstanceSettings
 from account_auth.permissions import is_instance_admin
+from account_auth.profile_images import ProfileImages
 from account_auth.serializers import UserSerializer
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
 from openinvento.api_errors import (
@@ -704,6 +706,10 @@ class HistoryAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     api_key_scope = "read"
     MAX_LIMIT = 100
 
+    @cached_property
+    def images(self):
+        return ProfileImages(self.request)
+
     def number(self, name, default, highest=None):
         value = self.request.query_params.get(name, default)
         if value is None:
@@ -718,7 +724,7 @@ class HistoryAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
     def page(self, rows):
         limit, before = self.number("limit", 20, self.MAX_LIMIT), self.number("before", None)
-        found = history_data((rows.filter(pk__lt=before) if before else rows)[:limit + 1])
+        found = history_data((rows.filter(pk__lt=before) if before else rows)[:limit + 1], self.images)
         return {"results": found[:limit], "more": len(found) > limit, "is_recording": is_recording()}
 
 
@@ -729,7 +735,7 @@ class EntryHistoryView(HistoryAPIView):
         inventories = self.get_accessible_inventories()
         get_object_or_404(InventoryEntry.objects.filter(inventory__in=inventories), uuid=entry_uuid)
         rows = visible_history(inventories).filter(entry_uuid=entry_uuid)
-        return Response({**self.page(rows), **summary(rows)})
+        return Response({**self.page(rows), **summary(rows, self.images)})
 
 
 class InventoryHistoryView(InventoryAccessMixin, HistoryAPIView):

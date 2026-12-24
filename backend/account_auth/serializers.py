@@ -5,7 +5,7 @@ from rest_framework import serializers
 
 from .models import CustomUser, InstanceSettings, Notification
 from .oidc import changes_break_glass_username
-from .profile_images import ProfileImages
+from .profile_images import images_in
 from .services import create_user_inventory
 
 BREAK_GLASS_RENAME_ERROR = 'This username is a break-glass login (LOCAL_LOGIN_USERS) and cannot be changed.'
@@ -18,9 +18,7 @@ class ProfileImageField(serializers.Field):
         super().__init__(source="pk", read_only=True, **kwargs)
 
     def to_representation(self, user_id):
-        # In the context, so that a list of users asks the database once.
-        images = self.context.setdefault("profile_images", ProfileImages(self.context["request"]))
-        return images.address(user_id)
+        return images_in(self.context).address(user_id)
 
 
 class UserSerializer(serializers.ModelSerializer):

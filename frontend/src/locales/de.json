@@ -2875,6 +2875,7 @@
       "backupTitle": "Instanz-Backup",
       "cancel": "Abbrechen",
       "confirmDelete": "{{name}} löschen?",
+      "confirmRemovePicture": "Bild von {{name}} entfernen?",
       "deleteUser": "Benutzer löschen",
       "deleteUserError": "Benutzer konnte nicht gelöscht werden.",
       "downloadBackup": "Backup herunterladen",

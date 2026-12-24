@@ -1517,6 +1517,7 @@
       "backupTitle": "Copia de seguridad de la instancia",
       "cancel": "Cancelar",
       "confirmDelete": "¿Eliminar {{name}}?",
+      "confirmRemovePicture": "¿Quitar la imagen de {{name}}?",
       "deleteUser": "Eliminar usuario",
       "deleteUserError": "No se pudo eliminar usuario.",
       "downloadBackup": "Descargar copia de seguridad",
