@@ -18,6 +18,9 @@ const tellCatalog = async (page: Page, message: string) => {
   expect((await page.request.post(`http://127.0.0.1:${process.env.E2E_CATALOG_PORT}/${message}`)).ok()).toBe(true)
 }
 
+/** Trying a module starts OpenInvento once more with a copy of the database and runs all migrations that are open. */
+const tried = { timeout: 60_000 }
+
 type Name = string | RegExp
 
 async function openModules(page: Page) {
@@ -75,7 +78,7 @@ async function remove(page: Page, name: Name, withData: boolean) {
 
 test('install, use, update and remove a module from the catalog', async ({ page }) => {
   test.skip(!has('src/components/settings/ExternalModules.tsx'), 'there is no catalog of modules')
-  test.setTimeout(240_000)
+  test.setTimeout(400_000)
   await tellCatalog(page, 'index-1.json')
   await page.goto('/app/areas')
   const things = new Fixtures(page, (await selectedInventory(page)).uuid)
@@ -84,7 +87,7 @@ test('install, use, update and remove a module from the catalog', async ({ page 
     await openModules(page)
     await expectFitsOnBoth(page)
     await install(page, example, true)
-    await expect(section(page)).toContainText(text('done', { name: 'Example notes', version: '1.0.0' }))
+    await expect(section(page)).toContainText(text('done', { name: 'Example notes', version: '1.0.0' }), tried)
     await expect(section(page)).toContainText(text('nextStart'))
     await expect(page.getByRole('switch', { name: example, exact: true })).toHaveCount(0)
     await expectFitsOnBoth(page)
@@ -118,7 +121,7 @@ test('install, use, update and remove a module from the catalog', async ({ page 
     await expect(dialog).toContainText(`${t('settings.admin.modules.uses.outbound')} ${text('newUse')}`)
     await expectFitsOnBoth(page)
     await dialog.getByRole('button', { name: text('updateConfirm'), exact: true }).click()
-    await expect(installed(page, example)).toContainText(text('stillRunning', { version: '1.0.0' }))
+    await expect(installed(page, example)).toContainText(text('stillRunning', { version: '1.0.0' }), tried)
     await restart(page)
     await expect(installed(page, example)).toContainText(text('version', { version: '1.1.0' }))
     await page.goto('/app/example-notes')
@@ -133,7 +136,7 @@ test('install, use, update and remove a module from the catalog', async ({ page 
     // Without its data. The example is there again afterwards, but empty.
     await remove(page, example, true)
     await install(page, example)
-    await expect(section(page)).toContainText(text('done', { name: 'Example notes', version: '1.0.0' }))
+    await expect(section(page)).toContainText(text('done', { name: 'Example notes', version: '1.0.0' }), tried)
     await restart(page)
     await toggle(page, example, true)
     await page.goto('/app/example-notes')
@@ -149,16 +152,16 @@ test('install, use, update and remove a module from the catalog', async ({ page 
 
 test('a broken module does not break the app', async ({ page }) => {
   test.skip(!has('src/components/settings/ExternalModules.tsx'), 'there is no catalog of modules')
-  test.setTimeout(120_000)
+  test.setTimeout(240_000)
   await openModules(page)
   await install(page, 'Does not start')
-  await expect(section(page)).toContainText(text('errors.module_trial_failed'))
+  await expect(section(page)).toContainText(text('errors.module_trial_failed'), tried)
   await expect(section(page)).toContainText('This module does not start')
   await expect(installed(page, 'Does not start')).toHaveCount(0)
   await expectFitsOnBoth(page)
 
   await install(page, 'Broken frontend')
-  await expect(section(page)).toContainText(text('done', { name: 'Broken frontend', version: '1.0.0' }))
+  await expect(section(page)).toContainText(text('done', { name: 'Broken frontend', version: '1.0.0' }), tried)
   await restart(page)
   await toggle(page, 'Broken frontend', true)
   await page.goto('/app/areas')

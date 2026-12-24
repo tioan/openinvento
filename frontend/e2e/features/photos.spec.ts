@@ -58,6 +58,7 @@ test('add, look at, sort and remove photos of an article', async ({ page }) => {
 test('a picture that cannot be read is named and the others are added', async ({ page }) => {
   await createArticle(page, `Cello ${Date.now()}`, 1)
   const section = photoSection(page)
+  await expect(section.locator('input[type=file]')).toBeEnabled()
   await section.locator('input[type=file]').setInputFiles([{ name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('no picture') }])
   await expect(section.getByRole('alert')).toContainText('broken.jpg')
   await addPhotos(page, ['goldenrod'])

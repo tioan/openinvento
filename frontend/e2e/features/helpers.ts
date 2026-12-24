@@ -172,7 +172,10 @@ export async function addPhotos(page: Page, colors: string[]) {
   for (const color of colors) files.push(await picture(page, `IMG_${color}.jpg`, color))
   const items = photoSection(page).getByRole('listitem')
   const before = await items.count()
-  await photoSection(page).locator('input[type=file]').setInputFiles(files)
+  const input = photoSection(page).locator('input[type=file]')
+  // setInputFiles() also fills a disabled field, and the page ignores that until the list has loaded.
+  await expect(input).toBeEnabled()
+  await input.setInputFiles(files)
   await expect(items).toHaveCount(before + colors.length)
 }
 
