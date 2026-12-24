@@ -5,6 +5,7 @@ from django.utils import timezone
 from account_auth.tests.tests_role_routes import Case
 from inventory.models import InventoryEntry
 from modules.loans.models import Kit
+from modules.public_links import generate_public_token
 
 from .. import stock
 from ..models import KitOffer, Offer, PurchaseRequest, SalesSettings
@@ -21,7 +22,7 @@ WITHOUT_ROLE = {
 def set_up(world):
     inventory, member = world.inventory, world.member
     world.sales = SalesSettings.objects.create(
-        inventory=inventory, currency="EUR", is_public=True, public_token="sales", owner=member, requests_enabled=True,
+        inventory=inventory, currency="EUR", is_public=True, public_token=generate_public_token(), owner=member, requests_enabled=True,
     )
     create = InventoryEntry.objects.create
     world.clamp = create(inventory=inventory, type="article", name="Clamp", quantity=20)
