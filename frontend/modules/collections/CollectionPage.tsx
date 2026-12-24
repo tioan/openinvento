@@ -9,6 +9,7 @@ import TakeOverButton from "@/components/public-link/TakeOverButton"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { useCan } from "@/hooks/use-can"
 import BaseScreen from "@/layouts/BaseScreen"
 import { ApiError, getSmallPhotoUrl } from "@/utils/api/base"
 import { inventoryApi, type InventoryUser, type Tag } from "@/utils/api/inventory"
@@ -73,6 +74,7 @@ function CollectionView({ uuid }: { uuid: string }) {
   const canEdit = collection?.permissions.can_edit ?? false
   const isOwner = collection?.permissions.is_owner ?? false
   const inventory = collection?.inventory
+  const canPublish = useCan("publish", inventory)
 
   useEffect(() => {
     if (!inventory || !canEdit) return
@@ -373,7 +375,7 @@ function CollectionView({ uuid }: { uuid: string }) {
                     </Link>
                   ) : (
                     <span className="flex shrink-0">
-                      {isOwner && (
+                      {isOwner && (canPublish || !entry.hidden) && (
                         <Button
                           type="button" variant="ghost" size="icon" disabled={busy}
                           title={t(entry.hidden ? "collections.public.show" : "collections.public.hide", { name: entry.name })}

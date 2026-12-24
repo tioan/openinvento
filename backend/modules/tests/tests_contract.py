@@ -11,7 +11,7 @@ from test_support import CREDENTIAL
 
 from .. import registry
 from ..checks import check_incompatible_modules
-from ..contract import find_problem
+from ..contract import API_VERSION, find_problem
 from ..manifest import ManifestError, load_manifest
 
 
@@ -31,7 +31,7 @@ class ContractTests(SimpleTestCase):
             return load_manifest("example", directory)
 
     def test_manifest(self):
-        self.assertIsNone(self.load(name="Example", api=1).problem)
+        self.assertIsNone(self.load(name="Example", api=API_VERSION).problem)
         # Another contract may have other keys, so they don't count as mistakes.
         newer = self.load(name="Example", description="Later.", api=99, uses=["hologram"], shape="round")
         self.assertEqual((newer.name, newer.description, newer.uses), ("Example", "Later.", ()))

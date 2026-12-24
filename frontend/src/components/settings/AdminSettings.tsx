@@ -19,6 +19,7 @@ import {
   updateUser,
   type VersionCheck,
 } from "@/utils/api/settings"
+import { InventoriesWithoutAdmin } from "@/components/settings/InventoriesWithoutAdmin"
 import { Button } from "../ui/button"
 import { getAuthErrorMessage } from "@/utils/api/auth-errors"
 import { ExternalModules } from "@/components/settings/ExternalModules"
@@ -479,6 +480,7 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
       </>}
 
       {menuSection === "users" && <section>
+        <InventoriesWithoutAdmin />
         <div className="mb-4 flex items-end justify-between gap-4">
           <Button className="px-10" onClick={openAddForm}>
             <Plus />

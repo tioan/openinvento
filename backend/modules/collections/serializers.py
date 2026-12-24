@@ -3,8 +3,9 @@ from collections import defaultdict
 from django.db import transaction
 from rest_framework import serializers
 
-from inventory.models import Inventory, InventoryEntry, Tag
-from inventory.serializers import ProtectedImageField
+from account_auth.roles import inventories_for, may
+from inventory.models import InventoryEntry, Tag
+from inventory.serializers import InventoryField, ProtectedImageField
 from modules import lending
 from modules.public_filters import PublicFiltersValidationMixin, filter_choices
 from modules.public_offers import has_public_offers
@@ -15,20 +16,24 @@ from .tree import CollectionTree
 
 
 def has_current_owner(collection):
-    """Whether the collection's owner is set and still a member of its inventory."""
-    owner_is_member = getattr(collection, "owner_is_member", None)
-    if owner_is_member is None:
+    """Whether the collection's owner is set and still a member of its inventory who may edit it."""
+    owner_may_edit = getattr(collection, "owner_may_edit", None)
+    if owner_may_edit is None:
         return collection.current_owner_id() is not None
-    return bool(collection.owner_id and owner_is_member)
+    return bool(collection.owner_id and owner_may_edit)
 
 
 def collection_permissions(collection, user):
+    """What the user can do with it. Everything needs a role that may edit, which an owner always has."""
+    may_edit = getattr(collection, "user_may_edit", None)
+    if may_edit is None:
+        may_edit = may(user, collection.inventory, "edit")
     is_owner = has_current_owner(collection) and collection.owner_id == user.pk
     return {
         "is_owner": is_owner,
-        "can_edit": collection.edit_mode == EditMode.SHARED or is_owner,
-        "can_take_over": not has_current_owner(collection),
-        "can_decide": is_owner or (collection.members_decide and has_current_owner(collection)),
+        "can_edit": may_edit and (collection.edit_mode == EditMode.SHARED or is_owner),
+        "can_take_over": may_edit and not has_current_owner(collection),
+        "can_decide": is_owner or (may_edit and collection.members_decide and has_current_owner(collection)),
     }
 
 
@@ -52,7 +57,7 @@ class ChangedFieldsMixin:
 
 
 class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
-    inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
+    inventory = InventoryField()
     # Checked in the view, where other changes are locked out.
     parent = serializers.PrimaryKeyRelatedField(queryset=Collection.objects.none(), required=False, allow_null=True)
     # Whoever tags an article or box with one of these puts it into the collection. Checked in the view as well.
@@ -79,9 +84,9 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
         super().__init__(*args, **kwargs)
         request = self.context.get("request")
         if request is not None and request.user.is_authenticated:
-            self.fields["inventory"].queryset = request.user.inventories.all()
-            self.fields["rule_tags"].child_relation.queryset = Tag.objects.filter(inventory__in=request.user.inventories.all())
-            self.fields["parent"].queryset = Collection.objects.filter(inventory__in=request.user.inventories.all())
+            inventories = inventories_for(request.user)
+            self.fields["rule_tags"].child_relation.queryset = Tag.objects.filter(inventory__in=inventories)
+            self.fields["parent"].queryset = Collection.objects.filter(inventory__in=inventories)
         if self.instance is not None and not isinstance(self.instance, (list, tuple)) and hasattr(self.instance, "pk"):
             # A collection stays in the inventory it was created in.
             self.fields["inventory"].read_only = True

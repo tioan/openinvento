@@ -59,7 +59,7 @@ def person(user):
     return {"uuid": str(user.uuid), "name": user.name or user.username} if user else None
 
 
-def stocktake_data(stocktake, counts):
+def stocktake_data(stocktake, counts, can_finish):
     return {
         "uuid": str(stocktake.pk),
         "inventory": str(stocktake.inventory_id),
@@ -75,6 +75,8 @@ def stocktake_data(stocktake, counts):
         # expected: how many are on the list since the start; found: how many of these are ticked off. Of the others, some
         # are missing or lost, and some can't be there.
         "counts": counts,
+        # Whether this person may finish it, which can be for Admins only.
+        "can_finish": can_finish,
     }
 
 

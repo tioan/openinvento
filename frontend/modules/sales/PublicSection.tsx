@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import SwitchField from "@/components/visitor-requests/SwitchField"
+import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
 import { publicSalesUrl, salesApi, type ListedKit, type ListedOffer, type SalesSettings, type ViewTotals } from "./api"
@@ -32,6 +33,8 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
   const { t } = useTranslation()
   const { settings } = loaded
   const { is_owner: isOwner, can_manage: canManage, can_take_over: canTakeOver } = settings.permissions
+  // Without this, visitors can only be shown less.
+  const canPublish = useCan("publish", inventory)
   const [confirming, setConfirming] = useState(false)
   const [description, setDescription] = useState(settings.description)
   const [members, setMembers] = useState<InventoryUser[] | null>(null)
@@ -48,7 +51,7 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
     return () => { active = false }
   }, [inventory, isOwner, ownerUuid])
 
-  if (!canManage && !canTakeOver && !settings.is_public) return null
+  if (!isOwner && !(canManage && canPublish) && !canTakeOver && !settings.is_public) return null
 
   const kits = loaded.kits.filter((kit) => kit.offer && kit.offer.pieces_for_sale > 0)
   const visible = [
@@ -73,7 +76,7 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
   return (
     <section className="grid gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby="sales-public">
       <h2 id="sales-public" className="text-base font-semibold">{t("sales.public.title")}</h2>
-      {canManage ? (
+      {canManage && (canPublish || settings.is_public) ? (
         <div className="flex items-start justify-between gap-4">
           <label htmlFor="sales-public-enable">
             <span className="block font-medium">{t("sales.public.enable")}</span>
@@ -83,21 +86,23 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
         </div>
       ) : settings.is_public && <p className="text-muted-foreground">{t("sales.public.memberHint")}</p>}
       {settings.is_public && settings.public_token && (
-        <PublicLink link={publicSalesUrl(settings.public_token)} busy={busy} onReplace={isOwner ? () => run(() => salesApi.newLink(inventory)) : undefined} />
+        <PublicLink link={publicSalesUrl(settings.public_token)} busy={busy} onReplace={isOwner && canPublish ? () => run(() => salesApi.newLink(inventory)) : undefined} />
       )}
       {settings.is_public && settings.public_token && settings.collections.length > 0 && (
         <CollectionLink token={settings.public_token} collections={settings.collections} />
       )}
       {isOwner && (
         <>
-          <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); run(() => salesApi.changeSettings(inventory, { description: description.trim() })) }}>
-            <label className="grid gap-1.5 font-medium">
-              {t("sales.public.description")}
-              <Textarea maxLength={1000} value={description} disabled={busy} placeholder={t("sales.public.descriptionPlaceholder")} onChange={(event) => setDescription(event.target.value)} />
-            </label>
-            <Button type="submit" variant="outline" className="justify-self-start" disabled={busy || description.trim() === settings.description}>{t("sales.public.saveDescription")}</Button>
-          </form>
-          {settings.filter_choices && (
+          {canPublish && (
+            <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); run(() => salesApi.changeSettings(inventory, { description: description.trim() })) }}>
+              <label className="grid gap-1.5 font-medium">
+                {t("sales.public.description")}
+                <Textarea maxLength={1000} value={description} disabled={busy} placeholder={t("sales.public.descriptionPlaceholder")} onChange={(event) => setDescription(event.target.value)} />
+              </label>
+              <Button type="submit" variant="outline" className="justify-self-start" disabled={busy || description.trim() === settings.description}>{t("sales.public.saveDescription")}</Button>
+            </form>
+          )}
+          {canPublish && settings.filter_choices && (
             <FilterSettings
               settings={settings} choices={settings.filter_choices} hint={t("sales.filters.hint")}
               manufacturerHint={t("sales.filters.manufacturerHint", { count: settings.filter_choices.manufacturers })} busy={busy} onSave={change}
@@ -110,13 +115,15 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
             </label>
             <Switch id="sales-members-offer" checked={settings.members_offer} disabled={busy} onCheckedChange={(checked) => run(() => salesApi.changeSettings(inventory, { members_offer: checked }))} />
           </div>
-          <SwitchField
-            label={t("sales.requests.enable")} checked={settings.requests_enabled}
-            disabled={busy || (!settings.requests_enabled && !(settings.is_public && settings.currency))}
-            onChange={(checked) => change({ requests_enabled: checked })}
-          >
-            {t(settings.requests_enabled || (settings.is_public && settings.currency) ? "sales.requests.enableHint" : "sales.requests.needsPublic")}
-          </SwitchField>
+          {(canPublish || settings.requests_enabled) && (
+            <SwitchField
+              label={t("sales.requests.enable")} checked={settings.requests_enabled}
+              disabled={busy || (!settings.requests_enabled && !(settings.is_public && settings.currency))}
+              onChange={(checked) => change({ requests_enabled: checked })}
+            >
+              {t(settings.requests_enabled || (settings.is_public && settings.currency) ? "sales.requests.enableHint" : "sales.requests.needsPublic")}
+            </SwitchField>
+          )}
           {settings.requests_enabled && (
             <>
               <SwitchField label={t("visitorRequests.membersDecide")} checked={settings.members_decide} disabled={busy} onChange={(checked) => change({ members_decide: checked })}>
@@ -152,7 +159,7 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
           <ViewCount numbers={loaded.views.page} />
           <ViewCount numbers={loaded.views.page} period="year" />
           <p className="text-muted-foreground">{t("sales.views.hint")}</p>
-          {isOwner && hasViews && (
+          {isOwner && canPublish && hasViews && (
             <Button type="button" variant="outline" className="mt-1" disabled={busy} onClick={() => { if (window.confirm(t("sales.views.deleteConfirm"))) run(() => salesApi.deleteViews(inventory)) }}>{t("sales.views.delete")}</Button>
           )}
         </div>

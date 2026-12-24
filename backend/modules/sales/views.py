@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -7,7 +9,8 @@ from rest_framework.views import APIView
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
-from inventory.models import Inventory, InventoryEntry
+from account_auth.role_views import READ_EDIT, InventoryAccessMixin, publishing_action
+from inventory.models import InventoryEntry
 from inventory.pieces import locked_entries
 from modules import lending
 from modules.public_filters import all_values
@@ -50,15 +53,19 @@ from .stock import (
 )
 from .view_counts import delete_views, view_totals
 
+# How the members work with it. The currency is needed for the first price, long before anything is public.
+NOT_PUBLIC = ("currency", "members_offer", "members_decide", "request_retention_days", "count_views")
 
-class SalesView(StandardOrAPIKeyAuthMixin, APIView):
-    """Every member of an inventory sees its offers and sales. Who may change them depends on SalesSettings."""
+
+class SalesView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    """Every member of an inventory sees its offers and sales.
+
+    Who may change them depends on their role and on SalesSettings.
+    """
 
     api_key_scope = READ_WRITE
+    required_action = READ_EDIT
     permission_classes = (IsAuthenticated,)
-
-    def get_inventory(self, inventory_uuid):
-        return get_object_or_404(Inventory, uuid=inventory_uuid, users=self.request.user)
 
     def require_can_offer(self, inventory):
         if not settings_of(inventory).permissions(self.request.user)["can_offer"]:
@@ -83,7 +90,9 @@ class SalesView(StandardOrAPIKeyAuthMixin, APIView):
         })
 
     def get_article(self, entry_uuid):
-        entry = get_object_or_404(InventoryEntry, uuid=entry_uuid, inventory__users=self.request.user)
+        entry = self.require_role(
+            get_object_or_404(InventoryEntry, uuid=entry_uuid, inventory__in=self.get_accessible_inventories()),
+        )
         if entry.type != "article":
             raise api_error(ApiError.SALES_ARTICLES_ONLY)
         return entry
@@ -100,17 +109,18 @@ class SettingsView(SalesView):
 
     def get_managed(self, inventory_uuid):
         """The inventory and its saved settings, if the user may change them."""
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(self.request, inventory_uuid)
         sales, _ = SalesSettings.objects.get_or_create(inventory=inventory)
         if not sales.permissions(self.request.user)["can_manage"]:
             raise api_error(ApiError.SALES_OWNER_ONLY)
         return inventory, sales
 
     def get(self, request, inventory_uuid):
-        return self.respond_with(self.get_inventory(inventory_uuid))
+        return self.respond_with(self.get_inventory(self.request, inventory_uuid))
 
     def patch(self, request, inventory_uuid):
         inventory, sales = self.get_managed(inventory_uuid)
+        self.require_role(inventory, publishing_action(request.data, NOT_PUBLIC))
         serializer = SalesSettingsSerializer(sales, data=request.data, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
         if serializer.validated_data.get("requests_enabled") and not sales.requests_enabled:
@@ -138,6 +148,7 @@ class PublicLinkView(SettingsView):
     """
 
     http_method_names = ("put", "delete", "options")
+    required_action: ClassVar[dict[str, str]] = {"PUT": "publish", "DELETE": "edit"}
 
     def put(self, request, inventory_uuid):
         inventory, sales = self.get_managed(inventory_uuid)
@@ -169,6 +180,8 @@ class OwnerView(SettingsView):
 class NewLinkView(OwnerView):
     """Replaces the public link; the old one stops working at once."""
 
+    required_action = "publish"
+
     def post(self, request, inventory_uuid):
         inventory, sales = self.get_owned(inventory_uuid)
         sales.replace_link()
@@ -193,7 +206,7 @@ class TakeOverView(SettingsView):
     http_method_names = ("post", "options")
 
     def post(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(self.request, inventory_uuid)
         serializer = TakeOverSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         sales = settings_of(inventory)
@@ -210,9 +223,10 @@ class ViewCountsView(SettingsView):
     """How often the public page was looked at. DELETE forgets it, for whoever manages the page."""
 
     http_method_names = ("get", "delete", "head", "options")
+    required_action: ClassVar[dict[str, str]] = {"GET": "read", "DELETE": "publish"}
 
     def get(self, request, inventory_uuid):
-        return Response(view_totals(self.get_inventory(inventory_uuid).pk))
+        return Response(view_totals(self.get_inventory(self.request, inventory_uuid).pk))
 
     def delete(self, request, inventory_uuid):
         inventory, _ = self.get_managed(inventory_uuid)
@@ -224,7 +238,7 @@ class OfferListView(SalesView):
     """The articles of an inventory that are for sale, without those a sale has ended."""
 
     def get(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(self.request, inventory_uuid)
         offers = Offer.objects.current().filter(inventory=inventory, ended_at__isnull=True)
         offers = offers.select_related("entry").prefetch_related("holds__created_by", "holds__request_item")
         manufacturers, categories, tags = all_values(inventory.pk, offered_entries(inventory.pk))
@@ -244,7 +258,7 @@ class SaleListView(SalesView):
     """What was sold from an inventory, the latest first."""
 
     def get(self, request, inventory_uuid):
-        inventory = self.get_inventory(inventory_uuid)
+        inventory = self.get_inventory(self.request, inventory_uuid)
         sales = Sale.objects.filter(inventory=inventory).select_related("entry")
         return Response(self.sale_data(sales.prefetch_related("items__entry", "items__pieces", "pieces"), inventory, many=True))
 
@@ -306,6 +320,8 @@ class SellView(SalesView):
     ``pieces`` are the recorded ones among them, if there are any. GET lists those to choose from.
     """
 
+    required_action = "edit"
+
     def get(self, request, entry_uuid):
         entry = self.get_article(entry_uuid)
         self.require_can_offer(entry.inventory)
@@ -345,15 +361,17 @@ class HoldsView(SalesView):
 class HoldView(SalesView):
     """DELETE releases held pieces or kits."""
 
+    required_action = "edit"
+
     def get_hold(self, hold_id):
-        inventories = self.request.user.inventories.all()
+        inventories = self.get_accessible_inventories()
         single = Offer.objects.current().filter(inventory__in=inventories)
         held = get_object_or_404(
             Hold.objects.filter(Q(offer__in=single) | Q(kit_offer__inventory__in=inventories))
             .select_related("offer__inventory", "kit_offer__inventory", "request_item"),
             pk=hold_id,
         )
-        inventory = (held.offer or held.kit_offer).inventory
+        inventory = self.require_role((held.offer or held.kit_offer).inventory)
         # The buyer was told who decides about the request.
         if hasattr(held, "request_item"):
             require_can_decide(inventory, self.request.user)
@@ -398,18 +416,20 @@ class KitListView(SalesView):
     """The kits of an inventory with their offers. Empty while no enabled module lends kits."""
 
     def get(self, request, inventory_uuid):
-        return Response(ListedKitSerializer(listed_kits(self.get_inventory(inventory_uuid).pk), many=True).data)
+        return Response(ListedKitSerializer(listed_kits(self.get_inventory(self.request, inventory_uuid).pk), many=True).data)
 
 
 class KitView(SalesView):
     """One kit: PUT offers it or replaces its offer, DELETE takes it off sale."""
+
+    required_action = "edit"
 
     def get_kit_inventory(self, kit_id):
         """The inventory of a kit, also of one that is gone but still has an offer."""
         kits = lending.kits(pks=[kit_id])
         offer = KitOffer.objects.filter(pk=kit_id).first()
         found = kits[0] if kits else offer
-        inventory = self.get_inventory(found.inventory_id if found else None)
+        inventory = self.get_inventory(self.request, found.inventory_id if found else None)
         self.require_can_offer(inventory)
         return inventory
 
@@ -485,7 +505,10 @@ class UndoSaleView(SalesView):
     """Delete a sale and put the pieces back into the stock."""
 
     def post(self, request, sale_id):
-        sale = get_object_or_404(Sale.objects.select_related("inventory"), pk=sale_id, inventory__users=request.user)
+        sales = Sale.objects.select_related("inventory")
+        sale = self.require_role(
+            get_object_or_404(sales, pk=sale_id, inventory__in=self.get_accessible_inventories()),
+        )
         self.require_can_offer(sale.inventory)
         undo(sale)
         return Response(status=204)
@@ -495,8 +518,10 @@ class CostView(SalesView):
     """Calculate again what a sale had cost, with the purchases as they are now. For members who may see it."""
 
     def post(self, request, sale_id):
-        sales = Sale.objects.select_related("inventory", "entry").filter(inventory__users=request.user)
-        sale = get_object_or_404(sales, pk=sale_id)
+        sales = Sale.objects.select_related("inventory", "entry").filter(
+            inventory__in=self.get_accessible_inventories(),
+        )
+        sale = self.require_role(get_object_or_404(sales, pk=sale_id))
         if not may_see_costs(request, sale.inventory):
             raise api_error(ApiError.SALES_COSTS_HIDDEN)
         calculate_costs_again(sale)

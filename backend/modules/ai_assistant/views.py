@@ -3,7 +3,6 @@ import logging
 import math
 from datetime import date
 
-from django.shortcuts import get_object_or_404
 from rest_framework import serializers, viewsets
 from rest_framework.exceptions import APIException, NotFound
 from rest_framework.permissions import IsAuthenticated
@@ -11,9 +10,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from account_auth.role_views import READ_ADMIN, InventoryAccessMixin
 from inventory.entry_events import Source, entry_changes_by
-from inventory.models import ArticleCategory, CategoryField, Inventory
-from inventory.permissions import IsInventoryMember
+from inventory.models import ArticleCategory, CategoryField
 from third_party_providers.models import ThirdPartyProvider
 
 from .models import AIAssistantSettings
@@ -26,15 +25,16 @@ MAX_TOOL_CALL_ROUNDS = 10
 MAX_EMPTY_REPLIES = 2
 
 
-class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
+class LLMChatView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.ViewSet):
+    """Every member can ask. What the chat can do for them depends on their role, see inventory_tools.py."""
+
     api_key_scope = "write"
-    permission_classes = (IsAuthenticated, IsInventoryMember)
+    required_action = "read"
+    permission_classes = (IsAuthenticated,)
 
     def create(self, request):
         inventory_uuid = serializers.UUIDField().run_validation(request.data.get("inventory"))
-        inventory = Inventory.objects.filter(users=request.user, uuid=inventory_uuid).first()
-        if inventory is None:
-            raise NotFound("Inventory not found.")
+        inventory = self.get_inventory(request, inventory_uuid)
         provider_uuid = serializers.UUIDField().run_validation(request.data.get("provider"))
         provider = ThirdPartyProvider.objects.filter(inventory=inventory, uuid=provider_uuid, type="llm").first()
         if provider is None:
@@ -63,8 +63,8 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
         try:
             from ai_features.llm.main import generate_reply
 
-            from .inventory_tools import execute_inventory_tool, inventory_tool_specs
-            tools = inventory_tool_specs()
+            from .inventory_tools import execute_inventory_tool, tool_specs_for
+            tools = tool_specs_for(inventory, request.user)
             searched_entries = {}
             created_entries = {}
             changed = False
@@ -146,16 +146,22 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
         return Response({"reply": reply.strip(), "entries": list(entries.values())})
 
 
-class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, APIView):
+class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    """Admins change the settings. The others can read them if members_see_settings is on."""
+
     api_key_scope = "admin"
+    required_action = READ_ADMIN
     permission_classes = (IsAuthenticated,)
 
     def get_settings(self, request, inventory_uuid):
-        inventory = get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         settings_obj, _ = AIAssistantSettings.objects.get_or_create(inventory=inventory)
         return inventory, settings_obj
 
     def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(request, inventory_uuid)
+        if not AIAssistantSettings.objects.filter(inventory=inventory, members_see_settings=True).exists():
+            self.require_role(inventory, "admin")
         inventory, settings_obj = self.get_settings(request, inventory_uuid)
         return Response(AIAssistantSettingsSerializer(settings_obj, context={"request": request, "inventory": inventory}).data)
 
@@ -167,15 +173,14 @@ class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         return Response(serializer.data)
 
 
-class AIQuickCreationView(StandardOrAPIKeyAuthMixin, APIView):
+class AIQuickCreationView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     api_key_scope = "write"
+    required_action = "edit"
     permission_classes = (IsAuthenticated,)
 
     def post(self, request):
         inventory_uuid = serializers.UUIDField().run_validation(request.data.get("inventory"))
-        inventory = request.user.inventories.filter(uuid=inventory_uuid).first()
-        if inventory is None:
-            raise NotFound("Inventory not found.")
+        inventory = self.get_inventory(request, inventory_uuid)
 
         settings_obj = getattr(inventory, "ai_assistant_settings", None)
         provider = settings_obj.quick_creation_provider if settings_obj else None

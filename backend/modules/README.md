@@ -88,7 +88,7 @@ together with core and don't name it. A module from outside names the version it
 was written for, and the later additions it needs:
 
 ```json
-"api": 1,
+"api": 2,
 "requires": ["some-addition"]
 ```
 
@@ -191,6 +191,46 @@ Apply module migrations with `python manage.py migrate` after installing a new
 module. Disabling a module hides its frontend and API routes; its database
 tables and data are retained.
 
+## Roles of the members
+
+Members of an inventory are Viewer, Borrower, Editor or Admin. A view asks for an
+action, never for a role: `read`, `borrow`, `edit` or `admin`, and `publish` for
+what people without an account can see (`account_auth/roles.py`).
+
+```python
+from account_auth.role_views import READ_EDIT, InventoryAccessMixin
+
+class ThingView(InventoryAccessMixin, APIView):
+    required_action = READ_EDIT
+
+    def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(request, inventory_uuid)
+```
+
+The declaration alone refuses nobody: call `get_inventory()`, or look something up in
+`get_accessible_inventories()` and pass it to `require_role()`. Without a
+declaration a view needs `admin`. Each module has one request for every route in
+`tests/role_examples.py`, which is sent with every role. A route that is missing
+there fails the tests.
+
+A view that is about no inventory, or that everybody may open without an account,
+says why it needs no role: `without_role = "the user's own settings"`. For modules
+from outside, a system check (`modules.E005`) fails if a view has neither. It can't
+see whether the view asks for the role as well, but every answer without that is
+an error in the log.
+
+In the frontend, `useCan("edit", inventoryUuid)` from `@/hooks/use-can` says whether
+to show a button, and `useAccess()` is the same as a function, for lists. The server
+refuses in any case. `registerPage()`, `registerSettingPage()` and
+`registerListAction()` take an `action`: without it, everybody sees a page, only
+Admins a page of the settings, and an action for a selection needs `edit`.
+
+Before an Admin lowers the role of a member or removes them, they see what depends on
+that person. A module names such things, and what of them is public, with
+`register_member_things()` (`modules/member_things.py`).
+
+The rules and the reasons for them are in [`dev-docs/roles.md`](../../dev-docs/roles.md).
+
 ## Availability of entries
 
 A module can show whether an entry is available or lent out without importing
@@ -266,7 +306,6 @@ lent_pieces([entry.pk])  # {entry.pk: 2}, empty if nothing is lent out
 
 Loans answers through `register_lent_provider()`, and only while it is enabled.
 Reserved pieces and those held for a buyer are still there, so they don't count.
-A module from outside lists `lent-pieces` under `requires`.
 
 ## Pieces that got lost
 
@@ -288,7 +327,6 @@ for a page that says what will happen.
 
 Purchases answers through `register_losses_provider()` with a disposal that has the reason "lost", for members who
 may record purchases, and only while it is enabled.
-A module from outside lists `losses` under `requires`.
 
 ## Pieces held for buyers
 
@@ -327,8 +365,9 @@ register_export_columns("<module-name>", ("weight",), weights)
 ```
 
 `weights(user, inventory)` returns `{entry.pk: {"weight": 2}}`, or `None` if this
-user may not have the columns. Every member can export an inventory, so check the
-access there. An export with an API key has no columns of modules.
+user may not have the columns. Members can export an inventory from Editor up, so
+check there if your module is stricter. An export with an API key has no columns
+of modules.
 
 ## Metrics
 
@@ -349,7 +388,7 @@ enough for your numbers.
 A module that only needs a few settings doesn't need a model, an API or a form
 for them. It lists them in `module.json`, for the whole instance
 (administrators change them in the instance settings, next to the module) or for
-each inventory (its members change them in the inventory settings):
+each inventory (its Admins change them in the inventory settings):
 
 ```json
 "settings": {
@@ -400,16 +439,17 @@ A kind that concerns the whole instance and not one inventory is registered with
 `about_inventory=False`, so the webhooks of inventories don't offer it.
 
 ```python
+from account_auth.roles import members_who_may
 from account_auth.services import notify_users
 
 notify_users(
-    inventory.users.all(), kind="<kind>", title="...", message="...", link="/app/...",
+    members_who_may("edit", inventory), kind="<kind>", title="...", message="...", link="/app/...",
     inventory=inventory, entry=entry,
 )
 ```
 
 Call it once for everyone, not once per person, so that it counts as one event.
-`inventory` also tells the webhooks of the inventory, which every member can see.
+`inventory` also tells the webhooks of the inventory, which its Admins can see.
 Leave it out for something the other members shouldn't hear about.
 With a `source_key`, people who already have the notification get it updated
 instead of a second one. `create_notification()` is for a single person.
@@ -450,9 +490,9 @@ Attachments and further photos are in `changes` as `attachments` and `photos`, b
 only those that are new, gone or different. The name of an attachment can be personal:
 don't pass it on, and don't store it without asking.
 
-Core stores these events as the history of the entry, which every member of the
-inventory can see. A module whose data not every member may see doesn't put it into
-the entry.
+Core stores these events as the history of the entry, which members see from Editor
+up, or all of them if the inventory allows it. A module whose data not every
+member may see doesn't put it into the entry.
 
 A module that changes entries itself without `InventoryEntrySerializer` wraps the
 change, so that the others hear about it:
@@ -466,8 +506,7 @@ with track_entry_changes(entry):
 ```
 
 Tags, barcodes, field values, attachments and further photos are only compared if they
-are named: `track_entry_changes(entry, ["attachments"])`. A module from outside that names
-`attachments` or `photos` requires `entry-event-files`.
+are named: `track_entry_changes(entry, ["attachments"])`.
 
 Who did it comes from the request. Only code without one names the person, with
 `entry_changes_by(user, source)`.
@@ -624,7 +663,6 @@ hand over `kept`, with a label and the `values` the module needs to do the same
 again. For each further code, the component is then rendered with
 `repeat.values`: it does the same at once, shows no buttons, asks only what it
 can't do without, and always ends with `onDone` or `repeat.onStop`.
-A module from outside lists `scan-actions` under `requires`, too.
 
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the

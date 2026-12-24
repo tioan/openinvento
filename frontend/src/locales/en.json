@@ -37,7 +37,10 @@
   },
   "apiErrors": {
     "tooManyRequests": "Too many requests. Please try again later.",
-    "tooManyRequestsIn": "Too many requests. Try again in {{seconds}} seconds."
+    "tooManyRequestsIn": "Too many requests. Try again in {{seconds}} seconds.",
+    "roleInsufficient": "Your role doesn't allow this. It needs {{role}}.",
+    "lastInventoryAdmin": "The inventory needs at least one Admin while it has other members. Make somebody else Admin first.",
+    "managedRoleForbidden": "The role of this member comes from a single sign-on group. Change the groups at the identity provider."
   },
   "areas": {
     "areaName": "Area name",
@@ -1305,7 +1308,9 @@
       "remindersHint": "You get a notification before the first day of your reservation and before your loan is due, and one when it is overdue. This applies to every member of this inventory.",
       "remindersOff": "Off",
       "showNames": "Show who lends and reserves",
-      "showNamesHint": "Members of this inventory see the names behind the loans, reservations and problems of others. Notes on loans and reservations always stay private."
+      "showNamesHint": "Members of this inventory see the names behind the loans, reservations and problems of others. Notes on loans and reservations always stay private.",
+      "onlyOwnReturns": "Members only give back their own things",
+      "onlyOwnReturnsHint": "Otherwise whoever may edit entries can also return what others borrowed and cancel their reservations. The others get a notification. Things of somebody who left can always be given back."
     },
     "title": "Loans",
     "unknownItem": "Inventory item",
@@ -1529,7 +1534,9 @@
         "purchase_request": "Requests to buy something",
         "reservation_start": "Your reservation starts soon",
         "stocktake_due": "An area should be checked again",
-        "update_available": "New versions of OpenInvento (administrators)"
+        "update_available": "New versions of OpenInvento (administrators)",
+        "loan_returned": "Your loan was given back by somebody else",
+        "reservation_cancelled": "Your reservation was cancelled by somebody else"
       },
       "kindsTitle": "What you get here",
       "lastFailed": "The last notification couldn't be sent: {{error}}",
@@ -1600,7 +1607,7 @@
       "settings": {
         "interval": {
           "label": "Remind of areas that weren’t checked for",
-          "description": "The members get a notification for each area. An area counts as checked when a stocktake of all of it was finished.",
+          "description": "Members who may edit entries get a notification for each area. An area counts as checked when a stocktake of all of it was finished.",
           "options": {
             "off": "Don’t remind",
             "1": "A month",
@@ -1609,6 +1616,10 @@
             "12": "A year",
             "24": "2 years"
           }
+        },
+        "only_admins_start": {
+          "label": "Only Admins start and finish a stocktake",
+          "description": "Editors still tick off, move, count and mark as lost."
         }
       }
     }
@@ -2014,7 +2025,8 @@
     "setUp": {
       "confirm": "Set up purchases",
       "owner": "You become the owner. Only you see the purchases, prices and receipts until you allow other members in the inventory settings.",
-      "title": "Set up purchases"
+      "title": "Set up purchases",
+      "byAdmin": "Purchases aren't set up in this inventory yet. An Admin can do that."
     },
     "settings": {
       "allMembers": "All members",
@@ -2821,6 +2833,7 @@
       "save": "Save filter",
       "shared": "For all members",
       "sharedBy": "{{name}}, shared by {{owner}}",
+      "mustUnshare": "Your role doesn't allow sharing filters any more. Switch this off to change the filter.",
       "sharedHint": "All members of the inventory see it. Only you can change or delete it.",
       "title": "Save filter"
     },
@@ -3096,7 +3109,9 @@
         "quickCreationProvider": "AI Quick Creation LLM provider",
         "quickCreationProviderRequired": "Choose a provider here to complete AI Quick Creation setup.",
         "quickCreationTitle": "AI Quick Creation",
-        "title": "AI Chat and AI Quick Creation"
+        "title": "AI Chat and AI Quick Creation",
+        "membersSee": "Also for members who aren't Admins",
+        "membersSeeDescription": "AI Chat and AI Quick Creation only show up for them with this switch, because they need to read these settings. Only Admins change them."
       },
       "commercialPurchases": "This inventory has commercial purchases, so it can’t be deleted, and its last member can’t leave. The owner of the purchases can switch them to private in their settings first.",
       "copyInventoryId": "Copy inventory ID",
@@ -3519,5 +3534,83 @@
     "withdraw": "Withdraw request",
     "withdrawConfirm": "Withdraw the request? It is deleted, together with your details.",
     "yourAnswer": "Answer:"
+  },
+  "roles": {
+    "role": "Role",
+    "viewer": {
+      "name": "Viewer",
+      "description": "Sees and searches everything, and can export search results."
+    },
+    "borrower": {
+      "name": "Borrower",
+      "description": "Also borrows, reserves and gives back in their own name."
+    },
+    "editor": {
+      "name": "Editor",
+      "description": "Also creates, changes and moves entries, and works with stock, photos and labels."
+    },
+    "admin": {
+      "name": "Admin",
+      "description": "Also deletes entries and manages categories, members and settings."
+    },
+    "borrowerWithoutLoans": "While the loans module is off, this is the same as Viewer.",
+    "change": "Change role of {{name}}: {{role}}",
+    "dialogTitle": "Role of {{name}}",
+    "dialogDescription": "Each role includes the ones above it.",
+    "save": "Save role",
+    "cancel": "Cancel",
+    "leave": "Leave",
+    "leaveConfirm": "Leave the inventory {{name}}? If you are its last member, it is deleted with all contents.",
+    "ending": "With this role, {{name}} no longer owns:",
+    "removing": "This depends on this person:",
+    "ownRole": "This is your own role. Only another Admin can give it back to you.",
+    "things": {
+      "public_collection_one": "{{count}} public collection",
+      "public_collection_other": "{{count}} public collections",
+      "public_sales_page_one": "the public sales page",
+      "public_sales_page_other": "{{count}} public sales pages",
+      "public_page_one": "{{count}} public contact page",
+      "public_page_other": "{{count}} public contact pages",
+      "purchases_one": "the purchases of the inventory",
+      "purchases_other": "the purchases of {{count}} inventories",
+      "open_loan_one": "{{count}} open loan",
+      "open_loan_other": "{{count}} open loans"
+    },
+    "settings": {
+      "title": "What the roles may do",
+      "newMemberRole": "Role for new members",
+      "newMemberRoleDescription": "Is preselected when you add a person. You can still choose another role each time.",
+      "editors_delete": {
+        "label": "Editors may delete entries",
+        "description": "Also moves entries into another inventory. Otherwise only Admins do."
+      },
+      "borrowers_take_stock": {
+        "label": "Borrowers may take pieces out of the stock",
+        "description": "They can't add any, but can undo what they just took. Pieces with a serial number stay with Editors."
+      },
+      "everybody_sees_history": {
+        "label": "Everybody sees the history",
+        "description": "With the names of those who changed something. Otherwise Editors see the history of an entry, and only Admins that of the inventory."
+      },
+      "only_admins_publish": {
+        "label": "Only Admins make things public",
+        "description": "Collections, the sales page and contact pages. Otherwise Editors can too. Closing something is always possible. Editors still fill what is public already."
+      },
+      "publicThings_one": "{{count}} thing is public that doesn't belong to an Admin. The switch doesn't close it:",
+      "publicThings_other": "{{count}} things are public that don't belong to an Admin. The switch doesn't close them:",
+      "publicMore_one": "and {{count}} more",
+      "publicMore_other": "and {{count}} more"
+    },
+    "withoutAdmin": {
+      "title": "Inventories without an Admin",
+      "description": "Nobody can manage these inventories any more, for example because an account was deleted. Choose a member as Admin.",
+      "select": "New Admin of {{name}}",
+      "choose": "Choose a member",
+      "save": "Make Admin",
+      "failed": "The Admin could not be set.",
+      "fromGroups": "The roles here come from single sign-on groups. Add somebody to a group with the Admin role at the identity provider."
+    },
+    "fromGroups": "Their roles come from their groups, too, and are set again at every login.",
+    "pageRefused": "Your role doesn't allow this page."
   }
 }

@@ -4,6 +4,7 @@ import { Link } from "react-router"
 import { EyeIcon, EyeOffIcon, PackageOpenIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { useCan } from "@/hooks/use-can"
 
 import { collectionsApi, type CollectionDetail, type KitCandidate } from "./api"
 import { kitContents } from "./request-items"
@@ -21,6 +22,7 @@ export default function KitsSection({ collection, busy, run }: KitsSectionProps)
   const [picked, setPicked] = useState("")
   const { uuid, kits, permissions } = collection
   const canEdit = permissions.can_edit
+  const canPublish = useCan("publish", collection.inventory)
 
   useEffect(() => {
     if (!canEdit) return
@@ -75,7 +77,7 @@ export default function KitsSection({ collection, busy, run }: KitsSectionProps)
                     {t("collections.fromCollection", { name: kit.from_collection.name })}
                   </Link>
                 ) : <span className="flex shrink-0">
-                  {permissions.is_owner && (
+                  {permissions.is_owner && (canPublish || !kit.hidden) && (
                     <Button type="button" variant="ghost" size="icon" disabled={busy} title={visibility} aria-label={visibility} onClick={() => void run(() => collectionsApi.setKitHidden(uuid, kit.id, !kit.hidden), "collections.errors.hide")}>
                       {kit.hidden ? <EyeOffIcon /> : <EyeIcon />}
                     </Button>

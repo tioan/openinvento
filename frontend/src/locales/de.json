@@ -37,7 +37,10 @@
   },
   "apiErrors": {
     "tooManyRequests": "Zu viele Anfragen. Versuche es später erneut.",
-    "tooManyRequestsIn": "Zu viele Anfragen. Versuche es in {{seconds}} Sekunden erneut."
+    "tooManyRequestsIn": "Zu viele Anfragen. Versuche es in {{seconds}} Sekunden erneut.",
+    "roleInsufficient": "Deine Rolle erlaubt das nicht. Nötig ist: {{role}}.",
+    "lastInventoryAdmin": "Das Inventar braucht mindestens einen Admin, solange es weitere Mitglieder hat. Mach zuerst jemand anderen zum Admin.",
+    "managedRoleForbidden": "Die Rolle dieses Mitglieds kommt aus einer Single-Sign-on-Gruppe. Ändere die Gruppen beim Identitätsanbieter."
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -1305,7 +1308,9 @@
       "remindersHint": "Du bekommst eine Benachrichtigung vor dem ersten Tag deiner Reservierung und bevor deine Ausleihe fällig ist, und eine, wenn sie überfällig ist. Das gilt für alle Mitglieder dieses Inventars.",
       "remindersOff": "Aus",
       "showNames": "Zeigen, wer verleiht und reserviert",
-      "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat."
+      "showNamesHint": "Mitglieder dieses Inventars sehen die Namen zu den Ausleihen, Reservierungen und Problemen anderer. Notizen zu Ausleihen und Reservierungen bleiben immer privat.",
+      "onlyOwnReturns": "Mitglieder geben nur eigene Sachen zurück",
+      "onlyOwnReturnsHint": "Sonst kann, wer Einträge bearbeiten darf, auch Ausleihen anderer zurückgeben und ihre Reservierungen stornieren. Die Betroffenen bekommen eine Benachrichtigung. Sachen von ausgetretenen Mitgliedern lassen sich immer zurückgeben."
     },
     "title": "Ausleihen",
     "unknownItem": "Inventarobjekt",
@@ -1529,7 +1534,9 @@
         "purchase_request": "Kaufanfragen",
         "reservation_start": "Deine Reservierung beginnt bald",
         "stocktake_due": "Ein Bereich sollte wieder geprüft werden",
-        "update_available": "Neue Versionen von OpenInvento (für Administratoren)"
+        "update_available": "Neue Versionen von OpenInvento (für Administratoren)",
+        "loan_returned": "Jemand anderes hat deine Ausleihe zurückgegeben",
+        "reservation_cancelled": "Jemand anderes hat deine Reservierung storniert"
       },
       "kindsTitle": "Was du hier bekommst",
       "lastFailed": "Die letzte Benachrichtigung konnte nicht gesendet werden: {{error}}",
@@ -1600,7 +1607,7 @@
       "settings": {
         "interval": {
           "label": "An Bereiche erinnern, die so lange nicht geprüft wurden",
-          "description": "Die Mitglieder bekommen je Bereich eine Benachrichtigung. Ein Bereich gilt als geprüft, wenn eine Inventur von allem darin abgeschlossen wurde.",
+          "description": "Mitglieder, die Einträge bearbeiten dürfen, bekommen je Bereich eine Benachrichtigung. Ein Bereich gilt als geprüft, wenn eine Inventur von allem darin abgeschlossen wurde.",
           "options": {
             "off": "Nicht erinnern",
             "1": "Einen Monat",
@@ -1609,6 +1616,10 @@
             "12": "Ein Jahr",
             "24": "2 Jahre"
           }
+        },
+        "only_admins_start": {
+          "label": "Nur Admins starten und beenden eine Inventur",
+          "description": "Mit „Bearbeiten“ kann man weiterhin abhaken, verschieben, zählen und als verloren markieren."
         }
       }
     }
@@ -2014,7 +2025,8 @@
     "setUp": {
       "confirm": "Einkäufe einrichten",
       "owner": "Die Einkäufe gehören dann dir. Nur du siehst Einkäufe, Preise und Belege, bis du es anderen Mitgliedern in den Inventareinstellungen erlaubst.",
-      "title": "Einkäufe einrichten"
+      "title": "Einkäufe einrichten",
+      "byAdmin": "Die Einkäufe sind in diesem Inventar noch nicht eingerichtet. Das kann ein Admin machen."
     },
     "settings": {
       "allMembers": "Alle Mitglieder",
@@ -2821,6 +2833,7 @@
       "save": "Filter speichern",
       "shared": "Für alle Mitglieder",
       "sharedBy": "{{name}}, geteilt von {{owner}}",
+      "mustUnshare": "Deine Rolle erlaubt es nicht mehr, Filter zu teilen. Schalte das aus, um den Filter zu ändern.",
       "sharedHint": "Alle Mitglieder des Inventars sehen ihn. Nur du kannst ihn ändern oder löschen.",
       "title": "Filter speichern"
     },
@@ -3096,7 +3109,9 @@
         "quickCreationProvider": "LLM-Anbieter für KI-Schnellerstellung",
         "quickCreationProviderRequired": "Wähle hier einen Anbieter aus, um die Einrichtung der KI-Schnellerstellung abzuschließen.",
         "quickCreationTitle": "KI-Schnellerstellung",
-        "title": "KI-Chat und KI-Schnellerstellung"
+        "title": "KI-Chat und KI-Schnellerstellung",
+        "membersSee": "Auch für Mitglieder, die keine Admins sind",
+        "membersSeeDescription": "KI-Chat und KI-Schnellerfassung erscheinen für sie nur mit diesem Schalter, weil sie dafür diese Einstellungen lesen müssen. Ändern können sie nur Admins."
       },
       "commercialPurchases": "Dieses Inventar hat gewerbliche Einkäufe. Deshalb lässt es sich nicht löschen, und das letzte Mitglied kann es nicht verlassen. Der Besitzer der Einkäufe kann sie vorher in deren Einstellungen auf privat stellen.",
       "copyInventoryId": "Inventar-ID kopieren",
@@ -3519,5 +3534,83 @@
     "withdraw": "Anfrage zurückziehen",
     "withdrawConfirm": "Anfrage zurückziehen? Sie wird zusammen mit deinen Angaben gelöscht.",
     "yourAnswer": "Antwort:"
+  },
+  "roles": {
+    "role": "Rolle",
+    "viewer": {
+      "name": "Betrachten",
+      "description": "Sieht und durchsucht alles und kann Suchergebnisse exportieren."
+    },
+    "borrower": {
+      "name": "Ausleihen",
+      "description": "Leiht, reserviert und gibt zusätzlich im eigenen Namen zurück."
+    },
+    "editor": {
+      "name": "Bearbeiten",
+      "description": "Legt zusätzlich Einträge an, ändert und verschiebt sie und arbeitet mit Bestand, Fotos und Etiketten."
+    },
+    "admin": {
+      "name": "Admin",
+      "description": "Löscht zusätzlich Einträge und verwaltet Kategorien, Mitglieder und Einstellungen."
+    },
+    "borrowerWithoutLoans": "Solange das Modul Ausleihen aus ist, ist das dasselbe wie Betrachten.",
+    "change": "Rolle von {{name}} ändern: {{role}}",
+    "dialogTitle": "Rolle von {{name}}",
+    "dialogDescription": "Jede Rolle enthält die darüber.",
+    "save": "Rolle speichern",
+    "cancel": "Abbrechen",
+    "leave": "Verlassen",
+    "leaveConfirm": "Das Inventar {{name}} verlassen? Bist du das letzte Mitglied, wird es mit allen Inhalten gelöscht.",
+    "ending": "Mit dieser Rolle gehört {{name}} nicht mehr:",
+    "removing": "Das hängt an dieser Person:",
+    "ownRole": "Das ist deine eigene Rolle. Nur ein anderer Admin kann sie dir zurückgeben.",
+    "things": {
+      "public_collection_one": "{{count}} öffentliche Sammlung",
+      "public_collection_other": "{{count}} öffentliche Sammlungen",
+      "public_sales_page_one": "die öffentliche Verkaufsseite",
+      "public_sales_page_other": "{{count}} öffentliche Verkaufsseiten",
+      "public_page_one": "{{count}} öffentliche Kontaktseite",
+      "public_page_other": "{{count}} öffentliche Kontaktseiten",
+      "purchases_one": "die Einkäufe des Inventars",
+      "purchases_other": "die Einkäufe von {{count}} Inventaren",
+      "open_loan_one": "{{count}} offene Ausleihe",
+      "open_loan_other": "{{count}} offene Ausleihen"
+    },
+    "settings": {
+      "title": "Was die Rollen dürfen",
+      "newMemberRole": "Rolle für neue Mitglieder",
+      "newMemberRoleDescription": "Ist beim Hinzufügen einer Person vorausgewählt. Du kannst jedes Mal eine andere wählen.",
+      "editors_delete": {
+        "label": "Auch mit „Bearbeiten“ Einträge löschen",
+        "description": "Gilt auch für das Verschieben in ein anderes Inventar. Sonst können das nur Admins."
+      },
+      "borrowers_take_stock": {
+        "label": "Auch mit „Ausleihen“ Stücke aus dem Bestand nehmen",
+        "description": "Hinzufügen geht nicht, aber gerade Entnommenes lässt sich zurücklegen. Stücke mit Seriennummer brauchen weiterhin „Bearbeiten“."
+      },
+      "everybody_sees_history": {
+        "label": "Alle sehen den Verlauf",
+        "description": "Mit den Namen derer, die etwas geändert haben. Sonst zeigt „Bearbeiten“ den Verlauf eines Eintrags und nur Admins sehen den des Inventars."
+      },
+      "only_admins_publish": {
+        "label": "Nur Admins machen etwas öffentlich",
+        "description": "Sammlungen, die Verkaufsseite und Kontaktseiten. Sonst geht das auch mit „Bearbeiten“. Schließen ist immer möglich. Was schon öffentlich ist, füllt „Bearbeiten“ weiter."
+      },
+      "publicThings_one": "{{count}} Sache ist öffentlich und gehört keinem Admin. Der Schalter schließt sie nicht:",
+      "publicThings_other": "{{count}} Sachen sind öffentlich und gehören keinem Admin. Der Schalter schließt sie nicht:",
+      "publicMore_one": "und {{count}} weitere",
+      "publicMore_other": "und {{count}} weitere"
+    },
+    "withoutAdmin": {
+      "title": "Inventare ohne Admin",
+      "description": "Diese Inventare kann niemand mehr verwalten, zum Beispiel weil ein Konto gelöscht wurde. Wähle ein Mitglied als Admin.",
+      "select": "Neuer Admin von {{name}}",
+      "choose": "Mitglied wählen",
+      "save": "Zum Admin machen",
+      "failed": "Der Admin konnte nicht gesetzt werden.",
+      "fromGroups": "Die Rollen kommen hier aus Single-Sign-on-Gruppen. Nimm beim Identitätsanbieter jemanden in eine Gruppe mit der Rolle Admin auf."
+    },
+    "fromGroups": "Auch ihre Rollen kommen aus den Gruppen und werden bei jeder Anmeldung neu gesetzt.",
+    "pageRefused": "Deine Rolle erlaubt diese Seite nicht."
   }
 }

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from inventory.models import Inventory
+from inventory.serializers import InventoryField
 
 from .catalog import get_provider_configuration
 from .models import ThirdPartyProvider
@@ -12,18 +12,13 @@ class ThirdPartyProviderSerializer(serializers.ModelSerializer):
     api_key = serializers.CharField(write_only=True, required=False, allow_blank=False)
     model_name = serializers.CharField(max_length=200, required=False, allow_blank=True)
     api_url = serializers.URLField(max_length=500, required=False, allow_blank=True, write_only=True)
-    inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
+    inventory = InventoryField()
     has_api_key = serializers.SerializerMethodField()
 
     class Meta:
         model = ThirdPartyProvider
         fields = ("uuid", "inventory", "provider", "type", "name", "api_key", "model_name", "api_url", "has_api_key", "created_at", "updated_at")
         read_only_fields = ("uuid", "has_api_key", "created_at", "updated_at")
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        request = self.context.get("request")
-        self.fields["inventory"].queryset = request.user.inventories.all() if request and request.user.is_authenticated else Inventory.objects.none()
 
     def get_has_api_key(self, obj):
         return bool(obj.encrypted_api_key)

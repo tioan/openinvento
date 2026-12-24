@@ -14,6 +14,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type SavedFilter } from "@/utils/api/inventory"
 import { SAVED_FILTERS_CHANGED_EVENT, savedFilterPath } from "@/utils/saved-filters"
 
@@ -28,6 +29,7 @@ export function NavSavedFilters({ inventory }: { inventory: string }) {
   const { t } = useTranslation()
   const { isMobile } = useSidebar()
   const location = useLocation()
+  const canEdit = useCan("edit", inventory)
   const [filters, setFilters] = useState<SavedFilter[]>([])
   const [edited, setEdited] = useState<SavedFilter | null>(null)
 
@@ -64,7 +66,7 @@ export function NavSavedFilters({ inventory }: { inventory: string }) {
                 {saved.is_shared ? <UsersIcon /> : <BookmarkIcon />}
                 <span>{saved.name}</span>
               </SidebarMenuButton>
-              {(saved.is_own || saved.is_orphaned) && (
+              {(saved.is_own || (saved.is_orphaned && canEdit)) && (
                 <DropdownMenu>
                   <DropdownMenuTrigger render={<SidebarMenuAction showOnHover className="aria-expanded:bg-muted" />}>
                     <MoreHorizontalIcon />

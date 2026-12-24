@@ -42,7 +42,7 @@ class EntryCardTests(ChecksTestCase):
         return (checked and checked["stocktake"]["name"], missing and missing["stocktake"]["name"], running and running["name"])
 
     def test_an_article(self):
-        self.assertEqual(self.card(self.screw), {"checked": None, "missing": None, "running": None})
+        self.assertEqual(self.card(self.screw), {"checked": None, "missing": None, "running": None, "can_start": True})
         self.check(self.shelf, self.screw, days_ago=3)
         card = self.card(self.screw)
         self.assertEqual((card["checked"]["by"]["name"], card["checked"]["how"]), ("anna", "hand"))

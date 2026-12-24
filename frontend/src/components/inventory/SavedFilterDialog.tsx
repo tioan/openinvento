@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
+import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type SavedFilter } from "@/utils/api/inventory"
 import { SAVED_FILTERS_CHANGED_EVENT } from "@/utils/saved-filters"
 
@@ -29,11 +30,14 @@ export function SavedFilterDialog(props: Props) {
     inventoryApi.listSavedFilters(inventory).then((all) => { if (active) setOwn(all.filter(({ is_own }) => is_own)) }, () => undefined)
     return () => { active = false }
   }, [inventory])
+  // A filter that was shared before the role changed can only be changed once it isn't shared any more.
+  const canShare = useCan("edit", inventory)
+  const mustUnshare = shared && !canShare
   const replaced = saved ? undefined : own.find((other) => other.name === name.trim())
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!name.trim()) return
+    if (!name.trim() || mustUnshare) return
     setSubmitting(true)
     setError("")
     try {
@@ -57,13 +61,13 @@ export function SavedFilterDialog(props: Props) {
         <Input autoFocus required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
       </label>
       {replaced && <p role="status" className="text-sm text-muted-foreground">{t("search.saved.replaces")}</p>}
-      <div className="grid gap-1 text-sm">
+      {(canShare || saved?.is_shared) && <div className="grid gap-1 text-sm">
         <label className="flex cursor-pointer items-center justify-between gap-4 font-medium">
           {t("search.saved.shared")}
           <Switch checked={shared} onCheckedChange={setShared} aria-label={t("search.saved.shared")} />
         </label>
-        <p className="text-muted-foreground">{t("search.saved.sharedHint")}</p>
-      </div>
+        <p role={mustUnshare ? "status" : undefined} className="text-muted-foreground">{t(mustUnshare ? "search.saved.mustUnshare" : "search.saved.sharedHint")}</p>
+      </div>}
       {!saved && <p className="text-sm text-muted-foreground">{t("search.saved.place", { inventory: props.inventoryName })}</p>}
     </InventoryModal>
   )

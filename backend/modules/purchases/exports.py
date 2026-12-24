@@ -1,5 +1,6 @@
 """The values of articles in the export of an inventory and in the metrics, only for those who may see purchases."""
 
+from account_auth.roles import inventories_for
 from modules.more_metrics import Gauge
 
 from .access import Level, level_of, settings_of
@@ -41,7 +42,7 @@ def entry_columns(user, inventory):
 def gauges(user):
     """Answers modules/more_metrics.py, for the inventories whose purchases the user may see."""
     amounts, without_price, incomplete = [], [], []
-    for settings in PurchaseSettings.objects.filter(inventory__users=user).select_related("owner").order_by("pk"):
+    for settings in PurchaseSettings.objects.filter(inventory__in=inventories_for(user)).select_related("owner").order_by("pk"):
         if level_of(user, settings) < Level.SEE:
             continue
         total = load_values(settings).total()

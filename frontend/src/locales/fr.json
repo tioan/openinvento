@@ -695,7 +695,9 @@
       "remindersHint": "Vous recevez une notification avant le premier jour de votre réservation et avant l'échéance de votre prêt, puis une autre s'il est en retard. Cela vaut pour tous les membres de cet inventaire.",
       "remindersOff": "Désactivés",
       "showNames": "Afficher qui prête et réserve",
-      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts, réservations et problèmes des autres. Les notes des prêts et des réservations restent toujours privées."
+      "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts, réservations et problèmes des autres. Les notes des prêts et des réservations restent toujours privées.",
+      "onlyOwnReturns": "Les membres ne rendent que leurs propres emprunts",
+      "onlyOwnReturnsHint": "Sinon, toute personne pouvant modifier les entrées peut aussi rendre les emprunts des autres et annuler leurs réservations. Les personnes concernées reçoivent une notification. Les emprunts d’une personne partie peuvent toujours être rendus."
     },
     "calendar": {
       "title": "Calendrier",
@@ -1100,7 +1102,9 @@
         "purchase_request": "Demandes d’achat",
         "reservation_start": "Votre réservation commence bientôt",
         "stocktake_due": "Une zone doit être vérifiée à nouveau",
-        "update_available": "Nouvelles versions d'OpenInvento (administrateurs)"
+        "update_available": "Nouvelles versions d'OpenInvento (administrateurs)",
+        "loan_returned": "Quelqu’un d’autre a rendu votre emprunt",
+        "reservation_cancelled": "Quelqu’un d’autre a annulé votre réservation"
       },
       "kindsTitle": "Ce que vous recevez ici",
       "lastFailed": "La dernière notification n'a pas pu être envoyée : {{error}}",
@@ -1181,7 +1185,7 @@
       "settings": {
         "interval": {
           "label": "Rappeler les zones non vérifiées depuis",
-          "description": "Les membres reçoivent une notification par zone. Une zone compte comme vérifiée quand un récolement de tout son contenu est terminé.",
+          "description": "Les membres qui peuvent modifier des entrées reçoivent une notification par zone. Une zone compte comme vérifiée quand un récolement de tout son contenu est terminé.",
           "options": {
             "off": "Ne pas rappeler",
             "1": "Un mois",
@@ -1190,6 +1194,10 @@
             "12": "Un an",
             "24": "2 ans"
           }
+        },
+        "only_admins_start": {
+          "label": "Seuls les administrateurs commencent et terminent un récolement",
+          "description": "Les éditeurs peuvent toujours cocher, déplacer, compter et déclarer perdu."
         }
       }
     }
@@ -1450,6 +1458,7 @@
       "save": "Enregistrer le filtre",
       "shared": "Pour tous les membres",
       "sharedBy": "{{name}}, partagé par {{owner}}",
+      "mustUnshare": "Votre rôle ne permet plus de partager des filtres. Désactivez cette option pour modifier le filtre.",
       "sharedHint": "Tous les membres de l’inventaire le voient. Vous seul·e pouvez le modifier ou le supprimer.",
       "title": "Enregistrer le filtre"
     },
@@ -1783,7 +1792,9 @@
         "quickCreationEnableDescription": "Afficher un champ IA sur la page de création d’article.",
         "quickCreationProvider": "Fournisseur LLM pour la création rapide par IA",
         "quickCreationProviderRequired": "Choisissez un fournisseur ici pour terminer la configuration de la création rapide par IA.",
-        "quickCreationTitle": "Création rapide par IA"
+        "quickCreationTitle": "Création rapide par IA",
+        "membersSee": "Aussi pour les membres qui ne sont pas administrateurs",
+        "membersSeeDescription": "Le chat IA et la création rapide par IA ne leur apparaissent qu’avec ce réglage, car ils doivent lire ces paramètres. Seuls les administrateurs les modifient."
       },
       "mcp": {
         "title": "MCP",
@@ -2434,7 +2445,8 @@
     "setUp": {
       "confirm": "Configurer les achats",
       "owner": "Vous en devenez propriétaire. Vous seul voyez les achats, les prix et les justificatifs, jusqu’à ce que vous autorisiez d’autres membres dans les réglages de l’inventaire.",
-      "title": "Configurer les achats"
+      "title": "Configurer les achats",
+      "byAdmin": "Les achats ne sont pas encore configurés dans cet inventaire. Un administrateur peut le faire."
     },
     "settings": {
       "allMembers": "Tous les membres",
@@ -3393,7 +3405,10 @@
   },
   "apiErrors": {
     "tooManyRequests": "Trop de requêtes. Veuillez réessayer plus tard.",
-    "tooManyRequestsIn": "Trop de requêtes. Réessayez dans {{seconds}} secondes."
+    "tooManyRequestsIn": "Trop de requêtes. Réessayez dans {{seconds}} secondes.",
+    "roleInsufficient": "Votre rôle ne le permet pas. Il faut : {{role}}.",
+    "lastInventoryAdmin": "L'inventaire a besoin d'au moins un administrateur tant qu'il a d'autres membres. Nommez d'abord quelqu'un d'autre.",
+    "managedRoleForbidden": "Le rôle de ce membre provient d’un groupe d’authentification unique. Modifiez les groupes chez le fournisseur d’identité."
   },
   "inventoryMove": {
     "errors": {
@@ -3519,5 +3534,83 @@
     },
     "title": "Historique",
     "yes": "Oui"
+  },
+  "roles": {
+    "role": "Rôle",
+    "viewer": {
+      "name": "Lecteur",
+      "description": "Voit et recherche tout, et peut exporter les résultats de recherche."
+    },
+    "borrower": {
+      "name": "Emprunteur",
+      "description": "Emprunte, réserve et rend aussi en son propre nom."
+    },
+    "editor": {
+      "name": "Éditeur",
+      "description": "Crée, modifie et déplace aussi des entrées, et gère stock, photos et étiquettes."
+    },
+    "admin": {
+      "name": "Administrateur",
+      "description": "Supprime aussi des entrées et gère catégories, membres et paramètres."
+    },
+    "borrowerWithoutLoans": "Tant que le module de prêts est désactivé, cela équivaut à Lecteur.",
+    "change": "Changer le rôle de {{name}} : {{role}}",
+    "dialogTitle": "Rôle de {{name}}",
+    "dialogDescription": "Chaque rôle comprend les précédents.",
+    "save": "Enregistrer le rôle",
+    "cancel": "Annuler",
+    "leave": "Quitter",
+    "leaveConfirm": "Quitter l'inventaire {{name}} ? Si vous en êtes le dernier membre, il est supprimé avec tout son contenu.",
+    "ending": "Avec ce rôle, {{name}} ne possède plus :",
+    "removing": "Ceci dépend de cette personne :",
+    "ownRole": "C'est votre propre rôle. Seul un autre administrateur peut vous le rendre.",
+    "things": {
+      "public_collection_one": "{{count}} collection publique",
+      "public_collection_other": "{{count}} collections publiques",
+      "public_sales_page_one": "la page de vente publique",
+      "public_sales_page_other": "{{count}} pages de vente publiques",
+      "public_page_one": "{{count}} page de contact publique",
+      "public_page_other": "{{count}} pages de contact publiques",
+      "purchases_one": "les achats de l'inventaire",
+      "purchases_other": "les achats de {{count}} inventaires",
+      "open_loan_one": "{{count}} prêt en cours",
+      "open_loan_other": "{{count}} prêts en cours"
+    },
+    "settings": {
+      "title": "Ce que les rôles peuvent faire",
+      "newMemberRole": "Rôle des nouveaux membres",
+      "newMemberRoleDescription": "Il est présélectionné quand vous ajoutez une personne. Vous pouvez en choisir un autre à chaque fois.",
+      "editors_delete": {
+        "label": "Les éditeurs peuvent supprimer des entrées",
+        "description": "Aussi les déplacer vers un autre inventaire. Sinon, seuls les administrateurs."
+      },
+      "borrowers_take_stock": {
+        "label": "Les emprunteurs peuvent retirer des pièces du stock",
+        "description": "Ils ne peuvent pas en ajouter, mais annuler ce qu'ils viennent de retirer. Les pièces avec numéro de série restent aux éditeurs."
+      },
+      "everybody_sees_history": {
+        "label": "Tout le monde voit l'historique",
+        "description": "Avec les noms de ceux qui ont modifié quelque chose. Sinon, les éditeurs voient l'historique d'une entrée et seuls les administrateurs celui de l'inventaire."
+      },
+      "only_admins_publish": {
+        "label": "Seuls les administrateurs rendent public",
+        "description": "Collections, page de vente et pages de contact. Sinon, les éditeurs aussi. Fermer reste toujours possible. Les éditeurs continuent de compléter ce qui est déjà public."
+      },
+      "publicThings_one": "{{count}} élément est public et n'appartient pas à un administrateur. Le réglage ne le ferme pas :",
+      "publicThings_other": "{{count}} éléments sont publics et n'appartiennent pas à un administrateur. Le réglage ne les ferme pas :",
+      "publicMore_one": "et {{count}} de plus",
+      "publicMore_other": "et {{count}} de plus"
+    },
+    "withoutAdmin": {
+      "title": "Inventaires sans administrateur",
+      "description": "Personne ne peut plus gérer ces inventaires, par exemple parce qu'un compte a été supprimé. Choisissez un membre comme administrateur.",
+      "select": "Nouvel administrateur de {{name}}",
+      "choose": "Choisir un membre",
+      "save": "Nommer administrateur",
+      "failed": "L'administrateur n'a pas pu être nommé.",
+      "fromGroups": "Ici, les rôles proviennent de groupes d’authentification unique. Ajoutez une personne à un groupe ayant le rôle d’administrateur chez le fournisseur d’identité."
+    },
+    "fromGroups": "Leurs rôles proviennent aussi des groupes et sont redéfinis à chaque connexion.",
+    "pageRefused": "Votre rôle ne permet pas cette page."
   }
 }

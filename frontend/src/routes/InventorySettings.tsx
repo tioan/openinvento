@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router"
-import { ArrowLeft, Blocks, Copy, Download, KeyRound, Plus, Settings2, ShieldCheck, Trash2, TriangleAlert, UserMinus, UserPlus, Users, Database, History, QrCode, Plug, Tags } from "lucide-react"
+import { ArrowLeft, Blocks, Copy, Download, KeyRound, Plus, Settings2, Trash2, TriangleAlert, Users, Database, History, QrCode, Plug, Tags } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
 import { Button } from "@/components/ui/button"
@@ -21,15 +21,21 @@ import {
   inventoryApi,
   setAvailableInventories,
   type Inventory,
+  type InventoryAction,
   type InventoryMembership,
+  type InventoryRole,
+  type InventoryUser,
   type LabelCodeGrouping,
   type ThirdPartyProviderConfiguration,
+  memberThingKeys,
 } from "@/utils/api/inventory"
 import { Input } from "@/components/ui/input"
+import { MembersSection } from "@/components/inventory-settings/MembersSection"
 import InventoryHistorySection from "@/components/inventory-settings/InventoryHistorySection"
 import { InventoryImportSection } from "@/components/inventory/InventoryImportSection"
 import { getCurrentSession } from "@/utils/api/auth"
-import { ApiError } from "@/utils/api/base"
+import { getErrorCode } from "@/utils/api/base"
+import { useAccess } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { LABEL_CODE_GROUPINGS, formatLabelCode } from "@/utils/label-code"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
@@ -43,9 +49,10 @@ export default function InventorySettingsPage() {
   const { section } = useParams<{ section?: string }>()
   const { selectedInventoryUuid } = useSelectedInventory()
   const [membership, setMembership] = useState<InventoryMembership | null>(null)
+  const can = useAccess()
   const [isAdmin, setIsAdmin] = useState(false)
+  const [ownUuid, setOwnUuid] = useState<string | null>(null)
   const [inventoryName, setInventoryName] = useState("")
-  const [selectedUser, setSelectedUser] = useState("")
   const [nameChanged, setNameChanged] = useState(false)
   // The page is loading until the settings of the selected inventory have been fetched once.
   const [loadedInventoryUuid, setLoadedInventoryUuid] = useState<string | null | undefined>(undefined)
@@ -106,7 +113,10 @@ export default function InventorySettingsPage() {
       // Only the admin-only controls need the session, so a slow or failed request does not block the page.
       void getCurrentSession()
         .catch(() => null)
-        .then((session) => setIsAdmin(Boolean(session?.user?.is_superuser)))
+        .then((session) => {
+          setIsAdmin(Boolean(session?.user?.is_superuser))
+          setOwnUuid(session?.user?.uuid ?? null)
+        })
     }, (reason: unknown) => {
       setError(reason instanceof Error ? reason.message : t("settings.inventory.loadError"))
     }).finally(() => setLoadedInventoryUuid(inventoryUuid))
@@ -223,12 +233,11 @@ export default function InventorySettingsPage() {
     return () => window.clearTimeout(timeout)
   }, [inventoryName, membership, nameChanged, t])
 
-  async function addMember() {
-    if (!membership || !selectedUser) return
+  async function addMember(user: string, role: InventoryRole) {
+    if (!membership) return
     setSaving(true)
     try {
-      await inventoryApi.addMember(membership.inventory.uuid, selectedUser)
-      setSelectedUser("")
+      await inventoryApi.addMember(membership.inventory.uuid, user, role)
       await load()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("settings.inventory.saveError"))
@@ -239,16 +248,28 @@ export default function InventorySettingsPage() {
 
   // The inventory also goes when its last member leaves. A module can refuse that.
   function deletionError(reason: unknown, fallbackKey: string) {
-    const payload = reason instanceof ApiError ? reason.payload as { code?: unknown } | null : null
-    if (payload?.code === "purchases_inventory_kept") return t("settings.inventory.commercialPurchases")
+    if (getErrorCode(reason) === "purchases_inventory_kept") return t("settings.inventory.commercialPurchases")
     return reason instanceof Error ? reason.message : t(fallbackKey)
   }
 
-  async function removeMember(uuid: string, name: string) {
-    if (!membership || !window.confirm(t("settings.inventory.removeMemberConfirm", { name }))) return
+  async function removeMember(user: InventoryUser) {
+    if (!membership) return
+    const name = user.name || user.username
+    const leaves = user.uuid === ownUuid
+    const things = (user.things ?? []).map((thing) => `- ${t(memberThingKeys(thing.kind), { count: thing.count })}`)
+    const question = leaves
+      ? t("roles.leaveConfirm", { name: membership.inventory.name })
+      : t("settings.inventory.removeMemberConfirm", { name })
+    if (!window.confirm([question, ...(things.length ? ["", t("roles.removing"), ...things] : [])].join("\n"))) return
     setSaving(true)
     try {
-      await inventoryApi.removeMember(membership.inventory.uuid, uuid)
+      const inventoryUuid = membership.inventory.uuid
+      await inventoryApi.removeMember(inventoryUuid, user.uuid)
+      if (leaves) {
+        setAvailableInventories(getAvailableInventories().filter((inventory) => inventory.uuid !== inventoryUuid))
+        navigate("/app/dashboard", { replace: true })
+        return
+      }
       await load()
     } catch (reason) {
       setError(deletionError(reason, "settings.inventory.saveError"))
@@ -275,7 +296,7 @@ export default function InventorySettingsPage() {
     setExporting(true)
     setError("")
     try {
-      await inventoryApi.exportInventoryCsv(membership.inventory.uuid, exportHistoryNames)
+      await inventoryApi.exportInventoryCsv(membership.inventory.uuid, exportHistoryNames && can("inventory_history", membership.inventory.uuid))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("settings.inventory.exportError"))
     } finally {
@@ -289,18 +310,19 @@ export default function InventorySettingsPage() {
     .filter(([module]) => !settingPages.some((page) => page.module === module))
     .map(([module, name]) => ({ module, id: `module-${module}`, label: t(`modules.${module}.name`, { defaultValue: name }) }))
 
+  // What each part needs. Admins see everything, others hardly more than the members.
   const sections = [
-    { id: "general", label: t("settings.inventory.general"), description: t("settings.inventory.generalMenuDescription"), icon: Settings2 },
-    { id: "label-codes", label: t("settings.inventory.labelCodes.title"), description: t("settings.inventory.labelCodes.description"), menuDescription: t("settings.inventory.labelCodes.menuDescription"), icon: QrCode },
-    { id: "tags", label: t("settings.inventory.tags.title"), description: t("settings.inventory.tags.description"), menuDescription: t("settings.inventory.tags.menuDescription"), icon: Tags, count: tags.length },
-    { id: "data", label: t("settings.inventory.manageInventoryData"), description: t("settings.inventory.dataMenuDescription"), icon: Database },
-    { id: "history", label: t("history.title"), description: t("history.description"), menuDescription: t("history.menuDescription"), icon: History },
-    { id: "providers", label: t("settings.inventory.providers.title"), description: t("settings.inventory.providers.description"), menuDescription: t("settings.inventory.providers.menuDescription"), icon: Plug, count: providers.length },
-    ...settingPages.map((page) => ({ id: page.path, label: t(page.titleKey), description: t(page.descriptionKey), icon: page.icon })),
-    ...settingsOnlyModules.map(({ id, label }) => ({ id, label, description: t("settings.moduleSettings.description", { name: label }), icon: Blocks })),
-    { id: "members", label: t("settings.inventory.members"), description: t("settings.inventory.membersMenuDescription"), icon: Users, count: membership?.members.length ?? 0 },
-    { id: "danger", label: t("settings.inventory.dangerZone"), description: t("settings.inventory.dangerMenuDescription"), icon: TriangleAlert },
-  ]
+    { id: "general", action: "admin" as InventoryAction, label: t("settings.inventory.general"), description: t("settings.inventory.generalMenuDescription"), icon: Settings2 },
+    { id: "label-codes", action: "admin" as InventoryAction, label: t("settings.inventory.labelCodes.title"), description: t("settings.inventory.labelCodes.description"), menuDescription: t("settings.inventory.labelCodes.menuDescription"), icon: QrCode },
+    { id: "tags", action: "admin" as InventoryAction, label: t("settings.inventory.tags.title"), description: t("settings.inventory.tags.description"), menuDescription: t("settings.inventory.tags.menuDescription"), icon: Tags, count: tags.length },
+    { id: "data", action: "edit" as InventoryAction, label: t("settings.inventory.manageInventoryData"), description: t("settings.inventory.dataMenuDescription"), icon: Database },
+    { id: "history", action: "inventory_history" as InventoryAction, label: t("history.title"), description: t("history.description"), menuDescription: t("history.menuDescription"), icon: History },
+    { id: "providers", action: "admin" as InventoryAction, label: t("settings.inventory.providers.title"), description: t("settings.inventory.providers.description"), menuDescription: t("settings.inventory.providers.menuDescription"), icon: Plug, count: providers.length },
+    ...settingPages.map((page) => ({ id: page.path, action: page.action ?? "admin" as InventoryAction, label: t(page.titleKey), description: t(page.descriptionKey), icon: page.icon })),
+    ...settingsOnlyModules.map(({ id, label }) => ({ id, action: "admin" as InventoryAction, label, description: t("settings.moduleSettings.description", { name: label }), icon: Blocks })),
+    { id: "members", action: "read" as InventoryAction, label: t("settings.inventory.members"), description: t("settings.inventory.membersMenuDescription"), icon: Users, count: membership?.members.length ?? 0 },
+    { id: "danger", action: "admin" as InventoryAction, label: t("settings.inventory.dangerZone"), description: t("settings.inventory.dangerMenuDescription"), icon: TriangleAlert },
+  ].filter((item) => can(item.action, membership?.inventory.uuid))
   const currentSection = sections.find((item) => item.id === section)
   const currentSettingPage = settingPages.find((page) => page.path === section)
   // A module with several pages has the form on the first one.
@@ -358,10 +380,10 @@ export default function InventorySettingsPage() {
                 <div>
                   <h2 className="text-xl font-semibold">{t("settings.inventory.exportTitle")}</h2>
                   <p className="text-sm text-muted-foreground">{t("settings.inventory.exportDescription")}</p>
-                  <label className="mt-2 flex items-center gap-2 text-sm">
+                  {can("inventory_history", membership.inventory.uuid) && <label className="mt-2 flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={exportHistoryNames} onChange={(event) => setExportHistoryNames(event.target.checked)} />
                     {t("history.exportNames")}
-                  </label>
+                  </label>}
                 </div>
                 <div className="flex justify-end">
                   <Button type="button" variant="outline" onClick={() => void exportInventory()} disabled={exporting}>
@@ -369,7 +391,7 @@ export default function InventorySettingsPage() {
                   </Button>
                 </div>
               </div>
-              <InventoryImportSection inventoryUuid={membership.inventory.uuid} />
+              {can("admin", membership.inventory.uuid) && <InventoryImportSection inventoryUuid={membership.inventory.uuid} />}
             </section>}
 
             {section === "history" && <InventoryHistorySection key={membership.inventory.uuid} inventoryUuid={membership.inventory.uuid} />}
@@ -504,38 +526,15 @@ export default function InventorySettingsPage() {
             {moduleWithForm && <ModuleSettingsForm key={`${moduleWithForm}:${membership.inventory.uuid}`} module={moduleWithForm} inventoryUuid={membership.inventory.uuid} />}
             {currentSettingPage && <currentSettingPage.component inventoryUuid={membership.inventory.uuid} />}
 
-            {section === "members" && <>
-            <div className="mb-4 flex items-end justify-between gap-4">
-              {membership.can_invite && <div className="flex gap-2">
-                <select value={selectedUser} onChange={(event) => setSelectedUser(event.target.value)} className="h-9 min-w-48 rounded-md border bg-background px-3 text-sm" aria-label={t("settings.inventory.selectPerson")} disabled={saving || membership.available_users.length === 0}>
-                  <option value="">{t("settings.inventory.selectPerson")}</option>
-                  {membership.available_users.map((user) => <option key={user.uuid} value={user.uuid}>{user.name || user.username}</option>)}
-                </select>
-                <Button onClick={() => void addMember()} disabled={saving || !selectedUser}><UserPlus /> {t("settings.inventory.addMember")}</Button>
-              </div>}
-            </div>
-            {membership.inventory.oidc_managed
-              ? <p className="mb-4 flex items-start gap-2 rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />{t("settings.inventory.managedBySso")}</p>
-              : !membership.can_invite && <p className="mb-4 text-sm text-muted-foreground">{t("settings.inventory.invitesDisabled")}</p>}
-
-            <div className="overflow-hidden rounded-xl border">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3 font-medium">{t("settings.admin.name")}</th><th className="hidden px-4 py-3 font-medium sm:table-cell">{t("settings.admin.username")}</th><th className="px-4 py-3 text-right font-medium">{t("settings.admin.actions")}</th></tr></thead>
-                <tbody className="divide-y">{membership.members.length === 0 ? 
-                  <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">{t("settings.inventory.noMembers")}</td>
-                  </tr> : membership.members.map((user) => <tr key={user.uuid} className="hover:bg-muted/20">
-                  <td className="px-4 py-3 font-medium">{user.name || user.username}</td>
-                  <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{user.username}</td>
-                  <td className="px-4 py-3 text-right">
-                    {user.removable !== false && <Button type="button" variant="ghost" size="icon-sm" onClick={() => void removeMember(user.uuid, user.name || user.username)} disabled={saving} aria-label={t("settings.inventory.removeMember")}>
-                    <UserMinus /></Button>}
-                  </td>
-                  </tr>)}
-                </tbody>
-              </table>
-            </div>
-            </>}
+            {section === "members" && <MembersSection
+              key={membership.inventory.uuid}
+              membership={membership}
+              ownUuid={ownUuid}
+              saving={saving}
+              onAdd={addMember}
+              onRemove={(user) => void removeMember(user)}
+              onReload={load}
+            />}
           {section === "danger" && <section className="rounded-xl border border-destructive/40 p-5">
             <div className="flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex min-w-0 flex-wrap items-center gap-3 lg:flex-nowrap">

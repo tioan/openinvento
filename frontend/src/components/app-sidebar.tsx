@@ -18,12 +18,19 @@ import {
 import { SearchIcon, HomeIcon, DoorClosedIcon, Settings2Icon, MessageCircleQuestionIcon, QrCodeIcon, TextSearchIcon, WarehouseIcon } from "lucide-react"
 import { FAVORITES_CHANGED_EVENT, getFavorites, removeFavorite, type Favorite } from "@/utils/favorites"
 import i18n from "@/i18n"
+import { ROLE_REFUSED_EVENT } from "@/utils/api/base"
 import { getSidebarData, type SidebarData } from "@/utils/api/general"
-import { inventoryApi, isSelectedInventoryUnknown, setAvailableInventories, type Area } from "@/utils/api/inventory"
+import { inventoryApi, isSelectedInventoryUnknown, setAvailableInventories, type Area, type InventoryAction } from "@/utils/api/inventory"
 import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 import { getPageRegistrations } from "@/slots/slot-manager"
+import { useAccess } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useAIAssistantEnabled } from "../../modules/ai_assistant/use-ai-assistant-enabled"
+
+// The entries that not every role may open. The page for codes is also there to scan, which everybody may.
+const NAV_ACTIONS: Record<string, InventoryAction> = {
+  "/app/manage-categories-and-fields": "admin",
+}
 
 // This is sample data.
 const data = {
@@ -184,6 +191,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   // Enabled modules that list "page" in their module.json.
   const [enabledModules, setEnabledModules] = React.useState<string[]>([])
   const { selectedInventory } = useSelectedInventory()
+  const can = useAccess()
   const aiChatEnabled = useAIAssistantEnabled(selectedInventory?.uuid)
 
   React.useEffect(() => {
@@ -204,7 +212,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     }
     loadSidebar()
     window.addEventListener("storage", loadNewInventories)
-    return () => window.removeEventListener("storage", loadNewInventories)
+    // The role may have changed while a page was open.
+    window.addEventListener(ROLE_REFUSED_EVENT, loadSidebar)
+    return () => {
+      window.removeEventListener("storage", loadNewInventories)
+      window.removeEventListener(ROLE_REFUSED_EVENT, loadSidebar)
+    }
   }, [])
 
   React.useEffect(() => {
@@ -228,13 +241,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   /* Auto set isActive based on the current URL location */
   // Sidebar entries of enabled modules follow the areas entry.
   const modulePages = getPageRegistrations()
-    .filter(({ module, sidebar }) => sidebar && enabledModules.includes(module))
+    .filter(({ module, sidebar, action = "read" }) => sidebar && enabledModules.includes(module) && can(action))
     .map(({ path, titleKey, sidebar }) => {
       const Icon = sidebar!.icon
       return { title: i18n.t(titleKey), url: `/app/${path}`, icon: <Icon />, isActive: false }
     })
   const areasIndex = data.navMain.findIndex((item) => item.url === "/app/areas")
   const dynamicNavMain = [...data.navMain.slice(0, areasIndex + 1), ...modulePages.filter((item) => item.url !== "/app/ai-chat" || aiChatEnabled), ...data.navMain.slice(areasIndex + 1)]
+    .filter((item) => !(item.url in NAV_ACTIONS) || can(NAV_ACTIONS[item.url]))
     .map((item) => ({
     ...item,
     isActive: location.pathname === item.url || (item.url === "/app" && location.pathname === "/app/dashboard")

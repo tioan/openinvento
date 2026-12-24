@@ -86,6 +86,11 @@ class ApiError(Enum):
     INVALID_API_KEY_SCOPE = (400, "The scope must be one of: read, write, admin.")
     API_KEY_SCOPE_INSUFFICIENT = (403, "The scope of this API key does not allow the request.")
 
+    # Roles of the members of an inventory
+    ROLE_INSUFFICIENT = (403, "Your role in this inventory does not allow this.")
+    LAST_INVENTORY_ADMIN = (400, "The inventory must keep at least one administrator while it has other members.")
+    INVENTORY_HAS_ADMIN = (409, "This inventory has an administrator.")
+
     # Pieces with their own serial number
     PIECE_NOT_FOUND = (400, "This article has no such piece.")
     PIECE_ALREADY_GONE = (400, "This piece is no longer in stock already.")
@@ -107,6 +112,7 @@ class ApiError(Enum):
     # Inventories and uploads
     INVITES_DISABLED = (403, "Inventory user invites are disabled.")
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")
+    MANAGED_ROLE_FORBIDDEN = (403, "The role of this member comes from a single sign-on group.")
     FILE_TOO_LARGE = (400, "The file is too large.")
 
     # Loans and reservations

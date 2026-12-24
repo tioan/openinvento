@@ -37,6 +37,10 @@ class ReservationTestCase(TestCase):
         self.client = APIClient()
         self.client.force_authenticate(self.user)
 
+    def only_own_returns(self):
+        """Nobody gives back or cancels for others, unless the person has left."""
+        LoanSettings.objects.update_or_create(inventory=self.inventory, defaults={"only_own_returns": True})
+
     def day(self, offset):
         return self.today + timedelta(days=offset)
 
@@ -264,6 +268,7 @@ class LendReservationTests(ReservationTestCase):
 class ReservationAccessTests(ReservationTestCase):
     def test_other_members_see_days_but_no_name_and_no_notes(self):
         self.make(self.projector, 1, 3, notes="Secret party")
+        self.only_own_returns()
         item = self.client_of(self.other).get(URL).data[0]
         self.assertEqual(item["entry_name"], "Projector")
         self.assertIsNone(item["reserved_by_name"])
@@ -287,6 +292,7 @@ class ReservationAccessTests(ReservationTestCase):
         self.assertIsNone(self.client_of(self.other).get(URL).data[0]["reserved_by_name"])
 
     def test_other_members_cannot_cancel_or_lend(self):
+        self.only_own_returns()
         reservation = self.make(self.projector, 0, 3)
         for action in ("cancel", "lend"):
             response = self.client_of(self.other).post(f"{URL}{reservation.pk}/{action}/")

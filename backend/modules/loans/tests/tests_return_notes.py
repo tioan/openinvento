@@ -214,6 +214,7 @@ class PhotoTests(ReturnNoteTestCase):
             self.assertEqual(self.files(), [])
 
     def test_not_for_other_members(self):
+        self.only_own_returns()
         loan = self.lent_back()
         url = self.upload(loan).data["url"]
         for client in (self.client_of(self.other), self.client_of(self.outsider)):
@@ -232,6 +233,7 @@ class PhotoTests(ReturnNoteTestCase):
 
 class ProblemTests(ReturnNoteTestCase):
     def test_all_members_see_note_and_photos_while_the_problem_is_open(self):
+        self.only_own_returns()
         loan = self.lent_back(note="Fell down")
         photo = self.upload(loan).data
         problem = self.problem(loan)

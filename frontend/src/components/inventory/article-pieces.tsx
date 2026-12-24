@@ -7,6 +7,7 @@ import { RecordPiecesDialog } from "@/components/inventory/record-pieces-dialog"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type Piece, type PiecesState } from "@/utils/api/inventory"
 import { entryPagePath } from "@/utils/entry-path"
 import { pieceErrorMessage, pieceName, piecesInStock } from "@/utils/pieces"
@@ -29,6 +30,7 @@ type ArticlePiecesProps = {
 /** The pieces of an article with their serial numbers. Changes are saved at once, apart from the form of the page. */
 export function ArticlePieces({ article, quantity, state, highlighted, getFieldNumber, getUnsavedQuantity, onBeforeFirst, onChange }: ArticlePiecesProps) {
   const { t, i18n } = useTranslation()
+  const canEdit = useCan("edit")
   // What was typed into the page when the dialog was opened, or null while it's closed.
   const [recording, setRecording] = useState<{ fieldNumber: string; unsavedQuantity: number | null } | null>(null)
   const [moving, setMoving] = useState<Piece | null>(null)
@@ -83,7 +85,7 @@ export function ArticlePieces({ article, quantity, state, highlighted, getFieldN
           </p>
         )}
       </div>
-      <div className="flex items-center gap-1">
+      {canEdit && <div className="flex items-center gap-1">
         {move}
         <Button type="button" variant="ghost" size="icon" aria-label={t("articles.pieces.edit", { piece: pieceName(piece) })} onClick={() => setEditing(piece)}>
           <Pencil />
@@ -91,13 +93,13 @@ export function ArticlePieces({ article, quantity, state, highlighted, getFieldN
         <Button type="button" variant="ghost" size="icon" className="hover:text-destructive" aria-label={t("articles.pieces.delete", { piece: pieceName(piece) })} onClick={() => void remove(piece)}>
           <Trash2 />
         </Button>
-      </div>
+      </div>}
     </li>
   )
 
   return (
     <>
-      {state.pieces.length === 0 ? (
+      {state.pieces.length === 0 ? canEdit && (
         <Button type="button" variant="outline" className="mt-8" onClick={() => setRecording({ fieldNumber: getFieldNumber(), unsavedQuantity: getUnsavedQuantity() })}>
           <ScanLine /> {t("articles.pieces.record")}
         </Button>
@@ -108,9 +110,9 @@ export function ArticlePieces({ article, quantity, state, highlighted, getFieldN
               <h2 id="article-pieces-heading" className="text-sm font-semibold">{t("articles.pieces.title")}</h2>
               <p className="text-sm text-muted-foreground">{t("articles.pieces.recorded", { recorded: inStock.length, quantity })}</p>
             </div>
-            <Button type="button" variant="outline" onClick={() => setRecording({ fieldNumber: "", unsavedQuantity: getUnsavedQuantity() })}>
+            {canEdit && <Button type="button" variant="outline" onClick={() => setRecording({ fieldNumber: "", unsavedQuantity: getUnsavedQuantity() })}>
               <ScanLine /> {t("articles.pieces.record")}
-            </Button>
+            </Button>}
           </div>
           {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
           {tooMany && (

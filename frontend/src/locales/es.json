@@ -695,7 +695,9 @@
       "remindersHint": "Recibes una notificación antes del primer día de tu reserva y antes de que venza tu préstamo, y otra cuando está vencido. Se aplica a todos los miembros de este inventario.",
       "remindersOff": "Desactivados",
       "showNames": "Mostrar quién presta y reserva",
-      "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos, las reservas y los problemas de los demás. Las notas de los préstamos y las reservas siempre son privadas."
+      "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos, las reservas y los problemas de los demás. Las notas de los préstamos y las reservas siempre son privadas.",
+      "onlyOwnReturns": "Los miembros solo devuelven lo suyo",
+      "onlyOwnReturnsHint": "Si no, quien puede editar entradas también puede devolver lo que otros tomaron prestado y cancelar sus reservas. Los demás reciben una notificación. Lo de alguien que se fue siempre se puede devolver."
     },
     "calendar": {
       "title": "Calendario",
@@ -1100,7 +1102,9 @@
         "purchase_request": "Solicitudes de compra",
         "reservation_start": "Tu reserva empieza pronto",
         "stocktake_due": "Hay que volver a comprobar un área",
-        "update_available": "Nuevas versiones de OpenInvento (administradores)"
+        "update_available": "Nuevas versiones de OpenInvento (administradores)",
+        "loan_returned": "Otra persona devolvió tu préstamo",
+        "reservation_cancelled": "Otra persona canceló tu reserva"
       },
       "kindsTitle": "Lo que recibes aquí",
       "lastFailed": "No se pudo enviar la última notificación: {{error}}",
@@ -1181,7 +1185,7 @@
       "settings": {
         "interval": {
           "label": "Recordar las áreas sin comprobar desde hace",
-          "description": "Los miembros reciben una notificación por cada área. Un área cuenta como comprobada cuando se ha terminado un recuento de todo lo que contiene.",
+          "description": "Los miembros que pueden editar entradas reciben una notificación por cada área. Un área cuenta como comprobada cuando se ha terminado un recuento de todo lo que contiene.",
           "options": {
             "off": "No recordar",
             "1": "Un mes",
@@ -1190,6 +1194,10 @@
             "12": "Un año",
             "24": "2 años"
           }
+        },
+        "only_admins_start": {
+          "label": "Solo los administradores inician y terminan un recuento",
+          "description": "Los editores siguen pudiendo marcar, mover, contar y dar por perdido."
         }
       }
     }
@@ -1450,6 +1458,7 @@
       "save": "Guardar filtro",
       "shared": "Para todos los miembros",
       "sharedBy": "{{name}}, compartido por {{owner}}",
+      "mustUnshare": "Tu rol ya no permite compartir filtros. Desactiva esto para cambiar el filtro.",
       "sharedHint": "Lo ven todos los miembros del inventario. Solo tú puedes cambiarlo o eliminarlo.",
       "title": "Guardar filtro"
     },
@@ -1783,7 +1792,9 @@
         "quickCreationEnableDescription": "Mostrar un campo de IA en la página de creación de artículos.",
         "quickCreationProvider": "Proveedor LLM para la creación rápida con IA",
         "quickCreationProviderRequired": "Elige un proveedor aquí para completar la configuración de creación rápida con IA.",
-        "quickCreationTitle": "Creación rápida con IA"
+        "quickCreationTitle": "Creación rápida con IA",
+        "membersSee": "También para miembros que no son administradores",
+        "membersSeeDescription": "El chat de IA y la creación rápida con IA solo les aparecen con este ajuste, porque necesitan leer esta configuración. Solo los administradores la cambian."
       },
       "mcp": {
         "title": "MCP",
@@ -2434,7 +2445,8 @@
     "setUp": {
       "confirm": "Configurar las compras",
       "owner": "Pasas a gestionarlas. Solo tú ves las compras, los precios y los justificantes hasta que des permiso a otros miembros en los ajustes del inventario.",
-      "title": "Configurar las compras"
+      "title": "Configurar las compras",
+      "byAdmin": "Las compras aún no están configuradas en este inventario. Un administrador puede hacerlo."
     },
     "settings": {
       "allMembers": "Todos los miembros",
@@ -3393,7 +3405,10 @@
   },
   "apiErrors": {
     "tooManyRequests": "Demasiadas solicitudes. Inténtalo de nuevo más tarde.",
-    "tooManyRequestsIn": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} segundos."
+    "tooManyRequestsIn": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} segundos.",
+    "roleInsufficient": "Tu rol no lo permite. Hace falta: {{role}}.",
+    "lastInventoryAdmin": "El inventario necesita al menos un administrador mientras tenga otros miembros. Nombra primero a otra persona.",
+    "managedRoleForbidden": "El rol de este miembro procede de un grupo de inicio de sesión único. Cambia los grupos en el proveedor de identidad."
   },
   "inventoryMove": {
     "errors": {
@@ -3519,5 +3534,83 @@
     },
     "title": "Historial",
     "yes": "Sí"
+  },
+  "roles": {
+    "role": "Rol",
+    "viewer": {
+      "name": "Lector",
+      "description": "Ve y busca todo, y puede exportar resultados de búsqueda."
+    },
+    "borrower": {
+      "name": "Prestatario",
+      "description": "Además toma prestado, reserva y devuelve en su propio nombre."
+    },
+    "editor": {
+      "name": "Editor",
+      "description": "Además crea, cambia y mueve entradas, y trabaja con existencias, fotos y etiquetas."
+    },
+    "admin": {
+      "name": "Administrador",
+      "description": "Además elimina entradas y gestiona categorías, miembros y ajustes."
+    },
+    "borrowerWithoutLoans": "Mientras el módulo de préstamos esté desactivado, equivale a Lector.",
+    "change": "Cambiar el rol de {{name}}: {{role}}",
+    "dialogTitle": "Rol de {{name}}",
+    "dialogDescription": "Cada rol incluye los anteriores.",
+    "save": "Guardar rol",
+    "cancel": "Cancelar",
+    "leave": "Salir",
+    "leaveConfirm": "¿Salir del inventario {{name}}? Si eres el último miembro, se elimina con todo su contenido.",
+    "ending": "Con este rol, a {{name}} ya no le pertenece:",
+    "removing": "Esto depende de esta persona:",
+    "ownRole": "Es tu propio rol. Solo otro administrador puede devolvértelo.",
+    "things": {
+      "public_collection_one": "{{count}} colección pública",
+      "public_collection_other": "{{count}} colecciones públicas",
+      "public_sales_page_one": "la página de ventas pública",
+      "public_sales_page_other": "{{count}} páginas de ventas públicas",
+      "public_page_one": "{{count}} página de contacto pública",
+      "public_page_other": "{{count}} páginas de contacto públicas",
+      "purchases_one": "las compras del inventario",
+      "purchases_other": "las compras de {{count}} inventarios",
+      "open_loan_one": "{{count}} préstamo abierto",
+      "open_loan_other": "{{count}} préstamos abiertos"
+    },
+    "settings": {
+      "title": "Qué pueden hacer los roles",
+      "newMemberRole": "Rol para nuevos miembros",
+      "newMemberRoleDescription": "Aparece preseleccionado al añadir a una persona. Puedes elegir otro cada vez.",
+      "editors_delete": {
+        "label": "Los editores pueden eliminar entradas",
+        "description": "También moverlas a otro inventario. Si no, solo los administradores."
+      },
+      "borrowers_take_stock": {
+        "label": "Los prestatarios pueden sacar piezas de las existencias",
+        "description": "No pueden añadir, pero sí deshacer lo que acaban de sacar. Las piezas con número de serie quedan para los editores."
+      },
+      "everybody_sees_history": {
+        "label": "Todos ven el historial",
+        "description": "Con los nombres de quienes cambiaron algo. Si no, los editores ven el historial de una entrada y solo los administradores el del inventario."
+      },
+      "only_admins_publish": {
+        "label": "Solo los administradores hacen algo público",
+        "description": "Colecciones, la página de ventas y páginas de contacto. Si no, también los editores. Cerrar algo siempre es posible. Los editores siguen añadiendo contenido a lo que ya es público."
+      },
+      "publicThings_one": "{{count}} elemento es público y no pertenece a un administrador. El ajuste no lo cierra:",
+      "publicThings_other": "{{count}} elementos son públicos y no pertenecen a un administrador. El ajuste no los cierra:",
+      "publicMore_one": "y {{count}} más",
+      "publicMore_other": "y {{count}} más"
+    },
+    "withoutAdmin": {
+      "title": "Inventarios sin administrador",
+      "description": "Nadie puede gestionar ya estos inventarios, por ejemplo porque se eliminó una cuenta. Elige a un miembro como administrador.",
+      "select": "Nuevo administrador de {{name}}",
+      "choose": "Elegir miembro",
+      "save": "Nombrar administrador",
+      "failed": "No se pudo nombrar al administrador.",
+      "fromGroups": "Aquí los roles proceden de grupos de inicio de sesión único. Añade a alguien a un grupo con el rol de administrador en el proveedor de identidad."
+    },
+    "fromGroups": "Sus roles también proceden de los grupos y se vuelven a asignar en cada inicio de sesión.",
+    "pageRefused": "Tu rol no permite esta página."
   }
 }

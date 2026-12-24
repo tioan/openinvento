@@ -21,6 +21,8 @@ registerSettingPage({
   titleKey: "modules.purchases.name",
   descriptionKey: "purchases.settings.menuDescription",
   icon: ReceiptTextIcon,
+  // It has its own rules, and tells everybody what they may do.
+  action: "read",
 })
 registerSlot("entry-details", "purchases", EntryCards)
 registerSlot("dashboard", "purchases", DashboardValue)

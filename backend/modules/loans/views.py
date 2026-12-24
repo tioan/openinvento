@@ -1,10 +1,12 @@
 from datetime import UTC, datetime, time, timedelta
+from typing import ClassVar
 
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.functional import cached_property
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -13,8 +15,15 @@ from rest_framework.views import APIView
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from account_auth.role_views import (
+    READ_ADMIN,
+    READ_BORROW,
+    READ_EDIT,
+    InventoryAccessMixin,
+)
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
+from inventory.permissions import IsInventoryMember
 from openinvento.api_errors import ApiError, api_error
 
 from .access import LoanAccess
@@ -46,6 +55,7 @@ from .models import (
     LoanSettings,
     Reservation,
 )
+from .notices import CANCELLED, RETURNED, tell_owners
 from .photos import clean_photo
 from .serializers import (
     AnswersSerializer,
@@ -117,17 +127,71 @@ def mark_returned(loans, notes, key):
             Loan.objects.filter(pk=loan.pk).update(return_note=notes[getattr(loan, key)])
 
 
-class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
+class LoanAccessMixin(InventoryAccessMixin):
+    """Finds loans, and decides who may change those of others."""
+
+    @cached_property
+    def access(self):
+        return LoanAccess(self.request.user)
+
+    def member_loans(self):
+        """The loans of all members in the inventories of the user."""
+        return Loan.objects.filter(
+            entry__inventory__in=self.get_accessible_inventories(),
+        ).select_related("entry__inventory", "lent_by", "kit_loan")
+
+    def own_loans(self):
+        return self.member_loans().filter(lent_by=self.request.user).prefetch_related("checks", "photos")
+
+    def may_change(self, entry, user_id):
+        """Whether the user may give back a loan or cancel a reservation. Those of others need edit."""
+        if not self.access.is_own(user_id):
+            self.require_role(entry, "edit")
+        return self.access.can_change(entry, user_id)
+
+    def loans_to_return(self, ids):
+        """These loans, if the user may give back every single one. Otherwise none of them."""
+        loans = self.member_loans().filter(pk__in=ids).prefetch_related("checks", "photos")
+        if len(loans) != len(ids):
+            raise Http404
+        # Asking once for each person and inventory is enough.
+        for loan in {(loan.entry.inventory_id, loan.lent_by_id): loan for loan in loans}.values():
+            if not self.may_change(loan.entry, loan.lent_by_id):
+                raise Http404
+        return loans
+
+    def loans_of_kit(self, kit_loan_id):
+        """The loans of a lent kit that the user may give back. Refused if there is none."""
+        loans = self.member_loans().filter(kit_loan=kit_loan_id).prefetch_related("checks", "photos")
+        found = [loan.pk for loan in loans if self.access.can_change(loan.entry, loan.lent_by_id)]
+        if not found:
+            for loan in loans:
+                self.require_role(loan.entry, "edit")
+            raise Http404
+        return loans.filter(pk__in=found)
+
+    def loans_data(self, loans):
+        """Loans in an answer. Of those of others, it leaves out what only the person sees."""
+        hidden = {"notes": "", "checks": [], "return_note": "", "photos": []}
+        rows = LoanSerializer(loans, many=True, context={"request": self.request}).data
+        return [
+            row if self.access.is_own(loan.lent_by_id) else {**row, **hidden}
+            for loan, row in zip(loans, rows, strict=True)
+        ]
+
+
+class LoanViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, viewsets.ModelViewSet):
     api_key_scope = READ_WRITE
+    # Whoever got a lower role can still give back what they have.
+    required_action: ClassVar[dict[str, str]] = {
+        **READ_BORROW, "destroy": "edit", "return_loan": "read", "return_several": "read", "photos": "read",
+    }
     serializer_class = LoanSerializer
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, IsInventoryMember)
     lookup_value_regex = r"\d+"
 
     def get_queryset(self):
-        return Loan.objects.filter(
-            lent_by=self.request.user,
-            entry__inventory__users=self.request.user,
-        ).select_related("entry", "lent_by", "kit_loan").prefetch_related("checks", "photos")
+        return self.own_loans()
 
     def perform_create(self, serializer):
         entry = serializer.validated_data["entry"]
@@ -191,7 +255,7 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
 
     @action(detail=True, methods=("post",), url_path="return")
     def return_loan(self, request, pk=None):
-        """Members can also return the loans of someone who left, or they would block their entries for good."""
+        """Give back a loan, also one of somebody else if LoanAccess.can_change() allows it. They are told then."""
         loan = self.get_changeable(pk)
         answers = AnswersSerializer.read(request, entry=loan.entry_id)
         note = ReturnNoteSerializer.read(request)
@@ -203,16 +267,13 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
                 loan.return_note = note
                 loan.save(update_fields=("returned_at", "return_note"))
                 store_answers([loan], ChecklistKind.RETURN, checked, request.user)
-        data = LoanSerializer(loan, context={"request": request}).data
-        hidden = {"notes": "", "checks": [], "return_note": "", "photos": []}
-        return Response(data if loan.lent_by_id == request.user.pk else {**data, **hidden})
+                tell_owners(RETURNED, [loan], self.access)
+        return Response(self.loans_data([loan])[0])
 
     def get_changeable(self, pk):
-        """A loan of the user, or of someone who left."""
-        loan = get_object_or_404(
-            Loan.objects.filter(entry__inventory__users=self.request.user).select_related("entry__inventory"), pk=pk,
-        )
-        if not LoanAccess(self.request.user).can_change(loan.entry, loan.lent_by_id):
+        """A loan of the user, or one of somebody else that they may give back."""
+        loan = get_object_or_404(self.member_loans(), pk=pk)
+        if not self.may_change(loan.entry, loan.lent_by_id):
             raise Http404
         return loan
 
@@ -259,9 +320,7 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         # Answers belong to a loan here: the same article can come back from two of them.
         answers = LoanAnswersSerializer.read(request)
         notes = LoanNotesSerializer.read(request, ids)
-        loans = self.get_queryset().filter(pk__in=ids)
-        if len(loans) != len(ids):
-            raise Http404
+        loans = self.loans_to_return(ids)
         with locked_entries([loan.entry_id for loan in loans]):
             returning = {loan.pk: loan for loan in loans.filter(returned_at__isnull=True)}
             back = ids - returning.keys()
@@ -271,26 +330,28 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
             )
             mark_returned(returning.values(), notes, "pk")
             store_answers(returning.values(), ChecklistKind.RETURN, checked, request.user, key="pk")
-        return Response(self.get_serializer(loans.all(), many=True).data)
+            tell_owners(RETURNED, returning.values(), self.access)
+        return Response(self.loans_data(loans.all()))
 
 
 class ReservationViewSet(
-    StandardOrAPIKeyAuthMixin, mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet,
+    StandardOrAPIKeyAuthMixin, LoanAccessMixin, mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet,
 ):
     """The open reservations in the inventories of the user, from the running ones on.
 
     Every member sees them, since they decide what is still free. ReservationSerializer limits what is
-    shown of the reservations of others, and only LoanAccess.can_change() allows to cancel or lend.
+    shown of the reservations of others, and only LoanAccess allows to cancel or lend.
     """
 
     api_key_scope = READ_WRITE
+    required_action: ClassVar[dict[str, str]] = {**READ_BORROW, "cancel": "read", "cancel_several": "read"}
     serializer_class = ReservationSerializer
     permission_classes = (IsAuthenticated,)
     lookup_value_regex = r"\d+"
 
     def get_queryset(self):
         reservations = Reservation.objects.open().filter(
-            entry__inventory__users=self.request.user, ends_on__gte=today() - DAY_TOLERANCE,
+            entry__inventory__in=self.get_accessible_inventories(), ends_on__gte=today() - DAY_TOLERANCE,
         )
         inventory = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
         if inventory:
@@ -298,7 +359,7 @@ class ReservationViewSet(
         return reservations.select_related("entry__inventory", "reserved_by", "kit_loan")
 
     def get_serializer_context(self):
-        return {**super().get_serializer_context(), "access": LoanAccess(self.request.user)}
+        return {**super().get_serializer_context(), "access": self.access}
 
     def perform_create(self, serializer):
         data = serializer.validated_data
@@ -328,24 +389,38 @@ class ReservationViewSet(
             ]
         return Response(self.get_serializer(reservations, many=True).data, status=201)
 
-    def get_changeable(self, pk):
-        """The reservation, read again under the lock. Closed ones get their own error, foreign ones a 403."""
-        reservation = get_object_or_404(
-            Reservation.objects.select_related("entry__inventory"), pk=pk, entry__inventory__users=self.request.user,
+    def get_reservation(self, pk):
+        """The reservation, read again under the lock."""
+        return get_object_or_404(
+            Reservation.objects.select_related("entry__inventory", "reserved_by", "kit_loan"),
+            pk=pk, entry__inventory__in=self.get_accessible_inventories(),
         )
-        if not LoanAccess(self.request.user).can_change(reservation.entry, reservation.reserved_by_id):
+
+    def get_changeable(self, pk):
+        """The reservation, to cancel it. Closed ones get their own error, foreign ones a 403."""
+        reservation = self.get_reservation(pk)
+        if not self.may_change(reservation.entry, reservation.reserved_by_id):
             self.permission_denied(self.request)
+        return self.require_open(reservation)
+
+    @staticmethod
+    def require_open(reservation):
         if reservation.cancelled_at or reservation.loan_id or reservation.ends_on < today() - DAY_TOLERANCE:
             raise api_error(ApiError.RESERVATION_CLOSED)
         return reservation
 
     def lock_of(self, *pks):
         return locked_entries(Reservation.objects.filter(
-            pk__in=pks, entry__inventory__users=self.request.user,
+            pk__in=pks, entry__inventory__in=self.get_accessible_inventories(),
         ).values_list("entry_id", flat=True))
 
     def get_lendable(self, pk):
-        reservation = self.get_changeable(pk)
+        """The reservation, to lend it. Nobody does that for somebody else who is still a member."""
+        reservation = self.get_reservation(pk)
+        self.require_role(reservation, "borrow" if self.access.is_own(reservation.reserved_by_id) else "edit")
+        if not self.access.can_lend(reservation.entry, reservation.reserved_by_id):
+            self.permission_denied(self.request)
+        self.require_open(reservation)
         if reservation.starts_on > today() + DAY_TOLERANCE:
             raise api_error(ApiError.RESERVATION_NOT_DUE)
         return reservation
@@ -370,6 +445,7 @@ class ReservationViewSet(
             reservation = self.get_changeable(pk)
             reservation.cancelled_at = timezone.now()
             reservation.save(update_fields=("cancelled_at",))
+            tell_owners(CANCELLED, [reservation], self.access)
         return Response(status=204)
 
     @action(detail=True, methods=("post",))
@@ -401,9 +477,9 @@ class ReservationViewSet(
         """Cancel several reservations, or none of them if one can't be cancelled."""
         ids = self.get_ids(request)
         with self.lock_of(*ids):
-            for pk in ids:
-                self.get_changeable(pk)
+            reservations = [self.get_changeable(pk) for pk in ids]
             Reservation.objects.filter(pk__in=ids).update(cancelled_at=timezone.now())
+            tell_owners(CANCELLED, reservations, self.access)
         return Response(status=204)
 
     @action(detail=False, methods=("post",), url_path="lend")
@@ -424,23 +500,24 @@ class ReservationViewSet(
         return Response(LoanSerializer(loans, many=True, context={"request": request}).data, status=201)
 
 
-class EntryLoansView(StandardOrAPIKeyAuthMixin, APIView):
+class EntryLoansView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
     """What is out and reserved of one entry, and how much of it is free today, for all members of its inventory.
 
     Unlike the list of loans this also shows those of others, since they decide what can be done with the entry.
     """
 
     api_key_scope = READ_WRITE
+    required_action = "read"
     permission_classes = (IsAuthenticated,)
 
     def get(self, request, entry_uuid):
         entry = get_object_or_404(
             InventoryEntry.objects.select_related("inventory"),
-            pk=entry_uuid, inventory__users=request.user, type__in=LENDABLE_TYPES,
+            pk=entry_uuid, inventory__in=self.get_accessible_inventories(), type__in=LENDABLE_TYPES,
         )
         loans = Loan.objects.filter(entry=entry, returned_at__isnull=True)
         reservations = Reservation.objects.open().filter(entry=entry, ends_on__gte=today() - DAY_TOLERANCE)
-        context = {"request": request, "access": LoanAccess(request.user)}
+        context = {"request": request, "access": self.access}
         return Response({
             "free": available(entry, today(), today(), usages(entry)),
             "loans": EntryLoanSerializer(
@@ -452,14 +529,15 @@ class EntryLoansView(StandardOrAPIKeyAuthMixin, APIView):
         })
 
 
-class LoanSettingsView(StandardOrAPIKeyAuthMixin, APIView):
-    """The loan settings of one inventory. Like its other settings, every member can change them."""
+class LoanSettingsView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    """The loan settings of one inventory. Every member can read them, Admins change them."""
 
     api_key_scope = READ_WRITE
+    required_action = READ_ADMIN
     permission_classes = (IsAuthenticated,)
 
     def get_settings(self, request, inventory_uuid):
-        inventory = get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         return LoanSettings.objects.filter(inventory=inventory).first() or LoanSettings(inventory=inventory)
 
     def get(self, request, inventory_uuid):
@@ -474,16 +552,17 @@ class LoanSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         return Response(serializer.data)
 
 
-class KitViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
-    """The kits in the inventories of the user. Every member can change them, like the entries themselves."""
+class KitViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.ModelViewSet):
+    """The kits in the inventories of the user. Changing them needs the same role as the entries themselves."""
 
     api_key_scope = READ_WRITE
+    required_action: ClassVar[dict[str, str]] = {**READ_EDIT, "lend": "borrow"}
     serializer_class = KitSerializer
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAuthenticated, IsInventoryMember)
     lookup_value_regex = r"\d+"
 
     def get_queryset(self):
-        kits = Kit.objects.filter(inventory__users=self.request.user)
+        kits = Kit.objects.filter(inventory__in=self.get_accessible_inventories())
         inventory = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
         if inventory:
             kits = kits.filter(inventory=inventory)
@@ -511,40 +590,39 @@ class KitViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
         return Response(LoanSerializer(loans, many=True, context={"request": request}).data, status=201)
 
 
-class ReturnKitView(StandardOrAPIKeyAuthMixin, APIView):
+class ReturnKitView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
     """Mark everything of a lent kit that is still out as returned. Single items are returned as single loans."""
 
     api_key_scope = READ_WRITE
+    required_action = "read"
     permission_classes = (IsAuthenticated,)
 
     def post(self, request, kit_loan_id):
-        own = Loan.objects.filter(
-            kit_loan=kit_loan_id, lent_by=request.user, entry__inventory__users=request.user,
-        ).select_related("entry", "kit_loan").prefetch_related("checks", "photos")
-        if not own:
-            raise Http404
+        loans = self.loans_of_kit(kit_loan_id)
         answers = EntryAnswersSerializer.read(request)
-        notes = EntryNotesSerializer.read(request, {loan.entry_id for loan in own})
-        with locked_entries([loan.entry_id for loan in own]):
-            returning = list(own.filter(returned_at__isnull=True))
+        notes = EntryNotesSerializer.read(request, {loan.entry_id for loan in loans})
+        with locked_entries([loan.entry_id for loan in loans]):
+            returning = list(loans.filter(returned_at__isnull=True))
             entries = {loan.entry_id: loan.entry for loan in returning}
             # Once everything is back, answers sent again are ignored, like for a single loan.
             checked = check_answers(entries, ChecklistKind.RETURN, answers if entries else [])
             mark_returned(returning, notes, "entry_id")
             store_answers(returning, ChecklistKind.RETURN, checked, request.user)
-        return Response(LoanSerializer(own.all(), many=True, context={"request": request}).data)
+            tell_owners(RETURNED, returning, self.access)
+        return Response(self.loans_data(loans.all()))
 
 
-class LoanPhotoView(StandardOrAPIKeyAuthMixin, APIView):
+class LoanPhotoView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
     """A photo of how something came back: for the member who lent it, and for all as long as a problem is open."""
 
     api_key_scope = READ_WRITE
+    required_action = "read"
     permission_classes = (IsAuthenticated,)
 
     def get_photo(self, pk):
         return get_object_or_404(
             LoanPhoto.objects.select_related("loan__entry__inventory"),
-            pk=pk, loan__entry__inventory__users=self.request.user,
+            pk=pk, loan__entry__inventory__in=self.get_accessible_inventories(),
         )
 
     def get(self, request, pk):
@@ -562,31 +640,40 @@ class LoanPhotoView(StandardOrAPIKeyAuthMixin, APIView):
 
     def delete(self, request, pk):
         photo = self.get_photo(pk)
-        if not LoanAccess(request.user).can_change(photo.loan.entry, photo.loan.lent_by_id):
+        if not self.may_change(photo.loan.entry, photo.loan.lent_by_id):
             raise Http404
         photo.delete()
         return Response(status=204)
 
 
-class ChecklistViewSet(StandardOrAPIKeyAuthMixin, viewsets.ModelViewSet):
-    """The checklists in the inventories of the user. Every member can change them, like the categories."""
+class ChecklistViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.ModelViewSet):
+    """The checklists in the inventories of the user. Only Admins change them, like the categories."""
 
     api_key_scope = READ_WRITE
+    required_action = READ_ADMIN
     serializer_class = ChecklistSerializer
     permission_classes = (IsAuthenticated,)
     lookup_value_regex = r"\d+"
 
     def get_queryset(self):
-        inventories = self.request.user.inventories.all()
+        inventories = self.get_accessible_inventories()
         inventory = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
         if inventory:
             inventories = inventories.filter(pk=inventory)
         return Checklist.objects.filter(
             Q(inventory__in=inventories) | Q(category__inventory__in=inventories) | Q(entry__inventory__in=inventories),
-        ).select_related("category", "entry").prefetch_related("items")
+        ).select_related("inventory", "category__inventory", "entry__inventory").prefetch_related("items")
+
+    def check_object_permissions(self, request, checklist):
+        super().check_object_permissions(request, checklist)
+        self.require_role(checklist.inventory or checklist.category or checklist.entry)
+
+    def perform_create(self, serializer):
+        self.require_role(next(filter(None, map(serializer.validated_data.get, serializer.PLACES))))
+        serializer.save()
 
 
-class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, APIView):
+class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
     """What has to be answered to lend out or return entries, kits or loans, and what was wrong with them before.
 
     Entries without either are left out, unless their inventory asks on every return or ``include_all`` is sent. An entry that is asked for twice, like alone and as part of a kit, comes
@@ -594,6 +681,7 @@ class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, APIView):
     """
 
     api_key_scope = READ_WRITE
+    required_action = "read"
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
@@ -601,16 +689,14 @@ class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, APIView):
         serializer.is_valid(raise_exception=True)
         params = serializer.validated_data
         if "loan" in params:
-            targets = [(loan.entry, loan.pk) for loan in self.found(self.own_loans(), params["loan"])]
+            loans = self.loans_to_return(set(params["loan"]))
+            targets = [(loan.entry, loan.pk) for loan in self.found(loans, params["loan"])]
         elif "kit_loan" in params:
-            loans = self.own_loans().filter(kit_loan=params["kit_loan"])
-            if not loans:
-                raise Http404
-            chosen = [loan.entry for loan in loans if not loan.is_returned]
+            chosen = [loan.entry for loan in self.loans_of_kit(params["kit_loan"]) if not loan.is_returned]
             targets = [(entry, None) for entry in {entry.pk: entry for entry in chosen}.values()]
         else:
-            entries = InventoryEntry.objects.filter(inventory__users=request.user)
-            kits = Kit.objects.filter(inventory__users=request.user).prefetch_related("items__entry")
+            entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories())
+            kits = Kit.objects.filter(inventory__in=self.get_accessible_inventories()).prefetch_related("items__entry")
             chosen = self.found(entries, params.get("entry", ()))
             for kit in self.found(kits, params.get("kit", ())):
                 chosen += [item.entry for item in kit.current_items()]
@@ -623,7 +709,7 @@ class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, APIView):
             ask_on_return=True, inventory__in={entry.inventory_id for entry in entries},
         ).values_list("inventory_id", flat=True))
         include_all = params["include_all"] and not lending
-        context = {"access": LoanAccess(request.user)}
+        context = {"access": self.access}
         return Response([
             {
                 "entry": entry.pk,
@@ -636,11 +722,6 @@ class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, APIView):
             if items[entry.pk] or entry.pk in problems or include_all or entry.inventory_id in asking
         ])
 
-    def own_loans(self):
-        return Loan.objects.filter(
-            lent_by=self.request.user, entry__inventory__users=self.request.user,
-        ).select_related("entry")
-
     @staticmethod
     def found(queryset, ids):
         """The objects in the order of their ids. One that isn't found refuses all."""
@@ -650,17 +731,20 @@ class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, APIView):
         return [by_id[pk] for pk in dict.fromkeys(ids)]
 
 
-class ProblemViewSet(StandardOrAPIKeyAuthMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
-    """The open problems in the inventories of the user. Every member sees and resolves them."""
+class ProblemViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """The open problems in the inventories of the user. Every member sees them."""
 
     api_key_scope = READ_WRITE
+    required_action = READ_EDIT
     serializer_class = ProblemSerializer
     permission_classes = (IsAuthenticated,)
     lookup_value_regex = r"\d+"
 
     def get_queryset(self):
-        checks = LoanCheck.objects.filter(state=LoanCheck.State.PROBLEM, loan__entry__inventory__users=self.request.user)
-        return checks.select_related("loan__entry", "recorded_by").prefetch_related("loan__photos").order_by("-recorded_at", "position")
+        checks = LoanCheck.objects.filter(
+            state=LoanCheck.State.PROBLEM, loan__entry__inventory__in=self.get_accessible_inventories(),
+        )
+        return checks.select_related("loan__entry__inventory", "recorded_by").prefetch_related("loan__photos").order_by("-recorded_at", "position")
 
     def filter_queryset(self, queryset):
         if self.action != "list":
@@ -673,41 +757,42 @@ class ProblemViewSet(StandardOrAPIKeyAuthMixin, mixins.ListModelMixin, viewsets.
         return queryset
 
     def get_serializer_context(self):
-        return {**super().get_serializer_context(), "access": LoanAccess(self.request.user)}
+        return {**super().get_serializer_context(), "access": self.access}
 
     @action(detail=True, methods=("post",))
     def resolve(self, request, pk=None):
         """Resolving it again keeps who did it first."""
-        self.get_queryset().open_problems().filter(pk=self.get_object().pk).update(
+        found = self.get_object()
+        self.require_role(found.loan)
+        self.get_queryset().open_problems().filter(pk=found.pk).update(
             resolved_by=request.user, resolved_at=timezone.now(),
         )
         return Response(status=204)
 
 
-class CalendarView(StandardOrAPIKeyAuthMixin, APIView):
+class CalendarView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     """The loans and reservations of an inventory from one day to another, for all its members."""
 
     api_key_scope = READ_WRITE
+    required_action = "read"
     permission_classes = (IsAuthenticated,)
 
     def get(self, request, inventory_uuid):
-        inventory = get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         days = CalendarRangeSerializer(data=request.query_params)
         days.is_valid(raise_exception=True)
         items = calendar_items(inventory, days.validated_data["from"], days.validated_data["to"])
         return Response(CalendarItemSerializer(items, many=True, context={"access": LoanAccess(request.user)}).data)
 
 
-class CalendarFeedView(APIView):
+class CalendarFeedView(InventoryAccessMixin, APIView):
     """The member's own feed link of one inventory: GET tells whether there is one, POST makes a new one, DELETE revokes it.
 
     Not with an API key: the link would keep working after the key was revoked.
     """
 
+    required_action = "read"
     permission_classes = (IsAuthenticated,)
-
-    def get_inventory(self, request, inventory_uuid):
-        return get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
 
     def get(self, request, inventory_uuid):
         feed = CalendarFeed.objects.filter(user=request.user, inventory=self.get_inventory(request, inventory_uuid)).first()

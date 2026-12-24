@@ -10,6 +10,7 @@ import { matches, SEARCH_FROM, STEP } from "@/components/filtered-list/search"
 import SearchField from "@/components/filtered-list/SearchField"
 import ShowMore from "@/components/filtered-list/ShowMore"
 import { Button } from "@/components/ui/button"
+import { useCan } from "@/hooks/use-can"
 import BaseScreen from "@/layouts/BaseScreen"
 import { getSmallPhotoUrl } from "@/utils/api/base"
 
@@ -53,6 +54,7 @@ export default function SalesPage() {
 
 function InventorySales({ inventory }: { inventory: string }) {
   const { t, i18n } = useTranslation()
+  const canEdit = useCan("edit", inventory)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   // Translated when shown, so a language change doesn't load the lists again.
   const [loadError, setLoadError] = useState<unknown>(null)
@@ -148,7 +150,7 @@ function InventorySales({ inventory }: { inventory: string }) {
     <div className="flex w-full flex-col gap-8 text-sm">
       {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive">{error}</p>}
 
-      {!canOffer && <p className="rounded-lg border p-3">{settings.owner ? t("sales.cantOfferOwner", { name: settings.owner.name }) : t("sales.cantOffer")}</p>}
+      {canEdit && !canOffer && <p className="rounded-lg border p-3">{settings.owner ? t("sales.cantOfferOwner", { name: settings.owner.name }) : t("sales.cantOffer")}</p>}
 
       {permissions.can_decide && (settings.requests_enabled || loaded.requests.length > 0) && (
         <PurchaseRequests inventory={inventory} requests={loaded.requests} currency={currency} busy={busy} run={(action, fallbackKey) => void run(action, fallbackKey)} />
@@ -222,7 +224,7 @@ function InventorySales({ inventory }: { inventory: string }) {
                   </p>
                   {sale.items.length > 0 && <p className="break-words text-muted-foreground">{kitContents(sale.items)}</p>}
                   {soldPieces(sale).count > 0 && <p className="wrap-anywhere text-muted-foreground">{t("sales.whichSold.sold", soldPieces(sale))}</p>}
-                  <CostOfSale sale={sale} busy={busy} onCalculate={() => calculateCost(sale)} />
+                  <CostOfSale sale={sale} busy={busy} onCalculate={canEdit ? () => calculateCost(sale) : undefined} />
                 </div>
                 {canOffer && <Button type="button" variant="ghost" disabled={busy} aria-label={t("sales.undoTitle", { name: sale.entry_name })} onClick={() => undo(sale)}>{t("sales.undo")}</Button>}
               </li>
@@ -234,11 +236,13 @@ function InventorySales({ inventory }: { inventory: string }) {
 
       <PublicSection key={settings.description} inventory={inventory} loaded={loaded} busy={busy} run={(action) => void run(action, "sales.errors.public")} />
 
-      <section className="grid max-w-sm gap-1.5">
-        <label htmlFor="sales-currency" className="font-medium">{t("sales.currency")}</label>
-        <CurrencySelect id="sales-currency" value={currency} disabled={busy || !permissions.can_manage} onChange={changeCurrency} />
-        <p className="text-muted-foreground">{t("sales.currencyHint")}</p>
-      </section>
+      {permissions.can_manage && (
+        <section className="grid max-w-sm gap-1.5">
+          <label htmlFor="sales-currency" className="font-medium">{t("sales.currency")}</label>
+          <CurrencySelect id="sales-currency" value={currency} disabled={busy} onChange={changeCurrency} />
+          <p className="text-muted-foreground">{t("sales.currencyHint")}</p>
+        </section>
+      )}
 
       {selling && (
         <SellDialog

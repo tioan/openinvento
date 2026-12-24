@@ -3,12 +3,13 @@ from django.db.models import Q
 from inventory.models import Inventory
 from modules.notify import NotificationEvent, publish
 
-from .models import CustomUser, Notification
+from .models import CustomUser, InventoryRole, Notification
+from .roles import add_member, members_who_may
 
 
 def create_user_inventory(user):
     inventory = Inventory.objects.create(name=f"{user.username}'s Inventory")
-    user.inventories.add(inventory)
+    add_member(inventory, user, InventoryRole.ADMIN)
     return inventory
 
 
@@ -54,5 +55,6 @@ def notify_users(
 
 
 def inventory_recipients(inventory):
-    """Who is reminded of something in an inventory: its members and the instance administrators."""
-    return CustomUser.objects.filter(Q(inventories=inventory) | Q(is_superuser=True)).distinct().order_by("pk")
+    """Who is reminded of something in an inventory: members who may edit and the instance administrators."""
+    editors = members_who_may("edit", inventory)
+    return CustomUser.objects.filter(Q(pk__in=editors.values("pk")) | Q(is_superuser=True)).order_by("pk")

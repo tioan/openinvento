@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { inventoryApi, setSelectedInventory, type Area, type Box, type Shelf } from "@/utils/api/inventory"
 import { isFavorite, toggleFavorite, type Favorite } from "@/utils/favorites"
 import { useTranslation } from "react-i18next"
+import { useCan } from "@/hooks/use-can"
 import { dismissNotification, getNotificationsOnce, type Notification } from "@/utils/api/notifications"
 
 type PageEntity = { uuid: string; name: string; identifier: string; kind: "areas" | "shelves" | "boxes" }
@@ -24,6 +25,8 @@ export function NavActions() {
   const entity = currentPage?.entity ?? null
   const favorite = currentPage?.favorite ?? null
   const [favorited, setFavorited] = React.useState(false)
+  const canEdit = useCan("edit")
+  const canDelete = useCan("delete")
   const [renameOpen, setRenameOpen] = React.useState(false)
   const [identifierOpen, setIdentifierOpen] = React.useState(false)
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -200,16 +203,16 @@ export function NavActions() {
           <MoreHorizontalIcon />
         </PopoverTrigger>
         <PopoverContent className="w-56 p-1 text-base md:w-48 md:text-sm" align="end">
-          {entity ? <div className="grid gap-1">
-            <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setRenameOpen(true) }}>
+          {entity && (canEdit || canDelete) ? <div className="grid gap-1">
+            {canEdit && <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setRenameOpen(true) }}>
               <PencilIcon /> {t("navActions.rename")}
-            </Button>
-            {entity.kind === "areas" && <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setIdentifierOpen(true) }}>
+            </Button>}
+            {canEdit && entity.kind === "areas" && <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setIdentifierOpen(true) }}>
               <QrCodeIcon /> {t("navActions.editIdentifier")}
             </Button>}
-            <Button variant="ghost" className="justify-start text-destructive hover:text-destructive" onClick={() => { setMenuOpen(false); void remove() }}>
+            {canDelete && <Button variant="ghost" className="justify-start text-destructive hover:text-destructive" onClick={() => { setMenuOpen(false); void remove() }}>
               <Trash2Icon /> {t("navActions.delete")}
-            </Button>
+            </Button>}
           </div> : <p className="px-2 py-1 text-base text-muted-foreground md:text-sm">{t("navActions.noActions")}</p>}
         </PopoverContent>
       </Popover>

@@ -134,6 +134,7 @@ class LendKitTests(KitTestCase):
         self.assertEqual(self.lend_kit().status_code, 201)
 
     def test_others_cannot_return_the_kit(self):
+        self.only_own_returns()
         kit_loan = self.lend_kit().data[0]["kit_loan"]
         for user in (self.other, self.outsider):
             self.assertEqual(self.client_of(user).post(f"/api/loans/kit-loans/{kit_loan}/return/").status_code, 404)

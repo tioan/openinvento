@@ -26,6 +26,7 @@ import { initSsoLogin } from './utils/api/sso-login.ts'
 import ManageCategoriesAndFieldsPage from './routes/inventory/ManageCategoriesAndFields.tsx'
 import ManageCodes from './routes/inventory/ManageCodes.tsx'
 import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
+import { RequireAction } from './components/RequireAction.tsx'
 import EnabledModuleRoute from './components/EnabledModuleRoute.tsx'
 import MobileZoomControl from './components/MobileZoomControl.tsx'
 import { getPageRegistrations, getPublicPageRegistrations, reserveCorePaths } from './slots/slot-manager'
@@ -79,11 +80,11 @@ const coreAppRoutes: RouteObject[] = [
       },
       {
         path: "magic-article-import",
-        element: <MagicArticleImportPage />,
+        element: <RequireAction action="edit"><MagicArticleImportPage /></RequireAction>,
       },
       {
         path: "barcode-article-import",
-        element: <BarcodeArticleImportPage />,
+        element: <RequireAction action="edit"><BarcodeArticleImportPage /></RequireAction>,
       },
       {
         path: "areas",
@@ -91,11 +92,11 @@ const coreAppRoutes: RouteObject[] = [
       },
       {
         path: "articles/new",
-        element: <ArticleCreateScreen />,
+        element: <RequireAction action="edit"><ArticleCreateScreen /></RequireAction>,
       },
       {
         path: "areas/:areaId/articles/new",
-        element: <ArticleCreateScreen />,
+        element: <RequireAction action="edit"><ArticleCreateScreen /></RequireAction>,
       },
       {
         path: "areas/:areaId",
@@ -131,17 +132,17 @@ const coreAppRoutes: RouteObject[] = [
       },
       {
         path: "manage-categories-and-fields", 
-        element: <ManageCategoriesAndFieldsPage />,
+        element: <RequireAction action="admin"><ManageCategoriesAndFieldsPage /></RequireAction>,
       },
 ];
 
 // Pages of modules, registered in frontend/modules/<name>/index.ts. A module can't take over a core page.
 reserveCorePaths(coreAppRoutes.map((route) => route.path))
 const modulePageRoutes = (): RouteObject[] => getPageRegistrations()
-  .map(({ module, path, component: Page }) => ({
+  .map(({ module, path, action = "read", component: Page }) => ({
     path,
     // The key makes the check start over when navigating from one module's page to another's.
-    element: <EnabledModuleRoute key={module} name={module}><Page /></EnabledModuleRoute>,
+    element: <EnabledModuleRoute key={module} name={module}><RequireAction action={action}><Page /></RequireAction></EnabledModuleRoute>,
   }))
 
 // Pages of modules that open without signing in. The module name in the path keeps them apart.

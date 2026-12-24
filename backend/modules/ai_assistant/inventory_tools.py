@@ -7,12 +7,39 @@ from types import SimpleNamespace
 from django.db import transaction
 from django.db.models import Q
 
+from account_auth.roles import may, require
 from inventory.entry_events import entry_changes_by
 from inventory.models import ArticleCategory, InventoryEntry, Tag
 from inventory.pieces import locked_entries
-from inventory.quick_changes import adjust_stock
+from inventory.quick_changes import adjust_stock_as
 from inventory.search import search_entries
 from inventory.serializers import InventoryEntrySerializer
+
+# What the user needs for each tool, see account_auth/roles.py. One that is missing here needs admin and isn't offered.
+TOOL_ACTIONS = {
+    "search_entries": "read",
+    "list_contents": "read",
+    "list_categories": "read",
+    "list_tags": "read",
+    "get_entry": "read",
+    "create_entry": "edit",
+    "create_entries": "edit",
+    "update_entry": "edit",
+    # For taking pieces. What adding needs is checked in adjust_stock_as().
+    "change_stock": "take_stock",
+    "delete_entry": "delete",
+}
+
+
+def offered_tools(inventory, user):
+    """The names of the tools that the role of the user allows at the moment."""
+    allowed = {action for action in set(TOOL_ACTIONS.values()) if may(user, inventory, action)}
+    return {name for name, action in TOOL_ACTIONS.items() if action in allowed}
+
+
+def tool_specs_for(inventory, user):
+    offered = offered_tools(inventory, user)
+    return [spec for spec in inventory_tool_specs() if spec["function"]["name"] in offered]
 
 
 def inventory_tool_specs():
@@ -73,6 +100,8 @@ def _create_entries_tool_spec():
 
 
 def execute_inventory_tool(inventory, user, name, arguments):
+    # Asked every time: a model can call what it wasn't offered, and the role can change during a chat.
+    require(user, inventory, TOOL_ACTIONS.get(name, "admin"))
     result = _execute_inventory_tool(inventory, user, name, arguments)
     # DRF UUID fields and Django values can remain Python objects in serializer data.
     # Both LLM function responses and MCP tool results require plain JSON values.
@@ -229,6 +258,9 @@ def _execute_inventory_tool(inventory, user, name, arguments):
             data["parent"] = find_entry(str(data["parent"])).uuid if data["parent"] else None
         serializer = InventoryEntrySerializer(item, data=data, partial=True, context=context)
         serializer.is_valid(raise_exception=True)
+        if serializer.validated_data.get("inventory", inventory) != inventory:
+            # As in the view: for the members here, it is as if the entry was deleted.
+            require(user, inventory, "delete")
         return InventoryEntrySerializer(serializer.save(), context=context).data
     if name == "change_stock":
         item = find_entry(str(args.get("identifier", "")))
@@ -239,7 +271,7 @@ def _execute_inventory_tool(inventory, user, name, arguments):
         with entry_changes_by(user), locked_entries([item.pk]) as locked:
             if item.pk not in locked:
                 raise ValueError("The entry no longer exists.")
-            adjust_stock(locked[item.pk], int(change))
+            adjust_stock_as(user, locked[item.pk], int(change))
         return InventoryEntrySerializer(entries.get(pk=item.pk), context=context).data
     if name == "create_entry":
         data = {**args, "inventory": str(inventory.uuid)}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
+import { useCan } from "@/hooks/use-can"
 import type { SettingPageProps } from "@/slots/slot-manager"
 import { inventoryApi } from "@/utils/api/inventory"
 
@@ -22,6 +23,7 @@ export default function PurchaseSettingsPage({ inventoryUuid }: SettingPageProps
 function InventorySettings({ inventory }: { inventory: string }) {
   const { t } = useTranslation()
   const { access, setAccess, error: loadError } = useAccess(inventory)
+  const isAdmin = useCan("admin", inventory)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -44,7 +46,7 @@ function InventorySettings({ inventory }: { inventory: string }) {
   if (!access.set_up) {
     return (
       <div className="grid gap-4 text-sm">
-        <SetUpForm inventory={inventory} onDone={setAccess} />
+        {isAdmin ? <SetUpForm inventory={inventory} onDone={setAccess} /> : <p>{t("purchases.setUp.byAdmin")}</p>}
         <p className="text-muted-foreground">{t("purchases.limits")}</p>
       </div>
     )

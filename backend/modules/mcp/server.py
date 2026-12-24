@@ -8,7 +8,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field
 
 from inventory.entry_events import Source, entry_changes_by
-from modules.ai_assistant.inventory_tools import execute_inventory_tool
+from modules.ai_assistant.inventory_tools import execute_inventory_tool, offered_tools
 
 
 class EntryBatchItem(BaseModel):
@@ -43,6 +43,12 @@ def create_server(token):
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
 
+    offered = offered_tools(inventory, user)
+
+    def tool(function):
+        """Offer it as a tool if the role of the user allows it. There is a new server for every request."""
+        return server.tool()(function) if function.__name__ in offered else function
+
     def execute(name, arguments):
         with entry_changes_by(user, Source.MCP, token.name):
             return execute_inventory_tool(inventory, user, name, arguments)
@@ -51,7 +57,7 @@ def create_server(token):
         # FastMCP runs in the event loop, where Django refuses to use the database.
         return await sync_to_async(execute, thread_sensitive=True)(name, arguments)
 
-    @server.tool()
+    @tool
     async def search_entries(query: str = "", entry_type: str = "", limit: int = 20, category: str = "",
                              tags: list[str] | None = None) -> list[dict]:
         """Find entries or locations by words in their name, description, codes or text fields. All words have to match, in any order, so use few.
@@ -64,27 +70,27 @@ def create_server(token):
             "query": query, "entry_type": entry_type, "limit": limit, "category": category, "tags": tags or [],
         })
 
-    @server.tool()
+    @tool
     async def list_contents(identifier: str, limit: int = 50) -> dict:
         """List nested entries inside an area, shelf, or box by its UUID or printed identifier."""
         return await run_tool("list_contents", {"identifier": identifier, "limit": limit})
 
-    @server.tool()
+    @tool
     async def get_entry(identifier: str) -> dict:
         """Get a full inventory entry by UUID or printed identifier."""
         return await run_tool("get_entry", {"identifier": identifier})
 
-    @server.tool()
+    @tool
     async def list_categories() -> list[dict]:
         """List article categories in this inventory."""
         return await run_tool("list_categories", {})
 
-    @server.tool()
+    @tool
     async def list_tags() -> list[dict]:
         """List tags in this inventory."""
         return await run_tool("list_tags", {})
 
-    @server.tool()
+    @tool
     async def create_entry(name: str, entry_type: str, parent: str = "", description: str = "", quantity: int = 1,
                      stock_tracking: bool = False, category: str = "", tags: list[str] | None = None,
                      icon: str = "") -> dict:
@@ -95,7 +101,7 @@ def create_server(token):
             "tags": tags or [], "icon": icon,
         })
 
-    @server.tool()
+    @tool
     async def create_entries(entries: list[EntryBatchItem]) -> list[dict]:
         """Create related entries in one operation. Each entry needs a unique ref; use parent for an existing location and parent_ref to link to an earlier entry's ref."""
         return await run_tool(
@@ -103,7 +109,7 @@ def create_server(token):
             {"entries": [entry.model_dump(exclude_unset=True, exclude_none=True) for entry in entries]},
         )
 
-    @server.tool()
+    @tool
     async def update_entry(identifier: str, name: str | None = None, parent: str | None = None,
                      description: str | None = None, quantity: int | None = None,
                      stock_tracking: bool | None = None, category: str | None = None,
@@ -115,13 +121,13 @@ def create_server(token):
             "tags": tags, "icon": icon,
         })
 
-    @server.tool()
+    @tool
     async def change_stock(identifier: str, change: int) -> dict:
         """Take pieces of an article out of the stock (a negative change) or add some. The change is relative, so
         use this and not update_entry when something was taken or added. Refused if there are not that many."""
         return await run_tool("change_stock", {"identifier": identifier, "change": change})
 
-    @server.tool()
+    @tool
     async def delete_entry(identifier: str) -> dict:
         """Delete an entry and its descendants. This action cannot be undone."""
         return await run_tool("delete_entry", {"identifier": identifier})

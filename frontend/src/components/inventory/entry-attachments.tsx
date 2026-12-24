@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { PhotoViewer } from "@/components/inventory/photo-viewer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useCan } from "@/hooks/use-can"
 import { useDroppedFiles, usePastedFiles } from "@/hooks/use-incoming-files"
 import { getMediaUrl } from "@/utils/api/base"
 import { ATTACHMENT_KINDS, inventoryApi, type ArticleAttachment, type AttachmentKind } from "@/utils/api/inventory"
@@ -24,6 +25,7 @@ let nextPendingId = 0
 /** The attachments of an entry. Every change is saved at once, separately from the form of the page. */
 export function EntryAttachments({ entry }: { entry: string }) {
   const { t, i18n } = useTranslation()
+  const canEdit = useCan("edit")
   const id = useId()
   const [attachments, setAttachments] = useState<ArticleAttachment[] | null>(null)
   const [pending, setPending] = useState<PendingFile[]>([])
@@ -74,7 +76,7 @@ export function EntryAttachments({ entry }: { entry: string }) {
 
   /** Keep files, which can be of any type, until they are uploaded. */
   function choose(files: File[]) {
-    if (busy) return
+    if (!canEdit || busy) return
     const accepted = files.filter((file) => hasType(file, FILE_TYPES))
     const refused = files.filter((file) => !accepted.includes(file))
     // An image gets no name by itself, because the names of image files say little and can be personal.
@@ -86,7 +88,7 @@ export function EntryAttachments({ entry }: { entry: string }) {
   }
 
   const section = useRef<HTMLElement>(null)
-  const { dragging, props: dropProps } = useDroppedFiles(choose, busy)
+  const { dragging, props: dropProps } = useDroppedFiles(choose, !canEdit || busy)
   usePastedFiles((files, target) => {
     // Elsewhere on the page, pictures go to the photos.
     const own = section.current?.contains(target) ? files : files.filter((file) => !file.type.startsWith("image/"))
@@ -140,21 +142,24 @@ export function EntryAttachments({ entry }: { entry: string }) {
     }, t("articles.page.attachments.deleteError"))
   }
 
+  // Without anything to see or to add, there is no use in a card.
+  if (!canEdit && !error && !attachments?.length) return null
+
   return (
     <section ref={section} data-entry-attachments {...dropProps} data-dragging={dragging || undefined} className="grid gap-4 rounded-xl border bg-muted/15 p-4 data-dragging:border-primary data-dragging:bg-primary/5 sm:p-5" aria-labelledby={`${id}-heading`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id={`${id}-heading`} className="flex items-center gap-2 text-sm font-semibold"><Paperclip className="size-4" />{t("articles.page.attachments.title")}</h2>
-        <div className="flex flex-wrap items-center gap-2">
+        {canEdit && <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" disabled={busy} aria-expanded={addingLink} onClick={() => setAddingLink((open) => !open)}><Link2 />{t("articles.page.attachments.addLink")}</Button>
           <input id={`${id}-files`} type="file" accept={FILE_TYPES.join()} multiple onChange={(event) => choose(takeFiles(event))} className="peer sr-only" disabled={busy} />
           <label htmlFor={`${id}-files`} className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-medium text-secondary-foreground peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-disabled:opacity-50 hover:bg-secondary/80">
             <Upload className="size-4" />{busy ? t("articles.page.attachments.uploading") : t("articles.page.attachments.add")}
           </label>
-        </div>
+        </div>}
       </div>
-      <p className="hidden text-sm text-muted-foreground pointer-fine:block">{t("articles.page.attachments.dropHint")}</p>
+      {canEdit && <p className="hidden text-sm text-muted-foreground pointer-fine:block">{t("articles.page.attachments.dropHint")}</p>}
       {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm break-words text-destructive">{error}</p>}
-      {addingLink && (
+      {canEdit && addingLink && (
         <form onSubmit={addLink} className="grid gap-3 rounded-lg border border-dashed bg-background p-3 sm:grid-cols-2">
           <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">{t("articles.page.attachments.linkAddress")}<Input autoFocus name="link" type="url" required maxLength={2000} pattern="https?://.+" placeholder="https://" /></label>
           <label className="grid gap-1.5 text-sm font-medium">{t("articles.page.attachments.linkName")}<Input name="name" required maxLength={NAME_MAX_LENGTH} /></label>
@@ -165,7 +170,7 @@ export function EntryAttachments({ entry }: { entry: string }) {
           </div>
         </form>
       )}
-      {pending.length > 0 && (
+      {canEdit && pending.length > 0 && (
         <form onSubmit={uploadPending} className="grid gap-3 rounded-lg border border-dashed bg-background p-3">
           <p className="text-sm text-muted-foreground">{t("articles.page.attachments.nameHint")}</p>
           {pending.map((item) => (
@@ -204,18 +209,18 @@ export function EntryAttachments({ entry }: { entry: string }) {
                       <img src={getMediaUrl(attachment.url) ?? undefined} alt="" loading="lazy" className="size-full object-cover" />
                     </button>
                   ) : <Icon className="mr-2 size-5 shrink-0 text-muted-foreground" />}
-                  {editing === attachment.id ? (
+                  {canEdit && editing === attachment.id ? (
                     <AttachmentForm attachment={attachment} label={name} busy={busy} onSave={(value, nextKind) => change(attachment, value, nextKind)} onCancel={() => setEditing(null)} />
                   ) : (
                     <>
                       <span className="min-w-0 flex-1 truncate text-sm">{name}<span className="ml-2 text-xs text-muted-foreground">{details}</span></span>
-                      <button type="button" className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => setEditing(attachment.id)} aria-label={t("articles.page.attachments.edit", { name })}><Pencil className="size-4" /></button>
+                      {canEdit && <button type="button" className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => setEditing(attachment.id)} aria-label={t("articles.page.attachments.edit", { name })}><Pencil className="size-4" /></button>}
                       {attachment.link ? (
                         <a className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground" href={attachment.link} target="_blank" rel="noopener noreferrer" aria-label={t("articles.page.attachments.openLink", { name })}><ExternalLink className="size-4" /></a>
                       ) : (
                         <a className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground" href={getMediaUrl(attachment.url) ?? undefined} download aria-label={t("articles.page.attachments.download", { name })}><Download className="size-4" /></a>
                       )}
-                      <button type="button" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" disabled={busy} onClick={() => remove(attachment)} aria-label={t("articles.page.attachments.remove", { name })}><Trash2 className="size-4" /></button>
+                      {canEdit && <button type="button" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" disabled={busy} onClick={() => remove(attachment)} aria-label={t("articles.page.attachments.remove", { name })}><Trash2 className="size-4" /></button>}
                     </>
                   )}
                 </li>

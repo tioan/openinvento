@@ -79,7 +79,10 @@ DATABASE_PATH = Path(
 # per gunicorn worker and forget everything on restart, so use a file cache that all workers share.
 # The directory is excluded from the instance backup.
 CACHE_DIR = Path(os.getenv("CACHE_DIR") or DATA_DIR / "cache")
-USE_LOCAL_CACHE = DEBUG or os.name == "nt" or sys.argv[1:2] == ["test"]
+IS_TEST_RUN = sys.argv[1:2] == ["test"]
+USE_LOCAL_CACHE = DEBUG or os.name == "nt" or IS_TEST_RUN
+# A view that changes something without asking for the role of the user is an error in tests, otherwise only logged.
+ROLES_STRICT = IS_TEST_RUN
 if USE_LOCAL_CACHE:
     # Local, Windows, and test runs should not depend on writable shared cache files.
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
@@ -299,7 +302,8 @@ OIDC_ALLOWED_GROUPS = _csv_env("OIDC_ALLOWED_GROUPS", [])
 OIDC_ADMIN_GROUP = os.getenv("OIDC_ADMIN_GROUP", "").strip()
 
 
-OIDC_GROUP_INVENTORIES = group_inventories_env("OIDC_GROUP_INVENTORIES")
+# OIDC_GROUP_ROLES has the groups that also give their members a role in the inventory.
+OIDC_GROUP_INVENTORIES, OIDC_GROUP_ROLES = group_inventories_env("OIDC_GROUP_INVENTORIES")
 
 if OIDC_ENABLED and not (OIDC_ISSUER and OIDC_RP_CLIENT_ID):
     logger.warning("OIDC_ENABLED is set, but OIDC_ISSUER or OIDC_CLIENT_ID is missing. OIDC login stays disabled.")
