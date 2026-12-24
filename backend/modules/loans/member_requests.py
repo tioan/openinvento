@@ -4,7 +4,10 @@ An open request takes no pieces. Accepting it makes ordinary reservations in the
 only LoanAccess.can_lend() treats them differently. What became of an accepted item is read from its reservations.
 """
 
+from datetime import timedelta
+
 from django.db.models import Q, prefetch_related_objects
+from django.utils import timezone
 from rest_framework import serializers
 
 from account_auth.roles import inventories_for, user_may
@@ -31,6 +34,8 @@ from .serializers import PeriodMixin, SeveralSerializer
 
 # Of one member in one inventory. Each request notifies everybody who decides.
 MAX_OPEN_REQUESTS = 20
+# How long finished requests are kept. What was reserved and lent stays.
+RETENTION = timedelta(days=90)
 
 
 def visible_requests(user):
@@ -173,3 +178,14 @@ class ReservationRequestSerializer(serializers.ModelSerializer):
 
     def get_requested_by_name(self, request):
         return request.requested_by.name or request.requested_by.username
+
+
+def delete_old_requests():
+    """Delete finished requests after a while. Runs once a day, also while the module is disabled."""
+    now = timezone.now()
+    finished = [
+        request.pk for request in load_states(ReservationRequest.objects.filter(closed_at__isnull=True))
+        if request.state in RequestState.FINISHED
+    ]
+    ReservationRequest.objects.filter(pk__in=finished).update(closed_at=now)
+    ReservationRequest.objects.filter(closed_at__lte=now - RETENTION).delete()

@@ -135,6 +135,8 @@ class ApiError(Enum):
     LOAN_REQUESTS_DISABLED = (409, "Members can't ask for something in this inventory.")
     LOAN_REQUESTS_FULL = (409, "You have too many open requests in this inventory.")
     LOAN_REQUEST_CLOSED = (409, "The request was already decided or its days are over.")
+    LOAN_REQUEST_ALL_OR_NOTHING = (409, "The member needs everything together.")
+    LOAN_REQUEST_NOT_BOOKABLE = (409, "Something in the request is no longer in this inventory.")
 
     # Targets of outgoing requests
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")

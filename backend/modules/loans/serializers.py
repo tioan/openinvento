@@ -266,10 +266,10 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
         return self.context["access"].can_change(reservation.entry, reservation.reserved_by_id)
 
     def get_can_lend(self, reservation):
-        return self.context["access"].can_lend(reservation.entry, reservation.reserved_by_id)
+        return self.context["access"].can_lend(reservation)
 
     def get_reserved_by_name(self, reservation):
-        return self.context["access"].visible_name(reservation.entry, reservation.reserved_by)
+        return self.context["access"].reserved_by_name(reservation)
 
     def to_representation(self, reservation):
         data = super().to_representation(reservation)
