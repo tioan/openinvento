@@ -16,7 +16,7 @@ test('an administrator assigns a new owner', async ({ page }) => {
   })
   expect(created.status()).toBe(201)
   const { uuid } = await created.json()
-  const joined = await page.request.post(`/api/inventories/${inventory}/members/`, { headers, data: { user_uuid: uuid } })
+  const joined = await page.request.post(`/api/inventories/${inventory}/members/`, { headers, data: { user_uuid: uuid, role: 'editor' } })
   expect(joined.ok(), await joined.text()).toBe(true)
 
   await page.goto('/app/collections')
