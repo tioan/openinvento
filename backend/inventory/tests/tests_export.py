@@ -21,6 +21,7 @@ from ..models import (
     ArticleCategory,
     ArticleFieldValue,
     CategoryField,
+    EntryPhoto,
     Inventory,
     InventoryEntry,
     Tag,
@@ -82,12 +83,14 @@ class InventoryExportTests(TestCase):
         archive = self.export()
 
         self.assertEqual(archive.namelist(), [
-            "inventory.csv", "entries.csv", "categories.csv", "category_fields.csv", "attachments.csv",
+            "inventory.csv", "entries.csv", "categories.csv", "category_fields.csv", "photos.csv", "pieces.csv",
+            "attachments.csv", "history.csv",
         ])
         self.assertEqual(self.rows(archive, "entries.csv"), [])
-        self.assertEqual(
-            archive.read("attachments.csv").decode("utf-8-sig"), "original_name,url,size,is_image,created_at\r\n"
-        )
+        for table in ("photos.csv", "pieces.csv", "attachments.csv", "history.csv"):
+            with self.subTest(table=table):
+                self.assertEqual(self.rows(archive, table), [])
+                self.assertTrue(archive.read(table).decode("utf-8-sig").strip())
 
     def test_every_table_starts_with_a_byte_order_mark_for_excel(self):
         archive = self.export()
@@ -154,7 +157,7 @@ class InventoryExportTests(TestCase):
                 self.assertEqual(row[column], "")
 
     def test_categories_and_their_fields_are_tables_of_their_own(self):
-        category = ArticleCategory.objects.create(inventory=self.inventory, name="Tools", prefix="T")
+        category = ArticleCategory.objects.create(inventory=self.inventory, name="Tools", prefix="T", icon="Hammer")
         CategoryField.objects.create(
             inventory=self.inventory, category=category, label="Power", field_type="select", options=["battery", "cable"]
         )
@@ -164,6 +167,7 @@ class InventoryExportTests(TestCase):
         categories = {row["name"]: row for row in self.rows(archive, "categories.csv")}
         self.assertEqual(categories["Tools"]["uuid"], str(category.uuid))
         self.assertEqual(categories["Tools"]["prefix"], "T")
+        self.assertEqual(categories["Tools"]["icon"], "Hammer")
         fields = {(row["category"], row["key"]): row for row in self.rows(archive, "category_fields.csv")}
         power = fields[(str(category.uuid), "power")]
         self.assertEqual(power["field_type"], "select")
@@ -205,22 +209,22 @@ class InventoryExportTests(TestCase):
                 self.assertEqual(self.rows(archive, "entries.csv")[0]["image_archive_file"], "")
                 self.assertFalse([name for name in archive.namelist() if "secret" in name])
 
-    def test_attachments_are_listed_without_their_file_and_their_entry(self):
-        # Both are missing for a restore, see #218.
+    def test_attachments_come_with_their_file_and_their_entry(self):
         article = self.create_article()
         attachment = ArticleAttachment.objects.create(
-            entry=article, original_name="Manual.txt", file=ContentFile(b"Read me", name="Manual.txt")
+            entry=article, kind="manual", name="Manual.txt", file=ContentFile(b"Read me", name="Manual.txt")
         )
+        ArticleAttachment.objects.create(entry=article, name="Shop", link="https://example.org/drill")
 
         archive = self.export()
 
-        (row,) = self.rows(archive, "attachments.csv")
-        self.assertEqual(set(row), {"original_name", "url", "size", "is_image", "created_at"})
-        self.assertEqual(row["original_name"], "Manual.txt")
-        self.assertEqual(row["url"], f"/media/{attachment.file.name}")
-        self.assertEqual(row["size"], "7")
-        self.assertEqual(row["is_image"], "False")
-        self.assertFalse([name for name in archive.namelist() if name.startswith("files/")])
+        manual, shop = self.rows(archive, "attachments.csv")
+        self.assertEqual({row["entry"] for row in (manual, shop)}, {str(article.uuid)})
+        self.assertEqual((manual["name"], manual["kind"]), ("Manual.txt", "manual"))
+        self.assertEqual(manual["archive_file"], f"files/{attachment.file.name}")
+        self.assertEqual(archive.read(manual["archive_file"]), b"Read me")
+        # A link has no file.
+        self.assertEqual((shop["link"], shop["archive_file"]), ("https://example.org/drill", ""))
 
     def test_other_inventories_stay_out_of_the_export(self):
         self.create_article()
@@ -228,7 +232,7 @@ class InventoryExportTests(TestCase):
             inventory=self.other_inventory, type="article", name="Foreign", image=ContentFile(png_bytes(), name="foreign.png")
         )
         ArticleAttachment.objects.create(
-            entry=foreign, original_name="Foreign.txt", file=ContentFile(b"Foreign", name="Foreign.txt")
+            entry=foreign, name="Foreign.txt", file=ContentFile(b"Foreign", name="Foreign.txt")
         )
 
         archive = self.export()
@@ -239,10 +243,15 @@ class InventoryExportTests(TestCase):
         inventories = {row["inventory"] for table in ("categories.csv", "category_fields.csv") for row in self.rows(archive, table)}
         self.assertEqual(inventories, {str(self.inventory.uuid)})
 
-    def test_a_missing_image_file_makes_the_export_fail(self):
+    def test_a_missing_file_makes_the_export_fail(self):
+        # One file that is gone is enough, whether it is the image, a further photo or an attachment.
         article = self.create_article(image=ContentFile(png_bytes(), name="drill.png"))
-        self.assertTrue(default_storage.exists(article.image.name))
-        default_storage.delete(article.image.name)
-
-        with self.assertRaises(FileNotFoundError):
-            self.client.get(f"/api/inventories/{self.inventory.uuid}/export/")
+        photo = EntryPhoto.objects.create(entry=article, image=ContentFile(png_bytes(), name="further.png"))
+        attachment = ArticleAttachment.objects.create(entry=article, name="Manual.txt", file=ContentFile(b"Read me", name="Manual.txt"))
+        for file in (article.image, photo.image, attachment.file):
+            content = default_storage.open(file.name).read()
+            default_storage.delete(file.name)
+            with self.subTest(file=file.name), self.assertRaises(FileNotFoundError):
+                self.client.get(f"/api/inventories/{self.inventory.uuid}/export/")
+            default_storage.save(file.name, ContentFile(content))
+        self.export()
