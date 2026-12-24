@@ -24,8 +24,9 @@ from rest_framework.views import APIView
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
-from account_auth.models import CustomUser, InstanceSettings
+from account_auth.models import CustomUser, InstanceSettings, InventoryRole
 from account_auth.permissions import is_instance_admin
+from account_auth.roles import add_member
 from account_auth.serializers import UserSerializer
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
 from openinvento.api_errors import (
@@ -142,7 +143,7 @@ class InventoryViewSet(StandardOrAPIKeyAuthMixin, viewsets.ReadOnlyModelViewSet)
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             inventory = serializer.save()
-            request.user.inventories.add(inventory)
+            add_member(inventory, request.user, InventoryRole.ADMIN)
         return Response(InventorySerializer(inventory).data, status=201)
 
     def get_queryset(self):
@@ -301,7 +302,7 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
         if inventory.oidc_managed:
             raise api_error(ApiError.MANAGED_MEMBERS_FORBIDDEN)
         user = get_object_or_404(CustomUser, uuid=request.data.get("user_uuid"))
-        inventory.users.add(user)
+        add_member(inventory, user, InventoryRole.ADMIN)
         return Response(UserSerializer(user).data, status=201)
 
     def delete(self, request, inventory_uuid, user_uuid):

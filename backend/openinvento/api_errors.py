@@ -86,6 +86,9 @@ class ApiError(Enum):
     INVALID_API_KEY_SCOPE = (400, "The scope must be one of: read, write, admin.")
     API_KEY_SCOPE_INSUFFICIENT = (403, "The scope of this API key does not allow the request.")
 
+    # Roles of the members of an inventory
+    ROLE_INSUFFICIENT = (403, "Your role in this inventory does not allow this.")
+
     # Pieces with their own serial number
     PIECE_NOT_FOUND = (400, "This article has no such piece.")
     PIECE_ALREADY_GONE = (400, "This piece is no longer in stock already.")

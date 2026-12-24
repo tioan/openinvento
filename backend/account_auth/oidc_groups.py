@@ -15,7 +15,8 @@ from django.conf import settings
 
 from inventory.models import Inventory, is_prefix_group
 
-from .models import CustomUser
+from .models import CustomUser, InventoryRole
+from .roles import add_member
 from .services import create_user_inventory
 
 logger = logging.getLogger(__name__)
@@ -100,7 +101,8 @@ def sync_inventory_memberships(user, groups):
             # The mapping names an inventory that does not exist (yet). The inventory still bound
             # to the group keeps its members until the mapping is fixed, so a typo removes nobody.
             unresolved.add(group)
-    user.inventories.add(*targets)
+    for inventory in targets:
+        add_member(inventory, user, InventoryRole.ADMIN)
     target_ids = {inventory.pk for inventory in targets}
     stale = [
         inventory
