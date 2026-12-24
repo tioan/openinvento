@@ -25,9 +25,39 @@ class CustomUser(AbstractUser):
     password = models.CharField(max_length=300)
     name = models.CharField(max_length=35)
     require_reset = models.BooleanField(default=False) # For example used for init admin account
-    inventories = models.ManyToManyField('inventory.Inventory', blank=True, related_name='users')
+    inventories = models.ManyToManyField('inventory.Inventory', through='Membership', blank=True, related_name='users')
     last_login = models.DateTimeField(null=True, blank=True)
     is_superuser = models.BooleanField(default=False)
+
+
+class InventoryRole(models.IntegerChoices):
+    """What a member may do in an inventory (see roles.py). A higher role includes the lower ones."""
+
+    VIEWER = 10, "Viewer"
+    BORROWER = 20, "Borrower"
+    EDITOR = 30, "Editor"
+    ADMIN = 40, "Admin"
+
+
+class Membership(models.Model):
+    """A user in an inventory, with their role there.
+
+    The columns and the table are those that Django created for CustomUser.inventories before there were roles.
+    """
+
+    customuser = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="memberships")
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="memberships")
+    # The database has the default too, so that a version without roles can still add members after a rollback.
+    role = models.PositiveSmallIntegerField(
+        choices=InventoryRole.choices, default=InventoryRole.ADMIN, db_default=InventoryRole.ADMIN,
+    )
+
+    class Meta:
+        db_table = "account_auth_customuser_inventories"
+        unique_together = (("customuser", "inventory"),)
+
+    def __str__(self):
+        return f"{self.customuser}: {self.inventory} ({self.get_role_display()})"
 
 
 class OIDCIdentity(models.Model):
