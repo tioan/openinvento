@@ -11,7 +11,7 @@ test('a collection shows the kits of the ones below it', async ({ page, browser 
   await createCollection(page, 'Kits below', [clamp])
   await page.getByLabel(t('collections.kits.pick')).selectOption({ label: 'Nested kit' })
   await page.getByRole('button', { name: t('collections.kits.add'), exact: true }).click()
-  await expect(page.getByRole('button', { name: t('collections.removeEntry', { name: 'Nested kit' }) })).toBeVisible()
+  await expect(page.getByRole('button', { name: t('collections.removeEntry', { name: 'Nested kit' }), exact: true })).toBeVisible()
   await publish(page)
   const below = page.url()
 
