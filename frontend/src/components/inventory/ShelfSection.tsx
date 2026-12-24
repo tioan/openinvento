@@ -95,11 +95,13 @@ export function ShelfSection({
             >
               <ArrowRight />
             </Button>
+            {/* No room for it on a phone, the page of the shelf has the button too. */}
             <Button
               title={t("printContents.shelf", { name: shelf.name })}
               aria-label={t("printContents.shelf", { name: shelf.name })}
               variant="ghost"
               size="icon-xs"
+              className="max-sm:hidden"
               onClick={onPrintShelf}
             >
               <Printer />
