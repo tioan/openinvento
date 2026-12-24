@@ -50,7 +50,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => {
   await switches({ only_admins_publish: false })
   await setting('stocktake', { only_admins_start: null })
-  await call(admin, 'PATCH', `/api/loans/settings/${inventory}/`, { only_own_returns: false, show_names: false })
+  await call(admin, 'PATCH', `/api/loans/settings/${inventory}/`, { only_own_returns: false, show_names: false, members_can_ask: true })
   for (const { uuid } of await call(admin, 'GET', `/api/stocktake/stocktakes/?inventory=${inventory}`)) await call(admin, 'DELETE', `/api/stocktake/stocktakes/${uuid}/`)
   await call(editor, 'DELETE', `/api/collections/${collection}/`)
   await call(admin, 'DELETE', `/api/loans/kits/${kit}/`)
@@ -60,6 +60,8 @@ test.afterAll(async () => {
 })
 
 test('a Viewer reads the pages of the modules', async () => {
+  // Otherwise there is a form to ask for things, see member-requests.spec.ts.
+  await call(admin, 'PATCH', `/api/loans/settings/${inventory}/`, { members_can_ask: false })
   await call(admin, 'PUT', `/api/sales/entries/${tent}/`, { price: null, note: '', stock_mode: 'keep', stock_number: 0, only_in_kits: false })
   await viewer.goto(`/app/articles/${tent}`)
   await expect(card(viewer, 'collections')).toContainText('Module trips')
