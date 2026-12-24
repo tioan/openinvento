@@ -42,6 +42,10 @@ class OIDCIdentity(models.Model):
     issuer = models.CharField(max_length=255)
     subject = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
+    # The picture of the provider that was fetched last, and the file it became here (oidc_pictures.py). The defaults
+    # are in the database as well, so that an older version can still create identities.
+    picture_hash = models.CharField(max_length=64, blank=True, default="", db_default="", editable=False)
+    picture_file = models.CharField(max_length=100, blank=True, default="", db_default="", editable=False)
 
     class Meta:
         constraints = (
