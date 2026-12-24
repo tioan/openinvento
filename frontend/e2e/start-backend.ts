@@ -32,14 +32,17 @@ function copyWithIncompatibleModule() {
   return copy
 }
 
+let catalogKeys: Record<string, string> = {}
+
 /** Builds and signs the modules of the catalog tests, and returns the variables that make the backend use them. */
 function buildCatalog(folder: string) {
   const script = fileURLToPath(new URL('build-catalog.py', import.meta.url))
-  const key = execFileSync(python, [script, appDirectory, folder], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
-  return { MODULE_CATALOG_URL: `http://127.0.0.1:${process.env.E2E_CATALOG_PORT}/index.json`, MODULE_CATALOG_KEYS: key }
+  const keys = execFileSync(python, [script, appDirectory, folder], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().split(',')
+  catalogKeys = { 'keys-first': keys[0], 'keys-both': keys.join(','), 'keys-second': keys[1] }
+  return { MODULE_CATALOG_URL: `http://127.0.0.1:${process.env.E2E_CATALOG_PORT}/index.json`, MODULE_CATALOG_KEYS: keys[0] }
 }
 const catalogDirectory = path.join(dataDirectory, 'catalog')
-const catalog = hasModule('catalog.py') ? buildCatalog(catalogDirectory) : {}
+const catalog: Record<string, string> = hasModule('catalog.py') ? buildCatalog(catalogDirectory) : {}
 
 const options = {
   cwd: hasModule('contract.py') ? copyWithIncompatibleModule() : backendDirectory,
@@ -67,7 +70,7 @@ const options = {
     DRF_ANON_RATE: '10000/minute',
     DRF_USER_RATE: '10000/minute',
     DRF_AUTH_RATE: '10000/minute',
-  },
+  } as NodeJS.ProcessEnv,
 }
 
 execFileSync(python, ['manage.py', 'migrate'], options)
@@ -107,8 +110,17 @@ if (hasModule('catalog.py')) {
   createServer((request, response) => {
     const file = path.basename(request.url ?? '')
     if (request.method === 'POST') {
-      // POST /index-2.json for the next state of the catalog.
-      index = file
+      // POST /index-2.json for the next state of the catalog. The others are what an administrator does on the server:
+      // start it with other keys, or lose the files of the modules, as after restoring a backup.
+      if (file in catalogKeys) {
+        options.env.MODULE_CATALOG_KEYS = catalogKeys[file]
+        restart()
+      } else if (file === 'lose-files') {
+        rmSync(path.join(dataDirectory, 'modules', 'example_notes'), { recursive: true })
+        restart()
+      } else {
+        index = file
+      }
       response.end()
       return
     }
