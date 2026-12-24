@@ -9,7 +9,18 @@ export type Inventory = {
   label_code_grouping: LabelCodeGrouping
   updated_at: string
   oidc_managed: boolean // members come from single sign-on groups
+  // Of the user, see hooks/use-can.ts. Only where the server lists the inventories of the user.
+  role?: InventoryRole
+  actions?: InventoryAction[]
 }
+
+export const INVENTORY_ROLES = ["viewer", "borrower", "editor", "admin"] as const
+export type InventoryRole = (typeof INVENTORY_ROLES)[number]
+
+/** What a role allows. The server decides, also by the switches of the inventory (backend/account_auth/roles.py). */
+export type InventoryAction =
+  | "read" | "borrow" | "edit" | "admin"
+  | "delete" | "take_stock" | "history" | "inventory_history" | "publish"
 
 // How label codes are printed for people to read; scans always contain the code without separators.
 export type LabelCodeGrouping = "4-4" | "2-2-2-2" | "none"
@@ -257,6 +268,9 @@ export type CodeLookupMatch = {
 // An identifier matches one entry, a barcode or serial number can match several. No match is a 404.
 export type CodeLookupResult = { matches: CodeLookupMatch[] }
 
+/** What depends on a member, for the question before their role is lowered. */
+export type MemberThing = { kind: string; count: number; needs_edit: boolean }
+
 export type InventoryUser = {
   uuid: string
   username: string
@@ -266,6 +280,26 @@ export type InventoryUser = {
   require_reset: boolean
   // Only in member lists: false for members the single sign-on group sync manages.
   removable?: boolean
+  role?: InventoryRole
+  // Only for Admins.
+  things?: MemberThing[]
+}
+
+/** The switches of an inventory for its roles, and what is public there without belonging to an Admin. */
+export type RoleSettings = {
+  editors_delete: boolean
+  borrowers_take_stock: boolean
+  everybody_sees_history: boolean
+  only_admins_publish: boolean
+  new_member_role: InventoryRole
+  public_count: number
+  public: { kind: string; name: string; path: string; owner: string | null }[]
+}
+
+export type InventoryWithoutAdmin = {
+  uuid: string
+  name: string
+  members: { uuid: string; username: string; name: string; role: InventoryRole }[]
 }
 
 export type InventoryMembership = {
@@ -273,6 +307,7 @@ export type InventoryMembership = {
   members: InventoryUser[]
   available_users: InventoryUser[]
   can_invite: boolean
+  new_member_role: InventoryRole
 }
 
 export type ImportInventoryResult = { created: number; area: number; article: number }
@@ -506,8 +541,17 @@ export const inventoryApi = {
   createInventory: (name: string) => postData<Inventory>("/api/inventories/", { name }),
   addPieces: (entry: string, payload: { pieces: NewPiece[]; raise_stock?: boolean; take_field?: boolean }) =>
     postData<PiecesState>(`/api/entries/${entry}/pieces/`, payload),
-  addMember: (inventory: string, userUuid: string) =>
-    postData<InventoryUser>(`/api/inventories/${inventory}/members/`, { user_uuid: userUuid }),
+  addMember: (inventory: string, userUuid: string, role: InventoryRole) =>
+    postData<InventoryUser>(`/api/inventories/${inventory}/members/`, { user_uuid: userUuid, role }),
+  changeMemberRole: (inventory: string, userUuid: string, role: InventoryRole) =>
+    patchData<InventoryUser>(`/api/inventories/${inventory}/members/${userUuid}/`, { role }),
+  getRoleSettings: (inventory: string) => fetchData<RoleSettings>(`/api/inventories/${inventory}/role-settings/`),
+  updateRoleSettings: (inventory: string, changes: Partial<Omit<RoleSettings, "public" | "public_count">>) =>
+    patchData<RoleSettings>(`/api/inventories/${inventory}/role-settings/`, changes),
+  // For instance administrators.
+  listInventoriesWithoutAdmin: () => fetchData<{ inventories: InventoryWithoutAdmin[] }>("/api/inventories-without-admin/"),
+  nameAdmin: (inventory: string, userUuid: string) =>
+    postData<InventoryWithoutAdmin>(`/api/inventories-without-admin/${inventory}/`, { user: userUuid }),
   create: async <T>(kind: EntityPath, payload: CreatePayload) => {
     const result = await postData<EntryRecord>(entryEndpoint(kind), toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T

@@ -37,7 +37,9 @@
   },
   "apiErrors": {
     "tooManyRequests": "Zu viele Anfragen. Versuche es später erneut.",
-    "tooManyRequestsIn": "Zu viele Anfragen. Versuche es in {{seconds}} Sekunden erneut."
+    "tooManyRequestsIn": "Zu viele Anfragen. Versuche es in {{seconds}} Sekunden erneut.",
+    "roleInsufficient": "Deine Rolle erlaubt das nicht. Nötig ist: {{role}}.",
+    "lastInventoryAdmin": "Das Inventar braucht mindestens einen Admin, solange es weitere Mitglieder hat. Mach zuerst jemand anderen zum Admin."
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -3519,5 +3521,81 @@
     "withdraw": "Anfrage zurückziehen",
     "withdrawConfirm": "Anfrage zurückziehen? Sie wird zusammen mit deinen Angaben gelöscht.",
     "yourAnswer": "Antwort:"
+  },
+  "roles": {
+    "role": "Rolle",
+    "viewer": {
+      "name": "Betrachten",
+      "description": "Sieht und durchsucht alles und kann Suchergebnisse exportieren."
+    },
+    "borrower": {
+      "name": "Ausleihen",
+      "description": "Leiht, reserviert und gibt zusätzlich im eigenen Namen zurück."
+    },
+    "editor": {
+      "name": "Bearbeiten",
+      "description": "Legt zusätzlich Einträge an, ändert und verschiebt sie und arbeitet mit Bestand, Fotos und Etiketten."
+    },
+    "admin": {
+      "name": "Admin",
+      "description": "Löscht zusätzlich Einträge und verwaltet Kategorien, Mitglieder und Einstellungen."
+    },
+    "borrowerWithoutLoans": "Solange das Modul Ausleihen aus ist, ist das dasselbe wie Betrachten.",
+    "change": "Rolle von {{name}} ändern: {{role}}",
+    "dialogTitle": "Rolle von {{name}}",
+    "dialogDescription": "Jede Rolle enthält die darüber.",
+    "save": "Rolle speichern",
+    "cancel": "Abbrechen",
+    "leave": "Verlassen",
+    "leaveConfirm": "Das Inventar {{name}} verlassen? Bist du das letzte Mitglied, wird es mit allen Inhalten gelöscht.",
+    "ending": "Mit dieser Rolle gehört {{name}} nicht mehr:",
+    "removing": "Das hängt an dieser Person:",
+    "ownRole": "Das ist deine eigene Rolle. Nur ein anderer Admin kann sie dir zurückgeben.",
+    "things": {
+      "public_collection_one": "{{count}} öffentliche Sammlung",
+      "public_collection_other": "{{count}} öffentliche Sammlungen",
+      "public_sales_page_one": "die öffentliche Verkaufsseite",
+      "public_sales_page_other": "{{count}} öffentliche Verkaufsseiten",
+      "public_page_one": "{{count}} öffentliche Kontaktseite",
+      "public_page_other": "{{count}} öffentliche Kontaktseiten",
+      "purchases_one": "die Einkäufe des Inventars",
+      "purchases_other": "die Einkäufe von {{count}} Inventaren",
+      "open_loan_one": "{{count}} offene Ausleihe",
+      "open_loan_other": "{{count}} offene Ausleihen"
+    },
+    "settings": {
+      "title": "Was die Rollen dürfen",
+      "newMemberRole": "Rolle für neue Mitglieder",
+      "newMemberRoleDescription": "Ist beim Hinzufügen einer Person vorausgewählt. Du kannst jedes Mal eine andere wählen.",
+      "editors_delete": {
+        "label": "Auch mit „Bearbeiten“ Einträge löschen",
+        "description": "Gilt auch für das Verschieben in ein anderes Inventar. Sonst können das nur Admins."
+      },
+      "borrowers_take_stock": {
+        "label": "Auch mit „Ausleihen“ Stücke aus dem Bestand nehmen",
+        "description": "Hinzufügen geht nicht, aber gerade Entnommenes lässt sich zurücklegen. Stücke mit Seriennummer brauchen weiterhin „Bearbeiten“."
+      },
+      "everybody_sees_history": {
+        "label": "Alle sehen den Verlauf",
+        "description": "Mit den Namen derer, die etwas geändert haben. Sonst zeigt „Bearbeiten“ den Verlauf eines Eintrags und nur Admins sehen den des Inventars."
+      },
+      "only_admins_publish": {
+        "label": "Nur Admins machen etwas öffentlich",
+        "description": "Sammlungen, die Verkaufsseite und Kontaktseiten. Sonst geht das auch mit „Bearbeiten“. Schließen ist immer möglich."
+      },
+      "publicThings_one": "{{count}} Sache ist öffentlich und gehört keinem Admin. Der Schalter schließt sie nicht:",
+      "publicThings_other": "{{count}} Sachen sind öffentlich und gehören keinem Admin. Der Schalter schließt sie nicht:",
+      "publicMore_one": "und {{count}} weitere",
+      "publicMore_other": "und {{count}} weitere"
+    },
+    "withoutAdmin": {
+      "title": "Inventare ohne Admin",
+      "description": "Diese Inventare kann niemand mehr verwalten, zum Beispiel weil ein Konto gelöscht wurde. Wähle ein Mitglied als Admin.",
+      "select": "Neuer Admin von {{name}}",
+      "choose": "Mitglied wählen",
+      "save": "Zum Admin machen",
+      "failed": "Der Admin konnte nicht gesetzt werden."
+    },
+    "pageRefused": "Deine Rolle erlaubt diese Seite nicht."
   }
 }

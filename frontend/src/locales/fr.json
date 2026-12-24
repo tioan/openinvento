@@ -3393,7 +3393,9 @@
   },
   "apiErrors": {
     "tooManyRequests": "Trop de requêtes. Veuillez réessayer plus tard.",
-    "tooManyRequestsIn": "Trop de requêtes. Réessayez dans {{seconds}} secondes."
+    "tooManyRequestsIn": "Trop de requêtes. Réessayez dans {{seconds}} secondes.",
+    "roleInsufficient": "Votre rôle ne le permet pas. Il faut : {{role}}.",
+    "lastInventoryAdmin": "L'inventaire a besoin d'au moins un administrateur tant qu'il a d'autres membres. Nommez d'abord quelqu'un d'autre."
   },
   "inventoryMove": {
     "errors": {
@@ -3519,5 +3521,81 @@
     },
     "title": "Historique",
     "yes": "Oui"
+  },
+  "roles": {
+    "role": "Rôle",
+    "viewer": {
+      "name": "Lecteur",
+      "description": "Voit et recherche tout, et peut exporter les résultats de recherche."
+    },
+    "borrower": {
+      "name": "Emprunteur",
+      "description": "Emprunte, réserve et rend aussi en son propre nom."
+    },
+    "editor": {
+      "name": "Éditeur",
+      "description": "Crée, modifie et déplace aussi des entrées, et gère stock, photos et étiquettes."
+    },
+    "admin": {
+      "name": "Administrateur",
+      "description": "Supprime aussi des entrées et gère catégories, membres et paramètres."
+    },
+    "borrowerWithoutLoans": "Tant que le module de prêts est désactivé, cela équivaut à Lecteur.",
+    "change": "Changer le rôle de {{name}} : {{role}}",
+    "dialogTitle": "Rôle de {{name}}",
+    "dialogDescription": "Chaque rôle comprend les précédents.",
+    "save": "Enregistrer le rôle",
+    "cancel": "Annuler",
+    "leave": "Quitter",
+    "leaveConfirm": "Quitter l'inventaire {{name}} ? Si vous en êtes le dernier membre, il est supprimé avec tout son contenu.",
+    "ending": "Avec ce rôle, {{name}} ne possède plus :",
+    "removing": "Ceci dépend de cette personne :",
+    "ownRole": "C'est votre propre rôle. Seul un autre administrateur peut vous le rendre.",
+    "things": {
+      "public_collection_one": "{{count}} collection publique",
+      "public_collection_other": "{{count}} collections publiques",
+      "public_sales_page_one": "la page de vente publique",
+      "public_sales_page_other": "{{count}} pages de vente publiques",
+      "public_page_one": "{{count}} page de contact publique",
+      "public_page_other": "{{count}} pages de contact publiques",
+      "purchases_one": "les achats de l'inventaire",
+      "purchases_other": "les achats de {{count}} inventaires",
+      "open_loan_one": "{{count}} prêt en cours",
+      "open_loan_other": "{{count}} prêts en cours"
+    },
+    "settings": {
+      "title": "Ce que les rôles peuvent faire",
+      "newMemberRole": "Rôle des nouveaux membres",
+      "newMemberRoleDescription": "Il est présélectionné quand vous ajoutez une personne. Vous pouvez en choisir un autre à chaque fois.",
+      "editors_delete": {
+        "label": "Les éditeurs peuvent supprimer des entrées",
+        "description": "Aussi les déplacer vers un autre inventaire. Sinon, seuls les administrateurs."
+      },
+      "borrowers_take_stock": {
+        "label": "Les emprunteurs peuvent retirer des pièces du stock",
+        "description": "Ils ne peuvent pas en ajouter, mais annuler ce qu'ils viennent de retirer. Les pièces avec numéro de série restent aux éditeurs."
+      },
+      "everybody_sees_history": {
+        "label": "Tout le monde voit l'historique",
+        "description": "Avec les noms de ceux qui ont modifié quelque chose. Sinon, les éditeurs voient l'historique d'une entrée et seuls les administrateurs celui de l'inventaire."
+      },
+      "only_admins_publish": {
+        "label": "Seuls les administrateurs rendent public",
+        "description": "Collections, page de vente et pages de contact. Sinon, les éditeurs aussi. Fermer reste toujours possible."
+      },
+      "publicThings_one": "{{count}} élément est public et n'appartient pas à un administrateur. Le réglage ne le ferme pas :",
+      "publicThings_other": "{{count}} éléments sont publics et n'appartiennent pas à un administrateur. Le réglage ne les ferme pas :",
+      "publicMore_one": "et {{count}} de plus",
+      "publicMore_other": "et {{count}} de plus"
+    },
+    "withoutAdmin": {
+      "title": "Inventaires sans administrateur",
+      "description": "Personne ne peut plus gérer ces inventaires, par exemple parce qu'un compte a été supprimé. Choisissez un membre comme administrateur.",
+      "select": "Nouvel administrateur de {{name}}",
+      "choose": "Choisir un membre",
+      "save": "Nommer administrateur",
+      "failed": "L'administrateur n'a pas pu être nommé."
+    },
+    "pageRefused": "Votre rôle ne permet pas cette page."
   }
 }

@@ -97,6 +97,25 @@ function isCsrfRejection(status: number, payload: unknown) {
     && !(typeof record.detail === "string" && /^csrf failed:\s*origin checking failed/i.test(record.detail))
 }
 
+/** Dispatched when the server refused something because of the role, which may just have changed. */
+export const ROLE_REFUSED_EVENT = "openinvento:role-refused"
+
+/** The code of an error of the API, see dev-docs/api-errors.md. */
+export function getErrorCode(reason: unknown) {
+  const payload = reason instanceof ApiError ? reason.payload : null
+  const code = payload && typeof payload === "object" ? (payload as Record<string, unknown>).code : null
+  return typeof code === "string" ? code : null
+}
+
+function getRoleMessage(payload: unknown) {
+  if (!payload || typeof payload !== "object") return null
+  const { code, params } = payload as { code?: unknown; params?: { required?: string } }
+  if (code === "last_inventory_admin") return i18n.t("apiErrors.lastInventoryAdmin")
+  if (code !== "role_insufficient") return null
+  window.dispatchEvent(new Event(ROLE_REFUSED_EVENT))
+  return i18n.t("apiErrors.roleInsufficient", { role: i18n.t(`roles.${params?.required ?? "admin"}.name`) })
+}
+
 function getPayloadMessage(payload: unknown) {
   if (!payload || typeof payload !== "object") {
     return null
@@ -223,7 +242,8 @@ async function request<T>(
         ? CSRF_ERROR_MESSAGE
         : rateLimitMessage
           ? rateLimitMessage
-        : getPayloadMessage(payload)
+        : getRoleMessage(payload)
+          ?? getPayloadMessage(payload)
           ?? (typeof payload === "string" && payload
             ? payload
             : `Request failed with status ${response.status}`))
@@ -256,6 +276,7 @@ export async function downloadFile(path: string, filename: string) {
     const contentType = response.headers.get("content-type") ?? ""
     const payload = contentType.includes("application/json") ? await response.json() : await response.text()
     const message = getRateLimitMessage(response)
+      ?? getRoleMessage(payload)
       ?? getPayloadMessage(payload)
       ?? (typeof payload === "string" && payload ? payload : `Request failed with status ${response.status}`)
     throw new ApiError(message, payload, response.status)

@@ -37,7 +37,9 @@
   },
   "apiErrors": {
     "tooManyRequests": "Too many requests. Please try again later.",
-    "tooManyRequestsIn": "Too many requests. Try again in {{seconds}} seconds."
+    "tooManyRequestsIn": "Too many requests. Try again in {{seconds}} seconds.",
+    "roleInsufficient": "Your role doesn't allow this. It needs {{role}}.",
+    "lastInventoryAdmin": "The inventory needs at least one Admin while it has other members. Make somebody else Admin first."
   },
   "areas": {
     "areaName": "Area name",
@@ -3519,5 +3521,81 @@
     "withdraw": "Withdraw request",
     "withdrawConfirm": "Withdraw the request? It is deleted, together with your details.",
     "yourAnswer": "Answer:"
+  },
+  "roles": {
+    "role": "Role",
+    "viewer": {
+      "name": "Viewer",
+      "description": "Sees and searches everything, and can export search results."
+    },
+    "borrower": {
+      "name": "Borrower",
+      "description": "Also borrows, reserves and gives back in their own name."
+    },
+    "editor": {
+      "name": "Editor",
+      "description": "Also creates, changes and moves entries, and works with stock, photos and labels."
+    },
+    "admin": {
+      "name": "Admin",
+      "description": "Also deletes entries and manages categories, members and settings."
+    },
+    "borrowerWithoutLoans": "While the loans module is off, this is the same as Viewer.",
+    "change": "Change role of {{name}}: {{role}}",
+    "dialogTitle": "Role of {{name}}",
+    "dialogDescription": "Each role includes the ones above it.",
+    "save": "Save role",
+    "cancel": "Cancel",
+    "leave": "Leave",
+    "leaveConfirm": "Leave the inventory {{name}}? If you are its last member, it is deleted with all contents.",
+    "ending": "With this role, {{name}} no longer owns:",
+    "removing": "This depends on this person:",
+    "ownRole": "This is your own role. Only another Admin can give it back to you.",
+    "things": {
+      "public_collection_one": "{{count}} public collection",
+      "public_collection_other": "{{count}} public collections",
+      "public_sales_page_one": "the public sales page",
+      "public_sales_page_other": "{{count}} public sales pages",
+      "public_page_one": "{{count}} public contact page",
+      "public_page_other": "{{count}} public contact pages",
+      "purchases_one": "the purchases of the inventory",
+      "purchases_other": "the purchases of {{count}} inventories",
+      "open_loan_one": "{{count}} open loan",
+      "open_loan_other": "{{count}} open loans"
+    },
+    "settings": {
+      "title": "What the roles may do",
+      "newMemberRole": "Role for new members",
+      "newMemberRoleDescription": "Is preselected when you add a person. You can still choose another role each time.",
+      "editors_delete": {
+        "label": "Editors may delete entries",
+        "description": "Also moves entries into another inventory. Otherwise only Admins do."
+      },
+      "borrowers_take_stock": {
+        "label": "Borrowers may take pieces out of the stock",
+        "description": "They can't add any, but can undo what they just took. Pieces with a serial number stay with Editors."
+      },
+      "everybody_sees_history": {
+        "label": "Everybody sees the history",
+        "description": "With the names of those who changed something. Otherwise Editors see the history of an entry, and only Admins that of the inventory."
+      },
+      "only_admins_publish": {
+        "label": "Only Admins make things public",
+        "description": "Collections, the sales page and contact pages. Otherwise Editors can too. Closing something is always possible."
+      },
+      "publicThings_one": "{{count}} thing is public that doesn't belong to an Admin. The switch doesn't close it:",
+      "publicThings_other": "{{count}} things are public that don't belong to an Admin. The switch doesn't close them:",
+      "publicMore_one": "and {{count}} more",
+      "publicMore_other": "and {{count}} more"
+    },
+    "withoutAdmin": {
+      "title": "Inventories without an Admin",
+      "description": "Nobody can manage these inventories any more, for example because an account was deleted. Choose a member as Admin.",
+      "select": "New Admin of {{name}}",
+      "choose": "Choose a member",
+      "save": "Make Admin",
+      "failed": "The Admin could not be set."
+    },
+    "pageRefused": "Your role doesn't allow this page."
   }
 }
