@@ -39,4 +39,4 @@ class AIAssistantSettingsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AIAssistantSettings
-        fields = ("enabled", "provider", "quick_creation_enabled", "quick_creation_provider")
+        fields = ("enabled", "provider", "quick_creation_enabled", "quick_creation_provider", "members_see_settings")

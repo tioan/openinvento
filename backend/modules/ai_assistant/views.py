@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
-from account_auth.role_views import InventoryAccessMixin
+from account_auth.role_views import READ_ADMIN, InventoryAccessMixin
 from inventory.entry_events import Source, entry_changes_by
 from inventory.models import ArticleCategory, CategoryField
 from third_party_providers.models import ThirdPartyProvider
@@ -147,8 +147,10 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.View
 
 
 class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    """Admins change the settings. The others can read them if members_see_settings is on."""
+
     api_key_scope = "admin"
-    required_action = "admin"
+    required_action = READ_ADMIN
     permission_classes = (IsAuthenticated,)
 
     def get_settings(self, request, inventory_uuid):
@@ -157,6 +159,9 @@ class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, A
         return inventory, settings_obj
 
     def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(request, inventory_uuid)
+        if not AIAssistantSettings.objects.filter(inventory=inventory, members_see_settings=True).exists():
+            self.require_role(inventory, "admin")
         inventory, settings_obj = self.get_settings(request, inventory_uuid)
         return Response(AIAssistantSettingsSerializer(settings_obj, context={"request": request, "inventory": inventory}).data)
 

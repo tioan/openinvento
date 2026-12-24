@@ -3,6 +3,8 @@
 from account_auth.tests.tests_role_routes import Case
 from third_party_providers.models import ThirdPartyProvider
 
+from ..models import AIAssistantSettings
+
 WITHOUT_ROLE = {}
 
 
@@ -12,6 +14,8 @@ def set_up(world):
     )
     world.llm.api_key = ""
     world.llm.save()
+    # Otherwise only Admins read the settings, see test_settings_roles.py.
+    AIAssistantSettings.objects.create(inventory=world.inventory, members_see_settings=True)
 
 
 def cases(world, user):
@@ -24,6 +28,6 @@ def cases(world, user):
         "AIQuickCreationView.POST": Case(
             "edit", "post", "/api/ai_assistant/quick-creation/", {"inventory": inventory, "prompt": "A drill"}, status=400,
         ),
-        "AIAssistantSettingsView.GET": Case("admin", "get", settings),
+        "AIAssistantSettingsView.GET": Case("read", "get", settings),
         "AIAssistantSettingsView.PATCH": Case("admin", "patch", settings, {"enabled": False}),
     }
