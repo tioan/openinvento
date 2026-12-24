@@ -35,6 +35,12 @@ def declared_action(view, method, viewset_action=None):
     return declared or "admin"
 
 
+def publishing_action(data):
+    """What changing the settings of a public page needs. Only switching things off is no publishing."""
+    switches_off = isinstance(data, dict) and all(value in (False, "none", []) for value in data.values())
+    return "edit" if switches_off else "publish"
+
+
 class InventoryAccessMixin:
     """Lets a view reach the inventories of the user as far as their role allows it."""
 

@@ -4,6 +4,8 @@ Meant for collections whose owner is gone or can't be reached. An administrator 
 gets to know the name, inventory, owner and public state of a collection, but none of its entries.
 """
 
+from collections import defaultdict
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -12,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.permissions import IsInstanceAdmin
+from account_auth.roles import members_who_may, memberships_for
 from inventory.models import Inventory
 from openinvento.api_errors import ApiError, api_error
 
@@ -23,7 +26,7 @@ def describe_user(user):
 
 
 def describe_collection(collection, member_ids):
-    """What an administrator sees. An owner who left the inventory doesn't count, as everywhere else."""
+    """What an administrator sees. An owner who left or may no longer edit doesn't count."""
     has_owner = collection.owner_id in member_ids
     return {
         "uuid": str(collection.uuid),
@@ -45,8 +48,12 @@ class CollectionAdministrationView(APIView):
 
     def get(self, request):
         inventories = Inventory.objects.filter(collections__isnull=False).distinct().order_by("name", "uuid")
-        members = {inventory.pk: sorted(inventory.users.all(), key=lambda user: (user.name or user.username).casefold())
-                   for inventory in inventories.prefetch_related("users")}
+        members = defaultdict(list)
+        # Only those who can own a collection.
+        for membership in memberships_for("edit").filter(inventory__in=inventories).select_related("customuser"):
+            members[membership.inventory_id].append(membership.customuser)
+        for found in members.values():
+            found.sort(key=lambda user: (user.name or user.username).casefold())
         collections = [
             describe_collection(collection, {user.pk for user in members.get(collection.inventory_id, ())})
             for collection in Collection.objects.select_related("owner").order_by("name", "uuid")
@@ -73,7 +80,7 @@ class CollectionOwnerView(APIView):
         collection = get_object_or_404(Collection, pk=uuid)
         serializer = NewOwnerSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        new_owner = collection.inventory.users.filter(uuid=serializer.validated_data["owner"]).first()
+        new_owner = members_who_may("edit", collection.inventory).filter(uuid=serializer.validated_data["owner"]).first()
         if new_owner is None:
             raise api_error(ApiError.COLLECTION_OWNER_NOT_MEMBER)
         # Nothing to assign, so a public collection stays public.
