@@ -467,7 +467,7 @@ class ArticleCategorySerializer(InventoryScopedSerializer):
 
     class Meta:
         model = ArticleCategory
-        fields = ("uuid", "identifier", "inventory", "created_at", "updated_at", "name", "prefix", "category_fields")
+        fields = ("uuid", "identifier", "inventory", "created_at", "updated_at", "name", "prefix", "icon", "category_fields")
         read_only_fields = ("uuid", "identifier", "created_at", "updated_at")
 
     def validate_prefix(self, value):
