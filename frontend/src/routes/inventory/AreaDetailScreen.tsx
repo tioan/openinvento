@@ -212,6 +212,7 @@ export default function AreaDetailScreen() {
       <Button className="p-4" variant="outline" onClick={() => setPrintContainer(area)}><Printer /> {t("printContents.action")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
+      <Slot name="print-actions" entryUuids={[area.uuid]} inventoryUuid={area.inventory} className="contents" />
       </>}
       </div>
     </div>

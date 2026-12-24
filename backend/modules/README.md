@@ -35,7 +35,8 @@ without running the module's code:
   `page` (its own page with a sidebar entry),
   `setting-page` (a per-inventory settings page), `user-setting-page` (a page in
   the personal settings), `list-actions` (actions for selected entries),
-  `scan-actions` (buttons for a scanned entry), `notify` (notifications of its
+  `scan-actions` (buttons for a scanned entry), `print-actions` (buttons that
+  print labels), `notify` (notifications of its
   own kinds), `outbound` (sends data to other servers), and `public-page` (pages
   or API endpoints for people who aren't signed in). The instance settings show
   a fixed sentence for each, and enabling a module with `public-page` or
@@ -53,7 +54,8 @@ and the problem.
 
 Two checks keep `uses` honest. `<Slot>` only shows a module's components if its
 manifest lists the slot's value (`entry-card` for `entry-details`,
-`dashboard-card` for `dashboard`, `scan-actions` for `scan-actions`). And a
+`dashboard-card` for `dashboard`, `scan-actions` for `scan-actions`,
+`print-actions` for `print-actions`). And a
 Django system check (`modules.E001`) fails if a module's API has a view that
 may be opened without signing in while its manifest doesn't list
 `public-page`. A view passes if its `permission_classes` include one of DRF's
@@ -691,6 +693,28 @@ hand over `kept`, with a label and the `values` the module needs to do the same
 again. For each further code, the component is then rendered with
 `repeat.values`: it does the same at once, shows no buttons, asks only what it
 can't do without, and always ends with `onDone` or `repeat.onStop`.
+
+The slot `print-actions` is for buttons that print labels. It is shown next to
+the download of labels for tape on the codes page and on top of the pages of
+articles, boxes, shelves and areas, only for members who may edit. The component gets `entryUuids` and
+`inventoryUuid`. On the codes page it also gets the chosen `options`, names the
+label size of its printer with `onMediaChange`, and calls `onPrinted` when it
+has printed. On the page of an entry it asks for the options itself.
+A module from outside lists `print-actions` under `requires`, too.
+
+The labels come from core, so every printer prints the same ones:
+
+```python
+from inventory.label_contents import make_labels, read_label_options
+from inventory.labels import render_label
+
+options = read_label_options(request.data, media="tze-36-360")  # the label size of the printer
+labels = make_labels(entries, options, use_urls)  # creates the label codes that are missing
+render_label(labels[0], options.layout, options.media).image  # black and white, one pixel for each dot
+```
+
+`make_labels()` doesn't check access. Next to entries it takes label codes that
+don't belong to an entry yet. A `LabelError` becomes an answer with `label_error()`.
 
 The scan routes `/i/<code>` and `/i/<inventory>/<identifier>` are core routes,
 since their URLs are printed on labels. One module can handle them before the
