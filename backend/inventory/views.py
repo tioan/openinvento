@@ -284,13 +284,14 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
             if settings.ALLOW_INVENTORY_USER_INVITES
             else CustomUser.objects.none()
         )
+        context = {"request": request}
         return Response({
             "inventory": InventorySerializer(inventory).data,
             "members": [
-                {**UserSerializer(member).data, "removable": member.pk not in sso_members}
+                {**UserSerializer(member, context=context).data, "removable": member.pk not in sso_members}
                 for member in members
             ],
-            "available_users": UserSerializer(available_users, many=True).data,
+            "available_users": UserSerializer(available_users, many=True, context=context).data,
             "can_invite": settings.ALLOW_INVENTORY_USER_INVITES and not inventory.oidc_managed,
         })
 
@@ -302,7 +303,7 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
             raise api_error(ApiError.MANAGED_MEMBERS_FORBIDDEN)
         user = get_object_or_404(CustomUser, uuid=request.data.get("user_uuid"))
         inventory.users.add(user)
-        return Response(UserSerializer(user).data, status=201)
+        return Response(UserSerializer(user, context={"request": request}).data, status=201)
 
     def delete(self, request, inventory_uuid, user_uuid):
         inventory = self.get_inventory(request, inventory_uuid)

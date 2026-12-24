@@ -3,7 +3,7 @@ import { fetchData } from "./base"
 import type { Inventory } from "./inventory"
 
 export type SidebarData = {
-	user: { name: string }
+	user: { name: string; image: string | null }
 	inventories: Inventory[]
 	version: string
 }

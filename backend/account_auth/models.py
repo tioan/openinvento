@@ -28,6 +28,8 @@ class CustomUser(AbstractUser):
     inventories = models.ManyToManyField('inventory.Inventory', blank=True, related_name='users')
     last_login = models.DateTimeField(null=True, blank=True)
     is_superuser = models.BooleanField(default=False)
+    # Set with profile_images.py, which cleans it first. Null and not empty, so that versions without it can add users.
+    image = models.ImageField(null=True, blank=True, editable=False)
 
 
 class OIDCIdentity(models.Model):

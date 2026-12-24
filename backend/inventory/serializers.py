@@ -43,7 +43,7 @@ from .pieces import (
 from .stock import is_low_stock
 
 
-def _trusted_media_url(request, media_path):
+def trusted_media_url(request, media_path):
     configured_origins = set(getattr(settings, "APP_URLS", []))
     if getattr(settings, "APP_URL", ""):
         configured_origins.add(settings.APP_URL)
@@ -96,7 +96,7 @@ class ProtectedImageField(serializers.ImageField):
         if not value:
             return None
         media_path = reverse("media", kwargs={"path": value.name})
-        return _trusted_media_url(self.context.get("request"), media_path)
+        return trusted_media_url(self.context.get("request"), media_path)
 
 
 class InventoryEntrySerializer(serializers.ModelSerializer):
@@ -588,7 +588,7 @@ class ArticleAttachmentSerializer(serializers.ModelSerializer):
         if obj.link:
             return obj.link
         media_path = reverse("media", kwargs={"path": obj.file.name})
-        return _trusted_media_url(self.context.get("request"), media_path)
+        return trusted_media_url(self.context.get("request"), media_path)
 
 
 class CategoryFieldSerializer(InventoryScopedSerializer):

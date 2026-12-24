@@ -71,6 +71,7 @@ export type AdminUser = {
   name: string
   is_superuser: boolean
   require_reset: boolean
+  image: string | null
 }
 
 export type UserInput = {

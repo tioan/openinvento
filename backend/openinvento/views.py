@@ -21,6 +21,7 @@ from account_auth.permissions import (
     instance_admin_required_error,
     is_instance_admin,
 )
+from account_auth.profile_images import may_see_file
 from account_auth.serializers import InstanceSettingsSerializer, users_have_email
 from inventory.models import ArticleAttachment, EntryPhoto, InventoryEntry
 from modules.registry import get_available_modules, get_incompatible_modules
@@ -178,7 +179,7 @@ class InstanceSettingsView(APIView):
 @permission_classes([IsAuthenticated])
 def protected_media_view(request, path):
     """
-    Serve protected media files only to authenticated users who have access to the related inventory or article.
+    Serve protected media files only to authenticated users who have access to the related inventory, article or person.
 
     ?small=1 gets the small version of the photo of an entry, for lists and cards, or the photo itself if it has none.
     """
@@ -188,11 +189,13 @@ def protected_media_view(request, path):
         raise Http404("File not found")
 
     accessible_inventories = InventoryEntry.objects.filter(inventory__users=request.user)
-    # Check if the file is an inventory image, a further photo or an article attachment related to accessible inventories
+    # Check if the file is an inventory image, a further photo or an article attachment related to accessible
+    # inventories, or the picture of a user
     if (
         not accessible_inventories.filter(image=path).exists()
         and not EntryPhoto.objects.filter(Q(image=path) | Q(image_small=path), entry__in=accessible_inventories).exists()
         and not ArticleAttachment.objects.filter(file=path, entry__in=accessible_inventories).exists()
+        and not may_see_file(request.user, path)
     ):
         raise Http404("File not found")
 

@@ -10,11 +10,13 @@ from .views import (
     LoginView,
     LogoutView,
     MeView,
+    MyImageView,
     NotificationDetailView,
     NotificationListView,
     SidebarView,
     SignupView,
     UserDetailView,
+    UserImageView,
     UserListView,
 )
 
@@ -24,6 +26,7 @@ urlpatterns = [
     path('logout/', LogoutView.as_view(), name='logout'),
     path('csrf/', GetCSRFTokenView.as_view(), name='csrf-token'),
     path('me/', MeView.as_view(), name='me'),
+    path('me/image/', MyImageView.as_view(), name='my-image'),
     path('login-config/', LoginConfigView.as_view(), name='login-config'),
     path('oidc/authenticate/', OIDCLoginAPIView.as_view(), name='oidc_authentication_init'),
     path('oidc/callback/', OIDCCallbackAPIView.as_view(), name='oidc_authentication_callback'),
@@ -35,4 +38,5 @@ urlpatterns = [
     path('api-keys/<str:key_id>/', APIKeyDetailView.as_view(), name='api-key-detail'),
     path('users/', UserListView.as_view(), name='users'),
     path('users/<uuid:user_uuid>/', UserDetailView.as_view(), name='user-detail'),
+    path('users/<uuid:user_uuid>/image/', UserImageView.as_view(), name='user-image'),
 ]

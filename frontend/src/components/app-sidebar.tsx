@@ -23,6 +23,7 @@ import { inventoryApi, isSelectedInventoryUnknown, setAvailableInventories, type
 import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 import { getPageRegistrations } from "@/slots/slot-manager"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { PROFILE_IMAGE_CHANGED_EVENT } from "@/utils/profile-image"
 import { useAIAssistantEnabled } from "../../modules/ai_assistant/use-ai-assistant-enabled"
 
 // This is sample data.
@@ -204,7 +205,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     }
     loadSidebar()
     window.addEventListener("storage", loadNewInventories)
-    return () => window.removeEventListener("storage", loadNewInventories)
+    window.addEventListener(PROFILE_IMAGE_CHANGED_EVENT, loadSidebar)
+    return () => {
+      window.removeEventListener("storage", loadNewInventories)
+      window.removeEventListener(PROFILE_IMAGE_CHANGED_EVENT, loadSidebar)
+    }
   }, [])
 
   React.useEffect(() => {
@@ -243,7 +248,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar className="border-r-0" {...props}>
       <SidebarHeader>
-        {sidebar && <AccountSidebarManager userName={sidebar.user.name} inventories={sidebar.inventories} />}
+        {sidebar && <AccountSidebarManager userName={sidebar.user.name} userImage={sidebar.user.image} inventories={sidebar.inventories} />}
         <NavMain items={dynamicNavMain} />
       </SidebarHeader>
       <SidebarContent>

@@ -18,6 +18,7 @@ import { API_KEY_SCOPES, createAPIKey, getAPIKeys, renameAPIKey, revokeAPIKey, t
 import { Switch } from "@/components/ui/switch"
 import { ArrowLeft, KeyRound, Palette, UserRound } from "lucide-react"
 import { LanguageSelect } from "@/components/language-select"
+import { ProfileImageSettings } from "@/components/settings/ProfileImageSettings"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
 import { getUserSettingPageRegistrations } from "@/slots/slot-manager"
 import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
@@ -31,6 +32,9 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
   
   const [username, setUsername] = useState("")
   const [name, setName] = useState("")
+  // As it is stored, for the initials.
+  const [savedName, setSavedName] = useState("")
+  const [image, setImage] = useState<string | null>(null)
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [hasPassword, setHasPassword] = useState(true)
@@ -66,6 +70,8 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
         if (session.user) {
           setUsername(session.user.username)
           setName(session.user.name || session.user.username)
+          setSavedName(session.user.name || session.user.username)
+          setImage(session.user.image)
           setHasPassword(session.user.has_password)
         }
       })
@@ -136,6 +142,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
       )
       setUsername(response.user.username)
       setName(response.user.name)
+      setSavedName(response.user.name)
       setPassword("")
       setConfirmPassword("")
     } catch (error) {
@@ -207,6 +214,8 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
             {t("accounts.logoutBtn")}
           </Button>
         </div>
+
+        <ProfileImageSettings name={savedName} image={image} onChange={setImage} />
 
         <form onSubmit={handleAccountSubmit} className="grid gap-4 mt-8 sm:grid-cols-2">
           <Field>
