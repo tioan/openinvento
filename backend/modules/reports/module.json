@@ -1,0 +1,7 @@
+{
+  "name": "Reports",
+  "description": "Lists entries that need attention, such as articles without an image, a category or a location.",
+  "uses": [
+    "page"
+  ]
+}

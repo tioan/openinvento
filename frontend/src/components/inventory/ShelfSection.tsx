@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Pencil, Plus, Trash2 } from "lucide-react"
+import { ArrowRight, ChevronDown, Pencil, Plus, Printer, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { Button } from "@/components/ui/button"
@@ -23,6 +23,7 @@ type ShelfSectionProps = {
   onOpenShelf: () => void
   onCreateArticle: () => void
   onEditShelf: () => void
+  onPrintShelf: () => void
   onDeleteShelf: () => void
   onOpenBox: (box: Box) => void
   onEditBox: (box: Box) => void
@@ -48,6 +49,7 @@ export function ShelfSection({
   onOpenShelf,
   onCreateArticle,
   onEditShelf,
+  onPrintShelf,
   onDeleteShelf,
   onOpenBox,
   onEditBox,
@@ -96,6 +98,17 @@ export function ShelfSection({
             >
               <ArrowRight />
             </Button>
+            {/* No room for it on a phone, the page of the shelf has the button too. */}
+            {canEdit && <Button
+              title={t("printContents.shelf", { name: shelf.name })}
+              aria-label={t("printContents.shelf", { name: shelf.name })}
+              variant="ghost"
+              size="icon-xs"
+              className="max-sm:hidden"
+              onClick={onPrintShelf}
+            >
+              <Printer />
+            </Button>}
             {canEdit && <Button
               title={t("areas.detail.renameShelf")}
               aria-label={t("areas.detail.renameShelf")}

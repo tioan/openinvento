@@ -15,6 +15,7 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.fields import BooleanField, get_error_detail
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -69,6 +70,8 @@ from .code_utils import (
     qr_code_value,
     scan_base_url,
 )
+from .contents_list import CONTAINER_TYPES, PAGE_SIZES, generate_contents_pdf
+from .duplicate import duplicate_article
 from .entry_columns import column_values, entries_csv, is_column, sort_by_column
 from .entry_events import (
     ENTRY_EVENT_KINDS,
@@ -137,6 +140,7 @@ from .serializers import (
     ArticleAttachmentSerializer,
     ArticleCategorySerializer,
     CategoryFieldSerializer,
+    DuplicateEntrySerializer,
     EntryPhotosChangeSerializer,
     EntryPhotoSerializer,
     InventoryCreateSerializer,
@@ -533,6 +537,18 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
                     child.parent = box.parent
                     # Not save(): it would check the entry, and one that isn't valid any more has to move too.
                     InventoryEntry.objects.filter(pk=child.pk).update(parent=box.parent)
+
+    @action(detail=True, methods=("post",))
+    def duplicate(self, request, pk=None):
+        """Create a copy of an article. To undo it, delete the entry that is returned."""
+        article = self.get_object()
+        if article.type != "article":
+            raise Http404
+        options = DuplicateEntrySerializer(data=request.data)
+        options.is_valid(raise_exception=True)
+        with entry_changes_by(request.user):
+            copy = duplicate_article(article, **options.validated_data)
+        return Response(self.get_serializer(copy).data, status=201)
 
 
 class ArticleCategoryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
@@ -1411,6 +1427,46 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
         )
         response = FileResponse(pdf_buffer, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="openinvento-codes.pdf"'
+        return response
+
+
+class ContentsPdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """The contents of a box, shelf or area as PDF, with the label code of the container as QR code.
+
+    Creates the container's label code on first use, like printing its label. Entries in the list never get one.
+    lang sets the language of the fixed texts. Without it, or with an unknown one, they are English.
+    """
+    # Like the code sheets: it only prints, although the container gets its label code on the way.
+    api_key_scope = "read"
+    required_action = "edit"
+
+    def post(self, request, entry_uuid, *args, **kwargs):
+        if not isinstance(request.data, Mapping):
+            raise api_error(ApiError.VALIDATION_ERROR)
+        size = str(request.data.get("size", "a4")).lower()
+        first_level_only = request.data.get("first_level_only", False)
+        if size not in PAGE_SIZES:
+            raise invalid_parameter("size", allowed=list(PAGE_SIZES))
+        if not isinstance(first_level_only, bool):
+            raise invalid_parameter("first_level_only")
+
+        container = get_object_or_404(
+            InventoryEntry.objects.select_related("inventory"),
+            uuid=entry_uuid,
+            type__in=CONTAINER_TYPES,
+            inventory__in=self.get_accessible_inventories(),
+        )
+        self.require_role(container)
+        get_or_create_label(container)
+        pdf_buffer = generate_contents_pdf(
+            container,
+            size,
+            first_level_only=first_level_only,
+            language=str(request.data.get("lang", "")).lower(),
+            use_urls=InstanceSettings.get_solo().qr_codes_include_url,
+        )
+        response = FileResponse(pdf_buffer, content_type="application/pdf")
+        response["Content-Disposition"] = 'attachment; filename="openinvento-contents.pdf"'
         return response
 
 

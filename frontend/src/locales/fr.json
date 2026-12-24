@@ -210,9 +210,23 @@
       },
       "backToArea": "Retour à la zone",
       "confirmDelete": "Supprimer {{name}} ?",
+      "copyHint": "Ceci est la copie. Modifiez-la et enregistrez-la, ou supprimez-la pour revenir à l’original.",
+      "copyHintKeep": "Ceci est la copie. Modifiez-la et enregistrez-la.",
+      "copyName": "{{name}} (copie)",
       "delete": "Supprimer",
+      "deleteCopy": "Supprimer la copie",
+      "duplicate": "Dupliquer",
+      "duplicatePhotos": {
+        "description": "Cet article a d'autres photos. La photo principale est toujours copiée.",
+        "title": "Dupliquer {{name}}",
+        "with": "Copier les autres photos",
+        "withHint": "Dans la copie, elles ne sont pas publiques tant que vous ne les affichez pas.",
+        "without": "Laisser les autres photos",
+        "withoutHint": "Pour les photos qui ne montrent que cet exemplaire, comme des rayures, un numéro de série ou un ticket de caisse."
+      },
       "errors": {
         "delete": "Impossible de supprimer l’article.",
+        "duplicate": "Impossible de dupliquer l’article.",
         "load": "Impossible de charger l’article.",
         "noInventory": "Sélectionnez un inventaire avant d’enregistrer l’article.",
         "save": "Impossible d’enregistrer l’article.",
@@ -477,6 +491,10 @@
     "fields": "champs",
     "generalField": "Champ général",
     "generalFields": "Champs généraux",
+    "icon": "Icône par défaut",
+    "iconHint": "Les nouveaux articles de cette catégorie commencent avec cette icône. Les articles existants ne changent pas.",
+    "iconNone": "Aucune icône par défaut",
+    "iconRemove": "Supprimer l’icône",
     "inventory": "Inventaire",
     "key": "Clé",
     "label": "Libellé",
@@ -897,6 +915,17 @@
     }
   },
   "moduleFailed": "Le module « {{name}} » a rencontré un problème et ne peut pas afficher ceci.",
+  "printContents": {
+    "action": "Imprimer le contenu",
+    "description": "Crée un PDF avec le nom et le code QR, suivis de tout ce qui est rangé ici.",
+    "error": "Impossible de créer la liste du contenu.",
+    "firstLevelOnly": "Premier niveau uniquement",
+    "firstLevelOnlyHint": "Liste les boîtes et les étagères, mais pas leur contenu.",
+    "generating": "Création…",
+    "shelf": "Imprimer le contenu de {{name}}",
+    "submit": "Créer le PDF",
+    "title": "Imprimer le contenu : {{name}}"
+  },
   "publicpage": {
     "card": {
       "title": "Page de contact publique",
@@ -1175,6 +1204,10 @@
         }
       }
     },
+    "reports": {
+      "description": "Liste les entrées qui demandent votre attention, par exemple les articles sans image, catégorie ou emplacement.",
+      "name": "Rapports"
+    },
     "sales": {
       "name": "Ventes",
       "description": "Marque des articles comme à vendre, avec un prix et le nombre de pièces à garder, et enregistre ce qui a été vendu. Sur une page publique, les personnes sans compte peuvent voir les offres et faire une demande."
@@ -1283,6 +1316,22 @@
     "back": "Retour à la page d’accueil",
     "message": "Un problème est survenu.",
     "title": "Erreur"
+  },
+  "reports": {
+    "incomplete": {
+      "description": "Articles et boîtes auxquels il manque encore des informations.",
+      "empty": "Il ne manque rien ici.",
+      "missing": {
+        "category": "Sans catégorie",
+        "image": "Sans image",
+        "location": "Sans emplacement"
+      },
+      "title": "Entrées incomplètes"
+    },
+    "loadError": "Impossible de charger le rapport.",
+    "loading": "Chargement du rapport...",
+    "pageDescription": "Trouvez les entrées qui demandent votre attention.",
+    "showMore": "Afficher plus"
   },
   "save": "Enregistrer",
   "saving": "Enregistrement",
