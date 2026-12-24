@@ -50,6 +50,7 @@
         "box": "Box",
         "shelf": "Shelf"
       },
+      "addArticleToShelf": "Add article",
       "allAreas": "All areas",
       "articleCount_one": "{{count}} article",
       "articleCount_other": "{{count}} articles",
@@ -262,8 +263,11 @@
       "loading": "Loading article...",
       "noArea": "No area",
       "noBox": "No box",
+      "noBoxesFound": "No boxes found.",
+      "noCategoriesFound": "No categories found.",
       "noCategory": "No category",
       "noShelf": "No shelf",
+      "noShelvesFound": "No shelves found.",
       "photos": {
         "add": "Add photos",
         "addError": "Could not add the photo.",
@@ -290,6 +294,9 @@
       "removeGlobalField": "Remove {{field}}",
       "saveChanges": "Save changes",
       "saving": "Saving...",
+      "searchBoxesPlaceholder": "Search boxes...",
+      "searchCategoriesPlaceholder": "Search categories...",
+      "searchShelvesPlaceholder": "Search shelves...",
       "stockFields": "Stock thresholds"
     },
     "pieces": {

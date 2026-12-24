@@ -50,6 +50,7 @@
         "box": "Kiste",
         "shelf": "Regal"
       },
+      "addArticleToShelf": "Artikel hinzufügen",
       "allAreas": "Alle Bereiche",
       "articleCount_one": "{{count}} Artikel",
       "articleCount_other": "{{count}} Artikel",
@@ -262,8 +263,11 @@
       "loading": "Artikel wird geladen...",
       "noArea": "Kein Bereich",
       "noBox": "Keine Kiste",
+      "noBoxesFound": "Keine Kisten gefunden.",
+      "noCategoriesFound": "Keine Kategorien gefunden.",
       "noCategory": "Keine Kategorie",
       "noShelf": "Kein Regal",
+      "noShelvesFound": "Keine Regale gefunden.",
       "photos": {
         "add": "Fotos hinzufügen",
         "addError": "Das Foto konnte nicht hinzugefügt werden.",
@@ -290,6 +294,9 @@
       "removeGlobalField": "{{field}} entfernen",
       "saveChanges": "Änderungen speichern",
       "saving": "Wird gespeichert...",
+      "searchBoxesPlaceholder": "Kisten suchen...",
+      "searchCategoriesPlaceholder": "Kategorien suchen...",
+      "searchShelvesPlaceholder": "Regale suchen...",
       "stockFields": "Bestandsschwellenwerte"
     },
     "pieces": {

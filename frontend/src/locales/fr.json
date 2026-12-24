@@ -36,6 +36,7 @@
         "box": "Boîte",
         "shelf": "Étagère"
       },
+      "addArticleToShelf": "Ajouter un article",
       "allAreas": "Toutes les zones",
       "articleCount_one": "{{count}} article",
       "articleCount_other": "{{count}} articles",
@@ -238,6 +239,9 @@
       },
       "addGlobalField": "Ajouter {{field}}",
       "globalFields": "Autres champs",
+      "noBoxesFound": "Aucune boîte trouvée.",
+      "noCategoriesFound": "Aucune catégorie trouvée.",
+      "noShelvesFound": "Aucune étagère trouvée.",
       "removeGlobalField": "Retirer {{field}}",
       "headings": {
         "articleDetails": "Détails de l’article",
@@ -251,6 +255,9 @@
       "noShelf": "Sans étagère",
       "saveChanges": "Enregistrer les modifications",
       "saving": "Enregistrement…",
+      "searchBoxesPlaceholder": "Rechercher des boîtes…",
+      "searchCategoriesPlaceholder": "Rechercher des catégories…",
+      "searchShelvesPlaceholder": "Rechercher des étagères…",
       "stockFields": "Seuils de stock",
       "photos": {
         "confirmMain": "Les visiteurs ne voient pas cette photo pour l’instant. La photo principale peut apparaître sur des pages publiques. En faire la photo principale ?",
