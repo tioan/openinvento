@@ -1,8 +1,9 @@
 """What a member may see and change of the loans and reservations of others."""
 
 from account_auth import roles
+from modules.member_things import MemberThing
 
-from .models import LoanSettings
+from .models import Loan, LoanSettings
 
 
 class LoanAccess:
@@ -63,3 +64,11 @@ class LoanAccess:
             found = LoanSettings.objects.filter(inventory=inventory_id).first()
             self._settings[inventory_id] = found or LoanSettings(inventory_id=inventory_id)
         return self._settings[inventory_id]
+
+
+def open_loans(inventory_id):
+    """What members have at the moment, see modules/member_things.py. Nothing where names are hidden."""
+    if not LoanSettings.objects.filter(inventory=inventory_id, show_names=True).exists():
+        return []
+    loans = Loan.objects.filter(entry__inventory=inventory_id, returned_at__isnull=True, lent_by__isnull=False)
+    return [MemberThing(user_id) for user_id in loans.values_list("lent_by", flat=True)]

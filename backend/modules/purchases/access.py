@@ -10,6 +10,7 @@ from enum import IntEnum
 from account_auth.models import CustomUser
 from account_auth.permissions import is_instance_admin
 from account_auth.roles import may, members_who_may
+from modules.member_things import MemberThing
 
 from .models import MemberAccess, PurchaseAccess, PurchaseSettings
 
@@ -83,3 +84,9 @@ def member_rows(settings):
     return [
         MemberRow(member, chosen.get(member.pk, MemberAccess.NONE)) for member in members.order_by("name", "username")
     ]
+
+
+def owned_things(inventory_id):
+    """The purchases with their owner, see modules/member_things.py."""
+    settings = settings_of(inventory_id)
+    return [MemberThing(settings.owner_id)] if settings and has_owner(settings) else []

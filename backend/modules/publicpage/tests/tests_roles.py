@@ -1,7 +1,9 @@
-from unittest.mock import patch
-
-from account_auth import roles
-from account_auth.models import InventoryRole, Membership, Notification
+from account_auth.models import (
+    InventoryRole,
+    InventoryRoleSettings,
+    Membership,
+    Notification,
+)
 
 from ..models import PublicPage
 from .tests import PublicPageTestCase
@@ -26,11 +28,11 @@ class RoleTests(PublicPageTestCase):
         self.client.force_authenticate(self.member)
         url = f"/api/publicpage/entries/{self.backpack.pk}/"
         now = {"show_name": True, "show_photo": True, "allow_contact": True, "note": "Reward"}
-        with patch.dict(roles.SPECIAL_ACTIONS, {"publish": InventoryRole.ADMIN}):
-            for change, status in (
-                ({}, 200), ({"note": "More"}, 403), ({"show_photo": False}, 200), ({"show_photo": True}, 403),
-            ):
-                with self.subTest(change=change):
-                    self.assertEqual(self.client.put(url, {**now, **change}).status_code, status)
-            self.assertEqual(self.client.delete(url).status_code, 204)
-            self.assertEqual(self.client.put(url, now).status_code, 403)
+        InventoryRoleSettings.objects.create(inventory=self.inventory, only_admins_publish=True)
+        for change, status in (
+            ({}, 200), ({"note": "More"}, 403), ({"show_photo": False}, 200), ({"show_photo": True}, 403),
+        ):
+            with self.subTest(change=change):
+                self.assertEqual(self.client.put(url, {**now, **change}).status_code, status)
+        self.assertEqual(self.client.delete(url).status_code, 204)
+        self.assertEqual(self.client.put(url, now).status_code, 403)

@@ -11,7 +11,7 @@ from account_auth.roles import may, require
 from inventory.entry_events import entry_changes_by
 from inventory.models import ArticleCategory, InventoryEntry, Tag
 from inventory.pieces import locked_entries
-from inventory.quick_changes import adjust_stock
+from inventory.quick_changes import adjust_stock_as
 from inventory.search import search_entries
 from inventory.serializers import InventoryEntrySerializer
 
@@ -25,7 +25,7 @@ TOOL_ACTIONS = {
     "create_entry": "edit",
     "create_entries": "edit",
     "update_entry": "edit",
-    # For taking pieces. Adding some needs edit.
+    # For taking pieces. What adding needs is checked in adjust_stock_as().
     "change_stock": "take_stock",
     "delete_entry": "delete",
 }
@@ -268,12 +268,10 @@ def _execute_inventory_tool(inventory, user, name, arguments):
         # Gemini sends whole numbers as floats.
         if isinstance(change, bool) or not isinstance(change, (int, float)) or change != int(change):
             raise ValueError("change must be a whole number.")
-        if change > 0:
-            require(user, inventory, "edit")
         with entry_changes_by(user), locked_entries([item.pk]) as locked:
             if item.pk not in locked:
                 raise ValueError("The entry no longer exists.")
-            adjust_stock(locked[item.pk], int(change))
+            adjust_stock_as(user, locked[item.pk], int(change))
         return InventoryEntrySerializer(entries.get(pk=item.pk), context=context).data
     if name == "create_entry":
         data = {**args, "inventory": str(inventory.uuid)}

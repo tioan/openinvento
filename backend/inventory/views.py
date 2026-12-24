@@ -28,13 +28,25 @@ from account_auth.models import (
     CustomUser,
     InstanceSettings,
     InventoryRole,
+    InventoryRoleSettings,
     Membership,
 )
 from account_auth.permissions import is_instance_admin
 from account_auth.role_views import READ_ADMIN, READ_EDIT, InventoryAccessMixin
-from account_auth.roles import ROLE_NAMES, add_member, may, note_asked, remove_member
+from account_auth.roles import (
+    ROLE_NAMES,
+    access_of,
+    add_member,
+    change_role,
+    locked_members,
+    may,
+    note_asked,
+    remove_member,
+    require_other_admin,
+)
 from account_auth.serializers import UserSerializer
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
+from modules.member_things import things_of_members
 from openinvento.api_errors import (
     ApiError,
     api_error,
@@ -86,6 +98,7 @@ from .labels import (
     render_label,
     unprintable_characters,
 )
+from .member_views import requested_role
 from .models import (
     ArticleAttachment,
     ArticleCategory,
@@ -115,7 +128,7 @@ from .pieces import (
     same_numbers_elsewhere,
     serial_numbers_of,
 )
-from .quick_changes import ANYWHERE, adjust_stock, move_entry
+from .quick_changes import ANYWHERE, adjust_stock_as, move_entry
 from .search import FILTERS, Words, search_entries
 from .serializers import (
     AddPiecesSerializer,
@@ -152,7 +165,8 @@ class InventoryViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets
         with transaction.atomic():
             inventory = serializer.save()
             add_member(inventory, request.user, InventoryRole.ADMIN)
-        return Response(InventorySerializer(inventory).data, status=201)
+        # With role and actions, like in the sidebar, so that the frontend can go on with it.
+        return Response({**InventorySerializer(inventory).data, **access_of(request.user)[inventory.pk]}, status=201)
 
     def get_queryset(self):
         return self.get_accessible_inventories().order_by("name")
@@ -266,60 +280,86 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
         """The members with their roles. Only Admins also get addresses, and the accounts that can be invited."""
         inventory = self.get_inventory(request, inventory_uuid)
         is_admin = may(request.user, inventory, "admin")
-        roles = dict(inventory.memberships.values_list("customuser", "role"))
-        members = inventory.users.order_by("name", "username")
         # In a managed inventory the sync owns the members that log in through single sign-on.
         sso_members = (
-            set(members.filter(oidc_identities__isnull=False).values_list("pk", flat=True))
+            set(inventory.memberships.filter(customuser__oidc_identities__isnull=False).values_list("customuser", flat=True))
             if inventory.oidc_managed
             else set()
         )
+        things = things_of_members(inventory.pk) if is_admin else {}
         available_users = (
             CustomUser.objects.exclude(inventories=inventory).order_by("name", "username")
             if settings.ALLOW_INVENTORY_USER_INVITES and is_admin
             else CustomUser.objects.none()
         )
+        memberships = inventory.memberships.select_related("customuser").order_by("customuser__name", "customuser__username")
         return Response({
             "inventory": InventorySerializer(inventory).data,
             "members": [
                 {
-                    **(
-                        UserSerializer(member).data if is_admin
-                        else {"uuid": member.uuid, "username": member.username, "name": member.name}
-                    ),
-                    "role": ROLE_NAMES[roles[member.pk]],
-                    "removable": member.pk not in sso_members and (is_admin or member == request.user),
+                    **self.describe(membership, for_admin=is_admin),
+                    "removable": membership.customuser_id not in sso_members
+                    and (is_admin or membership.customuser_id == request.user.pk),
+                    # What depends on this member, for the question before their role is lowered.
+                    **({"things": things.get(membership.customuser_id, [])} if is_admin else {}),
                 }
-                for member in members
+                for membership in memberships
             ],
             "available_users": UserSerializer(available_users, many=True).data,
             "can_invite": settings.ALLOW_INVENTORY_USER_INVITES and not inventory.oidc_managed and is_admin,
+            "new_member_role": ROLE_NAMES[InventoryRoleSettings.of(inventory).new_member_role],
         })
 
+    @staticmethod
+    def describe(membership, for_admin):
+        user = membership.customuser
+        about = UserSerializer(user).data if for_admin else {"uuid": user.uuid, "username": user.username, "name": user.name}
+        return {**about, "role": ROLE_NAMES[membership.role]}
+
     def post(self, request, inventory_uuid):
+        """{"user_uuid", "role"}. Without a role, it is the one the inventory has chosen for new members."""
         if not settings.ALLOW_INVENTORY_USER_INVITES:
             raise api_error(ApiError.INVITES_DISABLED)
         inventory = self.get_inventory(request, inventory_uuid)
         if inventory.oidc_managed:
             raise api_error(ApiError.MANAGED_MEMBERS_FORBIDDEN)
+        role = requested_role(request) if "role" in request.data else InventoryRoleSettings.of(inventory).new_member_role
         user = get_object_or_404(CustomUser, uuid=request.data.get("user_uuid"))
-        add_member(inventory, user, InventoryRole.ADMIN)
-        return Response(UserSerializer(user).data, status=201)
+        add_member(inventory, user, role)
+        return Response(self.describe(inventory.memberships.get(customuser=user), for_admin=True), status=201)
+
+    def patch(self, request, inventory_uuid, user_uuid):
+        """{"role"}: change the role of a member."""
+        inventory = self.get_inventory(request, inventory_uuid)
+        role = requested_role(request)
+        with locked_members(inventory):
+            # Somebody else can have changed the role of the user at the same moment.
+            self.require_role(inventory)
+            membership = get_object_or_404(inventory.memberships.select_related("customuser"), customuser__uuid=user_uuid)
+            if role < InventoryRole.ADMIN:
+                require_other_admin(inventory, membership.customuser)
+            change_role(inventory, membership.customuser, role)
+        membership.refresh_from_db()
+        return Response(self.describe(membership, for_admin=True))
 
     def delete(self, request, inventory_uuid, user_uuid):
-        inventory = self.get_inventory(request, inventory_uuid, "read" if user_uuid == request.user.uuid else "admin")
+        needed = "read" if user_uuid == request.user.uuid else "admin"
+        inventory = self.get_inventory(request, inventory_uuid, needed)
         user = get_object_or_404(CustomUser, uuid=user_uuid)
         # The sync only handles accounts that log in through single sign-on, so members without an
         # OIDC identity (e.g. added before the group was mapped) can still be removed here.
         # Also covers leaving: the next login would add an OIDC member again.
         if inventory.oidc_managed and user.oidc_identities.exists():
             raise api_error(ApiError.MANAGED_MEMBERS_FORBIDDEN)
-        remove_member(inventory, user)
+        with locked_members(inventory):
+            self.require_role(inventory, needed)
+            require_other_admin(inventory, user)
+            remove_member(inventory, user)
 
-        # A managed inventory keeps its data without members, like after the sync removed the last one.
-        if not inventory.oidc_managed and not inventory.users.exists():
-            inventory.delete()
-            return Response({"message": "Inventory deleted as it has no remaining members."}, status=204)
+            # A managed inventory keeps its data without members, like after the sync removed the last one.
+            if not inventory.oidc_managed and not inventory.memberships.exists():
+                inventory.delete()
+                return Response({"message": "Inventory deleted as it has no remaining members."}, status=204)
         return Response(status=204)
 
 
@@ -906,7 +946,7 @@ class EntryStockView(PiecesAPIView):
     those taken, back recorded pieces among those added; both are optional. Taking more than there is changes nothing
     and answers 409 with the current quantity. The answer is the state of the article, see PiecesAPIView.
     """
-    # Adding, and naming recorded pieces, needs edit.
+    # Adding, and naming recorded pieces, needs edit, see adjust_stock_as().
     required_action = "take_stock"
 
     def post(self, request, entry_uuid):
@@ -914,10 +954,7 @@ class EntryStockView(PiecesAPIView):
         serializer = StockChangeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         with entry_changes_by(request.user), self.locked_entry(entry_id) as entry:
-            change = serializer.validated_data
-            if change["change"] > 0 or change["gone"] or change["back"]:
-                self.require_role(entry, "edit")
-            adjust_stock(entry, **change)
+            adjust_stock_as(request.user, entry, **serializer.validated_data)
             return self.state(entry)
 
 
