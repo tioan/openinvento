@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from django.conf import settings
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
@@ -325,6 +326,11 @@ class World(TestCase):
         )
         cls.provider.api_key = "abc"
         cls.provider.save()
+
+    def setUp(self):
+        # So many requests come close to the rate limit, together with those of other tests before or after.
+        cache.clear()
+        self.addCleanup(cache.clear)
 
     @staticmethod
     def send(user, case):
