@@ -14,10 +14,14 @@ part about external modules. This directory has what is needed on top:
 An external module runs with the same rights as OpenInvento itself. Only install
 one that you trust.
 
+The files in `example/` are under the MIT License, so that you can start your own
+module from them. Everything else here is under the license of OpenInvento.
+
 ## Files
 
 ```
 example/
+  LICENSE                   the one that module.json names
   example_notes/            the backend, named like the module
     module.json             also with version, api and license
     apps.py, models.py, urls.py, migrations/ ...
