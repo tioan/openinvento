@@ -30,11 +30,12 @@ class EntryLoansTests(ReservationTestCase):
         self.assertIsNone(loans[2]["kit_name"])
 
     def test_hides_what_belongs_to_other_members(self):
+        self.only_own_returns()
         loan = self.lend(self.projector, due=2, user=self.other)
         Loan.objects.filter(pk=loan.pk).update(notes="Secret")
         shown = self.get(self.projector).data["loans"][0]
         self.assertEqual((shown["notes"], shown["is_own"], shown["can_change"], shown["lent_by_name"]), ("", False, False, None))
-        LoanSettings.objects.create(inventory=self.inventory, show_names=True)
+        LoanSettings.objects.update(show_names=True)
         shown = self.get(self.projector).data["loans"][0]
         self.assertEqual((shown["notes"], shown["lent_by_name"]), ("", "Otto"))
 
@@ -50,6 +51,7 @@ class EntryLoansTests(ReservationTestCase):
         self.assertEqual(self.get(self.projector).data["loans"][0]["kit_name"], "Film night")
 
     def test_shows_the_reservations_from_today_on(self):
+        self.only_own_returns()
         self.make(self.chairs, -9, -5)
         self.make(self.chairs, 0, 2, quantity=4, notes="Mine")
         self.make(self.chairs, 5, 6, user=self.other, notes="Secret")

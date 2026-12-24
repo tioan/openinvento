@@ -161,5 +161,6 @@ class ApplicableForSeveralTests(SeveralChecklistsTestCase):
         data = self.applicable("return", loan=[loan.pk for loan in loans]).data
         self.assertEqual([(row["loan"], row["entry_name"]) for row in data], [(loan.pk, "Chair") for loan in loans[:2]])
 
-        foreign = Loan.objects.create(entry=self.chairs, lent_by=self.outsider)
+        self.only_own_returns()
+        foreign = Loan.objects.create(entry=self.chairs, lent_by=self.other)
         self.assertEqual(self.applicable("return", loan=[loans[0].pk, foreign.pk]).status_code, 404)

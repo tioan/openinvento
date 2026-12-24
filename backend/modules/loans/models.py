@@ -224,6 +224,9 @@ class LoanSettings(models.Model):
     return_checklists = models.BooleanField(default=False)
     # Whether every return asks for a note and photos. Otherwise a return without a checklist is one tap.
     ask_on_return = models.BooleanField(default=False)
+    # Whether only the person themselves gives back a loan and cancels a reservation. Otherwise every member who may edit
+    # does it for others too. Those of somebody who left can always be closed.
+    only_own_returns = models.BooleanField(default=False)
     # Off also turns off the notice that a loan is overdue.
     reminder_days = models.PositiveSmallIntegerField(choices=ReminderDays.choices, default=ReminderDays.ONE)
 

@@ -246,6 +246,7 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
 
     is_own = serializers.SerializerMethodField()
     can_change = serializers.SerializerMethodField()
+    can_lend = serializers.SerializerMethodField()
     reserved_by_name = serializers.SerializerMethodField()
     # The reservations of one kit share its kit_loan.
     kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
@@ -254,7 +255,7 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
         model = Reservation
         fields = (
             "id", "entry", "entry_name", "entry_type", "quantity", "starts_on", "ends_on", "notes",
-            "is_own", "can_change", "reserved_by_name", "created_at", "kit_loan", "kit_name",
+            "is_own", "can_change", "can_lend", "reserved_by_name", "created_at", "kit_loan", "kit_name",
         )
         read_only_fields = ("id", "created_at", "kit_loan")
 
@@ -263,6 +264,9 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
 
     def get_can_change(self, reservation):
         return self.context["access"].can_change(reservation.entry, reservation.reserved_by_id)
+
+    def get_can_lend(self, reservation):
+        return self.context["access"].can_lend(reservation.entry, reservation.reserved_by_id)
 
     def get_reserved_by_name(self, reservation):
         return self.context["access"].visible_name(reservation.entry, reservation.reserved_by)
@@ -354,7 +358,7 @@ class CalendarItemSerializer(serializers.Serializer):
 class LoanSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoanSettings
-        fields = ("show_names", "lending_checklists", "return_checklists", "ask_on_return", "reminder_days")
+        fields = ("show_names", "lending_checklists", "return_checklists", "ask_on_return", "only_own_returns", "reminder_days")
 
 
 class ChecklistItemSerializer(serializers.ModelSerializer):

@@ -6,7 +6,7 @@ from account_auth.models import CustomUser, InstanceSettings
 from inventory.models import Inventory, InventoryEntry
 from test_support import CREDENTIAL
 
-from ..models import Loan
+from ..models import Loan, LoanSettings
 
 
 class LoanAPITests(TestCase):
@@ -112,6 +112,7 @@ class LoanAPITests(TestCase):
         self.assertIsNotNone(response.data["returned_at"])
 
     def test_user_cannot_return_another_recorders_loan(self):
+        LoanSettings.objects.create(inventory=self.article.inventory, only_own_returns=True)
         loan = Loan.objects.create(entry=self.article, lent_by=self.other_user)
 
         response = self.client.post(f"/api/loans/{loan.id}/return/", format="json")
