@@ -321,7 +321,7 @@ class OwnerTests(PurchasesTestCase):
         # The old owner may still record, until the new one decides otherwise.
         self.assertTrue(self.call(self.owner, "get", self.base).json()["can_record"])
         members = self.call(self.member, "get", self.base).json()["members"]
-        self.assertIn({"uuid": str(self.owner.uuid), "name": "owner", "access": "record"}, members)
+        self.assertIn({"uuid": str(self.owner.uuid), "name": "owner", "access": "record", "image": None}, members)
 
     def test_passing_on_needs_an_active_member(self):
         self.assertError(self.transfer(self.owner, self.stranger), 400, "invalid_parameter")

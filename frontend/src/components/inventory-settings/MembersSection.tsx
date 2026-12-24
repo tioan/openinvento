@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { LogOut, Pencil, ShieldCheck, UserMinus, UserPlus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { Avatar } from "@/components/avatar"
 import { RoleDialog } from "@/components/inventory-settings/RoleDialog"
 import { RoleSettingsSection } from "@/components/inventory-settings/RoleSettingsSection"
 import { Button } from "@/components/ui/button"
@@ -92,7 +93,7 @@ export function MembersSection({ membership, ownUuid, saving, onAdd, onRemove, o
             const name = user.name || user.username
             const roleName = t(`roles.${user.role ?? "admin"}.name`)
             return <tr key={user.uuid} className="hover:bg-muted/20">
-              <td className="px-4 py-3 font-medium wrap-anywhere">{name}</td>
+              <td className="px-4 py-3 font-medium"><span className="flex items-center gap-2"><Avatar name={name} image={user.image} /><span className="min-w-0 wrap-anywhere">{name}</span></span></td>
               <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{user.username}</td>
               <td className="px-4 py-3">
                 {isAdmin && !user.role_from_group

@@ -59,7 +59,10 @@ def person(user):
     return {"uuid": str(user.uuid), "name": user.name or user.username} if user else None
 
 
-def stocktake_data(stocktake, counts, can_finish):
+def stocktake_data(stocktake, counts, can_finish, images):
+    def shown(user):
+        return user and {**person(user), "image": images.address(user.pk)}
+
     return {
         "uuid": str(stocktake.pk),
         "inventory": str(stocktake.inventory_id),
@@ -69,9 +72,9 @@ def stocktake_data(stocktake, counts, can_finish):
         "place": str(stocktake.place_id) if stocktake.place_id else None,
         "place_name": stocktake.place_name,
         "started_at": stocktake.started_at,
-        "started_by": person(stocktake.started_by),
+        "started_by": shown(stocktake.started_by),
         "finished_at": stocktake.finished_at,
-        "finished_by": person(stocktake.finished_by),
+        "finished_by": shown(stocktake.finished_by),
         # expected: how many are on the list since the start; found: how many of these are ticked off. Of the others, some
         # are missing or lost, and some can't be there.
         "counts": counts,

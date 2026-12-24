@@ -68,6 +68,7 @@ export type Problem = {
   is_own: boolean
   // Null for other members, unless the inventory shows the names.
   recorded_by_name: string | null
+  recorded_by_image: string | null
   return_note: string
   photos: LoanPhoto[]
 }
@@ -153,6 +154,7 @@ export type Reservation = {
   hands_out: boolean
   // Null for reservations of other members, unless the inventory shows the names.
   reserved_by_name: string | null
+  reserved_by_image: string | null
   // The reservations of a reserved kit share this id and name.
   kit_loan: number | null
   kit_name: string | null
@@ -207,6 +209,7 @@ export type EntryLoan = Pick<Loan, "id" | "quantity" | "lent_at" | "due_at" | "k
   can_change: boolean
   // Null for loans of other members, unless the inventory shows the names.
   lent_by_name: string | null
+  lent_by_image: string | null
 }
 
 /** An open request for an entry, alone or as part of a kit. */
@@ -248,6 +251,7 @@ export type CalendarItem = {
   is_own: boolean
   can_change: boolean
   user_name: string | null
+  user_image: string | null
 }
 
 /** How many days before the first day or the due date members are reminded. 0 turns the reminders off. */

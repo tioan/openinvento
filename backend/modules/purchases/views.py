@@ -15,6 +15,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from account_auth.profile_images import ProfileImages
 from account_auth.role_views import READ_EDIT, InventoryAccessMixin
 from account_auth.roles import members_who_may, note_asked
 from inventory.models import Inventory, InventoryEntry
@@ -195,7 +196,7 @@ class SettingsView(PurchasesView):
     required_action: ClassVar[dict[str, str]] = {"GET": "read", "POST": "admin", "PATCH": "edit"}
 
     def respond(self, inventory, status=200):
-        return Response(access_data(self.request.user, inventory, settings_of(inventory)), status=status)
+        return Response(access_data(self.request.user, inventory, settings_of(inventory), ProfileImages(self.request)), status=status)
 
     def get(self, request, inventory_uuid):
         return self.respond(self.get_inventory(request, inventory_uuid))

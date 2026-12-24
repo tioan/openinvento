@@ -28,6 +28,8 @@ class CustomUser(AbstractUser):
     inventories = models.ManyToManyField('inventory.Inventory', through='Membership', blank=True, related_name='users')
     last_login = models.DateTimeField(null=True, blank=True)
     is_superuser = models.BooleanField(default=False)
+    # Set with profile_images.py, which cleans it first. Null and not empty, so that versions without it can add users.
+    image = models.ImageField(null=True, blank=True, editable=False)
 
 
 class InventoryRole(models.IntegerChoices):
@@ -98,6 +100,10 @@ class OIDCIdentity(models.Model):
     issuer = models.CharField(max_length=255)
     subject = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
+    # The picture of the provider that was fetched last, and the file it became here (oidc_pictures.py). The defaults
+    # are in the database as well, so that an older version can still create identities.
+    picture_hash = models.CharField(max_length=64, blank=True, default="", db_default="", editable=False)
+    picture_file = models.CharField(max_length=100, blank=True, default="", db_default="", editable=False)
 
     class Meta:
         constraints = (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ArrowLeft, Blocks, Download, Pencil, Plus, RefreshCw, Settings2, ShieldCheck, Trash2, Users, Wrench, X } from "lucide-react"
 
+import { Avatar } from "@/components/avatar"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -13,6 +14,7 @@ import {
   fetchVersionCheck,
   getInstanceSettings,
   getUsers,
+  removeUserImage,
   type AdminUser,
   type AvailableModule,
   updateInstanceSettings,
@@ -20,6 +22,7 @@ import {
   type VersionCheck,
 } from "@/utils/api/settings"
 import { InventoriesWithoutAdmin } from "@/components/settings/InventoriesWithoutAdmin"
+import { PROFILE_IMAGE_CHANGED_EVENT } from "@/utils/profile-image"
 import { Button } from "../ui/button"
 import { getAuthErrorMessage } from "@/utils/api/auth-errors"
 import { ExternalModules } from "@/components/settings/ExternalModules"
@@ -259,6 +262,19 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     }
   }
 
+  async function handleRemovePicture(user: AdminUser) {
+    if (!window.confirm(t("settings.admin.confirmRemovePicture", { name: user.name || user.username }))) return
+    setUserError(null)
+    try {
+      await removeUserImage(user.uuid)
+      setUsers((currentUsers) => currentUsers.map((currentUser) => currentUser.uuid === user.uuid ? { ...currentUser, image: null } : currentUser))
+      // It can be the administrator's own one.
+      window.dispatchEvent(new Event(PROFILE_IMAGE_CHANGED_EVENT))
+    } catch {
+      setUserError(t("settings.picture.removeError"))
+    }
+  }
+
   async function handleDeleteUser(user: AdminUser) {
     if (!window.confirm(t("settings.admin.confirmDelete", { name: user.name || user.username }))) return
     setUserError(null)
@@ -269,6 +285,8 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
       setUserError(t("settings.admin.deleteUserError"))
     }
   }
+
+  const editedUser = users.find((user) => user.uuid === editingUuid)
 
   const menuItems = [
     { id: "general", label: t("settings.admin.generalSettings"), description: t("settings.admin.generalSettingsDescription"), icon: Settings2 },
@@ -594,6 +612,15 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
               </FieldLabel>
             </Field>
 
+            {editedUser?.image && (
+              <div className="flex items-center gap-3 sm:col-span-2">
+                <Avatar name={editedUser.name || editedUser.username} image={editedUser.image} className="size-12" />
+                <Button type="button" variant="outline" size="sm" onClick={() => void handleRemovePicture(editedUser)}>
+                  {t("settings.picture.remove")}
+                </Button>
+              </div>
+            )}
+
             <FieldError className="sm:col-span-2">{userError}</FieldError>
 
             <div className="flex justify-end gap-2 sm:col-span-2">
@@ -657,14 +684,19 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
                     className="transition-colors hover:bg-muted/20"
                   >
                     <td className="px-4 py-3">
-                      <div className="font-medium">
-                        {user.name || user.username}
-                      </div>
-                      {usersHaveEmail && (
-                        <div className="text-xs text-muted-foreground">
-                          {user.email || t("settings.admin.noEmail")}
+                      <div className="flex items-center gap-2">
+                        <Avatar name={user.name || user.username} image={user.image} className="size-8 text-xs" />
+                        <div className="min-w-0 wrap-anywhere">
+                          <div className="font-medium">
+                            {user.name || user.username}
+                          </div>
+                          {usersHaveEmail && (
+                            <div className="text-xs text-muted-foreground">
+                              {user.email || t("settings.admin.noEmail")}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </td>
                     <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">
                       {user.username}

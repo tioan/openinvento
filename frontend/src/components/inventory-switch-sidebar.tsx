@@ -20,14 +20,17 @@ import { logout } from "@/utils/api/auth"
 import { useNavigate } from "react-router"
 import { setSelectedInventory, type Inventory } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { Avatar } from "@/components/avatar"
 import { CreateInventoryDialog } from "@/components/inventory/create-inventory-dialog"
 import * as React from "react"
 
 export function AccountSidebarManager({
   userName,
+  userImage,
   inventories,
 }: {
   userName: string
+  userImage: string | null
   inventories: Inventory[]
 }) {
   const { selectedInventory: activeInventory, selectedInventoryUuid } =
@@ -58,7 +61,9 @@ export function AccountSidebarManager({
             render={<SidebarMenuButton className="w-full max-w-full min-w-0 overflow-hidden px-1.5" />}
           >
             <div className="flex aspect-square size-7.5 shrink-0 items-center justify-center rounded-md bg-none text-sidebar-primary-foreground">
-              <img src="/compact_icon.png" alt="" className="rounded-xl" />
+              {userImage
+                ? <Avatar name={userName} image={userImage} className="size-full text-xs" />
+                : <img src="/compact_icon.png" alt="" className="rounded-xl" />}
             </div>
             <span className="@container min-w-0 flex-1 overflow-hidden">
               <span

@@ -519,6 +519,24 @@ names `pieces` lists `entry-event-pieces` under `requires`. The functions in
 Who did it comes from the request. Only code without one names the person, with
 `entry_changes_by(user, source)`.
 
+## Pictures of people
+
+Where a module names members, it can show their pictures too. `images_in()` takes the
+context of a serializer, which needs `request`, and asks the database once per request:
+
+```python
+from account_auth.profile_images import images_in
+
+images_in(self.context).address(user.pk)
+```
+
+It is `None` for somebody without a picture, and for somebody whose picture the user of the
+request may not see: only people of the same inventories and administrators of the instance
+do. It doesn't know when a module hides a name, so the module also leaves out the picture
+then. Public pages show no pictures. In the frontend, `Avatar` from
+`@/components/avatar` shows the picture, or the initials without one.
+A module from outside requires `profile-images`.
+
 ## Daily jobs
 
 A module can run a job once a day. It registers the job in the `ready()` of its

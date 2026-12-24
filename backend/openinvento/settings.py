@@ -270,6 +270,9 @@ OIDC_OP_JWKS_ENDPOINT = os.getenv("OIDC_JWKS_ENDPOINT", "").strip()
 OIDC_USERNAME_CLAIM = os.getenv("OIDC_USERNAME_CLAIM", "preferred_username").strip()
 OIDC_NAME_CLAIM = os.getenv("OIDC_NAME_CLAIM", "name").strip()
 OIDC_EMAIL_CLAIM = os.getenv("OIDC_EMAIL_CLAIM", "email").strip()
+# Claim with the address of the user's picture, usually "picture". Empty (default): no pictures from the provider.
+# Only addresses with the origin of OIDC_ISSUER are fetched (account_auth/oidc_pictures.py).
+OIDC_PICTURE_CLAIM = os.getenv("OIDC_PICTURE_CLAIM", "").strip()
 OIDC_CREATE_USERS = _env_flag("OIDC_CREATE_USERS", True)
 # Off by default: linking by email lets whoever controls that address at the provider take over the account.
 OIDC_LINK_EXISTING_BY_EMAIL = _env_flag("OIDC_LINK_EXISTING_BY_EMAIL", False)

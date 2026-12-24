@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 from account_auth import roles
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from account_auth.profile_images import ProfileImages
 from account_auth.role_views import InventoryAccessMixin
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
@@ -89,7 +90,7 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets
 
     def answer(self, stocktake, status=200):
         can_finish = may_run(self.request.user, stocktake.inventory)
-        return Response(stocktake_data(stocktake, Overview(stocktake).counts(), can_finish), status=status)
+        return Response(stocktake_data(stocktake, Overview(stocktake).counts(), can_finish, ProfileImages(self.request)), status=status)
 
     def list(self, request):
         inventory = validate_inventory_uuid_param(request.query_params.get("inventory"))
@@ -108,8 +109,9 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets
             lost=Count("lines", filter=not_found & Q(lines__lost_at__isnull=False)),
             # Django leaves out the ordering of the model in a query that counts.
         ).order_by(*Stocktake._meta.ordering)
+        images = ProfileImages(request)
         return Response([
-            stocktake_data(row, {name: getattr(row, name) for name in ("expected", "found", "unexpected", "missing", "lost")}, can_finish)
+            stocktake_data(row, {name: getattr(row, name) for name in ("expected", "found", "unexpected", "missing", "lost")}, can_finish, images)
             for row in rows
         ])
 
@@ -171,7 +173,7 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets
         return Response({
             "as_of": as_of,
             "full": full,
-            "stocktake": stocktake_data(stocktake, overview.counts(), may_run(request.user, stocktake.inventory)),
+            "stocktake": stocktake_data(stocktake, overview.counts(), may_run(request.user, stocktake.inventory), ProfileImages(request)),
             "lines": overview.data(lines),
             "states": {pk: state for pk, state in overview.states.items() if state != "open"},
             "unexpected": [line.pk for line in overview.lines if not line.expected],

@@ -160,7 +160,7 @@ export type SalesSettings = ReleasedFilters & {
   count_views: boolean
   // What can be released. Only for the owner.
   filter_choices: FilterChoices | null
-  owner: { uuid: string; name: string } | null
+  owner: { uuid: string; name: string; image: string | null } | null
   is_public: boolean
   // For every member while the page is public, otherwise only for its owner.
   public_token: string | null

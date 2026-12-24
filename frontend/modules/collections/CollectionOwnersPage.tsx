@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import { GlobeIcon } from "lucide-react"
 
+import { Avatar } from "@/components/avatar"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 
@@ -109,7 +110,7 @@ function OwnerRow({ collection, inventoryName, members, busy, onAssign }: OwnerR
         <p className="font-medium break-words">{collection.name}</p>
         <p className="break-words text-muted-foreground">{inventoryName}</p>
         <p className={collection.owner ? "text-muted-foreground" : "font-medium text-destructive"}>
-          {collection.owner ? t("collections.ownedBy", { name: displayName(collection.owner) }) : t("collections.owners.none")}
+          {collection.owner ? <><Avatar name={displayName(collection.owner)} image={collection.owner.image} className="size-5 align-middle" /> {t("collections.ownedBy", { name: displayName(collection.owner) })}</> : t("collections.owners.none")}
         </p>
         {collection.is_public && <p className="inline-flex items-center gap-1 text-xs text-muted-foreground"><GlobeIcon className="size-3.5" />{t("collections.public.badge")}</p>}
       </div>

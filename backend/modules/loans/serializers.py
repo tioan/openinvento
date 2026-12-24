@@ -2,6 +2,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from rest_framework import serializers
 
+from account_auth.profile_images import images_in
 from account_auth.roles import inventories_for
 from inventory.models import ArticleCategory, Inventory, InventoryEntry
 from inventory.serializers import InventoryField
@@ -28,6 +29,16 @@ MAX_LINES = 20
 # How many loans or reservations can be changed in one step. The items of a kit count one by one.
 MAX_CHOSEN = 200
 MAX_RETURN_NOTE = 2000
+
+
+def person_image(context, user):
+    """The picture of a member whose name is shown in any case."""
+    return images_in(context).address(user.pk)
+
+
+def visible_image(context, entry, user):
+    """The picture of a member, only where their name is shown too."""
+    return person_image(context, user) if context["access"].visible_name(entry, user) else None
 
 
 class LendableEntrySerializer(serializers.ModelSerializer):
@@ -242,7 +253,7 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
     """What a member sees of a reservation.
 
     Of another member's reservation only the entry and the days are shown, plus the name of the member if
-    the inventory's loan settings allow it. Needs ``access`` in the context.
+    the inventory's loan settings allow it. Needs ``access`` and ``request`` in the context.
     """
 
     is_own = serializers.SerializerMethodField()
@@ -250,6 +261,7 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
     can_lend = serializers.SerializerMethodField()
     hands_out = serializers.SerializerMethodField()
     reserved_by_name = serializers.SerializerMethodField()
+    reserved_by_image = serializers.SerializerMethodField()
     # The reservations of one kit share its kit_loan.
     kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
 
@@ -257,7 +269,8 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
         model = Reservation
         fields = (
             "id", "entry", "entry_name", "entry_type", "quantity", "starts_on", "ends_on", "notes",
-            "is_own", "can_change", "can_lend", "hands_out", "reserved_by_name", "created_at", "kit_loan", "kit_name",
+            "is_own", "can_change", "can_lend", "hands_out", "reserved_by_name", "reserved_by_image", "created_at",
+            "kit_loan", "kit_name",
         )
         read_only_fields = ("id", "created_at", "kit_loan")
 
@@ -276,6 +289,11 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
     def get_reserved_by_name(self, reservation):
         return self.context["access"].reserved_by_name(reservation)
 
+    def get_reserved_by_image(self, reservation):
+        # Whoever hands it out sees the name also where names are hidden.
+        shown = self.context["access"].reserved_by_name(reservation)
+        return person_image(self.context, reservation.reserved_by) if shown else None
+
     def to_representation(self, reservation):
         data = super().to_representation(reservation)
         if not data["is_own"]:
@@ -284,7 +302,7 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
 
 
 class EntryLoanSerializer(serializers.ModelSerializer):
-    """What a member sees of an open loan of an entry. Needs ``access`` in the context.
+    """What a member sees of an open loan of an entry. Needs ``access`` and ``request`` in the context.
 
     Like in the calendar, everybody sees the days. Notes are only for the member who lent it, the name depends on the
     loan settings of the inventory.
@@ -293,12 +311,13 @@ class EntryLoanSerializer(serializers.ModelSerializer):
     is_own = serializers.SerializerMethodField()
     can_change = serializers.SerializerMethodField()
     lent_by_name = serializers.SerializerMethodField()
+    lent_by_image = serializers.SerializerMethodField()
     # Set when it was lent out as part of a kit.
     kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
 
     class Meta:
         model = Loan
-        fields = ("id", "quantity", "lent_at", "due_at", "notes", "is_own", "can_change", "lent_by_name", "kit_name")
+        fields = ("id", "quantity", "lent_at", "due_at", "notes", "is_own", "can_change", "lent_by_name", "lent_by_image", "kit_name")
 
     def get_is_own(self, loan):
         return self.context["access"].is_own(loan.lent_by_id)
@@ -308,6 +327,9 @@ class EntryLoanSerializer(serializers.ModelSerializer):
 
     def get_lent_by_name(self, loan):
         return self.context["access"].visible_name(loan.entry, loan.lent_by)
+
+    def get_lent_by_image(self, loan):
+        return visible_image(self.context, loan.entry, loan.lent_by)
 
     def to_representation(self, loan):
         data = super().to_representation(loan)
@@ -358,6 +380,7 @@ class CalendarItemSerializer(serializers.Serializer):
             "can_change": item.kind != REQUEST and not item.returned and access.can_change(item.entry, user_id),
             # Requests are only shown to the member and to whoever decides, who has to know the name.
             "user_name": item.user.name or item.user.username if item.kind == REQUEST else access.visible_name(item.entry, item.user),
+            "user_image": person_image(self.context, item.user) if item.kind == REQUEST else visible_image(self.context, item.entry, item.user),
         }
 
 
@@ -567,13 +590,14 @@ class LoanNotesSerializer(ReturnNotesSerializer):
 
 
 class ProblemSerializer(serializers.ModelSerializer):
-    """A problem found on return, as every member of the inventory sees it. Needs ``access`` in the context."""
+    """A problem found on return, as every member of the inventory sees it. Needs ``access`` and ``request`` in the context."""
 
     entry = serializers.UUIDField(source="loan.entry_id")
     entry_name = serializers.CharField(source="loan.entry.name")
     quantity = serializers.IntegerField(source="loan.quantity")
     is_own = serializers.SerializerMethodField()
     recorded_by_name = serializers.SerializerMethodField()
+    recorded_by_image = serializers.SerializerMethodField()
     # What else was noted on that return. Other members see it only as long as the problem is open.
     return_note = serializers.CharField(source="loan.return_note")
     photos = LoanPhotoSerializer(source="loan.photos", many=True)
@@ -582,7 +606,7 @@ class ProblemSerializer(serializers.ModelSerializer):
         model = LoanCheck
         fields = (
             "id", "loan", "entry", "entry_name", "quantity", "text", "note", "blocks_lending", "recorded_at", "is_own",
-            "recorded_by_name", "return_note", "photos",
+            "recorded_by_name", "recorded_by_image", "return_note", "photos",
         )
 
     def get_is_own(self, check):
@@ -590,3 +614,6 @@ class ProblemSerializer(serializers.ModelSerializer):
 
     def get_recorded_by_name(self, check):
         return self.context["access"].visible_name(check.loan.entry, check.recorded_by)
+
+    def get_recorded_by_image(self, check):
+        return visible_image(self.context, check.loan.entry, check.recorded_by)

@@ -5,18 +5,30 @@ from rest_framework import serializers
 
 from .models import CustomUser, InstanceSettings, Notification
 from .oidc import changes_break_glass_username
+from .profile_images import images_in
 from .services import create_user_inventory
 
 BREAK_GLASS_RENAME_ERROR = 'This username is a break-glass login (LOCAL_LOGIN_USERS) and cannot be changed.'
 
 
+class ProfileImageField(serializers.Field):
+    """The address of a user's picture, or None. Needs ``request`` in the context, for who is asking."""
+
+    def __init__(self, **kwargs):
+        super().__init__(source="pk", read_only=True, **kwargs)
+
+    def to_representation(self, user_id):
+        return images_in(self.context).address(user_id)
+
+
 class UserSerializer(serializers.ModelSerializer):
+    image = ProfileImageField()
     # False for accounts created by single sign-on, which have no local password.
     has_password = serializers.SerializerMethodField()
 
     class Meta:
         model = CustomUser
-        fields = ('uuid', 'username', 'email', 'name', 'is_superuser', 'require_reset', 'has_password')
+        fields = ('uuid', 'username', 'email', 'name', 'is_superuser', 'require_reset', 'has_password', 'image')
 
     def get_has_password(self, obj):
         return obj.has_usable_password()
@@ -38,10 +50,11 @@ class AdminUserSerializer(serializers.ModelSerializer):
     """ AdminUserSerializer is used for admin operations on CustomUser instances. It allows for the creation and updating of users, including setting passwords and superuser status. The serializer also handles validation for unique usernames and emails, as well as password strength requirements."""
     name = serializers.CharField(max_length=35, required=False)
     password = serializers.CharField(write_only=True, required=False, min_length=8)
+    image = ProfileImageField()
 
     class Meta:
         model = CustomUser
-        fields = ('uuid', 'username', 'email', 'name', 'is_superuser', 'require_reset', 'password')
+        fields = ('uuid', 'username', 'email', 'name', 'is_superuser', 'require_reset', 'password', 'image')
         read_only_fields = ('uuid', 'require_reset')
 
     def __init__(self, *args, **kwargs):

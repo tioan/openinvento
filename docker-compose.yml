@@ -32,6 +32,7 @@ services:
       #OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI} # Full redirect URI registered at your provider, if it is not ${APP_URL}/api/oidc/callback/
       #OIDC_CA_BUNDLE: /certs/ca.pem # CA certificate (PEM) for a provider with a private or self-signed certificate; mount it below
       #OIDC_SKIP_SSL_VERIFICATION: ${OIDC_SKIP_SSL_VERIFICATION:-false} # Insecure: no certificate check for the provider, anyone on the network path can log in as any user; prefer OIDC_CA_BUNDLE
+      #OIDC_PICTURE_CLAIM: picture # Take over profile pictures from the provider; only works if it serves them at the address of OIDC_ISSUER
       # Groups from the provider (optional, applied on every SSO login). Some providers only send groups with an extra scope, e.g. OIDC_SCOPES: "openid profile email groups" for Pocket ID.
       #OIDC_GROUPS_CLAIM: ${OIDC_GROUPS_CLAIM:-groups} # Claim that lists the user's groups
       #OIDC_GROUP_SYNC: ${OIDC_GROUP_SYNC:-false} # Set to true to sync inventory members from the groups below; members of these inventories are then managed by the provider only

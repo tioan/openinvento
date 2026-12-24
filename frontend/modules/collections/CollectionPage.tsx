@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArchiveIcon, BoxIcon, EyeIcon, EyeOffIcon, ImageIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
 
+import { Avatar } from "@/components/avatar"
 import CardPhoto from "@/components/card-photo"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import TakeOverButton from "@/components/public-link/TakeOverButton"
@@ -406,7 +407,7 @@ function CollectionView({ uuid }: { uuid: string }) {
 
         <section className="grid gap-4 rounded-xl border bg-muted/15 p-5 text-sm">
           <h2 className="font-semibold">{t("collections.ownership")}</h2>
-          <p>{ownerName ? t("collections.ownedBy", { name: ownerName }) : t("collections.noOwner")}</p>
+          <p>{ownerName ? <><Avatar name={ownerName} image={current.owner?.image} className="size-6 align-middle" /> {t("collections.ownedBy", { name: ownerName })}</> : t("collections.noOwner")}</p>
           <p className="text-muted-foreground">{current.edit_mode === "shared" ? t("collections.modeSharedHint") : t("collections.modeOwnerHint")}</p>
           {current.permissions.can_take_over && (
             <TakeOverButton

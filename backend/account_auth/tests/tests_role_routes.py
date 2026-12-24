@@ -56,6 +56,8 @@ WITHOUT_ROLE = {
     "LogoutView": "own account",
     "MeView": "own account",
     "SidebarView": "own account, names the roles",
+    "MyImageView": "own picture",
+    "UserImageView": "instance administrators",
     "CredentialResetView": "own account",
     "APIKeyListView": "own keys",
     "APIKeyDetailView": "own keys",

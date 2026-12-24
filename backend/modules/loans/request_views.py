@@ -59,7 +59,7 @@ class ReservationRequestViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, view
             key=lambda found: (found.starts_on, found.created_at),
         )
         others = [found for found in requests if found.state != RequestState.OPEN]
-        return ReservationRequestSerializer(waiting + others, many=True, context={"access": self.access}).data
+        return ReservationRequestSerializer(waiting + others, many=True, context={"request": self.request, "access": self.access}).data
 
     def list(self, request):
         # One without items was withdrawn while the list was loaded.

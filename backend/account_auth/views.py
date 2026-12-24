@@ -27,6 +27,7 @@ from .authentication import StandardOrAPIKeyAuthMixin
 from .models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from .oidc import local_login_allowed, oidc_enabled
 from .permissions import IsInstanceAdmin
+from .profile_images import ProfileImages, remove_picture, set_picture
 from .roles import access_of
 from .serializers import (
     AdminUserSerializer,
@@ -54,7 +55,7 @@ class SignupView(APIView):
             return Response(
                 {
                     'detail': 'Account created successfully',
-                    'user': UserSerializer(user).data
+                    'user': UserSerializer(user, context={'request': request}).data
                 },
                 status=status.HTTP_201_CREATED
             )
@@ -93,7 +94,7 @@ class LoginView(APIView):
             login(request, user)
             return Response({
                 'detail': 'Successfully logged in',
-                'user': UserSerializer(user).data
+                'user': UserSerializer(user, context={'request': request}).data
             })
         
         raise api_error(ApiError.INVALID_CREDENTIALS)
@@ -131,7 +132,7 @@ class CredentialResetView(APIView):
             update_session_auth_hash(request, user)
             return Response({
                 'detail': 'Credentials updated successfully',
-                'user': UserSerializer(user).data,
+                'user': UserSerializer(user, context={'request': request}).data,
             })
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -142,13 +143,14 @@ class UserListView(APIView):
 
     def get(self, request):
         users = CustomUser.objects.order_by('name', 'username')
-        return Response(AdminUserSerializer(users, many=True).data)
+        return Response(AdminUserSerializer(users, many=True, context={'request': request}).data)
 
     @transaction.atomic
     def post(self, request):
-        serializer = AdminUserSerializer(data=request.data)
+        serializer = AdminUserSerializer(data=request.data, context={'request': request})
         if serializer.is_valid():
-            return Response(AdminUserSerializer(serializer.save()).data, status=status.HTTP_201_CREATED)
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -164,9 +166,10 @@ class UserDetailView(APIView):
             raise api_error(ApiError.CANNOT_REMOVE_OWN_ADMIN)
         if user.is_superuser and request.data.get('is_superuser') is False and not CustomUser.objects.filter(is_superuser=True).exclude(pk=user.pk).exists():
             raise api_error(ApiError.LAST_ADMIN_REQUIRED)
-        serializer = AdminUserSerializer(user, data=request.data, partial=True)
+        serializer = AdminUserSerializer(user, data=request.data, partial=True, context={'request': request})
         if serializer.is_valid():
-            return Response(AdminUserSerializer(serializer.save()).data)
+            serializer.save()
+            return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     @transaction.atomic
@@ -177,6 +180,15 @@ class UserDetailView(APIView):
         if user.is_superuser and not CustomUser.objects.filter(is_superuser=True).exclude(pk=user.pk).exists():
             raise api_error(ApiError.LAST_ADMIN_REQUIRED)
         user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UserImageView(APIView):
+    """Take down the picture of a user. Setting one for somebody else isn't possible."""
+    permission_classes = (IsInstanceAdmin,)
+
+    def delete(self, request, user_uuid):
+        remove_picture(get_object_or_404(CustomUser, uuid=user_uuid))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -203,9 +215,22 @@ class MeView(StandardOrAPIKeyAuthMixin, APIView):
         
         return Response({
             'authenticated': True,
-            'user': UserSerializer(request.user).data,
+            'user': UserSerializer(request.user, context={'request': request}).data,
             'inventories': [{'uuid': pk, **access} for pk, access in access_of(request.user).items()],
         })
+
+
+class MyImageView(APIView):
+    """The user's own picture. Like the name and the password, an API key can't change it."""
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def put(self, request):
+        set_picture(request.user, request.data.get("image"))
+        return Response({"image": ProfileImages(request).address(request.user.pk)})
+
+    def delete(self, request):
+        remove_picture(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class SidebarView(APIView):
@@ -222,7 +247,7 @@ class SidebarView(APIView):
         access = access_of(request.user)
         inventories = Inventory.objects.filter(pk__in=access).order_by('name')
         return Response({
-            'user': {'name': request.user.name},
+            'user': {'name': request.user.name, 'image': ProfileImages(request).address(request.user.pk)},
             'inventories': [
                 {**InventorySerializer(inventory).data, **access[inventory.pk]} for inventory in inventories
             ],

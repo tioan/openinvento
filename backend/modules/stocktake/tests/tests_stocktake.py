@@ -353,7 +353,7 @@ class FinishTests(StocktakeTestCase):
     def test_the_number_of_queries_does_not_grow(self):
         def queries():
             # Two of them ask who may finish it.
-            with self.assertNumQueries(10):
+            with self.assertNumQueries(11):
                 self.lines()
             with self.assertNumQueries(11):
                 self.found(self.drill, seen_in=self.shelf)

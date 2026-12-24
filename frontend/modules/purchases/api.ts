@@ -21,7 +21,7 @@ export type Access = {
   // Also in a private inventory that was commercial before.
   has_changes?: boolean
   all_members?: MemberAccess
-  members?: { uuid: string; name: string; access: MemberAccess }[]
+  members?: { uuid: string; name: string; image: string | null; access: MemberAccess }[]
 }
 
 /** Pieces that went back to the shop. */

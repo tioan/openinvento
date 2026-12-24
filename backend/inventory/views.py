@@ -14,6 +14,7 @@ from django.db.models import Case, Count, Exists, Max, OuterRef, Prefetch, Q, Wh
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.functional import cached_property
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -33,6 +34,7 @@ from account_auth.models import (
     Membership,
 )
 from account_auth.permissions import is_instance_admin
+from account_auth.profile_images import ProfileImages
 from account_auth.role_views import READ_ADMIN, READ_EDIT, InventoryAccessMixin
 from account_auth.roles import (
     ROLE_NAMES,
@@ -296,11 +298,12 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
             else CustomUser.objects.none()
         )
         memberships = inventory.memberships.select_related("customuser").order_by("customuser__name", "customuser__username")
+        context = {"request": request}
         return Response({
             "inventory": InventorySerializer(inventory).data,
             "members": [
                 {
-                    **self.describe(membership, for_admin=is_admin),
+                    **self.describe(membership, context, for_admin=is_admin),
                     "removable": membership.customuser_id not in managed
                     and (is_admin or membership.customuser_id == request.user.pk),
                     # The groups of the provider set it again at the next login.
@@ -310,15 +313,17 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
                 }
                 for membership in memberships
             ],
-            "available_users": UserSerializer(available_users, many=True).data,
+            "available_users": UserSerializer(available_users, many=True, context=context).data,
             "can_invite": settings.ALLOW_INVENTORY_USER_INVITES and not inventory.oidc_managed and is_admin,
             "new_member_role": ROLE_NAMES[InventoryRoleSettings.of(inventory).new_member_role],
         })
 
     @staticmethod
-    def describe(membership, for_admin):
+    def describe(membership, context, for_admin):
         user = membership.customuser
-        about = UserSerializer(user).data if for_admin else {"uuid": user.uuid, "username": user.username, "name": user.name}
+        about = UserSerializer(user, context=context).data
+        if not for_admin:
+            about = {field: about[field] for field in ("uuid", "username", "name", "image")}
         return {**about, "role": ROLE_NAMES[membership.role]}
 
     def post(self, request, inventory_uuid):
@@ -331,7 +336,7 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
         role = requested_role(request) if "role" in request.data else InventoryRoleSettings.of(inventory).new_member_role
         user = get_object_or_404(CustomUser, uuid=request.data.get("user_uuid"))
         add_member(inventory, user, role)
-        return Response(self.describe(inventory.memberships.get(customuser=user), for_admin=True), status=201)
+        return Response(self.describe(inventory.memberships.get(customuser=user), {"request": request}, for_admin=True), status=201)
 
     def patch(self, request, inventory_uuid, user_uuid):
         """{"role"}: change the role of a member."""
@@ -346,7 +351,7 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
                 require_other_admin(inventory, membership.customuser)
             change_role(inventory, membership.customuser, role)
         membership.refresh_from_db()
-        return Response(self.describe(membership, for_admin=True))
+        return Response(self.describe(membership, {"request": request}, for_admin=True))
 
     def delete(self, request, inventory_uuid, user_uuid):
         needed = "read" if user_uuid == request.user.uuid else "admin"
@@ -798,6 +803,10 @@ class HistoryAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     required_action = "history"
     MAX_LIMIT = 100
 
+    @cached_property
+    def images(self):
+        return ProfileImages(self.request)
+
     def number(self, name, default, highest=None):
         value = self.request.query_params.get(name, default)
         if value is None:
@@ -812,7 +821,7 @@ class HistoryAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
     def page(self, rows):
         limit, before = self.number("limit", 20, self.MAX_LIMIT), self.number("before", None)
-        found = history_data((rows.filter(pk__lt=before) if before else rows)[:limit + 1])
+        found = history_data((rows.filter(pk__lt=before) if before else rows)[:limit + 1], self.images)
         return {"results": found[:limit], "more": len(found) > limit, "is_recording": is_recording()}
 
 
@@ -824,7 +833,7 @@ class EntryHistoryView(HistoryAPIView):
         self.require_role(get_object_or_404(entries, uuid=entry_uuid))
         # It can have been in other inventories before.
         rows = visible_history(self.get_accessible_inventories("history")).filter(entry_uuid=entry_uuid)
-        return Response({**self.page(rows), **summary(rows)})
+        return Response({**self.page(rows), **summary(rows, self.images)})
 
 
 class InventoryHistoryView(HistoryAPIView):

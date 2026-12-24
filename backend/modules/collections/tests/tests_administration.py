@@ -30,7 +30,7 @@ class CollectionAdministrationTests(CollectionTestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["collections"][1], {
             "uuid": str(self.collection.uuid), "name": "Tools", "inventory": str(self.inventory.uuid),
-            "owner": {"uuid": str(self.owner.uuid), "username": "owner", "name": "Owner"}, "is_public": True,
+            "owner": {"uuid": str(self.owner.uuid), "username": "owner", "name": "Owner", "image": None}, "is_public": True,
         })
         # Those without an owner come first.
         self.assertEqual([c["name"] for c in response.data["collections"]], ["Unowned", "Tools"])

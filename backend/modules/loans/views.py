@@ -729,7 +729,7 @@ class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIVie
             ask_on_return=True, inventory__in={entry.inventory_id for entry in entries},
         ).values_list("inventory_id", flat=True))
         include_all = params["include_all"] and not lending
-        context = {"access": self.access}
+        context = {"request": request, "access": self.access}
         return Response([
             {
                 "entry": entry.pk,
@@ -806,7 +806,7 @@ class CalendarView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
         days.is_valid(raise_exception=True)
         period = days.validated_data["from"], days.validated_data["to"]
         items = in_order([*calendar_items(inventory, *period), *requested_items(request.user, inventory, *period)])
-        return Response(CalendarItemSerializer(items, many=True, context={"access": LoanAccess(request.user)}).data)
+        return Response(CalendarItemSerializer(items, many=True, context={"request": request, "access": LoanAccess(request.user)}).data)
 
 
 class CalendarFeedView(InventoryAccessMixin, APIView):
