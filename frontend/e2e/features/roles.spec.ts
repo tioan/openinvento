@@ -245,14 +245,23 @@ test('a role from a single sign-on group is not changed here', async () => {
 })
 
 test('the last Admin stays', async () => {
+  // Other tests may have left another Admin. Then this one could really step down, and all later tests would fail.
+  const url = `/api/inventories/${inventory.uuid}/members/`
+  const { members } = await call(admin, 'GET', url)
+  const others = members.filter((member: { username: string; role: Role }) => member.role === 'admin' && member.username !== 'e2e-admin')
+  for (const { uuid } of others) await call(admin, 'PATCH', `${url}${uuid}/`, { role: 'editor' })
+
   await admin.goto('/app/inventory-settings/members')
   const own = main(admin).getByRole('row').filter({ hasText: 'e2e-admin' })
   await own.getByRole('button').first().click()
   const dialog = admin.getByRole('dialog')
   await dialog.getByRole('radio').first().check()
-  await expect(dialog.getByRole('status')).toContainText(t('roles.ownRole'))
+  // There is a second hint if other tests left something public that belongs to this Admin.
+  await expect(dialog.getByRole('status').filter({ hasText: t('roles.ownRole') })).toBeVisible()
   await dialog.locator('button[type=submit]').click()
   await expect(dialog.getByRole('alert')).toHaveText(t('apiErrors.lastInventoryAdmin'))
   await dialog.getByRole('button', { name: t('roles.cancel'), exact: true }).click()
   await expect(own).toContainText(t('roles.admin.name'))
+
+  for (const { uuid } of others) await call(admin, 'PATCH', `${url}${uuid}/`, { role: 'admin' })
 })

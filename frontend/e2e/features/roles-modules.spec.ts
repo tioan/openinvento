@@ -50,7 +50,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => {
   await switches({ only_admins_publish: false })
   await setting('stocktake', { only_admins_start: null })
-  await call(admin, 'PATCH', `/api/loans/settings/${inventory}/`, { only_own_returns: false, show_names: false })
+  await call(admin, 'PATCH', `/api/loans/settings/${inventory}/`, { only_own_returns: false, show_names: false, members_can_ask: true })
   for (const { uuid } of await call(admin, 'GET', `/api/stocktake/stocktakes/?inventory=${inventory}`)) await call(admin, 'DELETE', `/api/stocktake/stocktakes/${uuid}/`)
   await call(editor, 'DELETE', `/api/collections/${collection}/`)
   await call(admin, 'DELETE', `/api/loans/kits/${kit}/`)
@@ -60,6 +60,8 @@ test.afterAll(async () => {
 })
 
 test('a Viewer reads the pages of the modules', async () => {
+  // Otherwise there is a form to ask for things, see member-requests.spec.ts.
+  await call(admin, 'PATCH', `/api/loans/settings/${inventory}/`, { members_can_ask: false })
   await call(admin, 'PUT', `/api/sales/entries/${tent}/`, { price: null, note: '', stock_mode: 'keep', stock_number: 0, only_in_kits: false })
   await viewer.goto(`/app/articles/${tent}`)
   await expect(card(viewer, 'collections')).toContainText('Module trips')
@@ -100,7 +102,9 @@ test('the purchases say who sets them up', async () => {
 
 test('a Borrower lends and reserves for themselves', async () => {
   await borrower.goto('/app/loans/kits')
-  await expect(button(borrower, 'loans.kits.lend')).toBeVisible()
+  // Other tests may have left kits of their own. The page is a section too, so take the innermost one.
+  const own = main(borrower).locator('section').filter({ has: borrower.getByRole('heading', { name: 'Module kit', exact: true }) }).last()
+  await expect(own.getByRole('button', { name: t('loans.kits.lend'), exact: true })).toBeVisible()
   await expect(button(borrower, 'loans.kits.new')).toHaveCount(0)
   await expect(button(borrower, 'loans.kits.edit')).toHaveCount(0)
 
