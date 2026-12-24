@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.utils.text import Truncator
 
 from account_auth.models import InstanceSettings, Notification
+from account_auth.roles import members_who_may
 from account_auth.services import notify_users
 from inventory.models import Inventory
 from modules.module_settings import get_module_setting
@@ -38,13 +39,13 @@ def _due_areas(inventory, months):
 
 
 def send_reminders():
-    """Tell the members of each inventory once about every area that is due, and forget what no longer applies."""
+    """Tell the members of each inventory who may edit once about every area that is due, and forget what no longer applies."""
     if "stocktake" not in InstanceSettings.get_solo().enabled_modules:
         return
     active = set()
     for inventory in Inventory.objects.order_by("pk"):
         months = get_module_setting("stocktake", "interval", inventory=inventory)
-        members = list(inventory.users.filter(is_active=True)) if months != "off" else []
+        members = list(members_who_may("edit", inventory).filter(is_active=True)) if months != "off" else []
         if not members:
             continue
         for area, due, last in _due_areas(inventory, int(months)):
