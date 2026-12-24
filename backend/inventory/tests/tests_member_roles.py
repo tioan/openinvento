@@ -16,6 +16,7 @@ from modules.publicpage.models import PublicPage
 from modules.purchases.models import PurchaseSettings
 from modules.registry import get_available_modules
 from modules.sales.models import SalesSettings
+from test_support import CREDENTIAL
 
 
 class MemberTestCase(TestCase):
@@ -155,7 +156,7 @@ class WithoutAdminTests(MemberTestCase):
     list_url = "/api/inventories-without-admin/"
 
     def setUp(self):
-        self.instance_admin = CustomUser.objects.create_superuser(username="instance", password="secret-1234")
+        self.instance_admin = CustomUser.objects.create_superuser(username="instance", password=CREDENTIAL)
         self.detail_url = f"{self.list_url}{self.inventory.pk}/"
 
     def name_admin(self, user, by=None):
@@ -210,7 +211,7 @@ class ThingsOfMembersTests(MemberTestCase):
                 inventory=self.inventory, name=name, owner=owner, is_public=True, public_token=f"token-{name}",
             )
         Collection.objects.create(inventory=self.inventory, name="Private", owner=self.editor)
-        SalesSettings.objects.create(inventory=self.inventory, owner=self.editor, is_public=True, public_token="sale")
+        SalesSettings.objects.create(inventory=self.inventory, owner=self.editor, is_public=True, public_token="sale")  # nosec B106
         PurchaseSettings.objects.create(inventory=self.inventory, owner=self.editor, currency="EUR")
         PublicPage.objects.create(entry=self.article)
         Loan.objects.create(entry=self.article, lent_by=self.viewer)
