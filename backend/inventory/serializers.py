@@ -460,6 +460,11 @@ class MoveSerializer(serializers.Serializer):
     expected_parent = serializers.UUIDField(allow_null=True, required=False)
 
 
+class DuplicateEntrySerializer(serializers.Serializer):
+    # The name of the copy. Without it, " (copy)" is added to the name of the original.
+    name = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+
+
 class ArticleCategorySerializer(InventoryScopedSerializer):
     category_fields = serializers.SerializerMethodField()
     # Declared here so lowercase input is accepted and stored in uppercase (validate_prefix).
