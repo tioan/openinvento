@@ -13,6 +13,8 @@ from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
 
+from account_auth.roles import may
+
 from . import results
 from .mail import prepare_email
 from .models import Channel, Delivery
@@ -124,10 +126,7 @@ def _still_wanted(delivery):
         return True
     if not delivery.channel.enabled:
         return False
-    return (
-        delivery.inventory_id is None or user.is_superuser
-        or user.inventories.filter(pk=delivery.inventory_id).exists()
-    )
+    return delivery.inventory_id is None or user.is_superuser or may(user, delivery.inventory_id, "read")
 
 
 def _prepare(delivery):
