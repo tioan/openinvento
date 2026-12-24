@@ -1677,6 +1677,7 @@
         },
         "failed": "No ha funcionado. Los detalles están en el registro del servidor.",
         "install": "Instalar",
+        "installAgain": "Instalar de nuevo",
         "installTitle": "¿Instalar {{name}}?",
         "installed": "Instalados",
         "isInstalled": "Instalado",
@@ -1698,6 +1699,7 @@
         "restartLate": "OpenInvento aún no ha vuelto. Los detalles están en el registro del servidor.",
         "restartNow": "Reiniciar ahora",
         "restarting": "OpenInvento se está reiniciando. Esta página se recarga en cuanto vuelva a estar disponible.",
+        "signedOn": "Firmado el {{date}}",
         "steps": {
           "download": "Descargando {{name}} {{version}}…",
           "trial": "Probando {{name}} {{version}} con una copia de tu base de datos. Puede tardar unos minutos…"

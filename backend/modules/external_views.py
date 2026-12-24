@@ -57,7 +57,9 @@ class ExternalModulesView(ExternalModuleView):
             "catalog": catalog.is_configured(),
             "installed": installed,
             # Changes only take effect with the next start, because Django can't add or remove apps while it runs.
-            "restart_needed": any(module["version"] != module["running_version"] for module in installed),
+            "restart_needed": any(
+                module["version"] != module["running_version"] or catalog.starts_again(module["name"]) for module in installed
+            ),
             "job": catalog.job_status(),
             # Changes with every start. None if docker/entrypoint.sh didn't start this process: then it can't restart either.
             "start": os.environ.get("ENTRYPOINT_START"),
@@ -82,6 +84,7 @@ def describe_entry(entry, installed_version):
     manifest, problem = entry.manifest, entry.manifest.problem
     running = get_external_module(entry.name)
     known = running.manifest.uses if running and not running.problem else ()
+    is_update = bool(installed_version) and newer_than(entry.version, installed_version)
     return {
         "name": entry.name,
         "label": manifest.name,
@@ -91,10 +94,15 @@ def describe_entry(entry, installed_version):
         "source": manifest.source,
         "uses": list(manifest.uses),
         # What an update can do that the running version can't.
-        "new_uses": [use for use in manifest.uses if use not in known] if installed_version else [],
+        "new_uses": [use for use in manifest.uses if use not in known] if is_update else [],
         "problem": {"code": problem.code, "missing": list(problem.missing)} if problem else None,
         "installed_version": installed_version,
-        "is_update": bool(installed_version) and newer_than(entry.version, installed_version),
+        "is_update": is_update,
+        # The same version, because the installed one isn't loaded.
+        "is_repair": (
+            entry.version == installed_version
+            and catalog.needs_reinstallation(entry.name, entry.version) and not catalog.starts_again(entry.name)
+        ),
     }
 
 
@@ -110,7 +118,7 @@ class ModuleCatalogView(ExternalModuleView):
             if versions:
                 entry = next((entry for entry in versions if not entry.manifest.problem), versions[0])
                 modules.append(describe_entry(entry, state[name]["version"] if name in state else None))
-        return Response({"modules": modules})
+        return Response({"modules": modules, "created": loaded.created})
 
     def post(self, request):
         """Install or update. The answer comes at once, the rest happens in the background."""

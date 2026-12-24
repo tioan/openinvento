@@ -3,11 +3,13 @@
 MODULE_CATALOG_URL names the address of the index, a signed document (see signing.py) with
 
     counter     goes up with every index, so that an older one with less withdrawals is noticed
+    created     optional, the day it was signed, for the administrator
     modules     the signed entries, one for each version: name, version, url, files (hashes) and manifest (module.json)
     withdrawn   versions that nobody should use any more: name, version and reason
 
 It is only loaded when an administrator opens the page. An entry stays signed on its own, because it is stored next to
-the installed module and checked at every start.
+the installed module and checked at every start. When the catalog changes its key, the entries of installed versions are
+replaced with the newly signed ones while the instance trusts both keys.
 
 Installing takes a while, so it runs in a thread, one at a time. Its progress is in a file, because the next request
 can end up in another process.
@@ -20,6 +22,7 @@ import logging
 import threading
 import time
 from dataclasses import dataclass, field
+from datetime import date
 from urllib.parse import urljoin, urlsplit
 
 import requests
@@ -53,6 +56,8 @@ MAX_INDEX_SIZE = 5 * 1024 * 1024
 TIMEOUT = (10, 30)
 DOWNLOAD_LIMIT = 300
 CATALOG_FILE = "catalog.json"
+# Problems of an installed module (see external.py) that go away when the same version is installed again.
+REINSTALL_SOLVES = {"files_missing", "files_changed", "not_trusted", "start_failed"}
 JOB_FILE = "job.json"
 
 
@@ -85,6 +90,8 @@ class Catalog:
     entries: tuple[CatalogEntry, ...]
     # (name, version) -> reason
     withdrawn: dict[tuple[str, str], str]
+    # The day it was signed, or None if it doesn't say so.
+    created: date | None = None
 
     def versions(self, name):
         """The versions of a module that can be installed, the newest first."""
@@ -176,7 +183,11 @@ def read_index(content, index_url):
         if not isinstance(item, dict) or not _is_name_and_version(item.get("name"), item.get("version")):
             raise CatalogError(ApiError.MODULE_CATALOG_INVALID, "The list of withdrawn versions can't be read.")
         reasons[item["name"], item["version"]] = str(item.get("reason", ""))[:500]
-    return Catalog(counter=counter, entries=tuple(entries), withdrawn=reasons)
+    try:
+        created = date.fromisoformat(data.get("created"))
+    except (TypeError, ValueError):
+        created = None
+    return Catalog(counter=counter, entries=tuple(entries), withdrawn=reasons, created=created)
 
 
 def _read_json(path):
@@ -201,8 +212,33 @@ def load_catalog():
             "url": url, "counter": catalog.counter,
             "withdrawn": [{"name": name, "version": version, "reason": reason} for (name, version), reason in catalog.withdrawn.items()],
         })
+        _renew_entries(catalog, store)
     notify_about_withdrawn()
     return catalog
+
+
+def _renew_entries(catalog, store):
+    """Take over new signatures for what is installed, also for a withdrawn version: it isn't switched off."""
+    entries = {(entry.name, entry.version): entry for entry in catalog.entries}
+    for name, installed in store.read_state().items():
+        entry = entries.get((name, installed["version"]))
+        if entry and store.renew_entry(name, entry.version, entry.document, entry.files):
+            logger.info("Took over the new signature of the module %s %s.", name, entry.version)
+
+
+def starts_again(name):
+    """Whether a module that wasn't loaded would be with the next start, because it was installed or signed again."""
+    store = _store()
+    installed = store.read_state().get(name)
+    if not installed or installed.get("failed") or not needs_reinstallation(name, installed["version"]):
+        return False
+    return store.check(name, installed["version"], settings.EXTERNAL_MODULES_ALLOWED, settings.MODULE_CATALOG_KEYS).problem is None
+
+
+def needs_reinstallation(name, version):
+    """Whether the installed version isn't loaded for a reason that installing it again can solve."""
+    module = get_external_module(name)
+    return bool(module and module.problem and module.problem.code in REINSTALL_SOLVES and module.manifest.version == version)
 
 
 def withdrawn_reason(name, version):

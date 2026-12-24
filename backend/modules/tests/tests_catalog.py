@@ -309,6 +309,118 @@ class CatalogTests(TestCase):
         self.assertIsNone(external.get_external_module(NAME).problem)
         self.assert_error(self.install(), 404, "module_not_in_catalog")
 
+    def sign_again(self, private, **changes):
+        """The same versions, signed with another key."""
+        self.catalog.private = private
+        self.catalog.entries = [
+            sign(ENTRY, {**json.loads(entry["payload"]), **changes}, private) for entry in self.catalog.entries
+        ]
+        self.catalog.counter += 1
+        self.catalog.publish()
+
+    def start(self, *keys):
+        """A start of an instance that trusts these keys. Returns the code of the problem of the module, or None."""
+        load_external_modules(self.store.root, keys=keys)
+        catalog.finish_installations()
+        problem = external.get_external_module(NAME).problem
+        return problem and problem.code
+
+    def test_the_key_of_the_catalog_changes(self):
+        old, (private, new) = self.catalog.public, new_key()
+        self.catalog.add(module_files())
+        self.install()
+        self.assertIsNone(self.start(old))
+        self.sign_again(private)
+        # Unknown: nothing of it is used.
+        self.assert_error(self.load(), 502, "module_catalog_invalid")
+        with override_settings(MODULE_CATALOG_KEYS=(old, new)):
+            self.assertIsNone(self.start(old, new))
+            # Without a visit, the entry still has the old signature.
+            self.assertEqual(self.start(new), "not_trusted")
+            self.start(old, new)
+            self.assertEqual(self.load().status_code, 200)
+            self.assertFalse(self.status()["restart_needed"])
+        self.assertIsNone(self.start(new))
+        self.assertEqual(self.start(old), "not_trusted")
+
+    def test_the_old_key_was_removed_too_early(self):
+        private, new = new_key()
+        self.catalog.add(module_files())
+        self.install()
+        self.sign_again(private)
+        with override_settings(MODULE_CATALOG_KEYS=(new,)):
+            self.assertEqual(self.start(new), "not_trusted")
+            self.assertFalse(self.status()["restart_needed"])
+            # The visit repairs it, and the page asks for the restart that it needs.
+            self.assertFalse(self.load().json()["modules"][0]["is_repair"])
+            self.assertTrue(self.status()["restart_needed"])
+            self.assertIsNone(self.start(new))
+            self.assertFalse(self.status()["restart_needed"])
+
+    def test_a_new_signature_of_a_withdrawn_version(self):
+        old, (private, new) = self.catalog.public, new_key()
+        self.catalog.add(module_files())
+        self.install()
+        self.start(old)
+        self.catalog.withdrawn = [{"name": NAME, "version": "1.0.0", "reason": "It loses notes."}]
+        self.sign_again(private)
+        with override_settings(MODULE_CATALOG_KEYS=(old, new)):
+            self.load()
+        self.assertIsNone(self.start(new))
+
+    def test_a_new_signature_only_counts_for_the_same_files(self):
+        package = self.catalog.add(module_files())
+        self.install()
+        entry = self.store.directory(NAME, "1.0.0") / external.ENTRY_FILE
+        before = entry.read_text()
+        private, new = new_key()
+        self.sign_again(private, files={**package.hashes, f"{NAME}/urls.py": "0" * 64})
+        with override_settings(MODULE_CATALOG_KEYS=(self.catalog.public, new)):
+            self.assertEqual(self.load().status_code, 200)
+        self.assertEqual(entry.read_text(), before)
+        # Allowed by its hash and installed without an entry: the catalog doesn't change what decides about it.
+        entry.unlink()
+        self.sign_again(private, files=package.hashes)
+        with override_settings(MODULE_CATALOG_KEYS=(new,)):
+            self.assertEqual(self.load().status_code, 200)
+        self.assertFalse(entry.exists())
+
+    def test_the_same_version_again(self):
+        self.catalog.add(module_files())
+        self.install()
+        self.start(self.catalog.public)
+        self.assertFalse(self.load().json()["modules"][0]["is_repair"])
+        folder = self.store.directory(NAME, "1.0.0")
+        for code, damage in (
+            ("files_missing", lambda: self.store.discard(NAME, "1.0.0")),
+            ("files_changed", lambda: (folder / NAME / "urls.py").write_text("import os")),
+            ("not_trusted", (folder / external.ENTRY_FILE).unlink),
+            ("start_failed", self.fail_at_the_start),
+        ):
+            with self.subTest(code):
+                damage()
+                self.assertEqual(self.start(self.catalog.public), code)
+                self.assertFalse(self.status()["restart_needed"])
+                self.assertTrue(self.load().json()["modules"][0]["is_repair"])
+                self.install()
+                self.assertEqual(self.status()["job"]["state"], "done")
+                self.assertFalse(self.load().json()["modules"][0]["is_repair"])
+                self.assertTrue(self.status()["restart_needed"])
+                self.assertIsNone(self.start(self.catalog.public))
+                self.assertFalse(self.status()["restart_needed"])
+
+    def fail_at_the_start(self):
+        with self.store.change_state() as state:
+            state[NAME]["started"] = False
+        catalog.abandon_new_modules()
+
+    def test_the_day_of_the_catalog(self):
+        self.catalog.add(module_files())
+        self.assertIsNone(self.load().json()["created"])
+        for created, answer in (("2026-12-24", "2026-12-24"), ("yesterday", None), (5, None)):
+            self.catalog.publish(created=created)
+            self.assertEqual(self.load().json()["created"], answer)
+
     def test_without_a_catalog(self):
         for changes in ({"MODULE_CATALOG_URL": ""}, {"MODULE_CATALOG_KEYS": ()}, {"EXTERNAL_MODULES_ENABLED": False}):
             with self.subTest(changes), override_settings(**changes):

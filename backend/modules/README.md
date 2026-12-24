@@ -143,7 +143,11 @@ the modules that were just installed, and the instance settings say so.
 With `MODULE_CATALOG_URL`, administrators can do all of this in the instance
 settings. It names a signed index (`modules/catalog.py`) with the reviewed
 versions and those that were withdrawn. The index is only loaded when somebody
-opens that page. An older index than the last one is refused. An installed
+opens that page. An older index than the last one is refused. If the catalog
+signs an installed version with another key, the new signature replaces the
+stored one, as long as the files are the same and the instance trusts the new key.
+So a catalog changes its key like this: instances trust both, an administrator
+opens the page once, then the old key can go. An installed
 version that was withdrawn is marked and the administrators are notified, but it
 isn't switched off. Only administrators who are signed in can use this, not an
 API key.
@@ -626,7 +630,8 @@ A page for people who aren't signed in is registered with
 `registerPublicPage({ module, path, component })` and opens at
 `/public/<module-name>/<path>`, outside the app layout. As with the scan
 handler below, the component asks the module's public API, and the module lists
-`public-page`.
+`public-page`. A module from outside also lists `register-public-page` under `requires`.
+Without `public-page`, neither its public pages nor its scan handler are used.
 
 `registerUserSettingPage` does the same for the personal settings of a user. It
 takes the same fields, its component gets no props, and the module lists
@@ -650,6 +655,7 @@ The button is in the bar that shows up while entries are being selected. The
 component gets the selected `entries` and `onClose(done)`: `true` ends the
 selection, `false` keeps it. Only entries of the types in `entryTypes` can be
 selected, and without a registered action there is no selection at all.
+A module from outside lists `list-actions` under `requires`, too.
 
 The slot `scan-actions` is for buttons that do something with an entry whose
 label was scanned, as loans does to lend and return it. It is shown in the

@@ -4,7 +4,8 @@ import { fetchData, getApiUrl } from "@/utils/api/base"
 // Modules that were installed on this instance and aren't part of the image. Their prebuilt files come from the
 // backend, which only lists enabled ones (backend/modules/external_files.py).
 
-type ExternalFrontend = { module: string; base: string; style: boolean; locales: string[] }
+/** public: its module.json lists "public-page". */
+type ExternalFrontend = { module: string; base: string; style: boolean; locales: string[]; public: boolean }
 
 /** How long the first page waits for all of them. */
 const TIME_LIMIT = 5000
@@ -52,7 +53,7 @@ async function loadAll() {
   if (modules.length === 0) return
   // In a file of its own, so that instances without external modules don't load it.
   const { provideModuleApi } = await import("./module-host")
-  provideModuleApi()
+  provideModuleApi(modules.filter((frontend) => frontend.public).map((frontend) => frontend.module))
   await Promise.all(modules.map((frontend) => loadFrontend(frontend).catch((error: unknown) => {
     console.error(`Module "${frontend.module}" could not be loaded`, error)
   })))

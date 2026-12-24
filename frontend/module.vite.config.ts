@@ -53,6 +53,8 @@ export default defineConfig({
   // The style sheet of a module imports parts of Tailwind, which looks for them on its own.
   resolve: { alias: { tailwindcss: path.join(frontend, 'node_modules/tailwindcss') } },
   oxc: { jsx: { runtime: 'automatic', development: false } },
+  // Otherwise Vite looks for a configuration of PostCSS in the module and in every folder above it.
+  css: { postcss: {} },
   define: { 'process.env.NODE_ENV': '"production"' },
   build: {
     outDir,

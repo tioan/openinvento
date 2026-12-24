@@ -21,7 +21,7 @@ from dataclasses import dataclass
 
 # 2: the members of an inventory have roles, and every view says what it needs (checks.py, modules.E005).
 API_VERSION = 2
-ADDITIONS = ()
+ADDITIONS = ("list-actions", "register-public-page")
 
 
 @dataclass(frozen=True)
