@@ -56,6 +56,19 @@ class InventoryToolTests(TestCase):
         self.assertEqual(len(limited_result["entries"]), 1)
         self.assertTrue(limited_result["truncated"])
 
+    def test_new_entries_get_the_icon_of_their_category(self):
+        category = str(ArticleCategory.objects.create(inventory=self.inventory, name="Tools", icon="Hammer").pk)
+        for arguments, icon in (({}, "Hammer"), ({"icon": ""}, "Hammer"), ({"icon": "Drill"}, "Drill")):
+            with self.subTest(arguments=arguments):
+                entry = {"ref": "saw", "name": "Saw", "entry_type": "article", "category": category, **arguments}
+                (created,) = execute_inventory_tool(self.inventory, self.user, "create_entries", {"entries": [entry]})
+                self.assertEqual(created["icon"], icon)
+                del entry["ref"]
+                created = execute_inventory_tool(self.inventory, self.user, "create_entry", entry)
+                self.assertEqual(created["icon"], icon)
+        categories = execute_inventory_tool(self.inventory, self.user, "list_categories", {})
+        self.assertIn("Tools", [found["name"] for found in categories])
+
     def test_create_entries_creates_nested_entries_in_one_batch(self):
         basement = InventoryEntry.objects.create(
             inventory=self.inventory,
