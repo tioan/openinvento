@@ -21,6 +21,9 @@ process.env.E2E_FRONTEND_PORT ??= String(await freePort())
 process.env.E2E_SMTP_PORT ??= String(await freePort())
 // start-backend.ts serves a catalog of external modules here, and restarts the backend when a test asks for it.
 process.env.E2E_CATALOG_PORT ??= String(await freePort())
+// The fake printer of the tests of label printers: for the labels, and for its state.
+process.env.E2E_PRINTER_PORT ??= String(await freePort())
+process.env.E2E_PRINTER_STATE_PORT ??= String(await freePort())
 
 const backendURL = `http://127.0.0.1:${process.env.E2E_BACKEND_PORT}`
 const baseURL = `http://localhost:${process.env.E2E_FRONTEND_PORT}`

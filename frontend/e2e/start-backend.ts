@@ -19,6 +19,11 @@ function copyWithIncompatibleModule() {
     recursive: true,
     filter: (source) => !['.venv', 'data', 'build', '__pycache__'].includes(path.basename(source)),
   })
+  // Printers have fixed ports, which nobody can configure. The fake printer of the tests has others.
+  for (const [file, port] of [['sending.py', process.env.E2E_PRINTER_PORT], ['snmp.py', process.env.E2E_PRINTER_STATE_PORT]]) {
+    const source = path.join(copy, 'modules', 'label_printers', file ?? '')
+    if (existsSync(source)) writeFileSync(source, readFileSync(source, 'utf8').replace(/^PORT = \d+$/m, `PORT = ${port}`))
+  }
   const folder = path.join(copy, 'modules', incompatibleModule.id)
   mkdirSync(folder)
   writeFileSync(path.join(folder, '__init__.py'), '')
@@ -55,6 +60,7 @@ const options = {
     INIT_ADMIN_PASSWORD: admin.initialPassword,
     // Only the receivers of the tests on this machine can be reached.
     NOTIFICATIONS_ALLOWED_NETWORKS: '127.0.0.0/8',
+    LABEL_PRINTERS_ALLOWED_NETWORKS: '127.0.0.0/8',
     EMAIL_HOST: '127.0.0.1',
     EMAIL_PORT: process.env.E2E_SMTP_PORT,
     EMAIL_FROM: 'openinvento@example.org',
