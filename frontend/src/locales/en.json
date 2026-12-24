@@ -1375,6 +1375,7 @@
         "publicpage": "Messages from people who found something",
         "purchase_request": "Requests to buy something",
         "reservation_start": "Your reservation starts soon",
+        "stocktake_due": "An area should be checked again",
         "update_available": "New versions of OpenInvento (administrators)"
       },
       "kindsTitle": "What you get here",
@@ -1439,6 +1440,24 @@
     "sales": {
       "description": "Marks articles as for sale, with a price and how many pieces to keep, and records what was sold. On a public page, people without an account can see the offers and ask for them.",
       "name": "Sales"
+    },
+    "stocktake": {
+      "name": "Stocktake",
+      "description": "Checks what is really there: scan or tick off everything in an area, a shelf, a box or the whole inventory, and keep the result.",
+      "settings": {
+        "interval": {
+          "label": "Remind of areas that weren’t checked for",
+          "description": "The members get a notification for each area. An area counts as checked when a stocktake of all of it was finished.",
+          "options": {
+            "off": "Don’t remind",
+            "1": "A month",
+            "3": "3 months",
+            "6": "6 months",
+            "12": "A year",
+            "24": "2 years"
+          }
+        }
+      }
     }
   },
   "navActions": {
@@ -2589,6 +2608,14 @@
         "label": "Purchase",
         "recorded": "Recorded",
         "missing": "Not recorded"
+      },
+      "stocktake": {
+        "label": "Stocktake",
+        "never": "Never checked",
+        "months_3": "Not checked for 3 months",
+        "months_6": "Not checked for 6 months",
+        "year_1": "Not checked for a year",
+        "missing": "Missing in the last stocktake"
       }
     },
     "more": {
@@ -3005,6 +3032,188 @@
     "signIn": "Sign in again",
     "stay": "Stay on this page",
     "title": "Your session has expired"
+  },
+  "stocktake": {
+    "allThere": {
+      "button": "Everything in here is there",
+      "question_one": "Mark {{name}} and everything in it as found without looking at it? {{count}} entry is still open.",
+      "question_other": "Mark {{name}} and everything in it as found without looking at it? {{count}} entries are still open."
+    },
+    "back": "Back to the stocktakes",
+    "belongsNowhere": "Isn't in any place so far",
+    "belongsTo": "Belongs to {{place}}",
+    "cancel": "Cancel",
+    "checks": {
+      "checked": "Last checked on {{date}}:",
+      "checkedBy": "Last checked on {{date}} by {{name}}:",
+      "lost": "Marked as lost on {{date}}:",
+      "missing": "Wasn’t found on {{date}}:",
+      "never": "Not checked yet.",
+      "running": "To the running stocktake",
+      "start": "Check it"
+    },
+    "correct": "Move and number of {{name}}",
+    "count": {
+      "add": "Both together: {{sum}}",
+      "again": "Count again",
+      "conflict": "{{name}} has already counted {{theirs}} meanwhile, and you {{mine}}. Is it the same place, or does the rest lie elsewhere?",
+      "conflictUnknown": "Somebody has already counted {{theirs}} meanwhile, and you {{mine}}. Is it the same place, or does the rest lie elsewhere?",
+      "done": "{{counted}} counted, {{expected}} expected",
+      "expected_one": "{{count}} expected here.",
+      "expected_other": "{{count}} expected here.",
+      "keep": "Leave it at {{count}}",
+      "label": "Number of {{name}}",
+      "lent_one": "{{count}} more is lent out.",
+      "lent_other": "{{count}} more are lent out.",
+      "open": "Enter a number",
+      "other": "Other",
+      "replace": "{{count}} is right",
+      "right": "{{count}} is right",
+      "undo": "Undo the count"
+    },
+    "delete": "Delete",
+    "deleteConfirm": "Delete the stocktake “{{name}}” and its result? The entries stay as they are.",
+    "download": "Result as a file",
+    "empty": "There is no stocktake in this inventory yet.",
+    "errors": {
+      "codeUnknown": "Nothing was found for this code.",
+      "failed": "That didn't work.",
+      "noAnswer": "The server didn't answer. Please try again.",
+      "placeGone": "This place no longer exists.",
+      "reload": "The latest changes couldn't be loaded. The list may be out of date.",
+      "stocktake_entry_not_found": "This isn't in the inventory of the stocktake.",
+      "stocktake_finished": "This stocktake is finished, so nothing can be changed any more.",
+      "stocktake_loss_recorded": "This loss is also recorded in the purchases. Only somebody who may do that can take it back.",
+      "stocktake_stock_changed_one": "The stock has changed meanwhile: now {{count}} is expected here. Please check the number.",
+      "stocktake_stock_changed_other": "The stock has changed meanwhile: now {{count}} are expected here. Please check the number.",
+      "stocktake_undo_first": "It was moved, counted or marked as lost here. Undo that first."
+    },
+    "filters": {
+      "all": "All",
+      "elsewhere": "Elsewhere",
+      "found": "Found",
+      "lost": "Lost",
+      "missing": "Missing",
+      "open": "Open",
+      "uncounted": "Not counted"
+    },
+    "finish": {
+      "button": "Finish",
+      "description": "After that, nothing can be ticked off any more. The result stays.",
+      "goOn": "Go on checking",
+      "missing_one": "{{count}} entry is missing:",
+      "missing_other": "{{count}} entries are missing:",
+      "nothingMissing": "Nothing is missing.",
+      "open": "Finish the stocktake",
+      "title": "Finish the stocktake?"
+    },
+    "finishedAt": "Finished on {{time}}.",
+    "finishedBy": "Finished by {{name}} on {{time}}.",
+    "finishedOn": "Finished on {{date}}",
+    "foundAsPlace": "marked together with its box, not looked at",
+    "foundAt": "found {{time}}",
+    "foundBy": "found by {{name}}, {{time}}",
+    "list": "What is checked",
+    "loading": "Loading…",
+    "lost": {
+      "done_one": "marked as lost: {{count}} piece",
+      "done_other": "marked as lost: {{count}} pieces",
+      "isThere": "It is there after all",
+      "undo": "Not lost after all"
+    },
+    "lostCount_one": "{{count}} is lost.",
+    "lostCount_other": "{{count}} are lost.",
+    "missing": {
+      "all": "Select all",
+      "hint": "You can leave them as they are, then the result says that they are missing. Or select some and do something with them.",
+      "lostQuestion_one": "Mark {{count}} article as lost? Its stock falls to what is lent out, usually to 0. The article itself stays.",
+      "lostQuestion_other": "Mark {{count}} articles as lost? Their stock falls to what is lent out, usually to 0. The articles themselves stay.",
+      "lostRecorded": "The loss is also recorded in the purchases.",
+      "lost_one": "Mark {{count}} article as lost",
+      "lost_other": "Mark {{count}} articles as lost",
+      "markedLost_one": "{{count}} article is marked as lost. You can take that back in the list under “{{filter}}”.",
+      "markedLost_other": "{{count}} articles are marked as lost. You can take that back in the list under “{{filter}}”.",
+      "move_one": "Move {{count}} entry",
+      "move_other": "Move {{count}} entries",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "skipped_one": "{{count}} entry was found or changed in the meantime, so it was left out.",
+      "skipped_other": "{{count}} entries were found or changed in the meantime, so they were left out."
+    },
+    "missingCount_one": "{{count}} entry is missing.",
+    "missingCount_other": "{{count}} entries are missing.",
+    "move": {
+      "all": "Move every article I scan here",
+      "done": "moved from {{from}} to {{to}}",
+      "doneLoose": "moved to {{to}}",
+      "here": "Move to {{place}}",
+      "undo": "Undo the move"
+    },
+    "name": "Name",
+    "noPlace": "In no place",
+    "notFound": "This stocktake doesn't exist",
+    "nothing": {
+      "all": "There was nothing to check here.",
+      "elsewhere": "Nothing was found in a wrong place so far.",
+      "found": "Nothing was found so far.",
+      "lost": "Nothing is marked as lost.",
+      "missing": "Nothing is missing.",
+      "open": "Everything is ticked off. You can finish the stocktake.",
+      "search": "Nothing here matches the search.",
+      "uncounted": "Everything that was found is counted."
+    },
+    "pageDescription": "Check what is really there, alone or together with others.",
+    "piece": {
+      "back": "Back in stock",
+      "gone": "The serial number {{number}} is marked as gone."
+    },
+    "progress": "{{found}} of {{expected}} found",
+    "rename": "Rename",
+    "retry": "Try again",
+    "runningSince": "Running since {{date}}",
+    "save": "Save",
+    "scan": {
+      "already": "Already found at {{time}}",
+      "alreadyBy": "Already found by {{name}} at {{time}}",
+      "camera": "Scan with the camera",
+      "external": "Barcode scanner or typing",
+      "found": "Found",
+      "here": "You are here: {{place}}",
+      "leave": "Leave {{place}}",
+      "nowHere": "You are now at {{place}}. Scan what is there.",
+      "otherInventory": "{{name}} is in another inventory.",
+      "title": "Scan",
+      "unsaved_one": "The server didn't answer, so {{count}} code isn't saved yet: {{codes}}",
+      "unsaved_other": "The server didn't answer, so {{count}} codes aren't saved yet: {{codes}}"
+    },
+    "search": "Search in this list",
+    "seenIn": "lay in {{place}}",
+    "start": {
+      "anyway": "Start another one anyway",
+      "button": "Start",
+      "hint": "Everything that is there now is written down as a list to tick off.",
+      "join": "Join “{{name}}”",
+      "name": "Name (optional)",
+      "noPlace": "{{name}} isn't an area, a shelf or a box.",
+      "noPlaces": "No place found.",
+      "overlaps": "A stocktake is already running for this place, a part of it, or something around it.",
+      "pickPlace": "Area, shelf or box",
+      "place": "One place",
+      "scan": "Scan its label",
+      "scope": "What is checked",
+      "title": "Start a stocktake"
+    },
+    "startedAt": "started {{time}}",
+    "states": {
+      "deleted": "deleted meanwhile",
+      "lent_out": "lent out",
+      "moved_away": "moved away meanwhile",
+      "out_of_stock": "used up meanwhile"
+    },
+    "takeBack": "Undo",
+    "tick": "{{name}} is there",
+    "unexpected": "wasn't on the list",
+    "wholeInventory": "The whole inventory"
   },
   "visitorRequests": {
     "accept": "Accept",

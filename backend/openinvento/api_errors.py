@@ -191,6 +191,15 @@ class ApiError(Enum):
         "This inventory has commercial purchases, so it can't be deleted. Their owner can switch the purchases to private first.",
     )
 
+    # Stocktake module
+    STOCKTAKE_FINISHED = (409, "This stocktake is finished.")
+    STOCKTAKE_OVERLAPS = (409, "Another stocktake is running for this place or a part of it.")
+    STOCKTAKE_ENTRY_NOT_FOUND = (400, "This isn't in the inventory of the stocktake.")
+    STOCKTAKE_UNDO_FIRST = (409, "It was moved, counted or marked as lost. Undo that first.")
+    STOCKTAKE_LOSS_RECORDED = (409, "Only somebody who may record losses can take this one back.")
+    STOCKTAKE_COUNTED_MEANWHILE = (409, "Somebody else has counted this meanwhile.")
+    STOCKTAKE_STOCK_CHANGED = (409, "The stock has changed meanwhile.")
+
     # Notifications outside the app
     EMAIL_NOT_CONFIGURED = (400, "This instance has no mail server.")
     ACCOUNT_WITHOUT_EMAIL = (400, "Your account has no email address.")

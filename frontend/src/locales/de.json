@@ -1375,6 +1375,7 @@
         "publicpage": "Nachrichten von Personen, die etwas gefunden haben",
         "purchase_request": "Kaufanfragen",
         "reservation_start": "Deine Reservierung beginnt bald",
+        "stocktake_due": "Ein Bereich sollte wieder geprüft werden",
         "update_available": "Neue Versionen von OpenInvento (für Administratoren)"
       },
       "kindsTitle": "Was du hier bekommst",
@@ -1439,6 +1440,24 @@
     "sales": {
       "description": "Markiert Artikel als zu verkaufen, mit Preis und der Zahl der Stücke, die bleiben, und hält fest, was verkauft wurde. Auf einer öffentlichen Seite können Leute ohne Konto die Angebote sehen und anfragen.",
       "name": "Verkauf"
+    },
+    "stocktake": {
+      "name": "Inventur",
+      "description": "Prüft, was wirklich da ist: Scanne oder hake alles in einem Bereich, einem Regal, einer Kiste oder im ganzen Inventar ab und behalte das Ergebnis.",
+      "settings": {
+        "interval": {
+          "label": "An Bereiche erinnern, die so lange nicht geprüft wurden",
+          "description": "Die Mitglieder bekommen je Bereich eine Benachrichtigung. Ein Bereich gilt als geprüft, wenn eine Inventur von allem darin abgeschlossen wurde.",
+          "options": {
+            "off": "Nicht erinnern",
+            "1": "Einen Monat",
+            "3": "3 Monate",
+            "6": "6 Monate",
+            "12": "Ein Jahr",
+            "24": "2 Jahre"
+          }
+        }
+      }
     }
   },
   "navActions": {
@@ -2589,6 +2608,14 @@
         "label": "Kauf",
         "recorded": "Erfasst",
         "missing": "Nicht erfasst"
+      },
+      "stocktake": {
+        "label": "Inventur",
+        "never": "Noch nie geprüft",
+        "months_3": "Seit 3 Monaten nicht geprüft",
+        "months_6": "Seit 6 Monaten nicht geprüft",
+        "year_1": "Seit einem Jahr nicht geprüft",
+        "missing": "Fehlte bei der letzten Inventur"
       }
     },
     "more": {
@@ -3005,6 +3032,188 @@
     "signIn": "Erneut anmelden",
     "stay": "Auf der Seite bleiben",
     "title": "Deine Sitzung ist abgelaufen"
+  },
+  "stocktake": {
+    "allThere": {
+      "button": "Hier drin ist alles da",
+      "question_one": "{{name}} mit allem darin als gefunden markieren, ohne nachzusehen? {{count}} Eintrag ist noch offen.",
+      "question_other": "{{name}} mit allem darin als gefunden markieren, ohne nachzusehen? {{count}} Einträge sind noch offen."
+    },
+    "back": "Zurück zu den Inventuren",
+    "belongsNowhere": "Liegt bisher an keinem Ort",
+    "belongsTo": "Gehört nach: {{place}}",
+    "cancel": "Abbrechen",
+    "checks": {
+      "checked": "Zuletzt geprüft am {{date}}:",
+      "checkedBy": "Zuletzt geprüft am {{date}} von {{name}}:",
+      "lost": "Am {{date}} als verloren markiert:",
+      "missing": "Am {{date}} nicht gefunden:",
+      "never": "Noch nicht geprüft.",
+      "running": "Zur laufenden Inventur",
+      "start": "Prüfen"
+    },
+    "correct": "Ort und Anzahl von {{name}}",
+    "count": {
+      "add": "Beides zusammen: {{sum}}",
+      "again": "Neu zählen",
+      "conflict": "{{name}} hat inzwischen schon {{theirs}} gezählt und du {{mine}}. Ist es derselbe Ort, oder liegt der Rest woanders?",
+      "conflictUnknown": "Inzwischen hat schon jemand {{theirs}} gezählt und du {{mine}}. Ist es derselbe Ort, oder liegt der Rest woanders?",
+      "done": "{{counted}} gezählt, {{expected}} erwartet",
+      "expected_one": "{{count}} hier erwartet.",
+      "expected_other": "{{count}} hier erwartet.",
+      "keep": "Bei {{count}} lassen",
+      "label": "Anzahl von {{name}}",
+      "lent_one": "{{count}} weiteres Stück ist ausgeliehen.",
+      "lent_other": "{{count}} weitere Stück sind ausgeliehen.",
+      "open": "Anzahl eingeben",
+      "other": "Andere",
+      "replace": "{{count}} stimmt",
+      "right": "{{count}} stimmt",
+      "undo": "Zählung rückgängig machen"
+    },
+    "delete": "Löschen",
+    "deleteConfirm": "Die Inventur „{{name}}“ mit ihrem Ergebnis löschen? Die Einträge selbst bleiben, wie sie sind.",
+    "download": "Ergebnis als Datei",
+    "empty": "In diesem Inventar gibt es noch keine Inventur.",
+    "errors": {
+      "codeUnknown": "Zu diesem Code wurde nichts gefunden.",
+      "failed": "Das hat nicht geklappt.",
+      "noAnswer": "Der Server hat nicht geantwortet. Bitte versuche es noch einmal.",
+      "placeGone": "Diesen Ort gibt es nicht mehr.",
+      "reload": "Die neuesten Änderungen konnten nicht geladen werden. Die Liste ist vielleicht nicht aktuell.",
+      "stocktake_entry_not_found": "Das ist nicht im Inventar dieser Inventur.",
+      "stocktake_finished": "Diese Inventur ist abgeschlossen, daran lässt sich nichts mehr ändern.",
+      "stocktake_loss_recorded": "Dieser Verlust ist auch bei den Einkäufen erfasst. Nur wer das darf, kann ihn zurücknehmen.",
+      "stocktake_stock_changed_one": "Der Bestand hat sich inzwischen geändert: Jetzt wird hier {{count}} erwartet. Bitte prüfe die Anzahl.",
+      "stocktake_stock_changed_other": "Der Bestand hat sich inzwischen geändert: Jetzt werden hier {{count}} erwartet. Bitte prüfe die Anzahl.",
+      "stocktake_undo_first": "Das wurde hier verschoben, gezählt oder als verloren markiert. Mach das zuerst rückgängig."
+    },
+    "filters": {
+      "all": "Alle",
+      "elsewhere": "Woanders",
+      "found": "Gefunden",
+      "lost": "Verloren",
+      "missing": "Fehlt",
+      "open": "Offen",
+      "uncounted": "Nicht gezählt"
+    },
+    "finish": {
+      "button": "Abschließen",
+      "description": "Danach lässt sich nichts mehr abhaken. Das Ergebnis bleibt erhalten.",
+      "goOn": "Weiter prüfen",
+      "missing_one": "{{count}} Eintrag fehlt:",
+      "missing_other": "{{count}} Einträge fehlen:",
+      "nothingMissing": "Es fehlt nichts.",
+      "open": "Inventur abschließen",
+      "title": "Inventur abschließen?"
+    },
+    "finishedAt": "Abgeschlossen am {{time}}.",
+    "finishedBy": "Abgeschlossen von {{name}} am {{time}}.",
+    "finishedOn": "Abgeschlossen am {{date}}",
+    "foundAsPlace": "zusammen mit der Kiste markiert, nicht nachgesehen",
+    "foundAt": "gefunden {{time}}",
+    "foundBy": "gefunden von {{name}}, {{time}}",
+    "list": "Was geprüft wird",
+    "loading": "Wird geladen …",
+    "lost": {
+      "done_one": "als verloren markiert: {{count}} Stück",
+      "done_other": "als verloren markiert: {{count}} Stück",
+      "isThere": "Es ist doch da",
+      "undo": "Doch nicht verloren"
+    },
+    "lostCount_one": "{{count}} ist verloren.",
+    "lostCount_other": "{{count}} sind verloren.",
+    "missing": {
+      "all": "Alle auswählen",
+      "hint": "Du kannst sie so lassen, dann steht im Ergebnis, dass sie fehlen. Oder du wählst welche aus und machst etwas mit ihnen.",
+      "lostQuestion_one": "{{count}} Artikel als verloren markieren? Sein Bestand sinkt auf das, was ausgeliehen ist, meist auf 0. Der Artikel selbst bleibt.",
+      "lostQuestion_other": "{{count}} Artikel als verloren markieren? Ihr Bestand sinkt auf das, was ausgeliehen ist, meist auf 0. Die Artikel selbst bleiben.",
+      "lostRecorded": "Der Verlust wird auch bei den Einkäufen erfasst.",
+      "lost_one": "{{count}} Artikel als verloren markieren",
+      "lost_other": "{{count}} Artikel als verloren markieren",
+      "markedLost_one": "{{count}} Artikel ist als verloren markiert. Zurücknehmen kannst du das in der Liste unter „{{filter}}“.",
+      "markedLost_other": "{{count}} Artikel sind als verloren markiert. Zurücknehmen kannst du das in der Liste unter „{{filter}}“.",
+      "move_one": "{{count}} Eintrag verschieben",
+      "move_other": "{{count}} Einträge verschieben",
+      "selected_one": "{{count}} ausgewählt",
+      "selected_other": "{{count}} ausgewählt",
+      "skipped_one": "{{count}} Eintrag wurde inzwischen gefunden oder geändert und deshalb ausgelassen.",
+      "skipped_other": "{{count}} Einträge wurden inzwischen gefunden oder geändert und deshalb ausgelassen."
+    },
+    "missingCount_one": "{{count}} Eintrag fehlt.",
+    "missingCount_other": "{{count}} Einträge fehlen.",
+    "move": {
+      "all": "Jeden Artikel, den ich scanne, hierher verschieben",
+      "done": "verschoben von {{from}} nach {{to}}",
+      "doneLoose": "verschoben nach {{to}}",
+      "here": "Nach {{place}} verschieben",
+      "undo": "Verschieben rückgängig machen"
+    },
+    "name": "Name",
+    "noPlace": "An keinem Ort",
+    "notFound": "Diese Inventur gibt es nicht",
+    "nothing": {
+      "all": "Hier gab es nichts zu prüfen.",
+      "elsewhere": "Bisher lag nichts am falschen Ort.",
+      "found": "Bisher wurde nichts gefunden.",
+      "lost": "Nichts ist als verloren markiert.",
+      "missing": "Es fehlt nichts.",
+      "open": "Alles ist abgehakt. Du kannst die Inventur abschließen.",
+      "search": "Hier passt nichts zur Suche.",
+      "uncounted": "Alles Gefundene ist gezählt."
+    },
+    "pageDescription": "Prüfe allein oder mit anderen, was wirklich da ist.",
+    "piece": {
+      "back": "Wieder im Bestand",
+      "gone": "Die Seriennummer {{number}} ist als nicht mehr vorhanden vermerkt."
+    },
+    "progress": "{{found}} von {{expected}} gefunden",
+    "rename": "Umbenennen",
+    "retry": "Noch einmal versuchen",
+    "runningSince": "Läuft seit {{date}}",
+    "save": "Speichern",
+    "scan": {
+      "already": "Schon um {{time}} gefunden",
+      "alreadyBy": "Schon von {{name}} um {{time}} gefunden",
+      "camera": "Mit der Kamera scannen",
+      "external": "Barcodescanner oder eintippen",
+      "found": "Gefunden",
+      "here": "Du bist hier: {{place}}",
+      "leave": "{{place}} verlassen",
+      "nowHere": "Du bist jetzt bei {{place}}. Scanne, was dort liegt.",
+      "otherInventory": "{{name}} ist in einem anderen Inventar.",
+      "title": "Scannen",
+      "unsaved_one": "Der Server hat nicht geantwortet, {{count}} Code ist noch nicht gespeichert: {{codes}}",
+      "unsaved_other": "Der Server hat nicht geantwortet, {{count}} Codes sind noch nicht gespeichert: {{codes}}"
+    },
+    "search": "In dieser Liste suchen",
+    "seenIn": "lag in: {{place}}",
+    "start": {
+      "anyway": "Trotzdem eine neue starten",
+      "button": "Starten",
+      "hint": "Alles, was jetzt eingetragen ist, kommt auf eine Liste zum Abhaken.",
+      "join": "Bei „{{name}}“ mitmachen",
+      "name": "Name (freiwillig)",
+      "noPlace": "{{name}} ist kein Bereich, kein Regal und keine Kiste.",
+      "noPlaces": "Kein Ort gefunden.",
+      "overlaps": "Für diesen Ort, einen Teil davon oder etwas darum herum läuft schon eine Inventur.",
+      "pickPlace": "Bereich, Regal oder Kiste",
+      "place": "Ein Ort",
+      "scan": "Etikett scannen",
+      "scope": "Was geprüft wird",
+      "title": "Inventur starten"
+    },
+    "startedAt": "gestartet {{time}}",
+    "states": {
+      "deleted": "inzwischen gelöscht",
+      "lent_out": "ausgeliehen",
+      "moved_away": "inzwischen woanders eingeräumt",
+      "out_of_stock": "inzwischen aufgebraucht"
+    },
+    "takeBack": "Rückgängig",
+    "tick": "{{name}} ist da",
+    "unexpected": "stand nicht auf der Liste",
+    "wholeInventory": "Das ganze Inventar"
   },
   "visitorRequests": {
     "accept": "Annehmen",

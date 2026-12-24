@@ -174,6 +174,43 @@ its app config. Only one module can do that.
 `unreserved_pieces(entry)` tells how many pieces can be given away for good
 without taking any from a reservation.
 
+## Pieces that are lent out
+
+The stock of an article includes what is lent out. A module that compares it with what is there asks how many pieces
+are out:
+
+```python
+from modules.lent import lent_pieces
+
+lent_pieces([entry.pk])  # {entry.pk: 2}, empty if nothing is lent out
+```
+
+Loans answers through `register_lent_provider()`, and only while it is enabled.
+Reserved pieces and those held for a buyer are still there, so they don't count.
+A module from outside lists `lent-pieces` under `requires`.
+
+## Pieces that got lost
+
+A module that notices that pieces are missing lets the module that keeps such records do it:
+
+```python
+from modules.losses import recording_losses
+
+with transaction.atomic(), recording_losses(user, inventory.pk) as recorder, locked_entries([entry.pk]) as entries:
+    if recorder is None:  # nobody records it, or this person may not
+        change_stock(entries[entry.pk], -3)
+    else:
+        reference = recorder.record(entry.pk, 3, piece_ids=[])  # also takes them out of the stock
+```
+
+`recorder.undo(reference)` takes it back. The order matters: `recording_losses()` takes the lock of the other
+module, so it comes before `locked_entries()`. `may_record_losses(user, inventory.pk)` tells the same without a lock,
+for a page that says what will happen.
+
+Purchases answers through `register_losses_provider()` with a disposal that has the reason "lost", for members who
+may record purchases, and only while it is enabled.
+A module from outside lists `losses` under `requires`.
+
 ## Pieces held for buyers
 
 A module that hands entries out asks how many pieces are held for buyers:

@@ -1002,6 +1002,7 @@
         "publicpage": "Mensajes de personas que encontraron algo",
         "purchase_request": "Solicitudes de compra",
         "reservation_start": "Tu reserva empieza pronto",
+        "stocktake_due": "Hay que volver a comprobar un área",
         "update_available": "Nuevas versiones de OpenInvento (administradores)"
       },
       "kindsTitle": "Lo que recibes aquí",
@@ -1076,6 +1077,24 @@
     "sales": {
       "name": "Ventas",
       "description": "Marca artículos como en venta, con un precio y las unidades que se conservan, y registra lo que se ha vendido. En una página pública, las personas sin cuenta pueden ver las ofertas y solicitarlas."
+    },
+    "stocktake": {
+      "name": "Recuento",
+      "description": "Comprueba lo que hay de verdad: escanea o marca todo lo que hay en un área, un estante, una caja o todo el inventario y guarda el resultado.",
+      "settings": {
+        "interval": {
+          "label": "Recordar las áreas sin comprobar desde hace",
+          "description": "Los miembros reciben una notificación por cada área. Un área cuenta como comprobada cuando se ha terminado un recuento de todo lo que contiene.",
+          "options": {
+            "off": "No recordar",
+            "1": "Un mes",
+            "3": "3 meses",
+            "6": "6 meses",
+            "12": "Un año",
+            "24": "2 años"
+          }
+        }
+      }
     }
   },
   "navActions": {
@@ -1274,6 +1293,14 @@
         "label": "Compra",
         "recorded": "Registrada",
         "missing": "No registrada"
+      },
+      "stocktake": {
+        "label": "Recuento",
+        "never": "Nunca comprobado",
+        "months_3": "Sin comprobar desde hace 3 meses",
+        "months_6": "Sin comprobar desde hace 6 meses",
+        "year_1": "Sin comprobar desde hace un año",
+        "missing": "Faltaba en el último recuento"
       }
     },
     "more": {
@@ -1732,6 +1759,188 @@
     "signIn": "Volver a iniciar sesión",
     "stay": "Permanecer en esta página",
     "error": "Tu sesión de inicio de sesión único ha caducado. Vuelve a iniciar sesión para continuar."
+  },
+  "stocktake": {
+    "allThere": {
+      "button": "Todo lo de aquí está",
+      "question_one": "¿Marcar {{name}} y todo su contenido como encontrado sin mirarlo? Queda {{count}} entrada pendiente.",
+      "question_other": "¿Marcar {{name}} y todo su contenido como encontrado sin mirarlo? Quedan {{count}} entradas pendientes."
+    },
+    "back": "Volver a los recuentos",
+    "belongsNowhere": "Hasta ahora no está en ningún lugar",
+    "belongsTo": "Su lugar es {{place}}",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "deleteConfirm": "¿Eliminar el recuento «{{name}}» y su resultado? Las entradas no cambian.",
+    "empty": "Todavía no hay ningún recuento en este inventario.",
+    "errors": {
+      "codeUnknown": "No se ha encontrado nada con este código.",
+      "failed": "No ha funcionado.",
+      "noAnswer": "El servidor no ha respondido. Inténtalo de nuevo.",
+      "placeGone": "Este lugar ya no existe.",
+      "reload": "No se han podido cargar los últimos cambios. Puede que la lista no esté actualizada.",
+      "stocktake_entry_not_found": "Esto no está en el inventario del recuento.",
+      "stocktake_finished": "Este recuento ha terminado, ya no se puede cambiar nada.",
+      "stocktake_undo_first": "Aquí se ha movido, contado o marcado como perdido. Deshazlo primero.",
+      "stocktake_stock_changed_one": "Las existencias han cambiado entretanto: ahora se espera {{count}} aquí. Comprueba la cantidad.",
+      "stocktake_stock_changed_other": "Las existencias han cambiado entretanto: ahora se esperan {{count}} aquí. Comprueba la cantidad.",
+      "stocktake_loss_recorded": "Esta pérdida también está registrada en las compras. Solo quien puede hacerlo puede anularla."
+    },
+    "filters": {
+      "all": "Todo",
+      "elsewhere": "En otro lugar",
+      "found": "Encontrado",
+      "missing": "Falta",
+      "open": "Pendiente",
+      "uncounted": "Sin contar",
+      "lost": "Perdido"
+    },
+    "finish": {
+      "button": "Terminar",
+      "description": "Después ya no se podrá marcar nada. El resultado se conserva.",
+      "goOn": "Seguir comprobando",
+      "missing_one": "Falta {{count}} entrada:",
+      "missing_other": "Faltan {{count}} entradas:",
+      "nothingMissing": "No falta nada.",
+      "open": "Terminar el recuento",
+      "title": "¿Terminar el recuento?"
+    },
+    "finishedAt": "Terminado el {{time}}.",
+    "finishedBy": "Terminado por {{name}} el {{time}}.",
+    "finishedOn": "Terminado el {{date}}",
+    "foundAsPlace": "marcado junto con su caja, sin mirar",
+    "foundAt": "encontrado {{time}}",
+    "foundBy": "encontrado por {{name}}, {{time}}",
+    "list": "Lo que se comprueba",
+    "loading": "Cargando…",
+    "missingCount_one": "Falta {{count}} entrada.",
+    "missingCount_other": "Faltan {{count}} entradas.",
+    "name": "Nombre",
+    "noPlace": "En ningún lugar",
+    "notFound": "Este recuento no existe",
+    "nothing": {
+      "all": "Aquí no había nada que comprobar.",
+      "elsewhere": "Por ahora no se ha encontrado nada en un lugar equivocado.",
+      "found": "Por ahora no se ha encontrado nada.",
+      "missing": "No falta nada.",
+      "open": "Todo está marcado. Puedes terminar el recuento.",
+      "search": "Nada de aquí coincide con la búsqueda.",
+      "uncounted": "Todo lo encontrado está contado.",
+      "lost": "No hay nada marcado como perdido."
+    },
+    "pageDescription": "Comprueba lo que hay de verdad, a solas o con otras personas.",
+    "progress": "{{found}} de {{expected}} encontradas",
+    "rename": "Cambiar el nombre",
+    "retry": "Intentar de nuevo",
+    "runningSince": "En curso desde el {{date}}",
+    "save": "Guardar",
+    "scan": {
+      "already": "Ya encontrado a las {{time}}",
+      "alreadyBy": "Ya encontrado por {{name}} a las {{time}}",
+      "camera": "Escanear con la cámara",
+      "external": "Lector de códigos o teclado",
+      "found": "Encontrado",
+      "here": "Estás aquí: {{place}}",
+      "leave": "Salir de {{place}}",
+      "nowHere": "Ahora estás en {{place}}. Escanea lo que hay allí.",
+      "otherInventory": "{{name}} está en otro inventario.",
+      "title": "Escanear",
+      "unsaved_one": "El servidor no ha respondido, {{count}} código aún no está guardado: {{codes}}",
+      "unsaved_other": "El servidor no ha respondido, {{count}} códigos aún no están guardados: {{codes}}"
+    },
+    "search": "Buscar en esta lista",
+    "seenIn": "estaba en {{place}}",
+    "start": {
+      "anyway": "Empezar otro de todos modos",
+      "button": "Empezar",
+      "hint": "Todo lo que está registrado ahora pasa a una lista para marcar.",
+      "join": "Unirse a «{{name}}»",
+      "name": "Nombre (opcional)",
+      "noPlace": "{{name}} no es un área, un estante ni una caja.",
+      "noPlaces": "No se ha encontrado ningún lugar.",
+      "overlaps": "Ya hay un recuento en curso de este lugar, de una parte o de algo que lo contiene.",
+      "pickPlace": "Área, estante o caja",
+      "place": "Un lugar",
+      "scan": "Escanear su etiqueta",
+      "scope": "Qué se comprueba",
+      "title": "Empezar un recuento"
+    },
+    "startedAt": "empezado {{time}}",
+    "states": {
+      "deleted": "eliminado entretanto",
+      "lent_out": "prestado",
+      "moved_away": "trasladado entretanto",
+      "out_of_stock": "agotado entretanto"
+    },
+    "takeBack": "Deshacer",
+    "tick": "{{name}} está",
+    "unexpected": "no estaba en la lista",
+    "wholeInventory": "Todo el inventario",
+    "correct": "Lugar y cantidad de {{name}}",
+    "move": {
+      "all": "Mover aquí cada artículo que escanee",
+      "done": "movido de {{from}} a {{to}}",
+      "doneLoose": "movido a {{to}}",
+      "here": "Mover a {{place}}",
+      "undo": "Deshacer el movimiento"
+    },
+    "count": {
+      "add": "Los dos juntos: {{sum}}",
+      "again": "Contar de nuevo",
+      "conflict": "Entretanto {{name}} ya ha contado {{theirs}}, y tú {{mine}}. ¿Es el mismo lugar o el resto está en otro sitio?",
+      "conflictUnknown": "Entretanto alguien ya ha contado {{theirs}}, y tú {{mine}}. ¿Es el mismo lugar o el resto está en otro sitio?",
+      "done": "{{counted}} contados, {{expected}} esperados",
+      "expected_one": "Aquí se espera {{count}}.",
+      "expected_other": "Aquí se esperan {{count}}.",
+      "keep": "Dejarlo en {{count}}",
+      "label": "Cantidad de {{name}}",
+      "lent_one": "{{count}} más está prestado.",
+      "lent_other": "{{count}} más están prestados.",
+      "open": "Introducir una cantidad",
+      "other": "Otra",
+      "replace": "{{count}} es correcto",
+      "right": "{{count}} es correcto",
+      "undo": "Deshacer el recuento"
+    },
+    "piece": {
+      "back": "De nuevo en existencias",
+      "gone": "El número de serie {{number}} está marcado como no disponible."
+    },
+    "download": "Resultado como archivo",
+    "lostCount_one": "{{count}} está perdida.",
+    "lostCount_other": "{{count}} están perdidas.",
+    "lost": {
+      "done_one": "marcado como perdido: {{count}} unidad",
+      "done_other": "marcado como perdido: {{count}} unidades",
+      "undo": "No está perdido",
+      "isThere": "Sí que está aquí"
+    },
+    "missing": {
+      "all": "Seleccionar todo",
+      "hint": "Puedes dejarlas como están; entonces el resultado dirá que faltan. O selecciona algunas y haz algo con ellas.",
+      "lost_one": "Marcar {{count}} artículo como perdido",
+      "lost_other": "Marcar {{count}} artículos como perdidos",
+      "lostQuestion_one": "¿Marcar {{count}} artículo como perdido? Sus existencias bajan a lo que está prestado, normalmente a 0. El artículo se conserva.",
+      "lostQuestion_other": "¿Marcar {{count}} artículos como perdidos? Sus existencias bajan a lo que está prestado, normalmente a 0. Los artículos se conservan.",
+      "lostRecorded": "La pérdida también se registra en las compras.",
+      "markedLost_one": "{{count}} artículo está marcado como perdido. Puedes anularlo en la lista, en «{{filter}}».",
+      "markedLost_other": "{{count}} artículos están marcados como perdidos. Puedes anularlo en la lista, en «{{filter}}».",
+      "move_one": "Mover {{count}} entrada",
+      "move_other": "Mover {{count}} entradas",
+      "selected_one": "{{count}} seleccionada",
+      "selected_other": "{{count}} seleccionadas",
+      "skipped_one": "{{count}} entrada se ha encontrado o cambiado entretanto y se ha omitido.",
+      "skipped_other": "{{count}} entradas se han encontrado o cambiado entretanto y se han omitido."
+    },
+    "checks": {
+      "checked": "Última comprobación el {{date}}:",
+      "checkedBy": "Última comprobación el {{date}} por {{name}}:",
+      "lost": "Marcado como perdido el {{date}}:",
+      "missing": "No se encontró el {{date}}:",
+      "never": "Aún sin comprobar.",
+      "running": "Ir al recuento en curso",
+      "start": "Comprobar"
+    }
   },
   "purchases": {
     "allShops": "Todas las tiendas",
