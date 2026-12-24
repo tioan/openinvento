@@ -11,6 +11,8 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
 
+from account_auth.roles import user_may
+
 # Entry types that can be lent out and reserved.
 LENDABLE_TYPES = ("article", "box")
 
@@ -102,6 +104,10 @@ class Loan(models.Model):
     def is_returned(self):
         return self.returned_at is not None
 
+    @property
+    def inventory(self):
+        return self.entry.inventory
+
     def __str__(self):
         return f"{self.entry} lent by {self.lent_by}"
 
@@ -186,6 +192,10 @@ class Reservation(models.Model):
         super().clean()
         if self.entry_id and self.entry.type not in LENDABLE_TYPES:
             raise ValidationError({"entry": "Only articles and boxes can be reserved."})
+
+    @property
+    def inventory(self):
+        return self.entry.inventory
 
     def __str__(self):
         return f"{self.entry} reserved from {self.starts_on} to {self.ends_on}"
@@ -369,7 +379,7 @@ class CalendarFeed(models.Model):
     def for_token(cls, token):
         """The feed of a link, or None once its user is inactive or no longer a member of the inventory."""
         return cls.objects.filter(
-            token_hash=cls.hash_token(token), user__is_active=True, inventory__users=models.F("user"),
+            user_may("read"), token_hash=cls.hash_token(token), user__is_active=True,
         ).select_related("inventory", "user").first()
 
     def __str__(self):

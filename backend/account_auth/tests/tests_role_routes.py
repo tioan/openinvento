@@ -1,4 +1,5 @@
 """Every route asks for a role, and really refuses whoever has a lower one (see account_auth/roles.py)."""
+import importlib
 import re
 import shutil
 import tempfile
@@ -14,6 +15,7 @@ from django.db import transaction
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import URLPattern, get_resolver
 from PIL import Image
+from rest_framework.routers import APIRootView
 from rest_framework.test import APIClient
 
 from inventory.models import (
@@ -27,9 +29,10 @@ from inventory.models import (
     SavedFilter,
     Tag,
 )
+from modules.registry import get_available_modules
 from third_party_providers.models import ThirdPartyProvider
 
-from ..models import CustomUser, InventoryRole, UserAPIKey
+from ..models import CustomUser, InstanceSettings, InventoryRole, UserAPIKey
 from ..role_views import InventoryAccessMixin, declared_action
 from ..roles import ACTIONS, ROLE_NAMES, SPECIAL_ACTIONS, add_member
 
@@ -75,9 +78,31 @@ WITHOUT_ROLE = {
 METHODS = ("get", "post", "put", "patch", "delete")
 
 
-def is_covered(module):
-    """The modules follow in a branch of their own."""
-    return not module.startswith("modules.")
+def package_of(view):
+    """The name of the module a view belongs to. Empty for core, also for the files directly in modules/."""
+    parts = view.__module__.split(".")
+    return parts[1] if parts[0] == "modules" and len(parts) > 2 else ""
+
+
+def module_examples():
+    """{module: its tests/role_examples.py}.
+
+    Such a file has set_up(world), cases(world, user) like core_cases(), and WITHOUT_ROLE. Its names have no prefix, but
+    here they get the name of the module, since several modules have a SettingsView.
+    """
+    found = {}
+    for module in get_available_modules():
+        name = f"modules.{module.name}.tests.role_examples"
+        if importlib.util.find_spec(name):
+            found[module.name] = importlib.import_module(name)
+    return found
+
+
+def without_role():
+    names = dict(WITHOUT_ROLE)
+    for module, examples in module_examples().items():
+        names.update({f"{module}.{name}": reason for name, reason in examples.WITHOUT_ROLE.items()})
+    return names
 
 
 def endpoints():
@@ -89,9 +114,11 @@ def endpoints():
                 continue
             callback = pattern.callback
             cls = getattr(callback, "cls", None) or getattr(callback, "view_class", None)
-            name = cls.__name__ if cls else callback.__name__
-            if not is_covered((cls or callback).__module__):
+            package = package_of(cls or callback)
+            # The modules get their examples one by one.
+            if package and package not in module_examples():
                 continue
+            name = (f"{package}." if package and cls is not APIRootView else "") + (cls or callback).__name__
             for method, action in (getattr(callback, "actions", None) or {}).items():
                 if method not in cls.http_method_names:
                     continue
@@ -247,6 +274,8 @@ def core_cases(world, user):
         }),
         "ThirdPartyProviderViewSet.partial_update": Case("admin", "patch", provider, {"name": "Renamed"}),
         "ThirdPartyProviderViewSet.destroy": Case("admin", "delete", provider),
+        "InventoryModuleSettingsView.GET": Case("admin", "get", f"/api/modules/stocktake/settings/{inventory}/"),
+        "InventoryModuleSettingsView.PATCH": Case("admin", "patch", f"/api/modules/stocktake/settings/{inventory}/", {}),
     }
 
 
@@ -313,13 +342,25 @@ def is_refused(response):
 
 
 class RouteTests(World):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        settings = InstanceSettings.get_solo()
+        settings.enabled_modules = [module.name for module in get_available_modules()]
+        settings.save()
+        for examples in module_examples().values():
+            examples.set_up(cls)
+
     def cases(self, user):
-        return core_cases(self, user)
+        cases = core_cases(self, user)
+        for module, examples in module_examples().items():
+            cases.update({f"{module}.{name}": case for name, case in examples.cases(self, user).items()})
+        return cases
 
     def test_every_route_has_an_example(self):
-        names = {f"{name}.{action or method}" for name, _cls, method, action in endpoints() if name not in WITHOUT_ROLE}
+        names = {f"{name}.{action or method}" for name, _cls, method, action in endpoints() if name not in without_role()}
         examples = {name.split(" ")[0] for name in self.cases(self.newcomer)}
-        self.assertEqual(sorted(names - examples), [], "without an example in this file")
+        self.assertEqual(sorted(names - examples), [], "without an example here or in tests/role_examples.py of its module")
         self.assertEqual(sorted(examples - names), [], "there is no such route")
 
     def test_every_route_refuses_whoever_has_a_lower_role(self):
@@ -349,7 +390,7 @@ class RouteTests(World):
     def test_the_declaration_says_what_the_route_needs(self):
         cases = self.cases(self.newcomer)
         for name, cls, method, action in endpoints():
-            if name in WITHOUT_ROLE:
+            if name in without_role():
                 continue
             with self.subTest(view=name, method=method, action=action):
                 self.assertEqual(declared_action(cls, method, action), cases[f"{name}.{action or method}"].action)
@@ -361,7 +402,7 @@ class DeclarationTests(SimpleTestCase):
         self.assertGreaterEqual(len(found), 50, "the walk over the routes found too few views")
         for name, cls in found.items():
             with self.subTest(view=name):
-                if name in WITHOUT_ROLE:
+                if name in without_role():
                     self.assertFalse(getattr(cls, "required_action", None), "is in WITHOUT_ROLE and declares an action")
                     continue
                 self.assertTrue(cls and issubclass(cls, InventoryAccessMixin), "neither uses the mixin nor is in WITHOUT_ROLE")
