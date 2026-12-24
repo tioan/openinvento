@@ -295,14 +295,14 @@ test('printing needs the role to edit, and only Admins see the jobs of others', 
   test.skip(!has('src/hooks/use-can.ts'), 'no roles')
   await newPrinter(page)
   const article = await fixtures.entry('Shared drill')
-  await call(page, 'POST', '/api/label-printers/jobs/', {
-    uuid: crypto.randomUUID(), inventory: fixtures.inventory, uuids: [article],
-    printer: (await call(page, 'GET', `/api/label-printers/printers/?inventory=${fixtures.inventory}`)).printers[0].uuid,
-  })
   const name = `printing-${Date.now()}`
   const member = await openAsMember(browser, page, name, 'borrower')
   const uuid = (await call(page, 'GET', `/api/inventories/${fixtures.inventory}/members/`)).members
     .find((other: { username: string }) => other.username === name).uuid
+  await call(page, 'POST', '/api/label-printers/jobs/', {
+    uuid: crypto.randomUUID(), inventory: fixtures.inventory, uuids: [article],
+    printer: (await call(page, 'GET', `/api/label-printers/printers/?inventory=${fixtures.inventory}`)).printers[0].uuid,
+  })
   const pageLink = member.getByRole('link', { name: t('modules.label_printers.name') })
   await member.goto(`/app/articles/${article}`)
   await expect(member.getByRole('heading', { name: 'Shared drill', level: 1 })).toBeVisible()

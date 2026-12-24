@@ -77,7 +77,8 @@ async function openAsMember(browser: Browser, page: Page, name: string, joins = 
   const username = `picture-${Date.now()}`
   const password = 'a-password-only-for-the-ui-tests'
   const { uuid } = await call(page, 'POST', '/api/users/', { username, name, password })
-  if (joins) await call(page, 'POST', `/api/inventories/${things.inventory}/members/`, { user_uuid: uuid })
+  // Without roles for members, the server ignores the role.
+  if (joins) await call(page, 'POST', `/api/inventories/${things.inventory}/members/`, { user_uuid: uuid, role: 'admin' })
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, locale })
   const member = await context.newPage()
   await member.goto('/')
@@ -238,6 +239,8 @@ test('an administrator removes the picture of somebody else', async ({ browser, 
   const { member, username, close } = await openAsMember(browser, page, 'Robin Reader')
   try {
     await upload(member)
+    // Clicks in the window behind sometimes hang.
+    await page.bringToFront()
     await page.goto('/app/settings')
     await page.getByRole('button', { name: new RegExp(t('settings.admin.userManagement')) }).click()
     const row = page.getByRole('row').filter({ hasText: username })
