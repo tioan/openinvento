@@ -10,12 +10,13 @@ gets a 403 with the code ``role_insufficient``. An instance administrator has no
 
 from contextvars import ContextVar
 
+from django.db.models import Exists, OuterRef
 from django.http import Http404
 
 from inventory.models import Inventory
 from openinvento.api_errors import ApiError, api_error
 
-from .models import InventoryRole, Membership
+from .models import CustomUser, InventoryRole, Membership
 
 ROLE_NAMES = {role: role.name.lower() for role in InventoryRole}
 
@@ -94,6 +95,19 @@ def require(user, inventory, action):
             ApiError.ROLE_INSUFFICIENT, params={"role": ROLE_NAMES[role], "required": ROLE_NAMES[needed]},
         )
     return role
+
+
+def members_who_may(action, inventory):
+    """The members who may do this, for example to notify them."""
+    # One filter() for both, so that they mean the same membership.
+    return CustomUser.objects.filter(memberships__inventory=inventory, memberships__role__gte=_needed_role(action))
+
+
+def user_may(action, *, user="user", inventory="inventory"):
+    """A condition for a query: the user a row names may do this in the inventory it names."""
+    return Exists(Membership.objects.filter(
+        customuser=OuterRef(user), inventory=OuterRef(inventory), role__gte=_needed_role(action),
+    ))
 
 
 def access_of(user):

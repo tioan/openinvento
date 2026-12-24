@@ -4,10 +4,10 @@ import logging
 import os
 from datetime import datetime, time, timedelta
 
-from django.db.models import F
 from django.utils.text import Truncator
 
 from account_auth.models import InstanceSettings
+from account_auth.roles import user_may
 from account_auth.services import notify_users
 
 from .availability import due_day, today
@@ -63,7 +63,7 @@ def send_reminders():
 def _of_members(queryset, field):
     """Without those whose member has left the inventory or can't sign in any more."""
     return queryset.filter(
-        **{"entry__inventory__users": F(field), f"{field}__is_active": True},
+        user_may("read", user=field, inventory="entry__inventory"), **{f"{field}__is_active": True},
     ).select_related("entry__inventory", "kit_loan", field).order_by("entry__name", "pk")
 
 

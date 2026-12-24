@@ -2,7 +2,6 @@
 
 from django.db import transaction
 from django.http import Http404
-from django.shortcuts import get_object_or_404
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -10,6 +9,7 @@ from rest_framework.views import APIView
 
 from account_auth.models import InstanceSettings
 from account_auth.permissions import IsInstanceAdmin
+from account_auth.role_views import InventoryAccessMixin
 from openinvento.api_errors import invalid_parameter
 
 from .module_settings import (
@@ -26,12 +26,12 @@ class ModuleSettingsView(APIView):
     authentication_classes = (SessionAuthentication,)
     scope = None
 
-    def get_inventory(self, request, module, **kwargs):
+    def find_inventory(self, request, module, **kwargs):
         return None
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
-        self.inventory = self.get_inventory(request, **kwargs)
+        self.inventory = self.find_inventory(request, **kwargs)
         self.fields = get_setting_fields(kwargs["module"], self.scope)
         if not self.fields:
             raise Http404
@@ -67,11 +67,12 @@ class InstanceModuleSettingsView(ModuleSettingsView):
     scope = "instance"
 
 
-class InventoryModuleSettingsView(ModuleSettingsView):
+class InventoryModuleSettingsView(InventoryAccessMixin, ModuleSettingsView):
+    required_action = "admin"
     permission_classes = (IsAuthenticated,)
     scope = "inventory"
 
-    def get_inventory(self, request, module, inventory_uuid):
+    def find_inventory(self, request, module, inventory_uuid):
         if module not in InstanceSettings.get_solo().enabled_modules:
             raise Http404
-        return get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+        return self.get_inventory(request, inventory_uuid)

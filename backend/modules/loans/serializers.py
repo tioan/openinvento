@@ -2,7 +2,9 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from rest_framework import serializers
 
+from account_auth.roles import inventories_for
 from inventory.models import ArticleCategory, Inventory, InventoryEntry
+from inventory.serializers import InventoryField
 from openinvento.api_errors import ApiError, api_error
 
 from .availability import DAY_TOLERANCE, today
@@ -39,12 +41,15 @@ class LendableEntrySerializer(serializers.ModelSerializer):
         fields = super().get_fields()
         request = self.context.get("request")
         if request is not None and request.user.is_authenticated:
-            fields["entry"].queryset = InventoryEntry.objects.filter(inventory__users=request.user)
+            fields["entry"].queryset = InventoryEntry.objects.filter(
+                inventory__in=inventories_for(request.user),
+            ).select_related("inventory")
         return fields
 
     def validate_entry(self, entry):
         if entry.type not in LENDABLE_TYPES:
             raise serializers.ValidationError("Only articles and boxes can be loaned.")
+        self.context["view"].require_role(entry)
         return entry
 
 
@@ -94,16 +99,12 @@ class KitItemSerializer(LendableEntrySerializer):
 
 
 class KitSerializer(serializers.ModelSerializer):
-    inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
+    inventory = InventoryField()
     items = KitItemSerializer(many=True, allow_empty=False)
 
     class Meta:
         model = Kit
         fields = ("id", "inventory", "name", "items")
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["inventory"].queryset = self.context["request"].user.inventories.all()
 
     def validate_inventory(self, inventory):
         if self.instance and inventory != self.instance.inventory:
@@ -175,9 +176,14 @@ class SeveralSerializer(serializers.ModelSerializer):
     def get_fields(self):
         fields = super().get_fields()
         fields["kits"].child_relation.queryset = Kit.objects.filter(
-            inventory__users=self.context["request"].user,
-        ).prefetch_related("items__entry")
+            inventory__in=inventories_for(self.context["request"].user),
+        ).select_related("inventory").prefetch_related("items__entry")
         return fields
+
+    def validate_kits(self, kits):
+        for kit in kits:
+            self.context["view"].require_role(kit)
+        return kits
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -382,10 +388,10 @@ class ChecklistSerializer(serializers.ModelSerializer):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        user = self.context["request"].user
-        self.fields["inventory"].queryset = user.inventories.all()
-        self.fields["category"].queryset = ArticleCategory.objects.filter(inventory__users=user)
-        self.fields["entry"].queryset = InventoryEntry.objects.filter(inventory__users=user, type__in=LENDABLE_TYPES)
+        inventories = inventories_for(self.context["request"].user)
+        self.fields["inventory"].queryset = inventories
+        self.fields["category"].queryset = ArticleCategory.objects.filter(inventory__in=inventories)
+        self.fields["entry"].queryset = InventoryEntry.objects.filter(inventory__in=inventories, type__in=LENDABLE_TYPES)
 
     def validate_items(self, items):
         # Like every field, the text may be missing in a PATCH, but the items replace the old ones as a whole.
