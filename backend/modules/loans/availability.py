@@ -13,7 +13,7 @@ says, a box is one piece.
 
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 
 from django.db import transaction
 from django.db.models import F
@@ -23,11 +23,7 @@ from inventory.models import InventoryEntry
 from modules.holds import held_for_buyers
 from openinvento.api_errors import ApiError, api_error
 
-from .models import Loan, LoanCheck, Reservation
-
-# The server counts its days in one time zone (UTC). For a member it may already be the next day or still
-# the day before, so checks against today allow this much in either direction.
-DAY_TOLERANCE = timedelta(days=1)
+from .models import DAY_TOLERANCE, Loan, LoanCheck, Reservation
 
 
 @dataclass(frozen=True)
@@ -58,6 +54,11 @@ class Line:
 
 def today():
     return timezone.localdate()
+
+
+def from_today(starts_on, ends_on):
+    """The part of the period that is left. The last day can be yesterday here while it is still today for the user."""
+    return min(max(starts_on, today()), ends_on), ends_on
 
 
 def due_day(loan):
@@ -157,14 +158,15 @@ def require_available(entry, start, end, quantity, **without):
         raise api_error(ApiError.ENTRY_NOT_AVAILABLE, params={"available": free})
 
 
-def unavailable_groups(groups, **without):
+def unavailable_groups(groups, known=None, **without):
     """The groups of lines that can't be booked together with the others, like a kit with its items.
 
     Returns pairs of the index of a group and its lines that don't fit, as pairs of their index and the pieces that are
     free for them. Lines of the same entry are counted together on the days they share. The groups are taken in their
     order, and one that doesn't fit takes nothing from the later ones, so all the others can be booked without it.
+    ``known`` is what usages_by_entry() returned for all these entries, if a caller asks for many groups.
     """
-    taken = {}
+    taken = {pk: list(items) for pk, items in (known or {}).items()}
     result = []
     for group_index, lines in enumerate(groups):
         missing = []

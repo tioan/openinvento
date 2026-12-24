@@ -17,6 +17,8 @@ type ScanLendDialogProps = {
   state: EntryLoans
   /** Several entries are lent out the same way, one piece of each. */
   series: boolean
+  /** Whoever may not lend only picks up what was accepted. */
+  onlyPickUp?: boolean
   /** What is kept already. A change here is only for this entry. */
   values?: LendValues
   /** Without values, a reservation was picked up. */
@@ -25,7 +27,7 @@ type ScanLendDialogProps = {
 }
 
 /** Lends out a scanned entry, or picks up what is reserved of it. */
-export default function ScanLendDialog({ entry, state, series, values, onDone, onClose }: ScanLendDialogProps) {
+export default function ScanLendDialog({ entry, state, series, onlyPickUp = false, values, onDone, onClose }: ScanLendDialogProps) {
   const { t } = useTranslation()
   const { lend, pickUp, errorMessage, formatDay, dialog } = useEntryLoans(entry)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -61,7 +63,7 @@ export default function ScanLendDialog({ entry, state, series, values, onDone, o
       {/* The title gets the focus: a barcode scanner types into what has it, and its Enter would submit. */}
       <DialogContent showCloseButton={false} initialFocus={titleRef} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">{t("loans.scan.lend")}</DialogTitle>
+          <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">{t(onlyPickUp ? "loans.scan.pickUpTitle" : "loans.scan.lend")}</DialogTitle>
           <DialogDescription className="wrap-anywhere">
             {[entry.name, t("loans.scan.status.free", { amount: state.free }), next && t("loans.scan.reservedFrom", { date: formatDay(next) })].filter(Boolean).join(" · ")}
           </DialogDescription>
@@ -70,11 +72,11 @@ export default function ScanLendDialog({ entry, state, series, values, onDone, o
         {reserved.map((reservation) => (
           <Button key={reservation.id} type="button" className="h-auto min-h-11 py-2 whitespace-normal" disabled={busy} onClick={() => void run(() => pickUp(reservation), "loans.errors.lend")}>
             <HandCoinsIcon />
-            {t("loans.scan.pickUp", { name: quantityName(reservation), date: formatDay(reservation.ends_on) })}
+            {t(reservation.hands_out ? "loans.scan.handOut" : "loans.scan.pickUp", { name: quantityName(reservation), date: formatDay(reservation.ends_on), member: reservation.reserved_by_name })}
           </Button>
         ))}
         {/* Without anything free, the server would refuse it. */}
-        {state.free > 0 ? (
+        {state.free > 0 && !onlyPickUp ? (
           <form className="grid gap-4" onSubmit={handleSubmit}>
             {reserved.length > 0 && <p className="text-muted-foreground">{t("loans.scan.withoutReservation")}</p>}
             {!series && entry.type === "article" && state.free > 1 && (

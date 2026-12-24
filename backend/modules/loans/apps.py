@@ -21,6 +21,7 @@ class LoansConfig(AppConfig):
         from .access import open_loans
         from .availability_provider import loan_availability, loaned_pieces
         from .entry_filter import kit_filter, loan_filter, reservation_filter
+        from .member_requests import delete_old_requests
         from .reminders import reminder_time, send_reminders
 
         register_availability_provider("loans", loan_availability)
@@ -34,4 +35,8 @@ class LoansConfig(AppConfig):
         register_notification_kind("loan_overdue", module="loans")
         register_notification_kind("loan_returned", module="loans")
         register_notification_kind("reservation_cancelled", module="loans")
+        register_notification_kind("reservation_requested", module="loans")
+        register_notification_kind("reservation_request_decided", module="loans")
+        register_notification_kind("loan_handed_out", module="loans")
         register_module_daily_job("loans: reminders", send_reminders, reminder_time())
+        register_module_daily_job("loans: old requests", delete_old_requests)

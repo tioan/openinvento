@@ -13,6 +13,8 @@ from .models import Loan, Reservation
 
 LOAN = "loan"
 RESERVATION = "reservation"
+# Something a member asks for. Never part of calendar_items(), see requested_items() in member_requests.py.
+REQUEST = "request"
 
 
 @dataclass(frozen=True)
@@ -35,7 +37,7 @@ class CalendarItem:
     @property
     def last_day(self):
         """The last day to show: an open loan that is overdue or has no due date runs until today."""
-        if self.returned or self.kind == RESERVATION:
+        if self.returned or self.kind != LOAN:
             return self.end
         return max(self.start, today()) if self.end is None else max(self.end, today())
 
@@ -51,7 +53,7 @@ def _loan_item(loan):
 
 
 def calendar_items(inventory, first, last=None):
-    """Everything that touches the days from first to last (without last: from first on), in order.
+    """The loans and reservations from first to last (without last: from first on), in order. Also used for the iCal feed.
 
     Reservations that passed without being used are left out: nothing was lent on those days.
     """
@@ -68,7 +70,10 @@ def calendar_items(inventory, first, last=None):
         )
         for item in reservations
     ]
-    items = [item for item in items if item.last_day >= first and (last is None or item.start <= last)]
+    return in_order(item for item in items if item.last_day >= first and (last is None or item.start <= last))
+
+
+def in_order(items):
     return sorted(items, key=lambda item: (item.start, item.entry.name.casefold(), item.kind, item.pk))
 
 

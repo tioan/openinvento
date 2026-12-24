@@ -34,7 +34,10 @@ export default function CalendarPage() {
   )
 }
 
+const itemKey = ({ kind, id, entry }: CalendarItem) => `${kind}-${id}-${entry}`
+
 function itemClass(item: CalendarItem) {
+  if (item.kind === "request") return "border-dashed border-muted-foreground/60 bg-background text-muted-foreground"
   if (item.kind === "reservation") return "border-dashed border-primary/60 bg-background"
   if (item.returned) return "border-transparent bg-muted text-muted-foreground"
   if (item.overdue) return "border-transparent bg-destructive/15 text-destructive"
@@ -144,11 +147,11 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
                   <span className={cn("self-center text-xs sm:self-start", day === today() && "rounded-full bg-primary px-1.5 font-semibold text-primary-foreground")}>{format(day, { day: "numeric" })}</span>
                   {/* A phone has no room for names: dots there, the names are in the list of the chosen day. */}
                   <span className="flex flex-wrap justify-center gap-0.5 sm:hidden">
-                    {dayItems.slice(0, 4).map((item) => <span key={`${item.kind}-${item.id}`} className={cn("size-2 rounded-full border", item.kind === "reservation" ? "border-primary" : item.overdue ? "border-destructive bg-destructive" : item.returned ? "border-muted-foreground/40 bg-muted-foreground/40" : "border-primary bg-primary")} />)}
+                    {dayItems.slice(0, 4).map((item) => <span key={itemKey(item)} className={cn("size-2 rounded-full border", item.kind === "reservation" ? "border-primary" : item.kind === "request" ? "border-dashed border-muted-foreground" : item.overdue ? "border-destructive bg-destructive" : item.returned ? "border-muted-foreground/40 bg-muted-foreground/40" : "border-primary bg-primary")} />)}
                     {dayItems.length > 4 && <span className="text-[0.625rem] leading-none">+</span>}
                   </span>
                   {shown.map((item) => (
-                    <span key={`${item.kind}-${item.id}`} className={cn("hidden truncate rounded border px-1 py-0.5 text-xs sm:block", itemClass(item))}>{itemName(item)}</span>
+                    <span key={itemKey(item)} className={cn("hidden truncate rounded border px-1 py-0.5 text-xs sm:block", itemClass(item))}>{itemName(item)}</span>
                   ))}
                   {dayItems.length > shown.length && <span className="hidden text-xs text-muted-foreground sm:block">{t("loans.calendar.more", { count: dayItems.length - shown.length })}</span>}
                 </button>
@@ -165,9 +168,9 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
         ) : (
           <div className="overflow-hidden rounded-xl border">
             {selectedItems.map((item) => {
-              const status = item.kind === "reservation" ? "reserved" : item.returned ? "returned" : item.overdue ? "overdue" : "lentOut"
+              const status = item.kind === "request" ? "requested" : item.kind === "reservation" ? "reserved" : item.returned ? "returned" : item.overdue ? "overdue" : "lentOut"
               return (
-                <div key={`${item.kind}-${item.id}`} className="flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0">
+                <div key={itemKey(item)} className="flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0">
                   <div className="min-w-0">
                     <p className="font-medium break-words">{itemName(item)}</p>
                     <p className="text-sm text-muted-foreground">

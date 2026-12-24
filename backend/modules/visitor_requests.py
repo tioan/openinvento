@@ -1,6 +1,8 @@
-"""Shared by modules in which people without an account ask for something, and members decide on it.
+"""Shared by modules in which somebody asks for something, and members decide on it.
 
-A request holds contact data. So only the people who decide see it, it is not copied into notifications, and it is
+Most of it is about people without an account (VisitorRequest). DecidableRequest is also for requests of members.
+
+A request of a visitor holds contact data. So only the people who decide see it, it is not copied into notifications, and it is
 deleted some time after it is finished. The visitor finds the answer through a private link.
 """
 
@@ -9,6 +11,7 @@ import secrets
 import uuid
 from contextlib import contextmanager
 from datetime import timedelta
+from typing import ClassVar
 
 from django.conf import settings
 from django.db import models, transaction
@@ -16,6 +19,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers
 
+from modules.lending import BookingState
 from openinvento.api_errors import api_error
 from openinvento.throttling import AnonRateThrottle
 
@@ -28,35 +32,58 @@ class RequestRetention(models.IntegerChoices):
     QUARTER = 90, "90 days"
 
 
-class VisitorRequest(models.Model):
-    """Who asks, and what became of it. Subclasses add what it belongs to and is_over()."""
+class RequestState:
+    """What became of an item of a request to borrow: the decision, or once accepted what became of the booking."""
+
+    OPEN = "open"
+    DECLINED = "declined"
+    # Accepted and not lent out yet, or nobody knows because lending is disabled.
+    ACCEPTED = "accepted"
+    LENT = "lent"
+    RETURNED = "returned"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+
+    FINISHED = frozenset({DECLINED, RETURNED, CANCELLED, EXPIRED})
+    # The state of a request is the first one that one of its items has. It is finished once all of them are.
+    BY_PRIORITY = (OPEN, LENT, ACCEPTED, RETURNED, EXPIRED, CANCELLED, DECLINED)
+
+    BY_BOOKING: ClassVar[dict[str, str]] = {
+        BookingState.LENT: LENT,
+        BookingState.RETURNED: RETURNED,
+        BookingState.CANCELLED: CANCELLED,
+        BookingState.GONE: CANCELLED,
+        BookingState.EXPIRED: EXPIRED,
+    }
+
+    @classmethod
+    def of_booking(cls, state):
+        return cls.BY_BOOKING.get(state, cls.ACCEPTED)
+
+    @classmethod
+    def of_request(cls, states):
+        # Without items, it was deleted a moment ago, between loading it and loading them.
+        return next((state for state in cls.BY_PRIORITY if state in states), cls.EXPIRED)
+
+
+class DecidableRequest(models.Model):
+    """Something that members accept or decline. Subclasses add who asks for what, and is_over()."""
 
     class Status(models.TextChoices):
         OPEN = "open", "Open"
         ACCEPTED = "accepted", "Accepted"
         DECLINED = "declined", "Declined"
 
-    uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
-    # The visitor can't use only a part of it, so it is accepted as a whole or not at all.
+    # Whoever asks can't use only a part of it, so it is accepted as a whole or not at all.
     needs_everything = models.BooleanField(default=False)
-    name = models.CharField(max_length=100)
-    email = models.EmailField()
-    # Phone number or messenger.
-    contact = models.CharField(max_length=200, blank=True)
     message = models.TextField(max_length=1000, blank=True)
-    # The visitor's private link. Only its hash is stored, so the link is shown once.
-    token_hash = models.CharField(max_length=64, unique=True, editable=False)
-    # What the form told the visitor: whether all members see the request, and how long it is kept. Changing
-    # the settings later must not go beyond that.
-    members_told = models.BooleanField(default=False)
-    retention_days = models.PositiveSmallIntegerField()
     created_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
     decided_at = models.DateTimeField(null=True, blank=True)
     decided_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
     )
-    # What the decider wrote to the visitor.
+    # What the decider wrote to whoever asked.
     answer = models.TextField(max_length=1000, blank=True)
     # When it was declined, or when the daily job found all its items finished. The time until its deletion counts from here.
     closed_at = models.DateTimeField(null=True, blank=True)
@@ -65,14 +92,33 @@ class VisitorRequest(models.Model):
         abstract = True
         ordering = ("-created_at",)
 
+    def is_over(self):
+        """Whether it is too late to answer or withdraw it."""
+        raise NotImplementedError
+
+
+class VisitorRequest(DecidableRequest):
+    """A request of somebody without an account."""
+
+    uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
+    name = models.CharField(max_length=100)
+    email = models.EmailField()
+    # Phone number or messenger.
+    contact = models.CharField(max_length=200, blank=True)
+    # The visitor's private link. Only its hash is stored, so the link is shown once.
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    # What the form told the visitor: whether all members see the request, and how long it is kept. Changing
+    # the settings later must not go beyond that.
+    members_told = models.BooleanField(default=False)
+    retention_days = models.PositiveSmallIntegerField()
+
+    class Meta(DecidableRequest.Meta):
+        abstract = True
+
     @staticmethod
     def hash_token(token):
         # The token is long and random, so a plain hash is enough; it can't be guessed like a password.
         return hashlib.sha256(token.encode()).hexdigest()
-
-    def is_over(self):
-        """Whether it is too late to answer or withdraw it."""
-        raise NotImplementedError
 
 
 class RequestThrottle(AnonRateThrottle):
@@ -132,20 +178,20 @@ def get_request_by_token(model, token):
     return get_object_or_404(model, token_hash=model.hash_token(token))
 
 
-def withdraw_request(visitor_request, closed_error):
-    """Delete an open request on the visitor's behalf; one that was just decided stays."""
-    model = type(visitor_request)
+def withdraw_request(request, closed_error):
+    """Delete an open request for whoever asked; one that was just decided stays."""
+    model = type(request)
     with transaction.atomic():
         # Changes nothing, but a decision made at the same time then waits. delete() alone looks for the request first
         # and deletes it by its id, even if it was decided in between.
-        is_open = model.objects.filter(pk=visitor_request.pk, status=model.Status.OPEN).update(status=model.Status.OPEN)
-        if not is_open or visitor_request.is_over():
+        is_open = model.objects.filter(pk=request.pk, status=model.Status.OPEN).update(status=model.Status.OPEN)
+        if not is_open or request.is_over():
             raise api_error(closed_error)
-        model.objects.filter(pk=visitor_request.pk).delete()
+        model.objects.filter(pk=request.pk).delete()
 
 
 @contextmanager
-def deciding(visible, request_uuid, user, data, status, closed_error, **changes):
+def deciding(visible, pk, user, data, status, closed_error, **changes):
     """Close an open request out of the visible ones. An exception in the with block, or a request that isn't open, undoes it.
 
     Only one decision wins, also when two people answer at the same moment. The transaction starts with the
@@ -154,13 +200,13 @@ def deciding(visible, request_uuid, user, data, status, closed_error, **changes)
     serializer = AnswerSerializer(data=data)
     serializer.is_valid(raise_exception=True)
     with transaction.atomic():
-        updated = visible.filter(pk=request_uuid, status=VisitorRequest.Status.OPEN).update(
+        updated = visible.filter(pk=pk, status=DecidableRequest.Status.OPEN).update(
             status=status, answer=serializer.validated_data["answer"], decided_at=timezone.now(), decided_by=user, **changes,
         )
-        visitor_request = get_object_or_404(visible, pk=request_uuid)
-        if not updated or visitor_request.is_over():
+        request = get_object_or_404(visible, pk=pk)
+        if not updated or request.is_over():
             raise api_error(closed_error)
-        yield visitor_request
+        yield request
 
 
 def delete_after_retention(model):

@@ -132,6 +132,11 @@ class ApiError(Enum):
     LOAN_ENTRY_FIXED = (409, "The item of this loan can't be changed because of a checklist or a return note.")
     LOAN_NOT_RETURNED = (409, "The loan is not returned yet.")
     LOAN_TOO_MANY_PHOTOS = (409, "The loan has the highest number of photos already.")
+    LOAN_REQUESTS_DISABLED = (409, "Members can't ask for something in this inventory.")
+    LOAN_REQUESTS_FULL = (409, "You have too many open requests in this inventory.")
+    LOAN_REQUEST_CLOSED = (409, "The request was already decided or its days are over.")
+    LOAN_REQUEST_ALL_OR_NOTHING = (409, "The member needs everything together.")
+    LOAN_REQUEST_NOT_BOOKABLE = (409, "Something in the request is no longer in this inventory.")
 
     # Targets of outgoing requests
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")

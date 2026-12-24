@@ -3,12 +3,13 @@ import { useTranslation } from "react-i18next"
 import { CheckIcon, MailIcon, Trash2Icon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Textarea } from "@/components/ui/textarea"
+import DecisionDialog from "@/components/visitor-requests/DecisionDialog"
+import { canAccept, requestState, type NotFree, type RequestTexts } from "@/components/visitor-requests/decisions"
+import FreeHint from "@/components/visitor-requests/FreeHint"
 import { mailLink } from "@/components/visitor-requests/mail"
 
 import { collectionErrorMessage, collectionsApi, isNotAvailable, refusedItems, type CollectionDetail, type LoanRequest, type LoanRequestItem } from "./api"
-import { itemDays, itemName, itemNames, requestState } from "./request-items"
+import { itemDays, itemName } from "./request-items"
 
 type RequestsSectionProps = {
   collection: CollectionDetail
@@ -16,19 +17,11 @@ type RequestsSectionProps = {
   onDecided: () => Promise<unknown>
 }
 
-type Decision = {
-  request: LoanRequest
-  accept: boolean
-  // The ids of the items to accept.
-  chosen: number[]
-  // Of the chosen ones, those that turned out not to be free, with the pieces left. Nothing is booked yet.
-  missing: { item: LoanRequestItem; available: number }[]
+const TEXTS: RequestTexts = {
+  prefix: "collections.requests",
+  answerLabel: "visitorRequests.answerLabel",
+  notBookable: "collections.errors.collection_request_not_bookable",
 }
-
-const isFree = (item: LoanRequestItem) => item.can_accept && (item.free_pieces ?? 0) >= item.quantity
-
-/** Whether anything of the request can be accepted now, or all of it if the visitor needs everything. */
-const canAccept = ({ items, needs_everything }: LoanRequest) => needs_everything ? items.every(isFree) : items.some(isFree)
 
 const FINISHED: LoanRequest["state"][] = ["declined", "returned", "cancelled", "expired"]
 
@@ -38,8 +31,7 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
   const [requests, setRequests] = useState<LoanRequest[] | null>(null)
   const [loadError, setLoadError] = useState<unknown>(null)
   const [attempt, setAttempt] = useState(0)
-  const [decision, setDecision] = useState<Decision | null>(null)
-  const [answer, setAnswer] = useState("")
+  const [decision, setDecision] = useState<{ request: LoanRequest; accept: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const { uuid } = collection
@@ -56,36 +48,21 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
 
   function ask(request: LoanRequest, accept: boolean) {
     setError("")
-    setAnswer("")
-    setDecision({ request, accept, chosen: request.items.filter(isFree).map((item) => item.id), missing: [] })
+    setDecision({ request, accept })
   }
 
-  function choose(id: number, checked: boolean) {
-    // In the order of the request: the first ones get the last pieces.
-    if (decision) setDecision({ ...decision, chosen: decision.request.items.map((item) => item.id).filter((other) => other === id ? checked : decision.chosen.includes(other)) })
-  }
-
-  async function decide({ request, accept, chosen }: Decision) {
-    setBusy(true)
-    setError("")
+  async function decide(request: LoanRequest, accept: boolean, chosen: number[], answer: string): Promise<NotFree[]> {
     try {
       await (accept
-        ? collectionsApi.acceptRequest(uuid, request.uuid, chosen, answer.trim())
-        : collectionsApi.declineRequest(uuid, request.uuid, answer.trim()))
-      setDecision(null)
+        ? collectionsApi.acceptRequest(uuid, request.uuid, chosen, answer)
+        : collectionsApi.declineRequest(uuid, request.uuid, answer))
       await onDecided()
+      return []
     } catch (err) {
-      const missing = isNotAvailable(err)
-        ? refusedItems(err).flatMap(({ index, available = 0 }) => request.items.filter((item) => item.id === chosen[index]).map((item) => ({ item, available })))
-        : []
-      if (missing.length > 0) {
-        setDecision({ request, accept, chosen, missing })
-        return
-      }
-      setDecision({ request, accept, chosen, missing: [] })
-      setError(collectionErrorMessage(err, t, "collections.errors.decide"))
+      const missing = isNotAvailable(err) ? refusedItems(err).map(({ index, available = 0 }) => ({ index, available })) : []
+      if (missing.length === 0) throw err
+      return missing
     } finally {
-      setBusy(false)
       // Also after an error: someone else may have answered, or the days are taken now.
       reload()
     }
@@ -133,7 +110,7 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">{t("collections.requests.title")}</h2>
-      {error && !decision && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
+      {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
       {requests.length === 0 ? (
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.requests.none")}</div>
       ) : (
@@ -149,7 +126,7 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
               {request.items.length === 1 ? (
                 <div className="grid gap-1">
                   <p>{itemDays(i18n.language, request.items[0])}</p>
-                  <FreeHint item={request.items[0]} />
+                  <FreeHint item={request.items[0]} texts={TEXTS} />
                 </div>
               ) : (
                 <ul className="divide-y rounded-lg border">
@@ -160,7 +137,7 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
                         {request.state !== "open" && <p className="text-muted-foreground">{t(`collections.requests.state.${item.state}`)}</p>}
                       </div>
                       <p>{itemDays(i18n.language, item)}</p>
-                      <FreeHint item={item} />
+                      <FreeHint item={item} texts={TEXTS} />
                     </li>
                   ))}
                 </ul>
@@ -174,7 +151,7 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
               <div className="flex flex-wrap gap-2">
                 {request.state === "open" && (
                   <>
-                    <Button type="button" size="sm" disabled={busy || !canAccept(request)} onClick={() => ask(request, true)}><CheckIcon />{t("visitorRequests.accept")}</Button>
+                    <Button type="button" size="sm" disabled={busy || !canAccept(request.items, request.needs_everything)} onClick={() => ask(request, true)}><CheckIcon />{t("visitorRequests.accept")}</Button>
                     <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => ask(request, false)}><XIcon />{t("visitorRequests.decline")}</Button>
                   </>
                 )}
@@ -187,94 +164,18 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
           ))}
         </ul>
       )}
-      <Dialog open={decision !== null} onOpenChange={(open) => { if (!open) setDecision(null) }}>
-        {decision && (decision.missing.length > 0 ? (
-          <MissingDialog decision={decision} busy={busy} onDecide={(rest) => void decide(rest)} onCancel={() => setDecision(null)} />
-        ) : (
-          <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>{t(decision.accept ? "visitorRequests.acceptTitle" : "visitorRequests.declineTitle", { name: decision.request.name })}</DialogTitle>
-              <DialogDescription>{t(!decision.accept ? "collections.requests.declineHint" : choosesItems(decision) ? "collections.requests.acceptHintItems" : decision.request.items.length > 1 ? "collections.requests.acceptHintSeveral" : "collections.requests.acceptHint")}</DialogDescription>
-            </DialogHeader>
-            {choosesItems(decision) && (
-              <ul className="divide-y rounded-lg border text-sm" aria-label={t("visitorRequests.items")}>
-                {decision.request.items.map((item) => (
-                  <li key={item.id}>
-                    <label className="flex min-h-11 items-center gap-3 px-3 py-2">
-                      <input type="checkbox" className="size-5 shrink-0" checked={decision.chosen.includes(item.id)} disabled={busy || !item.can_accept} onChange={(event) => choose(item.id, event.target.checked)} />
-                      <span className="grid min-w-0 gap-0.5">
-                        <span className="font-medium break-words">{itemName(item)}</span>
-                        <span className="text-muted-foreground">{itemDays(i18n.language, item)}</span>
-                        {!isFree(item) && <FreeHint item={item} />}
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <label className="grid gap-1.5 text-sm">
-              {t("visitorRequests.answerLabel")}
-              <Textarea value={answer} maxLength={1000} placeholder={t(decision.accept ? "collections.requests.acceptPlaceholder" : "collections.requests.declinePlaceholder")} onChange={(event) => setAnswer(event.target.value)} />
-            </label>
-            {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setDecision(null)}>{t("collections.cancel")}</Button>
-              <Button type="button" disabled={busy || (decision.accept && decision.chosen.length === 0)} onClick={() => void decide(decision)}>{t(decision.accept ? "visitorRequests.accept" : "visitorRequests.decline")}</Button>
-            </DialogFooter>
-          </DialogContent>
-        ))}
-      </Dialog>
+      {decision && (
+        <DecisionDialog
+          name={decision.request.name}
+          items={decision.request.items.map((item) => ({ ...item, name: item.entry_name, days: itemDays(i18n.language, item) }))}
+          needsEverything={decision.request.needs_everything}
+          accept={decision.accept}
+          texts={TEXTS}
+          onDecide={(chosen, answer) => decide(decision.request, decision.accept, chosen, answer)}
+          errorMessage={(reason) => collectionErrorMessage(reason, t, "collections.errors.decide")}
+          onClose={() => setDecision(null)}
+        />
+      )}
     </section>
-  )
-}
-
-/** Whether the people who decide pick what to accept. */
-const choosesItems = ({ request, accept }: Decision) => accept && request.items.length > 1 && !request.needs_everything
-
-/** Whether an item of an open request is free. */
-function FreeHint({ item }: { item: LoanRequestItem }) {
-  const { t } = useTranslation()
-  if (item.state === "expired") return <p className="text-muted-foreground">{t("collections.requests.state.expired")}</p>
-  if (item.state !== "open") return null
-  if (isFree(item)) return <p className="text-emerald-700 dark:text-emerald-400">{t("collections.requests.free")}</p>
-  return (
-    <p className="text-amber-700 dark:text-amber-400">
-      {item.can_accept ? t("collections.requests.notFree", { available: item.free_pieces ?? 0 }) : t("collections.errors.collection_request_not_bookable")}
-    </p>
-  )
-}
-
-type MissingDialogProps = { decision: Decision; busy: boolean; onDecide: (rest: Decision) => void; onCancel: () => void }
-
-/** Some of the chosen items aren't free any more, and nothing is booked yet: accept the others, or cancel. */
-function MissingDialog({ decision, busy, onDecide, onCancel }: MissingDialogProps) {
-  const { t, i18n } = useTranslation()
-  const { request, chosen, missing } = decision
-  const rest = request.items.filter((item) => chosen.includes(item.id) && !missing.some((found) => found.item === item))
-  const canAcceptRest = rest.length > 0 && !request.needs_everything
-  return (
-    <DialogContent showCloseButton={false} className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>{t("collections.requests.missing.title")}</DialogTitle>
-        <DialogDescription>{t("collections.requests.missing.description")}</DialogDescription>
-      </DialogHeader>
-      <ul className="grid gap-1 rounded-lg border p-3">
-        {missing.map(({ item, available }) => (
-          <li key={item.id} className="break-words">
-            <span className="font-medium">{itemName(item)}</span>
-            {available > 0 && <span className="text-muted-foreground"> ({t("collections.requests.missing.some", { available })})</span>}
-          </li>
-        ))}
-      </ul>
-      {request.needs_everything
-        ? <p>{t("collections.requests.missing.needsEverything")}</p>
-        : canAcceptRest && <p className="break-words">{t("collections.requests.missing.rest", { items: itemNames(i18n.language, rest) })}</p>}
-      <DialogFooter>
-        <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{t("collections.cancel")}</Button>
-        {canAcceptRest && (
-          <Button type="button" disabled={busy} onClick={() => onDecide({ ...decision, chosen: rest.map((item) => item.id), missing: [] })}>{t("collections.requests.missing.acceptRest")}</Button>
-        )}
-      </DialogFooter>
-    </DialogContent>
   )
 }

@@ -11,12 +11,14 @@ import { useChecklist } from "./use-checklist"
 
 export type LendValues = { dueAt: string; notes: string }
 
+export type AskValues = { startsOn: string; endsOn: string; message: string }
+
 export const isLendable = (entry: CodeLookupMatch) => entry.type === "article" || entry.type === "box"
 
 /** The loans the user may return: their own, and with a role that may edit also those of others. */
 export const returnable = ({ loans }: EntryLoans) => loans.filter((loan) => loan.can_change)
 
-/** The reservations the user can pick up today. */
+/** The reservations the user can pick up today, or hand out to the member who asked for it. */
 export const waiting = ({ reservations }: EntryLoans) =>
   reservations.filter((reservation) => reservation.can_lend && reservation.starts_on <= today())
 
@@ -57,6 +59,22 @@ export function useEntryLoans(entry: CodeLookupMatch) {
     return { text: lentText(loan.quantity, loan.due_at) }
   }
 
+  /** Asks whoever decides. Withdrawing it is the way to undo it. */
+  async function ask({ startsOn, endsOn, message }: AskValues, quantity: number): Promise<ScanActionResult> {
+    const { id } = await loansApi.ask({
+      inventory: entry.inventory.uuid, items: [{ entry: entry.uuid, quantity }], kits: [],
+      starts_on: startsOn, ends_on: endsOn, message, needs_everything: false,
+    })
+    announceLoans(entry.uuid)
+    return {
+      text: t("loans.scan.asked", { name: quantityName({ entry_name: entry.name, quantity }), days: formatDays(i18n.language, startsOn, endsOn) }),
+      undo: async () => {
+        await loansApi.removeRequest(id)
+        announceLoans(entry.uuid)
+      },
+    }
+  }
+
   async function giveBack({ id, quantity }: EntryLoan, withNote: boolean): Promise<ScanActionResult | null> {
     const result = await withChecklist("return", { entry: entry.uuid }, "loans.errors.return", async (answers, notes) =>
       addPhotos([await loansApi.return(id, answers, notes)], notes), withNote)
@@ -70,5 +88,5 @@ export function useEntryLoans(entry: CodeLookupMatch) {
     ? t("scanActions.errors.noAnswer")
     : loanErrorMessage(t, i18n.language, reason, fallbackKey)
 
-  return { lend, pickUp, giveBack, errorMessage, formatDay, dialog }
+  return { lend, pickUp, ask, giveBack, errorMessage, formatDay, dialog }
 }

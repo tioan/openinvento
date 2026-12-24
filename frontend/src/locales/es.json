@@ -620,7 +620,12 @@
         "entry_held_quantity": "Algunos se devolvieron con un problema. Hasta que se resuelva, solo se pueden prestar {{available}}.",
         "entry_held_for_buyer": "Este elemento está apartado para una venta.",
         "entry_held_for_buyer_quantity": "Algunos están apartados para una venta. Solo se pueden prestar {{available}}.",
-        "entries_not_available": "No disponible en este período: {{items}}."
+        "entries_not_available": "No disponible en este período: {{items}}.",
+        "loan_requests_disabled": "Las solicitudes de préstamo están desactivadas en este inventario.",
+        "loan_requests_full": "Ya tienes {{max}} solicitudes abiertas. Retira una o espera una respuesta.",
+        "loan_request_closed": "Esta solicitud ya se respondió o se retiró.",
+        "loan_request_all_or_nothing": "El miembro lo necesita todo junto, así que no se puede aceptar solo una parte.",
+        "loan_request_not_bookable": "Ya no está en este inventario. Solo puedes rechazar."
       },
       "calendar": "Error al cargar el calendario.",
       "feed": "Error al cargar o cambiar el enlace del calendario.",
@@ -632,7 +637,11 @@
       "checklistSave": "Error al guardar la lista de comprobación.",
       "checklistDelete": "Error al eliminar la lista de comprobación.",
       "problemLoad": "Error al cargar los problemas pendientes.",
-      "resolve": "Error al guardar. Inténtalo de nuevo."
+      "resolve": "Error al guardar. Inténtalo de nuevo.",
+      "ask": "Error al enviar la solicitud.",
+      "decide": "Error al responder a la solicitud.",
+      "loadRequests": "Error al cargar las solicitudes.",
+      "removeRequest": "Error al quitar la solicitud."
     },
     "history": "Tus préstamos",
     "item": "Elemento",
@@ -697,7 +706,13 @@
       "showNames": "Mostrar quién presta y reserva",
       "showNamesHint": "Los miembros de este inventario ven los nombres de los préstamos, las reservas y los problemas de los demás. Las notas de los préstamos y las reservas siempre son privadas.",
       "onlyOwnReturns": "Los miembros solo devuelven lo suyo",
-      "onlyOwnReturnsHint": "Si no, quien puede editar entradas también puede devolver lo que otros tomaron prestado y cancelar sus reservas. Los demás reciben una notificación. Lo de alguien que se fue siempre se puede devolver."
+      "onlyOwnReturnsHint": "Si no, quien puede editar entradas también puede devolver lo que otros tomaron prestado y cancelar sus reservas. Los demás reciben una notificación. Lo de alguien que se fue siempre se puede devolver.",
+      "membersCanAsk": "Los miembros sin derecho a prestar pueden solicitarlo",
+      "membersCanAskHint": "Quien solo puede ver el inventario puede entonces pedir elementos y kits. Alguien acepta o rechaza. Si lo desactivas, las solicitudes abiertas aún se pueden responder.",
+      "onlyAdminsDecide": "Solo la administración decide sobre las solicitudes",
+      "onlyAdminsDecideHint": "Si no, también decide quien puede editar entradas. Eso no impide que tome algo prestado a su propio nombre.",
+      "onlyEditorsHandOut": "Solo quien edita o administra entrega lo solicitado",
+      "onlyEditorsHandOutHint": "Si no, el miembro también puede tomarlo prestado por su cuenta una vez aceptado, desde el primer día."
     },
     "calendar": {
       "title": "Calendario",
@@ -724,7 +739,8 @@
         "reserved": "Reservado",
         "lentOut": "Prestado",
         "overdue": "Vencido",
-        "returned": "Devuelto"
+        "returned": "Devuelto",
+        "requested": "Solicitado"
       }
     },
     "feed": {
@@ -893,7 +909,57 @@
         "lendUntil": "En cada escaneo: prestar una pieza hasta el {{date}}",
         "return": "En cada escaneo: devolver"
       },
-      "returnedMeanwhile": "Se ha devuelto entretanto, por eso el préstamo queda registrado."
+      "returnedMeanwhile": "Se ha devuelto entretanto, por eso el préstamo queda registrado.",
+      "pickUpTitle": "Recoger",
+      "handOut": "Entregar a {{member}}: {{name}}, hasta el {{date}}",
+      "asked": "Solicitado: {{name}}, {{days}}",
+      "youAsked": "Lo has solicitado: {{days}}",
+      "memberAsks": "{{name}} lo solicita: {{days}}"
+    },
+    "requests": {
+      "title": "Solicitudes",
+      "own": "Tus solicitudes",
+      "ask": "Pedir prestado",
+      "formHint": "Quien decide sobre los préstamos te responde y recibes una notificación. Verá tu nombre y tu mensaje.",
+      "byName": "solicitado por {{name}}",
+      "answered_one": "{{count}} solicitud respondida",
+      "answered_other": "{{count}} solicitudes respondidas",
+      "state": {
+        "open": "Pendiente de respuesta",
+        "accepted": "Aceptada",
+        "partly": "Aceptada en parte",
+        "declined": "Rechazada",
+        "lent": "Prestado",
+        "returned": "Devuelto",
+        "cancelled": "Cancelada",
+        "expired": "Vencida"
+      },
+      "free": "Libre en estos días",
+      "notFree": "No está libre en estos días (unidades disponibles: {{available}})",
+      "answerLabel": "Mensaje para el miembro (opcional)",
+      "acceptHint": "Se reserva a nombre del miembro, que recibe una notificación.",
+      "acceptHintItems": "Lo que marques se reserva a nombre del miembro y el resto se rechaza. Recibe una notificación.",
+      "acceptHintSeveral": "Todo se reserva a nombre del miembro, que recibe una notificación.",
+      "declineHint": "No se reserva nada. El miembro recibe una notificación.",
+      "acceptPlaceholder": "Por ejemplo, dónde y cuándo recogerlo",
+      "declinePlaceholder": "Por ejemplo, otros días posibles",
+      "acceptAndHandOut": "Aceptar y entregar",
+      "handOut": "Entregar a {{name}}",
+      "editorHandsOut": "Te lo entrega alguien con el rol de edición o de administración.",
+      "withdrawConfirm": "¿Retirar esta solicitud? Se elimina.",
+      "missing": {
+        "title": "Ya no está todo libre",
+        "description": "Todavía no se ha aceptado nada. Estos elementos no están libres en los días solicitados:",
+        "some": "solo {{available}} libres",
+        "needsEverything": "El miembro lo necesita todo junto, así que no se puede aceptar solo una parte.",
+        "rest": "Puedes aceptar el resto sin ellos: {{items}}.",
+        "acceptRest": "Aceptar el resto"
+      },
+      "askRest": {
+        "description": "Todavía no se ha enviado nada. Estos elementos no están libres en este periodo:",
+        "rest": "Puedes pedir el resto sin ellos: {{items}}.",
+        "submit": "Pedir el resto"
+      }
     }
   },
   "moduleFailed": "El módulo «{{name}}» tiene un problema y no puede mostrar esto.",
@@ -1104,7 +1170,10 @@
         "stocktake_due": "Hay que volver a comprobar un área",
         "update_available": "Nuevas versiones de OpenInvento (administradores)",
         "loan_returned": "Otra persona devolvió tu préstamo",
-        "reservation_cancelled": "Otra persona canceló tu reserva"
+        "reservation_cancelled": "Otra persona canceló tu reserva",
+        "reservation_requested": "Un miembro quiere tomar algo prestado",
+        "reservation_request_decided": "Respondieron a tu solicitud de préstamo",
+        "loan_handed_out": "Te entregaron algo"
       },
       "kindsTitle": "Lo que recibes aquí",
       "lastFailed": "No se pudo enviar la última notificación: {{error}}",

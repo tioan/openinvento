@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react"
-import { HandCoinsIcon, RotateCcwIcon } from "lucide-react"
+import { HandCoinsIcon, MessageCircleQuestionIcon, RotateCcwIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -7,7 +7,8 @@ import { useCan } from "@/hooks/use-can"
 import type { KeptModuleAction, ScanActionProps, ScanActionResult } from "@/slots/slot-manager"
 
 import { loansApi, onLoansChanged, type EntryLoans } from "./api"
-import { today } from "./dates"
+import { formatDays, today } from "./dates"
+import ScanAskDialog from "./ScanAskDialog"
 import ScanLendDialog from "./ScanLendDialog"
 import ScanReturnDialog from "./ScanReturnDialog"
 import { isLendable, returnable, useEntryLoans, waiting, type LendValues } from "./use-entry-loans"
@@ -21,12 +22,12 @@ export default function ScanActions(props: ScanActionProps) {
 }
 
 function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { formatDay } = useEntryLoans(entry)
   const canBorrow = useCan("borrow", entry.inventory.uuid)
   const [state, setState] = useState<EntryLoans | null>(null)
   const [failed, setFailed] = useState(false)
-  const [open, setOpen] = useState<"lend" | "return" | null>(null)
+  const [open, setOpen] = useState<"lend" | "ask" | "return" | null>(null)
 
   useEffect(() => {
     let latest = 0
@@ -62,12 +63,22 @@ function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
 
   const canReturn = state !== null && returnable(state).length > 0
   const canLend = state !== null && (state.free > 0 || waiting(state).length > 0)
+  // Whoever may not lend asks for it, and picks up what was accepted.
+  const mustAsk = useCan("read", entry.inventory.uuid) && !canBorrow
+  const canPickUp = mustAsk && state !== null && waiting(state).length > 0
+  const buttons = [canBorrow || canPickUp, mustAsk && state?.can_ask, canBorrow || canReturn].filter(Boolean).length
   return (
     <div className="grid gap-2" role="group" aria-label={t("loans.title")}>
-      <div className={canBorrow ? "grid grid-cols-2 gap-2" : "grid"}>
+      <div className={buttons > 1 ? "grid grid-cols-2 gap-2" : "grid"}>
         {/* Always both, so none moves away under a finger once the loans are known. */}
         {canBorrow && <Button type="button" className="h-11" variant="outline" disabled={busy || !canLend} onClick={() => setOpen("lend")}>
           <HandCoinsIcon /> {t("loans.scan.lend")}
+        </Button>}
+        {canPickUp && <Button type="button" className="h-11" variant="outline" disabled={busy} onClick={() => setOpen("lend")}>
+          <HandCoinsIcon /> {t("loans.scan.pickUpTitle")}
+        </Button>}
+        {mustAsk && state?.can_ask && <Button type="button" className="h-auto min-h-11 whitespace-normal" variant="outline" disabled={busy} onClick={() => setOpen("ask")}>
+          <MessageCircleQuestionIcon /> {t("loans.requests.ask")}
         </Button>}
         {/* Whoever can only read may still give back what they have. */}
         {(canBorrow || canReturn) && <Button type="button" className="h-11" variant="outline" disabled={busy || !canReturn} onClick={() => setOpen("return")}>
@@ -77,11 +88,18 @@ function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
       <p role="status" className={failed ? "text-center text-xs text-destructive" : "text-center text-xs wrap-anywhere text-muted-foreground"}>
         {failed ? t("loans.errors.load") : state ? describe(state) : t("loans.loading")}
       </p>
+      {state?.requests.map((request) => (
+        <p key={`${request.id}-${request.kit_name}`} className="text-center text-xs wrap-anywhere text-muted-foreground">
+          {t(request.is_own ? "loans.scan.youAsked" : "loans.scan.memberAsks", { name: request.requested_by_name, days: formatDays(i18n.language, request.starts_on, request.ends_on) })}
+        </p>
+      ))}
+      {state && open === "ask" && <ScanAskDialog entry={entry} onDone={(result) => finish(result)} onClose={() => setOpen(null)} />}
       {state && open === "lend" && (
         <ScanLendDialog
           entry={entry}
           state={state}
           series={keep}
+          onlyPickUp={!canBorrow}
           onDone={(result, values) => finish(result, values && {
             label: t(values.dueAt ? "loans.scan.kept.lendUntil" : "loans.scan.kept.lend", { date: values.dueAt ? formatDay(values.dueAt) : "" }),
             values: { action: "lend", values },

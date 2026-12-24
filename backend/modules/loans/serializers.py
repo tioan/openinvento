@@ -8,6 +8,7 @@ from inventory.serializers import InventoryField
 from openinvento.api_errors import ApiError, api_error
 
 from .availability import DAY_TOLERANCE, today
+from .calendar import REQUEST
 from .models import (
     LENDABLE_TYPES,
     Checklist,
@@ -247,6 +248,7 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
     is_own = serializers.SerializerMethodField()
     can_change = serializers.SerializerMethodField()
     can_lend = serializers.SerializerMethodField()
+    hands_out = serializers.SerializerMethodField()
     reserved_by_name = serializers.SerializerMethodField()
     # The reservations of one kit share its kit_loan.
     kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
@@ -255,7 +257,7 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
         model = Reservation
         fields = (
             "id", "entry", "entry_name", "entry_type", "quantity", "starts_on", "ends_on", "notes",
-            "is_own", "can_change", "can_lend", "reserved_by_name", "created_at", "kit_loan", "kit_name",
+            "is_own", "can_change", "can_lend", "hands_out", "reserved_by_name", "created_at", "kit_loan", "kit_name",
         )
         read_only_fields = ("id", "created_at", "kit_loan")
 
@@ -266,10 +268,13 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
         return self.context["access"].can_change(reservation.entry, reservation.reserved_by_id)
 
     def get_can_lend(self, reservation):
-        return self.context["access"].can_lend(reservation.entry, reservation.reserved_by_id)
+        return self.context["access"].can_lend(reservation)
+
+    def get_hands_out(self, reservation):
+        return self.context["access"].hands_out(reservation)
 
     def get_reserved_by_name(self, reservation):
-        return self.context["access"].visible_name(reservation.entry, reservation.reserved_by)
+        return self.context["access"].reserved_by_name(reservation)
 
     def to_representation(self, reservation):
         data = super().to_representation(reservation)
@@ -328,7 +333,7 @@ class CalendarRangeSerializer(serializers.Serializer):
 
 
 class CalendarItemSerializer(serializers.Serializer):
-    """A loan or reservation in the calendar. Shows of other members what ReservationSerializer shows."""
+    """A loan, reservation or request in the calendar. Shows of other members what ReservationSerializer shows."""
 
     kind = serializers.CharField()
     id = serializers.IntegerField(source="pk")
@@ -350,15 +355,19 @@ class CalendarItemSerializer(serializers.Serializer):
             **super().to_representation(item),
             "notes": item.notes if is_own else "",
             "is_own": is_own,
-            "can_change": not item.returned and access.can_change(item.entry, user_id),
-            "user_name": access.visible_name(item.entry, item.user),
+            "can_change": item.kind != REQUEST and not item.returned and access.can_change(item.entry, user_id),
+            # Requests are only shown to the member and to whoever decides, who has to know the name.
+            "user_name": item.user.name or item.user.username if item.kind == REQUEST else access.visible_name(item.entry, item.user),
         }
 
 
 class LoanSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoanSettings
-        fields = ("show_names", "lending_checklists", "return_checklists", "ask_on_return", "only_own_returns", "reminder_days")
+        fields = (
+            "show_names", "lending_checklists", "return_checklists", "ask_on_return", "only_own_returns", "reminder_days",
+            "members_can_ask", "only_admins_decide", "only_editors_hand_out",
+        )
 
 
 class ChecklistItemSerializer(serializers.ModelSerializer):

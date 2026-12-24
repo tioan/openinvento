@@ -1,6 +1,7 @@
 import hashlib
 import secrets
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -12,6 +13,11 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 from account_auth.roles import user_may
+from modules.visitor_requests import DecidableRequest
+
+# The server counts its days in one time zone (UTC). For a member it may already be the next day or still
+# the day before, so checks against today allow this much in either direction.
+DAY_TOLERANCE = timedelta(days=1)
 
 # Entry types that can be lent out and reserved.
 LENDABLE_TYPES = ("article", "box")
@@ -147,6 +153,57 @@ class ReservationQuerySet(models.QuerySet):
         return self.filter(cancelled_at__isnull=True, loan__isnull=True)
 
 
+class ReservationRequest(DecidableRequest):
+    """A member asks for entries and kits of one inventory, usually because they may not lend.
+
+    It takes no pieces. Once accepted, there are reservations of the member for it. member_requests.py has the rest.
+    """
+
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="reservation_requests")
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reservation_requests",
+    )
+    # Whole days, both included, for all its items.
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+
+    class Meta(DecidableRequest.Meta):
+        abstract = False
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(ends_on__gte=F("starts_on")), name="reservation_request_ends_after_start",
+            ),
+        )
+
+    def is_over(self):
+        """Whether its last day has passed, for the member too."""
+        return self.ends_on < timezone.localdate() - DAY_TOLERANCE
+
+    def __str__(self):
+        return f"Request of {self.requested_by} from {self.starts_on} to {self.ends_on}"
+
+
+class ReservationRequestItem(models.Model):
+    """An entry or a kit that a member asks for. Both are null once it was deleted."""
+
+    request = models.ForeignKey(ReservationRequest, on_delete=models.CASCADE, related_name="items")
+    entry = models.ForeignKey(
+        "inventory.InventoryEntry", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    kit = models.ForeignKey(Kit, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    # The name of the entry or kit at that time.
+    name = models.CharField(max_length=255)
+    quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    # Whether it was accepted. An item of an accepted request can be declined, and its reservations can be deleted.
+    accepted = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ("pk",)
+
+    def __str__(self):
+        return self.name
+
+
 class Reservation(models.Model):
     """An article or box that a member wants to lend out in a later period of whole days.
 
@@ -173,6 +230,10 @@ class Reservation(models.Model):
     # Set when the entry was reserved as part of a kit. The loan it becomes gets the same one.
     kit_loan = models.ForeignKey(
         KitLoan, on_delete=models.SET_NULL, null=True, blank=True, related_name="reservations",
+    )
+    # Set when somebody accepted a request of the member for it. A kit has several reservations.
+    request_item = models.ForeignKey(
+        ReservationRequestItem, on_delete=models.SET_NULL, null=True, blank=True, related_name="reservations",
     )
 
     objects = ReservationQuerySet.as_manager()
@@ -227,6 +288,12 @@ class LoanSettings(models.Model):
     # Whether only the person themselves gives back a loan and cancels a reservation. Otherwise every member who may edit
     # does it for others too. Those of somebody who left can always be closed.
     only_own_returns = models.BooleanField(default=False, db_default=False)
+    # Whether members can ask for something without the right to lend, and whether only Admins decide on it.
+    # Both switches below also count for what is open while asking is switched off.
+    members_can_ask = models.BooleanField(default=True, db_default=True)
+    only_admins_decide = models.BooleanField(default=False, db_default=False)
+    # Whether only members who may edit turn an accepted request into a loan. Otherwise the member does it too.
+    only_editors_hand_out = models.BooleanField(default=False, db_default=False)
     # Off also turns off the notice that a loan is overdue.
     reminder_days = models.PositiveSmallIntegerField(choices=ReminderDays.choices, default=ReminderDays.ONE)
 

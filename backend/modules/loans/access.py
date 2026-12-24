@@ -1,5 +1,7 @@
 """What a member may see and change of the loans and reservations of others."""
 
+from django.db.models import Q
+
 from account_auth import roles
 from modules.member_things import MemberThing
 
@@ -29,11 +31,49 @@ class LoanAccess:
             not self._settings_of(entry.inventory_id).only_own_returns or self._has_left(entry, user_id)
         )
 
-    def can_lend(self, entry, user_id):
-        """Turn a reservation into a loan: only the member who made it, until they have left."""
+    def can_lend(self, reservation):
+        """Turn a reservation into a loan: only the member who made it, until they have left.
+
+        One from an accepted request is different. Being accepted is the permission, so the member needs no right to
+        lend, unless the inventory leaves it to those who may edit. And they can hand it out to the member.
+        """
+        entry, user_id, was_requested = reservation.entry, reservation.reserved_by_id, reservation.request_item_id is not None
         if self.is_own(user_id):
-            return self._may_do(entry, "borrow")
-        return self._may_do(entry, "edit") and self._has_left(entry, user_id)
+            return self._may_do(entry, "borrow") or (
+                was_requested and self._may_do(entry, "read")
+                and not self._settings_of(entry.inventory_id).only_editors_hand_out
+            )
+        return self._may_do(entry, "edit") and (was_requested or self._has_left(entry, user_id))
+
+    def borrower(self, reservation):
+        """Whose loan a reservation becomes when the user lends it, see can_lend()."""
+        if self._has_left(reservation.entry, reservation.reserved_by_id):
+            return self.user
+        return reservation.reserved_by
+
+    def hands_out(self, reservation):
+        """Whether lending it makes it the loan of somebody else."""
+        return (
+            not self.is_own(reservation.reserved_by_id) and self.can_lend(reservation)
+            and not self._has_left(reservation.entry, reservation.reserved_by_id)
+        )
+
+    def reserved_by_name(self, reservation):
+        """Whoever can hand something out has to know to whom, also where names are hidden."""
+        user = reservation.reserved_by
+        if user is not None and reservation.request_item_id is not None and self.can_lend(reservation):
+            return user.name or user.username
+        return self.visible_name(reservation.entry, user)
+
+    def members_can_ask(self, inventory):
+        return self._settings_of(inventory.pk).members_can_ask
+
+    def can_decide(self, request):
+        """Accept or decline a request of a member."""
+        return self._may_do(request, self.deciding_action(request))
+
+    def deciding_action(self, request):
+        return "admin" if self._settings_of(request.inventory_id).only_admins_decide else "edit"
 
     def visible_name(self, entry, user):
         if user is None or not (self.is_own(user.pk) or self._settings_of(entry.inventory_id).show_names):
@@ -64,6 +104,15 @@ class LoanAccess:
             found = LoanSettings.objects.filter(inventory=inventory_id).first()
             self._settings[inventory_id] = found or LoanSettings(inventory_id=inventory_id)
         return self._settings[inventory_id]
+
+
+def decided_inventories(user):
+    """The inventories in which the user decides on requests of members, like LoanAccess.can_decide()."""
+    strict = LoanSettings.objects.filter(only_admins_decide=True).values("inventory")
+    admins = roles.memberships_for("admin").values("pk")
+    return roles.memberships_for("edit").filter(
+        Q(pk__in=admins) | ~Q(inventory__in=strict), customuser=user,
+    ).values("inventory")
 
 
 def open_loans(inventory_id):

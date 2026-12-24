@@ -40,8 +40,13 @@ from .availability import (
     unavailable_groups,
     usages,
 )
-from .calendar import calendar_items, render_ical
+from .calendar import calendar_items, in_order, render_ical
 from .checklists import check_answers, checklist_items, open_problems, store_answers
+from .member_requests import (
+    RequestedEntrySerializer,
+    requested_entries,
+    requested_items,
+)
 from .models import (
     LENDABLE_TYPES,
     CalendarFeed,
@@ -55,7 +60,7 @@ from .models import (
     LoanSettings,
     Reservation,
 )
-from .notices import CANCELLED, RETURNED, tell_owners
+from .notices import CANCELLED, HANDED_OUT, RETURNED, tell_owners
 from .photos import clean_photo
 from .serializers import (
     AnswersSerializer,
@@ -117,6 +122,15 @@ def create_loans(lines, kits, **common):
     for kit, its_lines in kits:
         loans += create_loans(its_lines, (), kit_loan=KitLoan.objects.create(kit=kit, name=kit.name), **common)
     return loans
+
+
+def create_reservations(lines, kits, **common):
+    """The same for reservations."""
+    reservations = [Reservation.objects.create(entry=line.entry, quantity=line.quantity, **common) for line in lines]
+    for kit, its_lines in kits:
+        kit_loan = KitLoan.objects.create(kit=kit, name=kit.name)
+        reservations += create_reservations(its_lines, (), kit_loan=kit_loan, **common)
+    return reservations
 
 
 def mark_returned(loans, notes, key):
@@ -344,7 +358,11 @@ class ReservationViewSet(
     """
 
     api_key_scope = READ_WRITE
-    required_action: ClassVar[dict[str, str]] = {**READ_BORROW, "cancel": "read", "cancel_several": "read"}
+    required_action: ClassVar[dict[str, str]] = {
+        **READ_BORROW, "cancel": "read", "cancel_several": "read",
+        # Those from a request need no right to lend, see LoanAccess.can_lend().
+        "lend": "read", "lend_several": "read",
+    }
     serializer_class = ReservationSerializer
     permission_classes = (IsAuthenticated,)
     lookup_value_regex = r"\d+"
@@ -378,15 +396,7 @@ class ReservationViewSet(
         items, kits = common.pop("items"), common.pop("kits")
         with locked_entries(entry_ids(items, kits)) as entries:
             lines, kits = all_lines(items, kits, entries, common["starts_on"], common["ends_on"])
-            groups = [(None, lines)] + [
-                (KitLoan.objects.create(kit=kit, name=kit.name), its_lines) for kit, its_lines in kits
-            ]
-            reservations = [
-                Reservation.objects.create(
-                    entry=line.entry, quantity=line.quantity, reserved_by=request.user, kit_loan=kit_loan, **common,
-                )
-                for kit_loan, its_lines in groups for line in its_lines
-            ]
+            reservations = create_reservations(lines, kits, reserved_by=request.user, **common)
         return Response(self.get_serializer(reservations, many=True).data, status=201)
 
     def get_reservation(self, pk):
@@ -415,10 +425,10 @@ class ReservationViewSet(
         ).values_list("entry_id", flat=True))
 
     def get_lendable(self, pk):
-        """The reservation, to lend it. Nobody does that for somebody else who is still a member."""
+        """The reservation, to lend it. For somebody else who is still a member, only if they had to ask for it."""
         reservation = self.get_reservation(pk)
-        self.require_role(reservation, "borrow" if self.access.is_own(reservation.reserved_by_id) else "edit")
-        if not self.access.can_lend(reservation.entry, reservation.reserved_by_id):
+        if not self.access.can_lend(reservation):
+            self.require_role(reservation, "borrow" if self.access.is_own(reservation.reserved_by_id) else "edit")
             self.permission_denied(self.request)
         self.require_open(reservation)
         if reservation.starts_on > today() + DAY_TOLERANCE:
@@ -426,10 +436,13 @@ class ReservationViewSet(
         return reservation
 
     def lend_reservation(self, reservation, lent_at):
-        """The loan that a reservation becomes. It is due on the last reserved day."""
+        """The loan that a reservation becomes. It is due on the last reserved day.
+
+        Handing out what a member asked for makes it their loan, so they are reminded and can give it back.
+        """
         reservation.loan = Loan.objects.create(
             entry=reservation.entry,
-            lent_by=self.request.user,
+            lent_by=self.access.borrower(reservation),
             quantity=reservation.quantity,
             lent_at=lent_at,
             kit_loan_id=reservation.kit_loan_id,
@@ -465,7 +478,8 @@ class ReservationViewSet(
             checked = check_answers({reservation.entry_id: reservation.entry}, ChecklistKind.LEND, answers)
             loan = self.lend_reservation(reservation, timezone.now())
             store_answers([loan], ChecklistKind.LEND, checked, request.user)
-        return Response(LoanSerializer(loan, context={"request": request}).data, status=201)
+            tell_owners(HANDED_OUT, [loan], self.access)
+        return Response(self.loans_data([loan])[0], status=201)
 
     def get_ids(self, request):
         serializer = SeveralReservationsSerializer(data=request.data)
@@ -497,7 +511,8 @@ class ReservationViewSet(
             lent_at = timezone.now()
             loans = [self.lend_reservation(item, lent_at) for item in reservations]
             store_answers(loans, ChecklistKind.LEND, checked, request.user)
-        return Response(LoanSerializer(loans, many=True, context={"request": request}).data, status=201)
+            tell_owners(HANDED_OUT, loans, self.access)
+        return Response(self.loans_data(loans), status=201)
 
 
 class EntryLoansView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
@@ -526,6 +541,11 @@ class EntryLoansView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
             "reservations": ReservationSerializer(
                 reservations.select_related("entry__inventory", "reserved_by", "kit_loan"), many=True, context=context,
             ).data,
+            "can_ask": self.access.members_can_ask(entry.inventory),
+            # They take no pieces, so only the member who asks and those who decide learn of them.
+            "requests": RequestedEntrySerializer([
+                found for found in requested_entries(request.user, entry.inventory) if found.entry == entry
+            ], many=True, context=context).data,
         })
 
 
@@ -771,7 +791,10 @@ class ProblemViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, mixins.ListMode
 
 
 class CalendarView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
-    """The loans and reservations of an inventory from one day to another, for all its members."""
+    """The loans and reservations of an inventory from one day to another, for all its members.
+
+    Requests of members that wait for an answer are only there for them and for whoever decides.
+    """
 
     api_key_scope = READ_WRITE
     required_action = "read"
@@ -781,7 +804,8 @@ class CalendarView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
         inventory = self.get_inventory(request, inventory_uuid)
         days = CalendarRangeSerializer(data=request.query_params)
         days.is_valid(raise_exception=True)
-        items = calendar_items(inventory, days.validated_data["from"], days.validated_data["to"])
+        period = days.validated_data["from"], days.validated_data["to"]
+        items = in_order([*calendar_items(inventory, *period), *requested_items(request.user, inventory, *period)])
         return Response(CalendarItemSerializer(items, many=True, context={"access": LoanAccess(request.user)}).data)
 
 

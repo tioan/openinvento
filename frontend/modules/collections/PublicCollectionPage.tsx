@@ -9,6 +9,7 @@ import SearchField from "@/components/filtered-list/SearchField"
 import ShowMore from "@/components/filtered-list/ShowMore"
 import { VisitorLanguage } from "@/components/language-select"
 import PoweredBy from "@/components/powered-by"
+import { requestState } from "@/components/visitor-requests/decisions"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
 import { Button } from "@/components/ui/button"
 import { ApiError, getApiUrl } from "@/utils/api/base"
@@ -17,7 +18,7 @@ import { collectionsApi, type PublicCollection, type PublicCollectionEntry, type
 import LoanRequestDialog from "./LoanRequestDialog"
 import PublicEntryCard from "./PublicEntryCard"
 import { loanRequestStore } from "./loan-request-store"
-import { allDays, itemNames, requestState } from "./request-items"
+import { allDays, itemNames } from "./request-items"
 import { EMPTY_DRAFT, MAX_ITEMS, useBusyPeriods, withEntry, withoutEntry } from "./request-draft"
 
 /** The entry itself, or the ones of a kit that are on the page. */

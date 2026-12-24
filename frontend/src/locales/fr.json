@@ -620,7 +620,12 @@
         "entry_held_quantity": "Certains sont revenus avec un problème. En attendant, seuls {{available}} peuvent être prêtés.",
         "entry_held_for_buyer": "Cet élément est mis de côté pour une vente.",
         "entry_held_for_buyer_quantity": "Certains sont mis de côté pour une vente. Seuls {{available}} peuvent être prêtés.",
-        "entries_not_available": "Indisponible pendant cette période : {{items}}."
+        "entries_not_available": "Indisponible pendant cette période : {{items}}.",
+        "loan_requests_disabled": "Les demandes d’emprunt sont désactivées dans cet inventaire.",
+        "loan_requests_full": "Vous avez déjà {{max}} demandes en cours. Retirez-en une ou attendez une réponse.",
+        "loan_request_closed": "Cette demande a déjà reçu une réponse ou a été retirée.",
+        "loan_request_all_or_nothing": "Le membre a besoin de tout ensemble : vous ne pouvez pas en accepter une partie.",
+        "loan_request_not_bookable": "Il n’est plus dans cet inventaire. Vous pouvez seulement refuser."
       },
       "calendar": "Erreur lors du chargement du calendrier.",
       "feed": "Erreur lors du chargement ou de la modification du lien du calendrier.",
@@ -632,7 +637,11 @@
       "checklistSave": "Erreur lors de l’enregistrement de la liste de contrôle.",
       "checklistDelete": "Erreur lors de la suppression de la liste de contrôle.",
       "problemLoad": "Erreur lors du chargement des problèmes ouverts.",
-      "resolve": "Erreur lors de l’enregistrement. Veuillez réessayer."
+      "resolve": "Erreur lors de l’enregistrement. Veuillez réessayer.",
+      "ask": "Erreur lors de l’envoi de la demande.",
+      "decide": "Erreur lors de la réponse à la demande.",
+      "loadRequests": "Erreur lors du chargement des demandes.",
+      "removeRequest": "Erreur lors de la suppression de la demande."
     },
     "history": "Vos prêts",
     "item": "Article",
@@ -697,7 +706,13 @@
       "showNames": "Afficher qui prête et réserve",
       "showNamesHint": "Les membres de cet inventaire voient les noms associés aux prêts, réservations et problèmes des autres. Les notes des prêts et des réservations restent toujours privées.",
       "onlyOwnReturns": "Les membres ne rendent que leurs propres emprunts",
-      "onlyOwnReturnsHint": "Sinon, toute personne pouvant modifier les entrées peut aussi rendre les emprunts des autres et annuler leurs réservations. Les personnes concernées reçoivent une notification. Les emprunts d’une personne partie peuvent toujours être rendus."
+      "onlyOwnReturnsHint": "Sinon, toute personne pouvant modifier les entrées peut aussi rendre les emprunts des autres et annuler leurs réservations. Les personnes concernées reçoivent une notification. Les emprunts d’une personne partie peuvent toujours être rendus.",
+      "membersCanAsk": "Les membres sans droit de prêt peuvent demander",
+      "membersCanAskHint": "Les personnes qui peuvent seulement consulter l’inventaire peuvent alors demander des éléments et des kits. Quelqu’un accepte ou refuse. Si vous désactivez cette option, les demandes en cours peuvent encore recevoir une réponse.",
+      "onlyAdminsDecide": "Seule l’administration décide des demandes",
+      "onlyAdminsDecideHint": "Sinon, les personnes pouvant modifier les entrées décident aussi. Cela ne les empêche pas d’emprunter en leur propre nom.",
+      "onlyEditorsHandOut": "Seules les personnes qui modifient ou administrent remettent ce qui a été demandé",
+      "onlyEditorsHandOutHint": "Sinon, le membre peut aussi l’emprunter lui-même une fois la demande acceptée, à partir du premier jour."
     },
     "calendar": {
       "title": "Calendrier",
@@ -724,7 +739,8 @@
         "reserved": "Réservé",
         "lentOut": "Prêté",
         "overdue": "En retard",
-        "returned": "Rendu"
+        "returned": "Rendu",
+        "requested": "Demandé"
       }
     },
     "feed": {
@@ -893,7 +909,57 @@
         "lendUntil": "À chaque scan : prêter une pièce jusqu’au {{date}}",
         "return": "À chaque scan : rendre"
       },
-      "returnedMeanwhile": "Il a été rendu entre-temps, le prêt reste donc enregistré."
+      "returnedMeanwhile": "Il a été rendu entre-temps, le prêt reste donc enregistré.",
+      "pickUpTitle": "Retirer",
+      "handOut": "Remettre à {{member}} : {{name}}, jusqu’au {{date}}",
+      "asked": "Demandé : {{name}}, {{days}}",
+      "youAsked": "Vous l’avez demandé : {{days}}",
+      "memberAsks": "{{name}} le demande : {{days}}"
+    },
+    "requests": {
+      "title": "Demandes",
+      "own": "Vos demandes",
+      "ask": "Demander à emprunter",
+      "formHint": "Une personne qui décide des prêts vous répond et vous recevez une notification. Elle voit votre nom et votre message.",
+      "byName": "demandé par {{name}}",
+      "answered_one": "{{count}} demande traitée",
+      "answered_other": "{{count}} demandes traitées",
+      "state": {
+        "open": "En attente de réponse",
+        "accepted": "Acceptée",
+        "partly": "Acceptée en partie",
+        "declined": "Refusée",
+        "lent": "Prêté",
+        "returned": "Rendu",
+        "cancelled": "Annulée",
+        "expired": "Expirée"
+      },
+      "free": "Libre à ces dates",
+      "notFree": "Pas libre à ces dates (pièces restantes : {{available}})",
+      "answerLabel": "Message au membre (facultatif)",
+      "acceptHint": "La réservation est faite au nom du membre, qui reçoit une notification.",
+      "acceptHintItems": "Ce que vous cochez est réservé au nom du membre, le reste est refusé. Il reçoit une notification.",
+      "acceptHintSeveral": "Tout est réservé au nom du membre, qui reçoit une notification.",
+      "declineHint": "Rien n’est réservé. Le membre reçoit une notification.",
+      "acceptPlaceholder": "Par exemple où et quand venir le chercher",
+      "declinePlaceholder": "Par exemple d’autres dates possibles",
+      "acceptAndHandOut": "Accepter et remettre",
+      "handOut": "Remettre à {{name}}",
+      "editorHandsOut": "Une personne ayant le rôle de modification ou d’administration vous le remet.",
+      "withdrawConfirm": "Retirer cette demande ? Elle est supprimée.",
+      "missing": {
+        "title": "Tout n’est plus disponible",
+        "description": "Rien n’a encore été accepté. Ces éléments ne sont pas libres aux jours demandés :",
+        "some": "seulement {{available}} disponibles",
+        "needsEverything": "Le membre a besoin de tout ensemble : vous ne pouvez pas en accepter une partie.",
+        "rest": "Vous pouvez accepter le reste sans eux : {{items}}.",
+        "acceptRest": "Accepter le reste"
+      },
+      "askRest": {
+        "description": "Rien n’a encore été envoyé. Ces éléments ne sont pas libres sur cette période :",
+        "rest": "Vous pouvez demander le reste sans eux : {{items}}.",
+        "submit": "Demander le reste"
+      }
     }
   },
   "moduleFailed": "Le module « {{name}} » a rencontré un problème et ne peut pas afficher ceci.",
@@ -1104,7 +1170,10 @@
         "stocktake_due": "Une zone doit être vérifiée à nouveau",
         "update_available": "Nouvelles versions d'OpenInvento (administrateurs)",
         "loan_returned": "Quelqu’un d’autre a rendu votre emprunt",
-        "reservation_cancelled": "Quelqu’un d’autre a annulé votre réservation"
+        "reservation_cancelled": "Quelqu’un d’autre a annulé votre réservation",
+        "reservation_requested": "Un membre demande à emprunter quelque chose",
+        "reservation_request_decided": "Votre demande d’emprunt a reçu une réponse",
+        "loan_handed_out": "Quelque chose vous a été remis"
       },
       "kindsTitle": "Ce que vous recevez ici",
       "lastFailed": "La dernière notification n'a pas pu être envoyée : {{error}}",
