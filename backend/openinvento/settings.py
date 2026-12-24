@@ -410,6 +410,10 @@ if EMAIL_CONFIGURED and not os.getenv("EMAIL_FROM", "").strip():
 # 192.168.1.0/24 for an ntfy server at home.
 NOTIFICATIONS_ALLOWED_NETWORKS = networks_env("NOTIFICATIONS_ALLOWED_NETWORKS")
 
+# Label printers may only have private addresses. This names the networks instead, for example only
+# 192.168.20.0/24. The server itself and link-local addresses have to be in a network of their own.
+LABEL_PRINTERS_ALLOWED_NETWORKS = networks_env("LABEL_PRINTERS_ALLOWED_NETWORKS")
+
 
 TEMPLATES = [
     {

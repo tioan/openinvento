@@ -232,6 +232,13 @@ class ApiError(Enum):
     TOO_MANY_CHANNELS = (400, "You can't add more channels.")
     OWN_TARGETS_DISABLED = (403, "Adding services and webhooks is switched off on this instance.")
 
+    # Label printers module
+    PRINTING_NOT_RUNNING = (503, "Nothing is printed at the moment, because the task scheduler isn't running.")
+    PRINTER_QUEUE_FULL = (409, "Too many print jobs are waiting for this printer.")
+    PRINTER_ADDRESS_REFUSED = (400, "Printers need an address in the own network, without a port.")
+    PRINT_JOB_NOT_WAITING = (409, "This print job doesn't wait any more.")
+    PRINT_JOB_RUNNING = (409, "This print job isn't finished yet.")
+
     def __init__(self, status, detail):
         self.status = status
         self.detail = detail

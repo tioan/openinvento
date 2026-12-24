@@ -50,6 +50,7 @@ services:
       #EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD}
       #EMAIL_FROM: ${EMAIL_FROM} # Sender, e.g. OpenInvento <inventory@example.com>
       #NOTIFICATIONS_ALLOWED_NETWORKS: ${NOTIFICATIONS_ALLOWED_NETWORKS} # Notifications only go to public addresses. Comma-separated networks that are allowed as well, e.g. 192.168.1.0/24
+      #LABEL_PRINTERS_ALLOWED_NETWORKS: ${LABEL_PRINTERS_ALLOWED_NETWORKS} # Label printers may have any private address. Comma-separated networks to allow instead, e.g. 192.168.20.0/24
       #EXTERNAL_MODULES: "true" # false switches off all modules that were installed later, for example if one of them stops the start
       #EXTERNAL_MODULES_ALLOWED: ${EXTERNAL_MODULES_ALLOWED} # Modules that may run without a signature, comma-separated: my_module:sha256:<hash>
       #MODULE_CATALOG_URL: ${MODULE_CATALOG_URL} # Signed index of a module catalog. Administrators can then install modules in the instance settings
