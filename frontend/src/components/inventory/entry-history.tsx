@@ -6,6 +6,7 @@ import { HistoryList } from "@/components/inventory/history-list"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { historyApi, type EntryHistory } from "@/utils/api/history"
+import { attachmentsChange, photosChange } from "@/utils/entry-changes"
 import { authorText } from "@/utils/history"
 import { cn } from "cn"
 
@@ -29,6 +30,12 @@ function HistoryCard({ entryUuid, createdAt, updatedAt, className }: Props) {
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [filesChanged, setFilesChanged] = useState(0)
+
+  useEffect(() => {
+    const stops = [attachmentsChange, photosChange].map((change) => change.listen(entryUuid, () => setFilesChanged((count) => count + 1)))
+    return () => stops.forEach((stop) => stop())
+  }, [entryUuid])
 
   useEffect(() => {
     let active = true
@@ -37,7 +44,7 @@ function HistoryCard({ entryUuid, createdAt, updatedAt, className }: Props) {
       .then((loaded) => { if (active) { setHistory(loaded); setFailed(false) } })
       .catch(() => { if (active) setFailed(true) })
     return () => { active = false }
-  }, [entryUuid, updatedAt, open])
+  }, [entryUuid, updatedAt, open, filesChanged])
 
   async function loadMore() {
     if (!history) return

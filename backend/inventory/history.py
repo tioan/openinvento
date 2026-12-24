@@ -17,10 +17,10 @@ from .entry_events import (
     EntryEvent,
     register_entry_event_handler,
 )
-from .models import CategoryField, EntryHistory, Inventory
+from .models import ArticleAttachment, CategoryField, EntryHistory, Inventory
 
 _DAYS = {EntryHistoryKept.ONE_YEAR: 365, EntryHistoryKept.TWO_YEARS: 730, EntryHistoryKept.FIVE_YEARS: 1826}
-_DELETE_CHUNK = 500
+_CHUNK = 500
 
 
 def is_recording():
@@ -34,6 +34,8 @@ def record(event: EntryEvent):
     if not is_recording():
         return
     changes = {name: list(values) for name, values in event.changes.items()}
+    if "attachments" in changes and not InstanceSettings.get_solo().history_keeps_attachment_names:
+        changes["attachments"] = _without_names(*changes["attachments"])
     if event.moved_from is None:
         _store(event, event.entry.inventory_id, changes)
         return
@@ -55,6 +57,19 @@ def _store(event, inventory_id, changes):
     )
 
 
+def _without_names(before, after):
+    """Attachments without their names. What is left of a new name is that there was one."""
+    before, after = before or {}, after or {}
+    renamed = {pk for pk in before.keys() & after.keys() if before[pk].get("name") != after[pk].get("name")}
+    old, new = (
+        {pk: {key: value for key, value in item.items() if key != "name"} for pk, item in items.items()}
+        for items in (before, after)
+    )
+    for pk in renamed:
+        new[pk]["renamed"] = True
+    return [old, new]
+
+
 def delete_old_history():
     """Daily job."""
     days = _DAYS.get(InstanceSettings.get_solo().entry_history)
@@ -62,7 +77,7 @@ def delete_old_history():
         return
     old = EntryHistory.objects.filter(created_at__lt=timezone.now() - timedelta(days=days))
     # In small steps, so that nobody else waits long for the database.
-    while pks := list(old.values_list("pk", flat=True)[:_DELETE_CHUNK]):
+    while pks := list(old.values_list("pk", flat=True)[:_CHUNK]):
         EntryHistory.objects.filter(pk__in=pks).delete()
 
 
@@ -74,6 +89,16 @@ def _account_deleted(sender, instance, **kwargs):
 def forget_names():
     """Remove the names of deleted accounts that were kept until now."""
     EntryHistory.objects.exclude(user_name="").update(user_name="")
+
+
+def forget_attachment_names():
+    """Remove the names of attachments that were kept until now."""
+    rows, last = EntryHistory.objects.filter(changes__has_key="attachments").order_by("pk"), 0
+    while found := list(rows.filter(pk__gt=last)[:_CHUNK]):
+        for row in found:
+            row.changes["attachments"] = _without_names(*row.changes["attachments"])
+        EntryHistory.objects.bulk_update(found, ["changes"])
+        last = found[-1].pk
 
 
 def connect():
@@ -124,6 +149,7 @@ def history_data(rows):
     }
     fields = CategoryField.objects.filter(pk__in=field_ids).values_list("pk", "label")
     field_names = {str(pk): label for pk, label in fields}
+    attachment_names = _attachment_names(rows)
     return [
         {
             "id": row.pk,
@@ -131,17 +157,31 @@ def history_data(rows):
             "entry_name": row.entry_name,
             "entry_type": row.entry_type,
             "kind": row.kind,
-            "changes": list(_changes(row.changes, field_names)),
+            "changes": list(_changes(row.changes, field_names, attachment_names.get(row.inventory_id, {}))),
             **_author_data(row),
         }
         for row in rows
     ]
 
 
-def _changes(changes, field_names):
+def _attachment_names(rows):
+    """What the attachments are called now, by inventory: an entry that moved took them along, and its new name for them
+    is not for the members of the old inventory."""
+    pks = {pk for row in rows for items in row.changes.get("attachments", ()) for pk in items or ()}
+    names = {}
+    for pk, name, inventory in ArticleAttachment.objects.filter(pk__in=pks).values_list("pk", "name", "entry__inventory"):
+        names.setdefault(inventory, {})[str(pk)] = name
+    return names
+
+
+def _changes(changes, field_names, attachment_names):
     for name, (before, after) in changes.items():
         if name == "field_values":
             yield from _field_changes(before or {}, after or {}, field_names)
+        elif name == "attachments":
+            yield from _attachment_changes(before or {}, after or {}, attachment_names)
+        elif name == "photos":
+            yield from _photo_changes(before or {}, after or {})
         elif name == "image":
             # Not the names of the files: nobody can open an old one, and they say nothing.
             yield {"field": name, "before": bool(before), "after": bool(after)}
@@ -164,5 +204,33 @@ def _field_changes(before, after, field_names):
                 "field": "reminder", "label": label,
                 "before": bool(old.get("notify_on_date")), "after": bool(new.get("notify_on_date")),
             }
+
+
+def _attachment_changes(before, after, names):
+    for pk in {**before, **after}:
+        old, new = before.get(pk), after.get(pk)
+        item = new or old
+        # The name it had then if it was kept, otherwise the one it has now. None if it has no name or is deleted.
+        about = {"label": item.get("name", names.get(pk)) or None, "kind": item["kind"], "type": item["type"]}
+        if old is None or new is None:
+            yield {"field": "attachment", **about, "before": old is not None, "after": new is not None}
+            continue
+        if new.get("renamed") or old.get("name") != new.get("name"):
+            yield {"field": "attachment_name", **about, "before": old.get("name"), "after": new.get("name")}
+        if old["kind"] != new["kind"]:
+            yield {"field": "attachment_kind", **about, "before": old["kind"], "after": new["kind"]}
+
+
+def _photo_changes(before, after):
+    """How many further photos came, went, and were shown on or hidden from public pages."""
+    both = before.keys() & after.keys()
+    shown = sum(after[pk]["is_public"] and not before[pk]["is_public"] for pk in both)
+    hidden = sum(before[pk]["is_public"] and not after[pk]["is_public"] for pk in both)
+    for field, count, now in (
+        ("photo", len(after.keys() - both), True), ("photo", len(before.keys() - both), False),
+        ("photo_public", shown, True), ("photo_public", hidden, False),
+    ):
+        if count:
+            yield {"field": field, "count": count, "before": not now, "after": now}
 
 # endregion Reading

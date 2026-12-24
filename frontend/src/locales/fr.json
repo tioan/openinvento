@@ -1648,6 +1648,7 @@
       "maintenanceDescription": "Sauvegardez cette instance ou recherchez des mises à jour.",
       "userManagementDescription": "Créez, modifiez et supprimez des comptes utilisateur.",
       "history": {
+        "attachmentNamesConfirm": "Les noms des pièces jointes conservés jusqu’ici seront retirés définitivement de l’historique. Continuer ?",
         "deleteConfirm": "Les modifications plus anciennes seront supprimées définitivement chaque jour. Les conserver pendant : {{time}} ?",
         "description": "Enregistre qui a créé, modifié, déplacé ou supprimé des entrées. Tous les membres d’un inventaire peuvent le voir.",
         "keep": {
@@ -1657,6 +1658,8 @@
           "forever": "Sans limite",
           "off": "Ne pas enregistrer les nouvelles modifications"
         },
+        "keepAttachmentNames": "Conserver les noms des pièces jointes",
+        "keepAttachmentNamesDescription": "Sinon, l’historique affiche le nom actuel d’une pièce jointe, et aucun une fois qu’elle est supprimée. Les noms peuvent être personnels, par exemple ceux des factures. Ne vaut que pour les modifications faites pendant que cette option est activée.",
         "keepLabel": "Conserver les modifications",
         "keepNames": "Conserver les noms des comptes supprimés",
         "keepNamesDescription": "Sinon, l’historique affiche « Compte supprimé ». Ne vaut que pour les comptes supprimés pendant que cette option est activée.",
@@ -3439,6 +3442,12 @@
   },
   "history": {
     "all": "Toutes les modifications",
+    "attachmentAdded": "Pièce jointe ajoutée : {{attachment}}",
+    "attachmentKind": "Type d’une pièce jointe : {{before}} → {{after}}",
+    "attachmentKindOf": "Type de la pièce jointe {{name}} : {{before}} → {{after}}",
+    "attachmentRemoved": "Pièce jointe supprimée : {{attachment}}",
+    "attachmentRenamed": "Pièce jointe renommée : {{attachment}}",
+    "attachmentRenamedFrom": "Pièce jointe renommée : {{before}} → {{after}}",
     "cameFromInventory": "Venu d’un autre inventaire",
     "changed": "{{field}} : {{before}} → {{after}}",
     "createdBy": "Créé par {{name}}, {{date}}",
@@ -3463,6 +3472,14 @@
     },
     "filterKind": "Modification",
     "filterPerson": "Personne",
+    "furtherPhotosAdded_one": "Autre photo ajoutée",
+    "furtherPhotosAdded_other": "{{count}} autres photos ajoutées",
+    "furtherPhotosHidden_one": "Autre photo masquée sur les pages publiques",
+    "furtherPhotosHidden_other": "{{count}} autres photos masquées sur les pages publiques",
+    "furtherPhotosRemoved_one": "Autre photo supprimée",
+    "furtherPhotosRemoved_other": "{{count}} autres photos supprimées",
+    "furtherPhotosShown_one": "Autre photo affichée sur les pages publiques",
+    "furtherPhotosShown_other": "{{count}} autres photos affichées sur les pages publiques",
     "kinds": {
       "entry_created": "Créé",
       "entry_deleted": "Supprimé",
@@ -3472,6 +3489,7 @@
     },
     "lastChangedBy": "Dernière modification par {{name}}, {{date}}",
     "leftInventory": "Déplacé vers un autre inventaire",
+    "link": "lien",
     "loadError": "Impossible de charger l’historique.",
     "menuDescription": "Modifications de toutes les entrées, y compris supprimées",
     "more": "Afficher les modifications plus anciennes",

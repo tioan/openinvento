@@ -150,9 +150,9 @@ def publish_entry_created(entry):
 def track_entry_changes(entry, relations=()):
     """Publish what this block changes about an entry, one event for each kind of change.
 
-    Compares what is stored, because validating a change already sets some values of the entry. Tags, barcodes and field
-    values are only compared if they are named in relations, because that takes a query each. Inside of a block for the
-    same entry, another one does nothing, so that each change is published once.
+    Compares what is stored, because validating a change already sets some values of the entry. Tags, barcodes, field
+    values, attachments and further photos are only compared if they are named in relations, because that takes a query
+    each. Inside of a block for the same entry, another one does nothing, so that each change is published once.
     """
     if entry.pk in _tracked.get():
         yield
@@ -168,10 +168,19 @@ def track_entry_changes(entry, relations=()):
         by_kind = {}
         for name, value in after.items():
             if value != before[name]:
-                by_kind.setdefault(_KIND_OF_FIELD.get(name, UPDATED), {})[name] = (before[name], value)
+                values = (before[name], value)
+                if name in _FILES:
+                    values = _differences(*values)
+                by_kind.setdefault(_KIND_OF_FIELD.get(name, UPDATED), {})[name] = values
         moved = before["inventory"] != after["inventory"]
         for kind, changes in by_kind.items():
             _publish(kind, entry, changes, before["inventory"]["id"] if moved else None)
+
+
+def _differences(before, after):
+    """Only the items that are new, gone or different."""
+    changed = [key for key in {**before, **after} if before.get(key) != after.get(key)]
+    return tuple({key: values[key] for key in changed if key in values} for values in (before, after))
 
 
 def _reference(related):
@@ -186,7 +195,20 @@ _RELATIONS = {
         str(field_id): {"key": key, "value": value, "notify_on_date": notify}
         for field_id, key, value, notify in entry.field_values.values_list("field", "field__key", "value", "notify_on_date")
     },
+    # The name can be personal, for example "Invoice Jane Doe". The history only keeps it if the instance settings say so.
+    "attachments": lambda entry: {
+        str(attachment.pk): {
+            "kind": attachment.kind, "type": "link" if attachment.link else attachment.extension, "name": attachment.name,
+        }
+        for attachment in entry.attachments.order_by("pk")
+    },
+    # Without the position: sorting saves after each step and changes nothing about what is there.
+    "photos": lambda entry: {
+        str(pk): {"is_public": is_public} for pk, is_public in entry.photos.values_list("pk", "is_public")
+    },
 }
+# An entry can have many of these, so a change only names those it is about.
+_FILES = {"attachments", "photos"}
 
 
 def _stored_values(entry, relations):

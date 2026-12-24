@@ -175,13 +175,17 @@ class CredentialResetSerializer(serializers.Serializer):
 class InstanceSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = InstanceSettings
-        fields = ('allow_email_login', 'qr_codes_include_url', 'entry_history', 'history_keeps_names')
+        fields = ('allow_email_login', 'qr_codes_include_url', 'entry_history', 'history_keeps_names',
+            'history_keeps_attachment_names')
 
     def update(self, instance, validated_data):
-        from inventory.history import forget_names
+        from inventory.history import forget_attachment_names, forget_names
 
+        kept_attachment_names = instance.history_keeps_attachment_names
         with transaction.atomic():
             instance = super().update(instance, validated_data)
             if not instance.history_keeps_names:
                 forget_names()
+            if kept_attachment_names and not instance.history_keeps_attachment_names:
+                forget_attachment_names()
         return instance

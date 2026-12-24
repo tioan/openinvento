@@ -446,6 +446,10 @@ one: what it was there is not for the members of the new one. As for notificatio
 transaction as the change and only stores what it has to do. It also runs while
 its module is disabled, so it checks that itself.
 
+Attachments and further photos are in `changes` as `attachments` and `photos`, by ID and
+only those that are new, gone or different. The name of an attachment can be personal:
+don't pass it on, and don't store it without asking.
+
 Core stores these events as the history of the entry, which every member of the
 inventory can see. A module whose data not every member may see doesn't put it into
 the entry.
@@ -460,6 +464,10 @@ with track_entry_changes(entry):
     entry.quantity -= 1
     entry.save()
 ```
+
+Tags, barcodes, field values, attachments and further photos are only compared if they
+are named: `track_entry_changes(entry, ["attachments"])`. A module from outside that names
+`attachments` or `photos` requires `entry-event-files`.
 
 Who did it comes from the request. Only code without one names the person, with
 `entry_changes_by(user, source)`.

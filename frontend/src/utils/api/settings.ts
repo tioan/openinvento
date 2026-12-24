@@ -13,6 +13,7 @@ export type InstanceSettings = {
   qr_codes_include_url: boolean
   entry_history: EntryHistoryKept
   history_keeps_names: boolean
+  history_keeps_attachment_names: boolean
   enabled_modules: string[]
   available_modules: AvailableModule[]
 }
