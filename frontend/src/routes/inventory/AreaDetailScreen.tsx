@@ -30,6 +30,7 @@ import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryFields } from "@/components/inventory/entry-fields"
 import { EntryPhotos } from "@/components/inventory/entry-photos"
 import Slot from "@/slots/Slot"
+import { useCan } from "@/hooks/use-can"
 
 type CreateKind = "box" | "shelf"
 
@@ -43,6 +44,7 @@ export default function AreaDetailScreen() {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { selectedInventory: inventory } = useSelectedInventory()
+  const canEdit = useCan("edit")
   const { viewMode, setViewMode } = useInventoryViewMode()
   const [showTags, setShowTags] = useState(() => window.localStorage.getItem("openinvento:inventory-show-tags") === "true")
   const [showStockCount, setShowStockCount] = useState(() => window.localStorage.getItem("openinvento:inventory-show-stock-count") !== "false")
@@ -204,8 +206,10 @@ export default function AreaDetailScreen() {
       <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
       <InventoryDisplayOptions viewMode={viewMode} setViewMode={setViewMode} showTags={showTags} setShowTags={changeShowTags} showStockCount={showStockCount} setShowStockCount={changeShowStockCount} />
       
+      {canEdit && <>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
+      </>}
       </div>
     </div>
 

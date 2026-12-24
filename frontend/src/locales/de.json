@@ -2823,6 +2823,7 @@
       "save": "Filter speichern",
       "shared": "Für alle Mitglieder",
       "sharedBy": "{{name}}, geteilt von {{owner}}",
+      "mustUnshare": "Deine Rolle erlaubt es nicht mehr, Filter zu teilen. Schalte das aus, um den Filter zu ändern.",
       "sharedHint": "Alle Mitglieder des Inventars sehen ihn. Nur du kannst ihn ändern oder löschen.",
       "title": "Filter speichern"
     },

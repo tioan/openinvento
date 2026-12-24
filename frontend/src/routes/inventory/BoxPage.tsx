@@ -11,6 +11,7 @@ import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { useEntryListFilter, withAncestors } from "@/hooks/use-entry-list-filter"
+import { useCan } from "@/hooks/use-can"
 import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/inventory-dnd"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
@@ -39,6 +40,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
 
+  const canEdit = useCan("edit")
   const { viewMode, setViewMode } = useInventoryViewMode()
   const [box, setBox] = useState<Box | null>(null)
   // Everything inside the box on any level; the boxes also include the ones around it.
@@ -187,6 +189,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
 
+            {canEdit && <>
             <Button variant="outline" onClick={() => { setError(""); setCreateOpen(true) }}>
               <Plus />
               {t("areas.detail.actions.box")}
@@ -199,6 +202,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
               <Pencil /> 
               {t("boxes.editBox")}
             </Button>
+            </>}
           </div>
         </div>
         <EntryListFilter state={listFilter} />

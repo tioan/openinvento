@@ -13,6 +13,7 @@ import { inventoryApi, type Article } from "@/utils/api/inventory"
 import type { InventoryDndItem, InventoryDndTarget } from "@/utils/inventory-move"
 import { moveInventoryItem } from "@/utils/inventory-move"
 import { isBoxWithin } from "@/utils/boxes"
+import { useCan } from "@/hooks/use-can"
 
 type InventoryDragData = {
   inventoryItem: InventoryDndItem
@@ -61,9 +62,11 @@ export function InventoryDraggable({
   item: InventoryDndItem
   children: ReactNode
 }) {
+  const canEdit = useCan("edit")
   const { ref, isDragging } = useDraggable<InventoryDragData>({
     id: `item:${item.kind}:${item.id}`,
     data: { inventoryItem: item },
+    disabled: !canEdit,
   })
 
   return (

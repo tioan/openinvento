@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Area, type Article } from "@/utils/api/inventory"
 import { useEntryListFilter } from "@/hooks/use-entry-list-filter"
+import { useCan } from "@/hooks/use-can"
 import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 
@@ -18,6 +19,7 @@ export default function AreasPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { selectedInventory: inventory } = useSelectedInventory()
+  const canEdit = useCan("edit")
   const { viewMode, setViewMode } = useInventoryViewMode()
   const [areas, setAreas] = useState<Area[]>([])
   const [articlesWithoutArea, setArticlesWithoutArea] = useState<Article[]>([])
@@ -79,8 +81,8 @@ export default function AreasPage() {
       fullWidth
       title={t("areas.title")}
       description={t("areas.description")}
-      actions={
-        <Button onClick={() => setModal({})} disabled={!inventory}>
+      actions={canEdit &&
+        <Button onClick={() => setModal({})}>
           <Plus /> {t("areas.newArea")}
         </Button>
       }
@@ -103,8 +105,8 @@ export default function AreasPage() {
       ) : areas.length === 0 ? (
         <Empty
           title={t("areas.empty.noAreas.title")}
-          text={t("areas.empty.noAreas.text")}
-          action={() => setModal({})}
+          text={canEdit ? t("areas.empty.noAreas.text") : ""}
+          action={canEdit ? () => setModal({}) : undefined}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

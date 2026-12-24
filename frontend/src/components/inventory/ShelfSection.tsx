@@ -8,6 +8,7 @@ import {
 } from "@/components/inventory/inventory-dnd"
 import type { Article, Box, Shelf } from "@/utils/api/inventory"
 import { getBoxSummary } from "@/utils/boxes"
+import { useCan } from "@/hooks/use-can"
 import { entryListClass, type InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 
 type ShelfSectionProps = {
@@ -55,6 +56,8 @@ export function ShelfSection({
   onDeleteArticle,
 }: ShelfSectionProps) {
   const { t } = useTranslation()
+  const canEdit = useCan("edit")
+  const canDelete = useCan("delete")
   const sectionBoxes = boxes.filter((box) => box.shelf === shelf.uuid && box.parent_box === null)
   const sectionArticles = articles.filter(
     (article) => article.shelf === shelf.uuid && article.box === null,
@@ -93,7 +96,7 @@ export function ShelfSection({
             >
               <ArrowRight />
             </Button>
-            <Button
+            {canEdit && <Button
               title={t("areas.detail.renameShelf")}
               aria-label={t("areas.detail.renameShelf")}
               variant="ghost"
@@ -101,8 +104,8 @@ export function ShelfSection({
               onClick={onEditShelf}
             >
               <Pencil />
-            </Button>
-            <Button
+            </Button>}
+            {canDelete && <Button
               title={t("areas.detail.deleteShelf")}
               aria-label={t("areas.detail.deleteShelf")}
               variant="ghost"
@@ -110,7 +113,7 @@ export function ShelfSection({
               onClick={onDeleteShelf}
             >
               <Trash2 />
-            </Button>
+            </Button>}
           </div>
 
           {isOpen && (
@@ -163,7 +166,7 @@ export function ShelfSection({
                     />
                   </InventoryDraggable>
                 ))}
-                <Button
+                {canEdit && <Button
                   type="button"
                   variant="outline"
                   className={`w-full text-muted-foreground ${
@@ -181,7 +184,7 @@ export function ShelfSection({
                     <Plus className={viewMode === "compact" ? "size-4" : "size-5"} />
                   </span>
                   <span>{t("areas.detail.addArticleToShelf")}</span>
-                </Button>
+                </Button>}
               </div>
             </div>
           )}

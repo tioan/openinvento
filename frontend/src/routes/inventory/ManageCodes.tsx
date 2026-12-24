@@ -12,6 +12,7 @@ import { formatLabelCode, groupingPattern } from "@/utils/label-code"
 import CodeSheetPanel, { type CodeSheetOptions } from "@/components/inventory/CodeSheetPanel"
 import LabelPrinterPanel, { type LabelSettings } from "@/components/inventory/LabelPrinterPanel"
 import { useLabelPrinterOptions } from "@/hooks/use-label-printer-options"
+import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useTranslation } from "react-i18next"
 import { Input } from "@/components/ui/input"
@@ -49,6 +50,8 @@ type Output = "sheet" | "tape"
 export default function ManageCodes() {
     const { t } = useTranslation()
 	const navigate = useNavigate()
+	// Everybody scans. Printing codes is for those who may edit.
+	const canPrint = useCan("edit")
 
 	const [items, setItems] = useState<CodeItem[]>([])
 	const [searchQuery, setSearchQuery] = useState("")
@@ -105,9 +108,10 @@ export default function ManageCodes() {
 	}
 
 	useEffect(() => {
+		if (!canPrint) return
 		// Only for the hint before printing, so a failure just leaves it out.
 		inventoryApi.getQrCodeSettings().then(setQrSettings).catch(() => setQrSettings(null))
-	}, [])
+	}, [canPrint])
 		
 
 	// Also after printing with label codes, so codes created for the print show up in the list.
@@ -123,8 +127,8 @@ export default function ManageCodes() {
 	}, [t])
 
 	useEffect(() => {
-		void reloadItems()
-	}, [reloadItems])
+		if (canPrint) void reloadItems()
+	}, [canPrint, reloadItems])
 
 	// The entry the tape preview shows: the first selected one.
 	const firstSelectedId = selectedIds.values().next().value
@@ -146,8 +150,8 @@ export default function ManageCodes() {
 	return (
 		<BaseScreen
 			fullWidth
-			title={t("manageCodes.title")}
-			description={t("manageCodes.description")}
+			title={t(canPrint ? "manageCodes.title" : "manageCodes.scan")}
+			description={canPrint ? t("manageCodes.description") : undefined}
 		>
             <div className="mb-6 flex items-center justify-center gap-3">
                 <Button className="flex-1 py-6 mb-5" onClick={() => setIsScannerOpen(true)}>
@@ -162,7 +166,7 @@ export default function ManageCodes() {
             </div>
 			{isScannerOpen ? (
 				<ScanFlow input="camera" selectedInventory={selectedInventory} request={scanRequest} onOpen={openMatch} onClose={closeScanner} />
-			) : (
+			) : canPrint && (
 				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
 					<section className="min-w-0 rounded-xl border bg-card">
 						<div className="flex flex-wrap items-center justify-between gap-3 p-4 pb-0">
