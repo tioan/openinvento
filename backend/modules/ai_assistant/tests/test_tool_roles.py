@@ -25,6 +25,7 @@ from ..inventory_tools import (
     TOOL_ACTIONS,
     execute_inventory_tool,
     inventory_tool_specs,
+    missing_tools_note,
     offered_tools,
     tool_specs_for,
 )
@@ -174,6 +175,22 @@ class ChatTests(ToolRoleTestCase):
             with self.subTest(role=role.name):
                 [sent] = self.chat(user, {"content": "Hello"})
                 self.assertEqual({tool["function"]["name"] for tool in sent["tools"]}, OFFERED[role])
+
+    def test_the_model_is_told_what_the_role_does_not_allow(self):
+        """Otherwise it looks for a tool that isn't there: qwen3 gave no answer at all then."""
+        changes = ["creating entries", "changing or moving entries", "taking pieces", "deleting entries"]
+        refused = {InventoryRole.VIEWER: changes, InventoryRole.BORROWER: changes, InventoryRole.EDITOR: changes[-1:], InventoryRole.ADMIN: []}
+        for role, user in self.users.items():
+            with self.subTest(role=role.name):
+                [sent] = self.chat(user, {"content": "Hello"})
+                prompt = sent["messages"][0]["content"]
+                self.assertEqual([what for what in changes if what in prompt], refused[role])
+                self.assertEqual("does not allow" in prompt, role < InventoryRole.ADMIN)
+
+    def test_the_note_follows_the_switches_of_the_inventory(self):
+        InventoryRoleSettings.objects.create(inventory=self.inventory, borrowers_take_stock=True, editors_delete=True)
+        self.assertNotIn("taking pieces", missing_tools_note(self.inventory, self.users[InventoryRole.BORROWER]))
+        self.assertEqual(missing_tools_note(self.inventory, self.users[InventoryRole.EDITOR]), "")
 
     def test_a_tool_that_was_not_offered_is_refused_and_the_model_is_told(self):
         for role, user in self.users.items():
