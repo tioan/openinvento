@@ -73,6 +73,10 @@ Needs Python 3.12 or later, Node.js, and `pnpm install` in `frontend/`:
 python3 module-sdk/pack.py module-sdk/example --out dist
 ```
 
+Building can run code of the module, for example a Tailwind plugin that its style
+sheet names. Build a module of somebody else only where that does no harm, such as
+a CI job without secrets.
+
 It prints the hash of the module. The same source and the same versions of the
 packages in `frontend/pnpm-lock.yaml` always give the same hash, so a reviewer
 can compare a ZIP file with its source.
