@@ -23,8 +23,11 @@ function copyWithIncompatibleModule() {
   mkdirSync(folder)
   writeFileSync(path.join(folder, '__init__.py'), '')
   writeFileSync(path.join(folder, 'apps.py'), "raise RuntimeError('The code of a module that does not fit was loaded')\n")
+  // The version of the checkout, so that only the missing requirement is in the way. Older checkouts have no contract.
+  const contract = path.join(copy, 'modules/contract.py')
+  const apiVersion = existsSync(contract) ? Number(/^API_VERSION = (\d+)/m.exec(readFileSync(contract, 'utf8'))?.[1]) : 1
   writeFileSync(path.join(folder, 'module.json'), JSON.stringify({
-    name: incompatibleModule.name, description: 'Only for the UI tests.', uses: ['page'], api: 1, requires: [incompatibleModule.requires],
+    name: incompatibleModule.name, description: 'Only for the UI tests.', uses: ['page'], api: apiVersion, requires: [incompatibleModule.requires],
   }))
   return copy
 }

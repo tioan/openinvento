@@ -11,6 +11,10 @@ const text = (key: string, values?: Record<string, string>) => t(`settings.admin
 const notes = (key: string): string =>
   JSON.parse(readFileSync(path.join(appDirectory, `module-sdk/example/example_notes/frontend/locales/${locale.slice(0, 2)}.json`), 'utf8'))[key]
 
+/** The version of the example module, and the update of it that build-catalog.py makes. */
+const version: string = JSON.parse(readFileSync(path.join(appDirectory, 'module-sdk/example/example_notes/module.json'), 'utf8')).version
+const update = version.replace(/^(\d+)\.(\d+)\..*$/, (_, major, minor) => `${major}.${Number(minor) + 1}.0`)
+
 /** The name in the catalog, or the translated one while the frontend of the module is loaded. */
 const example = new RegExp(`^(Example notes|${notes('name')})$`)
 
@@ -87,7 +91,7 @@ test('install, use, update and remove a module from the catalog', async ({ page 
     await openModules(page)
     await expectFitsOnBoth(page)
     await install(page, example, true)
-    await expect(section(page)).toContainText(text('done', { name: 'Example notes', version: '1.0.0' }), tried)
+    await expect(section(page)).toContainText(text('done', { name: 'Example notes', version }), tried)
     await expect(section(page)).toContainText(text('nextStart'))
     await expect(page.getByRole('switch', { name: example, exact: true })).toHaveCount(0)
     await expectFitsOnBoth(page)
@@ -116,14 +120,14 @@ test('install, use, update and remove a module from the catalog', async ({ page 
     // An update says what the new version does in addition, and keeps the notes.
     await tellCatalog(page, 'index-2.json')
     await openModules(page)
-    await offered(page, example).getByRole('button', { name: text('update', { version: '1.1.0' }) }).click()
+    await offered(page, example).getByRole('button', { name: text('update', { version: update }) }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText(`${t('settings.admin.modules.uses.outbound')} ${text('newUse')}`)
     await expectFitsOnBoth(page)
     await dialog.getByRole('button', { name: text('updateConfirm'), exact: true }).click()
-    await expect(installed(page, example)).toContainText(text('stillRunning', { version: '1.0.0' }), tried)
+    await expect(installed(page, example)).toContainText(text('stillRunning', { version }), tried)
     await restart(page)
-    await expect(installed(page, example)).toContainText(text('version', { version: '1.1.0' }))
+    await expect(installed(page, example)).toContainText(text('version', { version: update }))
     await page.goto('/app/example-notes')
     await expect(page.getByRole('main')).toContainText('The chuck key is in the lid')
 
@@ -136,7 +140,7 @@ test('install, use, update and remove a module from the catalog', async ({ page 
     // Without its data. The example is there again afterwards, but empty.
     await remove(page, example, true)
     await install(page, example)
-    await expect(section(page)).toContainText(text('done', { name: 'Example notes', version: '1.0.0' }), tried)
+    await expect(section(page)).toContainText(text('done', { name: 'Example notes', version }), tried)
     await restart(page)
     await toggle(page, example, true)
     await page.goto('/app/example-notes')

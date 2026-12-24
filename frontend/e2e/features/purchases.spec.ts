@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { day, has, t } from '../support.ts'
 import { button, createArticle, expectFitsOnPhone, expectNoSidewaysScrolling, picture, takeScreenshot } from './helpers.ts'
 import { openAsMember } from './members.ts'
