@@ -182,6 +182,8 @@ def _changes(changes, field_names, attachment_names):
             yield from _attachment_changes(before or {}, after or {}, attachment_names)
         elif name == "photos":
             yield from _photo_changes(before or {}, after or {})
+        elif name == "pieces":
+            yield from _piece_changes(before or {}, after or {})
         elif name == "image":
             # Not the names of the files: nobody can open an old one, and they say nothing.
             yield {"field": name, "before": bool(before), "after": bool(after)}
@@ -232,5 +234,21 @@ def _photo_changes(before, after):
     ):
         if count:
             yield {"field": field, "count": count, "before": not now, "after": now}
+
+
+def _piece_changes(before, after):
+    for pk in {**before, **after}:
+        old, new = before.get(pk), after.get(pk)
+        item = new or old
+        about = {"label": item["serial_number"] or item["note"]}
+        if new is None or (old is None and new["in_stock"]):
+            yield {"field": "piece", **about, "before": old is not None, "after": new is not None}
+            continue
+        if old is None:
+            # It left the stock while the entry came from another inventory, which keeps the values before.
+            old = {**new, "in_stock": True}
+        for name in ("serial_number", "note", "in_stock"):
+            if old[name] != new[name]:
+                yield {"field": f"piece_{name}", **about, "before": old[name], "after": new[name]}
 
 # endregion Reading

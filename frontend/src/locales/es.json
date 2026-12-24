@@ -3644,6 +3644,12 @@
     "photoAdded": "Foto añadida",
     "photoRemoved": "Foto eliminada",
     "photoReplaced": "Foto sustituida",
+    "pieceBack": "Unidad de nuevo en existencias: {{piece}}",
+    "pieceDeleted": "Unidad eliminada: {{piece}}",
+    "pieceGone": "Unidad ya no está en existencias: {{piece}}",
+    "pieceNote": "Nota de la unidad {{piece}}: {{before}} → {{after}}",
+    "pieceRecorded": "Unidad registrada: {{piece}}",
+    "pieceSerialNumber": "Número de serie de una unidad: {{before}} → {{after}}",
     "reminderOff": "{{field}}: recordatorio desactivado",
     "reminderOn": "{{field}}: recordatorio activado",
     "sources": {

@@ -58,12 +58,14 @@ def change_stock(entry, change=0, gone=(), back=()):
         raise api_error(ApiError.PIECE_ALREADY_GONE)
     if any(pieces[pk].gone_at is None for pk in back):
         raise api_error(ApiError.PIECE_ALREADY_IN_STOCK)
+    if not (change or pieces):
+        return
     now = timezone.now()
-    entry.pieces.filter(pk__in=gone).update(gone_at=now)
-    entry.pieces.filter(pk__in=back).update(gone_at=None)
-    if change:
-        # Only these columns: saving the whole entry could undo what someone else changes at the same moment.
-        with track_entry_changes(entry):
+    with track_entry_changes(entry, ["pieces"] if pieces else []):
+        entry.pieces.filter(pk__in=gone).update(gone_at=now)
+        entry.pieces.filter(pk__in=back).update(gone_at=None)
+        if change:
+            # Only these columns: saving the whole entry could undo what someone else changes at the same moment.
             entry.quantity += change
             InventoryEntry.objects.filter(pk=entry.pk).update(quantity=entry.quantity, updated_at=now)
 
@@ -130,10 +132,11 @@ def add_pieces(entry, pieces, raise_stock=False, take_field=False):
     missing = _missing_stock(entry, len(pieces))
     if missing and not raise_stock:
         _require_room(entry, len(pieces))
-    created = [Piece.objects.create(entry=entry, **piece) for piece in pieces]
-    ArticleFieldValue.objects.filter(pk__in=[value.pk for value in field_values]).delete()
-    if missing:
-        change_stock(entry, missing - min(entry.quantity, 0))
+    with track_entry_changes(entry, ["pieces", "field_values"] if field_values else ["pieces"]):
+        created = [Piece.objects.create(entry=entry, **piece) for piece in pieces]
+        ArticleFieldValue.objects.filter(pk__in=[value.pk for value in field_values]).delete()
+        if missing:
+            change_stock(entry, missing - min(entry.quantity, 0))
     return created
 
 
@@ -146,7 +149,14 @@ def edit_piece(piece, serial_number, note):
             raise serial_number_exists(serial_number, existing)
     piece.serial_number = serial_number
     piece.note = note
-    piece.save(update_fields=("serial_number", "note"))
+    with track_entry_changes(piece.entry, ["pieces"]):
+        piece.save(update_fields=("serial_number", "note"))
+
+
+def delete_piece(piece):
+    """Delete the record of a piece for good. The stock doesn't change."""
+    with track_entry_changes(piece.entry, ["pieces"]):
+        piece.delete()
 
 
 def serial_number_exists(serial_number, piece):

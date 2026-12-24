@@ -3644,6 +3644,12 @@
     "photoAdded": "Photo ajoutée",
     "photoRemoved": "Photo supprimée",
     "photoReplaced": "Photo remplacée",
+    "pieceBack": "Exemplaire de retour en stock : {{piece}}",
+    "pieceDeleted": "Exemplaire supprimé : {{piece}}",
+    "pieceGone": "Exemplaire plus en stock : {{piece}}",
+    "pieceNote": "Note de l’exemplaire {{piece}} : {{before}} → {{after}}",
+    "pieceRecorded": "Exemplaire enregistré : {{piece}}",
+    "pieceSerialNumber": "Numéro de série d’un exemplaire : {{before}} → {{after}}",
     "reminderOff": "{{field}} : rappel désactivé",
     "reminderOn": "{{field}} : rappel activé",
     "sources": {

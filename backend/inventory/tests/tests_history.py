@@ -184,7 +184,7 @@ class AuthorTests(HistoryTestCase):
             response = self.client_of(self.ben).post(f"/api/pieces/{piece.pk}/{move}/")
             self.assertEqual(response.status_code, 200, response.data)
             self.assertEqual(self.author(), ("Ben", "app", ""))
-            self.assertEqual(self.rows()[0][1], [{"field": "quantity", "before": change[0], "after": change[1]}])
+            self.assertEqual(self.rows()[0][1][0], {"field": "quantity", "before": change[0], "after": change[1]})
 
     def test_contents_of_a_deleted_box_move_up(self):
         self.client.delete(f"/api/entries/{self.box.pk}/")

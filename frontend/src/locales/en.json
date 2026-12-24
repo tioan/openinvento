@@ -958,6 +958,12 @@
     "photoAdded": "Photo added",
     "photoRemoved": "Photo removed",
     "photoReplaced": "Photo replaced",
+    "pieceBack": "Piece back in stock: {{piece}}",
+    "pieceDeleted": "Piece deleted: {{piece}}",
+    "pieceGone": "Piece no longer in stock: {{piece}}",
+    "pieceNote": "Note of the piece {{piece}}: {{before}} → {{after}}",
+    "pieceRecorded": "Piece recorded: {{piece}}",
+    "pieceSerialNumber": "Serial number of a piece: {{before}} → {{after}}",
     "reminderOff": "{{field}}: reminder switched off",
     "reminderOn": "{{field}}: reminder switched on",
     "sources": {

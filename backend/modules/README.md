@@ -492,7 +492,9 @@ its module is disabled, so it checks that itself.
 
 Attachments and further photos are in `changes` as `attachments` and `photos`, by ID and
 only those that are new, gone or different. The name of an attachment can be personal:
-don't pass it on, and don't store it without asking.
+don't pass it on, and don't store it without asking. Pieces are there in the same way as
+`pieces`, with `serial_number`, `note` and `in_stock`. If the quantity changed together with
+them, they are part of that event.
 
 Core stores these events as the history of the entry, which members see from Editor
 up, or all of them if the inventory allows it. A module whose data not every
@@ -509,8 +511,10 @@ with track_entry_changes(entry):
     entry.save()
 ```
 
-Tags, barcodes, field values, attachments and further photos are only compared if they
-are named: `track_entry_changes(entry, ["attachments"])`.
+Tags, barcodes, field values, attachments, further photos and pieces are only compared if
+they are named: `track_entry_changes(entry, ["attachments"])`. A module from outside that
+names `pieces` lists `entry-event-pieces` under `requires`. The functions in
+`inventory/pieces.py` do it themselves.
 
 Who did it comes from the request. Only code without one names the person, with
 `entry_changes_by(user, source)`.

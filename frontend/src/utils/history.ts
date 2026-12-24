@@ -50,6 +50,13 @@ export function changeText(change: HistoryChange, t: TFunction, language: string
     const kind = (value: unknown) => t(`articles.page.attachments.kinds.${String(value)}`)
     return t(change.label ? "history.attachmentKindOf" : "history.attachmentKind", { name: change.label, before: kind(before), after: kind(after) })
   }
+  if (field === "piece") return t(after ? "history.pieceRecorded" : "history.pieceDeleted", { piece: change.label })
+  if (field === "piece_in_stock") return t(after ? "history.pieceBack" : "history.pieceGone", { piece: change.label })
+  if (field === "piece_serial_number" || field === "piece_note") {
+    return t(field === "piece_note" ? "history.pieceNote" : "history.pieceSerialNumber", {
+      piece: change.label, before: valueText(before, t, language), after: valueText(after, t, language),
+    })
+  }
   if (field === "reminder") return t(after ? "history.reminderOn" : "history.reminderOff", { field: change.label })
   return t("history.changed", {
     field: field === "field_value" ? change.label : t(`history.fields.${field}`, { defaultValue: field }),

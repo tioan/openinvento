@@ -151,8 +151,8 @@ def track_entry_changes(entry, relations=()):
     """Publish what this block changes about an entry, one event for each kind of change.
 
     Compares what is stored, because validating a change already sets some values of the entry. Tags, barcodes, field
-    values, attachments and further photos are only compared if they are named in relations, because that takes a query
-    each. Inside of a block for the same entry, another one does nothing, so that each change is published once.
+    values, attachments, further photos and pieces are only compared if they are named in relations, because that takes
+    a query each. Inside of a block for the same entry, another one does nothing, so that each change is published once.
     """
     if entry.pk in _tracked.get():
         yield
@@ -169,9 +169,14 @@ def track_entry_changes(entry, relations=()):
         for name, value in after.items():
             if value != before[name]:
                 values = (before[name], value)
-                if name in _FILES:
+                if name in _ITEMS:
                     values = _differences(*values)
                 by_kind.setdefault(_KIND_OF_FIELD.get(name, UPDATED), {})[name] = values
+        if "pieces" in by_kind.get(UPDATED, {}) and QUANTITY_CHANGED in by_kind:
+            # A piece that comes or goes with the stock is one change, not two.
+            by_kind[QUANTITY_CHANGED]["pieces"] = by_kind[UPDATED].pop("pieces")
+            if not by_kind[UPDATED]:
+                del by_kind[UPDATED]
         moved = before["inventory"] != after["inventory"]
         for kind, changes in by_kind.items():
             _publish(kind, entry, changes, before["inventory"]["id"] if moved else None)
@@ -206,9 +211,15 @@ _RELATIONS = {
     "photos": lambda entry: {
         str(pk): {"is_public": is_public} for pk, is_public in entry.photos.values_list("pk", "is_public")
     },
+    "pieces": lambda entry: {
+        str(piece.pk): {
+            "serial_number": piece.serial_number, "note": piece.note, "in_stock": piece.gone_at is None,
+        }
+        for piece in entry.pieces.all()
+    },
 }
 # An entry can have many of these, so a change only names those it is about.
-_FILES = {"attachments", "photos"}
+_ITEMS = {"attachments", "photos", "pieces"}
 
 
 def _stored_values(entry, relations):

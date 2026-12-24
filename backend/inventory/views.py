@@ -124,6 +124,7 @@ from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
 from .pieces import (
     add_pieces,
+    delete_piece,
     edit_piece,
     field_serial_numbers,
     find_serial_numbers,
@@ -932,7 +933,7 @@ class PieceView(PiecesAPIView):
 
     def delete(self, request, piece_uuid):
         """Delete the record of a piece for good. The stock doesn't change."""
-        self.get_piece(piece_uuid).delete()
+        delete_piece(self.get_piece(piece_uuid))
         return Response(status=204)
 
 
