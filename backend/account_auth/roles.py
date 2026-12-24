@@ -196,6 +196,19 @@ def require_other_admin(inventory, user):
         raise api_error(ApiError.LAST_INVENTORY_ADMIN)
 
 
+def sso_members(inventory):
+    """The pks of the members who log in through single sign-on."""
+    return set(
+        inventory.memberships.filter(customuser__oidc_identities__isnull=False).values_list("customuser", flat=True)
+    )
+
+
+def require_role_by_hand(inventory, user):
+    """Refuse to change a role that the single sign-on groups would set back at the next login."""
+    if inventory.oidc_sets_roles and user.oidc_identities.exists():
+        raise api_error(ApiError.MANAGED_ROLE_FORBIDDEN)
+
+
 def change_role(inventory, user, role):
     """Change the role of a member. Whoever calls it has checked that an Admin stays."""
     Membership.objects.filter(inventory=inventory, customuser=user).update(role=role)

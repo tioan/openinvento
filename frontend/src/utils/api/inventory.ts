@@ -281,6 +281,8 @@ export type InventoryUser = {
   // Only in member lists: false for members the single sign-on group sync manages.
   removable?: boolean
   role?: InventoryRole
+  // The role comes from a single sign-on group, so nobody can change it here.
+  role_from_group?: boolean
   // Only for Admins.
   things?: MemberThing[]
 }
@@ -299,7 +301,7 @@ export type RoleSettings = {
 export type InventoryWithoutAdmin = {
   uuid: string
   name: string
-  members: { uuid: string; username: string; name: string; role: InventoryRole }[]
+  members: { uuid: string; username: string; name: string; role: InventoryRole; role_from_group: boolean }[]
 }
 
 export type InventoryMembership = {

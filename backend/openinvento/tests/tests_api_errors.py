@@ -33,6 +33,7 @@ REQUIRED_CODES = (
     "target_not_allowed", "target_unresolvable", "cannot_remove_own_admin", "cannot_delete_own_account",
     "last_admin_required", "invalid_module_list", "module_unavailable", "release_info_unavailable",
     "invites_disabled", "managed_members_forbidden",
+    "managed_role_forbidden",
 )
 
 

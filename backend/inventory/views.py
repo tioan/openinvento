@@ -43,6 +43,8 @@ from account_auth.roles import (
     note_asked,
     remove_member,
     require_other_admin,
+    require_role_by_hand,
+    sso_members,
 )
 from account_auth.serializers import UserSerializer
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
@@ -281,11 +283,7 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
         inventory = self.get_inventory(request, inventory_uuid)
         is_admin = may(request.user, inventory, "admin")
         # In a managed inventory the sync owns the members that log in through single sign-on.
-        sso_members = (
-            set(inventory.memberships.filter(customuser__oidc_identities__isnull=False).values_list("customuser", flat=True))
-            if inventory.oidc_managed
-            else set()
-        )
+        managed = sso_members(inventory) if inventory.oidc_managed else set()
         things = things_of_members(inventory.pk) if is_admin else {}
         available_users = (
             CustomUser.objects.exclude(inventories=inventory).order_by("name", "username")
@@ -298,8 +296,10 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
             "members": [
                 {
                     **self.describe(membership, for_admin=is_admin),
-                    "removable": membership.customuser_id not in sso_members
+                    "removable": membership.customuser_id not in managed
                     and (is_admin or membership.customuser_id == request.user.pk),
+                    # The groups of the provider set it again at the next login.
+                    "role_from_group": inventory.oidc_sets_roles and membership.customuser_id in managed,
                     # What depends on this member, for the question before their role is lowered.
                     **({"things": things.get(membership.customuser_id, [])} if is_admin else {}),
                 }
@@ -336,6 +336,7 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
             # Somebody else can have changed the role of the user at the same moment.
             self.require_role(inventory)
             membership = get_object_or_404(inventory.memberships.select_related("customuser"), customuser__uuid=user_uuid)
+            require_role_by_hand(inventory, membership.customuser)
             if role < InventoryRole.ADMIN:
                 require_other_admin(inventory, membership.customuser)
             change_role(inventory, membership.customuser, role)

@@ -112,6 +112,7 @@ class ApiError(Enum):
     # Inventories and uploads
     INVITES_DISABLED = (403, "Inventory user invites are disabled.")
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")
+    MANAGED_ROLE_FORBIDDEN = (403, "The role of this member comes from a single sign-on group.")
     FILE_TOO_LARGE = (400, "The file is too large.")
 
     # Loans and reservations

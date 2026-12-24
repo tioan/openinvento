@@ -39,7 +39,8 @@
     "tooManyRequests": "Too many requests. Please try again later.",
     "tooManyRequestsIn": "Too many requests. Try again in {{seconds}} seconds.",
     "roleInsufficient": "Your role doesn't allow this. It needs {{role}}.",
-    "lastInventoryAdmin": "The inventory needs at least one Admin while it has other members. Make somebody else Admin first."
+    "lastInventoryAdmin": "The inventory needs at least one Admin while it has other members. Make somebody else Admin first.",
+    "managedRoleForbidden": "The role of this member comes from a single sign-on group. Change the groups at the identity provider."
   },
   "areas": {
     "areaName": "Area name",
@@ -3606,8 +3607,10 @@
       "select": "New Admin of {{name}}",
       "choose": "Choose a member",
       "save": "Make Admin",
-      "failed": "The Admin could not be set."
+      "failed": "The Admin could not be set.",
+      "fromGroups": "The roles here come from single sign-on groups. Add somebody to a group with the Admin role at the identity provider."
     },
+    "fromGroups": "Their roles come from their groups, too, and are set again at every login.",
     "pageRefused": "Your role doesn't allow this page."
   }
 }

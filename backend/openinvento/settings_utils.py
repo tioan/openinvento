@@ -82,8 +82,15 @@ def networks_env(name):
     return tuple(networks)
 
 
+# The names of the roles in an inventory. The settings can't import the models (account_auth.models.ROLE_NAMES).
+INVENTORY_ROLES = ("viewer", "borrower", "editor", "admin")
+
+
 def group_inventories_env(name):
-    """Parse the explicit group mapping, a JSON object {"<group>": "<inventory uuid>"}.
+    """Parse the explicit group mapping: a JSON object {"<group>": "<inventory uuid>"}.
+
+    A group can also give its members a role: {"<group>": {"inventory": "<uuid>", "role": "borrower"}}.
+    Returns ({group: inventory uuid}, {group: role}), the second one only with the groups that have a role.
 
     JSON because group names may contain commas, "=" or ":". Any invalid entry stops the start:
     dropping it would release the inventory it protects, and a typo must never bind an
@@ -91,25 +98,43 @@ def group_inventories_env(name):
     """
     raw_value = os.getenv(name, "").strip()
     if not raw_value:
-        return {}
+        return {}, {}
     try:
         value = json.loads(raw_value, object_pairs_hook=lambda pairs: _reject_repeated_keys(name, pairs))
     except json.JSONDecodeError as exc:
         raise ImproperlyConfigured(f"{name} is not valid JSON: {exc}") from exc
     if not isinstance(value, dict):
         raise ImproperlyConfigured(f"{name} must be a JSON object of group names to inventory UUIDs.")
-    mapping, inventories = {}, set()
-    for group, inventory in value.items():
+    mapping, roles = {}, {}
+    for group, target in value.items():
+        inventory, role = _inventory_and_role(name, group, target)
         try:
-            inventory = str(uuid.UUID(str(inventory)))
+            mapping[group] = str(uuid.UUID(str(inventory)))
         except ValueError as exc:
             raise ImproperlyConfigured(f"{name}: {inventory!r} for group {group!r} is not an inventory UUID.") from exc
-        # Two groups for one inventory would rebind it on every login.
-        if inventory in inventories:
-            raise ImproperlyConfigured(f"{name} maps inventory {inventory} to more than one group ({group!r}).")
-        inventories.add(inventory)
-        mapping[group] = inventory
-    return mapping
+        if role is not None:
+            roles[group] = role
+    with_role = {mapping[group] for group in roles}
+    for group, inventory in mapping.items():
+        # Otherwise it would be unclear who decides about the role of somebody who is in both groups.
+        if group not in roles and inventory in with_role:
+            raise ImproperlyConfigured(
+                f"{name}: another group of inventory {inventory} has a role, so group {group!r} needs one, too."
+            )
+    return mapping, roles
+
+
+def _inventory_and_role(name, group, target):
+    if not isinstance(target, dict):
+        return target, None
+    unknown = sorted(set(target) - {"inventory", "role"})
+    if unknown:
+        raise ImproperlyConfigured(f"{name}: unknown key {unknown[0]!r} for group {group!r}.")
+    if "role" in target and target["role"] not in INVENTORY_ROLES:
+        raise ImproperlyConfigured(
+            f"{name}: {target['role']!r} for group {group!r} is not a role. Use one of {', '.join(INVENTORY_ROLES)}."
+        )
+    return target.get("inventory"), target.get("role")
 
 
 def _reject_repeated_keys(name, pairs):
