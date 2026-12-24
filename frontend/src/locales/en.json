@@ -3594,7 +3594,7 @@
       },
       "only_admins_publish": {
         "label": "Only Admins make things public",
-        "description": "Collections, the sales page and contact pages. Otherwise Editors can too. Closing something is always possible."
+        "description": "Collections, the sales page and contact pages. Otherwise Editors can too. Closing something is always possible. Editors still fill what is public already."
       },
       "publicThings_one": "{{count}} thing is public that doesn't belong to an Admin. The switch doesn't close it:",
       "publicThings_other": "{{count}} things are public that don't belong to an Admin. The switch doesn't close them:",

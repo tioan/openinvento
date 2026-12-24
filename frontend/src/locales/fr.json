@@ -3594,7 +3594,7 @@
       },
       "only_admins_publish": {
         "label": "Seuls les administrateurs rendent public",
-        "description": "Collections, page de vente et pages de contact. Sinon, les éditeurs aussi. Fermer reste toujours possible."
+        "description": "Collections, page de vente et pages de contact. Sinon, les éditeurs aussi. Fermer reste toujours possible. Les éditeurs continuent de compléter ce qui est déjà public."
       },
       "publicThings_one": "{{count}} élément est public et n'appartient pas à un administrateur. Le réglage ne le ferme pas :",
       "publicThings_other": "{{count}} éléments sont publics et n'appartiennent pas à un administrateur. Le réglage ne les ferme pas :",

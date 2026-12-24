@@ -3594,7 +3594,7 @@
       },
       "only_admins_publish": {
         "label": "Solo los administradores hacen algo público",
-        "description": "Colecciones, la página de ventas y páginas de contacto. Si no, también los editores. Cerrar algo siempre es posible."
+        "description": "Colecciones, la página de ventas y páginas de contacto. Si no, también los editores. Cerrar algo siempre es posible. Los editores siguen añadiendo contenido a lo que ya es público."
       },
       "publicThings_one": "{{count}} elemento es público y no pertenece a un administrador. El ajuste no lo cierra:",
       "publicThings_other": "{{count}} elementos son públicos y no pertenecen a un administrador. El ajuste no los cierra:",

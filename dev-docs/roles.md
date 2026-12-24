@@ -34,6 +34,7 @@ Some modules have a switch of their own, for example who starts a stocktake.
 - **404 for others, 403 for members.** Whoever isn't a member doesn't learn that an inventory exists. A member whose role isn't enough gets `role_insufficient`, with `role` and `required` in `params`.
 - **Giving back needs only `read`.** Otherwise somebody whose role was lowered would be stuck with a loan.
 - **Switching off what is public never needs `publish`.** It must always be possible to close something.
+- **`publish` is about opening something, not about filling it.** With `only_admins_publish`, an Editor still adds entries to a collection that is public, sets the tags of its rule, or offers an article on a public sales page, and visitors see that.
 - **A Borrower who takes pieces can undo it**, but not add any. So the server remembers for an hour what this person took (`StockTaken`).
 - **The last Admin stays.** Demoting, removing or leaving is refused with `last_inventory_admin` while there are other members. An account that can't sign in counts as none. It can still happen that no Admin is left, because an account was deleted or single sign-on took the role away. Then an instance administrator names one of the members, without seeing any entry.
 - **Instance administrators have no role from that.** What they see of an inventory depends on their membership, as for everybody.
