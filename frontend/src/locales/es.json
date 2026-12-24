@@ -210,9 +210,23 @@
       },
       "backToArea": "Volver al área",
       "confirmDelete": "¿Eliminar {{name}}?",
+      "copyHint": "Esta es la copia. Ajústala y guárdala, o elimínala para volver al original.",
+      "copyHintKeep": "Esta es la copia. Ajústala y guárdala.",
+      "copyName": "{{name}} (copia)",
       "delete": "Eliminar",
+      "deleteCopy": "Eliminar copia",
+      "duplicate": "Duplicar",
+      "duplicatePhotos": {
+        "description": "Este artículo tiene más fotos. La foto principal siempre se copia.",
+        "title": "Duplicar {{name}}",
+        "with": "Copiar las demás fotos",
+        "withHint": "En la copia no son públicas hasta que las muestres.",
+        "without": "Omitir las demás fotos",
+        "withoutHint": "Para fotos que solo muestran esta unidad, como arañazos, un número de serie o un recibo."
+      },
       "errors": {
         "delete": "No se pudo eliminar el artículo.",
+        "duplicate": "No se pudo duplicar el artículo.",
         "load": "No se pudo cargar el artículo.",
         "noInventory": "Selecciona un inventario antes de guardar el artículo.",
         "save": "No se pudo guardar el artículo.",
@@ -477,6 +491,10 @@
     "fields": "campos",
     "generalField": "Campo general",
     "generalFields": "Campos generales",
+    "icon": "Icono predeterminado",
+    "iconHint": "Los nuevos artículos de esta categoría empiezan con este icono. Los artículos existentes no cambian.",
+    "iconNone": "Sin icono predeterminado",
+    "iconRemove": "Quitar icono",
     "inventory": "Inventario",
     "key": "Clave",
     "label": "Etiqueta",
@@ -963,6 +981,17 @@
     }
   },
   "moduleFailed": "El módulo «{{name}}» tiene un problema y no puede mostrar esto.",
+  "printContents": {
+    "action": "Imprimir contenido",
+    "description": "Crea un PDF con el nombre y el código QR, seguidos de todo lo que hay guardado aquí.",
+    "error": "No se pudo crear la lista de contenido.",
+    "firstLevelOnly": "Solo el primer nivel",
+    "firstLevelOnlyHint": "Muestra las cajas y los estantes, pero no su contenido.",
+    "generating": "Creando…",
+    "shelf": "Imprimir el contenido de {{name}}",
+    "submit": "Crear PDF",
+    "title": "Imprimir contenido: {{name}}"
+  },
   "publicpage": {
     "card": {
       "title": "Página de contacto pública",
@@ -1244,6 +1273,10 @@
         }
       }
     },
+    "reports": {
+      "description": "Muestra las entradas que requieren atención, por ejemplo artículos sin imagen, categoría o ubicación.",
+      "name": "Informes"
+    },
     "sales": {
       "name": "Ventas",
       "description": "Marca artículos como en venta, con un precio y las unidades que se conservan, y registra lo que se ha vendido. En una página pública, las personas sin cuenta pueden ver las ofertas y solicitarlas."
@@ -1352,6 +1385,22 @@
     "back": "Volver a la página de inicio",
     "message": "Algo salió mal.",
     "title": "Error"
+  },
+  "reports": {
+    "incomplete": {
+      "description": "Artículos y cajas a los que todavía les falta información.",
+      "empty": "Aquí no falta nada.",
+      "missing": {
+        "category": "Sin categoría",
+        "image": "Sin imagen",
+        "location": "Sin ubicación"
+      },
+      "title": "Entradas incompletas"
+    },
+    "loadError": "No se pudo cargar el informe.",
+    "loading": "Cargando informe...",
+    "pageDescription": "Encuentra las entradas que requieren atención.",
+    "showMore": "Mostrar más"
   },
   "save": "Guardar",
   "saving": "Guardando",

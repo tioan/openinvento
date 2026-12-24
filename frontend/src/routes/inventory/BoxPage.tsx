@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Pencil, Plus } from "lucide-react"
+import { ArrowLeft, Pencil, Plus, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
@@ -8,6 +8,7 @@ import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
 import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
+import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { useEntryListFilter, withAncestors } from "@/hooks/use-entry-list-filter"
@@ -54,6 +55,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   const [editedBox, setEditedBox] = useState<Box | null>(null)
   const [location, setLocation] = useState<BoxLocation | null>(null)
   const [boxPendingDeletion, setBoxPendingDeletion] = useState<Box | null>(null)
+  const [printOpen, setPrintOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [tags, setTags] = useState<Tag[]>([])
   const [selectedTags, setSelectedTags] = useState<string[]>([])
@@ -194,6 +196,10 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
               <Plus />
               {t("areas.detail.actions.box")}
             </Button>
+            <Button variant="outline" onClick={() => setPrintOpen(true)}>
+              <Printer />
+              {t("printContents.action")}
+            </Button>
             <Button variant="outline" onClick={() => setIdentifierOpen(true)}>
               <Pencil /> 
               {t("boxes.editIdentifier")}
@@ -257,7 +263,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
         <EntryHistoryCard entryUuid={box.uuid} createdAt={box.created_at} updatedAt={box.updated_at} className="mt-4" />
       </>}
-      {box?.area && !identifierOpen && !createOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
+      {box?.area && !identifierOpen && !createOpen && !printOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
       {box && (
         <InventoryModal
           title={t("boxes.identifierTitle")}
@@ -337,6 +343,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
         </InventoryModal>
       )}
 
+      <PrintContentsDialog container={printOpen ? box : null} onClose={() => setPrintOpen(false)} />
     </section>
   )
 }

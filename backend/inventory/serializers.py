@@ -481,6 +481,13 @@ class MoveSerializer(serializers.Serializer):
     expected_parent = serializers.UUIDField(allow_null=True, required=False)
 
 
+class DuplicateEntrySerializer(serializers.Serializer):
+    # The name of the copy. Without it, " (copy)" is added to the name of the original.
+    name = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    # Whether the copy gets the further photos too. The image always comes along.
+    photos = serializers.BooleanField(default=False)
+
+
 class ArticleCategorySerializer(InventoryScopedSerializer):
     category_fields = serializers.SerializerMethodField()
     # Declared here so lowercase input is accepted and stored in uppercase (validate_prefix).
@@ -488,7 +495,7 @@ class ArticleCategorySerializer(InventoryScopedSerializer):
 
     class Meta:
         model = ArticleCategory
-        fields = ("uuid", "identifier", "inventory", "created_at", "updated_at", "name", "prefix", "category_fields")
+        fields = ("uuid", "identifier", "inventory", "created_at", "updated_at", "name", "prefix", "icon", "category_fields")
         read_only_fields = ("uuid", "identifier", "created_at", "updated_at")
 
     def validate_prefix(self, value):
@@ -602,7 +609,11 @@ class ArticleAttachmentSerializer(serializers.ModelSerializer):
         return name
 
     def get_size(self, obj):
-        return obj.file.size if obj.file else None
+        try:
+            return obj.file.size if obj.file else None
+        except FileNotFoundError:
+            # One file that is gone must not hide the others.
+            return None
 
     def get_url(self, obj):
         """Where to open the attachment: the file on this server, or the link."""
