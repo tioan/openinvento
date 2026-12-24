@@ -590,11 +590,13 @@
       "create": "Erreur lors de la création du prêt.",
       "inventoryLoad": "Erreur lors du chargement des éléments de l’inventaire.",
       "load": "Erreur lors du chargement des prêts.",
+      "photos": "Le retour est enregistré, mais pas toutes les photos. Vous pouvez les ajouter de nouveau dans vos prêts.",
       "return": "Erreur lors du marquage du prêt comme rendu.",
       "loadReservations": "Erreur lors du chargement des réservations.",
       "reserve": "Erreur lors de la réservation.",
       "lend": "Erreur lors du prêt de la réservation.",
       "cancel": "Erreur lors de l’annulation de la réservation.",
+      "returnNote": "Tout n'a pas pu être enregistré. Veuillez réessayer.",
       "settings": "Erreur lors de l’enregistrement du paramètre.",
       "codes": {
         "entry_not_available": "Cet élément est prêté ou réservé pendant cette période.",
@@ -638,6 +640,24 @@
     "quantity": "Quantité",
     "returned": "Rendu le {{date}}",
     "returning": "Retour en cours...",
+    "returnNote": {
+      "add": "Ajouter une note ou des photos",
+      "addFor": "Ajouter une note ou des photos : {{name}}",
+      "addPhotos": "Ajouter des photos",
+      "dialog": "Retour avec une note",
+      "edit": "Note et photos du retour",
+      "editFor": "Note et photos du retour : {{name}}",
+      "hint": "{{count}} photos au maximum. Les autres membres ne voient la note et les photos que tant qu'un problème de ce retour est ouvert.",
+      "label": "Note du retour",
+      "noteFor": "Note sur le retour de {{name}}",
+      "optional": "Les deux sont facultatifs. Vous pouvez aussi les ajouter plus tard dans vos prêts.",
+      "photoOf": "Photo de {{name}}",
+      "placeholder": "Qu'avez-vous remarqué ? Par exemple l'état ou des pièces manquantes",
+      "removePhoto": "Supprimer la photo de {{name}}",
+      "returnWith": "Rendre avec une note : {{name}}",
+      "unreadable": "Cette image ne convient pas. Choisissez un fichier JPEG ou PNG.",
+      "withNote": "Avec note"
+    },
     "saving": "Enregistrement…",
     "title": "Prêts",
     "unknownItem": "Élément de l’inventaire",
@@ -660,6 +680,8 @@
       "bySomeone": "réservé par un autre membre"
     },
     "settings": {
+      "askOnReturn": "Demander à chaque retour",
+      "askOnReturnHint": "À chaque retour, une fenêtre demande une note et des photos. Sinon, un seul geste suffit et « Avec note » ouvre la fenêtre.",
       "reminderDays_one": "{{count}} jour avant",
       "reminderDays_other": "{{count}} jours avant",
       "reminders": "Rappels",
@@ -2520,7 +2542,26 @@
       "none": "Il n'y a aucune collection modifiable dans cet inventaire.",
       "title": "Ajouter à une collection"
     },
+    "below": {
+      "create": "Créer ici",
+      "newName": "Nom d’une nouvelle collection",
+      "private": "Privée",
+      "privateHint": "Les visiteurs de la vue publique ne voient pas les entrées de ces collections privées : {{names}}",
+      "takeOut": "Sortir {{name}} de cette collection",
+      "title": "Collections dans celle-ci"
+    },
+    "fromCollection": "De {{name}}",
     "newPublicHint": "Dans cet inventaire, les nouvelles collections sont publiques : toute personne ayant le lien peut les voir. Vous pourrez ensuite la rendre privée.",
+    "owners": {
+      "assign": "Attribuer",
+      "confirm": "Faire de {{user}} le propriétaire de « {{name}} » ? La collection devient privée jusqu’à ce que le nouveau propriétaire la rende de nouveau publique.",
+      "description": "En tant qu’administrateur de cette instance, vous pouvez attribuer un nouveau propriétaire à toute collection, même dans les inventaires dont vous n’êtes pas membre.",
+      "empty": "Aucune collection sur cette instance pour l’instant.",
+      "newOwner": "Nouveau propriétaire de {{name}}",
+      "none": "Pas de propriétaire",
+      "open": "Attribuer les propriétaires",
+      "title": "Propriétaires des collections"
+    },
     "pageDescription": "Des articles et des boîtes regroupés au-delà des emplacements, par ex. « Outils électriques » ou « Matériel de camping ».",
     "loading": "Chargement des collections…",
     "empty": "Aucune collection dans cet inventaire pour l’instant.",
@@ -2531,6 +2572,15 @@
     "name": "Nom",
     "description": "Description",
     "create": "Créer la collection",
+    "partOf": "Fait partie de",
+    "partOfHint": "La collection parente affiche alors aussi les entrées de celle-ci.",
+    "partOfNone": "Aucune autre collection",
+    "rule": {
+      "hint": "Tous les articles et boîtes ayant une de ces étiquettes font aussi partie de la collection, même s’ils la reçoivent plus tard.",
+      "label": "Entrées par étiquette",
+      "shown": "Contient tout ce qui a l’étiquette :",
+      "through": "Par étiquette : {{tags}}"
+    },
     "saving": "Enregistrement…",
     "notFound": "Collection introuvable",
     "back": "Retour aux collections",
@@ -2567,12 +2617,18 @@
     "delete": "Supprimer la collection",
     "deleteConfirm": "Supprimer la collection « {{name}} » ? Les entrées elles-mêmes sont conservées.",
     "card": {
+      "byRule": "L’entrée est dans cette collection à cause de son étiquette. Retirez l’étiquette pour l’en sortir.",
       "none": "Aucune collection dans cet inventaire pour l’instant.",
       "create": "En créer une",
       "open": "Ouvrir",
-      "readOnly": "Seul le propriétaire peut modifier cette collection."
+      "readOnly": "Seul le propriétaire peut modifier cette collection.",
+      "throughTag": "par étiquette"
     },
     "public": {
+      "aboveHint": "Ses entrées apparaissent alors aussi dans la collection publique « {{name}} », dont celle-ci fait partie.",
+      "ruleConfirm": "Cette collection est publique. Toute personne disposant du lien verra le nom et la photo de toutes les entrées qui ont maintenant une des étiquettes. Continuer ?",
+      "ruleOwner": "Les entrées qui reçoivent une de ces étiquettes plus tard restent masquées dans la vue publique jusqu’à ce que le propriétaire les affiche.",
+      "ruleShared": "Attribuer une de ses étiquettes à une entrée rend aussi publics son nom et sa photo.",
       "title": "Vue publique",
       "badge": "Publique",
       "enable": "Partager par un lien public",
@@ -2692,6 +2748,13 @@
       }
     },
     "errors": {
+      "assignOwner": "Impossible d’attribuer le propriétaire.",
+      "collection_entry_by_rule": "L’entrée est dans la collection à cause de son étiquette. Retirez plutôt l’étiquette de l’entrée.",
+      "collection_parent_loop": "Une collection ne peut pas faire partie d’elle-même ni d’une collection qu’elle contient.",
+      "collection_parent_read_only": "Vous ne pouvez pas modifier la collection dont celle-ci doit faire partie.",
+      "collection_parent_wrong_inventory": "Une collection ne peut faire partie que d’une collection du même inventaire.",
+      "collection_tag_wrong_inventory": "Les étiquettes doivent appartenir à l’inventaire de la collection.",
+      "collection_too_deep": "Les collections peuvent être imbriquées sur 5 niveaux au maximum.",
       "load": "Impossible de charger les collections.",
       "loadOne": "Impossible de charger la collection.",
       "candidates": "Impossible de charger les articles et les boîtes de l'inventaire.",

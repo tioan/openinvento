@@ -147,7 +147,8 @@ class RecordingTests(PiecesTestCase):
                          [[{"uuid": str(lamp.pk), "name": "Lamp", "type": "article"}], []])
 
     def test_the_same_number_in_the_field_of_a_box_is_a_hint(self):
-        box = InventoryEntry.objects.create(inventory=self.inventory, name="Toolbox", type="box")
+        area = InventoryEntry.objects.create(inventory=self.inventory, name="Cellar", type="area")
+        box = InventoryEntry.objects.create(inventory=self.inventory, name="Toolbox", type="box", parent=area)
         field = CategoryField.objects.create(
             inventory=self.inventory, key="serial_number", label="Serial number", field_type="text",
         )

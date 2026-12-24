@@ -529,13 +529,23 @@
     },
     "articles": "Articles",
     "back": "Back to the collections",
+    "below": {
+      "create": "Create here",
+      "newName": "Name of a new collection",
+      "private": "Private",
+      "privateHint": "Visitors of the public view don’t see the entries of these private collections: {{names}}",
+      "takeOut": "Take {{name}} out of this collection",
+      "title": "Collections in this one"
+    },
     "boxes": "Boxes",
     "cancel": "Cancel",
     "card": {
+      "byRule": "The entry is in this collection because of its tag. Remove the tag to take it out.",
       "create": "Create one",
       "none": "No collections in this inventory yet.",
       "open": "Open",
-      "readOnly": "Only the owner can change this collection."
+      "readOnly": "Only the owner can change this collection.",
+      "throughTag": "by tag"
     },
     "create": "Create collection",
     "delete": "Delete collection",
@@ -550,8 +560,10 @@
     "errors": {
       "addEntry": "The entry could not be added.",
       "addKit": "The kit couldn't be added.",
+      "assignOwner": "The owner could not be assigned.",
       "candidates": "The articles and boxes of the inventory could not be loaded.",
       "collection_deciders_only": "Only the people who decide on requests can do this.",
+      "collection_entry_by_rule": "The entry is in the collection because of its tag. Remove the tag from the entry instead.",
       "collection_entry_not_found": "The entry doesn't exist or isn't accessible.",
       "collection_entry_type": "Only articles and boxes can be in a collection.",
       "collection_entry_wrong_inventory": "Entries must belong to the collection's inventory.",
@@ -559,6 +571,9 @@
       "collection_kit_not_found": "One of the kits doesn't exist any more, is empty or belongs to another inventory.",
       "collection_owner_not_member": "The new owner must be a member of the inventory.",
       "collection_owner_only": "Only the owner of the collection can do this.",
+      "collection_parent_loop": "A collection can’t be part of itself or of a collection below it.",
+      "collection_parent_read_only": "You can’t change the collection that this one should be part of.",
+      "collection_parent_wrong_inventory": "A collection can only be part of one from the same inventory.",
       "collection_read_only": "Only the owner can change this collection. Without an owner, a member has to take it over first.",
       "collection_request_all_or_nothing": "The visitor needs everything together.",
       "collection_request_closed": "The request was already decided, withdrawn or is over.",
@@ -567,6 +582,8 @@
       "collection_request_period_taken": "It isn't free on these days, or not in this quantity. Try other days.",
       "collection_requests_full": "This collection can't take any more requests at the moment. Try again later.",
       "collection_requests_unavailable": "Requests need a public collection and the loans module.",
+      "collection_tag_wrong_inventory": "The tags must belong to the collection’s inventory.",
+      "collection_too_deep": "Collections can be nested at most 5 levels deep.",
       "cover": "The cover image could not be changed.",
       "create": "The collection could not be created.",
       "decide": "The answer could not be saved.",
@@ -593,6 +610,7 @@
       "manufacturerHint_one": "{{count}} manufacturer in the entries visitors see",
       "manufacturerHint_other": "{{count}} manufacturers in the entries visitors see"
     },
+    "fromCollection": "From {{name}}",
     "kits": {
       "add": "Add the kit",
       "contents": "Contains: {{items}}",
@@ -621,11 +639,25 @@
       "showHint": "Visitors also see the price of entries that are for sale, as long as the sales page is public. If it takes requests, they can say that they’re interested. That opens the sales page, so they get its link too."
     },
     "ownedBy": "Owner: {{name}}",
+    "owners": {
+      "assign": "Assign",
+      "confirm": "Make {{user}} the owner of “{{name}}”? The collection becomes private until the new owner makes it public again.",
+      "description": "As an administrator of this instance you can give any collection a new owner, also in inventories you are not a member of.",
+      "empty": "There are no collections on this instance yet.",
+      "newOwner": "New owner of {{name}}",
+      "none": "No owner",
+      "open": "Assign owners",
+      "title": "Owners of collections"
+    },
     "ownership": "Owner and editing",
     "pageDescription": "Articles and boxes grouped across locations, e.g. \"Power tools\" or \"Camping gear\".",
+    "partOf": "Part of",
+    "partOfHint": "The collection above then also shows the entries of this one.",
+    "partOfNone": "No other collection",
     "pickEntry": "Pick an article or box",
     "pickMember": "Pick a member",
     "public": {
+      "aboveHint": "Its entries then also show in the public collection “{{name}}”, which this one is part of.",
       "addHint": "This collection is public: the name and photo of entries you add are visible to anyone with the link.",
       "available": "Available",
       "badge": "Public",
@@ -645,6 +677,9 @@
       "modeConfirm": "Let all members edit it?",
       "notFound": "This collection isn't available",
       "notFoundHint": "The link is wrong, or the collection is no longer public.",
+      "ruleConfirm": "This collection is public. The name and photo of every entry that has one of the tags now become visible to anyone with the link. Continue?",
+      "ruleOwner": "Entries that get one of these tags later stay hidden in the public view until the owner shows them.",
+      "ruleShared": "Setting one of its tags on an entry also publishes the entry’s name and photo.",
       "search": "Search this collection",
       "sharedWarning": "All members of the inventory can edit this collection. Any member who adds an entry makes its name and photo public.",
       "show": "Show {{name}} in the public view",
@@ -748,6 +783,12 @@
       "transferHint": "The new owner also sees the loan requests with the visitors' contact details."
     },
     "retry": "Try again",
+    "rule": {
+      "hint": "All articles and boxes with one of these tags belong to the collection as well, also ones that get the tag later.",
+      "label": "Entries by tag",
+      "shown": "Contains everything with the tag:",
+      "through": "By tag: {{tags}}"
+    },
     "save": "Save",
     "saving": "Saving…",
     "takeOver": "Take over",
@@ -1116,10 +1157,12 @@
       "lend": "Error during lending out the reservation.",
       "load": "Error during loading loans.",
       "loadReservations": "Error during loading reservations.",
+      "photos": "It is returned, but not every photo could be saved. You can add the photos again in your loans.",
       "problemLoad": "Error during loading the open problems.",
       "reserve": "Error during creating a reservation.",
       "resolve": "Error during saving. Please try again.",
       "return": "Error during marking the loan as returned.",
+      "returnNote": "Not everything could be saved. Please try again.",
       "settings": "Error during saving the setting."
     },
     "feed": {
@@ -1202,6 +1245,24 @@
       "startsOn": "First day",
       "title": "Reservations"
     },
+    "returnNote": {
+      "add": "Add note or photos",
+      "addFor": "Add note or photos: {{name}}",
+      "addPhotos": "Add photos",
+      "dialog": "Return with a note",
+      "edit": "Note and photos of the return",
+      "editFor": "Note and photos of the return: {{name}}",
+      "hint": "At most {{count}} photos. Other members only see the note and the photos while a problem from this return is open.",
+      "label": "Return note",
+      "noteFor": "Note on the return of {{name}}",
+      "optional": "Both are optional. You can also add them later in your loans.",
+      "photoOf": "Photo of {{name}}",
+      "placeholder": "What did you notice? For example its condition or missing parts",
+      "removePhoto": "Remove photo of {{name}}",
+      "returnWith": "Return with a note: {{name}}",
+      "unreadable": "This picture can't be used. Choose a JPEG or PNG.",
+      "withNote": "With note"
+    },
     "returned": "Returned {{date}}",
     "returning": "Returning...",
     "saving": "Saving...",
@@ -1214,6 +1275,8 @@
       "select": "Select {{name}}"
     },
     "settings": {
+      "askOnReturn": "Ask on every return",
+      "askOnReturnHint": "A dialog asks for a note and photos whenever something is returned. Otherwise returning takes one tap, and \"With note\" opens the dialog.",
       "reminderDays_one": "{{count}} day before",
       "reminderDays_other": "{{count}} days before",
       "reminders": "Reminders",

@@ -3,6 +3,7 @@ import type { TFunction } from "i18next"
 import { ApiError, deleteData, fetchData, getApiUrl, patchData, postData } from "@/utils/api/base"
 
 import { formatDays } from "./dates"
+import type { ReturnNote } from "./return-notes"
 
 export type Loan = {
   id: number
@@ -19,7 +20,13 @@ export type Loan = {
   kit_loan: number | null
   kit_name: string | null
   checks: LoanCheck[]
+  // What was noticed when it came back.
+  return_note: string
+  photos: LoanPhoto[]
 }
+
+/** A stored photo of a return. The address is relative to the API. */
+export type LoanPhoto = { id: number; url: string }
 
 export type ChecklistKind = "lend" | "return"
 
@@ -49,6 +56,8 @@ export type ChecklistItem = {
 /** A problem found on return that nobody has resolved yet. */
 export type Problem = {
   id: number
+  // Problems of the same return share it, and its note and photos.
+  loan: number
   entry: string
   entry_name: string
   quantity: number
@@ -59,6 +68,8 @@ export type Problem = {
   is_own: boolean
   // Null for other members, unless the inventory shows the names.
   recorded_by_name: string | null
+  return_note: string
+  photos: LoanPhoto[]
 }
 
 /** Where a checklist applies: exactly one of the three. */
@@ -171,6 +182,8 @@ export type LoanSettings = {
   show_names: boolean
   lending_checklists: boolean
   return_checklists: boolean
+  // Whether every return asks for a note and photos.
+  ask_on_return: boolean
   reminder_days: (typeof REMINDER_DAYS)[number]
 }
 
@@ -189,14 +202,25 @@ export const loansApi = {
   // Several entries and kits at once: all of them, or none if one isn't free.
   lendSeveral: (payload: SeveralPayload & { due_at: string | null; notes: string; checklist: ChecklistAnswer[] }) =>
     postData<Loan[]>("/api/loans/lend/", payload),
-  return: (id: number, checklist: ChecklistAnswer[]) => postData<Loan>(`/api/loans/${id}/return/`, { checklist }),
-  returnKit: (kitLoan: number, checklist: ChecklistAnswer[]) => postData<Loan[]>(`/api/loans/kit-loans/${kitLoan}/return/`, { checklist }),
+  // Of the notes, only the text is sent. The photos follow once it is returned, see addPhotos().
+  return: (id: number, checklist: ChecklistAnswer[], notes: ReturnNote[]) =>
+    postData<Loan>(`/api/loans/${id}/return/`, { checklist, return_note: notes.at(0)?.note ?? "" }),
+  returnKit: (kitLoan: number, checklist: ChecklistAnswer[], notes: ReturnNote[]) =>
+    postData<Loan[]>(`/api/loans/kit-loans/${kitLoan}/return/`, { checklist, return_notes: notes.map(({ entry, note }) => ({ entry, note })) }),
+  setReturnNote: (id: number, return_note: string) => patchData<Loan>(`/api/loans/${id}/`, { return_note }),
+  addPhoto: (id: number, file: File) => {
+    const data = new FormData()
+    data.append("image", file)
+    return postData<LoanPhoto>(`/api/loans/${id}/photos/`, data)
+  },
+  deletePhoto: (id: number) => deleteData<void>(`/api/loans/photos/${id}/`),
   listKits: (inventory: string) => fetchData<Kit[]>(`/api/loans/kits/?inventory=${encodeURIComponent(inventory)}`),
   createKit: (inventory: string, kit: KitPayload) => postData<Kit>("/api/loans/kits/", { inventory, ...kit }),
   updateKit: (id: number, kit: KitPayload) => patchData<Kit>(`/api/loans/kits/${id}/`, kit),
   deleteKit: (id: number) => deleteData<void>(`/api/loans/kits/${id}/`),
   lendKit: (id: number, payload: { due_at: string | null; notes: string; checklist: ChecklistAnswer[] }) => postData<Loan[]>(`/api/loans/kits/${id}/lend/`, payload),
-  returnSeveral: (loans: number[], checklist: ChecklistAnswer[]) => postData<Loan[]>("/api/loans/return/", { loans, checklist }),
+  returnSeveral: (loans: number[], checklist: ChecklistAnswer[], notes: ReturnNote[]) =>
+    postData<Loan[]>("/api/loans/return/", { loans, checklist, return_notes: notes.map(({ loan, note }) => ({ loan, note })) }),
   listReservations: (inventory: string) =>
     fetchData<Reservation[]>(`/api/loans/reservations/?inventory=${encodeURIComponent(inventory)}`),
   reserve: (payload: Pick<Reservation, "entry" | "quantity" | "starts_on" | "ends_on" | "notes">) =>
@@ -216,9 +240,10 @@ export const loansApi = {
   listProblems: (filter: { inventory: string } | { entry: string }) =>
     fetchData<Problem[]>(`/api/loans/problems/?${new URLSearchParams(filter)}`),
   resolveProblem: (id: number) => postData<void>(`/api/loans/problems/${id}/resolve/`),
-  applicableChecklists: (kind: ChecklistKind, target: ChecklistTarget) => {
+  // With includeAll, a return also names what has no checklist, to ask for a note.
+  applicableChecklists: (kind: ChecklistKind, target: ChecklistTarget, includeAll = false) => {
     const params = Object.entries(target).flatMap(([name, values]) => [values].flat().map((value) => [name, `${value}`]))
-    return fetchData<ApplicableChecklist[]>(`/api/loans/checklists/applicable/?${new URLSearchParams([["kind", kind], ...params])}`)
+    return fetchData<ApplicableChecklist[]>(`/api/loans/checklists/applicable/?${new URLSearchParams([["kind", kind], ["include_all", `${includeAll}`], ...params])}`)
   },
   getSettings: (inventory: string) => fetchData<LoanSettings>(`/api/loans/settings/${inventory}/`),
   updateSettings: (inventory: string, settings: Partial<LoanSettings>) =>

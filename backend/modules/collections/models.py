@@ -7,11 +7,12 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 
-from inventory.models import validate_file_size, validate_pure_image
+from inventory.models import InventoryEntry, validate_file_size, validate_pure_image
 from modules.public_filters import PublicFilters
-from modules.public_links import OwnedPublicLink
+from modules.public_links import OwnedPublicLink, PublicLinkQuerySet
 from modules.visitor_requests import RequestRetention, VisitorRequest
 
 # Entry types a collection can hold.
@@ -20,6 +21,10 @@ COLLECTABLE_TYPES = ("article", "box")
 # The server counts its days in one time zone (UTC). For a visitor it may already be the next day or still the
 # day before, so checks against today allow this much in either direction.
 DAY_TOLERANCE = timedelta(days=1)
+
+
+# What a new owner has to allow again who didn't get the collection from the owner before.
+RESET_FOR_NEW_OWNER = {"requests_enabled": False, "show_offers": False, "show_manufacturer": False}
 
 
 def cover_upload_path(instance, filename):
@@ -57,7 +62,7 @@ class Collection(OwnedPublicLink, PublicFilters):
 
     uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
     inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="collections")
-    # For nesting later; not used by the API yet.
+    # The collection above this one, which also shows the entries of this one, see tree.py.
     parent = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="children")
     name = models.CharField(max_length=100)
     description = models.CharField(max_length=750, blank=True)
@@ -89,8 +94,12 @@ class Collection(OwnedPublicLink, PublicFilters):
     entries = models.ManyToManyField(
         "inventory.InventoryEntry", through="CollectionEntry", related_name="collections", blank=True,
     )
+    # The rule: articles and boxes with one of these tags belong to the collection as well, see rules.py.
+    rule_tags = models.ManyToManyField("inventory.Tag", related_name="rule_collections", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = PublicLinkQuerySet.as_manager()
 
     class Meta:
         ordering = ("name",)
@@ -101,15 +110,35 @@ class Collection(OwnedPublicLink, PublicFilters):
             raise ValidationError({"parent": "The parent collection must belong to the same inventory."})
 
     def visible_items(self):
-        """Its entries that are still in its inventory; an entry moved to another inventory drops out."""
-        return self.items.filter(entry__inventory_id=self.inventory_id)
+        """Its own entries, added by hand or by its rule, without those below it. See CollectionEntryQuerySet.current()."""
+        return self.items.current()
 
     def public_items(self):
-        """The entries visitors see: the visible ones the owner didn't hide."""
-        return self.visible_items().filter(hidden=False)
+        """What visitors see: the entries that aren't hidden, also those of public collections below it, each once."""
+        return CollectionEntry.objects.filter(pk__in=self.public_tree().items(self.pk))
+
+    def public_tree(self):
+        """This collection and those below it, as its visitors see them."""
+        from .tree import CollectionTree
+
+        return CollectionTree([self.inventory_id], public_from=self.pk)
 
     def __str__(self):
         return self.name
+
+
+def has_rule_tag():
+    """A condition for CollectionEntry: the entry has one of the tags of the collection's rule right now."""
+    tagged = InventoryEntry.tags.through.objects.filter(
+        inventoryentry=OuterRef("entry_id"), tag__rule_collections=OuterRef("collection_id"),
+    )
+    return Exists(tagged)
+
+
+class CollectionEntryQuerySet(models.QuerySet):
+    def current(self):
+        """Without entries that were moved to another inventory or no longer have a tag of the rule they came in by."""
+        return self.filter(Q(manual=True) | has_rule_tag(), entry__inventory=F("collection__inventory"))
 
 
 class CollectionEntry(models.Model):
@@ -119,10 +148,14 @@ class CollectionEntry(models.Model):
     added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
     )
+    # Added by hand. Otherwise the entry is only there by the collection's rule, as long as that matches.
+    manual = models.BooleanField(default=True)
     # Left out of the public view only; members always see the entry.
     hidden = models.BooleanField(default=False)
     # Names the entry in the public view, so visitors never learn the entry's own uuid.
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+
+    objects = CollectionEntryQuerySet.as_manager()
 
     class Meta:
         ordering = ("entry__name",)

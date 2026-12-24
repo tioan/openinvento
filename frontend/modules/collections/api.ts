@@ -2,6 +2,7 @@ import type { TFunction } from "i18next"
 
 import type { FilterChoices, FilterValues, ReleasedFilters } from "@/components/filtered-list/filters"
 import { ApiError, deleteData, fetchData, getApiUrl, patchData, postData, putData } from "@/utils/api/base"
+import type { Tag } from "@/utils/api/inventory"
 
 export type EditMode = "shared" | "owner"
 
@@ -16,12 +17,17 @@ export type CollectionPermissions = {
 export type Collection = {
   uuid: string
   inventory: string
+  // The collection this one is part of, or null.
+  parent: string | null
   name: string
   description: string
   // API path of the cover image, or null.
   cover: string | null
   owner: { uuid: string; username: string; name: string } | null
   edit_mode: EditMode
+  // The rule: articles and boxes with one of these tags belong to it as well.
+  rule_tags: string[]
+  // With the entries of the collections below it, each once.
   entry_count: number
   permissions: CollectionPermissions
   // Whether the public link works right now; false without an owner.
@@ -36,7 +42,12 @@ export type Collection = {
   updated_at: string
   // Only when listed with ?entry=.
   has_entry?: boolean
+  // It is only there by the rule, so it can't be taken out by hand.
+  has_entry_by_rule?: boolean
 }
+
+/** The collection below this one that an entry or kit comes from; null for the collection's own. */
+export type FromCollection = { uuid: string; name: string } | null
 
 export type CollectionItem = {
   uuid: string
@@ -48,7 +59,14 @@ export type CollectionItem = {
   added_at: string
   // Left out of the public view.
   hidden: boolean
+  // Added by hand; otherwise it is only there by the rule.
+  manual: boolean
+  // Its tags that are in the rule; empty for entries of a collection below.
+  through_tags: string[]
+  from_collection: FromCollection
 }
+
+export type RuleTag = Pick<Tag, "uuid" | "name" | "color">
 
 /** What is in a kit. */
 export type KitContent = { name: string; quantity: number }
@@ -56,7 +74,7 @@ export type KitContent = { name: string; quantity: number }
 /** A kit of the loans module. */
 export type KitCandidate = { id: number; name: string; items: KitContent[] }
 
-export type CollectionKit = KitCandidate & { added_at: string; hidden: boolean }
+export type CollectionKit = KitCandidate & { added_at: string; hidden: boolean; from_collection: FromCollection }
 
 export const RETENTION_DAYS = [7, 30, 90] as const
 
@@ -78,6 +96,9 @@ export type CollectionDetail = Collection & {
   entries: CollectionItem[]
   // Empty while the loans module is off.
   kits: CollectionKit[]
+  // The collections above it, the top one first.
+  path: { uuid: string; name: string }[]
+  rule_tag_details: RuleTag[]
   // can_lend: whether the loans module is on, which requests need. can_show_offers: whether a module with offers is.
   request_settings: RequestSettings & { can_lend: boolean; can_show_offers: boolean }
   // What visitors can filter by, and what can be released. Only for the owner.
@@ -184,6 +205,21 @@ export type LoanRequestStatus = Pick<LoanRequest, "needs_everything" | "answer" 
   retention_days: number
 }
 
+// A collection as an instance administrator sees it, member of its inventory or not.
+export type AdministeredCollection = {
+  uuid: string
+  name: string
+  inventory: string
+  owner: Collection["owner"]
+  is_public: boolean
+}
+
+export type CollectionAdministration = {
+  // Those without an owner first.
+  collections: AdministeredCollection[]
+  inventories: { uuid: string; name: string; members: NonNullable<Collection["owner"]>[] }[]
+}
+
 const base = "/api/collections/"
 
 export const collectionsApi = {
@@ -191,9 +227,9 @@ export const collectionsApi = {
   // The collections of the entry's inventory, each with has_entry.
   forEntry: (entry: string) => fetchData<Collection[]>(`${base}?entry=${encodeURIComponent(entry)}`),
   get: (uuid: string) => fetchData<CollectionDetail>(`${base}${uuid}/`),
-  create: (payload: { inventory: string; name: string; description: string }) =>
+  create: (payload: { inventory: string; name: string; description: string; parent?: string }) =>
     postData<CollectionDetail>(base, payload),
-  update: (uuid: string, payload: Partial<Pick<Collection, "name" | "description" | "edit_mode">>) =>
+  update: (uuid: string, payload: Partial<Pick<Collection, "name" | "description" | "edit_mode" | "parent" | "rule_tags">>) =>
     patchData<CollectionDetail>(`${base}${uuid}/`, payload),
   remove: (uuid: string) => deleteData<void>(`${base}${uuid}/`),
   addEntries: (uuid: string, entries: string[]) => postData<CollectionDetail>(`${base}${uuid}/entries/`, { entries }),
@@ -230,6 +266,7 @@ export const collectionsApi = {
     return putData<CollectionDetail>(`${base}${uuid}/cover/`, data)
   },
   removeCover: (uuid: string) => deleteData<CollectionDetail>(`${base}${uuid}/cover/`),
+  tags: (inventory: string) => fetchData<Tag[]>(`/api/tags/?inventory=${encodeURIComponent(inventory)}`),
   // Articles and boxes of an inventory, to pick entries from.
   candidates: async (inventory: string) => {
     const query = (type: string) => `/api/entries/?inventory=${encodeURIComponent(inventory)}&type=${type}`
@@ -237,6 +274,11 @@ export const collectionsApi = {
     return [...articles, ...boxes]
   },
   coverUrl: (collection: Collection) => (collection.cover ? getApiUrl(collection.cover) : null),
+
+  // For instance administrators.
+  administration: () => fetchData<CollectionAdministration>(`${base}administration/`),
+  assignOwner: (uuid: string, owner: string) =>
+    postData<AdministeredCollection>(`${base}administration/${uuid}/owner/`, { owner }),
 
   // Public, for people who are not signed in. 404 while the collection isn't public.
   publicView: (token: string) => fetchData<PublicCollection>(`${base}public/${encodeURIComponent(token)}/`),

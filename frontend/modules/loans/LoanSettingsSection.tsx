@@ -52,6 +52,13 @@ export default function LoanSettingsSection({ inventory, onError }: LoanSettings
         </label>
         <Switch id="loans-show-names" checked={settings.show_names} disabled={saving} onCheckedChange={(checked: boolean) => void save({ show_names: checked })} />
       </div>
+      <div className="flex items-start justify-between gap-4 p-4">
+        <label htmlFor="loans-ask-on-return">
+          <span className="block font-medium">{t("loans.settings.askOnReturn")}</span>
+          <span className="block text-muted-foreground">{t("loans.settings.askOnReturnHint")}</span>
+        </label>
+        <Switch id="loans-ask-on-return" checked={settings.ask_on_return} disabled={saving} onCheckedChange={(checked: boolean) => void save({ ask_on_return: checked })} />
+      </div>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-4">
         <div className="min-w-0 flex-1 basis-60">
           <p className="font-medium">{t("loans.settings.reminders")}</p>

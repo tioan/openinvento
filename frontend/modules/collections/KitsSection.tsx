@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { Link } from "react-router"
 import { EyeIcon, EyeOffIcon, PackageOpenIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -31,7 +32,8 @@ export default function KitsSection({ collection, busy, run }: KitsSectionProps)
 
   if (kits.length === 0 && (!canEdit || candidates.length === 0)) return null
 
-  const inCollection = new Set(kits.map((kit) => kit.id))
+  // A kit that shows because of a collection below can still be added to this one itself.
+  const inCollection = new Set(kits.filter((kit) => !kit.from_collection).map((kit) => kit.id))
   const free = candidates.filter((kit) => !inCollection.has(kit.id))
 
   async function add() {
@@ -68,7 +70,11 @@ export default function KitsSection({ collection, busy, run }: KitsSectionProps)
                     {kit.hidden && <p className="text-xs text-muted-foreground">{t("collections.public.hidden")}</p>}
                   </div>
                 </div>
-                <span className="flex shrink-0">
+                {kit.from_collection ? (
+                  <Link to={`/app/collections/${kit.from_collection.uuid}`} className="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground underline-offset-4 hover:underline">
+                    {t("collections.fromCollection", { name: kit.from_collection.name })}
+                  </Link>
+                ) : <span className="flex shrink-0">
                   {permissions.is_owner && (
                     <Button type="button" variant="ghost" size="icon" disabled={busy} title={visibility} aria-label={visibility} onClick={() => void run(() => collectionsApi.setKitHidden(uuid, kit.id, !kit.hidden), "collections.errors.hide")}>
                       {kit.hidden ? <EyeOffIcon /> : <EyeIcon />}
@@ -85,7 +91,7 @@ export default function KitsSection({ collection, busy, run }: KitsSectionProps)
                       <XIcon />
                     </Button>
                   )}
-                </span>
+                </span>}
               </li>
             )
           })}

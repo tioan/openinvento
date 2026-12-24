@@ -7,21 +7,24 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 
-import { collectionsApi, publicCollectionUrl, type CollectionDetail } from "./api"
+import { collectionsApi, publicCollectionUrl, type Collection, type CollectionDetail } from "./api"
 import RequestSettingsFields from "./RequestSettingsFields"
 
 type PublicViewSectionProps = {
   collection: CollectionDetail
+  // All collections of the inventory.
+  collections: Collection[]
   busy: boolean
   run: (action: () => Promise<CollectionDetail | void>, fallbackKey: string) => Promise<boolean>
 }
 
 /** The public view of a collection: the owner switches it, the other members see the link while it works. */
-export default function PublicViewSection({ collection, busy, run }: PublicViewSectionProps) {
+export default function PublicViewSection({ collection, collections, busy, run }: PublicViewSectionProps) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
   const isOwner = collection.permissions.is_owner
   const link = collection.is_public && collection.public_token ? publicCollectionUrl(collection.public_token) : null
+  const above = collections.find((candidate) => candidate.uuid === collection.parent)
 
   // Then visitors can find out until when an entry is taken.
   const showsTakenDays = collection.request_settings.requests_enabled && collection.request_settings.period_info !== "none"
@@ -81,8 +84,11 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
           {collection.request_settings.can_show_offers && <p className="text-muted-foreground">{t("collections.offers.nameHint")}</p>}
           {collection.kits.some((kit) => !kit.hidden) && <p className="text-muted-foreground">{t("collections.kits.publicHint")}</p>}
           {collection.edit_mode === "shared" && (
-            <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">{t("collections.public.sharedWarning")}</p>
+            <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">
+              {t("collections.public.sharedWarning")}{collection.rule_tags.length > 0 && ` ${t("collections.public.ruleShared")}`}
+            </p>
           )}
+          {above?.is_public && <p>{t("collections.public.aboveHint", { name: above.name })}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setConfirming(false)}>{t("collections.cancel")}</Button>
             <Button type="button" onClick={() => void publish()}>{t("collections.public.confirm")}</Button>

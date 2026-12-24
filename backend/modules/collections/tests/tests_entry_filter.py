@@ -1,4 +1,4 @@
-from inventory.models import InventoryEntry
+from inventory.models import InventoryEntry, Tag
 
 from ..models import CollectionEntry, EditMode
 from .tests import CollectionTestCase
@@ -47,6 +47,33 @@ class CollectionFilterTests(CollectionTestCase):
     def test_an_entry_moved_to_another_inventory_is_not_in_it_any_more(self):
         InventoryEntry.objects.filter(pk=self.drill.pk).update(inventory=self.other_inventory, parent=None)
         self.assertEqual(self.names(self.owner, collection=str(self.tools.pk)), ["Bits"])
+
+    def test_a_collection_has_the_entries_of_those_below_it(self):
+        saw = InventoryEntry.objects.create(name="Saw", inventory=self.inventory, type="article")
+        workshop = self.make_collection(name="Workshop")
+        CollectionEntry.objects.create(collection=workshop, entry=saw)
+        self.tools.parent = workshop
+        self.tools.save()
+        small = self.make_collection(name="Small tools", parent=self.tools)
+        clamp = InventoryEntry.objects.create(name="Clamp", inventory=self.inventory, type="article")
+        CollectionEntry.objects.create(collection=small, entry=clamp)
+        self.assertEqual(self.names(self.member, collection=str(workshop.pk)), ["Bits", "Clamp", "Drill", "Saw"])
+        self.assertEqual(self.names(self.member, collection=str(self.tools.pk)), ["Bits", "Clamp", "Drill"])
+        self.assertEqual(self.names(self.member, collection=str(small.pk)), ["Clamp"])
+
+    def test_an_entry_belongs_by_the_rule_as_long_as_it_has_the_tag(self):
+        saw = InventoryEntry.objects.create(name="Saw", inventory=self.inventory, type="article")
+        tag = Tag.objects.create(name="Loud", inventory=self.inventory)
+        saw.tags.add(tag)
+        self.assertIn("Saw", self.names(self.member, collection="none"))
+        self.as_user(self.owner).patch(f"/api/collections/{self.tools.pk}/", {"rule_tags": [str(tag.pk)]}, format="json")
+        self.assertIn("Saw", self.names(self.member, collection=str(self.tools.pk)))
+        self.assertNotIn("Saw", self.names(self.member, collection="none"))
+        # Without a signal, the row of the rule stays behind but doesn't count.
+        InventoryEntry.tags.through.objects.filter(inventoryentry=saw).delete()
+        self.assertTrue(CollectionEntry.objects.filter(entry=saw).exists())
+        self.assertNotIn("Saw", self.names(self.member, collection=str(self.tools.pk)))
+        self.assertIn("Saw", self.names(self.member, collection="none"))
 
     def test_all_members_can_choose_every_collection(self):
         mine = self.make_collection(name="adapters", edit_mode=EditMode.OWNER)

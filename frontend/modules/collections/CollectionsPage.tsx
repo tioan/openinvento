@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
-import { GlobeIcon, LibraryBigIcon, PlusIcon } from "lucide-react"
+import { GlobeIcon, LibraryBigIcon, PlusIcon, UserRoundCogIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import BaseScreen from "@/layouts/BaseScreen"
+import { getCurrentSession } from "@/utils/api/auth"
 import { getModuleSettings } from "@/utils/api/modules"
 
 import { collectionErrorMessage, collectionsApi, type Collection } from "./api"
+import { inTreeOrder } from "./tree"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
 
 /** The collections of the selected inventory, with a form to create one. */
@@ -37,6 +39,15 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
   const [description, setDescription] = useState("")
   const [saving, setSaving] = useState(false)
   const [publicDefault, setPublicDefault] = useState(false)
+
+  const [isAdmin, setIsAdmin] = useState(false)
+  useEffect(() => {
+    let active = true
+    getCurrentSession()
+      .then((session) => { if (active) setIsAdmin(Boolean(session.user?.is_superuser)) })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (!inventory) return
@@ -71,7 +82,13 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
   }
 
   return (
-    <BaseScreen title={t("modules.collections.name")} description={t("collections.pageDescription")}>
+    <BaseScreen
+      title={t("modules.collections.name")}
+      description={t("collections.pageDescription")}
+      actions={isAdmin ? (
+        <Button variant="outline" nativeButton={false} render={<Link to="/app/collections/owners" />}><UserRoundCogIcon />{t("collections.owners.open")}</Button>
+      ) : undefined}
+    >
       <div className="flex w-full flex-col gap-8">
         {(error || loadError !== null) && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error || collectionErrorMessage(loadError, t, "collections.errors.load")}</p>}
 
@@ -80,7 +97,7 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
             <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.empty")}</div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {collections.map((collection) => {
+              {inTreeOrder(collections).map(({ collection, above }) => {
                 const cover = collectionsApi.coverUrl(collection)
                 return (
                   <Link key={collection.uuid} to={`/app/collections/${collection.uuid}`} className="group overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/50">
@@ -91,6 +108,7 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
                     )}
                     <div className="grid gap-1 p-4">
                       <p className="truncate font-medium group-hover:text-primary">{collection.name}</p>
+                      {above.length > 0 && <p className="truncate text-xs text-muted-foreground">{t("collections.partOf")}: {above.map((parent) => parent.name).join(" › ")}</p>}
                       {collection.description && <p className="line-clamp-2 text-sm text-muted-foreground">{collection.description}</p>}
                       <p className="flex items-center gap-2 text-xs text-muted-foreground">
                         {t("collections.entryCount", { count: collection.entry_count })}

@@ -1,9 +1,8 @@
-from django.db.models import F
-
 from inventory.models import InventoryEntry
 from modules.entry_filters import EntryFilter
 
 from .models import Collection, CollectionEntry
+from .tree import CollectionTree
 
 
 def _choices(user, inventories):
@@ -17,11 +16,13 @@ def _choices(user, inventories):
 
 def _find(user, inventories, value):
     if value == "none":
-        items = CollectionEntry.objects.filter(entry__inventory__in=inventories, collection__inventory=F("entry__inventory"))
+        # Also not by a rule, as long as that matches.
+        items = CollectionEntry.objects.current().filter(entry__inventory__in=inventories)
         articles = InventoryEntry.objects.filter(inventory__in=inventories, type="article")
         return set(articles.values_list("pk", flat=True)) - set(items.values_list("entry", flat=True))
     collection = Collection.objects.get(pk=value)
-    return set(collection.visible_items().values_list("entry", flat=True))
+    # As on its page, with the entries of the collections below it.
+    return set(CollectionTree([collection.inventory_id]).shown_entries(collection.pk))
 
 
 # Every member of the inventory sees its collections, also those that only the owner can edit.

@@ -99,7 +99,7 @@ class EntryDetailsTests(TestCase):
             ArticleFieldValue.objects.create(
                 entry=entry, field=self.field, value=timezone.localdate().isoformat(), notify_on_date=True,
             )
-        sync_date_field_notifications(self.user)
+        sync_date_field_notifications()
         links = {item.metadata["article_name"]: item.link for item in Notification.objects.filter(kind="date_reminder")}
         self.assertEqual(links, {
             "Workshop": f"/app/areas/{self.area.pk}",

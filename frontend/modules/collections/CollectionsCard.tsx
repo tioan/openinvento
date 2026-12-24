@@ -7,6 +7,7 @@ import { PublicPhotoPicker } from "@/components/inventory/public-photo-picker"
 import type { SlotProps } from "@/slots/slot-manager"
 
 import { collectionErrorMessage, collectionsApi, type Collection } from "./api"
+import { inTreeOrder, pathName } from "./tree"
 
 /** The collections of the entry's inventory, with a checkbox each to put the entry in or take it out. */
 export default function CollectionsCard({ entryUuid, entryType }: SlotProps["entry-details"]) {
@@ -39,7 +40,8 @@ function EntryCollectionsCard({ entryUuid, isArticle }: { entryUuid: string; isA
     try {
       if (include) await collectionsApi.addEntries(collection.uuid, [entryUuid])
       else await collectionsApi.removeEntry(collection.uuid, entryUuid)
-      setCollections((current) => current?.map((item) => item.uuid === collection.uuid ? { ...item, has_entry: include } : item) ?? null)
+      // Taken out by hand, it can still be there by the rule.
+      setCollections(await collectionsApi.forEntry(entryUuid))
     } catch (err) {
       setError(collectionErrorMessage(err, t, include ? "collections.errors.addEntry" : "collections.errors.removeEntry"))
     } finally {
@@ -53,6 +55,9 @@ function EntryCollectionsCard({ entryUuid, isArticle }: { entryUuid: string; isA
       : null
   }
 
+  // The path only tells collections with the same name apart.
+  const isAmbiguous = (name: string) => collections.filter((collection) => collection.name === name).length > 1
+
   return (
     <section className="grid gap-3 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby={`collections-${entryUuid}`}>
       <h2 id={`collections-${entryUuid}`} className="text-sm font-semibold">{t("modules.collections.name")}</h2>
@@ -63,16 +68,17 @@ function EntryCollectionsCard({ entryUuid, isArticle }: { entryUuid: string; isA
         </p>
       ) : (
         <ul className="grid gap-2">
-          {collections.map((collection) => (
+          {inTreeOrder(collections).map((node) => ({ ...node, label: isAmbiguous(node.collection.name) ? pathName(node) : node.collection.name })).map(({ collection, label }) => (
             <li key={collection.uuid} className="flex items-center justify-between gap-3 text-sm">
-              <label className="flex items-center gap-2" title={collection.permissions.can_edit ? undefined : t("collections.card.readOnly")}>
+              <label className="flex items-center gap-2" title={collection.has_entry_by_rule ? t("collections.card.byRule") : collection.permissions.can_edit ? undefined : t("collections.card.readOnly")}>
                 <input
                   type="checkbox"
                   checked={Boolean(collection.has_entry)}
-                  disabled={busy !== null || !collection.permissions.can_edit}
+                  disabled={busy !== null || !collection.permissions.can_edit || collection.has_entry_by_rule}
                   onChange={(event) => void toggle(collection, event.target.checked)}
                 />
-                {collection.name}
+                {label}
+                {collection.has_entry_by_rule && <span className="text-xs text-muted-foreground">{t("collections.card.throughTag")}</span>}
                 {collection.is_public && (
                   <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={t("collections.public.addHint")}>
                     <GlobeIcon className="size-3.5" />{t("collections.public.badge")}

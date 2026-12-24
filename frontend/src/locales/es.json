@@ -590,11 +590,13 @@
       "create": "Error al crear un préstamo.",
       "inventoryLoad": "Error al cargar los elementos del inventario.",
       "load": "Error al cargar los préstamos.",
+      "photos": "La devolución está guardada, pero no todas las fotos. Puedes volver a añadirlas en tus préstamos.",
       "return": "Error al marcar el préstamo como devuelto.",
       "loadReservations": "Error al cargar las reservas.",
       "reserve": "Error al crear la reserva.",
       "lend": "Error al prestar la reserva.",
       "cancel": "Error al cancelar la reserva.",
+      "returnNote": "No se ha podido guardar todo. Inténtalo de nuevo.",
       "settings": "Error al guardar el ajuste.",
       "codes": {
         "entry_not_available": "Este elemento está prestado o reservado en este período.",
@@ -638,6 +640,24 @@
     "quantity": "Cantidad",
     "returned": "Devuelto el {{date}}",
     "returning": "Devolviendo...",
+    "returnNote": {
+      "add": "Añadir nota o fotos",
+      "addFor": "Añadir nota o fotos: {{name}}",
+      "addPhotos": "Añadir fotos",
+      "dialog": "Devolución con nota",
+      "edit": "Nota y fotos de la devolución",
+      "editFor": "Nota y fotos de la devolución: {{name}}",
+      "hint": "Como máximo {{count}} fotos. Los demás miembros solo ven la nota y las fotos mientras haya abierto un problema de esta devolución.",
+      "label": "Nota de la devolución",
+      "noteFor": "Nota sobre la devolución de {{name}}",
+      "optional": "Ambas cosas son opcionales. También puedes añadirlas más tarde en tus préstamos.",
+      "photoOf": "Foto de {{name}}",
+      "placeholder": "¿Qué has notado? Por ejemplo, el estado o piezas que faltan",
+      "removePhoto": "Quitar la foto de {{name}}",
+      "returnWith": "Devolver con nota: {{name}}",
+      "unreadable": "Esta imagen no sirve. Elige un archivo JPEG o PNG.",
+      "withNote": "Con nota"
+    },
     "saving": "Guardando...",
     "title": "Préstamos",
     "unknownItem": "Elemento del inventario",
@@ -660,6 +680,8 @@
       "bySomeone": "reservado por otro miembro"
     },
     "settings": {
+      "askOnReturn": "Preguntar en cada devolución",
+      "askOnReturnHint": "En cada devolución, un diálogo pide una nota y fotos. Si no, basta un toque y «Con nota» abre el diálogo.",
       "reminderDays_one": "{{count}} día antes",
       "reminderDays_other": "{{count}} días antes",
       "reminders": "Recordatorios",
@@ -2520,7 +2542,26 @@
       "none": "En este inventario no hay ninguna colección que puedas modificar.",
       "title": "Añadir a una colección"
     },
+    "below": {
+      "create": "Crear aquí",
+      "newName": "Nombre de una colección nueva",
+      "private": "Privada",
+      "privateHint": "Los visitantes de la vista pública no ven las entradas de estas colecciones privadas: {{names}}",
+      "takeOut": "Sacar {{name}} de esta colección",
+      "title": "Colecciones dentro de esta"
+    },
+    "fromCollection": "De {{name}}",
     "newPublicHint": "En este inventario, las colecciones nuevas son públicas: cualquiera que tenga el enlace puede verlas. Después puedes hacerla privada.",
+    "owners": {
+      "assign": "Asignar",
+      "confirm": "¿Hacer a {{user}} propietario de «{{name}}»? La colección pasa a ser privada hasta que el nuevo propietario la vuelva a hacer pública.",
+      "description": "Como administrador de esta instancia puedes asignar un propietario nuevo a cualquier colección, también en inventarios de los que no eres miembro.",
+      "empty": "Todavía no hay colecciones en esta instancia.",
+      "newOwner": "Nuevo propietario de {{name}}",
+      "none": "Sin propietario",
+      "open": "Asignar propietarios",
+      "title": "Propietarios de las colecciones"
+    },
     "pageDescription": "Artículos y cajas agrupados entre ubicaciones, p. ej. «Herramientas eléctricas» o «Material de camping».",
     "loading": "Cargando colecciones…",
     "empty": "Todavía no hay colecciones en este inventario.",
@@ -2531,6 +2572,15 @@
     "name": "Nombre",
     "description": "Descripción",
     "create": "Crear colección",
+    "partOf": "Parte de",
+    "partOfHint": "La colección superior muestra entonces también las entradas de esta.",
+    "partOfNone": "Ninguna otra colección",
+    "rule": {
+      "hint": "Todos los artículos y cajas con una de estas etiquetas también pertenecen a la colección, aunque reciban la etiqueta más tarde.",
+      "label": "Entradas por etiqueta",
+      "shown": "Contiene todo lo que tiene la etiqueta:",
+      "through": "Por etiqueta: {{tags}}"
+    },
     "saving": "Guardando…",
     "notFound": "Colección no encontrada",
     "back": "Volver a las colecciones",
@@ -2567,12 +2617,18 @@
     "delete": "Eliminar colección",
     "deleteConfirm": "¿Eliminar la colección «{{name}}»? Las entradas se conservan.",
     "card": {
+      "byRule": "La entrada está en esta colección por su etiqueta. Quita la etiqueta para sacarla.",
       "none": "Todavía no hay colecciones en este inventario.",
       "create": "Crear una",
       "open": "Abrir",
-      "readOnly": "Solo el propietario puede cambiar esta colección."
+      "readOnly": "Solo el propietario puede cambiar esta colección.",
+      "throughTag": "por etiqueta"
     },
     "public": {
+      "aboveHint": "Sus entradas aparecen entonces también en la colección pública «{{name}}», de la que esta forma parte.",
+      "ruleConfirm": "Esta colección es pública. Cualquiera que tenga el enlace verá el nombre y la foto de todas las entradas que ahora tienen una de las etiquetas. ¿Continuar?",
+      "ruleOwner": "Las entradas que reciban más tarde una de estas etiquetas quedan ocultas en la vista pública hasta que el propietario las muestre.",
+      "ruleShared": "Poner una de sus etiquetas a una entrada también hace públicos su nombre y su foto.",
       "title": "Vista pública",
       "badge": "Pública",
       "enable": "Compartir mediante un enlace público",
@@ -2692,6 +2748,13 @@
       }
     },
     "errors": {
+      "assignOwner": "No se pudo asignar el propietario.",
+      "collection_entry_by_rule": "La entrada está en la colección por su etiqueta. Quita la etiqueta de la entrada.",
+      "collection_parent_loop": "Una colección no puede formar parte de sí misma ni de una colección que contiene.",
+      "collection_parent_read_only": "No puedes cambiar la colección de la que esta debe formar parte.",
+      "collection_parent_wrong_inventory": "Una colección solo puede formar parte de otra del mismo inventario.",
+      "collection_tag_wrong_inventory": "Las etiquetas deben pertenecer al inventario de la colección.",
+      "collection_too_deep": "Las colecciones se pueden anidar en un máximo de 5 niveles.",
       "load": "No se pudieron cargar las colecciones.",
       "loadOne": "No se pudo cargar la colección.",
       "candidates": "No se pudieron cargar los artículos y las cajas del inventario.",

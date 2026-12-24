@@ -3,6 +3,7 @@
 import uuid
 
 from account_auth.models import InstanceSettings
+from inventory.models import Tag
 from modules.collections.models import Collection, CollectionEntry, CollectionKit
 
 from ..models import KitOffer, Offer
@@ -79,6 +80,31 @@ class FilterTests(CollectionsTestCase):
         CollectionKit.objects.create(collection=self.hardware, kit_id=kit.kit_id)
 
         self.assertEqual(self.seen()["collections"][0]["items"], [self.offer_id, str(kit.public_id)])
+
+    def test_a_collection_above_has_the_offers_of_public_ones_below(self):
+        self.publish()
+        kit = KitOffer.objects.get()
+        owner = {"inventory": self.inventory, "owner": self.member}
+        above = Collection.objects.create(name="Above", is_public=True, public_token="a" * 22, **owner)
+        Collection.objects.filter(pk__in=(self.hardware.pk, self.private.pk)).update(parent=above)
+
+        # The kit is only in the private one.
+        found = {collection["name"]: collection["items"] for collection in self.seen()["collections"]}
+        self.assertEqual(found, {"Above": [self.offer_id], "Hardware": [self.offer_id]})
+
+        Collection.objects.filter(pk=self.private.pk).update(is_public=True)
+        found = {collection["name"]: collection["items"] for collection in self.seen()["collections"]}
+        self.assertEqual(found["Above"], [self.offer_id, str(kit.public_id)])
+
+    def test_an_entry_without_the_tag_of_the_rule_leaves_the_filter(self):
+        self.publish()
+        tag = Tag.objects.create(name="Clamps", inventory=self.inventory)
+        self.article.tags.add(tag)
+        self.hardware.rule_tags.add(tag)
+        CollectionEntry.objects.filter(collection=self.hardware).update(manual=False)
+        self.assertEqual(self.names(), ["Hardware"])
+        self.article.tags.through.objects.all().delete()
+        self.assertEqual(self.names(), [])
 
     def test_the_link_survives_a_new_name(self):
         self.publish()

@@ -5,14 +5,28 @@ Whoever has the link sees the page. Without a current owner, a member of the inv
 
 import secrets
 
+from django.db import models
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
+from account_auth.models import CustomUser
+
 
 def generate_public_token():
     return secrets.token_urlsafe(16)
+
+
+class PublicLinkQuerySet(models.QuerySet):
+    """For a model with OwnedPublicLink."""
+
+    def publicly_visible(self):
+        """Those whose public link works, see is_publicly_visible()."""
+        members = CustomUser.inventories.through.objects.filter(
+            inventory_id=models.OuterRef("inventory_id"), customuser_id=models.OuterRef("owner_id"),
+        )
+        return self.filter(models.Exists(members), is_public=True, public_token__isnull=False)
 
 
 class OwnedPublicLink:

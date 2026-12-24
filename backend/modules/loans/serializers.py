@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.urls import reverse
 from rest_framework import serializers
 
 from inventory.models import ArticleCategory, Inventory, InventoryEntry
@@ -14,6 +15,7 @@ from .models import (
     KitItem,
     Loan,
     LoanCheck,
+    LoanPhoto,
     LoanSettings,
     Reservation,
 )
@@ -22,6 +24,7 @@ from .models import (
 MAX_LINES = 20
 # How many loans or reservations can be changed in one step. The items of a kit count one by one.
 MAX_CHOSEN = 200
+MAX_RETURN_NOTE = 2000
 
 
 class LendableEntrySerializer(serializers.ModelSerializer):
@@ -51,18 +54,37 @@ class LoanCheckSerializer(serializers.ModelSerializer):
         fields = ("id", "kind", "text", "required", "state", "note", "recorded_at", "resolved_at")
 
 
+class LoanPhotoSerializer(serializers.ModelSerializer):
+    url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LoanPhoto
+        fields = ("id", "url")
+
+    def get_url(self, photo):
+        return reverse("loan-photo", args=(photo.pk,))
+
+
 class LoanSerializer(LendableEntrySerializer):
     # The loans of one kit share its kit_loan.
     kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
     checks = LoanCheckSerializer(many=True, read_only=True)
+    # Sent with the return, and can be changed later.
+    return_note = serializers.CharField(max_length=MAX_RETURN_NOTE, allow_blank=True, required=False)
+    photos = LoanPhotoSerializer(many=True, read_only=True)
 
     class Meta:
         model = Loan
         fields = (
             "id", "entry", "entry_name", "entry_type", "lent_by", "quantity", "lent_at", "due_at", "returned_at", "notes",
-            "kit_loan", "kit_name", "checks",
+            "kit_loan", "kit_name", "checks", "return_note", "photos",
         )
         read_only_fields = ("id", "lent_by", "lent_at", "returned_at", "entry_name", "entry_type", "kit_loan")
+
+    def validate_return_note(self, note):
+        if note and not (self.instance and self.instance.is_returned):
+            raise serializers.ValidationError("Only a returned loan can have a return note.")
+        return note
 
 
 class KitItemSerializer(LendableEntrySerializer):
@@ -293,7 +315,7 @@ class CalendarItemSerializer(serializers.Serializer):
 class LoanSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoanSettings
-        fields = ("show_names", "lending_checklists", "return_checklists", "reminder_days")
+        fields = ("show_names", "lending_checklists", "return_checklists", "ask_on_return", "reminder_days")
 
 
 class ChecklistItemSerializer(serializers.ModelSerializer):
@@ -385,12 +407,14 @@ class ApplicableParamsSerializer(serializers.Serializer):
     kit = serializers.ListField(child=serializers.IntegerField(), required=False, max_length=MAX_CHOSEN)
     loan = serializers.ListField(child=serializers.IntegerField(), required=False, max_length=MAX_CHOSEN)
     kit_loan = serializers.IntegerField(required=False)
+    # Only for returning: also name what has no checklist, to ask for a note.
+    include_all = serializers.BooleanField(default=False)
 
     def validate(self, attrs):
         chosen = {name for name in ("entry", "kit", "loan", "kit_loan") if attrs.get(name)}
         if len(chosen) != 1 and chosen != {"entry", "kit"}:
             raise serializers.ValidationError("Send either entries and kits, loans or a kit loan.")
-        return {"kind": attrs["kind"], **{name: attrs[name] for name in chosen}}
+        return {"kind": attrs["kind"], "include_all": attrs["include_all"], **{name: attrs[name] for name in chosen}}
 
 
 class AnswerSerializer(serializers.Serializer):
@@ -428,6 +452,56 @@ class LoanAnswersSerializer(AnswersSerializer):
     checklist = LoanAnswerSerializer(many=True, required=False)
 
 
+class ReturnNoteSerializer(serializers.Serializer):
+    """The note in the body of a request that returns one loan. It can be left out."""
+
+    return_note = serializers.CharField(max_length=MAX_RETURN_NOTE, allow_blank=True, default="")
+
+    @classmethod
+    def read(cls, request):
+        serializer = cls(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return serializer.validated_data["return_note"]
+
+
+class NoteSerializer(serializers.Serializer):
+    note = serializers.CharField(max_length=MAX_RETURN_NOTE, allow_blank=True)
+
+
+class ReturnNotesSerializer(serializers.Serializer):
+    """The notes in the body of a request that returns several loans, each with the id that ``key`` names."""
+
+    key = None
+
+    @classmethod
+    def read(cls, request, known):
+        """The notes by their ids. ``known`` holds the ids that the request returns."""
+        serializer = cls(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        notes = {item[cls.key]: item["note"] for item in serializer.validated_data.get("return_notes", [])}
+        if notes.keys() - set(known):
+            raise serializers.ValidationError({"return_notes": ["A note belongs to nothing that is returned."]})
+        return notes
+
+
+class EntryNoteSerializer(NoteSerializer):
+    entry = serializers.UUIDField()
+
+
+class EntryNotesSerializer(ReturnNotesSerializer):
+    key = "entry"
+    return_notes = EntryNoteSerializer(many=True, required=False)
+
+
+class LoanNoteSerializer(NoteSerializer):
+    loan = serializers.IntegerField()
+
+
+class LoanNotesSerializer(ReturnNotesSerializer):
+    key = "loan"
+    return_notes = LoanNoteSerializer(many=True, required=False)
+
+
 class ProblemSerializer(serializers.ModelSerializer):
     """A problem found on return, as every member of the inventory sees it. Needs ``access`` in the context."""
 
@@ -436,12 +510,15 @@ class ProblemSerializer(serializers.ModelSerializer):
     quantity = serializers.IntegerField(source="loan.quantity")
     is_own = serializers.SerializerMethodField()
     recorded_by_name = serializers.SerializerMethodField()
+    # What else was noted on that return. Other members see it only as long as the problem is open.
+    return_note = serializers.CharField(source="loan.return_note")
+    photos = LoanPhotoSerializer(source="loan.photos", many=True)
 
     class Meta:
         model = LoanCheck
         fields = (
-            "id", "entry", "entry_name", "quantity", "text", "note", "blocks_lending", "recorded_at", "is_own",
-            "recorded_by_name",
+            "id", "loan", "entry", "entry_name", "quantity", "text", "note", "blocks_lending", "recorded_at", "is_own",
+            "recorded_by_name", "return_note", "photos",
         )
 
     def get_is_own(self, check):

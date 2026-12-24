@@ -529,13 +529,23 @@
     },
     "articles": "Artikel",
     "back": "Zurück zu den Kollektionen",
+    "below": {
+      "create": "Hier anlegen",
+      "newName": "Name einer neuen Kollektion",
+      "private": "Privat",
+      "privateHint": "Besucher der öffentlichen Ansicht sehen die Einträge dieser privaten Kollektionen nicht: {{names}}",
+      "takeOut": "{{name}} aus dieser Kollektion herausnehmen",
+      "title": "Kollektionen darin"
+    },
     "boxes": "Kisten",
     "cancel": "Abbrechen",
     "card": {
+      "byRule": "Der Eintrag ist wegen seines Schlagworts in dieser Kollektion. Entferne das Schlagwort, um ihn herauszunehmen.",
       "create": "Eine anlegen",
       "none": "In diesem Inventar gibt es noch keine Kollektionen.",
       "open": "Öffnen",
-      "readOnly": "Nur der Besitzer kann diese Kollektion ändern."
+      "readOnly": "Nur der Besitzer kann diese Kollektion ändern.",
+      "throughTag": "über Schlagwort"
     },
     "create": "Kollektion anlegen",
     "delete": "Kollektion löschen",
@@ -550,8 +560,10 @@
     "errors": {
       "addEntry": "Der Eintrag konnte nicht hinzugefügt werden.",
       "addKit": "Das Kit konnte nicht hinzugefügt werden.",
+      "assignOwner": "Der Besitzer konnte nicht zugewiesen werden.",
       "candidates": "Die Artikel und Kisten des Inventars konnten nicht geladen werden.",
       "collection_deciders_only": "Das können nur die Personen, die über Anfragen entscheiden.",
+      "collection_entry_by_rule": "Der Eintrag ist wegen seines Schlagworts in der Kollektion. Entferne stattdessen das Schlagwort am Eintrag.",
       "collection_entry_not_found": "Den Eintrag gibt es nicht, oder du hast keinen Zugriff darauf.",
       "collection_entry_type": "Nur Artikel und Kisten können in einer Kollektion sein.",
       "collection_entry_wrong_inventory": "Einträge müssen zum Inventar der Kollektion gehören.",
@@ -559,6 +571,9 @@
       "collection_kit_not_found": "Eines der Kits gibt es nicht mehr, es ist leer oder gehört zu einem anderen Inventar.",
       "collection_owner_not_member": "Der neue Besitzer muss Mitglied des Inventars sein.",
       "collection_owner_only": "Das kann nur der Besitzer der Kollektion.",
+      "collection_parent_loop": "Eine Kollektion kann nicht Teil von sich selbst oder einer darunterliegenden Kollektion sein.",
+      "collection_parent_read_only": "Du darfst die Kollektion nicht ändern, zu der diese gehören soll.",
+      "collection_parent_wrong_inventory": "Eine Kollektion kann nur Teil einer Kollektion desselben Inventars sein.",
       "collection_read_only": "Nur der Besitzer kann diese Kollektion ändern. Ohne Besitzer muss ein Mitglied sie zuerst übernehmen.",
       "collection_request_all_or_nothing": "Die anfragende Person braucht alles zusammen.",
       "collection_request_closed": "Die Anfrage wurde schon beantwortet oder zurückgezogen, oder sie ist abgelaufen.",
@@ -567,6 +582,8 @@
       "collection_request_period_taken": "An diesen Tagen ist es nicht oder nicht in dieser Anzahl frei. Versuche es mit anderen Tagen.",
       "collection_requests_full": "Diese Kollektion nimmt gerade keine weiteren Anfragen an. Versuche es später noch einmal.",
       "collection_requests_unavailable": "Anfragen brauchen eine öffentliche Kollektion und das Modul „Ausleihen“.",
+      "collection_tag_wrong_inventory": "Die Schlagwörter müssen zum Inventar der Kollektion gehören.",
+      "collection_too_deep": "Kollektionen können höchstens 5 Ebenen tief verschachtelt sein.",
       "cover": "Das Titelbild konnte nicht geändert werden.",
       "create": "Die Kollektion konnte nicht angelegt werden.",
       "decide": "Die Antwort konnte nicht gespeichert werden.",
@@ -593,6 +610,7 @@
       "manufacturerHint_one": "{{count}} Hersteller in den Einträgen, die Besucher sehen",
       "manufacturerHint_other": "{{count}} Hersteller in den Einträgen, die Besucher sehen"
     },
+    "fromCollection": "Aus {{name}}",
     "kits": {
       "add": "Kit hinzufügen",
       "contents": "Enthält: {{items}}",
@@ -621,11 +639,25 @@
       "showHint": "Besucher sehen auch den Preis von Einträgen, die zu verkaufen sind, solange die Verkaufsseite öffentlich ist. Nimmt sie Anfragen an, können sie ihr Interesse melden. Das öffnet die Verkaufsseite, sie bekommen also auch deren Link."
     },
     "ownedBy": "Besitzer: {{name}}",
+    "owners": {
+      "assign": "Zuweisen",
+      "confirm": "{{user}} zum Besitzer von „{{name}}“ machen? Die Kollektion wird privat, bis der neue Besitzer sie wieder öffentlich macht.",
+      "description": "Als Administrator dieser Instanz kannst du jeder Kollektion einen neuen Besitzer geben, auch in Inventaren, in denen du kein Mitglied bist.",
+      "empty": "Auf dieser Instanz gibt es noch keine Kollektionen.",
+      "newOwner": "Neuer Besitzer von {{name}}",
+      "none": "Kein Besitzer",
+      "open": "Besitzer zuweisen",
+      "title": "Besitzer der Kollektionen"
+    },
     "ownership": "Besitz und Bearbeitung",
     "pageDescription": "Artikel und Kisten, über Orte hinweg zusammengestellt, z. B. „Elektrowerkzeug“ oder „Campingausrüstung“.",
+    "partOf": "Teil von",
+    "partOfHint": "Die übergeordnete Kollektion zeigt dann auch die Einträge dieser hier.",
+    "partOfNone": "Keiner anderen Kollektion",
     "pickEntry": "Artikel oder Kiste wählen",
     "pickMember": "Mitglied wählen",
     "public": {
+      "aboveHint": "Ihre Einträge erscheinen dann auch in der öffentlichen Kollektion „{{name}}“, zu der diese gehört.",
       "addHint": "Diese Kollektion ist öffentlich: Name und Foto der Einträge, die du hinzufügst, sehen alle mit dem Link.",
       "available": "Verfügbar",
       "badge": "Öffentlich",
@@ -645,6 +677,9 @@
       "modeConfirm": "Alle Mitglieder bearbeiten lassen?",
       "notFound": "Diese Kollektion ist nicht verfügbar",
       "notFoundHint": "Der Link ist falsch, oder die Kollektion ist nicht mehr öffentlich.",
+      "ruleConfirm": "Diese Kollektion ist öffentlich. Name und Foto aller Einträge, die jetzt eines der Schlagwörter haben, sehen dann alle mit dem Link. Fortfahren?",
+      "ruleOwner": "Einträge, die später eines dieser Schlagwörter bekommen, bleiben in der öffentlichen Ansicht ausgeblendet, bis der Besitzer sie zeigt.",
+      "ruleShared": "Auch wer einem Eintrag eines ihrer Schlagwörter gibt, macht dessen Name und Foto öffentlich.",
       "search": "Diese Kollektion durchsuchen",
       "sharedWarning": "Alle Mitglieder des Inventars können diese Kollektion bearbeiten. Fügt ein Mitglied einen Eintrag hinzu, werden dessen Name und Foto öffentlich.",
       "show": "{{name}} in der öffentlichen Ansicht zeigen",
@@ -748,6 +783,12 @@
       "transferHint": "Der neue Besitzer sieht auch die Ausleih-Anfragen mit den Kontaktdaten der Besucher."
     },
     "retry": "Erneut versuchen",
+    "rule": {
+      "hint": "Alle Artikel und Kisten mit einem dieser Schlagwörter gehören ebenfalls zur Kollektion, auch wenn sie es erst später bekommen.",
+      "label": "Einträge über Schlagwörter",
+      "shown": "Enthält alles mit dem Schlagwort:",
+      "through": "Über Schlagwort: {{tags}}"
+    },
     "save": "Speichern",
     "saving": "Wird gespeichert …",
     "takeOver": "Übernehmen",
@@ -1116,10 +1157,12 @@
       "lend": "Fehler beim Verleihen der Reservierung.",
       "load": "Fehler beim Laden der Ausleihen.",
       "loadReservations": "Fehler beim Laden der Reservierungen.",
+      "photos": "Die Rückgabe ist gespeichert, aber nicht jedes Foto. Du kannst die Fotos in deinen Ausleihen noch einmal hinzufügen.",
       "problemLoad": "Fehler beim Laden der offenen Probleme.",
       "reserve": "Fehler beim Reservieren.",
       "resolve": "Fehler beim Speichern. Bitte versuche es noch einmal.",
       "return": "Fehler beim Markieren der Rückgabe.",
+      "returnNote": "Es konnte nicht alles gespeichert werden. Bitte versuche es noch einmal.",
       "settings": "Fehler beim Speichern der Einstellung."
     },
     "feed": {
@@ -1202,6 +1245,24 @@
       "startsOn": "Erster Tag",
       "title": "Reservierungen"
     },
+    "returnNote": {
+      "add": "Notiz oder Fotos hinzufügen",
+      "addFor": "Notiz oder Fotos hinzufügen: {{name}}",
+      "addPhotos": "Fotos hinzufügen",
+      "dialog": "Rückgabe mit Notiz",
+      "edit": "Notiz und Fotos zur Rückgabe",
+      "editFor": "Notiz und Fotos zur Rückgabe: {{name}}",
+      "hint": "Höchstens {{count}} Fotos. Andere Mitglieder sehen Notiz und Fotos nur, solange ein Problem aus dieser Rückgabe offen ist.",
+      "label": "Notiz zur Rückgabe",
+      "noteFor": "Notiz zur Rückgabe von {{name}}",
+      "optional": "Beides ist freiwillig. Du kannst es auch später in deinen Ausleihen ergänzen.",
+      "photoOf": "Foto von {{name}}",
+      "placeholder": "Was ist dir aufgefallen? Zum Beispiel der Zustand oder fehlende Teile",
+      "removePhoto": "Foto von {{name}} entfernen",
+      "returnWith": "Mit Notiz zurückgeben: {{name}}",
+      "unreadable": "Dieses Bild geht nicht. Wähle ein JPEG oder PNG.",
+      "withNote": "Mit Notiz"
+    },
     "returned": "Zurückgegeben am {{date}}",
     "returning": "Wird zurückgebucht...",
     "saving": "Wird gespeichert...",
@@ -1214,6 +1275,8 @@
       "select": "{{name}} auswählen"
     },
     "settings": {
+      "askOnReturn": "Bei jeder Rückgabe nachfragen",
+      "askOnReturnHint": "Bei jeder Rückgabe fragt ein Dialog nach einer Notiz und Fotos. Sonst genügt ein Tipp, und „Mit Notiz“ öffnet den Dialog.",
       "reminderDays_one": "{{count}} Tag vorher",
       "reminderDays_other": "{{count}} Tage vorher",
       "reminders": "Erinnerungen",

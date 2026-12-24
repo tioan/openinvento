@@ -1,7 +1,7 @@
 import uuid
 
 from django.db import transaction
-from django.db.models import Count, Exists, F, OuterRef, Q
+from django.db.models import Exists, F, OuterRef
 from django.http import FileResponse, Http404
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
@@ -22,7 +22,14 @@ from openinvento.api_errors import ApiError, api_error
 
 from .kits import kit_contents
 from .loan_requests import LoanRequestActions, open_request_count
-from .models import COLLECTABLE_TYPES, Collection, CollectionEntry, CollectionKit
+from .models import (
+    COLLECTABLE_TYPES,
+    RESET_FOR_NEW_OWNER,
+    Collection,
+    CollectionEntry,
+    CollectionKit,
+)
+from .rules import apply_rule, drop_unmatched
 from .serializers import (
     CollectionDetailSerializer,
     CollectionSerializer,
@@ -30,6 +37,7 @@ from .serializers import (
     FilterSettingsSerializer,
     collection_permissions,
 )
+from .tree import MAX_LEVELS, CollectionTree
 
 
 class EntryListSerializer(serializers.Serializer):
@@ -73,13 +81,12 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         queryset = (
             Collection.objects.filter(inventory__in=user.inventories.all())
             .select_related("owner", "inventory")
+            .prefetch_related("rule_tags")
             .annotate(
                 owner_is_member=Exists(memberships),
-                entry_count=Count("items", filter=Q(items__entry__inventory_id=F("inventory_id")), distinct=True),
                 open_requests=open_request_count(),
                 open_requests_for_members=open_request_count(members_told=True),
             )
-            # Meta.ordering doesn't apply to queries with an aggregate.
             .order_by("name", "uuid")
         )
         if self.action != "list":
@@ -95,8 +102,9 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
             ).first()
             if entry is None:
                 return queryset.none()
+            rows = CollectionEntry.objects.current().filter(collection=OuterRef("pk"), entry=entry)
             queryset = queryset.filter(inventory_id=entry.inventory_id).annotate(
-                has_entry=Exists(CollectionEntry.objects.filter(collection=OuterRef("pk"), entry=entry)),
+                has_entry=Exists(rows), has_entry_by_rule=Exists(rows.filter(manual=False)),
             )
         return queryset
 
@@ -112,27 +120,85 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         collection = self.get_queryset().get(pk=collection.pk)
         return Response(CollectionDetailSerializer(collection, context=self.get_serializer_context()).data, status=status_code)
 
+    def list(self, request, *args, **kwargs):
+        collections = list(self.filter_queryset(self.get_queryset()))
+        context = {
+            **self.get_serializer_context(), "tree": CollectionTree({collection.inventory_id for collection in collections}),
+        }
+        return Response(CollectionSerializer(collections, many=True, context=context).data)
+
+    def check_parent(self, parent, inventory_id, collection=None):
+        """Refuse a parent that doesn't fit. Only inside of a transaction, see lock_inventory()."""
+        if parent.inventory_id != inventory_id:
+            raise api_error(ApiError.COLLECTION_PARENT_WRONG_INVENTORY)
+        if not collection_permissions(parent, self.request.user)["can_edit"]:
+            raise api_error(ApiError.COLLECTION_PARENT_READ_ONLY)
+        tree = CollectionTree([inventory_id])
+        # Itself or below itself.
+        if collection is not None and parent.pk in (collection.pk, *tree.descendants(collection.pk)):
+            raise api_error(ApiError.COLLECTION_PARENT_LOOP)
+        levels = 1 if collection is None else tree.levels(collection.pk)
+        if len(tree.path(parent.pk)) + 1 + levels > MAX_LEVELS:
+            raise api_error(ApiError.COLLECTION_TOO_DEEP)
+
+    @staticmethod
+    def check_rule_tags(serializer, inventory_id):
+        if any(tag.inventory_id != inventory_id for tag in serializer.validated_data.get("rule_tags", ())):
+            raise api_error(ApiError.COLLECTION_TAG_WRONG_INVENTORY)
+
+    @staticmethod
+    def lock_inventory(inventory_id):
+        """Let changes to the nesting wait for each other: two at the same moment could make a loop.
+
+        The update changes nothing, it takes the write lock before the first read.
+        """
+        Collection.objects.filter(inventory=inventory_id).update(parent=F("parent"))
+
     def create(self, request, *args, **kwargs):
         serializer = CollectionSerializer(data=request.data, context=self.get_serializer_context())
         serializer.is_valid(raise_exception=True)
+        parent = serializer.validated_data.get("parent")
+        inventory_id = serializer.validated_data["inventory"].pk
+        self.check_rule_tags(serializer, inventory_id)
         with transaction.atomic():
+            if parent is not None:
+                self.lock_inventory(inventory_id)
+                self.check_parent(parent, inventory_id)
             collection = serializer.save(owner=request.user)
             if get_module_setting("collections", "public_default", inventory=collection.inventory):
                 collection.set_public(True)
+            apply_rule(collection)
         return self.respond_with(collection, status.HTTP_201_CREATED)
 
     def update(self, request, *args, **kwargs):
         collection = self.get_object()
-        self.check_can_edit(collection)
         serializer = CollectionSerializer(
             collection, data=request.data, partial=kwargs.get("partial", False), context=self.get_serializer_context(),
         )
+        if not self.only_takes_out(collection):
+            self.check_can_edit(collection)
         serializer.is_valid(raise_exception=True)
+        self.check_rule_tags(serializer, collection.inventory_id)
         new_mode = serializer.validated_data.get("edit_mode", collection.edit_mode)
         if new_mode != collection.edit_mode:
             self.check_is_owner(collection)
-        serializer.save()
+        parent = serializer.validated_data.get("parent")
+        with transaction.atomic():
+            if parent is not None and parent.pk != collection.parent_id:
+                self.lock_inventory(collection.inventory_id)
+                self.check_parent(parent, collection.inventory_id, collection)
+            serializer.save()
+            if "rule_tags" in serializer.validated_data:
+                apply_rule(collection)
         return self.respond_with(collection)
+
+    def only_takes_out(self, collection):
+        """Whoever can edit the collection above can also take this one out of it: {"parent": null}."""
+        return (
+            self.request.method == "PATCH" and dict(self.request.data) == {"parent": None}
+            and collection.parent is not None
+            and collection_permissions(collection.parent, self.request.user)["can_edit"]
+        )
 
     def perform_destroy(self, collection):
         self.check_is_owner(collection)
@@ -143,7 +209,10 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
 
     @action(detail=True, methods=("post",))
     def entries(self, request, pk=None):
-        """Adds the entries in {"entries": [<uuid>, ...]}; entries already in the collection stay as they are."""
+        """Adds the entries in {"entries": [<uuid>, ...]}; entries already in the collection stay as they are.
+
+        One that was only there by the rule then also stays without the tag.
+        """
         collection = self.get_object()
         self.check_can_edit(collection)
         serializer = EntryListSerializer(data=request.data)
@@ -157,19 +226,29 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
                 raise api_error(ApiError.COLLECTION_ENTRY_WRONG_INVENTORY)
             if entry.type not in COLLECTABLE_TYPES:
                 raise api_error(ApiError.COLLECTION_ENTRY_TYPE)
-        CollectionEntry.objects.bulk_create(
-            [CollectionEntry(collection=collection, entry=entry, added_by=request.user) for entry in found],
-            ignore_conflicts=True,
-        )
-        collection.save(update_fields=("updated_at",))
+        rows = collection.items.filter(entry__in=found)
+        with transaction.atomic():
+            drop_unmatched(rows)
+            rows.filter(manual=False).update(manual=True, added_by=request.user)
+            CollectionEntry.objects.bulk_create(
+                [CollectionEntry(collection=collection, entry=entry, added_by=request.user) for entry in found],
+                ignore_conflicts=True,
+            )
+            collection.save(update_fields=("updated_at",))
         return self.respond_with(collection)
 
     @action(detail=True, methods=("delete",), url_path=r"entries/(?P<entry_uuid>[^/.]+)")
     def remove_entry(self, request, pk=None, entry_uuid=None):
+        """Takes out an entry that was added by hand. If the rule matches it too, it stays by the rule."""
         collection = self.get_object()
         self.check_can_edit(collection)
-        deleted, _ = collection.items.filter(entry_id=parse_uuid(entry_uuid, "entry")).delete()
-        if not deleted:
+        rows = collection.items.filter(entry_id=parse_uuid(entry_uuid, "entry"))
+        if rows.current().filter(manual=False).exists():
+            raise api_error(ApiError.COLLECTION_ENTRY_BY_RULE)
+        with transaction.atomic():
+            changed = rows.filter(manual=True).update(manual=False, added_by=None)
+            drop_unmatched(rows)
+        if not changed:
             raise NotFound()
         collection.save(update_fields=("updated_at",))
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -281,9 +360,8 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         serializer = TakeOverSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         keep_link = serializer.validated_data["keep_link"]
-        reset = {"requests_enabled": False, "show_offers": False, "show_manufacturer": False}
         with transaction.atomic():
-            if not collection.take_over(request.user, keep_link, **reset):
+            if not collection.take_over(request.user, keep_link, **RESET_FOR_NEW_OWNER):
                 raise api_error(ApiError.COLLECTION_HAS_OWNER)
             collection.public_categories.clear()
             collection.public_tags.clear()

@@ -41,7 +41,7 @@ class ReservationAdmin(admin.ModelAdmin):
 
 @admin.register(LoanSettings)
 class LoanSettingsAdmin(admin.ModelAdmin):
-    list_display = ("inventory", "show_names", "lending_checklists", "return_checklists", "reminder_days")
+    list_display = ("inventory", "show_names", "lending_checklists", "return_checklists", "ask_on_return", "reminder_days")
 
 
 @admin.register(CalendarFeed)
