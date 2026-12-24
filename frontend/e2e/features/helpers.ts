@@ -101,6 +101,10 @@ export async function publish(page: Page): Promise<string> {
   return link.inputValue()
 }
 
+/** The input of a default field on the page of an article, by its key. Its name has the ID of the field. */
+export const fieldInput = (page: Page, key: string) =>
+  page.locator('#article-details-form').getByLabel(t(`inventory.fields.${key}`), { exact: true })
+
 /** Open a new article with this quantity. */
 export async function createArticle(page: Page, name: string, quantity: number) {
   await page.goto('/app/areas')

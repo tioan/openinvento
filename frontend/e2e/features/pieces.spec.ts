@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
-import { button, createArticle as createPlainArticle, expectFitsOnPhone, expectNoSidewaysScrolling } from './helpers.ts'
+import { Fixtures, selectedInventory } from './api.ts'
+import { button, createArticle as createPlainArticle, expectFitsOnPhone, expectNoSidewaysScrolling, fieldInput } from './helpers.ts'
 
 test.skip(!has('src/components/inventory/article-pieces.tsx'), 'no pieces')
 
@@ -16,7 +17,7 @@ async function createArticle(page: Page, name: string, pieces: number, serialNum
   await createPlainArticle(page, name, pieces)
   const path = new URL(page.url()).pathname
   await page.locator('select[name=category]').selectOption({ label: t('inventory.categories.electronics') })
-  await page.locator('input[name=custom_serial_number]').fill(serialNumber)
+  await fieldInput(page, 'serial_number').fill(serialNumber)
   await save(page)
   await page.goto(path)
   await expect(quantity(page)).toHaveValue(String(pieces))
@@ -58,7 +59,7 @@ test('record serial numbers, starting with the one in the field', async ({ page 
   await inDialog(page, 'articles.pieces.done').click()
 
   await expect(quantity(page)).toHaveValue('4')
-  await expect(page.locator('input[name=custom_serial_number]')).toHaveCount(0)
+  await expect(fieldInput(page, 'serial_number')).toHaveCount(0)
   await expect(card(page).getByRole('listitem')).toHaveCount(4)
   await expectFitsOnPhone(page)
 
@@ -71,7 +72,7 @@ test('record serial numbers, starting with the one in the field', async ({ page 
 
 test('a corrected number in the field is taken over without saving first', async ({ page }) => {
   await createArticle(page, 'Clamp meter', 1, 'CLAMP-WRONG')
-  await page.locator('input[name=custom_serial_number]').fill('CLAMP-1')
+  await fieldInput(page, 'serial_number').fill('CLAMP-1')
   await button(page, 'articles.pieces.record').click()
   await inDialog(page, 'articles.pieces.takeFieldConfirm').click()
   await inDialog(page, 'articles.pieces.done').click()
@@ -79,15 +80,36 @@ test('a corrected number in the field is taken over without saving first', async
   await expect(row(page, 'CLAMP-1')).toBeVisible()
 })
 
+test('a number in the global field survives an empty field of the category with the same key', async ({ page }) => {
+  await createArticle(page, 'Spectrum analyzer', 2)
+  const fixtures = new Fixtures(page, (await selectedInventory(page)).uuid)
+  try {
+    await fixtures.create('category-fields', { label: 'serial_number', field_type: 'text', category: null })
+    await page.reload()
+    await button(page, 'articles.page.addGlobalField', { field: t('inventory.fields.serial_number') }).click()
+    await fieldInput(page, 'serial_number').last().fill('GLOBAL-1')
+    const path = new URL(page.url()).pathname
+    await save(page)
+    await page.goto(path)
+    await expect(fieldInput(page, 'serial_number').first()).toHaveValue('')
+    await button(page, 'articles.pieces.record').click()
+    await expect(page.getByRole('dialog')).toContainText('GLOBAL-1')
+    await inDialog(page, 'articles.pieces.takeFieldConfirm').click()
+    await expect(page.getByRole('dialog').getByRole('listitem')).toHaveText(['GLOBAL-1'])
+  } finally {
+    await fixtures.remove()
+  }
+})
+
 test('the stored number survives a category that is selected but not saved', async ({ page }) => {
   const path = await createArticle(page, 'Function generator', 2, 'KEEP-1')
   await page.locator('select[name=category]').selectOption('')
-  await expect(page.locator('input[name=custom_serial_number]')).toHaveCount(0)
+  await expect(fieldInput(page, 'serial_number')).toHaveCount(0)
   await button(page, 'articles.pieces.record').click()
   await expect(page.getByRole('dialog')).toContainText('KEEP-1')
   await inDialog(page, 'articles.pieces.done').click()
   await page.goto(path)
-  await expect(page.locator('input[name=custom_serial_number]')).toHaveValue('KEEP-1')
+  await expect(fieldInput(page, 'serial_number')).toHaveValue('KEEP-1')
 
   await page.locator('select[name=category]').selectOption('')
   await button(page, 'articles.pieces.record').click()
@@ -146,7 +168,7 @@ test('a piece without a number, editing and deleting', async ({ page }) => {
   await button(page, 'articles.pieces.delete', { piece: 'LABEL-1' }).click()
   await expect(card(page)).toHaveCount(0)
   await expect(quantity(page)).toHaveValue('2')
-  await expect(page.locator('input[name=custom_serial_number]')).toHaveValue('')
+  await expect(fieldInput(page, 'serial_number')).toHaveValue('')
 })
 
 test('a piece is gone and comes back', async ({ page }) => {

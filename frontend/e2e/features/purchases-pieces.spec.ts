@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { day, has, hasText, locale, t } from '../support.ts'
-import { button, createArticle, expectFitsOnPhone } from './helpers.ts'
+import { button, createArticle, expectFitsOnPhone, fieldInput } from './helpers.ts'
 import { card, field, line, openPurchases, price } from './purchases.ts'
 
 test.skip(!has('modules/purchases/PiecesEditor.tsx'), 'no pieces in purchases')
@@ -120,8 +120,8 @@ test('serial numbers of an old purchase, during recording and later', async ({ p
   await createArticle(page, name, 3)
   await page.locator('select[name=category]').selectOption({ label: t('inventory.categories.electronics') })
   const article = page.url()
-  await page.locator('input[name=custom_serial_number]').fill('FIELD-1')
-  await page.locator('input[name=custom_warranty_months]').fill('24')
+  await fieldInput(page, 'serial_number').fill('FIELD-1')
+  await fieldInput(page, 'warranty_months').fill('24')
   await page.locator('button[form=article-details-form]').click()
   await expect(page).toHaveURL(/\/app\/areas\/[0-9a-f-]+$/)
   await page.goto(article)
@@ -138,7 +138,7 @@ test('serial numbers of an old purchase, during recording and later', async ({ p
   await save(dialog)
   await expect(quantity(page)).toHaveValue('3')
   await expect(pieces(page).getByRole('listitem')).toHaveCount(2)
-  await expect(page.locator('input[name=custom_serial_number]')).toHaveCount(0)
+  await expect(fieldInput(page, 'serial_number')).toHaveCount(0)
   await expect(card(page)).toContainText('NEW-1')
   await expect(card(page)).not.toContainText('FIELD-1')
 

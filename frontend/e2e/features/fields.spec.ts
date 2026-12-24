@@ -10,7 +10,7 @@ test.skip(!existsSync(names) || !readFileSync(names, 'utf8').includes('fieldInpu
 test('a field of the category and a global field with the same key keep their own values', async ({ page }) => {
   await createArticle(page, `Drill press ${Date.now()}`, 1)
   const article = page.url()
-  await page.locator('select[name=category]').selectOption({ label: 'Electronics' })
+  await page.locator('select[name=category]').selectOption({ label: t('inventory.categories.electronics') })
   const field = t('inventory.fields.purchase_date')
   const add = page.getByRole('button', { name: t('articles.page.addGlobalField', { field }) })
   if (await add.count()) await add.click()

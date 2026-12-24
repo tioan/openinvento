@@ -152,7 +152,7 @@ test('images are in the list of all attachments, with a preview', async ({ page 
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await section(page).evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
   await takeScreenshot(page)
-  await image.getByRole('button', { name: new RegExp(`^${t('photoViewer.open', { name: 'PNG' })} `) }).click()
+  await image.getByRole('button', { name: new RegExp(`^${t('photoViewer.open', { name: 'PNG .+' })}$`) }).click()
   await expect(page.getByRole('dialog').getByRole('img')).toBeVisible()
   await page.getByRole('button', { name: t('photoViewer.close') }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -287,7 +287,7 @@ test.describe('photos of all entry types', () => {
 
     await page.goto('/app/areas')
     const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
-    await expect(card.locator('img')).toHaveAttribute('src', new RegExp(`${second}$`))
+    await expect(card.locator('img')).toHaveAttribute('src', new RegExp(`${second}(\\?small=1)?$`))
     await card.click()
     answer(page, true)
     await photos(page).getByRole('button', { name: photoText('removeMain') }).click()

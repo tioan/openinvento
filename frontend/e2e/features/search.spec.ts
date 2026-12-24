@@ -47,9 +47,8 @@ test('find entries of all types by words in any order', async ({ page }) => {
   await search(page, id)
   await expect(results(page)).toHaveText([`Box ${id}`, `Drill ${id}`, `Müller Werkstatt ${id}`, `Shelf ${id}`])
 
-  // A shelf is shown on the page of its area.
   await results(page).filter({ hasText: 'Shelf' }).click()
-  await expect(page).toHaveURL(new RegExp(`/app/areas/${area}$`))
+  await expect(page).toHaveURL(new RegExp(`/app/shelves/${shelf}$`))
   await page.goBack()
   await results(page).filter({ hasText: 'Drill' }).click()
   await expect(page).toHaveURL(new RegExp(`/app/articles/${article}$`))
@@ -169,6 +168,33 @@ test.describe('in lists', () => {
     await expect(headings).toHaveText([`Box ${id}`])
     await page.getByRole('searchbox').fill('nothing')
     await expect(page.getByText(t('search.empty'))).toBeVisible()
+  })
+
+  test('the page of a shelf filters and selects like that of a box', async ({ page }) => {
+    test.skip(!has('src/routes/inventory/ShelfPage.tsx'), 'shelves have no page')
+    const id = stamp()
+    const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
+    const shelf = await fixtures.entry(`Shelf ${id}`, { type: 'shelf', parent: area })
+    const box = await fixtures.entry(`Box ${id}`, { type: 'box', parent: shelf })
+    await fixtures.entry(`Inner box ${id}`, { type: 'box', parent: box })
+    await fixtures.entry(`Drill ${id}`, { parent: box })
+    // With what is in the box twelve entries, enough for a search field.
+    for (let number = 1; number <= 9; number++) await fixtures.entry(`Screw ${number} ${id}`, { parent: shelf })
+
+    await page.goto(`/app/shelves/${shelf}`)
+    const headings = page.getByRole('main').getByRole('heading', { level: 3 })
+    await expect(headings).toHaveCount(10)
+    await expect(page.getByRole('article').filter({ hasText: `Box ${id}` }))
+      .toContainText(`${t('areas.detail.summaryBoxes_one', { count: 1 })} · ${t('areas.detail.articleCount_one', { count: 1 })}`)
+    // The drill is in the box, which stays to show where it is.
+    await page.getByRole('searchbox').fill('drill')
+    await expect(headings).toHaveText([`Box ${id}`])
+    await page.getByRole('searchbox').fill('nothing')
+    await expect(page.getByText(t('search.empty'))).toBeVisible()
+    await page.getByRole('searchbox').fill('')
+    await page.getByRole('button', { name: t('inventory.selection.start'), exact: true }).click()
+    await expect(page.getByRole('main').getByRole('checkbox')).toHaveCount(10)
+    await expectFitsOnPhone(page)
   })
 
   test('filter a box with boxes inside it', async ({ page }) => {

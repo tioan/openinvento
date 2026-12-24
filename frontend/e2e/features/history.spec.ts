@@ -60,7 +60,9 @@ test('boxes, areas and shelves have a card, and older changes come in steps', as
   await page.goto(`/app/areas/${area}`)
   await trigger(page).click()
   await expect(rows(page)).toHaveText([new RegExp(t('history.kinds.entry_created'))])
-  expect((await call(page, 'GET', `/api/entries/${shelf}/history/`)).results).toHaveLength(1)
+  await page.goto(`/app/shelves/${shelf}`)
+  await trigger(page).click()
+  await expect(rows(page)).toHaveText([new RegExp(t('history.kinds.entry_created'))])
   await things.remove()
 })
 
