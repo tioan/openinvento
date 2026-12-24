@@ -18,8 +18,10 @@ from rest_framework.views import APIView
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from account_auth.role_views import InventoryAccessMixin
+from account_auth.roles import members_who_may
 from account_auth.services import notify_users
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import InventoryEntry
 from modules import lending, visitor_requests
 from modules.visitor_requests import (
     AcceptSerializer,
@@ -204,7 +206,7 @@ def create_request(sales, data):
             raise api_error(ApiError.SALES_REQUESTS_FULL)
         single = len(items) == 1
         notify_users(
-            sales.inventory.users.all() if sales.members_decide else [sales.owner],
+            members_who_may("edit", sales.inventory) if sales.members_decide else [sales.owner],
             kind="purchase_request",
             title=f"New request for {items[0].entry_name if single else f'{len(items)} items'}"[:160],
             # No contact data: a notification stays after the request is deleted.
@@ -369,13 +371,17 @@ def serialize_requests(inventory_id, purchase_requests):
     return PurchaseRequestSerializer(purchase_requests, many=True).data
 
 
-class DecidersView(StandardOrAPIKeyAuthMixin, APIView):
+class DecidersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     api_key_scope = READ_WRITE
+    # Also to read them: they have the addresses of visitors.
+    required_action = "edit"
     permission_classes = (IsAuthenticated,)
 
     def get_visible(self, request_uuid):
         """The inventory of a request and the requests to it the user decides on, among them this one."""
-        found = get_object_or_404(PurchaseRequest, pk=request_uuid, inventory__users=self.request.user)
+        found = self.require_role(
+            get_object_or_404(PurchaseRequest, pk=request_uuid, inventory__in=self.get_accessible_inventories()),
+        )
         visible = visible_requests(found.inventory, self.request.user)
         get_object_or_404(visible, pk=request_uuid)
         return found.inventory, visible
@@ -389,7 +395,7 @@ class RequestListView(DecidersView):
     """All requests to an inventory: the ones that wait for an answer first, the oldest of them at the top."""
 
     def get(self, request, inventory_uuid):
-        inventory = get_object_or_404(Inventory, uuid=inventory_uuid, users=request.user)
+        inventory = self.get_inventory(request, inventory_uuid)
         found = load_states(visible_requests(inventory, request.user))
         # They come with the latest first.
         waiting = [each for each in reversed(found) if each.state == RequestState.OPEN]
@@ -496,7 +502,7 @@ class DeclineItemView(DecidersView):
     """
 
     def post(self, request, inventory_uuid):
-        inventory = get_object_or_404(Inventory, uuid=inventory_uuid, users=request.user)
+        inventory = self.get_inventory(request, inventory_uuid)
         visible = visible_requests(inventory, request.user)
         serializer = DeclineItemSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

@@ -21,6 +21,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.response import Response
 
+from account_auth.roles import get_role
 from openinvento.throttling import AnonRateThrottle
 
 from .models import ViewCount
@@ -144,7 +145,7 @@ class CountView(PublicSalesView):
         serializer.is_valid(raise_exception=True)
         # This view signs nobody in, so ask the session. Members looking at their own page would distort the numbers.
         user = get_user(request)
-        if sales.count_views and not (user.is_authenticated and sales.inventory.users.filter(pk=user.pk).exists()):
+        if sales.count_views and not (user.is_authenticated and get_role(user, sales.inventory)):
             self.count(request, sales, serializer.validated_data.get("offer"))
         return Response(status=204)
 
