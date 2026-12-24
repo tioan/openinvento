@@ -11,6 +11,8 @@ from account_auth.authentication import (
 )
 from account_auth.models import CustomUser
 from account_auth.permissions import is_instance_admin
+from account_auth.role_views import InventoryAccessMixin
+from account_auth.roles import inventories_for
 from inventory.models import Inventory, InventoryEntry, InventoryEntryType
 from modules.more_metrics import module_metrics
 from openinvento.instance_notifications import get_current_version
@@ -34,7 +36,7 @@ def _metric(name, help_text, samples):
 def render_metrics(user):
     """Instance metrics for superusers; inventory metrics for every inventory the user may see."""
     lines = []
-    inventories = Inventory.objects.all() if is_instance_admin(user) else Inventory.objects.filter(users=user)
+    inventories = Inventory.objects.all() if is_instance_admin(user) else inventories_for(user)
 
     if is_instance_admin(user):
         active = CustomUser.objects.filter(is_active=True).count()
@@ -47,7 +49,7 @@ def render_metrics(user):
         )
         lines += _metric("openinvento_inventories", "Number of inventories.", [({}, inventories.count())])
 
-    # Count members on a fresh queryset: annotating the users=user filter would only count that join.
+    # Count members on a fresh queryset: a filter by member in the first one could limit the count.
     members = dict(
         Inventory.objects.filter(uuid__in=inventories)
         .annotate(count=Count("users"))
@@ -89,8 +91,9 @@ class IgnoreAcceptHeader(BaseContentNegotiation):
         return renderers[0], renderers[0].media_type
 
 
-class MetricsView(StandardOrAPIKeyAuthMixin, APIView):
+class MetricsView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     api_key_scope = "read"
+    required_action = "read"
     # Scrapers have no session, so they use an API key; signed-in users can open it in the browser.
     permission_classes = (IsAuthenticated,)
     content_negotiation_class = IgnoreAcceptHeader
