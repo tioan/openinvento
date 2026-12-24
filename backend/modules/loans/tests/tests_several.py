@@ -151,6 +151,7 @@ class ReturnSeveralTests(SeveralTestCase):
         self.assertIsNotNone(second.returned_at)
 
     def test_one_foreign_loan_returns_none(self):
+        self.only_own_returns()
         own, foreign = self.lend(self.projector), self.lend(self.chairs, user=self.other)
 
         self.assertEqual(self.return_several(own, foreign).status_code, 404)
@@ -216,6 +217,7 @@ class SeveralReservationsTests(SeveralTestCase):
         self.assertEqual(list(Reservation.objects.open()), [first])
 
     def test_not_those_of_others(self):
+        self.only_own_returns()
         own, foreign = self.make(self.projector, 0, 3), self.make(self.chairs, 0, 3, user=self.other)
         for action in ("cancel", "lend"):
             with self.subTest(action):

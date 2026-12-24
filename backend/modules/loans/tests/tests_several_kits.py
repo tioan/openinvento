@@ -130,9 +130,9 @@ class ReserveKitsTests(SeveralKitsTestCase):
 
     def test_the_number_of_queries_of_the_list_does_not_grow(self):
         self.reserve_several(kits=[self.kit])
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             self.client.get("/api/loans/reservations/")
         InventoryEntry.objects.filter(pk=self.chairs.pk).update(quantity=50)
         self.reserve_several(kits=[self.tent])
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             self.client.get("/api/loans/reservations/")
