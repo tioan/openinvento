@@ -55,11 +55,12 @@ class CalendarTests(ReservationTestCase):
         self.assertEqual(self.get(-10, 10).data, [])
 
     def test_notes_and_names_of_others_stay_private(self):
+        self.only_own_returns()
         loan = self.lend(self.projector, user=self.other)
         Loan.objects.filter(pk=loan.pk).update(notes="Private")
         item = self.get(0, 1).data[0]
         self.assertEqual((item["notes"], item["user_name"], item["is_own"], item["can_change"]), ("", None, False, False))
-        LoanSettings.objects.create(inventory=self.inventory, show_names=True)
+        LoanSettings.objects.update(show_names=True)
         item = self.get(0, 1).data[0]
         self.assertEqual((item["notes"], item["user_name"]), ("", "Otto"))
 
@@ -78,6 +79,7 @@ class CalendarTests(ReservationTestCase):
         self.assertEqual(self.get(0, 1, client).status_code, 200)
 
     def test_members_can_return_the_loan_of_someone_who_left(self):
+        self.only_own_returns()
         loan = self.lend(self.projector, user=self.other)
         Loan.objects.filter(pk=loan.pk).update(notes="Private")
         url = f"/api/loans/{loan.pk}/return/"

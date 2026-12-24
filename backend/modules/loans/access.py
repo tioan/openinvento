@@ -12,7 +12,7 @@ class LoanAccess:
         self.user = user
         self._members = {}
         self._may = {}
-        self._show_names = None
+        self._settings = {}
 
     def is_own(self, user_id):
         return user_id is not None and user_id == self.user.pk
@@ -20,14 +20,29 @@ class LoanAccess:
     def can_change(self, entry, user_id):
         """Give back a loan or cancel a reservation: the member who made it, whatever their role is.
 
-        Once that person has left the inventory, everybody who may edit it.
+        Also everybody who may edit the inventory, unless it leaves that to the person. Once they have left, it can't.
         """
-        return self.is_own(user_id) or (self._may_do(entry, "edit") and user_id not in self._member_ids(entry))
+        if self.is_own(user_id):
+            return True
+        return self._may_do(entry, "edit") and (
+            not self._settings_of(entry.inventory_id).only_own_returns or self._has_left(entry, user_id)
+        )
+
+    def can_lend(self, entry, user_id):
+        """Turn a reservation into a loan: only the member who made it, until they have left."""
+        if self.is_own(user_id):
+            return self._may_do(entry, "borrow")
+        return self._may_do(entry, "edit") and self._has_left(entry, user_id)
 
     def visible_name(self, entry, user):
-        if user is None or not (self.is_own(user.pk) or self._shows_names(entry.inventory_id)):
+        if user is None or not (self.is_own(user.pk) or self._settings_of(entry.inventory_id).show_names):
             return None
         return user.name or user.username
+
+    def name_for_others(self, inventory_id):
+        """The name of the user, if other members see who does something with loans. Otherwise None."""
+        shown = self._settings_of(inventory_id).show_names
+        return (self.user.name or self.user.username) if shown else None
 
     def _may_do(self, entry, action):
         key = entry.inventory_id, action
@@ -35,14 +50,16 @@ class LoanAccess:
             self._may[key] = roles.may(self.user, entry.inventory, action)
         return self._may[key]
 
+    def _has_left(self, entry, user_id):
+        return user_id not in self._member_ids(entry)
+
     def _member_ids(self, entry):
         if entry.inventory_id not in self._members:
             self._members[entry.inventory_id] = set(entry.inventory.users.values_list("pk", flat=True))
         return self._members[entry.inventory_id]
 
-    def _shows_names(self, inventory_id):
-        if self._show_names is None:
-            self._show_names = set(
-                LoanSettings.objects.filter(show_names=True).values_list("inventory_id", flat=True)
-            )
-        return inventory_id in self._show_names
+    def _settings_of(self, inventory_id):
+        if inventory_id not in self._settings:
+            found = LoanSettings.objects.filter(inventory=inventory_id).first()
+            self._settings[inventory_id] = found or LoanSettings(inventory_id=inventory_id)
+        return self._settings[inventory_id]

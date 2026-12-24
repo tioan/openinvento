@@ -320,6 +320,7 @@ class ReturnWithChecklistTests(ChecklistTestCase):
         self.assertEqual(LoanCheck.objects.first().recorded_by, self.other)
 
     def test_a_kit_is_returned_as_a_whole_or_not_at_all(self):
+        self.only_own_returns()
         self.loan.delete()
         loans = {loan["entry_name"]: loan for loan in self.lend_kit().data}
         kit_loan = loans["Projector"]["kit_loan"]

@@ -45,6 +45,8 @@ def cases(world, user):
     own = user.pk if user.pk in world.loans else world.member.pk
     loan, left = world.loans[own].pk, world.loans[None].pk
     photo = world.loan_photos[own]
+    # Of another member. For the own ones no role is needed, see LoanAccess.
+    others = world.member.pk
     inventory, camera = str(world.inventory.pk), str(world.camera.pk)
     reservation, left_reservation = world.reservations[own].pk, world.reservations[None].pk
     days = {"starts_on": str(today()), "ends_on": str(today())}
@@ -65,6 +67,10 @@ def cases(world, user):
         "LoanViewSet.lend": Case("borrow", "post", "/api/loans/lend/", items),
         "LoanViewSet.return_loan": Case("read", "post", f"/api/loans/{loan}/return/"),
         "LoanViewSet.return_loan of somebody who left": Case("edit", "post", f"/api/loans/{left}/return/"),
+        "LoanViewSet.return_loan of another member": Case("edit", "post", f"/api/loans/{world.loans[others].pk}/return/"),
+        "LoanViewSet.return_several of another member": Case(
+            "edit", "post", "/api/loans/return/", {"loans": [loan, world.loans[others].pk]},
+        ),
         "LoanViewSet.return_several": Case("read", "post", "/api/loans/return/", {"loans": [loan]}),
         "LoanViewSet.photos": Case("read", "post", f"/api/loans/{photo.loan_id}/photos/", image(), "multipart"),
         "LoanViewSet.photos of somebody who left": Case(
@@ -75,6 +81,12 @@ def cases(world, user):
         "ReservationViewSet.reserve": Case("borrow", "post", f"{reservations}reserve/", {**items, **days}),
         "ReservationViewSet.cancel": Case("read", "post", f"{reservations}{reservation}/cancel/"),
         "ReservationViewSet.cancel of somebody who left": Case("edit", "post", f"{reservations}{left_reservation}/cancel/"),
+        "ReservationViewSet.cancel of another member": Case(
+            "edit", "post", f"{reservations}{world.reservations[others].pk}/cancel/",
+        ),
+        "ReservationViewSet.lend of another member": Case(
+            "edit", "post", f"{reservations}{world.reservations[others].pk}/lend/", status=403,
+        ),
         "ReservationViewSet.cancel_several": Case("read", "post", f"{reservations}cancel/", {"reservations": [reservation]}),
         "ReservationViewSet.lend": Case("borrow", "post", f"{reservations}{reservation}/lend/"),
         "ReservationViewSet.lend of somebody who left": Case("edit", "post", f"{reservations}{left_reservation}/lend/"),
@@ -90,6 +102,9 @@ def cases(world, user):
         "KitViewSet.destroy": Case("edit", "delete", f"{kits}{world.kit.pk}/"),
         "KitViewSet.lend": Case("borrow", "post", f"{kits}{world.kit.pk}/lend/"),
         "ReturnKitView.POST": Case("read", "post", f"/api/loans/kit-loans/{world.kit_loans[own].pk}/return/"),
+        "ReturnKitView.POST of another member": Case(
+            "edit", "post", f"/api/loans/kit-loans/{world.kit_loans[others].pk}/return/",
+        ),
         "LoanPhotoView.GET": Case("read", "get", f"/api/loans/photos/{photo.pk}/"),
         "LoanPhotoView.DELETE": Case("read", "delete", f"/api/loans/photos/{photo.pk}/"),
         "LoanPhotoView.DELETE of somebody who left": Case(
@@ -110,6 +125,9 @@ def cases(world, user):
         "ChecklistViewSet.partial_update": Case("admin", "patch", f"{checklists}{world.checklist.pk}/", problem),
         "ChecklistViewSet.destroy": Case("admin", "delete", f"{checklists}{world.checklist.pk}/"),
         "ApplicableChecklistView.GET": Case("read", "get", f"{checklists}applicable/?kind=lend&entry={camera}"),
+        "ApplicableChecklistView.GET of another member": Case(
+            "edit", "get", f"{checklists}applicable/?kind=return&loan={world.loans[others].pk}",
+        ),
         "ProblemViewSet.list": Case("read", "get", "/api/loans/problems/", for_everybody=True),
         "ProblemViewSet.resolve": Case("edit", "post", f"/api/loans/problems/{world.problem.pk}/resolve/"),
         "CalendarView.GET": Case("read", "get", f"/api/loans/calendar/{inventory}/?from={today()}&to={today()}"),

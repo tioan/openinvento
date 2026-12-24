@@ -85,7 +85,7 @@ def _notify(kind, title, rows, user_field):
             [user],
             kind=kind,
             title=title.format(day=day.isoformat(), name=Truncator(name).chars(MAX_NAME)),
-            message=f"{inventory.name}: {', '.join(_with_quantity(item) for item in items)}",
+            message=f"{inventory.name}: {', '.join(with_quantity(item) for item in items)}",
             link="/app/loans",
             metadata={"inventory_name": inventory.name, "inventory_uuid": str(inventory.pk), "date": day.isoformat()},
             source_key=f"{kind}:{source}:{pk}:{day.isoformat()}",
@@ -95,5 +95,5 @@ def _notify(kind, title, rows, user_field):
         )
 
 
-def _with_quantity(item):
+def with_quantity(item):
     return f"{item.entry.name} × {item.quantity}" if item.quantity > 1 else item.entry.name

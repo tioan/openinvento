@@ -29,4 +29,6 @@ class LoansConfig(AppConfig):
         register_notification_kind("reservation_start", module="loans")
         register_notification_kind("loan_due", module="loans")
         register_notification_kind("loan_overdue", module="loans")
+        register_notification_kind("loan_returned", module="loans")
+        register_notification_kind("reservation_cancelled", module="loans")
         register_module_daily_job("loans: reminders", send_reminders, reminder_time())
