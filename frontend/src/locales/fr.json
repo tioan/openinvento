@@ -1971,7 +1971,7 @@
     "chooseMissing": "Choisir les étiquettes manquantes",
     "printAgain": "Imprimer de nouveau…",
     "whichAgain": "Quelles étiquettes ?",
-    "unclearHint": "L’imprimante en a reçu {{sent}} en entier. Vérifiez ce qui est sorti et cochez ce qui manque.",
+    "unclearHint": "Envoyées en entier : {{sent}}. Toutes n’ont peut-être pas été imprimées. Vérifiez ce qui est sorti et cochez ce qui manque.",
     "firstAndMore_one": "{{name}} et {{count}} autre",
     "firstAndMore_other": "{{name}} et {{count}} autres",
     "states": {

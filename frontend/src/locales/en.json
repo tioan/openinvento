@@ -3300,7 +3300,7 @@
     "chooseMissing": "Choose the labels that are missing",
     "printAgain": "Print again…",
     "whichAgain": "Which labels?",
-    "unclearHint": "The printer got {{sent}} of them completely. Look at what came out and tick what is missing.",
+    "unclearHint": "{{sent}} of them were sent completely, but not all of them may have been printed. Look at what came out and tick what is missing.",
     "firstAndMore_one": "{{name}} and {{count}} more",
     "firstAndMore_other": "{{name}} and {{count}} more",
     "states": {

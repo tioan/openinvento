@@ -1971,7 +1971,7 @@
     "chooseMissing": "Elegir las etiquetas que faltan",
     "printAgain": "Imprimir de nuevo…",
     "whichAgain": "¿Qué etiquetas?",
-    "unclearHint": "La impresora recibió {{sent}} por completo. Mira qué ha salido y marca lo que falta.",
+    "unclearHint": "Enviadas por completo: {{sent}}. Puede que no se hayan impreso todas. Mira qué ha salido y marca lo que falta.",
     "firstAndMore_one": "{{name}} y {{count}} más",
     "firstAndMore_other": "{{name}} y {{count}} más",
     "states": {

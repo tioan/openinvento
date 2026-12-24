@@ -3300,7 +3300,7 @@
     "chooseMissing": "Fehlende Etiketten auswählen",
     "printAgain": "Erneut drucken…",
     "whichAgain": "Welche Etiketten?",
-    "unclearHint": "Vollständig beim Drucker angekommen: {{sent}}. Bitte nachsehen, was herausgekommen ist, und ankreuzen, was fehlt.",
+    "unclearHint": "Vollständig gesendet: {{sent}}. Vielleicht wurden nicht alle gedruckt. Bitte nachsehen, was herausgekommen ist, und ankreuzen, was fehlt.",
     "firstAndMore_one": "{{name}} und {{count}} weiteres",
     "firstAndMore_other": "{{name}} und {{count}} weitere",
     "states": {
