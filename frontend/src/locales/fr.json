@@ -1550,6 +1550,7 @@
         },
         "failed": "Cela n'a pas fonctionné. Les détails se trouvent dans le journal du serveur.",
         "install": "Installer",
+        "installAgain": "Réinstaller",
         "installTitle": "Installer {{name}} ?",
         "installed": "Installés",
         "isInstalled": "Installé",
@@ -1571,6 +1572,7 @@
         "restartLate": "OpenInvento n'est pas encore de retour. Le journal du serveur contient les détails.",
         "restartNow": "Redémarrer maintenant",
         "restarting": "OpenInvento redémarre. Cette page se recharge dès qu'il est de retour.",
+        "signedOn": "Signé le {{date}}",
         "steps": {
           "download": "Téléchargement de {{name}} {{version}}…",
           "trial": "Essai de {{name}} {{version}} avec une copie de votre base de données. Cela peut prendre quelques minutes…"

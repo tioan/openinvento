@@ -2908,6 +2908,7 @@
         },
         "failed": "Das hat nicht geklappt. Einzelheiten stehen im Protokoll des Servers.",
         "install": "Installieren",
+        "installAgain": "Erneut installieren",
         "installTitle": "{{name}} installieren?",
         "installed": "Installiert",
         "isInstalled": "Installiert",
@@ -2929,6 +2930,7 @@
         "restartLate": "OpenInvento ist noch nicht wieder da. Einzelheiten stehen im Log des Servers.",
         "restartNow": "Jetzt neu starten",
         "restarting": "OpenInvento startet neu. Diese Seite wird neu geladen, sobald es wieder da ist.",
+        "signedOn": "Signiert am {{date}}",
         "steps": {
           "download": "{{name}} {{version}} wird heruntergeladen …",
           "trial": "{{name}} {{version}} wird mit einer Kopie deiner Datenbank ausprobiert. Das kann einige Minuten dauern …"

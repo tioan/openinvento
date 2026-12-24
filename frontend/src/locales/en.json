@@ -2908,6 +2908,7 @@
         },
         "failed": "That didn't work. The log of the server has the details.",
         "install": "Install",
+        "installAgain": "Install again",
         "installTitle": "Install {{name}}?",
         "installed": "Installed",
         "isInstalled": "Installed",
@@ -2929,6 +2930,7 @@
         "restartLate": "OpenInvento hasn't come back yet. The log of the server has the details.",
         "restartNow": "Restart now",
         "restarting": "OpenInvento is restarting. This page loads again as soon as it is back.",
+        "signedOn": "Signed on {{date}}",
         "steps": {
           "download": "Downloading {{name}} {{version}} …",
           "trial": "Trying {{name}} {{version}} with a copy of your database. This can take a few minutes …"

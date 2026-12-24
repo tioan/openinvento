@@ -16,6 +16,7 @@ import {
   type CatalogModule,
   type ExternalModulesStatus,
   type InstalledModule,
+  type ModuleCatalog,
 } from "@/utils/api/external-modules"
 import type { ModuleUse } from "@/utils/api/modules"
 
@@ -32,9 +33,9 @@ function Warning({ children }: { children: ReactNode }) {
 
 /** Installs, updates and removes modules from outside of the image. Shows nothing on instances without any. */
 export function ExternalModules({ enabledModules, moduleName }: { enabledModules: string[]; moduleName: (name: string) => string | undefined }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [status, setStatus] = useState<ExternalModulesStatus | null>(null)
-  const [catalog, setCatalog] = useState<CatalogModule[] | null>(null)
+  const [catalog, setCatalog] = useState<ModuleCatalog | null>(null)
   const [catalogError, setCatalogError] = useState<unknown>(null)
   const [actionError, setActionError] = useState<unknown>(null)
   const [installing, setInstalling] = useState<CatalogModule | null>(null)
@@ -43,7 +44,7 @@ export function ExternalModules({ enabledModules, moduleName }: { enabledModules
   const [busy, setBusy] = useState(false)
 
   const loadCatalog = useCallback(() => getModuleCatalog().then(
-    (modules) => { setCatalog(modules); setCatalogError(null) },
+    (loaded) => { setCatalog(loaded); setCatalogError(null) },
     (reason: unknown) => { setCatalog(null); setCatalogError(reason) },
   ), [])
 
@@ -78,7 +79,7 @@ export function ExternalModules({ enabledModules, moduleName }: { enabledModules
   const errorText = (code: string) => t(`settings.admin.externalModules.errors.${code}`, { defaultValue: t("settings.admin.externalModules.failed") })
   const reasonText = (reason: unknown) =>
     errorText(reason instanceof ApiError ? String((reason.payload as { code?: string } | null)?.code) : "")
-  const label = (name: string) => moduleName(name) ?? catalog?.find((module) => module.name === name)?.label ?? name
+  const label = (name: string) => moduleName(name) ?? catalog?.modules.find((module) => module.name === name)?.label ?? name
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true)
@@ -151,23 +152,28 @@ export function ExternalModules({ enabledModules, moduleName }: { enabledModules
       </div>}
 
       {status.catalog && <div className="grid gap-3">
-        <h3 className="text-sm font-semibold">{t("settings.admin.externalModules.catalog")}</h3>
+        <div>
+          <h3 className="text-sm font-semibold">{t("settings.admin.externalModules.catalog")}</h3>
+          {catalog?.created && <p className="text-sm text-muted-foreground">
+            {t("settings.admin.externalModules.signedOn", { date: new Date(`${catalog.created}T00:00`).toLocaleDateString(i18n.language, { dateStyle: "medium" }) })}
+          </p>}
+        </div>
         {catalogError !== null
           ? <p role="alert" className="text-sm text-destructive">{reasonText(catalogError)}</p>
           : catalog === null
             ? <p className="text-sm text-muted-foreground">{t("settings.admin.externalModules.loading")}</p>
-            : catalog.length === 0 && <p className="text-sm text-muted-foreground">{t("settings.admin.externalModules.empty")}</p>}
+            : catalog.modules.length === 0 && <p className="text-sm text-muted-foreground">{t("settings.admin.externalModules.empty")}</p>}
         <ul className="grid gap-3">
-          {catalog?.map((module) => (
+          {catalog?.modules.map((module) => (
             <li key={module.name} className="grid gap-2 rounded-xl border p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-medium break-words">{label(module.name)}</p>
                   <ModuleDetails module={module} />
                 </div>
-                {module.installed_version === null || module.is_update
+                {module.installed_version === null || module.is_update || module.is_repair
                   ? <Button type="button" size="sm" disabled={busy || running || module.problem !== null} onClick={() => setInstalling(module)}>
-                    <Download />{module.is_update ? t("settings.admin.externalModules.update", { version: module.version }) : t("settings.admin.externalModules.install")}
+                    <Download />{module.is_update ? t("settings.admin.externalModules.update", { version: module.version }) : t(module.is_repair ? "settings.admin.externalModules.installAgain" : "settings.admin.externalModules.install")}
                   </Button>
                   : <span className="text-sm text-muted-foreground">{t("settings.admin.externalModules.isInstalled")}</span>}
               </div>

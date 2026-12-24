@@ -143,7 +143,11 @@ the modules that were just installed, and the instance settings say so.
 With `MODULE_CATALOG_URL`, administrators can do all of this in the instance
 settings. It names a signed index (`modules/catalog.py`) with the reviewed
 versions and those that were withdrawn. The index is only loaded when somebody
-opens that page. An older index than the last one is refused. An installed
+opens that page. An older index than the last one is refused. If the catalog
+signs an installed version with another key, the new signature replaces the
+stored one, as long as the files are the same and the instance trusts the new key.
+So a catalog changes its key like this: instances trust both, an administrator
+opens the page once, then the old key can go. An installed
 version that was withdrawn is marked and the administrators are notified, but it
 isn't switched off. Only administrators who are signed in can use this, not an
 API key.

@@ -35,12 +35,17 @@ export type CatalogModule = {
   problem: ModuleProblem | null
   installed_version: string | null
   is_update: boolean
+  /** The same version as the installed one, which isn't loaded because of its files or its signature. */
+  is_repair: boolean
 }
+
+/** created is the day on which the catalog was signed, like 2026-12-24, if it says so. */
+export type ModuleCatalog = { modules: CatalogModule[]; created: string | null }
 
 export const getExternalModules = () => fetchData<ExternalModulesStatus>("/api/external-modules/")
 
 /** Makes the server ask the catalog. */
-export const getModuleCatalog = async () => (await fetchData<{ modules: CatalogModule[] }>("/api/external-modules/catalog/")).modules
+export const getModuleCatalog = () => fetchData<ModuleCatalog>("/api/external-modules/catalog/")
 
 /** Starts an installation or an update. Its progress is in getExternalModules(). */
 export const installModule = (name: string, version: string) => postData<InstallationJob>("/api/external-modules/catalog/", { name, version })

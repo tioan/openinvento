@@ -161,6 +161,24 @@ class ModuleStore:
             os.replace(new, target)
         return target
 
+    def renew_entry(self, name, version, document, files):
+        """Replace the signed entry of an installed version with a new one for the very same files.
+
+        Returns whether it did. A module that came without an entry is left alone: EXTERNAL_MODULES_ALLOWED decides
+        about that one.
+        """
+        base = self.directory(name, version)
+        try:
+            if json.loads((base / ENTRY_FILE).read_text(encoding="utf-8")) == document:
+                return False
+            contents = _read_files(base / name)
+        except (OSError, ValueError, RecursionError):
+            return False
+        if {f"{name}/{path}": hashlib.sha256(content).hexdigest() for path, content in contents.items()} != files:
+            return False
+        write_json(base / ENTRY_FILE, document)
+        return True
+
     def discard(self, name, version):
         """Delete the files of one version, and the folder of the module with the last one."""
         directory = self.directory(name, version)
