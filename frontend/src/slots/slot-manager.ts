@@ -1,7 +1,7 @@
 import type { ComponentType } from "react"
 import type { LucideIcon } from "lucide-react"
 
-import type { CodeLookupMatch } from "@/utils/api/inventory"
+import type { CodeLookupMatch, InventoryAction } from "@/utils/api/inventory"
 import type { ModuleUse } from "@/utils/api/modules"
 
 // Frontend slots: places in core pages where optional modules can show their own components.
@@ -95,6 +95,8 @@ export interface PageRegistration {
   titleKey: string
   /** With an icon, the page gets an entry in the main sidebar menu. */
   sidebar?: { icon: ComponentType }
+  /** What the role of the user has to allow in the selected inventory. Without it, every member sees the page. */
+  action?: InventoryAction
 }
 
 export interface SettingPageProps { inventoryUuid: string }
@@ -105,6 +107,8 @@ export interface SettingPageRegistration {
   titleKey: string
   descriptionKey: string
   icon: LucideIcon
+  /** What the role of the user has to allow in the inventory to be shown the page. Without it, "admin". */
+  action?: InventoryAction
 }
 
 /** A page in the personal settings. Its component gets no props. */
@@ -122,6 +126,8 @@ export interface ListActionRegistration {
   icon: LucideIcon
   /** Only entries of these types can be selected for it. */
   entryTypes: EntryType[]
+  /** What the role of the user has to allow. Without it, "edit". */
+  action?: InventoryAction
   /**
    * Rendered when the button is clicked, usually a dialog. onClose(true) also ends the selection,
    * onClose(false) keeps it. An action that changes entries dispatches "openinvento:inventory-moved",

@@ -3393,7 +3393,9 @@
   },
   "apiErrors": {
     "tooManyRequests": "Demasiadas solicitudes. Inténtalo de nuevo más tarde.",
-    "tooManyRequestsIn": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} segundos."
+    "tooManyRequestsIn": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} segundos.",
+    "roleInsufficient": "Tu rol no lo permite. Hace falta: {{role}}.",
+    "lastInventoryAdmin": "El inventario necesita al menos un administrador mientras tenga otros miembros. Nombra primero a otra persona."
   },
   "inventoryMove": {
     "errors": {
@@ -3519,5 +3521,81 @@
     },
     "title": "Historial",
     "yes": "Sí"
+  },
+  "roles": {
+    "role": "Rol",
+    "viewer": {
+      "name": "Lector",
+      "description": "Ve y busca todo, y puede exportar resultados de búsqueda."
+    },
+    "borrower": {
+      "name": "Prestatario",
+      "description": "Además toma prestado, reserva y devuelve en su propio nombre."
+    },
+    "editor": {
+      "name": "Editor",
+      "description": "Además crea, cambia y mueve entradas, y trabaja con existencias, fotos y etiquetas."
+    },
+    "admin": {
+      "name": "Administrador",
+      "description": "Además elimina entradas y gestiona categorías, miembros y ajustes."
+    },
+    "borrowerWithoutLoans": "Mientras el módulo de préstamos esté desactivado, equivale a Lector.",
+    "change": "Cambiar el rol de {{name}}: {{role}}",
+    "dialogTitle": "Rol de {{name}}",
+    "dialogDescription": "Cada rol incluye los anteriores.",
+    "save": "Guardar rol",
+    "cancel": "Cancelar",
+    "leave": "Salir",
+    "leaveConfirm": "¿Salir del inventario {{name}}? Si eres el último miembro, se elimina con todo su contenido.",
+    "ending": "Con este rol, a {{name}} ya no le pertenece:",
+    "removing": "Esto depende de esta persona:",
+    "ownRole": "Es tu propio rol. Solo otro administrador puede devolvértelo.",
+    "things": {
+      "public_collection_one": "{{count}} colección pública",
+      "public_collection_other": "{{count}} colecciones públicas",
+      "public_sales_page_one": "la página de ventas pública",
+      "public_sales_page_other": "{{count}} páginas de ventas públicas",
+      "public_page_one": "{{count}} página de contacto pública",
+      "public_page_other": "{{count}} páginas de contacto públicas",
+      "purchases_one": "las compras del inventario",
+      "purchases_other": "las compras de {{count}} inventarios",
+      "open_loan_one": "{{count}} préstamo abierto",
+      "open_loan_other": "{{count}} préstamos abiertos"
+    },
+    "settings": {
+      "title": "Qué pueden hacer los roles",
+      "newMemberRole": "Rol para nuevos miembros",
+      "newMemberRoleDescription": "Aparece preseleccionado al añadir a una persona. Puedes elegir otro cada vez.",
+      "editors_delete": {
+        "label": "Los editores pueden eliminar entradas",
+        "description": "También moverlas a otro inventario. Si no, solo los administradores."
+      },
+      "borrowers_take_stock": {
+        "label": "Los prestatarios pueden sacar piezas de las existencias",
+        "description": "No pueden añadir, pero sí deshacer lo que acaban de sacar. Las piezas con número de serie quedan para los editores."
+      },
+      "everybody_sees_history": {
+        "label": "Todos ven el historial",
+        "description": "Con los nombres de quienes cambiaron algo. Si no, los editores ven el historial de una entrada y solo los administradores el del inventario."
+      },
+      "only_admins_publish": {
+        "label": "Solo los administradores hacen algo público",
+        "description": "Colecciones, la página de ventas y páginas de contacto. Si no, también los editores. Cerrar algo siempre es posible."
+      },
+      "publicThings_one": "{{count}} elemento es público y no pertenece a un administrador. El ajuste no lo cierra:",
+      "publicThings_other": "{{count}} elementos son públicos y no pertenecen a un administrador. El ajuste no los cierra:",
+      "publicMore_one": "y {{count}} más",
+      "publicMore_other": "y {{count}} más"
+    },
+    "withoutAdmin": {
+      "title": "Inventarios sin administrador",
+      "description": "Nadie puede gestionar ya estos inventarios, por ejemplo porque se eliminó una cuenta. Elige a un miembro como administrador.",
+      "select": "Nuevo administrador de {{name}}",
+      "choose": "Elegir miembro",
+      "save": "Nombrar administrador",
+      "failed": "No se pudo nombrar al administrador."
+    },
+    "pageRefused": "Tu rol no permite esta página."
   }
 }
