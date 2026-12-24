@@ -1,0 +1,9 @@
+{
+  "add": "Add note",
+  "delete": "Delete note",
+  "description": "Notes about articles and boxes, as an example of an external module.",
+  "empty": "No notes yet.",
+  "error": "The notes could not be loaded or saved.",
+  "name": "Example notes",
+  "text": "Note"
+}

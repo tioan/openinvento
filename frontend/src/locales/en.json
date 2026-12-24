@@ -1397,6 +1397,7 @@
     "urlHint": "These QR codes link to {{url}}. If the instance moves to another address, printed labels stop opening their entries. Administrators can turn the links off in the instance settings.",
     "useExternalBarcodeScanner": "External Barcode Scanner"
   },
+  "moduleFailed": "The module “{{name}}” has a problem and can't show this.",
   "modules": {
     "ai_assistant": {
       "description": "Provides AI Chat and AI Quick Creation for inventory articles, powered by a configured LLM.",
@@ -1471,6 +1472,7 @@
         "loan_overdue": "A loan is overdue",
         "loan_request": "Requests to borrow something",
         "low_stock": "Low stock",
+        "module_withdrawn": "Withdrawn external modules (administrators)",
         "publicpage": "Messages from people who found something",
         "purchase_request": "Requests to buy something",
         "reservation_start": "Your reservation starts soon",
@@ -2828,6 +2830,67 @@
       "email": "Email",
       "enableEmailLogin": "Enable email login",
       "enableQrCodesIncludeUrl": "Enable URLs in QR codes",
+      "externalModules": {
+        "cancel": "Cancel",
+        "catalog": "Catalog",
+        "deleteData": "Delete the data of the module too",
+        "deleteDataWarning": "Everything this module has stored is deleted for good.",
+        "description": "Modules that aren't part of OpenInvento and that you install yourself.",
+        "disableFirst": "Disable the module above before you remove it.",
+        "done": "{{name}} {{version}} is installed. Enable it after the next start.",
+        "empty": "The catalog has no modules.",
+        "errors": {
+          "module_busy": "Another module is being installed.",
+          "module_catalog_invalid": "The catalog isn't signed correctly, so nothing from it is used.",
+          "module_catalog_outdated": "The catalog is older than the one seen before. Somebody may be holding back a warning, so it isn't used.",
+          "module_download_failed": "The download failed. Check whether the server can reach the catalog.",
+          "module_incompatible": "It doesn't fit this version of OpenInvento.",
+          "module_installation_interrupted": "The installation was interrupted. Please try again.",
+          "module_not_in_catalog": "The catalog doesn't offer this version any more.",
+          "module_not_loaded": "The data can only be deleted while the module is running.",
+          "module_older_version": "A newer version is installed.",
+          "module_package_invalid": "The downloaded file isn't the one the catalog describes.",
+          "module_restart_unavailable": "OpenInvento can't restart itself here. Restart it yourself.",
+          "module_still_enabled": "Disable the module first.",
+          "module_trial_failed": "The trial run failed. Nothing was changed."
+        },
+        "failed": "That didn't work. The log of the server has the details.",
+        "install": "Install",
+        "installTitle": "Install {{name}}?",
+        "installed": "Installed",
+        "isInstalled": "Installed",
+        "loading": "Loading the catalog …",
+        "newUse": "(new in this version)",
+        "nextStart": "Changes to external modules take effect with the next start of OpenInvento.",
+        "notInstalled": "{{name}} {{version}} was not installed. {{reason}}",
+        "notRunning": "not running yet",
+        "problems": {
+          "needs_newer_core": "It needs a newer version of OpenInvento.",
+          "needs_newer_module": "It was written for an older version of OpenInvento."
+        },
+        "remove": "Remove",
+        "removeDescription": "Its data stays in the database, so it is there again if you install the module later.",
+        "removeTitle": "Remove {{name}}?",
+        "removeWithData": "Remove with all data",
+        "removed": "Removed, but still running",
+        "restartConfirm": "OpenInvento restarts and is not available to anybody for a short time, usually less than a minute. Restart now?",
+        "restartLate": "OpenInvento hasn't come back yet. The log of the server has the details.",
+        "restartNow": "Restart now",
+        "restarting": "OpenInvento is restarting. This page loads again as soon as it is back.",
+        "steps": {
+          "download": "Downloading {{name}} {{version}} …",
+          "trial": "Trying {{name}} {{version}} with a copy of your database. This can take a few minutes …"
+        },
+        "stillRunning": "version {{version}} is still running",
+        "title": "External modules",
+        "update": "Update to {{version}}",
+        "updateConfirm": "Update",
+        "updateTitle": "Update {{name}} to {{version}}?",
+        "version": "Version {{version}}",
+        "warning": "This module runs with the same rights as OpenInvento itself. It can read and change all data and files of this instance. Only install it if you trust the people who made it.",
+        "withdrawn": "The catalog has withdrawn this version. Update or remove the module.",
+        "withdrawnReason": "Reason: {{reason}}"
+      },
       "generalSettings": "General settings",
       "generalSettingsDescription": "Email login and URLs in QR codes.",
       "history": {
@@ -2853,12 +2916,24 @@
       "member": "Member",
       "modules": {
         "description": "Choose which optional modules are available in this instance",
+        "external": {
+          "details": "External module, version {{version}}",
+          "license": "License: {{license}}",
+          "source": "Source code"
+        },
         "noAvailableModules": "No optional modules are installed.",
         "outboundConfirm": "{{name}} sends data from this instance to other servers. Enable it?",
         "problems": {
+          "files_changed": "This module isn't running: its files have been changed since the installation.",
+          "files_missing": "This module isn't running: its files are missing. Install it again.",
+          "import_failed": "This module isn't running: it is broken. The log of the server has the details.",
           "missing": "Missing: {{names}}.",
+          "name_taken": "This module isn't running: OpenInvento itself uses its name.",
           "needs_newer_core": "This module isn't running: it needs a newer version of OpenInvento.",
-          "needs_newer_module": "This module isn't running: it was written for an older version of OpenInvento and needs an update."
+          "needs_newer_module": "This module isn't running: it was written for an older version of OpenInvento and needs an update.",
+          "not_trusted": "This module isn't running: it isn't signed by a trusted catalog, and the instance doesn't allow it either.",
+          "start_failed": "This module isn't running: its first start failed, so OpenInvento started without it. The log of the server has the details. Remove the module or install an update.",
+          "switched_off": "This module isn't running: external modules are switched off on this instance."
         },
         "publicPageConfirm": "{{name}} makes pages or data available to people who are not signed in. Enable it?",
         "title": "Modules",

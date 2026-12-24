@@ -857,6 +857,7 @@
     },
     "itemOrKit": "Elemento o kit"
   },
+  "moduleFailed": "El módulo «{{name}}» tiene un problema y no puede mostrar esto.",
   "publicpage": {
     "card": {
       "title": "Página de contacto pública",
@@ -1057,6 +1058,7 @@
         "loan_overdue": "Un préstamo está vencido",
         "loan_request": "Solicitudes de préstamo",
         "low_stock": "Existencias bajas",
+        "module_withdrawn": "Módulos externos retirados (administradores)",
         "publicpage": "Mensajes de personas que encontraron algo",
         "purchase_request": "Solicitudes de compra",
         "reservation_start": "Tu reserva empieza pronto",
@@ -1485,17 +1487,90 @@
       "email": "Correo electrónico",
       "enableQrCodesIncludeUrl": "Activar URL en los códigos QR",
       "enableEmailLogin": "Habilitar el inicio de sesión con correo electrónico",
+      "externalModules": {
+        "cancel": "Cancelar",
+        "catalog": "Catálogo",
+        "deleteData": "Eliminar también los datos del módulo",
+        "deleteDataWarning": "Todo lo que ha guardado este módulo se eliminará definitivamente.",
+        "description": "Módulos que no forman parte de OpenInvento y que instalas tú.",
+        "disableFirst": "Desactiva el módulo arriba antes de eliminarlo.",
+        "done": "{{name}} {{version}} está instalado. Actívalo después del próximo inicio.",
+        "empty": "El catálogo no contiene módulos.",
+        "errors": {
+          "module_busy": "Se está instalando otro módulo.",
+          "module_catalog_invalid": "El catálogo no está firmado correctamente, por lo que no se usa nada de él.",
+          "module_catalog_outdated": "El catálogo es más antiguo que el visto anteriormente. Es posible que alguien oculte una advertencia, por lo que no se usa.",
+          "module_download_failed": "La descarga ha fallado. Comprueba si el servidor puede acceder al catálogo.",
+          "module_incompatible": "No es compatible con esta versión de OpenInvento.",
+          "module_installation_interrupted": "La instalación se ha interrumpido. Inténtalo de nuevo.",
+          "module_not_in_catalog": "El catálogo ya no ofrece esta versión.",
+          "module_not_loaded": "Los datos solo se pueden eliminar mientras el módulo está en funcionamiento.",
+          "module_older_version": "Hay instalada una versión más reciente.",
+          "module_package_invalid": "El archivo descargado no es el que describe el catálogo.",
+          "module_restart_unavailable": "OpenInvento no puede reiniciarse solo aquí. Reinícialo tú.",
+          "module_still_enabled": "Desactiva primero el módulo.",
+          "module_trial_failed": "La prueba ha fallado. No se ha cambiado nada."
+        },
+        "failed": "No ha funcionado. Los detalles están en el registro del servidor.",
+        "install": "Instalar",
+        "installTitle": "¿Instalar {{name}}?",
+        "installed": "Instalados",
+        "isInstalled": "Instalado",
+        "loading": "Cargando el catálogo…",
+        "newUse": "(nuevo en esta versión)",
+        "nextStart": "Los cambios en los módulos externos se aplican la próxima vez que se inicie OpenInvento.",
+        "notInstalled": "{{name}} {{version}} no se ha instalado. {{reason}}",
+        "notRunning": "aún no está en funcionamiento",
+        "problems": {
+          "needs_newer_core": "Necesita una versión más reciente de OpenInvento.",
+          "needs_newer_module": "Se escribió para una versión anterior de OpenInvento."
+        },
+        "remove": "Eliminar",
+        "removeDescription": "Sus datos permanecen en la base de datos y volverán a estar disponibles si instalas el módulo más adelante.",
+        "removeTitle": "¿Eliminar {{name}}?",
+        "removeWithData": "Eliminar con todos los datos",
+        "removed": "Eliminado, pero sigue en funcionamiento",
+        "restartConfirm": "OpenInvento se reinicia y no estará disponible para nadie durante un momento, normalmente menos de un minuto. ¿Reiniciar ahora?",
+        "restartLate": "OpenInvento aún no ha vuelto. Los detalles están en el registro del servidor.",
+        "restartNow": "Reiniciar ahora",
+        "restarting": "OpenInvento se está reiniciando. Esta página se recarga en cuanto vuelva a estar disponible.",
+        "steps": {
+          "download": "Descargando {{name}} {{version}}…",
+          "trial": "Probando {{name}} {{version}} con una copia de tu base de datos. Puede tardar unos minutos…"
+        },
+        "stillRunning": "la versión {{version}} sigue en funcionamiento",
+        "title": "Módulos externos",
+        "update": "Actualizar a {{version}}",
+        "updateConfirm": "Actualizar",
+        "updateTitle": "¿Actualizar {{name}} a {{version}}?",
+        "version": "Versión {{version}}",
+        "warning": "Este módulo se ejecuta con los mismos permisos que OpenInvento. Puede leer y modificar todos los datos y archivos de esta instancia. Instálalo solo si confías en quienes lo han creado.",
+        "withdrawn": "El catálogo ha retirado esta versión. Actualiza o elimina el módulo.",
+        "withdrawnReason": "Motivo: {{reason}}"
+      },
       "loadUsersError": "No se pudo cargar usuarios.",
       "loadingUsers": "Cargando usuarios...",
       "member": "Miembro",
       "modules": {
         "description": "Elige qué módulos opcionales están disponibles en esta instancia",
+        "external": {
+          "details": "Módulo externo, versión {{version}}",
+          "license": "Licencia: {{license}}",
+          "source": "Código fuente"
+        },
         "noAvailableModules": "No hay módulos opcionales instalados.",
         "outboundConfirm": "{{name}} envía datos de esta instancia a otros servidores. ¿Activarlo?",
         "problems": {
+          "files_changed": "Este módulo no está en funcionamiento: sus archivos han cambiado desde la instalación.",
+          "files_missing": "Este módulo no está en funcionamiento: faltan sus archivos. Vuelve a instalarlo.",
+          "import_failed": "Este módulo no está en funcionamiento: contiene un error. Los detalles están en el registro del servidor.",
           "missing": "Falta: {{names}}.",
+          "name_taken": "Este módulo no está en funcionamiento: OpenInvento ya usa su nombre.",
           "needs_newer_core": "Este módulo no está en marcha: necesita una versión más reciente de OpenInvento.",
-          "needs_newer_module": "Este módulo no está en marcha: se escribió para una versión anterior de OpenInvento y necesita una actualización."
+          "needs_newer_module": "Este módulo no está en marcha: se escribió para una versión anterior de OpenInvento y necesita una actualización.",
+          "not_trusted": "Este módulo no está en funcionamiento: no está firmado por un catálogo de confianza y la instancia tampoco lo permite.",
+          "start_failed": "Este módulo no está en funcionamiento: su primer inicio falló, así que OpenInvento se inició sin él. Los detalles están en el registro del servidor. Elimina el módulo o instala una actualización.",
+          "switched_off": "Este módulo no está en funcionamiento: los módulos externos están desactivados en esta instancia."
         },
         "title": "Módulos",
         "uses": {

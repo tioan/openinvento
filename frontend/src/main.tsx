@@ -29,6 +29,7 @@ import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
 import EnabledModuleRoute from './components/EnabledModuleRoute.tsx'
 import MobileZoomControl from './components/MobileZoomControl.tsx'
 import { getPageRegistrations, getPublicPageRegistrations, reserveCorePaths } from './slots/slot-manager'
+import { loadExternalModules } from './slots/external-modules'
 import ScanRoute from './slots/ScanRoute.tsx'
 import BarcodeArticleImportPage from './routes/inventory/BarcodeArticleImport.tsx'
 import ScanCode from './routes/ScanCode.tsx'
@@ -136,17 +137,15 @@ const coreAppRoutes: RouteObject[] = [
 
 // Pages of modules, registered in frontend/modules/<name>/index.ts. A module can't take over a core page.
 reserveCorePaths(coreAppRoutes.map((route) => route.path))
-const modulePageRoutes: RouteObject[] = getPageRegistrations()
+const modulePageRoutes = (): RouteObject[] => getPageRegistrations()
   .map(({ module, path, component: Page }) => ({
     path,
     // The key makes the check start over when navigating from one module's page to another's.
     element: <EnabledModuleRoute key={module} name={module}><Page /></EnabledModuleRoute>,
   }))
 
-const appRoutes = [...coreAppRoutes, ...modulePageRoutes]
-
 // Pages of modules that open without signing in. The module name in the path keeps them apart.
-const modulePublicRoutes: RouteObject[] = getPublicPageRegistrations()
+const modulePublicRoutes = (): RouteObject[] => getPublicPageRegistrations()
   .map(({ module, path, component: Page }) => ({
     path: `/public/${module}/${path}`,
     element: <Page />,
@@ -156,7 +155,7 @@ const modulePublicRoutes: RouteObject[] = getPublicPageRegistrations()
 initSsoLogin()
 
 /* Routes configuration */
-const router = createBrowserRouter([
+const createRouter = () => createBrowserRouter([
   {
     path: "/",
     element: <SessionGuard mode="guest" redirectUnauthenticated />,
@@ -168,7 +167,7 @@ const router = createBrowserRouter([
     children: [
       {
         element: <AppLayout />,
-        children: appRoutes,
+        children: [...coreAppRoutes, ...modulePageRoutes()],
       },
     ],
   },
@@ -185,7 +184,7 @@ const router = createBrowserRouter([
     element: <ScanRoute />,
     children: [{ index: true, element: <ScanCode /> }],
   },
-  ...modulePublicRoutes,
+  ...modulePublicRoutes(),
   {
     path: "/auth/reset",
     element: <SessionGuard mode="protected" />,
@@ -208,12 +207,13 @@ const router = createBrowserRouter([
 ]);
 
 
-createRoot(document.getElementById('root')!).render(
+// Before the routes, so that the pages of external modules are among them.
+void loadExternalModules().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
   <TooltipProvider>
     <MobileZoomControl />
-    <RouterProvider router={router} />
+    <RouterProvider router={createRouter()} />
     <SsoLoginDialog />
   </TooltipProvider>
   </StrictMode>,
-)
+))

@@ -114,9 +114,13 @@ def _module_details(module):
         "label": module.manifest.name,
         "description": module.manifest.description,
         "uses": list(module.manifest.uses),
-        "has_settings": bool(module.manifest.instance_settings),
         # Why the module can't run here, with the names of what is missing, or None.
         "problem": {"code": problem.code, "missing": list(problem.missing)} if problem else None,
+        "has_settings": bool(module.manifest.instance_settings),
+        # For modules from outside of the image: which version is installed and where it comes from.
+        "external": {
+            "version": module.manifest.version, "license": module.manifest.license, "source": module.manifest.source,
+        } if module.external else None,
     }
 
 

@@ -34,7 +34,7 @@ class ChannelTests(TestCase):
     def test_a_new_channel_starts_with_the_kinds_there_are(self):
         response = self.add()
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.json()["kinds"], ["date_reminder", "low_stock", "update_available"])
+        self.assertEqual(response.json()["kinds"], ["date_reminder", "low_stock", "module_withdrawn", "update_available"])
         self.assertIsNone(response.json()["last_delivery"])
         set_modules("notifications", "publicpage")
         listed = self.client.get(URL).json()

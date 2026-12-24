@@ -21,6 +21,7 @@ import {
 } from "@/utils/api/settings"
 import { Button } from "../ui/button"
 import { getAuthErrorMessage } from "@/utils/api/auth-errors"
+import { ExternalModules } from "@/components/settings/ExternalModules"
 import { ModuleSettingsForm } from "@/components/settings/ModuleSettingsForm"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
 import { Switch } from "../ui/switch"
@@ -166,6 +167,8 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
     try {
       const updated = await updateInstanceSettings({ enabled_modules: next })
       setEnabledModules(updated.enabled_modules)
+      // The page only has the frontends of external modules that were enabled when it was loaded.
+      if (module.external) window.location.reload()
     } catch {
       setEnabledModules(previous)
       setSettingsError(t("settings.admin.modules.updateError"))
@@ -373,6 +376,11 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
                     {t(`settings.admin.modules.problems.${module.problem.code}`)}
                     {module.problem.missing.length > 0 && ` ${t("settings.admin.modules.problems.missing", { names: module.problem.missing.join(", ") })}`}
                   </p>}
+                  {module.external && <p>
+                    {t("settings.admin.modules.external.details", { version: module.external.version })}
+                    {module.external.license && ` · ${t("settings.admin.modules.external.license", { license: module.external.license })}`}
+                    {module.external.source && <>{" · "}<a href={module.external.source} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{t("settings.admin.modules.external.source")}</a></>}
+                  </p>}
                   {module.uses.length > 0 && (
                     <ul className="list-disc pl-5">
                       {module.uses.map((use) => (
@@ -396,6 +404,13 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
           </div>
         )}
       </section>}
+      {menuSection === "modules" && <ExternalModules
+        enabledModules={enabledModules}
+        moduleName={(name) => {
+          const module = availableModules.find((available) => available.name === name)
+          return module && moduleLabel(module)
+        }}
+      />}
 
       {menuSection === "maintenance" && <>
       <section className="flex items-center justify-between gap-4 border-b pb-7">

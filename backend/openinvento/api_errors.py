@@ -44,6 +44,18 @@ class ApiError(Enum):
     INVALID_MODULE_LIST = (400, "Provide a list of module names.")
     MODULE_UNAVAILABLE = (400, "One or more modules are unavailable.")
     MODULE_INCOMPATIBLE = (400, "One or more modules don't fit this version of OpenInvento.")
+    MODULE_CATALOG_NOT_CONFIGURED = (404, "This instance has no module catalog.")
+    MODULE_CATALOG_INVALID = (502, "The module catalog can't be trusted.")
+    MODULE_CATALOG_OUTDATED = (502, "The module catalog is older than the one seen before.")
+    MODULE_DOWNLOAD_FAILED = (502, "The module catalog or a module could not be downloaded.")
+    MODULE_PACKAGE_INVALID = (400, "The file of the module can't be installed.")
+    MODULE_NOT_IN_CATALOG = (404, "The catalog doesn't have this version.")
+    MODULE_OLDER_VERSION = (400, "A newer version of the module is installed.")
+    MODULE_TRIAL_FAILED = (400, "The module doesn't run on this instance.")
+    MODULE_BUSY = (409, "Another module is being installed.")
+    MODULE_RESTART_UNAVAILABLE = (409, "OpenInvento can't restart itself here. Restart it yourself.")
+    MODULE_STILL_ENABLED = (400, "Disable the module first.")
+    MODULE_NOT_LOADED = (400, "The data can only be deleted while the module is loaded.")
     RELEASE_INFO_UNAVAILABLE = (503, "Could not fetch release information.")
 
     # Requests of the inventory API

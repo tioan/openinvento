@@ -17,7 +17,8 @@ name and description are English. The frontend shows translations from its local
 (modules.<name>.name and modules.<name>.description) and falls back to these texts.
 "settings" is optional: see modules/module_settings.py.
 
-"api" and "requires" are for modules from outside of this repository, see contract.py.
+"api" and "requires" are for modules from outside of this repository, see contract.py. Those also need a
+"version" (like 1.2.0) and a "license", and can name the address of their "source".
 """
 
 import json
@@ -59,6 +60,9 @@ SETTING_TYPES = ("string", "secret", "bool", "number", "select")
 MAX_TEXT = 1000
 
 _KEYS = {"name", "description", "uses", "settings", "api", "requires"}
+# Only for modules from outside of this repository.
+_EXTERNAL_KEYS = {"version", "license", "source"}
+VERSION = re.compile(r"(0|[1-9][0-9]{0,5})(\.(0|[1-9][0-9]{0,5})){2}")
 _SETTING_KEY = re.compile(r"^[a-z][a-z0-9_]{0,49}$")
 _SETTING_KEYS = {"key", "label", "description", "type", "default", "options", "min", "max"}
 
@@ -106,6 +110,9 @@ class ModuleManifest:
     problem: ContractProblem | None = None
     instance_settings: tuple[SettingField, ...] = ()
     inventory_settings: tuple[SettingField, ...] = ()
+    version: str = ""
+    license: str = ""
+    source: str = ""
 
     def settings_for(self, scope):
         return self.instance_settings if scope == "instance" else self.inventory_settings
@@ -177,18 +184,49 @@ def _settings(data, fail):
     return result
 
 
+def version_key(version):
+    """For comparing two versions like 1.10.0 and 1.9.0."""
+    return tuple(int(part) for part in version.split("."))
+
+
+def _external_details(data, fail):
+    """The keys that a module from outside of this repository needs on top."""
+    if "api" not in data:
+        fail('needs "api": the version of the module API it was written for.')
+    version, license_name, source = data.get("version"), data.get("license"), data.get("source", "")
+    if not isinstance(version, str) or not VERSION.fullmatch(version):
+        fail('needs "version": three numbers like 1.2.0.')
+    if not _is_text(license_name):
+        fail('needs "license": the name of its license.')
+    if not isinstance(source, str) or (source and not source.startswith("https://")):
+        fail('has a "source" that is not an https address.')
+    return {"version": version, "license": license_name.strip(), "source": source}
+
+
 def load_manifest(module_name, module_dir):
     """Read and check the module.json in module_dir. Raises ManifestError for any problem."""
-    path = Path(module_dir) / MANIFEST_FILE
+    try:
+        content = (Path(module_dir) / MANIFEST_FILE).read_bytes()
+    except FileNotFoundError:
+        raise ManifestError(
+            f"Module {module_name!r}: {MANIFEST_FILE} is missing; every module needs one next to its apps.py."
+        ) from None
+    except OSError as error:
+        raise ManifestError(f"Module {module_name!r}: {MANIFEST_FILE} can't be read: {error}") from None
+    return parse_manifest(module_name, content)
 
+
+def parse_manifest(module_name, content, external=False):
+    """Check the content of a module.json. Raises ManifestError for any problem.
+
+    One that has a version belongs to an external module, also if external isn't set.
+    """
     def fail(problem):
         raise ManifestError(f"Module {module_name!r}: {MANIFEST_FILE} {problem}")
 
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        fail("is missing; every module needs one next to its apps.py.")
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        data = json.loads(content.decode("utf-8"))
+    except (ValueError, RecursionError) as error:
         fail(f"can't be read: {error}")
 
     if not isinstance(data, dict):
@@ -200,15 +238,19 @@ def load_manifest(module_name, module_dir):
     requires = data.get("requires", [])
     if not isinstance(requires, list) or not all(isinstance(value, str) for value in requires):
         fail('has a "requires" that is not a list of texts.')
+    # An external module that is linked into this directory for development keeps its version and its rules.
+    external = external or "version" in data
+    details = _external_details(data, fail) if external else {}
     problem = find_problem(api, requires)
     if problem:
         # Written for another contract, so the rest may well look different. Only take the texts.
         texts = [data.get(key) if isinstance(data.get(key), str) else "" for key in ("name", "description")]
-        return ModuleManifest(name=texts[0].strip() or module_name, description=texts[1].strip(), uses=(), problem=problem)
+        return ModuleManifest(name=texts[0].strip() or module_name, description=texts[1].strip(), uses=(), problem=problem, **details)
 
-    unknown = sorted(set(data) - _KEYS)
+    allowed = _KEYS | _EXTERNAL_KEYS if external else _KEYS
+    unknown = sorted(set(data) - allowed)
     if unknown:
-        fail(f"has unknown keys: {', '.join(unknown)}. Allowed: {', '.join(sorted(_KEYS))}.")
+        fail(f"has unknown keys: {', '.join(unknown)}. Allowed: {', '.join(sorted(allowed))}.")
 
     name = data.get("name")
     if not isinstance(name, str) or not name.strip():
@@ -227,5 +269,5 @@ def load_manifest(module_name, module_dir):
         fail('lists a "uses" value more than once.')
 
     return ModuleManifest(
-        name=name.strip(), description=description.strip(), uses=tuple(uses), **_settings(data, fail),
+        name=name.strip(), description=description.strip(), uses=tuple(uses), **_settings(data, fail), **details,
     )

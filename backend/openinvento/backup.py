@@ -8,6 +8,8 @@ import zipfile
 from django.conf import settings
 from django.db import connection
 
+from modules.external import STATE_FILE
+
 # Name of the database copy in the backup archive, as in a default data directory.
 BACKUP_DATABASE_NAME = "db.sqlite3"
 # Files SQLite keeps next to the database while it is in use.
@@ -48,11 +50,16 @@ def create_instance_backup():
         copy_database(database_copy)
         archive.write(database_copy, BACKUP_DATABASE_NAME)
         # The cache holds throttle counters, which must not be restored from a backup.
-        cache_path = os.path.join(data_dir, "cache")
+        # Of the external modules only the list belongs into a backup: it has names and versions, but no code.
+        modules_path = str(os.path.realpath(settings.EXTERNAL_MODULES_DIR))
+        left_out = {os.path.join(data_dir, "cache"), modules_path}
+        modules_state = os.path.join(modules_path, STATE_FILE)
+        if os.path.isfile(modules_state):
+            archive.write(modules_state, os.path.relpath(modules_state, data_dir))
         for root, directories, filenames in os.walk(data_dir, followlinks=False):
             directories[:] = [
                 name for name in directories
-                if not os.path.islink(os.path.join(root, name)) and os.path.join(root, name) != cache_path
+                if not os.path.islink(os.path.join(root, name)) and os.path.join(root, name) not in left_out
             ]
             for filename in filenames:
                 source_path = os.path.join(root, filename)

@@ -43,7 +43,8 @@ without running the module's code:
 - `settings` (optional) lists typed settings, see [Settings](#settings).
 
 - `api` and `requires` are only for modules from outside of this repository, see
-  [Version of the module API](#version-of-the-module-api).
+  [Version of the module API](#version-of-the-module-api). Those also need a
+  `version` and a `license`, see [External modules](#external-modules).
 
 The manifest is read strictly: a missing file, unknown keys, unknown `uses`
 values or a missing `name` stop the start with a message that names the module
@@ -99,6 +100,83 @@ For changes to core:
 - Something is removed, or changed so that existing modules break: raise
   `API_VERSION` and empty `ADDITIONS`.
 - Something is added: add a name for it to `ADDITIONS`.
+
+## External modules
+
+A module doesn't have to be in this directory. An administrator can install one
+that comes as a ZIP file, without building an image. **It runs with the same
+rights as OpenInvento itself**: it can read the whole database and every file.
+So what matters is who may bring one in, and nothing in the data directory
+decides that:
+
+- A catalog signs the module: its name, its version and the hash of every file.
+  The public key is part of the image (`CATALOG_KEYS` in `modules/signing.py`),
+  or in `MODULE_CATALOG_KEYS`.
+- Or the environment names its hash:
+  `EXTERNAL_MODULES_ALLOWED=my_module:sha256:<hash>`, for modules of one's own.
+
+Every process checks this at its start, before it imports anything of the
+module, and each file again when it is imported. A module with a changed,
+missing or additional file isn't loaded. The instance starts anyway, and the
+instance settings show the reason. `EXTERNAL_MODULES=false` switches all of them
+off, if one of them stops the start.
+
+```
+python manage.py module check my_module-1.0.0.zip      # prints the hash
+python manage.py module install my_module-1.0.0.zip
+python manage.py module list
+python manage.py module remove my_module [--delete-data]
+```
+
+Before a module is installed, it is tried in a process of its own, against a
+copy of the database: loading, system checks, migrations. If that fails, nothing
+changes. An installation, an update or a removal takes effect with the next
+start, which also runs the migrations. In the container, the instance settings
+have a button for it: `docker/entrypoint.sh` starts everything again without
+ending the container. Before those of a new version, a copy of
+the database is kept in `DATA_DIRECTORY/modules/backups/`, the last three of
+them. An older version can't replace a newer one.
+If the migrations fail at that start all the same, the entrypoint starts without
+the modules that were just installed, and the instance settings say so.
+
+With `MODULE_CATALOG_URL`, administrators can do all of this in the instance
+settings. It names a signed index (`modules/catalog.py`) with the reviewed
+versions and those that were withdrawn. The index is only loaded when somebody
+opens that page. An older index than the last one is refused. An installed
+version that was withdrawn is marked and the administrators are notified, but it
+isn't switched off. Only administrators who are signed in can use this, not an
+API key.
+
+The ZIP file holds one folder with the name of the module, built like the ones
+here. The differences:
+
+- `module.json` also needs `version` (three numbers, `1.2.0`), `api` and
+  `license`. `source` (an https address) is optional.
+- Its API is below `/api/external/<module-name>/`, so it can't get in the way of
+  addresses that core uses. The app config has the name `modules.<module-name>`
+  and sets neither `label` nor `url_prefix`.
+- It can only use Python packages that are part of the image.
+- No compiled files, no links, at most 1000 files and 20 MB.
+- **Foreign keys to models outside of the module use
+  `on_delete=models.DB_CASCADE` or `models.DB_SET_NULL`.** The tables stay when
+  the module isn't loaded. Django doesn't know them then, and with another rule
+  deleting an inventory would fail. Foreign keys inside the module to a model
+  with such rows need the same, and a `ManyToManyField` a `through` model. A
+  system check (`modules.E003`) enforces this, also for the migrations. Django
+  sends no `post_delete` for rows that the database deletes, so a module with
+  files of its own removes files without a row in a daily job.
+
+While you develop such a module, link its folder into this directory (and its
+frontend into `frontend/modules/`). A module with a `version` follows the rules
+for external modules here too, but needs no hash, and `manage.py makemigrations`
+and `runserver` work as usual. [`module-sdk/`](../../module-sdk/README.md) has an example
+and the tool that builds the ZIP file.
+
+The frontend of an external module is prebuilt: `frontend/index.js`, and
+optionally `frontend/style.css` and `frontend/locales/<language>.json`. The page
+loads the ones of enabled modules before it shows anything, for at most five
+seconds. They import what core provides as usual, but only what
+`frontend/src/slots/module-api.ts` lists. That list is part of the module API.
 
 ## Django app
 
