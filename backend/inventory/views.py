@@ -15,6 +15,7 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.fields import BooleanField, get_error_detail
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -48,6 +49,7 @@ from .code_utils import (
     qr_code_value,
     scan_base_url,
 )
+from .duplicate import duplicate_article
 from .entry_columns import column_values, entries_csv, is_column, sort_by_column
 from .entry_events import (
     ENTRY_EVENT_KINDS,
@@ -115,6 +117,7 @@ from .serializers import (
     ArticleAttachmentSerializer,
     ArticleCategorySerializer,
     CategoryFieldSerializer,
+    DuplicateEntrySerializer,
     EntryPhotosChangeSerializer,
     EntryPhotoSerializer,
     InventoryCreateSerializer,
@@ -474,6 +477,18 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
                     child.parent = box.parent
                     # Not save(): it would check the entry, and one that isn't valid any more has to move too.
                     InventoryEntry.objects.filter(pk=child.pk).update(parent=box.parent)
+
+    @action(detail=True, methods=("post",))
+    def duplicate(self, request, pk=None):
+        """Create a copy of an article. To undo it, delete the entry that is returned."""
+        article = self.get_object()
+        if article.type != "article":
+            raise Http404
+        options = DuplicateEntrySerializer(data=request.data)
+        options.is_valid(raise_exception=True)
+        with entry_changes_by(request.user):
+            copy = duplicate_article(article, name=options.validated_data["name"])
+        return Response(self.get_serializer(copy).data, status=201)
 
 
 class ArticleCategoryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):

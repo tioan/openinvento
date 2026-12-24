@@ -227,9 +227,14 @@
         "value": "Barcode"
       },
       "confirmDelete": "Delete {{name}}?",
+      "copyHint": "This is the copy. Adjust it and save, or delete it to go back to the original.",
+      "copyName": "{{name}} (copy)",
       "delete": "Delete",
+      "deleteCopy": "Delete copy",
+      "duplicate": "Duplicate",
       "errors": {
         "delete": "Could not delete article.",
+        "duplicate": "Could not duplicate article.",
         "load": "Could not load article.",
         "noInventory": "Select an inventory before saving the article.",
         "save": "Could not save article.",
