@@ -125,7 +125,7 @@ def endpoints():
                 yield name, cls, method.upper(), action
             if not getattr(callback, "actions", None):
                 for method in METHODS:
-                    if cls is None or hasattr(cls, method):
+                    if cls is None or (hasattr(cls, method) and method in cls.http_method_names):
                         yield name, cls, method.upper(), None
     return sorted(set(walk(get_resolver().url_patterns)), key=lambda found: (found[0], found[2], found[3] or ""))
 
