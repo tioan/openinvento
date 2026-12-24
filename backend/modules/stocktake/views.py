@@ -1,4 +1,5 @@
 from datetime import timedelta
+from typing import ClassVar
 
 from django.db.models import Count, Q
 from django.http import HttpResponse
@@ -14,9 +15,11 @@ from rest_framework.views import APIView
 
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from account_auth.role_views import InventoryAccessMixin
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from modules.losses import may_record_losses
+from modules.module_settings import get_module_setting
 from openinvento.api_errors import invalid_parameter, required_parameter
 
 from .checking import finish, is_elsewhere, mark_found, mark_not_found, start
@@ -46,21 +49,30 @@ from .tree import Tree
 OVERLAP = timedelta(seconds=10)
 
 
-class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
+class StocktakeViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.GenericViewSet):
     """Stocktakes of the inventories the user is a member of. ?inventory=<uuid> lists those of one inventory.
 
     A finished one can only be renamed and deleted: everything else answers 409 stocktake_finished.
     """
 
     api_key_scope = READ_WRITE
+    required_action: ClassVar[dict[str, str]] = {"GET": "read", "destroy": "admin", "*": "edit"}
     permission_classes = (IsAuthenticated,)
     lookup_value_converter = "uuid"
 
     def get_queryset(self):
         return (
-            Stocktake.objects.filter(inventory__in=self.request.user.inventories.all())
-            .select_related("started_by", "finished_by")
+            Stocktake.objects.filter(inventory__in=self.get_accessible_inventories())
+            .select_related("inventory", "started_by", "finished_by")
         )
+
+    def get_object(self):
+        return self.require_role(super().get_object())
+
+    def require_may_run(self, inventory):
+        """Starting and finishing is for Admins only if the inventory says so."""
+        if get_module_setting("stocktake", "only_admins_start", inventory=inventory):
+            self.require_role(inventory, "admin")
 
     def read(self, serializer_class):
         serializer = serializer_class(data=self.request.data)
@@ -92,7 +104,8 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
 
     def create(self, request):
         data = self.read(StartSerializer)
-        inventory = get_object_or_404(request.user.inventories, pk=data["inventory"])
+        inventory = self.get_inventory(request, data["inventory"])
+        self.require_may_run(inventory)
         return self.answer(start(inventory, data["place"], data["name"].strip(), request.user, data["anyway"]), status=201)
 
     def retrieve(self, request, pk):
@@ -244,6 +257,7 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
     @action(detail=True, methods=["post"])
     def finish(self, request, pk):
         stocktake = self.get_object()
+        self.require_may_run(stocktake.inventory)
         finish(stocktake, request.user)
         return self.answer(stocktake)
 
@@ -259,7 +273,7 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, viewsets.GenericViewSet):
         return response
 
 
-class EntryChecksView(StandardOrAPIKeyAuthMixin, APIView):
+class EntryChecksView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     """When an entry was last checked, for the card on its page. Each part is null if there is nothing to say.
 
     checked is when it was found, or for a place, when a stocktake of all of it was finished. missing is there if the
@@ -267,11 +281,12 @@ class EntryChecksView(StandardOrAPIKeyAuthMixin, APIView):
     """
 
     api_key_scope = READ_WRITE
+    required_action = "read"
     permission_classes = (IsAuthenticated,)
     http_method_names = ("get", "options")
 
     def get(self, request, entry_uuid):
-        entry = get_object_or_404(InventoryEntry, pk=entry_uuid, inventory__in=request.user.inventories.all())
+        entry = get_object_or_404(InventoryEntry, pk=entry_uuid, inventory__in=self.get_accessible_inventories())
         checked = missing = running = None
         if entry.type in CHECKED_TYPES and (line := last_found(entry)):
             checked = {"at": line.found_at, "by": person(line.found_by), "how": line.found_how, **_name(line.stocktake)}
