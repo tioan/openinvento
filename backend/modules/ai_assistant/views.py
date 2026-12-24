@@ -63,8 +63,8 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.View
         try:
             from ai_features.llm.main import generate_reply
 
-            from .inventory_tools import execute_inventory_tool, inventory_tool_specs
-            tools = inventory_tool_specs()
+            from .inventory_tools import execute_inventory_tool, tool_specs_for
+            tools = tool_specs_for(inventory, request.user)
             searched_entries = {}
             created_entries = {}
             changed = False
