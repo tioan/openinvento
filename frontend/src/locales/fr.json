@@ -1450,6 +1450,7 @@
       "save": "Enregistrer le filtre",
       "shared": "Pour tous les membres",
       "sharedBy": "{{name}}, partagé par {{owner}}",
+      "mustUnshare": "Votre rôle ne permet plus de partager des filtres. Désactivez cette option pour modifier le filtre.",
       "sharedHint": "Tous les membres de l’inventaire le voient. Vous seul·e pouvez le modifier ou le supprimer.",
       "title": "Enregistrer le filtre"
     },

@@ -1450,6 +1450,7 @@
       "save": "Guardar filtro",
       "shared": "Para todos los miembros",
       "sharedBy": "{{name}}, compartido por {{owner}}",
+      "mustUnshare": "Tu rol ya no permite compartir filtros. Desactiva esto para cambiar el filtro.",
       "sharedHint": "Lo ven todos los miembros del inventario. Solo tú puedes cambiarlo o eliminarlo.",
       "title": "Guardar filtro"
     },

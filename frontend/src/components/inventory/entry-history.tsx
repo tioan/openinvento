@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react"
 import { HistoryList } from "@/components/inventory/history-list"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { useCan } from "@/hooks/use-can"
 import { historyApi, type EntryHistory } from "@/utils/api/history"
 import { attachmentsChange, photosChange } from "@/utils/entry-changes"
 import { authorText } from "@/utils/history"
@@ -21,7 +22,8 @@ type Props = {
 /** Who created an entry, who changed it last, and all changes behind a click. */
 export function EntryHistoryCard(props: Props) {
   // Entry pages stay mounted when navigating to another entry; a new card keeps one entry's history off the next.
-  return <HistoryCard key={props.entryUuid} {...props} />
+  const isAllowed = useCan("history")
+  return isAllowed ? <HistoryCard key={props.entryUuid} {...props} /> : null
 }
 
 function HistoryCard({ entryUuid, createdAt, updatedAt, className }: Props) {

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover"
 import { COLUMNS } from "@/hooks/use-table-columns"
 import type { SearchFilters, SearchResult } from "@/utils/api/inventory"
+import { fieldValueText } from "@/utils/field-values"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 
 type FieldColumns = SearchFilters["columns"]
@@ -41,8 +42,7 @@ export function EntryTable({ entries, columns, fields, sort, onSort, onOpen }: T
     if (column === "type") return t(`search.types.${String(value)}`)
     if (column === "category") return getCategoryLabel(String(value))
     if (column === "created" || column === "updated") return new Date(String(value)).toLocaleDateString(i18n.language)
-    // A date field has a day without a time, which must not move to another day in another time zone.
-    if (column.startsWith("field.") && /^\d{4}-\d{2}-\d{2}$/.test(String(value))) return new Date(`${String(value)}T00:00`).toLocaleDateString(i18n.language)
+    if (column.startsWith("field.")) return fieldValueText(value, t, i18n.language)
     return typeof value === "number" ? value.toLocaleString(i18n.language) : String(value)
   }
 

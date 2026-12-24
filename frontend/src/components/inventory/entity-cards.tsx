@@ -8,6 +8,7 @@ import { getSmallPhotoUrl } from "@/utils/api/base"
 import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import type { Tag } from "@/utils/api/inventory"
 import { useCardSelection } from "@/hooks/use-entry-selection"
+import { useAccess } from "@/hooks/use-can"
 import type { EntryType } from "@/slots/slot-manager"
 
 type PlaceCardProps = Omit<CardProps, "icon"> & { image?: string | null }
@@ -15,8 +16,11 @@ type CardProps = { uuid?: string; name: string; subtitle?: string | null; icon: 
 
 type EntityCardProps = CardProps & { type: EntryType; image?: string | null }
 
-function EntityCard(props: EntityCardProps) {
-  return props.viewMode === "gallery" ? <GalleryCard {...props} /> : <PlainCard {...props} />
+/** The menu has only what the role allows. Lists with such a menu show entries of the selected inventory. */
+function EntityCard({ onRename, onDelete, ...props }: EntityCardProps) {
+  const can = useAccess()
+  const Card = props.viewMode === "gallery" ? GalleryCard : PlainCard
+  return <Card {...props} onRename={can("edit") ? onRename : undefined} onDelete={can("delete") ? onDelete : undefined} />
 }
 
 /** Mostly photo. A click opens the entry, one with the shift key or the menu shows its photos. */

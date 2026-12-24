@@ -27,9 +27,8 @@ import { useAccess } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useAIAssistantEnabled } from "../../modules/ai_assistant/use-ai-assistant-enabled"
 
-// The entries that not every role may open.
+// The entries that not every role may open. The page for codes is also there to scan, which everybody may.
 const NAV_ACTIONS: Record<string, InventoryAction> = {
-  "/app/codemanagement": "edit",
   "/app/manage-categories-and-fields": "admin",
 }
 

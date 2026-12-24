@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next"
+
 import type { ArticleFieldValue, CategoryField } from "@/utils/api/inventory"
 
 // Not the key of the field: a field of the category and a global one can have the same.
@@ -30,4 +32,13 @@ export function readFieldValue(form: HTMLFormElement, field: CategoryField, prev
       : previous?.notify_on_date ?? false
 
   return [{ field: field.uuid, key: field.key, value, notify_on_date: notifyOnDate }]
+}
+
+/** The value of a field as it is shown where it can't be changed. Empty without a value. */
+export function fieldValueText(value: unknown, t: TFunction, language: string) {
+  if (value === null || value === undefined) return ""
+  if (typeof value === "boolean") return t(value ? "search.more.yes" : "search.more.no")
+  // A date field has a day without a time, which must not move to another day in another time zone.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return new Date(`${String(value)}T00:00`).toLocaleDateString(language)
+  return typeof value === "number" ? value.toLocaleString(language) : String(value)
 }

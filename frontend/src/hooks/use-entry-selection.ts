@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react"
 
+import { useAccess } from "@/hooks/use-can"
 import { getListActionRegistrations, type EntryType, type ListActionRegistration } from "@/slots/slot-manager"
 import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 
@@ -20,8 +21,9 @@ export function useCardSelection(uuid: string | undefined, type: EntryType) {
   return { selected: selection.isSelected(uuid), toggle: () => selection.toggle(uuid) }
 }
 
-/** The list actions of enabled modules that list "list-actions" in their module.json. */
+/** The list actions of enabled modules that list "list-actions" in their module.json, as far as the role allows them. */
 export function useListActions(): ListActionRegistration[] {
+  const can = useAccess()
   const [modules, setModules] = useState<string[]>([])
   useEffect(() => {
     // Without any registration there is nothing to ask for.
@@ -36,5 +38,5 @@ export function useListActions(): ListActionRegistration[] {
     window.addEventListener(MODULES_CHANGED_EVENT, load)
     return () => { active = false; window.removeEventListener(MODULES_CHANGED_EVENT, load) }
   }, [])
-  return getListActionRegistrations().filter(({ module }) => modules.includes(module))
+  return getListActionRegistrations().filter(({ module, action = "edit" }) => modules.includes(module) && can(action))
 }

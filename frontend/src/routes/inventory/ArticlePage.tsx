@@ -27,9 +27,12 @@ import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { PiecesState, Tag } from "@/utils/api/inventory"
 import { ArticlePieces } from "@/components/inventory/article-pieces"
+import { ArticleFacts } from "@/components/inventory/article-facts"
 import { GonePiecesDialog } from "@/components/inventory/gone-pieces-dialog"
 import { pieceErrorMessage, piecesInStock, SERIAL_NUMBER_KEY } from "@/utils/pieces"
 import { getBoxOptions } from "@/utils/boxes"
+import { useCan } from "@/hooks/use-can"
+import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 
 // A link can lead from one article to another. The key starts over then, because the form keeps its values otherwise.
 export default function ArticlePage() {
@@ -71,7 +74,12 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const [goneQuestion, setGoneQuestion] = useState<{ quantity: number; count: number; unrecorded: number } | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const typedQuantity = useRef<string | null>(null)
-  const [unsavedChanges, setUnsavedChanges] = useState(false)
+  const { selectedInventory } = useSelectedInventory()
+  const canEdit = useCan("edit")
+  const canDelete = useCan("delete")
+  const [changed, setUnsavedChanges] = useState(false)
+  // The form goes away with the role, and what was typed can't be saved then.
+  const unsavedChanges = changed && canEdit
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   // React Router calls this when a navigation starts, so the warning is set like in an event handler.
   const shouldBlock = useCallback(() => {
@@ -342,7 +350,8 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   }
 
 
-  if (!article) return <section><Link to="/app/areas" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" /> {t("articles.page.areas")}</Link><p className="mt-6 text-muted-foreground">{error || t("articles.page.loading")}</p></section>
+  // The role comes with the inventories. Until then it isn't clear whether to show the form.
+  if (!article || !selectedInventory) return <section><Link to="/app/areas" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" /> {t("articles.page.areas")}</Link><p className="mt-6 text-muted-foreground">{error || t("articles.page.loading")}</p></section>
   
   const relevantShelves = shelves.filter((shelf) => !selectedArea || shelf.area === selectedArea)
   const relevantBoxes = boxes.filter((box) => !selectedArea || box.area === selectedArea)
@@ -386,14 +395,24 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             </div>
           </div>
           
-          <div className="flex flex-wrap gap-2 sm:shrink-0">
+          {canDelete && <div className="flex flex-wrap gap-2 sm:shrink-0">
             <Button className="flex-1 sm:flex-none px-4 py-4" variant="destructive" onClick={() => void remove()}>
               {t("articles.page.delete")}
             </Button>
-          </div>
+          </div>}
         </div>
 
-        <form ref={formRef} id="article-details-form" className="flex flex-col gap-6" onChange={() => setUnsavedChanges(true)} onSubmit={save}>
+        {!canEdit && (
+          <ArticleFacts
+            article={article}
+            area={areas.find(({ uuid }) => uuid === article.area)?.name}
+            shelf={shelves.find(({ uuid }) => uuid === article.shelf)?.name}
+            boxes={boxes}
+            category={categories.find(({ uuid }) => uuid === article.category)?.name}
+            fields={[...categoryFields, ...globalFields].filter(isShown)}
+          />
+        )}
+        {canEdit && <form ref={formRef} id="article-details-form" className="flex flex-col gap-6" onChange={() => setUnsavedChanges(true)} onSubmit={save}>
           {/* Core Details and Location */}
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="grid content-start gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5">
@@ -609,7 +628,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             )}
           </div>
 
-        </form>
+        </form>}
 
         <div className="mt-8 grid gap-4">
           <EntryPhotos
@@ -655,9 +674,11 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
         <Slot name="entry-details" entryUuid={article.uuid} entryType="article" className="mt-8" />
         <EntryHistoryCard entryUuid={article.uuid} createdAt={article.created_at} updatedAt={article.updated_at} className="mt-4" />
       </div>
-      <SaveBar form="article-details-form" saving={saving} error={error}>
-        {saving ? t("articles.page.saving") : t("articles.page.saveChanges")}
-      </SaveBar>
+      {canEdit ? (
+        <SaveBar form="article-details-form" saving={saving} error={error}>
+          {saving ? t("articles.page.saving") : t("articles.page.saveChanges")}
+        </SaveBar>
+      ) : error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
     </section>
   );
 }

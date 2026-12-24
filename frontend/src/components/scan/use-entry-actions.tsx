@@ -2,6 +2,7 @@ import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { GonePiecesDialog } from "@/components/inventory/gone-pieces-dialog"
+import { useAccess } from "@/hooks/use-can"
 import { inventoryApi, type CodeLookupMatch, type Piece } from "@/utils/api/inventory"
 import { announceArticleQuantity } from "@/utils/article-quantity"
 import { piecesInStock } from "@/utils/pieces"
@@ -28,6 +29,7 @@ const announceMove = () => window.dispatchEvent(new Event("openinvento:inventory
 /** Takes, adds and moves entries, and keeps a list of what was done, with a way back. Render the dialog that it returns. */
 export function useEntryActions() {
   const { t } = useTranslation()
+  const can = useAccess()
   const nextId = useRef(0)
   const [results, setResults] = useState<ActionResult[]>([])
   const [question, setQuestion] = useState<PiecesQuestion | null>(null)
@@ -45,6 +47,8 @@ export function useEntryActions() {
 
   /** Which recorded pieces are gone. Null if the person changed their mind. */
   async function askForPieces(entry: CodeLookupMatch, count: number) {
+    // The recorded pieces are for Editors. The server refuses others who would take one of them.
+    if (!can("edit", entry.inventory.uuid)) return []
     const state = await inventoryApi.getPieces(entry.uuid)
     const recorded = piecesInStock(state)
     // The server refuses to take more than there is, so there is nothing to ask then.

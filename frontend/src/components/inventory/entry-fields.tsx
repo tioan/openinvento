@@ -3,7 +3,9 @@ import { ListPlus, Plus, Save } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { CategoryFields } from "@/components/inventory/category-fields"
+import { FieldFacts } from "@/components/inventory/field-facts"
 import { Button } from "@/components/ui/button"
+import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type InventoryEntry } from "@/utils/api/inventory"
 import { ENTRY_PATHS } from "@/utils/entry-path"
 import { readFieldValue } from "@/utils/field-values"
@@ -15,6 +17,7 @@ const STOCK_FIELDS = ["minimum_quantity", "stock_level"]
 /** The field values of an area, a shelf or a box. Articles have them in the form of their page. */
 export function EntryFields({ entry: uuid }: { entry: string }) {
   const { t } = useTranslation()
+  const canEdit = useCan("edit")
   const id = useId()
   const [entry, setEntry] = useState<InventoryEntry | null>(null)
   const [shown, setShown] = useState<string[]>([])
@@ -62,13 +65,14 @@ export function EntryFields({ entry: uuid }: { entry: string }) {
     }
   }
 
-  if (!error && fields.length === 0) return null
+  if (!error && (canEdit ? fields : values).length === 0) return null
 
   return (
     <section className="grid gap-4 rounded-xl border bg-muted/15 p-4 sm:p-5" aria-labelledby={`${id}-heading`}>
       <h2 id={`${id}-heading`} className="flex items-center gap-2 text-sm font-semibold"><ListPlus className="size-4" />{t("entryFields.title")}</h2>
       {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm break-words text-destructive">{error}</p>}
-      {available.length > 0 && (
+      {!canEdit && <FieldFacts fields={fields} values={values} />}
+      {canEdit && available.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {available.map((field) => (
             <Button key={field.uuid} type="button" variant="outline" size="xs" className="rounded-full px-3 py-3.5" aria-label={t("articles.page.addGlobalField", { field: getFieldLabel(field) })} onClick={() => { setShown((current) => [...current, field.uuid]); setChanged(true) }}>
@@ -77,7 +81,7 @@ export function EntryFields({ entry: uuid }: { entry: string }) {
           ))}
         </div>
       )}
-      {(shownFields.length > 0 || changed) && (
+      {canEdit && (shownFields.length > 0 || changed) && (
         <form className="grid gap-4" onSubmit={(event) => void save(event)} onChange={() => setChanged(true)}>
           <CategoryFields key={version} fields={shownFields} values={values} onRemoveField={(field) => { setShown((current) => current.filter((item) => item !== field.uuid)); setChanged(true) }} />
           {changed && <Button type="submit" size="sm" className="justify-self-start" disabled={saving}><Save />{t(saving ? "saving" : "save")}</Button>}

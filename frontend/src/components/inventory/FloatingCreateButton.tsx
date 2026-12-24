@@ -3,6 +3,8 @@ import { Link } from "react-router"
 import { useTranslation } from "react-i18next"
 import { Barcode, FilePlus2, Plus, Sparkles, X } from "lucide-react"
 
+import { useCan } from "@/hooks/use-can"
+
 type InventoryQuickActionsProps = {
   articleTo: string
   areaId?: string | undefined,
@@ -11,6 +13,7 @@ type InventoryQuickActionsProps = {
 
 export function FloatingCreateButton({ articleTo, areaId, boxId }: InventoryQuickActionsProps) {
   const { t } = useTranslation()
+  const canEdit = useCan("edit")
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -34,6 +37,7 @@ export function FloatingCreateButton({ articleTo, areaId, boxId }: InventoryQuic
     return () => document.removeEventListener("pointerdown", closeOnOutsideClick)
   }, [open])
 
+  if (!canEdit) return null
   const importQuery = new URLSearchParams()
   if (areaId) importQuery.set("area", areaId)
   if (boxId) importQuery.set("box", boxId)

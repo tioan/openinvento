@@ -15,6 +15,7 @@ import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { Button } from "@/components/ui/button"
 import { useEntryListFilter, withAncestors } from "@/hooks/use-entry-list-filter"
+import { useCan } from "@/hooks/use-can"
 import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import Slot from "@/slots/Slot"
 import { inventoryApi, type Area, type Article, type Box, type Shelf } from "@/utils/api/inventory"
@@ -29,6 +30,7 @@ export default function ShelfPage() {
   const { shelfId } = useParams()
   const navigate = useNavigate()
   const { t } = useTranslation()
+  const canEdit = useCan("edit")
   const { viewMode, setViewMode } = useInventoryViewMode()
   const [shelf, setShelf] = useState<Shelf | null>(null)
   const [areas, setAreas] = useState<Area[]>([])
@@ -121,7 +123,7 @@ export default function ShelfPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-            <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("shelves.edit")}</Button>
+            {canEdit && <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("shelves.edit")}</Button>}
           </div>
         </div>
         <EntryListFilter state={listFilter} />

@@ -128,7 +128,7 @@ const coreAppRoutes: RouteObject[] = [
       },
       {
         path: "codemanagement", 
-        element: <RequireAction action="edit"><ManageCodes /></RequireAction>,
+        element: <ManageCodes />,
       },
       {
         path: "manage-categories-and-fields", 

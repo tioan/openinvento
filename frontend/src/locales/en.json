@@ -2823,6 +2823,7 @@
       "save": "Save filter",
       "shared": "For all members",
       "sharedBy": "{{name}}, shared by {{owner}}",
+      "mustUnshare": "Your role doesn't allow sharing filters any more. Switch this off to change the filter.",
       "sharedHint": "All members of the inventory see it. Only you can change or delete it.",
       "title": "Save filter"
     },
