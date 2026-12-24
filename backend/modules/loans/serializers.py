@@ -8,6 +8,7 @@ from inventory.serializers import InventoryField
 from openinvento.api_errors import ApiError, api_error
 
 from .availability import DAY_TOLERANCE, today
+from .calendar import REQUEST
 from .models import (
     LENDABLE_TYPES,
     Checklist,
@@ -332,7 +333,7 @@ class CalendarRangeSerializer(serializers.Serializer):
 
 
 class CalendarItemSerializer(serializers.Serializer):
-    """A loan or reservation in the calendar. Shows of other members what ReservationSerializer shows."""
+    """A loan, reservation or request in the calendar. Shows of other members what ReservationSerializer shows."""
 
     kind = serializers.CharField()
     id = serializers.IntegerField(source="pk")
@@ -354,8 +355,9 @@ class CalendarItemSerializer(serializers.Serializer):
             **super().to_representation(item),
             "notes": item.notes if is_own else "",
             "is_own": is_own,
-            "can_change": not item.returned and access.can_change(item.entry, user_id),
-            "user_name": access.visible_name(item.entry, item.user),
+            "can_change": item.kind != REQUEST and not item.returned and access.can_change(item.entry, user_id),
+            # Requests are only shown to the member and to whoever decides, who has to know the name.
+            "user_name": item.user.name or item.user.username if item.kind == REQUEST else access.visible_name(item.entry, item.user),
         }
 
 

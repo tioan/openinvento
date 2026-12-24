@@ -1059,7 +1059,8 @@
         "lentOut": "Lent out",
         "overdue": "Overdue",
         "reserved": "Reserved",
-        "returned": "Returned"
+        "returned": "Returned",
+        "requested": "Requested"
       },
       "title": "Calendar",
       "today": "Today",
@@ -1357,7 +1358,12 @@
         "lendUntil": "Each scan: lend one until {{date}}",
         "return": "Each scan: return"
       },
-      "returnedMeanwhile": "It was returned in the meantime, so the loan stays recorded."
+      "returnedMeanwhile": "It was returned in the meantime, so the loan stays recorded.",
+      "pickUpTitle": "Pick up",
+      "handOut": "Hand out to {{member}}: {{name}}, until {{date}}",
+      "asked": "Asked for {{name}}, {{days}}",
+      "youAsked": "You asked for it: {{days}}",
+      "memberAsks": "{{name}} asks for it: {{days}}"
     },
     "requests": {
       "title": "Requests",

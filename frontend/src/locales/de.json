@@ -1059,7 +1059,8 @@
         "lentOut": "Verliehen",
         "overdue": "Überfällig",
         "reserved": "Reserviert",
-        "returned": "Zurückgegeben"
+        "returned": "Zurückgegeben",
+        "requested": "Angefragt"
       },
       "title": "Kalender",
       "today": "Heute",
@@ -1357,7 +1358,12 @@
         "lendUntil": "Jeder Scan: ein Stück verleihen bis {{date}}",
         "return": "Jeder Scan: zurückgeben"
       },
-      "returnedMeanwhile": "Es wurde inzwischen zurückgegeben. Die Ausleihe bleibt deshalb erfasst."
+      "returnedMeanwhile": "Es wurde inzwischen zurückgegeben. Die Ausleihe bleibt deshalb erfasst.",
+      "pickUpTitle": "Abholen",
+      "handOut": "An {{member}} ausgeben: {{name}}, bis {{date}}",
+      "asked": "{{name}} angefragt, {{days}}",
+      "youAsked": "Von dir angefragt: {{days}}",
+      "memberAsks": "{{name}} fragt an: {{days}}"
     },
     "requests": {
       "title": "Anfragen",

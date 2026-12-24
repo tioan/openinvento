@@ -739,7 +739,8 @@
         "reserved": "Reservado",
         "lentOut": "Prestado",
         "overdue": "Vencido",
-        "returned": "Devuelto"
+        "returned": "Devuelto",
+        "requested": "Solicitado"
       }
     },
     "feed": {
@@ -908,7 +909,12 @@
         "lendUntil": "En cada escaneo: prestar una pieza hasta el {{date}}",
         "return": "En cada escaneo: devolver"
       },
-      "returnedMeanwhile": "Se ha devuelto entretanto, por eso el préstamo queda registrado."
+      "returnedMeanwhile": "Se ha devuelto entretanto, por eso el préstamo queda registrado.",
+      "pickUpTitle": "Recoger",
+      "handOut": "Entregar a {{member}}: {{name}}, hasta el {{date}}",
+      "asked": "Solicitado: {{name}}, {{days}}",
+      "youAsked": "Lo has solicitado: {{days}}",
+      "memberAsks": "{{name}} lo solicita: {{days}}"
     },
     "requests": {
       "title": "Solicitudes",

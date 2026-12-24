@@ -40,8 +40,13 @@ from .availability import (
     unavailable_groups,
     usages,
 )
-from .calendar import calendar_items, render_ical
+from .calendar import calendar_items, in_order, render_ical
 from .checklists import check_answers, checklist_items, open_problems, store_answers
+from .member_requests import (
+    RequestedEntrySerializer,
+    requested_entries,
+    requested_items,
+)
 from .models import (
     LENDABLE_TYPES,
     CalendarFeed,
@@ -536,6 +541,11 @@ class EntryLoansView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
             "reservations": ReservationSerializer(
                 reservations.select_related("entry__inventory", "reserved_by", "kit_loan"), many=True, context=context,
             ).data,
+            "can_ask": self.access.members_can_ask(entry.inventory),
+            # They take no pieces, so only the member who asks and those who decide learn of them.
+            "requests": RequestedEntrySerializer([
+                found for found in requested_entries(request.user, entry.inventory) if found.entry == entry
+            ], many=True, context=context).data,
         })
 
 
@@ -781,7 +791,10 @@ class ProblemViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, mixins.ListMode
 
 
 class CalendarView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
-    """The loans and reservations of an inventory from one day to another, for all its members."""
+    """The loans and reservations of an inventory from one day to another, for all its members.
+
+    Requests of members that wait for an answer are only there for them and for whoever decides.
+    """
 
     api_key_scope = READ_WRITE
     required_action = "read"
@@ -791,7 +804,8 @@ class CalendarView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
         inventory = self.get_inventory(request, inventory_uuid)
         days = CalendarRangeSerializer(data=request.query_params)
         days.is_valid(raise_exception=True)
-        items = calendar_items(inventory, days.validated_data["from"], days.validated_data["to"])
+        period = days.validated_data["from"], days.validated_data["to"]
+        items = in_order([*calendar_items(inventory, *period), *requested_items(request.user, inventory, *period)])
         return Response(CalendarItemSerializer(items, many=True, context={"access": LoanAccess(request.user)}).data)
 
 

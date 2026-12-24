@@ -739,7 +739,8 @@
         "reserved": "Réservé",
         "lentOut": "Prêté",
         "overdue": "En retard",
-        "returned": "Rendu"
+        "returned": "Rendu",
+        "requested": "Demandé"
       }
     },
     "feed": {
@@ -908,7 +909,12 @@
         "lendUntil": "À chaque scan : prêter une pièce jusqu’au {{date}}",
         "return": "À chaque scan : rendre"
       },
-      "returnedMeanwhile": "Il a été rendu entre-temps, le prêt reste donc enregistré."
+      "returnedMeanwhile": "Il a été rendu entre-temps, le prêt reste donc enregistré.",
+      "pickUpTitle": "Retirer",
+      "handOut": "Remettre à {{member}} : {{name}}, jusqu’au {{date}}",
+      "asked": "Demandé : {{name}}, {{days}}",
+      "youAsked": "Vous l’avez demandé : {{days}}",
+      "memberAsks": "{{name}} le demande : {{days}}"
     },
     "requests": {
       "title": "Demandes",

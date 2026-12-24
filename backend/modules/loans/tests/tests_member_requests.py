@@ -13,6 +13,7 @@ from account_auth.models import (
 )
 from inventory.models import Inventory, InventoryEntry
 
+from ..calendar import calendar_items
 from ..lending_provider import free_pieces
 from ..models import Kit, LoanSettings, Reservation, ReservationRequest
 from .tests_reservations import ReservationTestCase
@@ -102,12 +103,17 @@ class AskTests(MemberRequestTestCase):
         self.assertEqual(self.reserve(self.projector, 0, 5).status_code, 201)
 
     def taken(self):
+        """What somebody who isn't involved sees. For them, there is no request."""
+        if not hasattr(self, "uninvolved"):
+            self.uninvolved = self.client_of(self.member("una", InventoryRole.BORROWER))
         params = {"from": self.day(0).isoformat(), "to": self.day(9).isoformat()}
         return (
             free_pieces(self.projector, self.day(0), self.day(5)), free_pieces(self.chairs, self.day(0), self.day(5)),
-            self.client.get("/api/loans/reservations/").data,
-            self.client.get(f"/api/loans/entries/{self.projector.pk}/").data,
-            self.client.get(f"/api/loans/calendar/{self.inventory.pk}/", params).data,
+            self.uninvolved.get("/api/loans/reservations/").data,
+            self.uninvolved.get(f"/api/loans/entries/{self.projector.pk}/").data,
+            self.uninvolved.get(f"/api/loans/calendar/{self.inventory.pk}/", params).data,
+            # What the iCal feed is made of.
+            calendar_items(self.inventory, self.day(0)),
         )
 
     def test_names_what_is_not_free(self):

@@ -4,6 +4,7 @@ An open request takes no pieces. Accepting it makes ordinary reservations in the
 only LoanAccess.can_lend() treats them differently. What became of an accepted item is read from its reservations.
 """
 
+from dataclasses import dataclass
 from datetime import timedelta
 
 from django.db.models import Q, prefetch_related_objects
@@ -11,6 +12,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from account_auth.roles import inventories_for, user_may
+from inventory.models import InventoryEntry
 from inventory.serializers import InventoryField
 from modules.visitor_requests import RequestState
 
@@ -23,6 +25,7 @@ from .availability import (
     unavailable_groups,
     usages_by_entry,
 )
+from .calendar import REQUEST, CalendarItem
 from .lending_provider import booking_state, state_of_several
 from .models import (
     DAY_TOLERANCE,
@@ -53,6 +56,40 @@ def open_requests(user, inventory):
         requested_by=user, inventory=inventory, status=ReservationRequest.Status.OPEN,
         ends_on__gte=today() - DAY_TOLERANCE,
     )
+
+
+@dataclass(frozen=True)
+class RequestedEntry:
+    """An entry that a member asks for, alone or as part of a kit."""
+
+    request: ReservationRequest
+    item: ReservationRequestItem
+    entry: InventoryEntry
+    quantity: int
+
+
+def requested_entries(user, inventory, **period):
+    """What the requests that still wait for a decision ask for, as far as the user sees them."""
+    waiting = visible_requests(user).filter(
+        inventory=inventory, status=ReservationRequest.Status.OPEN, ends_on__gte=today() - DAY_TOLERANCE,
+    ).filter(**period).order_by("starts_on", "pk").prefetch_related(
+        "items__entry__inventory", "items__kit__items__entry__inventory",
+    )
+    return [
+        RequestedEntry(request, item, entry, quantity)
+        for request in waiting for item in request.items.all() for entry, quantity in needed_pieces(request, item)
+    ]
+
+
+def requested_items(user, inventory, first, last):
+    """The requests for the calendar page. They take no pieces, so others don't learn of them, and neither does the feed."""
+    return [
+        CalendarItem(
+            kind=REQUEST, pk=found.item.pk, entry=found.entry, user=found.request.requested_by, quantity=found.quantity,
+            start=found.request.starts_on, end=found.request.ends_on, returned=False, notes="",
+        )
+        for found in requested_entries(user, inventory, starts_on__lte=last, ends_on__gte=first)
+    ]
 
 
 def load_states(requests):
@@ -178,6 +215,28 @@ class ReservationRequestSerializer(serializers.ModelSerializer):
 
     def get_requested_by_name(self, request):
         return request.requested_by.name or request.requested_by.username
+
+
+class RequestedEntrySerializer(serializers.Serializer):
+    """What a scan shows of a request. Only for the member who asks and for those who decide."""
+
+    id = serializers.IntegerField(source="request.pk")
+    quantity = serializers.IntegerField()
+    # Set when it is asked for as part of a kit.
+    kit_name = serializers.SerializerMethodField()
+    starts_on = serializers.DateField(source="request.starts_on")
+    ends_on = serializers.DateField(source="request.ends_on")
+    is_own = serializers.SerializerMethodField()
+    requested_by_name = serializers.SerializerMethodField()
+
+    def get_kit_name(self, found):
+        return found.item.name if found.item.kit is not None else None
+
+    def get_is_own(self, found):
+        return self.context["access"].is_own(found.request.requested_by_id)
+
+    def get_requested_by_name(self, found):
+        return found.request.requested_by.name or found.request.requested_by.username
 
 
 def delete_old_requests():

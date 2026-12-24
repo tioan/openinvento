@@ -209,6 +209,12 @@ export type EntryLoan = Pick<Loan, "id" | "quantity" | "lent_at" | "due_at" | "k
   lent_by_name: string | null
 }
 
+/** An open request for an entry, alone or as part of a kit. */
+export type EntryRequest = Pick<ReservationRequest, "id" | "starts_on" | "ends_on" | "is_own" | "requested_by_name"> & {
+  quantity: number
+  kit_name: string | null
+}
+
 /** What is out and reserved of one entry. */
 export type EntryLoans = {
   // The pieces that are neither lent out nor reserved today.
@@ -216,11 +222,16 @@ export type EntryLoans = {
   loans: EntryLoan[]
   // The running and the coming ones, of all members.
   reservations: Reservation[]
+  // Whether members without the right to lend can ask for it.
+  can_ask: boolean
+  // What waits for an answer: the own requests, and those of others for whoever decides.
+  requests: EntryRequest[]
 }
 
-/** A loan or reservation in the calendar. */
+/** A loan, a reservation or an open request in the calendar. Requests are only there for the member and whoever decides. */
 export type CalendarItem = {
-  kind: "loan" | "reservation"
+  kind: "loan" | "reservation" | "request"
+  // Of a request, all items of a kit have the same.
   id: number
   entry: string
   entry_name: string
