@@ -79,7 +79,11 @@ export function ExternalModules({ enabledModules, moduleName }: { enabledModules
   const errorText = (code: string) => t(`settings.admin.externalModules.errors.${code}`, { defaultValue: t("settings.admin.externalModules.failed") })
   const reasonText = (reason: unknown) =>
     errorText(reason instanceof ApiError ? String((reason.payload as { code?: string } | null)?.code) : "")
-  const label = (name: string) => moduleName(name) ?? catalog?.modules.find((module) => module.name === name)?.label ?? name
+  // A module that isn't running only has its technical name here, the catalog knows the right one.
+  const label = (name: string) => {
+    const running = moduleName(name)
+    return running && running !== name ? running : catalog?.modules.find((module) => module.name === name)?.label ?? running ?? name
+  }
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true)
