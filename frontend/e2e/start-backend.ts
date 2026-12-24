@@ -49,7 +49,7 @@ const options = {
     CACHE_DIR: path.join(dataDirectory, 'cache'),
     APP_URL: process.env.E2E_BASE_URL,
     // All modules of the tested checkout that the tests in features/ use.
-    OPENINVENTO_MODULES: ['loans', 'collections', 'sales', 'purchases', 'publicpage', 'stocktake'].filter((name) => existsSync(path.join(backendDirectory, 'modules', name, 'module.json'))).join(','),
+    OPENINVENTO_MODULES: ['loans', 'collections', 'sales', 'purchases', 'publicpage', 'stocktake', 'reports'].filter((name) => existsSync(path.join(backendDirectory, 'modules', name, 'module.json'))).join(','),
     CREATE_INIT_ADMIN: 'true',
     INIT_ADMIN_USERNAME: admin.username,
     INIT_ADMIN_PASSWORD: admin.initialPassword,
