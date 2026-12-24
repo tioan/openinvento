@@ -250,7 +250,8 @@ test('the last Admin stays', async () => {
   await own.getByRole('button').first().click()
   const dialog = admin.getByRole('dialog')
   await dialog.getByRole('radio').first().check()
-  await expect(dialog.getByRole('status')).toContainText(t('roles.ownRole'))
+  // There is a second hint if other tests left something public that belongs to this Admin.
+  await expect(dialog.getByRole('status').filter({ hasText: t('roles.ownRole') })).toBeVisible()
   await dialog.locator('button[type=submit]').click()
   await expect(dialog.getByRole('alert')).toHaveText(t('apiErrors.lastInventoryAdmin'))
   await dialog.getByRole('button', { name: t('roles.cancel'), exact: true }).click()
