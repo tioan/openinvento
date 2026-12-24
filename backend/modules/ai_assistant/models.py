@@ -16,7 +16,7 @@ class AIAssistantSettings(models.Model):
         on_delete=models.SET_NULL, related_name="selected_for_ai_quick_creation",
     )
     # Whether all members can read these settings. The app only shows the chat and quick creation to whoever can.
-    members_see_settings = models.BooleanField(default=False)
+    members_see_settings = models.BooleanField(default=False, db_default=False)
 
     def __str__(self):
         return f"AI assistant settings for {self.inventory}"
