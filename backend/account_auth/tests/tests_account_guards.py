@@ -68,3 +68,67 @@ class NewPasswordAfterTheFirstSignInTests(TestCase):
 
         self.assertEqual(response.status_code, 200, response.data)
         self.assertFalse(self.user.require_reset)
+
+
+class LastAdministratorTests(TestCase):
+    """However a request writes "no", the instance keeps an administrator."""
+
+    FALSE = (False, "false", "False", "0", 0, "off", "no")
+
+    def setUp(self):
+        self.admin = CustomUser.objects.create_superuser(username="admin", password=CREDENTIAL, name="Admin")
+        self.client = APIClient()
+        self.client.force_login(self.admin)
+
+    def demote(self, user, value, **options):
+        options.setdefault("format", "json")
+        return self.client.patch(f"/api/users/{user.uuid}/", {"is_superuser": value}, **options)
+
+    def assert_refused(self, response, user, code):
+        user.refresh_from_db()
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertEqual(response.data["code"], code)
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.is_staff)
+
+    def test_nobody_removes_their_own_admin_rights(self):
+        CustomUser.objects.create_superuser(username="second", password=CREDENTIAL, name="Second")
+        for value in self.FALSE:
+            with self.subTest(value=value):
+                self.assert_refused(self.demote(self.admin, value), self.admin, "cannot_remove_own_admin")
+
+    def test_form_data_is_no_way_around_it(self):
+        self.assert_refused(
+            self.demote(self.admin, "false", format="multipart"), self.admin, "cannot_remove_own_admin",
+        )
+
+    def test_the_last_administrator_stays_one(self):
+        # Two administrators who remove each other at the same time: the second request still has the old account.
+        second = CustomUser.objects.create_superuser(username="second", password=CREDENTIAL, name="Second")
+        self.client.logout()
+        self.client.force_authenticate(user=self.admin)
+        CustomUser.objects.filter(pk=self.admin.pk).update(is_superuser=False, is_staff=False)
+
+        for value in self.FALSE:
+            with self.subTest(value=value):
+                self.assert_refused(self.demote(second, value), second, "last_admin_required")
+
+    def test_another_administrator_can_be_demoted(self):
+        for value in self.FALSE:
+            with self.subTest(value=value):
+                second = CustomUser.objects.create_superuser(username=f"second-{value!r}", password=CREDENTIAL)
+                response = self.demote(second, value)
+                second.refresh_from_db()
+                self.assertEqual(response.status_code, 200, response.data)
+                self.assertFalse(second.is_superuser)
+                self.assertFalse(second.is_staff)
+
+    def test_other_changes_to_the_own_account_still_work(self):
+        response = self.client.patch(
+            f"/api/users/{self.admin.uuid}/", {"name": "Renamed", "is_superuser": True}, format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.name, "Renamed")
+        self.assertTrue(self.admin.is_superuser)
