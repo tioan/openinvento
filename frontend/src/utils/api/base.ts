@@ -107,12 +107,22 @@ export function getErrorCode(reason: unknown) {
   return typeof code === "string" ? code : null
 }
 
-function getRoleMessage(payload: unknown) {
+/** The errors that can come from any page, in the language of the user. */
+function getTranslatedMessage(payload: unknown) {
   if (!payload || typeof payload !== "object") return null
   const { code, params } = payload as { code?: unknown; params?: { required?: string } }
   if (code === "last_inventory_admin") return i18n.t("apiErrors.lastInventoryAdmin")
   if (code === "entry_in_use_cant_move") return i18n.t("apiErrors.entryInUseCantMove")
   if (code === "managed_role_forbidden") return i18n.t("apiErrors.managedRoleForbidden")
+  if (code === "entries_not_allowed_there") return i18n.t("apiErrors.entriesNotAllowedThere")
+  if (code === "entries_identifier_taken") return i18n.t("apiErrors.entriesIdentifierTaken")
+  if (code === "entries_would_lose_values") return i18n.t("apiErrors.entriesWouldLoseValues")
+  if (code === "entries_changed_meanwhile") return i18n.t("apiErrors.entriesChangedMeanwhile")
+  if (code === "entries_in_use") return i18n.t("apiErrors.entriesInUse")
+  if (code === "entries_without_field") return i18n.t("apiErrors.entriesWithoutField")
+  if (code === "stock_only_for_articles") return i18n.t("apiErrors.stockOnlyForArticles")
+  if (code === "entries_of_several_inventories") return i18n.t("apiErrors.entriesOfSeveralInventories")
+  if (code === "inaccessible_items") return i18n.t("apiErrors.inaccessibleItems")
   if (code !== "role_insufficient") return null
   window.dispatchEvent(new Event(ROLE_REFUSED_EVENT))
   return i18n.t("apiErrors.roleInsufficient", { role: i18n.t(`roles.${params?.required ?? "admin"}.name`) })
@@ -227,7 +237,7 @@ async function request<T>(
   const contentType = response.headers.get("content-type") ?? ""
   const payload = contentType.includes("application/json")
     ? await response.json()
-    : ["application/pdf", "application/zip", "image/png"].some((type) => contentType.includes(type))
+    : ["application/pdf", "application/zip", "image/png", "text/csv"].some((type) => contentType.includes(type))
       ? await response.blob()
     : await response.text()
 
@@ -244,7 +254,7 @@ async function request<T>(
         ? CSRF_ERROR_MESSAGE
         : rateLimitMessage
           ? rateLimitMessage
-        : getRoleMessage(payload)
+        : getTranslatedMessage(payload)
           ?? getPayloadMessage(payload)
           ?? (typeof payload === "string" && payload
             ? payload
@@ -278,16 +288,27 @@ export async function downloadFile(path: string, filename: string) {
     const contentType = response.headers.get("content-type") ?? ""
     const payload = contentType.includes("application/json") ? await response.json() : await response.text()
     const message = getRateLimitMessage(response)
-      ?? getRoleMessage(payload)
+      ?? getTranslatedMessage(payload)
       ?? getPayloadMessage(payload)
       ?? (typeof payload === "string" && payload ? payload : `Request failed with status ${response.status}`)
     throw new ApiError(message, payload, response.status)
   }
 
-  const objectUrl = URL.createObjectURL(await response.blob())
+  saveFile(await response.blob(), response, filename)
+}
+
+/** The same for a request with a body, for example a long list of entries. */
+export async function downloadFileWith(path: string, body: unknown, filename: string) {
+  let response: Response | undefined
+  const file = await postData<Blob>(path, body, { onResponse: (received) => { response = received } })
+  saveFile(file, response, filename)
+}
+
+function saveFile(file: Blob, response: Response | undefined, filename: string) {
+  const objectUrl = URL.createObjectURL(file)
   const link = document.createElement("a")
   link.href = objectUrl
-  link.download = getContentDispositionFilename(response.headers.get("content-disposition")) ?? filename
+  link.download = getContentDispositionFilename(response?.headers.get("content-disposition") ?? null) ?? filename
   document.body.appendChild(link)
   link.click()
   link.remove()

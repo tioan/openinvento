@@ -44,7 +44,11 @@ export default function AreasPage() {
   }, (reason: unknown) => {
     setError(reason instanceof Error ? reason.message : t("areas.errors.load"))
   }), [t])
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+    window.addEventListener("openinvento:inventory-moved", load)
+    return () => window.removeEventListener("openinvento:inventory-moved", load)
+  }, [load])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -56,7 +60,6 @@ export default function AreasPage() {
       if (modal?.area) await inventoryApi.update("areas", modal.area.uuid, { name })
       else await inventoryApi.create("areas", { name, inventory: inventory.uuid, template: form.get("template") ?? undefined })
       setModal(null); 
-      await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     } catch (reason) { setError(reason instanceof Error ? reason.message : t("areas.errors.save")) }
     finally { setSaving(false) }
@@ -65,7 +68,6 @@ export default function AreasPage() {
     if (!window.confirm(t("areas.confirmDelete", { name: area.name }))) return
     try {
       if (!await deleteOrConfirm((confirmed) => inventoryApi.remove("areas", area.uuid, confirmed))) return
-      await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     }
     catch (reason) { setError(reason instanceof Error ? reason.message : t("areas.errors.delete")) }

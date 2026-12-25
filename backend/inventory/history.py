@@ -6,6 +6,7 @@ another inventory therefore writes one row in each, and neither says more about 
 
 from datetime import timedelta
 
+from django.db.models import Count
 from django.db.models.signals import pre_delete
 from django.utils import timezone
 
@@ -31,29 +32,43 @@ def is_recording():
 
 def record(event: EntryEvent):
     """Handler for changes of entries."""
-    if not is_recording():
+    record_many([event])
+
+
+def record_many(events):
+    """record() for everything that changed at once."""
+    settings = InstanceSettings.get_solo()
+    if settings.entry_history == EntryHistoryKept.OFF:
         return
+    # Whoever moves an entry is a member of both, but the other inventory can be deleted by now.
+    left = {event.moved_from for event in events if event.kind == MOVED and event.moved_from is not None}
+    left = {str(pk) for pk in Inventory.objects.filter(pk__in=left).values_list("pk", flat=True)} if left else left
+    EntryHistory.objects.bulk_create(
+        [row for event in events for row in _rows(event, settings.history_keeps_attachment_names, left)],
+        batch_size=_CHUNK,
+    )
+
+
+def _rows(event, keeps_attachment_names, existing):
     changes = {name: list(values) for name, values in event.changes.items()}
-    if "attachments" in changes and not InstanceSettings.get_solo().history_keeps_attachment_names:
+    if "attachments" in changes and not keeps_attachment_names:
         changes["attachments"] = _without_names(*changes["attachments"])
     if event.moved_from is None:
-        _store(event, event.entry.inventory_id, changes)
+        yield _row(event, event.entry.inventory_id, changes)
         return
     # What the entry was in the other inventory, for example its category there, is not for the members of this one.
     arrived = {name: [None, after] for name, (_, after) in changes.items() if after not in (None, "", [], {})}
-    if event.kind == MOVED:
-        left = {name: [before, None] for name, (before, _) in changes.items()}
-        # Whoever moves an entry is a member of both, but the other one can be deleted by now.
-        if Inventory.objects.filter(pk=event.moved_from).exists():
-            _store(event, event.moved_from, left)
+    if event.kind == MOVED and event.moved_from in existing:
+        yield _row(event, event.moved_from, {name: [before, None] for name, (before, _) in changes.items()})
     if arrived:
-        _store(event, event.entry.inventory_id, arrived)
+        yield _row(event, event.entry.inventory_id, arrived)
 
 
-def _store(event, inventory_id, changes):
-    EntryHistory.objects.create(
+def _row(event, inventory_id, changes):
+    return EntryHistory(
         inventory_id=inventory_id, entry_uuid=event.entry.pk, entry_name=event.entry.name, entry_type=event.entry.type,
         kind=event.kind, changes=changes, user=event.user, source=event.source, source_name=event.source_name,
+        batch=event.batch,
     )
 
 
@@ -102,7 +117,7 @@ def forget_attachment_names():
 
 
 def connect():
-    register_entry_event_handler("history", record)
+    register_entry_event_handler("history", record, many=record_many)
     pre_delete.connect(_account_deleted, sender=CustomUser, dispatch_uid="entry_history")
 
 # endregion Writing
@@ -151,6 +166,7 @@ def history_data(rows, images=None):
     fields = CategoryField.objects.filter(pk__in=field_ids).values_list("pk", "label")
     field_names = {str(pk): label for pk, label in fields}
     attachment_names = _attachment_names(rows)
+    together = _batch_sizes(rows)
     return [
         {
             "id": row.pk,
@@ -158,11 +174,25 @@ def history_data(rows, images=None):
             "entry_name": row.entry_name,
             "entry_type": row.entry_type,
             "kind": row.kind,
+            # How many other entries the same action changed, as far as they are in this inventory.
+            "together_with": together.get((row.batch, row.inventory_id), 1) - 1,
             "changes": list(_changes(row.changes, field_names, attachment_names.get(row.inventory_id, {}))),
             **_author_data(row, images),
         }
         for row in rows
     ]
+
+
+def _batch_sizes(rows):
+    """{(batch, inventory): number of entries}"""
+    batches = {row.batch for row in rows if row.batch}
+    if not batches:
+        return {}
+    counted = EntryHistory.objects.filter(batch__in=batches).order_by().values_list("batch", "inventory")
+    return {
+        (batch, inventory): count
+        for batch, inventory, count in counted.annotate(entries=Count("entry_uuid", distinct=True))
+    }
 
 
 def _attachment_names(rows):

@@ -10,4 +10,12 @@ def set_up(world):
 
 
 def cases(world, user):
-    return {"IncompleteEntriesView.GET": Case("read", "get", f"/api/reports/incomplete/?inventory={world.inventory.pk}")}
+    def report(name):
+        return Case("read", "get", f"/api/reports/{name}/?inventory={world.inventory.pk}&months=12")
+
+    return {
+        "IncompleteEntriesView.GET": report("incomplete"),
+        "UnusedEntriesView.GET": report("unused"),
+        "DuplicateEntriesView.GET": report("duplicates"),
+        "ExpiringEntriesView.GET": report("expiring"),
+    }

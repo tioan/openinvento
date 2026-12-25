@@ -188,6 +188,7 @@ export default function AreaDetailScreen() {
   // The entries with a card of their own: not what is inside a box or a closed shelf.
   const listedEntries = [...shownArticles.filter(({ box }) => box === null), ...shownBoxes.filter(({ parent_box }) => parent_box === null)]
     .filter(({ shelf }) => shelf === null || listFilter.active || openShelves[shelf] !== false)
+  const selectableEntries = [...shownShelves, ...listedEntries]
 
   if (!area && !error) {
     return <p className="text-muted-foreground">{t("areas.detail.loading")}</p>
@@ -233,7 +234,7 @@ export default function AreaDetailScreen() {
     {listFilter.active && listFilter.found.size === 0 && (
       <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
     )}
-    <EntrySelection key={areaId} entries={listedEntries} matching={listFilter.found}>
+    <EntrySelection key={areaId} entries={selectableEntries} matching={listFilter.found}>
     <InventoryDropTarget target={{ kind: "area", id: areaId ?? "" }}>
 
     <div className="space-y-6">

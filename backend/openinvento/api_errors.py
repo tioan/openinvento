@@ -107,6 +107,9 @@ class ApiError(Enum):
     STOCK_ONLY_FOR_ARTICLES = (400, "Only articles have a stock.")
     NOT_ENOUGH_STOCK = (409, "There are not that many in stock.")
     PARENT_NOT_ALLOWED = (400, "This entry can't be put there.")
+    ENTRIES_NOT_ALLOWED_THERE = (400, "Some of the entries can't be put there.")
+    ENTRIES_WITHOUT_FIELD = (400, "Some of the entries don't have this field.")
+    ENTRIES_OF_SEVERAL_INVENTORIES = (400, "All entries have to be in the same inventory.")
     ENTRY_MOVED_MEANWHILE = (409, "The entry is somewhere else by now.")
 
     # Copies and templates
@@ -119,8 +122,12 @@ class ApiError(Enum):
     MANAGED_ROLE_FORBIDDEN = (403, "The role of this member comes from a single sign-on group.")
     FILE_TOO_LARGE = (400, "The file is too large.")
     # With the names in params["uses"], see inventory/deleting.py.
+    ENTRIES_CHANGED_MEANWHILE = (409, "Something was put there or taken away in the meantime. Nothing was deleted.")
     ENTRIES_IN_USE = (409, "Nothing was deleted, because this is still in use.")
     ENTRY_IN_USE_CANT_MOVE = (409, "This can't move to another inventory, because it is still in use.")
+    ENTRIES_IDENTIFIER_TAKEN = (409, "The other inventory has entries with the same identifiers already.")
+    # With what it is in params["lost"], see inventory/bulk_inventory.py.
+    ENTRIES_WOULD_LOSE_VALUES = (409, "Some values have no place in the other inventory and would be lost.")
 
     # Loans and reservations
     ENTRY_NOT_AVAILABLE = (409, "The item is not available in this period.")
@@ -174,6 +181,7 @@ class ApiError(Enum):
     COLLECTION_PARENT_LOOP = (400, "A collection can't be part of itself or of a collection below it.")
     COLLECTION_TOO_DEEP = (400, "Collections can be nested at most 5 levels deep.")
     COLLECTION_TAG_WRONG_INVENTORY = (400, "The tags of the rule must belong to the collection's inventory.")
+    COLLECTION_ENTRIES_BY_RULE = (409, "Some of the entries are in the collection because of their tags.")
     COLLECTION_ENTRY_BY_RULE = (409, "The entry is in the collection because of its tag. Remove the tag from the entry instead.")
 
     # Sales module

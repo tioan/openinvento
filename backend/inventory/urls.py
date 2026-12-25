@@ -1,6 +1,16 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .bulk_views import (
+    BulkCategoryView,
+    BulkDeleteView,
+    BulkExportView,
+    BulkFieldView,
+    BulkInventoryView,
+    BulkMoveView,
+    BulkStockView,
+    BulkTagsView,
+)
 from .member_views import InventoriesWithoutAdminView, InventoryRoleSettingsView
 from .template_views import EntryTemplateViewSet
 from .views import (
@@ -50,6 +60,14 @@ router.register(r"entry-templates", EntryTemplateViewSet, basename="entry-templa
 router.register(r"saved-filters", SavedFilterViewSet, basename="saved-filter")
 
 urlpatterns = [
+    path("entries/bulk/move/", BulkMoveView.as_view(), name="bulk-move"),
+    path("entries/bulk/category/", BulkCategoryView.as_view(), name="bulk-category"),
+    path("entries/bulk/delete/", BulkDeleteView.as_view(), name="bulk-delete"),
+    path("entries/bulk/export/", BulkExportView.as_view(), name="bulk-export"),
+    path("entries/bulk/field/", BulkFieldView.as_view(), name="bulk-field"),
+    path("entries/bulk/inventory/", BulkInventoryView.as_view(), name="bulk-inventory"),
+    path("entries/bulk/stock/", BulkStockView.as_view(), name="bulk-stock"),
+    path("entries/bulk/tags/", BulkTagsView.as_view(), name="bulk-tags"),
     path("entries/magic-import/", MagicArticleImportView.as_view(), name="magic-article-import"),
     path("entries/<uuid:entry_uuid>/photos/", EntryPhotosView.as_view(), name="entry-photos"),
     path("entries/<uuid:entry_uuid>/photos/<uuid:photo_uuid>/", EntryPhotoView.as_view(), name="entry-photo"),

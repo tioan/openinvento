@@ -5,20 +5,38 @@ import { getListActionRegistrations, type EntryType, type ListActionRegistration
 import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 
 type EntrySelection = {
-  /** Whether an entry of this type can be selected at the moment. */
+  /** Whether entries are being selected at the moment. */
+  active: boolean
+  /** Whether there is an action for entries of this type. */
   canSelect: (type: EntryType) => boolean
   isSelected: (uuid: string) => boolean
-  toggle: (uuid: string) => void
+  /** With `extend`, everything between the last one and this one gets the same state. */
+  toggle: (uuid: string, extend?: boolean) => void
+  /** Starts selecting with this entry. */
+  start: (uuid: string) => void
 }
 
-/** What the cards of a list need to know while entries are being selected. Null at all other times. */
+/** What the cards of a list with a selection need to know. Null where nothing can be selected. */
 export const EntrySelectionContext = createContext<EntrySelection | null>(null)
 
+export type CardSelection = { uuid: string; selected: boolean; toggle: (extend?: boolean) => void }
+
 /** The checkbox of a card, or null while nothing is being selected or the card can't be. */
-export function useCardSelection(uuid: string | undefined, type: EntryType) {
+export function useCardSelection(uuid: string | undefined, type: EntryType): CardSelection | null {
   const selection = useContext(EntrySelectionContext)
-  if (!selection || !uuid || !selection.canSelect(type)) return null
-  return { selected: selection.isSelected(uuid), toggle: () => selection.toggle(uuid) }
+  if (!selection?.active || !uuid || !selection.canSelect(type)) return null
+  return { uuid, selected: selection.isSelected(uuid), toggle: (extend) => selection.toggle(uuid, extend) }
+}
+
+/** Starts the selection with a card. Undefined if that isn't possible or the selection is on already. */
+export function useSelectionStart(uuid: string | undefined, type: EntryType) {
+  const selection = useContext(EntrySelectionContext)
+  if (!selection || selection.active || !uuid || !selection.canSelect(type)) return undefined
+  return () => selection.start(uuid)
+}
+
+export function useIsSelecting() {
+  return useContext(EntrySelectionContext)?.active ?? false
 }
 
 /** The list actions of enabled modules that list "list-actions" in their module.json, as far as the role allows them. */

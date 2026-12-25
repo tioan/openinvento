@@ -588,7 +588,19 @@
       "count_other": "{{count}} seleccionados",
       "label": "Acciones para las entradas seleccionadas",
       "start": "Seleccionar",
-      "stop": "Terminar la selección"
+      "stop": "Terminar la selección",
+      "actions": "Acciones",
+      "more": "Más",
+      "notFor": "No es posible para {{types}}",
+      "tooMany": "{{max}} entradas como máximo",
+      "types": {
+        "area": "áreas",
+        "shelf": "estantes",
+        "box": "cajas",
+        "article": "artículos"
+      },
+      "allFound": "Las {{count}} encontradas",
+      "tooManyFound": "Una acción admite {{max}} entradas como máximo y se han encontrado {{count}}."
     },
     "view": {
       "grid": "Vista de cuadrícula",
@@ -1284,7 +1296,7 @@
       }
     },
     "reports": {
-      "description": "Muestra las entradas que requieren atención, por ejemplo artículos sin imagen, categoría o ubicación.",
+      "description": "Muestra las entradas que requieren atención: incompletas o sin usar, posibles duplicados y próximas fechas.",
       "name": "Informes"
     },
     "sales": {
@@ -1402,19 +1414,42 @@
   },
   "reports": {
     "incomplete": {
-      "description": "Artículos y cajas a los que todavía les falta información.",
+      "description": "Entradas a las que todavía les falta información.",
       "empty": "Aquí no falta nada.",
       "missing": {
         "category": "Sin categoría",
         "image": "Sin imagen",
-        "location": "Sin ubicación"
+        "location": "Sin ubicación",
+        "label_code": "Sin código de etiqueta"
       },
       "title": "Entradas incompletas"
     },
     "loadError": "No se pudo cargar el informe.",
     "loading": "Cargando informe...",
     "pageDescription": "Encuentra las entradas que requieren atención.",
-    "showMore": "Mostrar más"
+    "showMore": "Mostrar más",
+    "tabs": "Informe",
+    "unused": {
+      "title": "Artículos sin usar",
+      "description": "Artículos que nadie ha modificado, movido, tomado ni prestado en mucho tiempo. Las etiquetas no cuentan.",
+      "months_other": "{{count}} meses",
+      "months_one": "{{count}} mes",
+      "period": "Sin usar desde hace",
+      "lastUsed": "Último uso: {{date}}",
+      "empty": "Todos los artículos se han usado en este periodo."
+    },
+    "duplicates": {
+      "title": "Posibles duplicados",
+      "description": "Artículos con el mismo código de barras o con nombres muy parecidos en la misma categoría.",
+      "barcode": "Mismo código de barras {{code}}",
+      "name": "Nombres parecidos",
+      "empty": "Nada parece registrado dos veces."
+    },
+    "expiring": {
+      "title": "Próximas fechas",
+      "description": "Fechas con recordatorio en los próximos 30 días, por ejemplo fechas de caducidad.",
+      "empty": "No hay ninguna fecha en los próximos 30 días."
+    }
   },
   "save": "Guardar",
   "saving": "Guardando",
@@ -1623,6 +1658,11 @@
       "article": "Artículo",
       "box": "Caja",
       "shelf": "Estante"
+    },
+    "selection": {
+      "all": "Para seleccionar entradas, elige un solo inventario.",
+      "other": "Solo se pueden seleccionar entradas en el inventario abierto.",
+      "open": "Abrir {{name}}"
     }
   },
   "settings": {
@@ -3164,7 +3204,8 @@
       "collection_request_all_or_nothing": "La persona lo necesita todo junto.",
       "addKit": "No se pudo añadir el kit.",
       "collection_kit_not_found": "Uno de los kits ya no existe, está vacío o pertenece a otro inventario.",
-      "filters": "No se pudieron guardar los filtros."
+      "filters": "No se pudieron guardar los filtros.",
+      "collection_entries_by_rule": "Estas entradas están en la colección por sus etiquetas. Quita la etiqueta de ellas. No se ha cambiado nada."
     },
     "kits": {
       "title": "Kits",
@@ -3182,6 +3223,13 @@
       "hint": "Cualquiera con el enlace ve los nombres que elijas aquí y qué entradas los tienen. Si más tarde cambias un nombre, el nuevo será público. Las categorías y etiquetas nuevas son privadas hasta que las elijas.",
       "manufacturerHint_one": "{{count}} fabricante en las entradas que ven los visitantes",
       "manufacturerHint_other": "{{count}} fabricantes en las entradas que ven los visitantes"
+    },
+    "removeSelected": {
+      "title": "Quitar de la colección",
+      "description_one": "{{count}} entrada. Se queda en el inventario.",
+      "description_other": "{{count}} entradas. Se quedan en el inventario.",
+      "submit": "Quitar",
+      "failed": "No se han podido quitar las entradas."
     }
   },
   "publicLink": {
@@ -3652,7 +3700,16 @@
     "roleInsufficient": "Tu rol no lo permite. Hace falta: {{role}}.",
     "lastInventoryAdmin": "El inventario necesita al menos un administrador mientras tenga otros miembros. Nombra primero a otra persona.",
     "managedRoleForbidden": "El rol de este miembro procede de un grupo de inicio de sesión único. Cambia los grupos en el proveedor de identidad.",
-    "entryInUseCantMove": "No se puede mover a otro inventario mientras esté prestado, reservado, apartado para un comprador o tenga un problema sin resolver."
+    "entryInUseCantMove": "No se puede mover a otro inventario mientras esté prestado, reservado, apartado para un comprador o tenga un problema sin resolver.",
+    "entriesNotAllowedThere": "Estas entradas no se pueden poner ahí. No se ha movido nada.",
+    "entriesOfSeveralInventories": "Todas las entradas deben estar en el mismo inventario.",
+    "inaccessibleItems": "Algunas de las entradas ya no existen o no tienes acceso a ellas.",
+    "entriesWithoutField": "Estas entradas no tienen este campo porque pertenece a otra categoría. No se ha cambiado nada.",
+    "stockOnlyForArticles": "Solo los artículos tienen existencias.",
+    "entriesChangedMeanwhile": "Mientras tanto se ha puesto o quitado algo. No se ha borrado nada. Mira los nuevos números.",
+    "entriesInUse": "Algo de esto sigue en uso. No se ha borrado nada.",
+    "entriesIdentifierTaken": "El nuevo inventario ya tiene entradas con los mismos identificadores.",
+    "entriesWouldLoseValues": "Algunos valores no tienen lugar en el nuevo inventario y se perderían."
   },
   "inventoryMove": {
     "errors": {
@@ -3783,7 +3840,9 @@
       "mcp": "MCP"
     },
     "title": "Historial",
-    "yes": "Sí"
+    "yes": "Sí",
+    "togetherWith_one": "junto con {{count}} más",
+    "togetherWith_other": "junto con {{count}} más"
   },
   "roles": {
     "role": "Rol",
@@ -3927,5 +3986,139 @@
       "delete": "No se pudo eliminar la plantilla.",
       "nameTaken": "Ya existe una plantilla con este nombre."
     }
+  },
+  "bulk": {
+    "changed_one": "{{count}} entrada cambiada.",
+    "changed_other": "{{count}} entradas cambiadas.",
+    "unchanged_one": "{{count}} ya estaba así.",
+    "unchanged_other": "{{count}} ya estaban así.",
+    "deselect_one": "Quitar esta entrada de la selección",
+    "deselect_other": "Quitar estas {{count}} entradas de la selección",
+    "failed": "No ha funcionado.",
+    "loading": "Cargando…",
+    "move": {
+      "action": "Mover",
+      "title": "Mover entradas",
+      "description_one": "{{count}} entrada pasa a otro lugar.",
+      "description_other": "{{count}} entradas pasan a otro lugar.",
+      "submit": "Mover",
+      "place": "Nuevo lugar",
+      "search": "Buscar lugares…",
+      "none": "Ningún lugar sirve para todas las entradas seleccionadas.",
+      "choose": "Elegir un lugar",
+      "noPlace": "Sin lugar",
+      "contents": "Lo que hay en una caja o en un estante se mueve con ellos."
+    },
+    "tags": {
+      "action": "Etiquetas",
+      "title": "Cambiar etiquetas",
+      "description_one": "Para {{count}} entrada. Las etiquetas sin elección se quedan como están.",
+      "description_other": "Para {{count}} entradas. Las etiquetas sin elección se quedan como están.",
+      "submit": "Cambiar etiquetas",
+      "none": "Este inventario aún no tiene etiquetas.",
+      "add": "Añadir {{name}}",
+      "remove": "Quitar {{name}}"
+    },
+    "change": "Cambiar",
+    "category": {
+      "title": "Cambiar categoría",
+      "description_one": "{{count}} entrada pasa a otra categoría. Su icono y su identificador se quedan.",
+      "description_other": "{{count}} entradas pasan a otra categoría. Sus iconos e identificadores se quedan.",
+      "label": "Categoría",
+      "choose": "Elegir una categoría",
+      "none": "Sin categoría"
+    },
+    "field": {
+      "title": "Poner un campo",
+      "description_one": "Para {{count}} entrada.",
+      "description_other": "El mismo valor para {{count}} entradas.",
+      "label": "Campo",
+      "choose": "Elegir un campo",
+      "mode": "Qué hacer",
+      "set": "Poner un valor",
+      "remove": "Quitar el campo",
+      "empty": "Introduce un valor."
+    },
+    "stock": {
+      "title": "Cambiar los ajustes de existencias",
+      "description_one": "Para {{count}} artículo. La cantidad se queda.",
+      "description_other": "Para {{count}} artículos. Las cantidades se quedan.",
+      "tracking": "Seguimiento de existencias",
+      "minimum": "Cantidad mínima",
+      "keep": "Dejar como está",
+      "on": "Activado",
+      "off": "Desactivado",
+      "set": "Poner un número",
+      "remove": "Quitar",
+      "new": "Nueva cantidad mínima"
+    },
+    "delete": {
+      "title": "Eliminar entradas",
+      "description_one": "Elimina {{count}} entrada seleccionada. No se puede deshacer.",
+      "description_other": "Elimina {{count}} entradas seleccionadas. No se puede deshacer.",
+      "submit_one": "Eliminar {{count}} entrada",
+      "submit_other": "Eliminar {{count}} entradas",
+      "contents": "Contenido de las cajas",
+      "keep": "Pasa al lugar donde estaba la caja",
+      "withContents": "Eliminarlo también",
+      "count": "Se elimina: {{types}}.",
+      "nested_one": "{{count}} de ellas no está seleccionada, pero está dentro de algo que sí.",
+      "nested_other": "{{count}} de ellas no están seleccionadas, pero están dentro de algo que sí.",
+      "confirm": "Eliminar de todos modos, con sus préstamos, reservas y todo lo demás",
+      "types": {
+        "area_one": "{{count}} área",
+        "area_other": "{{count}} áreas",
+        "shelf_one": "{{count}} estante",
+        "shelf_other": "{{count}} estantes",
+        "box_one": "{{count}} caja",
+        "box_other": "{{count}} cajas",
+        "article_one": "{{count}} artículo",
+        "article_other": "{{count}} artículos"
+      }
+    },
+    "labels": {
+      "action": "Imprimir etiquetas"
+    },
+    "export": {
+      "action": "Exportar como CSV",
+      "description_one": "{{count}} entrada, con estas columnas junto al nombre.",
+      "description_other": "{{count}} entradas, con estas columnas junto al nombre.",
+      "columns": "Columnas",
+      "submit": "Descargar"
+    },
+    "inventory": {
+      "action": "Mover a otro inventario",
+      "description_one": "{{count}} entrada pasa a otro inventario, con todo lo que contiene.",
+      "description_other": "{{count}} entradas pasan a otro inventario, con todo lo que contienen.",
+      "label": "Nuevo inventario",
+      "choose": "Elige un inventario",
+      "nested_one": "Se lleva {{count}} entrada más, porque está dentro de algo seleccionado.",
+      "nested_other": "Se llevan {{count}} entradas más, porque están dentro de algo seleccionado.",
+      "newTags": "Se crean allí estas etiquetas: {{names}}.",
+      "stays": "Las colecciones, las ofertas y las páginas públicas de contacto no se llevan. Las etiquetas impresas sin código de etiqueta se tienen que volver a imprimir.",
+      "lost": "El nuevo inventario no tiene lugar para esto y se perdería:",
+      "lostCategory_one": "Categoría {{name}}, de {{count}} entrada",
+      "lostCategory_other": "Categoría {{name}}, de {{count}} entradas",
+      "lostField_one": "Campo {{name}}, de {{count}} entrada",
+      "lostField_other": "Campo {{name}}, de {{count}} entradas",
+      "confirm": "Mover de todos modos, sin esto"
+    }
+  },
+  "collected": {
+    "title": "Entradas reunidas",
+    "description": "Escanea un código tras otro y luego haz algo con todas estas entradas.",
+    "open": "Reunir varias",
+    "scanMore": "Escanear más",
+    "camera": "Escanear con la cámara",
+    "code": "Código",
+    "codePlaceholder": "Escribe un código o usa un lector",
+    "add": "Añadir",
+    "added": "{{name}} añadida",
+    "already": "{{name}} ya está en la lista",
+    "otherInventory": "{{name}} está en otro inventario: {{inventory}}",
+    "full": "La lista admite {{max}} entradas como máximo.",
+    "empty": "Todavía no se ha escaneado nada.",
+    "remove": "Quitar {{name}} de la lista",
+    "clear": "Vaciar la lista"
   }
 }

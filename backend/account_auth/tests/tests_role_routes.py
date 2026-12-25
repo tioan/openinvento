@@ -172,6 +172,7 @@ def core_cases(world, user):
     provider = f"/api/third-party-providers/{world.provider.pk}/"
     image = lambda: SimpleUploadedFile("photo.png", png(), content_type="image/png")
     codes = {"uuids": [str(article)]}
+    selected = {"entries": [str(article)]}
     here = f"?inventory={inventory}"
     return {
         "InventoryViewSet.list": Case("read", "get", "/api/inventories/", for_everybody=True),
@@ -228,6 +229,17 @@ def core_cases(world, user):
         "EntryStockView.POST with a piece": Case(
             "edit", "post", f"{entry}stock/", {"change": -1, "gone": [str(world.piece.pk)]},
         ),
+        "BulkMoveView.POST": Case("edit", "post", "/api/entries/bulk/move/", {**selected, "parent": str(world.area.pk)}),
+        "BulkCategoryView.POST": Case("edit", "post", "/api/entries/bulk/category/", {**selected, "category": None}),
+        "BulkDeleteView.POST": Case("delete", "post", "/api/entries/bulk/delete/", {**selected, "check_only": True}),
+        "BulkExportView.POST": Case("read", "post", "/api/entries/bulk/export/", {**selected, "columns": ["name"]}),
+        "BulkFieldView.POST": Case("edit", "post", "/api/entries/bulk/field/", {**selected, "field": str(world.field.pk), "remove": True}),
+        # Into the inventory they are in, so an answer other than 403 is this 400. More in tests_bulk_inventory.py.
+        "BulkInventoryView.POST": Case(
+            "delete", "post", "/api/entries/bulk/inventory/", {**selected, "inventory": str(world.inventory.pk)}, status=400,
+        ),
+        "BulkStockView.POST": Case("edit", "post", "/api/entries/bulk/stock/", {**selected, "stock_tracking": True}),
+        "BulkTagsView.POST": Case("edit", "post", "/api/entries/bulk/tags/", {**selected, "add": [str(world.tag.pk)]}),
         "EntryMoveView.POST": Case("edit", "post", f"{entry}move/", {"parent": str(world.area.pk)}),
         "ArticleCategoryViewSet.list": Case("read", "get", "/api/article-categories/", for_everybody=True),
         "ArticleCategoryViewSet.retrieve": Case("read", "get", f"/api/article-categories/{world.category.pk}/"),

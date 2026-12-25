@@ -41,7 +41,16 @@
     "roleInsufficient": "Your role doesn't allow this. It needs {{role}}.",
     "lastInventoryAdmin": "The inventory needs at least one Admin while it has other members. Make somebody else Admin first.",
     "managedRoleForbidden": "The role of this member comes from a single sign-on group. Change the groups at the identity provider.",
-    "entryInUseCantMove": "This can't move to another inventory while it is lent out, reserved, held for a buyer or has an open problem."
+    "entryInUseCantMove": "This can't move to another inventory while it is lent out, reserved, held for a buyer or has an open problem.",
+    "entriesNotAllowedThere": "These entries can't be put there. Nothing was moved.",
+    "entriesOfSeveralInventories": "All entries have to be in the same inventory.",
+    "inaccessibleItems": "Some of the entries don't exist any more, or you have no access to them.",
+    "entriesWithoutField": "These entries don't have this field, because it belongs to another category. Nothing was changed.",
+    "stockOnlyForArticles": "Only articles have a stock.",
+    "entriesChangedMeanwhile": "Something was put there or taken away in the meantime. Nothing was deleted. Look at the new numbers.",
+    "entriesInUse": "Some of this is still in use. Nothing was deleted.",
+    "entriesIdentifierTaken": "The new inventory already has entries with the same identifiers.",
+    "entriesWouldLoseValues": "Some values have no place in the new inventory and would be lost."
   },
   "areas": {
     "areaName": "Area name",
@@ -624,7 +633,8 @@
       "takeOver": "The collection could not be taken over.",
       "too_many_requests": "Too many requests from your connection. Try again in an hour.",
       "transfer": "The collection could not be passed on.",
-      "withdraw": "The request could not be withdrawn."
+      "withdraw": "The request could not be withdrawn.",
+      "collection_entries_by_rule": "These entries are in the collection because of their tags. Remove the tag from them instead. Nothing was changed."
     },
     "filters": {
       "hint": "Everyone with the link sees the names you choose here, and which entries have them. If you rename one later, the new name is public. New categories and tags stay private until you choose them.",
@@ -815,7 +825,14 @@
     "takeOver": "Take over",
     "transfer": "Pass on to",
     "transferButton": "Pass on",
-    "transferConfirm": "Pass the collection on to {{name}}? You won't be its owner any more."
+    "transferConfirm": "Pass the collection on to {{name}}? You won't be its owner any more.",
+    "removeSelected": {
+      "title": "Remove from collection",
+      "description_one": "{{count}} entry. It stays in the inventory.",
+      "description_other": "{{count}} entries. They stay in the inventory.",
+      "submit": "Remove",
+      "failed": "The entries could not be removed."
+    }
   },
   "deleteInUse": {
     "title": "Some of this is still in use:",
@@ -975,7 +992,9 @@
       "mcp": "MCP"
     },
     "title": "History",
-    "yes": "Yes"
+    "yes": "Yes",
+    "togetherWith_one": "together with {{count}} other",
+    "togetherWith_other": "together with {{count}} others"
   },
   "imagePreview": {
     "close": "Close the full-screen preview",
@@ -1026,7 +1045,19 @@
       "count_other": "{{count}} selected",
       "label": "Actions for the selected entries",
       "start": "Select",
-      "stop": "End selection"
+      "stop": "End selection",
+      "actions": "Actions",
+      "more": "More",
+      "notFor": "Not possible for {{types}}",
+      "tooMany": "{{max}} entries at most",
+      "types": {
+        "area": "areas",
+        "shelf": "shelves",
+        "box": "boxes",
+        "article": "articles"
+      },
+      "allFound": "All {{count}} found",
+      "tooManyFound": "An action takes {{max}} entries at most, {{count}} were found."
     },
     "view": {
       "compact": "Compact",
@@ -1693,7 +1724,7 @@
       "name": "Purchases"
     },
     "reports": {
-      "description": "Lists entries that need attention, such as articles without an image, a category or a location.",
+      "description": "Lists entries that need attention: incomplete or unused ones, possible duplicates and coming dates.",
       "name": "Reports"
     },
     "sales": {
@@ -2407,19 +2438,42 @@
   },
   "reports": {
     "incomplete": {
-      "description": "Articles and boxes that still lack some information.",
+      "description": "Entries that still lack some information.",
       "empty": "Nothing is missing here.",
       "missing": {
         "category": "No category",
         "image": "No image",
-        "location": "No location"
+        "location": "No location",
+        "label_code": "No label code"
       },
       "title": "Incomplete entries"
     },
     "loadError": "Could not load the report.",
     "loading": "Loading report...",
     "pageDescription": "Find entries that need attention.",
-    "showMore": "Show more"
+    "showMore": "Show more",
+    "tabs": "Report",
+    "unused": {
+      "title": "Unused articles",
+      "description": "Articles that nobody has changed, moved, taken or lent out for a while. Tags don’t count.",
+      "months_other": "{{count}} months",
+      "months_one": "{{count}} month",
+      "period": "Unused for",
+      "lastUsed": "Last used {{date}}",
+      "empty": "Every article was used in this time."
+    },
+    "duplicates": {
+      "title": "Possible duplicates",
+      "description": "Articles with the same product barcode, or with very similar names in the same category.",
+      "barcode": "Same barcode {{code}}",
+      "name": "Similar names",
+      "empty": "Nothing looks like it was recorded twice."
+    },
+    "expiring": {
+      "title": "Coming dates",
+      "description": "Dates with a reminder in the next 30 days, for example best before dates.",
+      "empty": "No date is coming up in the next 30 days."
+    }
   },
   "sales": {
     "cancel": "Cancel",
@@ -3005,6 +3059,11 @@
       "article": "Article",
       "box": "Box",
       "shelf": "Shelf"
+    },
+    "selection": {
+      "all": "To select entries, choose a single inventory.",
+      "other": "Entries can only be selected in the open inventory.",
+      "open": "Open {{name}}"
     }
   },
   "settings": {
@@ -3927,5 +3986,139 @@
       "delete": "Could not delete the template.",
       "nameTaken": "There is already a template with this name."
     }
+  },
+  "bulk": {
+    "changed_one": "{{count}} entry changed.",
+    "changed_other": "{{count}} entries changed.",
+    "unchanged_one": "{{count}} already was like that.",
+    "unchanged_other": "{{count}} already were like that.",
+    "deselect_one": "Take this entry out of the selection",
+    "deselect_other": "Take these {{count}} entries out of the selection",
+    "failed": "That didn't work.",
+    "loading": "Loading…",
+    "move": {
+      "action": "Move",
+      "title": "Move entries",
+      "description_one": "{{count}} entry goes to another place.",
+      "description_other": "{{count}} entries go to another place.",
+      "submit": "Move",
+      "place": "New place",
+      "search": "Search places…",
+      "none": "No place fits all selected entries.",
+      "choose": "Choose a place",
+      "noPlace": "No place",
+      "contents": "What is in a box or on a shelf moves along with it."
+    },
+    "tags": {
+      "action": "Tags",
+      "title": "Change tags",
+      "description_one": "For {{count}} entry. Tags without a choice stay as they are.",
+      "description_other": "For {{count}} entries. Tags without a choice stay as they are.",
+      "submit": "Change tags",
+      "none": "This inventory has no tags yet.",
+      "add": "Add {{name}}",
+      "remove": "Remove {{name}}"
+    },
+    "change": "Change",
+    "category": {
+      "title": "Change category",
+      "description_one": "{{count}} entry goes into another category. Its icon and its identifier stay.",
+      "description_other": "{{count}} entries go into another category. Their icons and identifiers stay.",
+      "label": "Category",
+      "choose": "Choose a category",
+      "none": "No category"
+    },
+    "field": {
+      "title": "Set a field",
+      "description_one": "For {{count}} entry.",
+      "description_other": "The same value for {{count}} entries.",
+      "label": "Field",
+      "choose": "Choose a field",
+      "mode": "What to do",
+      "set": "Set a value",
+      "remove": "Remove the field",
+      "empty": "Enter a value."
+    },
+    "stock": {
+      "title": "Change stock settings",
+      "description_one": "For {{count}} article. The number in stock stays.",
+      "description_other": "For {{count}} articles. The numbers in stock stay.",
+      "tracking": "Stock tracking",
+      "minimum": "Minimum quantity",
+      "keep": "Leave as it is",
+      "on": "On",
+      "off": "Off",
+      "set": "Set a number",
+      "remove": "Remove",
+      "new": "New minimum quantity"
+    },
+    "delete": {
+      "title": "Delete entries",
+      "description_one": "Deletes {{count}} selected entry. This can't be undone.",
+      "description_other": "Deletes {{count}} selected entries. This can't be undone.",
+      "submit_one": "Delete {{count}} entry",
+      "submit_other": "Delete {{count}} entries",
+      "contents": "Contents of the boxes",
+      "keep": "Move up to where the box was",
+      "withContents": "Delete them too",
+      "count": "This goes: {{types}}.",
+      "nested_one": "{{count}} of them isn't selected but in something that is.",
+      "nested_other": "{{count}} of them aren't selected but in something that is.",
+      "confirm": "Delete them anyway, with their loans, reservations and everything else about them",
+      "types": {
+        "area_one": "{{count}} area",
+        "area_other": "{{count}} areas",
+        "shelf_one": "{{count}} shelf",
+        "shelf_other": "{{count}} shelves",
+        "box_one": "{{count}} box",
+        "box_other": "{{count}} boxes",
+        "article_one": "{{count}} article",
+        "article_other": "{{count}} articles"
+      }
+    },
+    "labels": {
+      "action": "Print labels"
+    },
+    "export": {
+      "action": "Export as CSV",
+      "description_one": "{{count}} entry, with these columns next to its name.",
+      "description_other": "{{count}} entries, with these columns next to their names.",
+      "columns": "Columns",
+      "submit": "Download"
+    },
+    "inventory": {
+      "action": "Move to another inventory",
+      "description_one": "{{count}} entry goes to another inventory, with everything in it.",
+      "description_other": "{{count}} entries go to another inventory, with everything in them.",
+      "label": "New inventory",
+      "choose": "Choose an inventory",
+      "nested_one": "{{count}} more entry goes along, because it is in something selected.",
+      "nested_other": "{{count}} more entries go along, because they are in something selected.",
+      "newTags": "These tags are created there: {{names}}.",
+      "stays": "Collections, offers and public contact pages don't come along. Labels that were printed without a label code have to be printed again.",
+      "lost": "The new inventory has no place for this, so it would be lost:",
+      "lostCategory_one": "Category {{name}}, of {{count}} entry",
+      "lostCategory_other": "Category {{name}}, of {{count}} entries",
+      "lostField_one": "Field {{name}}, of {{count}} entry",
+      "lostField_other": "Field {{name}}, of {{count}} entries",
+      "confirm": "Move them anyway, without this"
+    }
+  },
+  "collected": {
+    "title": "Collected entries",
+    "description": "Scan one code after another and then do something with all of these entries.",
+    "open": "Collect several",
+    "scanMore": "Scan more",
+    "camera": "Scan with the camera",
+    "code": "Code",
+    "codePlaceholder": "Type a code or use a barcode scanner",
+    "add": "Add",
+    "added": "{{name}} added",
+    "already": "{{name}} is already in the list",
+    "otherInventory": "{{name}} is in another inventory: {{inventory}}",
+    "full": "The list takes {{max}} entries at most.",
+    "empty": "Nothing scanned yet.",
+    "remove": "Take {{name}} off the list",
+    "clear": "Empty the list"
   }
 }

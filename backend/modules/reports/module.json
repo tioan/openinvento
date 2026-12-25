@@ -1,6 +1,6 @@
 {
   "name": "Reports",
-  "description": "Lists entries that need attention, such as articles without an image, a category or a location.",
+  "description": "Lists entries that need attention: incomplete or unused ones, possible duplicates and coming dates.",
   "uses": [
     "page"
   ]

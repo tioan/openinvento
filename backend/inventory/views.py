@@ -72,7 +72,7 @@ from .code_utils import (
 from .contents_list import CONTAINER_TYPES, PAGE_SIZES, generate_contents_pdf
 from .deleting import delete_entries, delete_inventory
 from .duplicate import duplicate_entries, preview_copies
-from .entry_columns import column_values, entries_csv, is_column, sort_by_column
+from .entry_columns import column_values, csv_response, is_column, sort_by_column
 from .entry_events import (
     ENTRY_EVENT_KINDS,
     Source,
@@ -1151,9 +1151,7 @@ class SearchExportView(SearchView):
         if not columns:
             raise required_parameter("columns")
         entries, found, _ = self.find(paged=False)
-        response = HttpResponse(entries_csv(entries, found, columns), content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = f'attachment; filename="entries-{timezone.localdate().isoformat()}.csv"'
-        return response
+        return csv_response(entries, found, columns)
 
 
 class SearchFiltersView(SearchView):

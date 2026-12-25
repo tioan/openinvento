@@ -736,6 +736,8 @@ class EntryHistory(models.Model):
     user_name = models.CharField(max_length=150, blank=True)
     source = models.CharField(max_length=10)
     source_name = models.CharField(max_length=100, blank=True)
+    # The same for all entries that one action changed together, otherwise None.
+    batch = models.UUIDField(null=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -746,6 +748,7 @@ class EntryHistory(models.Model):
             models.Index(fields=("entry_uuid", "-id"), name="entry_history_entry"),
             models.Index(fields=("inventory", "-id"), name="entry_history_inventory"),
             models.Index(fields=("created_at",), name="entry_history_created"),
+            models.Index(fields=("batch",), name="entry_history_batch", condition=models.Q(batch__isnull=False)),
         )
 
     def __str__(self):

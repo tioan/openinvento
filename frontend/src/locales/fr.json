@@ -588,7 +588,19 @@
       "count_other": "{{count}} sélectionnés",
       "label": "Actions pour les entrées sélectionnées",
       "start": "Sélectionner",
-      "stop": "Terminer la sélection"
+      "stop": "Terminer la sélection",
+      "actions": "Actions",
+      "more": "Plus",
+      "notFor": "Impossible pour {{types}}",
+      "tooMany": "{{max}} entrées au maximum",
+      "types": {
+        "area": "les zones",
+        "shelf": "les étagères",
+        "box": "les boîtes",
+        "article": "les articles"
+      },
+      "allFound": "Les {{count}} trouvées",
+      "tooManyFound": "Une action accepte {{max}} entrées au maximum, {{count}} ont été trouvées."
     },
     "view": {
       "grid": "Vue en grille",
@@ -1284,7 +1296,7 @@
       }
     },
     "reports": {
-      "description": "Liste les entrées qui demandent votre attention, par exemple les articles sans image, catégorie ou emplacement.",
+      "description": "Liste les entrées qui demandent votre attention : incomplètes ou inutilisées, doublons possibles et dates à venir.",
       "name": "Rapports"
     },
     "sales": {
@@ -1402,19 +1414,42 @@
   },
   "reports": {
     "incomplete": {
-      "description": "Articles et boîtes auxquels il manque encore des informations.",
+      "description": "Entrées auxquelles il manque encore des informations.",
       "empty": "Il ne manque rien ici.",
       "missing": {
         "category": "Sans catégorie",
         "image": "Sans image",
-        "location": "Sans emplacement"
+        "location": "Sans emplacement",
+        "label_code": "Sans code d’étiquette"
       },
       "title": "Entrées incomplètes"
     },
     "loadError": "Impossible de charger le rapport.",
     "loading": "Chargement du rapport...",
     "pageDescription": "Trouvez les entrées qui demandent votre attention.",
-    "showMore": "Afficher plus"
+    "showMore": "Afficher plus",
+    "tabs": "Rapport",
+    "unused": {
+      "title": "Articles inutilisés",
+      "description": "Articles que personne n’a modifiés, déplacés, pris ou prêtés depuis longtemps. Les étiquettes ne comptent pas.",
+      "months_other": "{{count}} mois",
+      "months_one": "{{count}} mois",
+      "period": "Inutilisés depuis",
+      "lastUsed": "Dernière utilisation : {{date}}",
+      "empty": "Tous les articles ont été utilisés pendant cette période."
+    },
+    "duplicates": {
+      "title": "Doublons possibles",
+      "description": "Articles ayant le même code-barres ou des noms très proches dans la même catégorie.",
+      "barcode": "Même code-barres {{code}}",
+      "name": "Noms proches",
+      "empty": "Rien ne semble enregistré deux fois."
+    },
+    "expiring": {
+      "title": "Dates à venir",
+      "description": "Dates avec rappel dans les 30 prochains jours, par exemple des dates de péremption.",
+      "empty": "Aucune date dans les 30 prochains jours."
+    }
   },
   "save": "Enregistrer",
   "saving": "Enregistrement",
@@ -1623,6 +1658,11 @@
       "article": "Article",
       "box": "Boîte",
       "shelf": "Étagère"
+    },
+    "selection": {
+      "all": "Pour sélectionner des entrées, choisissez un seul inventaire.",
+      "other": "Les entrées ne peuvent être sélectionnées que dans l’inventaire ouvert.",
+      "open": "Ouvrir {{name}}"
     }
   },
   "settings": {
@@ -3164,7 +3204,8 @@
       "collection_request_all_or_nothing": "La personne a besoin de tout ensemble.",
       "addKit": "Impossible d’ajouter le kit.",
       "collection_kit_not_found": "L’un des kits n’existe plus, est vide ou appartient à un autre inventaire.",
-      "filters": "Impossible d’enregistrer les filtres."
+      "filters": "Impossible d’enregistrer les filtres.",
+      "collection_entries_by_rule": "Ces entrées sont dans la collection à cause de leurs étiquettes. Retirez plutôt l'étiquette. Rien n'a été modifié."
     },
     "kits": {
       "title": "Kits",
@@ -3182,6 +3223,13 @@
       "hint": "Toute personne ayant le lien voit les noms choisis ici et les entrées auxquelles ils correspondent. Si vous en renommez un plus tard, le nouveau nom est public. Les nouvelles catégories et étiquettes restent privées tant que vous ne les choisissez pas.",
       "manufacturerHint_one": "{{count}} fabricant dans les entrées visibles par les visiteurs",
       "manufacturerHint_other": "{{count}} fabricants dans les entrées visibles par les visiteurs"
+    },
+    "removeSelected": {
+      "title": "Retirer de la collection",
+      "description_one": "{{count}} entrée. Elle reste dans l'inventaire.",
+      "description_other": "{{count}} entrées. Elles restent dans l'inventaire.",
+      "submit": "Retirer",
+      "failed": "Les entrées n'ont pas pu être retirées."
     }
   },
   "publicLink": {
@@ -3652,7 +3700,16 @@
     "roleInsufficient": "Votre rôle ne le permet pas. Il faut : {{role}}.",
     "lastInventoryAdmin": "L'inventaire a besoin d'au moins un administrateur tant qu'il a d'autres membres. Nommez d'abord quelqu'un d'autre.",
     "managedRoleForbidden": "Le rôle de ce membre provient d’un groupe d’authentification unique. Modifiez les groupes chez le fournisseur d’identité.",
-    "entryInUseCantMove": "Impossible de déplacer cet élément vers un autre inventaire tant qu’il est prêté, réservé, mis de côté pour un acheteur ou qu’il a un problème non résolu."
+    "entryInUseCantMove": "Impossible de déplacer cet élément vers un autre inventaire tant qu’il est prêté, réservé, mis de côté pour un acheteur ou qu’il a un problème non résolu.",
+    "entriesNotAllowedThere": "Ces entrées ne peuvent pas être mises là. Rien n'a été déplacé.",
+    "entriesOfSeveralInventories": "Toutes les entrées doivent être dans le même inventaire.",
+    "inaccessibleItems": "Certaines des entrées n'existent plus ou ne vous sont pas accessibles.",
+    "entriesWithoutField": "Ces entrées n'ont pas ce champ, car il appartient à une autre catégorie. Rien n'a été modifié.",
+    "stockOnlyForArticles": "Seuls les articles ont un stock.",
+    "entriesChangedMeanwhile": "Entre-temps, quelque chose a été ajouté ou retiré. Rien n'a été supprimé. Regardez les nouveaux nombres.",
+    "entriesInUse": "Une partie est encore utilisée. Rien n'a été supprimé.",
+    "entriesIdentifierTaken": "Le nouvel inventaire a déjà des entrées avec les mêmes identifiants.",
+    "entriesWouldLoseValues": "Certaines valeurs n’ont pas de place dans le nouvel inventaire et seraient perdues."
   },
   "inventoryMove": {
     "errors": {
@@ -3783,7 +3840,9 @@
       "mcp": "MCP"
     },
     "title": "Historique",
-    "yes": "Oui"
+    "yes": "Oui",
+    "togetherWith_one": "avec {{count}} autre",
+    "togetherWith_other": "avec {{count}} autres"
   },
   "roles": {
     "role": "Rôle",
@@ -3927,5 +3986,139 @@
       "delete": "Impossible de supprimer le modèle.",
       "nameTaken": "Il existe déjà un modèle portant ce nom."
     }
+  },
+  "bulk": {
+    "changed_one": "{{count}} entrée modifiée.",
+    "changed_other": "{{count}} entrées modifiées.",
+    "unchanged_one": "{{count}} était déjà ainsi.",
+    "unchanged_other": "{{count}} étaient déjà ainsi.",
+    "deselect_one": "Retirer cette entrée de la sélection",
+    "deselect_other": "Retirer ces {{count}} entrées de la sélection",
+    "failed": "Cela n'a pas marché.",
+    "loading": "Chargement…",
+    "move": {
+      "action": "Déplacer",
+      "title": "Déplacer des entrées",
+      "description_one": "{{count}} entrée va à un autre endroit.",
+      "description_other": "{{count}} entrées vont à un autre endroit.",
+      "submit": "Déplacer",
+      "place": "Nouvel endroit",
+      "search": "Rechercher un endroit…",
+      "none": "Aucun endroit ne convient à toutes les entrées sélectionnées.",
+      "choose": "Choisir un endroit",
+      "noPlace": "Aucun endroit",
+      "contents": "Ce qui est dans une boîte ou sur une étagère est déplacé avec elle."
+    },
+    "tags": {
+      "action": "Étiquettes",
+      "title": "Modifier les étiquettes",
+      "description_one": "Pour {{count}} entrée. Les étiquettes sans choix restent telles quelles.",
+      "description_other": "Pour {{count}} entrées. Les étiquettes sans choix restent telles quelles.",
+      "submit": "Modifier les étiquettes",
+      "none": "Cet inventaire n'a pas encore d'étiquettes.",
+      "add": "Ajouter {{name}}",
+      "remove": "Retirer {{name}}"
+    },
+    "change": "Modifier",
+    "category": {
+      "title": "Changer de catégorie",
+      "description_one": "{{count}} entrée passe dans une autre catégorie. Son icône et son identifiant restent.",
+      "description_other": "{{count}} entrées passent dans une autre catégorie. Leurs icônes et identifiants restent.",
+      "label": "Catégorie",
+      "choose": "Choisir une catégorie",
+      "none": "Aucune catégorie"
+    },
+    "field": {
+      "title": "Remplir un champ",
+      "description_one": "Pour {{count}} entrée.",
+      "description_other": "La même valeur pour {{count}} entrées.",
+      "label": "Champ",
+      "choose": "Choisir un champ",
+      "mode": "Que faire",
+      "set": "Mettre une valeur",
+      "remove": "Retirer le champ",
+      "empty": "Saisissez une valeur."
+    },
+    "stock": {
+      "title": "Modifier les réglages du stock",
+      "description_one": "Pour {{count}} article. La quantité reste.",
+      "description_other": "Pour {{count}} articles. Les quantités restent.",
+      "tracking": "Suivi du stock",
+      "minimum": "Quantité minimale",
+      "keep": "Laisser tel quel",
+      "on": "Activé",
+      "off": "Désactivé",
+      "set": "Mettre un nombre",
+      "remove": "Retirer",
+      "new": "Nouvelle quantité minimale"
+    },
+    "delete": {
+      "title": "Supprimer des entrées",
+      "description_one": "Supprime {{count}} entrée sélectionnée. C'est irréversible.",
+      "description_other": "Supprime {{count}} entrées sélectionnées. C'est irréversible.",
+      "submit_one": "Supprimer {{count}} entrée",
+      "submit_other": "Supprimer {{count}} entrées",
+      "contents": "Contenu des boîtes",
+      "keep": "Va là où était la boîte",
+      "withContents": "Le supprimer aussi",
+      "count": "Sera supprimé : {{types}}.",
+      "nested_one": "{{count}} d'entre elles n'est pas sélectionnée, mais se trouve dans un élément qui l'est.",
+      "nested_other": "{{count}} d'entre elles ne sont pas sélectionnées, mais se trouvent dans un élément qui l'est.",
+      "confirm": "Supprimer quand même, avec les prêts, les réservations et tout le reste",
+      "types": {
+        "area_one": "{{count}} zone",
+        "area_other": "{{count}} zones",
+        "shelf_one": "{{count}} étagère",
+        "shelf_other": "{{count}} étagères",
+        "box_one": "{{count}} boîte",
+        "box_other": "{{count}} boîtes",
+        "article_one": "{{count}} article",
+        "article_other": "{{count}} articles"
+      }
+    },
+    "labels": {
+      "action": "Imprimer des étiquettes"
+    },
+    "export": {
+      "action": "Exporter en CSV",
+      "description_one": "{{count}} entrée, avec ces colonnes à côté du nom.",
+      "description_other": "{{count}} entrées, avec ces colonnes à côté du nom.",
+      "columns": "Colonnes",
+      "submit": "Télécharger"
+    },
+    "inventory": {
+      "action": "Déplacer vers un autre inventaire",
+      "description_one": "{{count}} entrée passe dans un autre inventaire, avec tout ce qu’elle contient.",
+      "description_other": "{{count}} entrées passent dans un autre inventaire, avec tout ce qu’elles contiennent.",
+      "label": "Nouvel inventaire",
+      "choose": "Choisir un inventaire",
+      "nested_one": "{{count}} entrée de plus suit, car elle se trouve dans un élément sélectionné.",
+      "nested_other": "{{count}} entrées de plus suivent, car elles se trouvent dans un élément sélectionné.",
+      "newTags": "Ces étiquettes y sont créées : {{names}}.",
+      "stays": "Les collections, les offres et les pages de contact publiques ne suivent pas. Les étiquettes imprimées sans code d’étiquette doivent être réimprimées.",
+      "lost": "Le nouvel inventaire n’a pas de place pour ceci, qui serait perdu :",
+      "lostCategory_one": "Catégorie {{name}}, de {{count}} entrée",
+      "lostCategory_other": "Catégorie {{name}}, de {{count}} entrées",
+      "lostField_one": "Champ {{name}}, de {{count}} entrée",
+      "lostField_other": "Champ {{name}}, de {{count}} entrées",
+      "confirm": "Déplacer quand même, sans cela"
+    }
+  },
+  "collected": {
+    "title": "Entrées rassemblées",
+    "description": "Scannez un code après l’autre, puis faites quelque chose avec toutes ces entrées.",
+    "open": "En rassembler plusieurs",
+    "scanMore": "En scanner d’autres",
+    "camera": "Scanner avec la caméra",
+    "code": "Code",
+    "codePlaceholder": "Saisissez un code ou utilisez un lecteur",
+    "add": "Ajouter",
+    "added": "{{name}} ajoutée",
+    "already": "{{name}} est déjà dans la liste",
+    "otherInventory": "{{name}} se trouve dans un autre inventaire : {{inventory}}",
+    "full": "La liste accepte {{max}} entrées au maximum.",
+    "empty": "Rien n’a encore été scanné.",
+    "remove": "Retirer {{name}} de la liste",
+    "clear": "Vider la liste"
   }
 }

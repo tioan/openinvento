@@ -113,7 +113,7 @@ class RecordingTests(HistoryTestCase):
         self.assertEqual(self.rows(), [])
 
     def test_a_failing_history_does_not_stop_the_change(self):
-        with patch.object(EntryHistory.objects, "create", side_effect=RuntimeError), self.assertLogs("inventory.entry_events"):
+        with patch.object(EntryHistory.objects, "bulk_create", side_effect=RuntimeError), self.assertLogs("inventory.entry_events"):
             self.patch(self.screws, quantity=4)
         self.screws.refresh_from_db()
         self.assertEqual((self.screws.quantity, self.rows()), (4, []))

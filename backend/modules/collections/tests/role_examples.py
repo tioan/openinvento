@@ -72,6 +72,7 @@ def cases(world, user):
         "CollectionViewSet.partial_update": Case("edit", "patch", about, {"name": "Winter"}),
         "CollectionViewSet.destroy": Case("edit", "delete", about),
         "CollectionViewSet.entries": Case("edit", "post", f"{about}entries/", {"entries": [drill]}),
+        "CollectionViewSet.remove_entries": Case("edit", "post", f"{about}entries/remove/", {"entries": [str(world.tent.pk)]}),
         "CollectionViewSet.remove_entry": Case("edit", "delete", tent),
         "CollectionViewSet.update_entry": Case("edit", "patch", tent, {"hidden": True}),
         "CollectionViewSet.update_entry showing it": Case("publish", "patch", tent, {"hidden": False}),

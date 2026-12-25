@@ -15,6 +15,7 @@ from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.role_views import READ_EDIT, InventoryAccessMixin, publishing_action
 from account_auth.roles import may, memberships_for, user_may
+from inventory.bulk import refusal
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from inventory.permissions import IsInventoryMember
@@ -257,6 +258,27 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
             )
             collection.save(update_fields=("updated_at",))
         return self.respond_with(collection)
+
+    @action(detail=True, methods=("post",), url_path="entries/remove")
+    def remove_entries(self, request, pk=None):
+        """Takes out the entries in {"entries": [<uuid>, ...]}, all or none. Those that aren't in it count as unchanged.
+
+        Like remove_entry(): one that is only there by the rule can't be taken out by hand.
+        """
+        collection = self.get_object()
+        self.check_can_edit(collection)
+        serializer = EntryListSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        wanted = set(serializer.validated_data["entries"])
+        rows = collection.items.filter(entry__in=wanted, entry__inventory__in=self.get_accessible_inventories())
+        with transaction.atomic():
+            if by_rule := list(rows.current().filter(manual=False).select_related("entry")):
+                raise refusal(ApiError.COLLECTION_ENTRIES_BY_RULE, [row.entry for row in by_rule])
+            changed = rows.filter(manual=True).update(manual=False, added_by=None)
+            drop_unmatched(rows)
+            if changed:
+                collection.save(update_fields=("updated_at",))
+        return Response({"changed": changed, "unchanged": len(wanted) - changed})
 
     @action(detail=True, methods=("delete",), url_path=r"entries/(?P<entry_uuid>[^/.]+)")
     def remove_entry(self, request, pk=None, entry_uuid=None):

@@ -38,8 +38,22 @@ def enqueue_event(event):
 
 def enqueue_entry_event(event):
     """Handler for changes of entries. Only for webhooks: for people, that would be far too many messages."""
+    enqueue_entry_events([event])
+
+
+def enqueue_entry_events(events):
+    """The same for many entries at once. Without a webhook, that is one query for any number of them."""
     if not module_enabled():
         return
+    inventories = {event.entry.inventory_id for event in events}
+    inventories |= {event.changes["inventory"][0]["id"] for event in events if "inventory" in event.changes}
+    if not Webhook.objects.filter(inventory__in=inventories, enabled=True).exists():
+        return
+    for event in events:
+        _enqueue_entry_event(event)
+
+
+def _enqueue_entry_event(event):
     entry = event.entry
     link = "" if event.kind == DELETED else entry_link(entry)
     enqueue_webhooks(event.kind, entry.inventory, link=link, entry=entry)

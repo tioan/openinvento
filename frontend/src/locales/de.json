@@ -41,7 +41,16 @@
     "roleInsufficient": "Deine Rolle erlaubt das nicht. Nötig ist: {{role}}.",
     "lastInventoryAdmin": "Das Inventar braucht mindestens einen Admin, solange es weitere Mitglieder hat. Mach zuerst jemand anderen zum Admin.",
     "managedRoleForbidden": "Die Rolle dieses Mitglieds kommt aus einer Single-Sign-on-Gruppe. Ändere die Gruppen beim Identitätsanbieter.",
-    "entryInUseCantMove": "Das kann nicht in ein anderes Inventar umziehen, solange es verliehen, reserviert oder für Käufer zurückgelegt ist oder ein offenes Problem hat."
+    "entryInUseCantMove": "Das kann nicht in ein anderes Inventar umziehen, solange es verliehen, reserviert oder für Käufer zurückgelegt ist oder ein offenes Problem hat.",
+    "entriesNotAllowedThere": "Diese Einträge können nicht dorthin. Es wurde nichts verschoben.",
+    "entriesOfSeveralInventories": "Alle Einträge müssen im selben Inventar sein.",
+    "inaccessibleItems": "Einige der Einträge gibt es nicht mehr, oder du hast keinen Zugriff darauf.",
+    "entriesWithoutField": "Diese Einträge haben das Feld nicht, weil es zu einer anderen Kategorie gehört. Es wurde nichts geändert.",
+    "stockOnlyForArticles": "Nur Artikel haben einen Bestand.",
+    "entriesChangedMeanwhile": "In der Zwischenzeit kam etwas dazu oder weg. Es wurde nichts gelöscht. Sieh dir die neuen Zahlen an.",
+    "entriesInUse": "Davon ist noch etwas in Gebrauch. Es wurde nichts gelöscht.",
+    "entriesIdentifierTaken": "Im neuen Inventar gibt es schon Einträge mit denselben Kennungen.",
+    "entriesWouldLoseValues": "Einige Werte haben im neuen Inventar keinen Platz und gingen verloren."
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -624,7 +633,8 @@
       "takeOver": "Die Kollektion konnte nicht übernommen werden.",
       "too_many_requests": "Zu viele Anfragen von deinem Anschluss. Versuche es in einer Stunde noch einmal.",
       "transfer": "Die Kollektion konnte nicht weitergegeben werden.",
-      "withdraw": "Die Anfrage konnte nicht zurückgezogen werden."
+      "withdraw": "Die Anfrage konnte nicht zurückgezogen werden.",
+      "collection_entries_by_rule": "Diese Einträge sind wegen ihrer Schlagwörter in der Kollektion. Entferne stattdessen das Schlagwort. Es wurde nichts geändert."
     },
     "filters": {
       "hint": "Alle mit dem Link sehen die Namen, die du hier auswählst, und zu welchen Einträgen sie gehören. Benennst du später etwas um, ist der neue Name öffentlich. Neue Kategorien und Tags bleiben privat, bis du sie auswählst.",
@@ -815,7 +825,14 @@
     "takeOver": "Übernehmen",
     "transfer": "Weitergeben an",
     "transferButton": "Weitergeben",
-    "transferConfirm": "Kollektion an {{name}} weitergeben? Du bist dann nicht mehr ihr Besitzer."
+    "transferConfirm": "Kollektion an {{name}} weitergeben? Du bist dann nicht mehr ihr Besitzer.",
+    "removeSelected": {
+      "title": "Aus Kollektion nehmen",
+      "description_one": "{{count}} Eintrag. Er bleibt im Inventar.",
+      "description_other": "{{count}} Einträge. Sie bleiben im Inventar.",
+      "submit": "Herausnehmen",
+      "failed": "Die Einträge konnten nicht herausgenommen werden."
+    }
   },
   "deleteInUse": {
     "title": "Davon ist noch etwas in Gebrauch:",
@@ -975,7 +992,9 @@
       "mcp": "MCP"
     },
     "title": "Verlauf",
-    "yes": "Ja"
+    "yes": "Ja",
+    "togetherWith_one": "zusammen mit {{count}} weiteren",
+    "togetherWith_other": "zusammen mit {{count}} weiteren"
   },
   "imagePreview": {
     "close": "Vollbildansicht schließen",
@@ -1026,7 +1045,19 @@
       "count_other": "{{count}} ausgewählt",
       "label": "Aktionen für die ausgewählten Einträge",
       "start": "Auswählen",
-      "stop": "Auswahl beenden"
+      "stop": "Auswahl beenden",
+      "actions": "Aktionen",
+      "more": "Mehr",
+      "notFor": "Nicht möglich für {{types}}",
+      "tooMany": "Höchstens {{max}} Einträge",
+      "types": {
+        "area": "Bereiche",
+        "shelf": "Regale",
+        "box": "Kisten",
+        "article": "Artikel"
+      },
+      "allFound": "Alle {{count}} gefundenen",
+      "tooManyFound": "Eine Aktion nimmt höchstens {{max}} Einträge, gefunden wurden {{count}}."
     },
     "view": {
       "compact": "Kompakt",
@@ -1693,7 +1724,7 @@
       "name": "Einkäufe"
     },
     "reports": {
-      "description": "Listet Einträge auf, um die du dich kümmern solltest, zum Beispiel Artikel ohne Bild, Kategorie oder Ort.",
+      "description": "Listet Einträge auf, um die man sich kümmern sollte: unvollständige und ungenutzte, mögliche Dubletten und anstehende Termine.",
       "name": "Berichte"
     },
     "sales": {
@@ -2407,19 +2438,42 @@
   },
   "reports": {
     "incomplete": {
-      "description": "Artikel und Kisten, bei denen noch Angaben fehlen.",
+      "description": "Einträge, bei denen noch Angaben fehlen.",
       "empty": "Hier fehlt nichts.",
       "missing": {
         "category": "Ohne Kategorie",
         "image": "Ohne Bild",
-        "location": "Ohne Ort"
+        "location": "Ohne Ort",
+        "label_code": "Ohne Label-Code"
       },
       "title": "Unvollständige Einträge"
     },
     "loadError": "Der Bericht konnte nicht geladen werden.",
     "loading": "Bericht wird geladen...",
     "pageDescription": "Finde Einträge, um die du dich kümmern solltest.",
-    "showMore": "Mehr anzeigen"
+    "showMore": "Mehr anzeigen",
+    "tabs": "Bericht",
+    "unused": {
+      "title": "Ungenutzte Artikel",
+      "description": "Artikel, die lange niemand geändert, bewegt, entnommen oder verliehen hat. Schlagwörter zählen nicht.",
+      "months_other": "{{count}} Monate",
+      "months_one": "{{count}} Monat",
+      "period": "Ungenutzt seit",
+      "lastUsed": "Zuletzt genutzt {{date}}",
+      "empty": "In dieser Zeit wurde jeder Artikel genutzt."
+    },
+    "duplicates": {
+      "title": "Mögliche Dubletten",
+      "description": "Artikel mit demselben Produktbarcode oder mit sehr ähnlichen Namen in derselben Kategorie.",
+      "barcode": "Gleicher Barcode {{code}}",
+      "name": "Ähnliche Namen",
+      "empty": "Nichts sieht doppelt erfasst aus."
+    },
+    "expiring": {
+      "title": "Anstehende Termine",
+      "description": "Daten mit Erinnerung in den nächsten 30 Tagen, zum Beispiel Mindesthaltbarkeit.",
+      "empty": "In den nächsten 30 Tagen steht nichts an."
+    }
   },
   "sales": {
     "cancel": "Abbrechen",
@@ -3005,6 +3059,11 @@
       "article": "Artikel",
       "box": "Kiste",
       "shelf": "Regal"
+    },
+    "selection": {
+      "all": "Zum Auswählen von Einträgen ein einzelnes Inventar wählen.",
+      "other": "Einträge lassen sich nur im geöffneten Inventar auswählen.",
+      "open": "{{name}} öffnen"
     }
   },
   "settings": {
@@ -3927,5 +3986,139 @@
       "delete": "Die Vorlage konnte nicht gelöscht werden.",
       "nameTaken": "Es gibt schon eine Vorlage mit diesem Namen."
     }
+  },
+  "bulk": {
+    "changed_one": "{{count}} Eintrag geändert.",
+    "changed_other": "{{count}} Einträge geändert.",
+    "unchanged_one": "{{count}} war schon so.",
+    "unchanged_other": "{{count}} waren schon so.",
+    "deselect_one": "Diesen Eintrag aus der Auswahl nehmen",
+    "deselect_other": "Diese {{count}} Einträge aus der Auswahl nehmen",
+    "failed": "Das hat nicht geklappt.",
+    "loading": "Wird geladen…",
+    "move": {
+      "action": "Verschieben",
+      "title": "Einträge verschieben",
+      "description_one": "{{count}} Eintrag kommt an einen anderen Ort.",
+      "description_other": "{{count}} Einträge kommen an einen anderen Ort.",
+      "submit": "Verschieben",
+      "place": "Neuer Ort",
+      "search": "Orte suchen…",
+      "none": "Kein Ort passt für alle ausgewählten Einträge.",
+      "choose": "Ort wählen",
+      "noPlace": "Kein Ort",
+      "contents": "Was in einer Kiste oder einem Regal ist, zieht mit um."
+    },
+    "tags": {
+      "action": "Schlagwörter",
+      "title": "Schlagwörter ändern",
+      "description_one": "Für {{count}} Eintrag. Schlagwörter ohne Auswahl bleiben, wie sie sind.",
+      "description_other": "Für {{count}} Einträge. Schlagwörter ohne Auswahl bleiben, wie sie sind.",
+      "submit": "Schlagwörter ändern",
+      "none": "Dieses Inventar hat noch keine Schlagwörter.",
+      "add": "{{name}} hinzufügen",
+      "remove": "{{name}} entfernen"
+    },
+    "change": "Ändern",
+    "category": {
+      "title": "Kategorie ändern",
+      "description_one": "{{count}} Eintrag kommt in eine andere Kategorie. Symbol und Kennung bleiben.",
+      "description_other": "{{count}} Einträge kommen in eine andere Kategorie. Symbole und Kennungen bleiben.",
+      "label": "Kategorie",
+      "choose": "Kategorie wählen",
+      "none": "Keine Kategorie"
+    },
+    "field": {
+      "title": "Feld setzen",
+      "description_one": "Für {{count}} Eintrag.",
+      "description_other": "Derselbe Wert für {{count}} Einträge.",
+      "label": "Feld",
+      "choose": "Feld wählen",
+      "mode": "Was passiert",
+      "set": "Wert setzen",
+      "remove": "Feld entfernen",
+      "empty": "Gib einen Wert ein."
+    },
+    "stock": {
+      "title": "Bestandseinstellungen ändern",
+      "description_one": "Für {{count}} Artikel. Die Menge bleibt.",
+      "description_other": "Für {{count}} Artikel. Die Mengen bleiben.",
+      "tracking": "Bestandsüberwachung",
+      "minimum": "Mindestbestand",
+      "keep": "So lassen",
+      "on": "An",
+      "off": "Aus",
+      "set": "Zahl setzen",
+      "remove": "Entfernen",
+      "new": "Neuer Mindestbestand"
+    },
+    "delete": {
+      "title": "Einträge löschen",
+      "description_one": "Löscht {{count}} ausgewählten Eintrag. Das lässt sich nicht rückgängig machen.",
+      "description_other": "Löscht {{count}} ausgewählte Einträge. Das lässt sich nicht rückgängig machen.",
+      "submit_one": "{{count}} Eintrag löschen",
+      "submit_other": "{{count}} Einträge löschen",
+      "contents": "Inhalt der Kisten",
+      "keep": "Kommt dorthin, wo die Kiste war",
+      "withContents": "Auch löschen",
+      "count": "Gelöscht wird: {{types}}.",
+      "nested_one": "{{count}} davon ist nicht ausgewählt, liegt aber in etwas Ausgewähltem.",
+      "nested_other": "{{count}} davon sind nicht ausgewählt, liegen aber in etwas Ausgewähltem.",
+      "confirm": "Trotzdem löschen, samt Ausleihen, Reservierungen und allem anderen dazu",
+      "types": {
+        "area_one": "{{count}} Bereich",
+        "area_other": "{{count}} Bereiche",
+        "shelf_one": "{{count}} Regal",
+        "shelf_other": "{{count}} Regale",
+        "box_one": "{{count}} Kiste",
+        "box_other": "{{count}} Kisten",
+        "article_one": "{{count}} Artikel",
+        "article_other": "{{count}} Artikel"
+      }
+    },
+    "labels": {
+      "action": "Etiketten drucken"
+    },
+    "export": {
+      "action": "Als CSV exportieren",
+      "description_one": "{{count}} Eintrag, mit diesen Spalten neben dem Namen.",
+      "description_other": "{{count}} Einträge, mit diesen Spalten neben dem Namen.",
+      "columns": "Spalten",
+      "submit": "Herunterladen"
+    },
+    "inventory": {
+      "action": "In ein anderes Inventar verschieben",
+      "description_one": "{{count}} Eintrag kommt in ein anderes Inventar, mit allem, was darin ist.",
+      "description_other": "{{count}} Einträge kommen in ein anderes Inventar, mit allem, was darin ist.",
+      "label": "Neues Inventar",
+      "choose": "Inventar auswählen",
+      "nested_one": "{{count}} weiterer Eintrag kommt mit, weil er in etwas Ausgewähltem ist.",
+      "nested_other": "{{count}} weitere Einträge kommen mit, weil sie in etwas Ausgewähltem sind.",
+      "newTags": "Diese Schlagwörter werden dort angelegt: {{names}}.",
+      "stays": "Kollektionen, Angebote und öffentliche Kontaktseiten kommen nicht mit. Labels, die ohne Label-Code gedruckt wurden, müssen neu gedruckt werden.",
+      "lost": "Dafür hat das neue Inventar keinen Platz, es ginge verloren:",
+      "lostCategory_one": "Kategorie {{name}}, bei {{count}} Eintrag",
+      "lostCategory_other": "Kategorie {{name}}, bei {{count}} Einträgen",
+      "lostField_one": "Feld {{name}}, bei {{count}} Eintrag",
+      "lostField_other": "Feld {{name}}, bei {{count}} Einträgen",
+      "confirm": "Trotzdem verschieben, ohne das"
+    }
+  },
+  "collected": {
+    "title": "Gesammelte Einträge",
+    "description": "Scanne einen Code nach dem anderen und mache dann etwas mit all diesen Einträgen.",
+    "open": "Mehrere sammeln",
+    "scanMore": "Weitere scannen",
+    "camera": "Mit der Kamera scannen",
+    "code": "Code",
+    "codePlaceholder": "Code eintippen oder Barcodescanner nutzen",
+    "add": "Hinzufügen",
+    "added": "{{name}} hinzugefügt",
+    "already": "{{name}} ist schon in der Liste",
+    "otherInventory": "{{name}} ist in einem anderen Inventar: {{inventory}}",
+    "full": "Die Liste nimmt höchstens {{max}} Einträge.",
+    "empty": "Noch nichts gescannt.",
+    "remove": "{{name}} aus der Liste nehmen",
+    "clear": "Liste leeren"
   }
 }
