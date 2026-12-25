@@ -55,6 +55,7 @@ test('duplicating and printing the contents need the role to edit', async ({ bro
   // An Editor makes a copy, but only Admins delete.
   await open(`articles/${article}`, 'Rope')
   await button(member, 'articles.page.duplicate').click()
+  await member.getByRole('dialog').locator('button[type=submit]').click()
   await expect(member.getByRole('status').filter({ hasText: t('articles.page.copyHintKeep') })).toBeVisible()
   await expect(button(member, 'articles.page.deleteCopy')).toHaveCount(0)
   await look(member, 'duplicate-article-editor')
