@@ -50,7 +50,12 @@ export class Fixtures {
     return fields.find((field: { key: string; category: string | null }) => field.key === key && !field.category).uuid
   }
 
-  async remove() {
-    for (const url of this.urls.splice(0).reverse()) await call(this.page, 'DELETE', url)
+  /** Deletes everything it made, without what the test has deleted already. */
+  async remove(gone: string[] = []) {
+    for (const url of this.urls.splice(0).reverse()) {
+      if (gone.some((uuid) => url.includes(uuid))) continue
+      // Confirms that something may still be lent out or reserved. Older versions don't ask.
+      await call(this.page, 'DELETE', url.startsWith('/api/entries/') ? `${url}?include_busy=true` : url)
+    }
   }
 }
