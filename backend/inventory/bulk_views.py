@@ -210,9 +210,9 @@ class BulkInventoryView(BulkView):
     """Move entries to another inventory with everything in them: {"inventory": <uuid>, "parent": <uuid or null>}.
 
     It takes the right to delete in the old inventory and to edit in the new one. With {"check_only": true} nothing
-    moves, and the answer is ``count``, ``nested`` (how many of them are only contents), ``new_tags`` and ``lost``: the
-    categories and fields that the new inventory doesn't have, with the number of entries. If there are any, it takes
-    ``drop_unmatched`` to move.
+    moves, and the answer is ``count``, ``nested`` (how many of them are only contents), ``top_types`` (the types of what
+    needs a place), ``new_tags`` and ``lost``: the categories and fields that the new inventory doesn't have, with the
+    number of entries. If there are any, it takes ``drop_unmatched`` to move.
     """
     required_action = "delete"
     serializer_class = NewInventorySerializer

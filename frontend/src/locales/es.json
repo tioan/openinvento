@@ -3706,7 +3706,9 @@
     "entriesWithoutField": "Estas entradas no tienen este campo porque pertenece a otra categoría. No se ha cambiado nada.",
     "stockOnlyForArticles": "Solo los artículos tienen existencias.",
     "entriesChangedMeanwhile": "Mientras tanto se ha puesto o quitado algo. No se ha borrado nada. Mira los nuevos números.",
-    "entriesInUse": "Algo de esto sigue en uso. No se ha borrado nada."
+    "entriesInUse": "Algo de esto sigue en uso. No se ha borrado nada.",
+    "entriesIdentifierTaken": "El nuevo inventario ya tiene entradas con los mismos identificadores.",
+    "entriesWouldLoseValues": "Algunos valores no tienen lugar en el nuevo inventario y se perderían."
   },
   "inventoryMove": {
     "errors": {
@@ -3816,6 +3818,23 @@
       "description_other": "{{count}} entradas, con estas columnas junto al nombre.",
       "columns": "Columnas",
       "submit": "Descargar"
+    },
+    "inventory": {
+      "action": "Mover a otro inventario",
+      "description_one": "{{count}} entrada pasa a otro inventario, con todo lo que contiene.",
+      "description_other": "{{count}} entradas pasan a otro inventario, con todo lo que contienen.",
+      "label": "Nuevo inventario",
+      "choose": "Elige un inventario",
+      "nested_one": "Se lleva {{count}} entrada más, porque está dentro de algo seleccionado.",
+      "nested_other": "Se llevan {{count}} entradas más, porque están dentro de algo seleccionado.",
+      "newTags": "Se crean allí estas etiquetas: {{names}}.",
+      "stays": "Las colecciones, las ofertas y las páginas públicas de contacto no se llevan. Las etiquetas impresas sin código de etiqueta se tienen que volver a imprimir.",
+      "lost": "El nuevo inventario no tiene lugar para esto y se perdería:",
+      "lostCategory_one": "Categoría {{name}}, de {{count}} entrada",
+      "lostCategory_other": "Categoría {{name}}, de {{count}} entradas",
+      "lostField_one": "Campo {{name}}, de {{count}} entrada",
+      "lostField_other": "Campo {{name}}, de {{count}} entradas",
+      "confirm": "Mover de todos modos, sin esto"
     }
   },
   "photoViewer": {

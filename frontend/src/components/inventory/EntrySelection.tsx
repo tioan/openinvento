@@ -3,10 +3,12 @@ import { useTranslation } from "react-i18next"
 import { ListChecks, X } from "lucide-react"
 
 import { bulkActions } from "@/components/bulk/actions"
+import { otherInventories } from "@/components/bulk/other-inventories"
 import { SelectionActions, type SelectionAction } from "@/components/bulk/SelectionActions"
 import { Button } from "@/components/ui/button"
 import { useAccess } from "@/hooks/use-can"
 import { EntrySelectionContext, useListActions } from "@/hooks/use-entry-selection"
+import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import type { EntryType, ListActionEntry, ListActionResult } from "@/slots/slot-manager"
 import { MAX_BULK_ENTRIES } from "@/utils/api/bulk"
 
@@ -69,7 +71,10 @@ export function EntrySelection({ entries, matching, places = false, preselected,
     }
   }
 
-  const coreActions = bulkActions.filter(({ id, action = "edit" }) => id !== without && can(action))
+  const { inventories, selectedInventoryUuid } = useSelectedInventory()
+  const hasOtherInventory = otherInventories(inventories, selectedInventoryUuid).length > 0
+  const coreActions = bulkActions.filter(({ id, action = "edit", needsOtherInventory }) =>
+    id !== without && can(action) && (!needsOtherInventory || hasOtherInventory))
   const types = new Set([...coreActions, ...moduleActions].flatMap(({ entryTypes }) => entryTypes))
   const selectable = entries.filter(({ type }) => types.has(type))
   const selected = selectable.filter(({ uuid }) => chosen.has(uuid))

@@ -3,35 +3,16 @@ import { useTranslation } from "react-i18next"
 
 import { SearchableOptionPicker } from "@/components/inventory/searchable-option-picker"
 import { useLoaded } from "@/hooks/use-loaded"
-import type { EntryType, ListActionProps } from "@/slots/slot-manager"
+import type { ListActionProps } from "@/slots/slot-manager"
 import { bulkApi } from "@/utils/api/bulk"
-import { inventoryApi, type InventoryEntry } from "@/utils/api/inventory"
+import { inventoryApi } from "@/utils/api/inventory"
 import { BulkDialog } from "./BulkDialog"
+import { placeOptions, type Place } from "./places"
 
-type Place = Pick<InventoryEntry, "uuid" | "name" | "type" | "parent">
-
-/** Where entries of a type can be (INVENTORY_ENTRY_TYPE_CONFIG in the backend). Articles can also have no place. */
-const PLACES: Record<EntryType, EntryType[]> = {
-  area: [],
-  shelf: ["area"],
-  box: ["area", "shelf", "box"],
-  article: ["area", "shelf", "box"],
-}
 const NO_PLACE = "none"
 
 const loadPlaces = async (): Promise<Place[]> =>
   (await Promise.all([inventoryApi.listAreas(), inventoryApi.listShelves(), inventoryApi.listBoxes()])).flat()
-
-/** The place and those it is in, from the outside in. */
-function chainOf(place: Place, byId: Map<string, Place>) {
-  const chain: Place[] = []
-  let node: Place | undefined = place
-  while (node && !chain.includes(node)) {
-    chain.unshift(node)
-    node = node.parent ? byId.get(node.parent) : undefined
-  }
-  return chain
-}
 
 /** Moves the selected entries to one place. What is in a selected box or shelf stays in it. */
 export function MoveDialog({ entries, onClose, onDeselect }: ListActionProps) {
@@ -40,15 +21,7 @@ export function MoveDialog({ entries, onClose, onDeselect }: ListActionProps) {
   const [chosen, setChosen] = useState("")
 
   const options = useMemo(() => {
-    const byId = new Map(places?.map((place) => [place.uuid, place]))
-    const selected = new Set(entries.map(({ uuid }) => uuid))
-    const found = [...byId.values()]
-      .filter(({ type }) => entries.every((entry) => PLACES[entry.type].includes(type)))
-      .map((place) => ({ place, chain: chainOf(place, byId) }))
-      // Nothing can go into itself.
-      .filter(({ chain }) => !chain.some(({ uuid }) => selected.has(uuid)))
-      .map(({ place, chain }) => ({ id: place.uuid, label: chain.map(({ name }) => name).join(" / ") }))
-      .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+    const found = placeOptions(places ?? [], entries.map(({ type }) => type), new Set(entries.map(({ uuid }) => uuid)))
     return entries.every(({ type }) => type === "article") ? [{ id: NO_PLACE, label: t("bulk.move.noPlace") }, ...found] : found
   }, [entries, places, t])
   const isChosen = options.some(({ id }) => id === chosen)

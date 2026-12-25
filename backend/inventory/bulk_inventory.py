@@ -14,7 +14,7 @@ from django.utils import timezone
 from modules.entry_uses import entry_uses
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
-from .bulk import fits_in, parents_of_all, places_above, refusal
+from .bulk import fits_in, outermost, parents_of_all, places_above, refusal
 from .deleting import locked_with_contents, require_unused
 from .entry_events import track_many
 from .models import (
@@ -32,10 +32,12 @@ _CHUNK = 5000
 def check_move_to_inventory(entries, inventory):
     """What move_to_inventory() would do, for the dialog that asks first. Refuses what can't move at all."""
     with locked_with_contents(entries) as going:
-        _require_movable(entries, going, inventory)
+        top = outermost(entries, _require_movable(entries, going, inventory))
         matches = _Matches(going, inventory)
         return {
             "count": len(going), "nested": len(going) - len(entries),
+            # What needs a place there. The rest stays in what it is in.
+            "top_types": sorted({entry.type for entry in top.values()}),
             "new_tags": sorted(tag.name for tag in matches.missing_tags()), "lost": matches.lost,
         }
 
@@ -48,8 +50,7 @@ def move_to_inventory(entries, inventory, parent, drop_unmatched=False):
     if parent is not None and parent.inventory_id != inventory.pk:
         raise invalid_parameter("parent")
     with locked_with_contents(entries) as going:
-        parents = _require_movable(entries, going, inventory)
-        top = {pk: entry for pk, entry in entries.items() if entries.keys().isdisjoint(places_above(pk, parents))}
+        top = outermost(entries, _require_movable(entries, going, inventory))
         if refused := [entry for entry in top.values() if not fits_in(entry.type, parent)]:
             raise refusal(ApiError.ENTRIES_NOT_ALLOWED_THERE, refused)
         matches = _Matches(going, inventory)

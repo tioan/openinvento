@@ -67,6 +67,11 @@ def places_above(pk, parents):
         yield pk
 
 
+def outermost(entries, parents):
+    """Without the entries that are in another one of them, which move along with it and stay in it."""
+    return {pk: entry for pk, entry in entries.items() if entries.keys().isdisjoint(places_above(pk, parents))}
+
+
 def move(entries, parent):
     """Move entries below ``parent`` or, with None, to no place.
 
@@ -77,7 +82,7 @@ def move(entries, parent):
     if parent is not None and parent.inventory_id != inventory_id:
         raise invalid_parameter("parent")
     parents = parents_of_all(inventory_id)
-    moving = {pk: entry for pk, entry in entries.items() if entries.keys().isdisjoint(places_above(pk, parents))}
+    moving = outermost(entries, parents)
     inside = set() if parent is None else {parent.pk, *places_above(parent.pk, parents)}
     refused = [entry for pk, entry in moving.items() if pk in inside or not fits_in(entry.type, parent)]
     if refused:

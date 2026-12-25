@@ -48,7 +48,9 @@
     "entriesWithoutField": "These entries don't have this field, because it belongs to another category. Nothing was changed.",
     "stockOnlyForArticles": "Only articles have a stock.",
     "entriesChangedMeanwhile": "Something was put there or taken away in the meantime. Nothing was deleted. Look at the new numbers.",
-    "entriesInUse": "Some of this is still in use. Nothing was deleted."
+    "entriesInUse": "Some of this is still in use. Nothing was deleted.",
+    "entriesIdentifierTaken": "The new inventory already has entries with the same identifiers.",
+    "entriesWouldLoseValues": "Some values have no place in the new inventory and would be lost."
   },
   "areas": {
     "areaName": "Area name",
@@ -589,6 +591,23 @@
       "description_other": "{{count}} entries, with these columns next to their names.",
       "columns": "Columns",
       "submit": "Download"
+    },
+    "inventory": {
+      "action": "Move to another inventory",
+      "description_one": "{{count}} entry goes to another inventory, with everything in it.",
+      "description_other": "{{count}} entries go to another inventory, with everything in them.",
+      "label": "New inventory",
+      "choose": "Choose an inventory",
+      "nested_one": "{{count}} more entry goes along, because it is in something selected.",
+      "nested_other": "{{count}} more entries go along, because they are in something selected.",
+      "newTags": "These tags are created there: {{names}}.",
+      "stays": "Collections, offers and public contact pages don't come along. Labels that were printed without a label code have to be printed again.",
+      "lost": "The new inventory has no place for this, so it would be lost:",
+      "lostCategory_one": "Category {{name}}, of {{count}} entry",
+      "lostCategory_other": "Category {{name}}, of {{count}} entries",
+      "lostField_one": "Field {{name}}, of {{count}} entry",
+      "lostField_other": "Field {{name}}, of {{count}} entries",
+      "confirm": "Move them anyway, without this"
     }
   },
   "categoriesAndFields": {

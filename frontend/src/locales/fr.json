@@ -3706,7 +3706,9 @@
     "entriesWithoutField": "Ces entrées n'ont pas ce champ, car il appartient à une autre catégorie. Rien n'a été modifié.",
     "stockOnlyForArticles": "Seuls les articles ont un stock.",
     "entriesChangedMeanwhile": "Entre-temps, quelque chose a été ajouté ou retiré. Rien n'a été supprimé. Regardez les nouveaux nombres.",
-    "entriesInUse": "Une partie est encore utilisée. Rien n'a été supprimé."
+    "entriesInUse": "Une partie est encore utilisée. Rien n'a été supprimé.",
+    "entriesIdentifierTaken": "Le nouvel inventaire a déjà des entrées avec les mêmes identifiants.",
+    "entriesWouldLoseValues": "Certaines valeurs n’ont pas de place dans le nouvel inventaire et seraient perdues."
   },
   "inventoryMove": {
     "errors": {
@@ -3816,6 +3818,23 @@
       "description_other": "{{count}} entrées, avec ces colonnes à côté du nom.",
       "columns": "Colonnes",
       "submit": "Télécharger"
+    },
+    "inventory": {
+      "action": "Déplacer vers un autre inventaire",
+      "description_one": "{{count}} entrée passe dans un autre inventaire, avec tout ce qu’elle contient.",
+      "description_other": "{{count}} entrées passent dans un autre inventaire, avec tout ce qu’elles contiennent.",
+      "label": "Nouvel inventaire",
+      "choose": "Choisir un inventaire",
+      "nested_one": "{{count}} entrée de plus suit, car elle se trouve dans un élément sélectionné.",
+      "nested_other": "{{count}} entrées de plus suivent, car elles se trouvent dans un élément sélectionné.",
+      "newTags": "Ces étiquettes y sont créées : {{names}}.",
+      "stays": "Les collections, les offres et les pages de contact publiques ne suivent pas. Les étiquettes imprimées sans code d’étiquette doivent être réimprimées.",
+      "lost": "Le nouvel inventaire n’a pas de place pour ceci, qui serait perdu :",
+      "lostCategory_one": "Catégorie {{name}}, de {{count}} entrée",
+      "lostCategory_other": "Catégorie {{name}}, de {{count}} entrées",
+      "lostField_one": "Champ {{name}}, de {{count}} entrée",
+      "lostField_other": "Champ {{name}}, de {{count}} entrées",
+      "confirm": "Déplacer quand même, sans cela"
     }
   },
   "photoViewer": {

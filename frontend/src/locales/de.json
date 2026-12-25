@@ -48,7 +48,9 @@
     "entriesWithoutField": "Diese Einträge haben das Feld nicht, weil es zu einer anderen Kategorie gehört. Es wurde nichts geändert.",
     "stockOnlyForArticles": "Nur Artikel haben einen Bestand.",
     "entriesChangedMeanwhile": "In der Zwischenzeit kam etwas dazu oder weg. Es wurde nichts gelöscht. Sieh dir die neuen Zahlen an.",
-    "entriesInUse": "Davon ist noch etwas in Gebrauch. Es wurde nichts gelöscht."
+    "entriesInUse": "Davon ist noch etwas in Gebrauch. Es wurde nichts gelöscht.",
+    "entriesIdentifierTaken": "Im neuen Inventar gibt es schon Einträge mit denselben Kennungen.",
+    "entriesWouldLoseValues": "Einige Werte haben im neuen Inventar keinen Platz und gingen verloren."
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -589,6 +591,23 @@
       "description_other": "{{count}} Einträge, mit diesen Spalten neben dem Namen.",
       "columns": "Spalten",
       "submit": "Herunterladen"
+    },
+    "inventory": {
+      "action": "In ein anderes Inventar verschieben",
+      "description_one": "{{count}} Eintrag kommt in ein anderes Inventar, mit allem, was darin ist.",
+      "description_other": "{{count}} Einträge kommen in ein anderes Inventar, mit allem, was darin ist.",
+      "label": "Neues Inventar",
+      "choose": "Inventar auswählen",
+      "nested_one": "{{count}} weiterer Eintrag kommt mit, weil er in etwas Ausgewähltem ist.",
+      "nested_other": "{{count}} weitere Einträge kommen mit, weil sie in etwas Ausgewähltem sind.",
+      "newTags": "Diese Schlagwörter werden dort angelegt: {{names}}.",
+      "stays": "Sammlungen, Angebote und öffentliche Kontaktseiten kommen nicht mit. Labels, die ohne Label-Code gedruckt wurden, müssen neu gedruckt werden.",
+      "lost": "Dafür hat das neue Inventar keinen Platz, es ginge verloren:",
+      "lostCategory_one": "Kategorie {{name}}, bei {{count}} Eintrag",
+      "lostCategory_other": "Kategorie {{name}}, bei {{count}} Einträgen",
+      "lostField_one": "Feld {{name}}, bei {{count}} Eintrag",
+      "lostField_other": "Feld {{name}}, bei {{count}} Einträgen",
+      "confirm": "Trotzdem verschieben, ohne das"
     }
   },
   "categoriesAndFields": {
