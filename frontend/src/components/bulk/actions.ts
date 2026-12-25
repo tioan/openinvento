@@ -1,4 +1,4 @@
-import { FileDown, FolderInput, Gauge, ListPlus, QrCode, Shapes, Tags, Trash2 } from "lucide-react"
+import { FileDown, FolderInput, Gauge, ListPlus, QrCode, ScanLine, Shapes, Tags, Trash2 } from "lucide-react"
 
 import type { ListActionRegistration } from "@/slots/slot-manager"
 import { CategoryDialog } from "./CategoryDialog"
@@ -7,6 +7,7 @@ import { ExportDialog } from "./ExportDialog"
 import { FieldDialog } from "./FieldDialog"
 import { MoveDialog } from "./MoveDialog"
 import { PrintLabels } from "./PrintLabels"
+import { ScanMore } from "./ScanMore"
 import { StockDialog } from "./StockDialog"
 import { TagsDialog } from "./TagsDialog"
 
@@ -26,4 +27,5 @@ export const bulkActions: BulkAction[] = [
   { id: "field", labelKey: "bulk.field.title", icon: ListPlus, entryTypes: ["area", "shelf", "box", "article"], component: FieldDialog },
   { id: "stock", labelKey: "bulk.stock.title", icon: Gauge, entryTypes: ["article"], component: StockDialog },
   { id: "export", labelKey: "bulk.export.action", icon: FileDown, entryTypes: ["area", "shelf", "box", "article"], action: "read", component: ExportDialog },
+  { id: "scan", labelKey: "collected.scanMore", icon: ScanLine, entryTypes: ["area", "shelf", "box", "article"], action: "read", component: ScanMore },
 ]

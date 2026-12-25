@@ -4018,5 +4018,22 @@
     },
     "fromGroups": "Auch ihre Rollen kommen aus den Gruppen und werden bei jeder Anmeldung neu gesetzt.",
     "pageRefused": "Deine Rolle erlaubt diese Seite nicht."
+  },
+  "collected": {
+    "title": "Gesammelte Einträge",
+    "description": "Scanne einen Code nach dem anderen und mache dann etwas mit all diesen Einträgen.",
+    "open": "Mehrere sammeln",
+    "scanMore": "Weitere scannen",
+    "camera": "Mit der Kamera scannen",
+    "code": "Code",
+    "codePlaceholder": "Code eintippen oder Barcodescanner nutzen",
+    "add": "Hinzufügen",
+    "added": "{{name}} hinzugefügt",
+    "already": "{{name}} ist schon in der Liste",
+    "otherInventory": "{{name}} ist in einem anderen Inventar: {{inventory}}",
+    "full": "Die Liste nimmt höchstens {{max}} Einträge.",
+    "empty": "Noch nichts gescannt.",
+    "remove": "{{name}} aus der Liste nehmen",
+    "clear": "Liste leeren"
   }
 }

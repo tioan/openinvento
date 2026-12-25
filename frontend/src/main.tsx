@@ -24,6 +24,7 @@ import { SessionGuard } from './components/auth/session-guard.tsx'
 import SsoLoginDialog from './components/auth/sso-login-dialog.tsx'
 import { initSsoLogin } from './utils/api/sso-login.ts'
 import ManageCategoriesAndFieldsPage from './routes/inventory/ManageCategoriesAndFields.tsx'
+import CollectedEntriesPage from './routes/inventory/CollectedEntriesPage.tsx'
 import ManageCodes from './routes/inventory/ManageCodes.tsx'
 import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
 import { RequireAction } from './components/RequireAction.tsx'
@@ -129,6 +130,10 @@ const coreAppRoutes: RouteObject[] = [
       {
         path: "codemanagement", 
         element: <ManageCodes />,
+      },
+      {
+        path: "selection",
+        element: <CollectedEntriesPage />,
       },
       {
         path: "manage-categories-and-fields", 

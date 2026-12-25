@@ -73,9 +73,9 @@ class DuplicateTests(ReportTestCase):
 
     def test_the_same_barcode_and_similar_names(self):
         for name, code in (("Milk", "4006381333931"), ("Whole milk", "4006381333931"), ("Bread", "96385074")):
-            Barcode.objects.create(entry=self.create("article", name), kind="ean13", value=code)
+            Barcode.objects.create(entry=self.create("article", name), kind="ean", value=code)
         elsewhere = self.create("article", "Milk", inventory=self.other_inventory)
-        Barcode.objects.create(entry=elsewhere, kind="ean13", value="96385074")
+        Barcode.objects.create(entry=elsewhere, kind="ean", value="96385074")
         self.create("article", "Cordless drill")
         self.create("article", "drill, cordless")
         self.create("box", "Cordless drill", parent=self.area)
@@ -90,7 +90,7 @@ class DuplicateTests(ReportTestCase):
 
     def test_the_same_code_and_name_is_one_group(self):
         for _ in range(2):
-            Barcode.objects.create(entry=self.create("article", "Milk"), kind="ean13", value="4006381333931")
+            Barcode.objects.create(entry=self.create("article", "Milk"), kind="ean", value="4006381333931")
         self.assertEqual([reason for reason, _, _ in self.groups()], ["barcode"])
 
     def test_which_names_are_similar(self):
