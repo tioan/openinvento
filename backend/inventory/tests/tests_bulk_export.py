@@ -29,6 +29,11 @@ class BulkExportTests(BulkTestCase):
         self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
         self.assertRegex(response["Content-Disposition"], r'^attachment; filename="entries-\d{4}-\d\d-\d\d\.csv"$')
 
+    def test_formulas_are_defused(self):
+        self.nails.name = "=1+1"
+        self.nails.save()
+        self.assertEqual(self.export(self.nails, columns=["name"])[1], [["name"], ["'=1+1"]])
+
     def test_a_viewer_may(self):
         change_role(self.inventory, self.anna, InventoryRole.VIEWER)
         self.assertEqual(self.export(self.nails, columns=["name"])[1], [["name"], ["Nails"]])
