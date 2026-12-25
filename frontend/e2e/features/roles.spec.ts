@@ -92,9 +92,11 @@ test('a Viewer sees places without buttons to change them', async () => {
   for (const [path, name] of [[`areas/${area}`, 'Role room'], [`shelves/${shelf}`, 'Role shelf'], [`boxes/${box}`, 'Role box']]) {
     await viewer.goto(`/app/${path}`)
     await expect(main(viewer).getByRole('heading', { name, level: 1 })).toBeVisible()
-    for (const key of ['areas.detail.actions.shelf', 'areas.detail.actions.box', 'shelves.edit', 'boxes.editBox', 'boxes.editIdentifier', 'inventory.selection.start', 'areas.detail.addArticleToShelf', 'areas.detail.renameShelf', 'areas.detail.deleteShelf']) {
+    for (const key of ['areas.detail.actions.shelf', 'areas.detail.actions.box', 'shelves.edit', 'boxes.editBox', 'boxes.editIdentifier', 'areas.detail.addArticleToShelf', 'areas.detail.renameShelf', 'areas.detail.deleteShelf']) {
       await expect(button(viewer, key), `${key} on ${path}`).toHaveCount(0)
     }
+    // With the export, everybody can select. bulk-search.spec.ts checks that a Viewer gets no other action.
+    if (!has('src/components/bulk/ExportDialog.tsx')) await expect(button(viewer, 'inventory.selection.start')).toHaveCount(0)
     await expect(createButton(viewer)).toHaveCount(0)
     await expect(menus(viewer)).toHaveCount(0)
     await expect(historyCard(viewer)).toHaveCount(0)
