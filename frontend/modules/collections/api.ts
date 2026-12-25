@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next"
 
 import type { FilterChoices, FilterValues, ReleasedFilters } from "@/components/filtered-list/filters"
+import type { ListActionResult } from "@/slots/slot-manager"
 import { ApiError, deleteData, fetchData, getApiUrl, patchData, postData, putData } from "@/utils/api/base"
 import type { Tag } from "@/utils/api/inventory"
 
@@ -233,6 +234,7 @@ export const collectionsApi = {
     patchData<CollectionDetail>(`${base}${uuid}/`, payload),
   remove: (uuid: string) => deleteData<void>(`${base}${uuid}/`),
   addEntries: (uuid: string, entries: string[]) => postData<CollectionDetail>(`${base}${uuid}/entries/`, { entries }),
+  removeEntries: (uuid: string, entries: string[]) => postData<ListActionResult>(`${base}${uuid}/entries/remove/`, { entries }),
   removeEntry: (uuid: string, entry: string) => deleteData<void>(`${base}${uuid}/entries/${entry}/`),
   // The kits of the collection's inventory.
   /** Whether a new collection of the user is public at once. */

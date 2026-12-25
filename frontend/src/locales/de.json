@@ -44,7 +44,9 @@
     "entryInUseCantMove": "Das kann nicht in ein anderes Inventar umziehen, solange es verliehen, reserviert oder für Käufer zurückgelegt ist oder ein offenes Problem hat.",
     "entriesNotAllowedThere": "Diese Einträge können nicht dorthin. Es wurde nichts verschoben.",
     "entriesOfSeveralInventories": "Alle Einträge müssen im selben Inventar sein.",
-    "inaccessibleItems": "Einige der Einträge gibt es nicht mehr, oder du hast keinen Zugriff darauf."
+    "inaccessibleItems": "Einige der Einträge gibt es nicht mehr, oder du hast keinen Zugriff darauf.",
+    "entriesWithoutField": "Diese Einträge haben das Feld nicht, weil es zu einer anderen Kategorie gehört. Es wurde nichts geändert.",
+    "stockOnlyForArticles": "Nur Artikel haben einen Bestand."
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -518,6 +520,39 @@
       "none": "Dieses Inventar hat noch keine Schlagwörter.",
       "add": "{{name}} hinzufügen",
       "remove": "{{name}} entfernen"
+    },
+    "change": "Ändern",
+    "category": {
+      "title": "Kategorie ändern",
+      "description_one": "{{count}} Eintrag kommt in eine andere Kategorie. Symbol und Kennung bleiben.",
+      "description_other": "{{count}} Einträge kommen in eine andere Kategorie. Symbole und Kennungen bleiben.",
+      "label": "Kategorie",
+      "choose": "Kategorie wählen",
+      "none": "Keine Kategorie"
+    },
+    "field": {
+      "title": "Feld setzen",
+      "description_one": "Für {{count}} Eintrag.",
+      "description_other": "Derselbe Wert für {{count}} Einträge.",
+      "label": "Feld",
+      "choose": "Feld wählen",
+      "mode": "Was passiert",
+      "set": "Wert setzen",
+      "remove": "Feld entfernen",
+      "empty": "Gib einen Wert ein."
+    },
+    "stock": {
+      "title": "Bestandseinstellungen ändern",
+      "description_one": "Für {{count}} Artikel. Die Menge bleibt.",
+      "description_other": "Für {{count}} Artikel. Die Mengen bleiben.",
+      "tracking": "Bestandsüberwachung",
+      "minimum": "Mindestbestand",
+      "keep": "So lassen",
+      "on": "An",
+      "off": "Aus",
+      "set": "Zahl setzen",
+      "remove": "Entfernen",
+      "new": "Neuer Mindestbestand"
     }
   },
   "categoriesAndFields": {
@@ -591,6 +626,13 @@
       "failed": "Die Einträge konnten nicht hinzugefügt werden.",
       "none": "In diesem Inventar gibt es keine Kollektion, die du ändern kannst.",
       "title": "Zur Kollektion hinzufügen"
+    },
+    "removeSelected": {
+      "title": "Aus Kollektion nehmen",
+      "description_one": "{{count}} Eintrag. Er bleibt im Inventar.",
+      "description_other": "{{count}} Einträge. Sie bleiben im Inventar.",
+      "submit": "Herausnehmen",
+      "failed": "Die Einträge konnten nicht herausgenommen werden."
     },
     "articles": "Artikel",
     "back": "Zurück zu den Kollektionen",
@@ -668,7 +710,8 @@
       "takeOver": "Die Kollektion konnte nicht übernommen werden.",
       "too_many_requests": "Zu viele Anfragen von deinem Anschluss. Versuche es in einer Stunde noch einmal.",
       "transfer": "Die Kollektion konnte nicht weitergegeben werden.",
-      "withdraw": "Die Anfrage konnte nicht zurückgezogen werden."
+      "withdraw": "Die Anfrage konnte nicht zurückgezogen werden.",
+      "collection_entries_by_rule": "Diese Einträge sind wegen ihrer Schlagwörter in der Kollektion. Entferne stattdessen das Schlagwort. Es wurde nichts geändert."
     },
     "filters": {
       "hint": "Alle mit dem Link sehen die Namen, die du hier auswählst, und zu welchen Einträgen sie gehören. Benennst du später etwas um, ist der neue Name öffentlich. Neue Kategorien und Tags bleiben privat, bis du sie auswählst.",

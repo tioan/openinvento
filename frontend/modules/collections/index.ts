@@ -1,4 +1,4 @@
-import { LibraryBigIcon } from "lucide-react"
+import { BookMinusIcon, LibraryBigIcon } from "lucide-react"
 
 import { registerListAction, registerPage, registerPublicPage, registerSlot } from "@/slots/slot-manager"
 
@@ -9,6 +9,7 @@ import CollectionsCard from "./CollectionsCard"
 import CollectionsPage from "./CollectionsPage"
 import PublicCollectionPage from "./PublicCollectionPage"
 import PublicRequestPage from "./PublicRequestPage"
+import RemoveSelectedDialog from "./RemoveSelectedDialog"
 
 registerPage({
   module: "collections",
@@ -40,4 +41,12 @@ registerListAction({
   icon: LibraryBigIcon,
   entryTypes: ["article", "box"],
   component: AddSelectedDialog,
+})
+registerListAction({
+  module: "collections",
+  id: "remove",
+  labelKey: "collections.removeSelected.title",
+  icon: BookMinusIcon,
+  entryTypes: ["article", "box"],
+  component: RemoveSelectedDialog,
 })

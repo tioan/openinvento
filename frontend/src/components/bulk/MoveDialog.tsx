@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { SearchableOptionPicker } from "@/components/inventory/searchable-option-picker"
-import type { EntryType } from "@/slots/slot-manager"
+import { useLoaded } from "@/hooks/use-loaded"
+import type { EntryType, ListActionProps } from "@/slots/slot-manager"
 import { bulkApi } from "@/utils/api/bulk"
 import { inventoryApi, type InventoryEntry } from "@/utils/api/inventory"
-import type { BulkActionProps } from "./actions"
 import { BulkDialog } from "./BulkDialog"
 
 type Place = Pick<InventoryEntry, "uuid" | "name" | "type" | "parent">
@@ -19,6 +19,9 @@ const PLACES: Record<EntryType, EntryType[]> = {
 }
 const NO_PLACE = "none"
 
+const loadPlaces = async (): Promise<Place[]> =>
+  (await Promise.all([inventoryApi.listAreas(), inventoryApi.listShelves(), inventoryApi.listBoxes()])).flat()
+
 /** The place and those it is in, from the outside in. */
 function chainOf(place: Place, byId: Map<string, Place>) {
   const chain: Place[] = []
@@ -31,20 +34,10 @@ function chainOf(place: Place, byId: Map<string, Place>) {
 }
 
 /** Moves the selected entries to one place. What is in a selected box or shelf stays in it. */
-export function MoveDialog({ entries, onClose, onDeselect }: BulkActionProps) {
+export function MoveDialog({ entries, onClose, onDeselect }: ListActionProps) {
   const { t } = useTranslation()
-  const [places, setPlaces] = useState<Place[] | null>(null)
+  const { data: places, error: loadError } = useLoaded(loadPlaces)
   const [chosen, setChosen] = useState("")
-  const [loadError, setLoadError] = useState("")
-
-  useEffect(() => {
-    let active = true
-    Promise.all([inventoryApi.listAreas(), inventoryApi.listShelves(), inventoryApi.listBoxes()]).then(
-      (lists) => { if (active) setPlaces(lists.flat()) },
-      (reason: unknown) => { if (active) setLoadError(reason instanceof Error ? reason.message : t("bulk.failed")) },
-    )
-    return () => { active = false }
-  }, [t])
 
   const options = useMemo(() => {
     const byId = new Map(places?.map((place) => [place.uuid, place]))

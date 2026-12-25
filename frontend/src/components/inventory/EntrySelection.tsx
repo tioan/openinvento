@@ -7,8 +7,8 @@ import { SelectionActions, type SelectionAction } from "@/components/bulk/Select
 import { Button } from "@/components/ui/button"
 import { useAccess } from "@/hooks/use-can"
 import { EntrySelectionContext, useListActions } from "@/hooks/use-entry-selection"
-import type { EntryType, ListActionEntry } from "@/slots/slot-manager"
-import { MAX_BULK_ENTRIES, type BulkResult } from "@/utils/api/bulk"
+import type { EntryType, ListActionEntry, ListActionResult } from "@/slots/slot-manager"
+import { MAX_BULK_ENTRIES } from "@/utils/api/bulk"
 
 const PLACES: EntryType[] = ["area", "shelf"]
 
@@ -37,7 +37,7 @@ export function EntrySelection({ entries, matching, children }: { entries: ListA
   const [active, setActive] = useState(false)
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
   const [running, setRunning] = useState<string | null>(null)
-  const [result, setResult] = useState<BulkResult | null>(null)
+  const [result, setResult] = useState<ListActionResult | null>(null)
   // Where a click with the shift key begins.
   const last = useRef<string | null>(null)
 
@@ -64,8 +64,7 @@ export function EntrySelection({ entries, matching, children }: { entries: ListA
   ]
   // The buttons have no room for it, the menu shows it with the action.
   const problems = actions.filter(({ primary, problem }) => primary && problem)
-  const CoreAction = coreActions.find(({ id }) => id === running)?.component
-  const ModuleAction = moduleActions.find(({ module, id }) => `${module}:${id}` === running)?.component
+  const Action = (coreActions.find(({ id }) => id === running) ?? moduleActions.find(({ module, id }) => `${module}:${id}` === running))?.component
 
   const context = {
     active,
@@ -96,7 +95,7 @@ export function EntrySelection({ entries, matching, children }: { entries: ListA
     last.current = null
   }
 
-  function finish(done: boolean, changes?: BulkResult) {
+  function finish(done: boolean, changes?: ListActionResult) {
     setRunning(null)
     if (done) stop()
     else if (changes) setResult(changes)
@@ -140,8 +139,7 @@ export function EntrySelection({ entries, matching, children }: { entries: ListA
           {problems.map(({ key, label, problem }) => <p key={key} className="text-xs text-muted-foreground max-md:hidden">{label}: {problem}</p>)}
         </div>
       </>}
-      {CoreAction && <CoreAction entries={selected} onClose={finish} onDeselect={deselect} />}
-      {ModuleAction && <ModuleAction entries={selected} onClose={(done) => finish(done)} />}
+      {Action && <Action entries={selected} onClose={finish} onDeselect={deselect} />}
     </EntrySelectionContext>
   )
 }

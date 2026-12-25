@@ -2922,6 +2922,13 @@
       "none": "Il n'y a aucune collection modifiable dans cet inventaire.",
       "title": "Ajouter à une collection"
     },
+    "removeSelected": {
+      "title": "Retirer de la collection",
+      "description_one": "{{count}} entrée. Elle reste dans l'inventaire.",
+      "description_other": "{{count}} entrées. Elles restent dans l'inventaire.",
+      "submit": "Retirer",
+      "failed": "Les entrées n'ont pas pu être retirées."
+    },
     "below": {
       "create": "Créer ici",
       "newName": "Nom d’une nouvelle collection",
@@ -3173,7 +3180,8 @@
       "collection_request_all_or_nothing": "La personne a besoin de tout ensemble.",
       "addKit": "Impossible d’ajouter le kit.",
       "collection_kit_not_found": "L’un des kits n’existe plus, est vide ou appartient à un autre inventaire.",
-      "filters": "Impossible d’enregistrer les filtres."
+      "filters": "Impossible d’enregistrer les filtres.",
+      "collection_entries_by_rule": "Ces entrées sont dans la collection à cause de leurs étiquettes. Retirez plutôt l'étiquette. Rien n'a été modifié."
     },
     "kits": {
       "title": "Kits",
@@ -3664,7 +3672,9 @@
     "entryInUseCantMove": "Impossible de déplacer cet élément vers un autre inventaire tant qu’il est prêté, réservé, mis de côté pour un acheteur ou qu’il a un problème non résolu.",
     "entriesNotAllowedThere": "Ces entrées ne peuvent pas être mises là. Rien n'a été déplacé.",
     "entriesOfSeveralInventories": "Toutes les entrées doivent être dans le même inventaire.",
-    "inaccessibleItems": "Certaines des entrées n'existent plus ou ne vous sont pas accessibles."
+    "inaccessibleItems": "Certaines des entrées n'existent plus ou ne vous sont pas accessibles.",
+    "entriesWithoutField": "Ces entrées n'ont pas ce champ, car il appartient à une autre catégorie. Rien n'a été modifié.",
+    "stockOnlyForArticles": "Seuls les articles ont un stock."
   },
   "inventoryMove": {
     "errors": {
@@ -3707,6 +3717,39 @@
       "none": "Cet inventaire n'a pas encore d'étiquettes.",
       "add": "Ajouter {{name}}",
       "remove": "Retirer {{name}}"
+    },
+    "change": "Modifier",
+    "category": {
+      "title": "Changer de catégorie",
+      "description_one": "{{count}} entrée passe dans une autre catégorie. Son icône et son identifiant restent.",
+      "description_other": "{{count}} entrées passent dans une autre catégorie. Leurs icônes et identifiants restent.",
+      "label": "Catégorie",
+      "choose": "Choisir une catégorie",
+      "none": "Aucune catégorie"
+    },
+    "field": {
+      "title": "Remplir un champ",
+      "description_one": "Pour {{count}} entrée.",
+      "description_other": "La même valeur pour {{count}} entrées.",
+      "label": "Champ",
+      "choose": "Choisir un champ",
+      "mode": "Que faire",
+      "set": "Mettre une valeur",
+      "remove": "Retirer le champ",
+      "empty": "Saisissez une valeur."
+    },
+    "stock": {
+      "title": "Modifier les réglages du stock",
+      "description_one": "Pour {{count}} article. La quantité reste.",
+      "description_other": "Pour {{count}} articles. Les quantités restent.",
+      "tracking": "Suivi du stock",
+      "minimum": "Quantité minimale",
+      "keep": "Laisser tel quel",
+      "on": "Activé",
+      "off": "Désactivé",
+      "set": "Mettre un nombre",
+      "remove": "Retirer",
+      "new": "Nouvelle quantité minimale"
     }
   },
   "photoViewer": {

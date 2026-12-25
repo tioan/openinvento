@@ -1,33 +1,24 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Minus, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useLoaded } from "@/hooks/use-loaded"
+import type { ListActionProps } from "@/slots/slot-manager"
 import { bulkApi } from "@/utils/api/bulk"
-import { inventoryApi, type Tag } from "@/utils/api/inventory"
-import type { BulkActionProps } from "./actions"
+import { inventoryApi } from "@/utils/api/inventory"
 import { BulkDialog } from "./BulkDialog"
 
 // Below that, all tags are in view and a search is only in the way.
 const MIN_TAGS_FOR_SEARCH = 8
 
 /** Adds tags to the selected entries and removes others. Tags without a choice stay as they are. */
-export function TagsDialog({ entries, onClose, onDeselect }: BulkActionProps) {
+export function TagsDialog({ entries, onClose, onDeselect }: ListActionProps) {
   const { t } = useTranslation()
-  const [tags, setTags] = useState<Tag[] | null>(null)
+  const { data: tags, error: loadError } = useLoaded(inventoryApi.listTags)
   const [choices, setChoices] = useState<Record<string, "add" | "remove" | undefined>>({})
   const [query, setQuery] = useState("")
-  const [loadError, setLoadError] = useState("")
-
-  useEffect(() => {
-    let active = true
-    inventoryApi.listTags().then(
-      (loaded) => { if (active) setTags(loaded) },
-      (reason: unknown) => { if (active) setLoadError(reason instanceof Error ? reason.message : t("bulk.failed")) },
-    )
-    return () => { active = false }
-  }, [t])
 
   const chosen = (choice: "add" | "remove") => Object.keys(choices).filter((uuid) => choices[uuid] === choice)
   const choose = (uuid: string, choice: "add" | "remove") =>
