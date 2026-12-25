@@ -24,17 +24,22 @@ async function openArticle(page: Page, uuid: string, name: string) {
   await page.waitForLoadState('networkidle')
 }
 
-/** Duplicate the open article and return the ID of the copy. Further photos bring up a question. */
+/** Duplicate the open article and return the ID of the copy. With further photos, the dialog offers them. */
 async function duplicate(page: Page, name: string, photos?: 'with' | 'without') {
   const original = page.url()
   await button(page, 'articles.page.duplicate').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('input[name=count]')).toHaveValue('1')
+  await expect(dialog.locator('input[name=name]')).toHaveValue(t('articles.page.copyName', { name }))
+  const further = dialog.locator('input[name=photos]')
   if (photos) {
-    const question = page.getByRole('dialog')
-    await expect(question.locator('input[value=without]')).toBeChecked()
-    if (photos === 'with') await question.locator('input[value=with]').check()
+    await expect(further).not.toBeChecked()
+    if (photos === 'with') await further.check()
     await look(page, `duplicate-article-photos-${photos}`)
-    await question.getByRole('button', { name: t('articles.page.duplicate'), exact: true }).click()
   }
+  await expect(dialog.locator('button[type=submit]')).toBeEnabled()
+  if (!photos) await expect(further).toHaveCount(0)
+  await dialog.locator('button[type=submit]').click()
   await expect(heading(page, t('articles.page.copyName', { name }))).toBeVisible()
   await expect(page).not.toHaveURL(original)
   await expect(copyHint(page)).toBeVisible()
