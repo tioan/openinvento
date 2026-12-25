@@ -5,12 +5,24 @@ and then writes with update(), so the number of queries doesn't depend on the nu
 as wanted counts as unchanged, and its history gets no row.
 """
 
+import math
+from datetime import date
+
 from django.utils import timezone
 
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
 from .entry_events import track_many
-from .models import INVENTORY_ENTRY_TYPE_CONFIG, InventoryEntry, Tag
+from .models import (
+    INVENTORY_ENTRY_TYPE_CONFIG,
+    ArticleCategory,
+    ArticleFieldValue,
+    CategoryField,
+    InventoryEntry,
+    Tag,
+)
+from .pieces import SERIAL_NUMBER_KEY
+from .stock import MINIMUM_QUANTITY_KEY
 
 # More than that would hold up everybody else for too long.
 MAX_ENTRIES = 500
@@ -25,6 +37,10 @@ def refusal(error, entries):
     return api_error(error, params={
         "count": len(entries), "entries": names, "uuids": [str(entry.pk) for entry in entries],
     })
+
+
+def _inventory_of(entries):
+    return next(iter(entries.values())).inventory_id
 
 
 def _result(entries, changed, **more):
@@ -52,7 +68,7 @@ def move(entries, parent):
     An entry in a selected box moves along with the box and stays in it. Otherwise selecting everything in an area
     would empty its boxes.
     """
-    inventory_id = next(iter(entries.values())).inventory_id
+    inventory_id = _inventory_of(entries)
     if parent is not None and parent.inventory_id != inventory_id:
         raise invalid_parameter("parent")
     parents = _parents(inventory_id)
@@ -81,7 +97,7 @@ def _allowed(entry, parent):
 
 def change_tags(entries, add=(), remove=()):
     """add and remove are IDs of tags."""
-    inventory_id = next(iter(entries.values())).inventory_id
+    inventory_id = _inventory_of(entries)
     add, remove = set(add), set(remove)
     tags = Tag.objects.filter(inventory=inventory_id).in_bulk(add | remove)
     if not (add or remove) or not add <= tags.keys():
@@ -103,3 +119,147 @@ def change_tags(entries, add=(), remove=()):
                 tags[tag_id].entries.add(*new)
         InventoryEntry.objects.filter(pk__in=changed).update(updated_at=timezone.now())
     return _result(entries, changed)
+
+
+def change_category(entries, category_id):
+    """Put entries into a category or, with None, into none. Their icons and identifiers stay, as with a single one."""
+    if category_id and not ArticleCategory.objects.filter(pk=category_id, inventory=_inventory_of(entries)).exists():
+        raise invalid_parameter("category")
+    changed = [pk for pk, entry in entries.items() if entry.category_id != category_id]
+    with track_many(changed):
+        InventoryEntry.objects.filter(pk__in=changed).update(category=category_id, updated_at=timezone.now())
+    return _result(entries, changed)
+
+
+# region Field values
+
+# Only articles have a stock, so the pages of other entries don't offer these.
+STOCK_KEYS = {MINIMUM_QUANTITY_KEY, "stock_level"}
+
+
+def _has_field(entry, field):
+    if field.key in STOCK_KEYS and entry.type != "article":
+        return False
+    return field.category_id is None or field.category_id == entry.category_id
+
+
+def _is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _is_day(value):
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except (TypeError, ValueError):
+        return False
+
+
+_IS_VALID = {
+    "text": lambda value, field: isinstance(value, str) and value.strip() != "",
+    "number": lambda value, field: _is_number(value),
+    "boolean": lambda value, field: isinstance(value, bool),
+    "date": lambda value, field: _is_day(value),
+    "select": lambda value, field: isinstance(value, str) and value in field.options,
+}
+
+
+def _editable_field(inventory_id, field_id):
+    """A field that can have the same value on many entries: neither a barcode nor a serial number."""
+    field = CategoryField.objects.filter(pk=field_id, inventory=inventory_id).first()
+    if field is None or field.field_type not in _IS_VALID or field.key == SERIAL_NUMBER_KEY:
+        raise invalid_parameter("field")
+    return field
+
+
+def set_field(entries, field_id, value, notify_on_date=False):
+    """Give entries the same value in one field. Unlike a single change, this checks the value against the field."""
+    field = _editable_field(_inventory_of(entries), field_id)
+    if not _IS_VALID[field.field_type](value, field):
+        raise invalid_parameter("value")
+    if notify_on_date and field.field_type != "date":
+        raise invalid_parameter("notify_on_date")
+    if refused := [entry for entry in entries.values() if not _has_field(entry, field)]:
+        raise refusal(ApiError.ENTRIES_WITHOUT_FIELD, refused)
+    stored = {
+        pk: (old, notify)
+        for pk, old, notify in ArticleFieldValue.objects.filter(entry__in=entries, field=field)
+        .values_list("entry", "value", "notify_on_date")
+    }
+    changed = [pk for pk in entries if stored.get(pk) != (value, notify_on_date)]
+    with track_many(changed, ["field_values"]):
+        _store_values((pk, field.pk, value, notify_on_date) for pk in changed)
+        InventoryEntry.objects.filter(pk__in=changed).update(updated_at=timezone.now())
+    return _result(entries, changed)
+
+
+def remove_field(entries, field_id):
+    """Entries without a value count as unchanged, so nobody has to know which ones have the field."""
+    field = _editable_field(_inventory_of(entries), field_id)
+    values = ArticleFieldValue.objects.filter(entry__in=entries, field=field)
+    changed = list(values.values_list("entry", flat=True))
+    with track_many(changed, ["field_values"]):
+        values.delete()
+        InventoryEntry.objects.filter(pk__in=changed).update(updated_at=timezone.now())
+    return _result(entries, changed)
+
+
+def _store_values(rows):
+    ArticleFieldValue.objects.bulk_create(
+        [ArticleFieldValue(entry_id=pk, field_id=field, value=value, notify_on_date=notify) for pk, field, value, notify in rows],
+        update_conflicts=True, unique_fields=("entry", "field"), update_fields=("value", "notify_on_date"),
+    )
+
+# endregion Field values
+
+
+def change_stock_settings(entries, stock_tracking=None, **minimum):
+    """Switch the stock tracking of articles on or off and set their minimum quantity, or remove it with None."""
+    if refused := [entry for entry in entries.values() if entry.type != "article"]:
+        raise refusal(ApiError.STOCK_ONLY_FOR_ARTICLES, refused)
+    switched = {pk for pk, entry in entries.items() if stock_tracking not in (None, entry.stock_tracking)}
+    stored, wanted = {}, {}
+    if "minimum_quantity" in minimum:
+        stored = _minimum_quantities(entries)
+        if minimum["minimum_quantity"] is not None:
+            wanted = _new_minimum_quantities(entries, stored, minimum["minimum_quantity"])
+        else:
+            wanted = {pk: {} for pk in stored}
+    given = {pk for pk, values in wanted.items() if values != stored.get(pk, {})}
+    changed = [pk for pk in entries if pk in switched or pk in given]
+    with track_many(changed, ["field_values"]):
+        ArticleFieldValue.objects.filter(
+            entry__in=[pk for pk in given if not wanted[pk]], field__key=MINIMUM_QUANTITY_KEY,
+        ).delete()
+        _store_values((pk, field, value, False) for pk in given for field, value in wanted[pk].items())
+        InventoryEntry.objects.filter(pk__in=switched).update(stock_tracking=stock_tracking)
+        InventoryEntry.objects.filter(pk__in=changed).update(updated_at=timezone.now())
+    return _result(entries, changed)
+
+
+def _minimum_quantities(entries):
+    """{ID of the entry: {ID of the field: value}}. A category can have a field of its own next to the global one."""
+    stored = {}
+    rows = ArticleFieldValue.objects.filter(entry__in=entries, field__key=MINIMUM_QUANTITY_KEY)
+    for pk, field_id, value in rows.values_list("entry", "field", "value"):
+        stored.setdefault(pk, {})[field_id] = value
+    return stored
+
+
+def _new_minimum_quantities(entries, stored, minimum):
+    """Goes into the fields that have a value already, because any of them can count, or else into one that is shown."""
+    fields = CategoryField.objects.filter(
+        inventory=_inventory_of(entries), key=MINIMUM_QUANTITY_KEY, field_type="number",
+    )
+    by_category = {field.category_id: field.pk for field in fields}
+    wanted, refused = {}, []
+    for pk, entry in entries.items():
+        field_id = by_category.get(entry.category_id) or by_category.get(None)
+        if pk in stored:
+            wanted[pk] = dict.fromkeys(stored[pk], minimum)
+        elif field_id:
+            wanted[pk] = {field_id: minimum}
+        else:
+            refused.append(entry)
+    if refused:
+        raise refusal(ApiError.ENTRIES_WITHOUT_FIELD, refused)
+    return wanted

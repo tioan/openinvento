@@ -18,6 +18,7 @@ from . import bulk
 from .entry_events import entry_batch, entry_changes_by
 from .models import InventoryEntry
 from .pieces import locked_entries
+from .quick_changes import MAX_QUANTITY
 from .views import InventoryScopedAPIView
 
 
@@ -89,3 +90,55 @@ class BulkTagsView(BulkView):
 
     def change(self, entries, add, remove):
         return bulk.change_tags(entries, add, remove)
+
+
+class CategorySerializer(serializers.Serializer):
+    category = serializers.UUIDField(allow_null=True)
+
+
+class BulkCategoryView(BulkView):
+    """Change the category: {"category": <uuid or null>}."""
+    serializer_class = CategorySerializer
+
+    def change(self, entries, category):
+        return bulk.change_category(entries, category)
+
+
+class FieldValueSerializer(serializers.Serializer):
+    field = serializers.UUIDField()
+    value = serializers.JSONField(required=False, allow_null=True)
+    notify_on_date = serializers.BooleanField(default=False)
+    remove = serializers.BooleanField(default=False)
+
+
+class BulkFieldView(BulkView):
+    """Set one field: {"field": <uuid>, "value": ..., "notify_on_date": false}, or remove it: {"field", "remove": true}.
+
+    The value has to fit the type of the field. Barcodes and serial numbers are different on each entry, so not here.
+    """
+    serializer_class = FieldValueSerializer
+
+    def change(self, entries, field, notify_on_date, remove, **data):
+        if remove == ("value" in data):
+            raise invalid_parameter("value")
+        if remove:
+            return bulk.remove_field(entries, field)
+        return bulk.set_field(entries, field, data["value"], notify_on_date)
+
+
+class StockSettingsSerializer(serializers.Serializer):
+    stock_tracking = serializers.BooleanField(required=False)
+    minimum_quantity = serializers.FloatField(required=False, allow_null=True, min_value=0, max_value=MAX_QUANTITY)
+
+    def validate_minimum_quantity(self, value):
+        return int(value) if value is not None and value.is_integer() else value
+
+
+class BulkStockView(BulkView):
+    """Articles only: {"stock_tracking": true, "minimum_quantity": <number or null>}, one of them or both."""
+    serializer_class = StockSettingsSerializer
+
+    def change(self, entries, **data):
+        if not data:
+            raise invalid_parameter("stock_tracking")
+        return bulk.change_stock_settings(entries, **data)

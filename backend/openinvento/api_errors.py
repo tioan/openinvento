@@ -108,6 +108,7 @@ class ApiError(Enum):
     NOT_ENOUGH_STOCK = (409, "There are not that many in stock.")
     PARENT_NOT_ALLOWED = (400, "This entry can't be put there.")
     ENTRIES_NOT_ALLOWED_THERE = (400, "Some of the entries can't be put there.")
+    ENTRIES_WITHOUT_FIELD = (400, "Some of the entries don't have this field.")
     ENTRIES_OF_SEVERAL_INVENTORIES = (400, "All entries have to be in the same inventory.")
     ENTRY_MOVED_MEANWHILE = (409, "The entry is somewhere else by now.")
 
@@ -172,6 +173,7 @@ class ApiError(Enum):
     COLLECTION_PARENT_LOOP = (400, "A collection can't be part of itself or of a collection below it.")
     COLLECTION_TOO_DEEP = (400, "Collections can be nested at most 5 levels deep.")
     COLLECTION_TAG_WRONG_INVENTORY = (400, "The tags of the rule must belong to the collection's inventory.")
+    COLLECTION_ENTRIES_BY_RULE = (409, "Some of the entries are in the collection because of their tags.")
     COLLECTION_ENTRY_BY_RULE = (409, "The entry is in the collection because of its tag. Remove the tag from the entry instead.")
 
     # Sales module
