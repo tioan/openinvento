@@ -731,6 +731,8 @@ class EntryPhotosView(EntryPhotoBaseView):
         last = entry.photos.aggregate(last=Max("position"))["last"]
         photo = EntryPhoto(entry=entry, image=uploaded, position=0 if last is None else last + 1)
         try:
+            # Before the transaction, since it takes a moment.
+            photo.prepare()
             with track_entry_changes(entry, ["photos"]):
                 photo.save()
         except DjangoValidationError as error:
