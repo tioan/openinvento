@@ -70,12 +70,21 @@ class ThingView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
 
 **The declaration alone refuses nobody**, because the inventory is only known once the view has found what the request is about. `get_inventory()` and `require_role()` ask. `get_accessible_inventories()` returns the inventories the user is a member of, so what it finds may only be shown.
 
+**A view that forgets to ask changes nothing.** Between authentication and the answer, the mixin refuses every SQL command that writes, on all database connections of the thread, until the view has asked for what it declares or for something that never needs less. The request ends with an error 500 that gives no reason, and the log names the view. So a view asks first and writes afterwards. An answer without having asked is the same error, also for reading, because it could show something. Details:
+
+- There is no transaction around the request: SQLite would be locked for everybody else until the answer, and a chat with the AI takes minutes. What a view saved after asking stays, even if it fails later.
+- A view that catches the exception doesn't get around it: from then on nothing is saved, and the answer is an error in any case.
+- Whoever declares `read` doesn't have to ask, so a view that declares `read` and writes is not stopped. That is meant for the user's own things, like saved filters, and for views that ask according to what they find, like the AI chat or giving back a loan. They have to ask themselves, and need a test for it.
+- If something else than a role allows the request, call `note_asked()` and say why, for example for instance administrators.
+- Files, the cache and other threads are not covered, and neither is what doesn't go through a view with the mixin. The tools of the AI chat and of MCP ask with `require()` before each call.
+- `OPTIONS` needs nothing, it only describes the view.
+
 Outside of views, use `may()`, `require()`, `inventories_for()`, `members_who_may()` and `user_may()` from `roles.py`. `user.inventories` is only for the few places in the list of the test below.
 
 ## Tests
 
 - `tests_role_routes.py` goes through all URL patterns. Each view declares an action or is listed with the reason why it needs none. For each route there is an example request, which is sent with every role, once with all switches off and once with all on. A new route without an example fails.
-- With `ROLES_STRICT`, which is on in tests, a view that answers without having asked for what it declares raises an error. In production, that is an error in the log.
+- `tests_role_guard.py` checks that a view that forgets to ask saves nothing. The guard is the same in tests and in production.
 - A test refuses new places that go to the members of an inventory past `roles.py`.
 - Tests that call `inventory.users.add(user)` make the user Admin. Other roles: `add_member(inventory, user, InventoryRole.VIEWER)`.
 

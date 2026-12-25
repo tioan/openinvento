@@ -170,6 +170,8 @@ def check_module_roles(module):
 def check_external_module_roles(app_configs=None, **kwargs):
     from modules.registry import get_available_modules
 
+    # As above: otherwise a module whose URLs can't be imported would stop the check.
+    import_module(settings.ROOT_URLCONF)
     return [error for module in get_available_modules() if module.external for error in check_module_roles(module)]
 
 

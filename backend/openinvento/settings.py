@@ -81,8 +81,6 @@ DATABASE_PATH = Path(
 CACHE_DIR = Path(os.getenv("CACHE_DIR") or DATA_DIR / "cache")
 IS_TEST_RUN = sys.argv[1:2] == ["test"]
 USE_LOCAL_CACHE = DEBUG or os.name == "nt" or IS_TEST_RUN
-# A view that changes something without asking for the role of the user is an error in tests, otherwise only logged.
-ROLES_STRICT = IS_TEST_RUN
 if USE_LOCAL_CACHE:
     # Local, Windows, and test runs should not depend on writable shared cache files.
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

@@ -365,6 +365,8 @@ class BrokenModuleTests(ProcessTestCase):
         self.assertIn("modules.W001", manage(self.data, "check", **allowed)[2])
         # Django runs the checks in any order, so each of them has to cope with it on its own.
         self.run_manage("check", "--tag", "security", **allowed)
+        alone = "from modules.checks import check_external_module_roles\nprint(check_external_module_roles())"
+        self.assertEqual(self.shell(alone, **allowed), "[]")
 
         _, module = self.write({**module_files(), "models.py": "raise RuntimeError('broken')"})
         self.put(module)

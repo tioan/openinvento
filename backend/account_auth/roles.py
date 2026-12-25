@@ -58,8 +58,8 @@ SWITCHES = tuple(dict.fromkeys(special.switch for special in SPECIAL_ACTIONS.val
 # Where a query for memberships finds a switch.
 _SWITCH = "inventory__role_settings__"
 
-# The actions that were asked for in this request, to find views that forget it (see role_views.py).
-_asked = ContextVar("asked_actions", default=frozenset())
+# The actions that were asked for in this request, to stop views that forget it (see role_views.py). None outside of one.
+_asked = ContextVar("asked_actions", default=None)
 
 
 def _possible_roles(action):
@@ -80,22 +80,31 @@ def _needed_role(action, switches):
     return special.switched if switches.get(special.switch) else special.role
 
 
-def forget_asked():
-    _asked.set(frozenset())
+@contextmanager
+def collect_asked():
+    """The set of the actions that are asked for in this block, which handles one request. It fills up meanwhile."""
+    asked = set()
+    token = _asked.set(asked)
+    try:
+        yield asked
+    finally:
+        _asked.reset(token)
 
 
 def note_asked(action):
     _possible_roles(action)
-    _asked.set(_asked.get() | {action})
+    asked = _asked.get()
+    if asked is not None:
+        asked.add(action)
 
 
-def was_asked(action):
-    """Whether this request asked for the action, or for one that never needs less.
+def was_asked(action, asked):
+    """Whether one of the actions in asked is this one, or one that never needs less.
 
     Reading only gets what a member may see, so nothing has to be asked.
     """
     needed = _possible_roles(action)[1]
-    return action == "read" or action in _asked.get() or any(_possible_roles(asked)[0] >= needed for asked in _asked.get())
+    return action == "read" or action in asked or any(_possible_roles(other)[0] >= needed for other in asked)
 
 
 def memberships_for(action):
