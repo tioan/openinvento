@@ -198,7 +198,7 @@ test.describe('category, field and stock', () => {
     await heading(page, 'Saw').click()
   })
   const submit = (page: Page) => page.getByRole('dialog').locator('button[type=submit]')
-  const select = (page: Page, key: string) => page.getByRole('dialog').getByLabel(t(key), { exact: true })
+  const select = (page: Page, key: string) => page.getByRole('dialog').getByRole('combobox', { name: t(key), exact: true })
   const valuesOf = async (page: Page, uuid: string) =>
     (await entryOf(page, uuid)).field_values.map(({ value }: { value: unknown }) => value)
 
@@ -377,7 +377,7 @@ test.describe('on a phone', () => {
   test('the menu of a card stays on its button', async ({ page }) => {
     const made = await makeShed()
     await page.goto(`/app/areas/${made.shed}`)
-    await page.getByRole('button', { name: t('actions.actionsFor', { label: `Drill ${id}` }) }).tap()
+    await page.getByRole('button', { name: t('actions.actionsFor', { label: `Drill ${id}` }), exact: true }).tap()
     await expect(page.getByRole('button', { name: t('actions.rename'), exact: true })).toBeVisible()
     await expect(selectionBar(page)).toHaveCount(0)
   })
