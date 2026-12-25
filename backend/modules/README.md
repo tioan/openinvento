@@ -702,6 +702,13 @@ label size of its printer with `onMediaChange`, and calls `onPrinted` when it
 has printed. On the page of an entry it asks for the options itself.
 A module from outside lists `print-actions` under `requires`, too.
 
+The dialog for printing the contents of a box, shelf or area shows the slot like
+the codes page. There, `options.contents` is set: the label lists the names of
+what is inside. A module sends it to `read_label_options()` with the other
+options, otherwise it prints the label without the names. One that stores labels
+also keeps `lines` and `more` of `LabelContent`. A module from outside that
+does this lists `print-contents` under `requires`.
+
 The labels come from core, so every printer prints the same ones:
 
 ```python

@@ -79,7 +79,7 @@ class PrintJob(models.Model):
     )
     origin = models.CharField(max_length=10, choices=Origin, default=Origin.PERSON)
     state = models.CharField(max_length=10, choices=State, default=State.QUEUED)
-    # One for each printed label: entry, value, identifier, name and label_code, see LabelContent.
+    # One for each printed label: entry and the fields of LabelContent.
     labels = models.JSONField()
     media = models.CharField(max_length=40)
     layout = models.CharField(max_length=20)

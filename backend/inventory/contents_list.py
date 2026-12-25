@@ -19,7 +19,7 @@ from .code_utils import (
     qr_code_value,
     qr_drawing,
 )
-from .labels import normalized_name, unprintable_characters
+from .labels import normalized_name, printable, unprintable_characters
 from .models import InventoryEntry, InventoryEntryType, Label
 
 CONTAINER_TYPES = (InventoryEntryType.AREA, InventoryEntryType.SHELF, InventoryEntryType.BOX)
@@ -119,12 +119,6 @@ def entry_code(entry) -> str:
         return printed_code(entry, CONTENT_LABEL_CODE)
     except Label.DoesNotExist:
         return printed_code(entry)
-
-
-def printable(text: str) -> str:
-    """The text with "?" for every character that no font of the list can draw."""
-    text = normalized_name(text)
-    return text.translate({ord(character): "?" for character in unprintable_characters(text)})
 
 
 def font_for(text: str, bold: bool = False) -> str:

@@ -25,7 +25,7 @@ def find_repeated(uuid, user):
 def label_data(entry, label):
     return {
         "entry": entry and str(entry.pk), "value": label.value, "identifier": label.identifier, "name": label.name,
-        "label_code": label.label_code,
+        "label_code": label.label_code, "lines": list(label.lines), "more": label.more,
     }
 
 

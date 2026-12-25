@@ -1503,6 +1503,9 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
     content and grouping work as for the PDF: by default the label holds the entry's label code,
     created on first print. With preview, nothing is created: an entry without a label code gets a
     sample code, which has the same length, so the preview has the real size.
+
+
+    contents adds the names of what is in a box, shelf or area, as many as fit.
     """
     api_key_scope = "read"
     required_action = "edit"
