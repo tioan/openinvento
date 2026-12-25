@@ -15,6 +15,7 @@ from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
 from . import bulk
+from .entry_columns import csv_response, is_column
 from .entry_events import entry_batch, entry_changes_by
 from .models import InventoryEntry
 from .pieces import locked_entries
@@ -29,11 +30,14 @@ class BulkView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     serializer_class = serializers.Serializer
 
     def post(self, request):
-        entry_ids = self.requested_ids(request.data)
-        serializer = self.serializer_class(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        entry_ids, data = self.requested_ids(request.data), self.requested_data(request.data)
         with entry_changes_by(request.user), entry_batch(), locked_entries(entry_ids):
-            return Response(self.change(self.find(entry_ids), **serializer.validated_data))
+            return Response(self.change(self.find(entry_ids), **data))
+
+    def requested_data(self, data):
+        serializer = self.serializer_class(data=data)
+        serializer.is_valid(raise_exception=True)
+        return serializer.validated_data
 
     @staticmethod
     def requested_ids(data):
@@ -142,6 +146,28 @@ class BulkStockView(BulkView):
         if not data:
             raise invalid_parameter("stock_tracking")
         return bulk.change_stock_settings(entries, **data)
+
+
+class BulkExportView(BulkView):
+    """Entries as CSV: {"columns": ["name", ...]}, see entry_columns.py. The rows have the order of the request."""
+    api_key_scope = "read"
+    required_action = "read"
+    MAX_COLUMNS = 100
+
+    def post(self, request):
+        entry_ids, columns = self.requested_ids(request.data), self.requested_columns(request.data)
+        entry = next(iter(self.find(entry_ids).values()))
+        # All of the inventory, because the location has the names of the places.
+        return csv_response(InventoryEntry.objects.filter(inventory=entry.inventory_id), entry_ids, columns)
+
+    def requested_columns(self, data):
+        columns = data.get("columns")
+        if (
+            not isinstance(columns, list) or not 0 < len(columns) <= self.MAX_COLUMNS
+            or not all(isinstance(column, str) and is_column(column) for column in columns)
+        ):
+            raise invalid_parameter("columns")
+        return list(dict.fromkeys(columns))
 
 
 class DeletionSerializer(serializers.Serializer):

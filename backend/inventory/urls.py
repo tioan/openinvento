@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from .bulk_views import (
     BulkCategoryView,
     BulkDeleteView,
+    BulkExportView,
     BulkFieldView,
     BulkMoveView,
     BulkStockView,
@@ -59,6 +60,7 @@ urlpatterns = [
     path("entries/bulk/move/", BulkMoveView.as_view(), name="bulk-move"),
     path("entries/bulk/category/", BulkCategoryView.as_view(), name="bulk-category"),
     path("entries/bulk/delete/", BulkDeleteView.as_view(), name="bulk-delete"),
+    path("entries/bulk/export/", BulkExportView.as_view(), name="bulk-export"),
     path("entries/bulk/field/", BulkFieldView.as_view(), name="bulk-field"),
     path("entries/bulk/stock/", BulkStockView.as_view(), name="bulk-stock"),
     path("entries/bulk/tags/", BulkTagsView.as_view(), name="bulk-tags"),
