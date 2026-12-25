@@ -230,7 +230,13 @@ test('the settings create, change and delete a template', async ({ page }) => {
   await dialog(page).locator('textarea[name=description]').fill('Sharp')
   await dialog(page).locator('input[name=quantity]').fill('2')
   await dialog(page).getByLabel(t('inventory.fields.manufacturer'), { exact: true }).fill('Bahco')
-  await dialog(page).locator('input[type=file]').setInputFiles(await picture(page, 'saw.jpg', 'green'))
+  const saw = await picture(page, 'saw.jpg', 'green')
+  // A large photo takes a while to scale down. Saving waits for it.
+  await page.evaluate(() => {
+    const toBlob = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (...options) { setTimeout(() => toBlob.apply(this, options), 1500) }
+  })
+  await dialog(page).locator('input[type=file]').setInputFiles(saw)
   // A barcode or a serial number belongs to one piece.
   await expect(dialog(page).getByLabel(t('inventory.fields.serial_number'), { exact: true })).toHaveCount(0)
   await look(page, 'template-form')
