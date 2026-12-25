@@ -178,7 +178,8 @@ def core_cases(world, user):
         "InventoryViewSet.create": Case("read", "post", "/api/inventories/", {"name": "Mine"}, for_everybody=True),
         "InventoryManageView.GET": Case("read", "get", about),
         "InventoryManageView.PATCH": Case("admin", "patch", about, {"name": "Renamed"}),
-        "InventoryManageView.DELETE": Case("admin", "delete", about),
+        # Some of it is lent out and held, so deleting it has to be confirmed.
+        "InventoryManageView.DELETE": Case("admin", "delete", f"{about}?include_busy=true"),
         "InventoryMembersView.GET": Case("read", "get", f"{about}members/"),
         "InventoryMembersView.POST": Case("admin", "post", f"{about}members/", {"user_uuid": str(world.newcomer.uuid)}),
         "InventoryMembersView.PATCH": Case("admin", "patch", f"{about}members/{world.member.uuid}/", {"role": "viewer"}),
