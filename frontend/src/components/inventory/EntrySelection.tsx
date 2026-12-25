@@ -29,8 +29,16 @@ function idsBetween(from: string, to: string) {
  * `matching` has the IDs of those that "Select all" takes. With a filter, a list also shows boxes that don't match, as
  * the place of an entry that does. They can only be selected one by one. The same goes for areas and shelves in a list
  * that also has something else: hardly any action is for both.
+ *
+ * `found` is for the results of a search: how many there are, and how to load all of them into the list. There, areas
+ * and shelves are results like any other.
  */
-export function EntrySelection({ entries, matching, children }: { entries: ListActionEntry[]; matching?: ReadonlySet<string>; children: ReactNode }) {
+export function EntrySelection({ entries, matching, found, children }: {
+  entries: ListActionEntry[]
+  matching?: ReadonlySet<string>
+  found?: { count: number; loadAll: (max: number) => Promise<ListActionEntry[]> }
+  children: ReactNode
+}) {
   const { t } = useTranslation()
   const can = useAccess()
   const moduleActions = useListActions()
@@ -38,6 +46,8 @@ export function EntrySelection({ entries, matching, children }: { entries: ListA
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
   const [running, setRunning] = useState<string | null>(null)
   const [result, setResult] = useState<ListActionResult | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState("")
   // Where a click with the shift key begins.
   const last = useRef<string | null>(null)
 
@@ -45,9 +55,9 @@ export function EntrySelection({ entries, matching, children }: { entries: ListA
   const types = new Set([...coreActions, ...moduleActions].flatMap(({ entryTypes }) => entryTypes))
   const selectable = entries.filter(({ type }) => types.has(type))
   const selected = selectable.filter(({ uuid }) => chosen.has(uuid))
-  const onlyPlaces = selectable.every(({ type }) => PLACES.includes(type))
+  const withPlaces = found !== undefined || selectable.every(({ type }) => PLACES.includes(type))
   const notYetSelected = selectable.filter(({ uuid, type }) =>
-    !chosen.has(uuid) && (!matching || matching.has(uuid)) && (onlyPlaces || !PLACES.includes(type)))
+    !chosen.has(uuid) && (!matching || matching.has(uuid)) && (withPlaces || !PLACES.includes(type)))
 
   function problemOf(entryTypes: EntryType[], max = Infinity) {
     const wrong = [...new Set(selected.map(({ type }) => type))].filter((type) => !entryTypes.includes(type))
@@ -95,6 +105,20 @@ export function EntrySelection({ entries, matching, children }: { entries: ListA
     last.current = null
   }
 
+  async function selectAllFound() {
+    setLoading(true)
+    setLoadError("")
+    setResult(null)
+    try {
+      const all = await found?.loadAll(MAX_BULK_ENTRIES)
+      setChosen(new Set(all?.map(({ uuid }) => uuid)))
+    } catch (reason) {
+      setLoadError(reason instanceof Error ? reason.message : t("bulk.failed"))
+    } finally {
+      setLoading(false)
+    }
+  }
+
   function finish(done: boolean, changes?: ListActionResult) {
     setRunning(null)
     if (done) stop()
@@ -113,7 +137,7 @@ export function EntrySelection({ entries, matching, children }: { entries: ListA
 
   return (
     <EntrySelectionContext value={context}>
-      {!active && <Button type="button" variant="outline" size="sm" className="mb-4" onClick={() => setActive(true)}>
+      {!active && <Button type="button" variant="outline" size="sm" className="mb-4 justify-self-start" onClick={() => setActive(true)}>
         <ListChecks />{t("inventory.selection.start")}
       </Button>}
       {children}
@@ -130,9 +154,18 @@ export function EntrySelection({ entries, matching, children }: { entries: ListA
               <Button type="button" variant="ghost" size="sm" disabled={notYetSelected.length === 0} onClick={() => { setResult(null); setChosen(new Set([...selected, ...notYetSelected].map(({ uuid }) => uuid))) }}>
                 {t("inventory.selection.all")}
               </Button>
+              {found && found.count > entries.length && found.count <= MAX_BULK_ENTRIES && (
+                <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={() => void selectAllFound()}>
+                  {t("inventory.selection.allFound", { count: found.count })}
+                </Button>
+              )}
               <SelectionActions actions={actions} disabled={selected.length === 0} />
             </div>
           </div>
+          {found && found.count > MAX_BULK_ENTRIES && <p className="text-xs text-muted-foreground">
+            {t("inventory.selection.tooManyFound", { max: MAX_BULK_ENTRIES, count: found.count })}
+          </p>}
+          {loadError && <p role="alert" className="text-sm text-destructive">{loadError}</p>}
           {result && <p aria-live="polite" className="text-sm text-muted-foreground">
             {t("bulk.changed", { count: result.changed })}{result.unchanged > 0 && ` ${t("bulk.unchanged", { count: result.unchanged })}`}
           </p>}

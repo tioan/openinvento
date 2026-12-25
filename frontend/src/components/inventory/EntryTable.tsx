@@ -1,8 +1,11 @@
 import { ArrowDownIcon, ArrowUpIcon, Columns3Icon } from "lucide-react"
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import { SelectionCheckbox } from "@/components/bulk/SelectionCheckbox"
 import { Button } from "@/components/ui/button"
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover"
+import { useCardSelection, useIsSelecting } from "@/hooks/use-entry-selection"
 import { COLUMNS } from "@/hooks/use-table-columns"
 import type { SearchFilters, SearchResult } from "@/utils/api/inventory"
 import { fieldValueText } from "@/utils/field-values"
@@ -33,6 +36,7 @@ type TableProps = {
 export function EntryTable({ entries, columns, fields, sort, onSort, onOpen }: TableProps) {
   const { t, i18n } = useTranslation()
   const labelOf = useColumnLabel(fields)
+  const isSelecting = useIsSelecting()
   const nextSort = (column: string) => sort === column ? `-${column}` : sort === `-${column}` ? "" : column
 
   function text(column: string, value: unknown) {
@@ -51,6 +55,7 @@ export function EntryTable({ entries, columns, fields, sort, onSort, onOpen }: T
       <table className="w-full text-left text-sm">
         <thead className="bg-muted/40 text-xs text-muted-foreground">
           <tr>
+            {isSelecting && <td />}
             {["name", ...columns].map((column) => {
               const direction = sort === column ? "ascending" : sort === `-${column}` ? "descending" : undefined
               return (
@@ -65,16 +70,13 @@ export function EntryTable({ entries, columns, fields, sort, onSort, onOpen }: T
         </thead>
         <tbody className="divide-y">
           {entries.map((entry) => (
-            <tr key={entry.uuid} className="hover:bg-muted/50">
-              <th scope="row" className="min-w-40 px-3 py-2 font-medium">
-                <button type="button" className="text-left hover:underline" onClick={() => onOpen(entry)}>{entry.name}</button>
-              </th>
+            <EntryRow key={entry.uuid} entry={entry} onOpen={onOpen}>
               {columns.map((column) => (
                 <td key={column} className={`px-3 py-2 ${column === "description" ? "min-w-60" : "max-w-80 whitespace-nowrap"}`}>
                   <span className={column === "description" ? "line-clamp-2" : "block truncate"}>{text(column, entry.columns?.[column])}</span>
                 </td>
               ))}
-            </tr>
+            </EntryRow>
           ))}
         </tbody>
       </table>
@@ -82,27 +84,54 @@ export function EntryTable({ entries, columns, fields, sort, onSort, onOpen }: T
   )
 }
 
-/** Chooses the columns of the table. */
-export function ColumnChooser({ columns, fields, onChange }: { columns: string[]; fields: FieldColumns; onChange: (columns: string[]) => void }) {
-  const { t } = useTranslation()
+/** While entries are being selected, a click anywhere in the row selects the entry. */
+function EntryRow({ entry, onOpen, children }: { entry: SearchResult; onOpen: (entry: SearchResult) => void; children: ReactNode }) {
+  const selection = useCardSelection(entry.uuid, entry.type)
+  if (!selection) return (
+    <tr className="hover:bg-muted/50">
+      <th scope="row" className="min-w-40 px-3 py-2 font-medium">
+        <button type="button" className="text-left hover:underline" onClick={() => onOpen(entry)}>{entry.name}</button>
+      </th>
+      {children}
+    </tr>
+  )
+  return (
+    <tr
+      className={`cursor-pointer ${selection.selected ? "bg-primary/10" : "hover:bg-muted/50"}`}
+      onMouseDown={(event) => { if (event.shiftKey) event.preventDefault() }} onClick={(event) => selection.toggle(event.shiftKey)}
+    >
+      <td className="pl-3"><SelectionCheckbox selection={selection} name={entry.name} className="block" /></td>
+      <th scope="row" className="min-w-40 px-3 py-2 font-medium">{entry.name}</th>
+      {children}
+    </tr>
+  )
+}
+
+type ColumnsProps = { columns: string[]; fields: FieldColumns; onChange: (columns: string[]) => void }
+
+export function ColumnCheckboxes({ columns, fields, onChange }: ColumnsProps) {
   const labelOf = useColumnLabel(fields)
   const all = [...COLUMNS, ...fields.map(({ key }) => `field.${key}`)]
+  return all.map((column) => (
+    <label key={column} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1.5 text-sm hover:bg-muted">
+      <input
+        type="checkbox" className="size-4 accent-primary" checked={columns.includes(column)}
+        // The columns stay in the order of this list.
+        onChange={(event) => onChange(all.filter((other) => other === column ? event.target.checked : columns.includes(other)))}
+      />
+      {labelOf(column)}
+    </label>
+  ))
+}
+
+/** Chooses the columns of the table. */
+export function ColumnChooser(props: ColumnsProps) {
+  const { t } = useTranslation()
   return (
     <ResponsivePopover>
       <ResponsivePopoverTrigger render={<Button type="button" variant="outline"><Columns3Icon />{t("search.table.choose")}</Button>} />
       <ResponsivePopoverContent align="end" className="max-h-96 w-72 overflow-y-auto p-4" title={t("search.table.choose")}>
-        <div className="grid gap-1 pt-3">
-          {all.map((column) => (
-            <label key={column} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1.5 text-sm hover:bg-muted">
-              <input
-                type="checkbox" className="size-4 accent-primary" checked={columns.includes(column)}
-                // The columns stay in the order of this list.
-                onChange={(event) => onChange(all.filter((other) => other === column ? event.target.checked : columns.includes(other)))}
-              />
-              {labelOf(column)}
-            </label>
-          ))}
-        </div>
+        <div className="grid gap-1 pt-3"><ColumnCheckboxes {...props} /></div>
       </ResponsivePopoverContent>
     </ResponsivePopover>
   )

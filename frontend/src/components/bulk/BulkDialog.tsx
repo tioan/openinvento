@@ -16,7 +16,8 @@ type Props = Omit<ListActionProps, "entries"> & {
   /** Whether the selection ends afterwards, because the entries are somewhere else. */
   endsSelection?: boolean
   destructive?: boolean
-  submit: (form: HTMLFormElement) => Promise<ListActionResult>
+  /** Without a result, nothing has changed. */
+  submit: (form: HTMLFormElement) => Promise<ListActionResult | void>
   /** For errors that only a module can translate. */
   errorMessage?: (reason: unknown) => string
   children: ReactNode
@@ -36,6 +37,7 @@ export function BulkDialog({ title, description, submitLabel, loadError, disable
     setRefused(null)
     try {
       const result = await submit(event.currentTarget)
+      if (!result) return onClose(false)
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
       onClose(endsSelection, result)
     } catch (reason) {

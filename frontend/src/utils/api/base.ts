@@ -235,7 +235,7 @@ async function request<T>(
   const contentType = response.headers.get("content-type") ?? ""
   const payload = contentType.includes("application/json")
     ? await response.json()
-    : ["application/pdf", "application/zip", "image/png"].some((type) => contentType.includes(type))
+    : ["application/pdf", "application/zip", "image/png", "text/csv"].some((type) => contentType.includes(type))
       ? await response.blob()
     : await response.text()
 
@@ -292,10 +292,21 @@ export async function downloadFile(path: string, filename: string) {
     throw new ApiError(message, payload, response.status)
   }
 
-  const objectUrl = URL.createObjectURL(await response.blob())
+  saveFile(await response.blob(), response, filename)
+}
+
+/** The same for a request with a body, for example a long list of entries. */
+export async function downloadFileWith(path: string, body: unknown, filename: string) {
+  let response: Response | undefined
+  const file = await postData<Blob>(path, body, { onResponse: (received) => { response = received } })
+  saveFile(file, response, filename)
+}
+
+function saveFile(file: Blob, response: Response | undefined, filename: string) {
+  const objectUrl = URL.createObjectURL(file)
   const link = document.createElement("a")
   link.href = objectUrl
-  link.download = getContentDispositionFilename(response.headers.get("content-disposition")) ?? filename
+  link.download = getContentDispositionFilename(response?.headers.get("content-disposition") ?? null) ?? filename
   document.body.appendChild(link)
   link.click()
   link.remove()

@@ -606,7 +606,9 @@
         "shelf": "estantes",
         "box": "cajas",
         "article": "artículos"
-      }
+      },
+      "allFound": "Las {{count}} encontradas",
+      "tooManyFound": "Una acción admite {{max}} entradas como máximo y se han encontrado {{count}}."
     },
     "view": {
       "grid": "Vista de cuadrícula",
@@ -1632,6 +1634,11 @@
       "article": "Artículo",
       "box": "Caja",
       "shelf": "Estante"
+    },
+    "selection": {
+      "all": "Para seleccionar entradas, elige un solo inventario.",
+      "other": "Solo se pueden seleccionar entradas en el inventario abierto.",
+      "open": "Abrir {{name}}"
     }
   },
   "settings": {
@@ -3776,6 +3783,16 @@
         "article_one": "{{count}} artículo",
         "article_other": "{{count}} artículos"
       }
+    },
+    "labels": {
+      "action": "Imprimir etiquetas"
+    },
+    "export": {
+      "action": "Exportar como CSV",
+      "description_one": "{{count}} entrada, con estas columnas junto al nombre.",
+      "description_other": "{{count}} entradas, con estas columnas junto al nombre.",
+      "columns": "Columnas",
+      "submit": "Descargar"
     }
   },
   "photoViewer": {
