@@ -1,11 +1,10 @@
 #!/bin/sh
-# Tests how docker/test-backend.sh picks the container engine. It uses fake engines that only
-# record their name, so no container runs.
+# Tests how docker/test-backend.sh and docker/test-frontend.sh pick the container engine. It uses
+# fake engines that only record their name, so no container runs.
 #
 #   sh docker/test-container-engine.sh
 set -u
 cd "$(dirname "$0")/.."
-SCRIPT="docker/test-backend.sh"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 failures=0
@@ -42,13 +41,15 @@ make_engine "$WORK/only-docker" docker
 make_engine "$WORK/only-podman" podman
 mkdir -p "$WORK/none"
 
-check "prefers podman when both are installed" 0 podman "$WORK/both"
-check "falls back to docker" 0 docker "$WORK/only-docker"
-check "uses podman when only podman is installed" 0 podman "$WORK/only-podman"
-check "CONTAINER_ENGINE=docker wins over podman" 0 docker "$WORK/both" CONTAINER_ENGINE=docker
-check "CONTAINER_ENGINE=podman wins" 0 podman "$WORK/both" CONTAINER_ENGINE=podman
-check "stops without an engine" 1 - "$WORK/none"
-check "rejects an unsupported engine" 1 - "$WORK/both" CONTAINER_ENGINE=nerdctl
+for SCRIPT in docker/test-backend.sh docker/test-frontend.sh; do
+    check "$SCRIPT prefers podman when both are installed" 0 podman "$WORK/both"
+    check "$SCRIPT falls back to docker" 0 docker "$WORK/only-docker"
+    check "$SCRIPT uses podman when only podman is installed" 0 podman "$WORK/only-podman"
+    check "$SCRIPT CONTAINER_ENGINE=docker wins over podman" 0 docker "$WORK/both" CONTAINER_ENGINE=docker
+    check "$SCRIPT CONTAINER_ENGINE=podman wins" 0 podman "$WORK/both" CONTAINER_ENGINE=podman
+    check "$SCRIPT stops without an engine" 1 - "$WORK/none"
+    check "$SCRIPT rejects an unsupported engine" 1 - "$WORK/both" CONTAINER_ENGINE=nerdctl
+done
 
 [ "$failures" -eq 0 ] && echo "all engine checks passed"
 exit "$failures"
