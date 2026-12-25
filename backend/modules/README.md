@@ -313,6 +313,21 @@ lent_pieces([entry.pk])  # {entry.pk: 2}, empty if nothing is lent out
 Loans answers through `register_lent_provider()`, and only while it is enabled.
 Reserved pieces and those held for a buyer are still there, so they don't count.
 
+## When entries were last used
+
+A module that looks for what nobody needs any more asks when entries were last used, for example lent out. The changes
+of the entries themselves are in their history and in `updated_at`:
+
+```python
+from modules.last_use import last_uses
+
+last_uses(InventoryEntry.objects.filter(inventory=inventory))  # {entry.pk: datetime}, without those no module used
+```
+
+A module answers through `register_last_use_provider()`, and only while it is enabled. Several modules can; the newest
+use counts, and what is in use at the moment has the current time. An external module that needs this lists `last-use`
+under `requires`.
+
 ## Pieces that got lost
 
 A module that notices that pieces are missing lets the module that keeps such records do it:
