@@ -6,12 +6,14 @@ as wanted counts as unchanged, and its history gets no row.
 """
 
 import math
+from collections import Counter
 from datetime import date
 
 from django.utils import timezone
 
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
+from .deleting import delete_entries, locked_with_contents, uses_by_name, with_contents
 from .entry_events import track_many
 from .models import (
     INVENTORY_ENTRY_TYPE_CONFIG,
@@ -263,3 +265,50 @@ def _new_minimum_quantities(entries, stored, minimum):
     if refused:
         raise refusal(ApiError.ENTRIES_WITHOUT_FIELD, refused)
     return wanted
+
+
+# region Deleting
+
+def _deleted_with(entries, keep_box_contents):
+    """The IDs of everything that goes. Only boxes can keep their contents, and not if the place they are in goes too."""
+    if not keep_box_contents:
+        return with_contents(entries)
+    return with_contents(pk for pk, entry in entries.items() if entry.type != "box") | entries.keys()
+
+
+def check_deletion(entries, keep_box_contents=False):
+    """What delete() would do, for the dialog that asks first."""
+    going = _deleted_with(entries, keep_box_contents)
+    types = InventoryEntry.objects.filter(pk__in=going).order_by().values_list("type", flat=True)
+    return {
+        "count": len(going),
+        "nested": len(going) - len(entries),
+        "by_type": Counter(types),
+        "uses": uses_by_name(going),
+    }
+
+
+def delete(entries, expected_count, keep_box_contents=False, include_busy=False):
+    """Delete entries with their contents. What is in a box that keeps its contents moves to the nearest place that stays.
+
+    ``expected_count`` is the count that check_deletion() gave, so that nothing goes that nobody was asked about.
+    """
+    with locked_with_contents(entries):
+        going = _deleted_with(entries, keep_box_contents)
+        if len(going) != expected_count:
+            raise api_error(ApiError.ENTRIES_CHANGED_MEANWHILE, params={"count": len(going)})
+        staying = {}
+        if keep_box_contents:
+            parents = _parents(_inventory_of(entries))
+            children = InventoryEntry.objects.filter(parent__in=going).exclude(pk__in=going)
+            for pk in children.values_list("pk", flat=True):
+                place = next((above for above in _places_above(pk, parents) if above not in going), None)
+                staying.setdefault(place, []).append(pk)
+        moved = [pk for pks in staying.values() for pk in pks]
+        with track_many(moved):
+            for place, pks in staying.items():
+                InventoryEntry.objects.filter(pk__in=pks).update(parent=place, updated_at=timezone.now())
+        delete_entries(going, include_busy=include_busy)
+    return {"changed": len(going), "unchanged": 0, "moved": len(moved)}
+
+# endregion Deleting

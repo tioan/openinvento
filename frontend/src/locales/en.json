@@ -46,7 +46,9 @@
     "entriesOfSeveralInventories": "All entries have to be in the same inventory.",
     "inaccessibleItems": "Some of the entries don't exist any more, or you have no access to them.",
     "entriesWithoutField": "These entries don't have this field, because it belongs to another category. Nothing was changed.",
-    "stockOnlyForArticles": "Only articles have a stock."
+    "stockOnlyForArticles": "Only articles have a stock.",
+    "entriesChangedMeanwhile": "Something was put there or taken away in the meantime. Nothing was deleted. Look at the new numbers.",
+    "entriesInUse": "Some of this is still in use. Nothing was deleted."
   },
   "areas": {
     "areaName": "Area name",
@@ -553,6 +555,30 @@
       "set": "Set a number",
       "remove": "Remove",
       "new": "New minimum quantity"
+    },
+    "delete": {
+      "title": "Delete entries",
+      "description_one": "Deletes {{count}} selected entry. This can't be undone.",
+      "description_other": "Deletes {{count}} selected entries. This can't be undone.",
+      "submit_one": "Delete {{count}} entry",
+      "submit_other": "Delete {{count}} entries",
+      "contents": "Contents of the boxes",
+      "keep": "Move up to where the box was",
+      "withContents": "Delete them too",
+      "count": "This goes: {{types}}.",
+      "nested_one": "{{count}} of them isn't selected but in something that is.",
+      "nested_other": "{{count}} of them aren't selected but in something that is.",
+      "confirm": "Delete them anyway, with their loans, reservations and everything else about them",
+      "types": {
+        "area_one": "{{count}} area",
+        "area_other": "{{count}} areas",
+        "shelf_one": "{{count}} shelf",
+        "shelf_other": "{{count}} shelves",
+        "box_one": "{{count}} box",
+        "box_other": "{{count}} boxes",
+        "article_one": "{{count}} article",
+        "article_other": "{{count}} articles"
+      }
     }
   },
   "categoriesAndFields": {

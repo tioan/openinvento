@@ -118,6 +118,7 @@ class ApiError(Enum):
     MANAGED_ROLE_FORBIDDEN = (403, "The role of this member comes from a single sign-on group.")
     FILE_TOO_LARGE = (400, "The file is too large.")
     # With the names in params["uses"], see inventory/deleting.py.
+    ENTRIES_CHANGED_MEANWHILE = (409, "Something was put there or taken away in the meantime. Nothing was deleted.")
     ENTRIES_IN_USE = (409, "Nothing was deleted, because this is still in use.")
     ENTRY_IN_USE_CANT_MOVE = (409, "This can't move to another inventory, because it is still in use.")
 

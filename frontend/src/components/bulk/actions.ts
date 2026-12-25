@@ -1,7 +1,8 @@
-import { FolderInput, Gauge, ListPlus, Shapes, Tags } from "lucide-react"
+import { FolderInput, Gauge, ListPlus, Shapes, Tags, Trash2 } from "lucide-react"
 
 import type { ListActionRegistration } from "@/slots/slot-manager"
 import { CategoryDialog } from "./CategoryDialog"
+import { DeleteDialog } from "./DeleteDialog"
 import { FieldDialog } from "./FieldDialog"
 import { MoveDialog } from "./MoveDialog"
 import { StockDialog } from "./StockDialog"
@@ -10,12 +11,14 @@ import { TagsDialog } from "./TagsDialog"
 export type BulkAction = Omit<ListActionRegistration, "module"> & {
   /** Has its own button in the bar where there is room. The others are in a menu. */
   primary?: boolean
+  destructive?: boolean
 }
 
 /** What OpenInvento itself can do with selected entries, in the order of the bar. Modules register theirs. */
 export const bulkActions: BulkAction[] = [
   { id: "move", labelKey: "bulk.move.action", icon: FolderInput, entryTypes: ["shelf", "box", "article"], primary: true, component: MoveDialog },
   { id: "tags", labelKey: "bulk.tags.action", icon: Tags, entryTypes: ["area", "shelf", "box", "article"], primary: true, component: TagsDialog },
+  { id: "delete", labelKey: "actions.delete", icon: Trash2, entryTypes: ["area", "shelf", "box", "article"], action: "delete", primary: true, destructive: true, component: DeleteDialog },
   { id: "category", labelKey: "bulk.category.title", icon: Shapes, entryTypes: ["area", "shelf", "box", "article"], component: CategoryDialog },
   { id: "field", labelKey: "bulk.field.title", icon: ListPlus, entryTypes: ["area", "shelf", "box", "article"], component: FieldDialog },
   { id: "stock", labelKey: "bulk.stock.title", icon: Gauge, entryTypes: ["article"], component: StockDialog },

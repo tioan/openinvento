@@ -46,7 +46,9 @@
     "entriesOfSeveralInventories": "Alle Einträge müssen im selben Inventar sein.",
     "inaccessibleItems": "Einige der Einträge gibt es nicht mehr, oder du hast keinen Zugriff darauf.",
     "entriesWithoutField": "Diese Einträge haben das Feld nicht, weil es zu einer anderen Kategorie gehört. Es wurde nichts geändert.",
-    "stockOnlyForArticles": "Nur Artikel haben einen Bestand."
+    "stockOnlyForArticles": "Nur Artikel haben einen Bestand.",
+    "entriesChangedMeanwhile": "In der Zwischenzeit kam etwas dazu oder weg. Es wurde nichts gelöscht. Sieh dir die neuen Zahlen an.",
+    "entriesInUse": "Davon ist noch etwas in Gebrauch. Es wurde nichts gelöscht."
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -553,6 +555,30 @@
       "set": "Zahl setzen",
       "remove": "Entfernen",
       "new": "Neuer Mindestbestand"
+    },
+    "delete": {
+      "title": "Einträge löschen",
+      "description_one": "Löscht {{count}} ausgewählten Eintrag. Das lässt sich nicht rückgängig machen.",
+      "description_other": "Löscht {{count}} ausgewählte Einträge. Das lässt sich nicht rückgängig machen.",
+      "submit_one": "{{count}} Eintrag löschen",
+      "submit_other": "{{count}} Einträge löschen",
+      "contents": "Inhalt der Kisten",
+      "keep": "Kommt dorthin, wo die Kiste war",
+      "withContents": "Auch löschen",
+      "count": "Gelöscht wird: {{types}}.",
+      "nested_one": "{{count}} davon ist nicht ausgewählt, liegt aber in etwas Ausgewähltem.",
+      "nested_other": "{{count}} davon sind nicht ausgewählt, liegen aber in etwas Ausgewähltem.",
+      "confirm": "Trotzdem löschen, samt Ausleihen, Reservierungen und allem anderen dazu",
+      "types": {
+        "area_one": "{{count}} Bereich",
+        "area_other": "{{count}} Bereiche",
+        "shelf_one": "{{count}} Regal",
+        "shelf_other": "{{count}} Regale",
+        "box_one": "{{count}} Kiste",
+        "box_other": "{{count}} Kisten",
+        "article_one": "{{count}} Artikel",
+        "article_other": "{{count}} Artikel"
+      }
     }
   },
   "categoriesAndFields": {

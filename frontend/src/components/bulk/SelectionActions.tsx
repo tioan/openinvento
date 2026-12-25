@@ -12,6 +12,7 @@ export type SelectionAction = {
   label: string
   icon: LucideIcon
   primary: boolean
+  destructive: boolean
   /** Why it doesn't work for what is selected. */
   problem: string
   run: () => void
@@ -33,8 +34,8 @@ export function SelectionActions({ actions, disabled }: { actions: SelectionActi
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <SheetHeader className="p-0"><SheetTitle className="pr-10">{t("inventory.selection.label")}</SheetTitle></SheetHeader>
           <div className="grid gap-1">
-            {actions.map(({ key, label, icon: Icon, problem, run }) => (
-              <Button key={key} type="button" variant="ghost" className="h-auto min-h-11 justify-start gap-3 text-left whitespace-normal" disabled={problem !== ""} onClick={() => { setOpen(false); run() }}>
+            {actions.map(({ key, label, icon: Icon, destructive, problem, run }) => (
+              <Button key={key} type="button" variant={destructive ? "destructive" : "ghost"} className="h-auto min-h-11 justify-start gap-3 text-left whitespace-normal" disabled={problem !== ""} onClick={() => { setOpen(false); run() }}>
                 <Icon />
                 <span className="grid"><span>{label}</span>{problem && <span className="text-xs font-normal">{problem}</span>}</span>
               </Button>
@@ -49,8 +50,8 @@ export function SelectionActions({ actions, disabled }: { actions: SelectionActi
   const others = actions.filter((action) => !action.primary)
   return (
     <>
-      {primary.map(({ key, label, icon: Icon, problem, run }) => (
-        <Button key={key} type="button" size="sm" disabled={disabled || problem !== ""} onClick={run}><Icon />{label}</Button>
+      {primary.map(({ key, label, icon: Icon, destructive, problem, run }) => (
+        <Button key={key} type="button" size="sm" variant={destructive ? "destructive" : "default"} disabled={disabled || problem !== ""} onClick={run}><Icon />{label}</Button>
       ))}
       {others.length > 0 && (
         <DropdownMenu>

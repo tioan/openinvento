@@ -3674,7 +3674,9 @@
     "entriesOfSeveralInventories": "Toutes les entrées doivent être dans le même inventaire.",
     "inaccessibleItems": "Certaines des entrées n'existent plus ou ne vous sont pas accessibles.",
     "entriesWithoutField": "Ces entrées n'ont pas ce champ, car il appartient à une autre catégorie. Rien n'a été modifié.",
-    "stockOnlyForArticles": "Seuls les articles ont un stock."
+    "stockOnlyForArticles": "Seuls les articles ont un stock.",
+    "entriesChangedMeanwhile": "Entre-temps, quelque chose a été ajouté ou retiré. Rien n'a été supprimé. Regardez les nouveaux nombres.",
+    "entriesInUse": "Une partie est encore utilisée. Rien n'a été supprimé."
   },
   "inventoryMove": {
     "errors": {
@@ -3750,6 +3752,30 @@
       "set": "Mettre un nombre",
       "remove": "Retirer",
       "new": "Nouvelle quantité minimale"
+    },
+    "delete": {
+      "title": "Supprimer des entrées",
+      "description_one": "Supprime {{count}} entrée sélectionnée. C'est irréversible.",
+      "description_other": "Supprime {{count}} entrées sélectionnées. C'est irréversible.",
+      "submit_one": "Supprimer {{count}} entrée",
+      "submit_other": "Supprimer {{count}} entrées",
+      "contents": "Contenu des boîtes",
+      "keep": "Va là où était la boîte",
+      "withContents": "Le supprimer aussi",
+      "count": "Sera supprimé : {{types}}.",
+      "nested_one": "{{count}} d'entre elles n'est pas sélectionnée, mais se trouve dans un élément qui l'est.",
+      "nested_other": "{{count}} d'entre elles ne sont pas sélectionnées, mais se trouvent dans un élément qui l'est.",
+      "confirm": "Supprimer quand même, avec les prêts, les réservations et tout le reste",
+      "types": {
+        "area_one": "{{count}} zone",
+        "area_other": "{{count}} zones",
+        "shelf_one": "{{count}} étagère",
+        "shelf_other": "{{count}} étagères",
+        "box_one": "{{count}} boîte",
+        "box_other": "{{count}} boîtes",
+        "article_one": "{{count}} article",
+        "article_other": "{{count}} articles"
+      }
     }
   },
   "photoViewer": {

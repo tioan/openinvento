@@ -229,6 +229,7 @@ def core_cases(world, user):
         ),
         "BulkMoveView.POST": Case("edit", "post", "/api/entries/bulk/move/", {**selected, "parent": str(world.area.pk)}),
         "BulkCategoryView.POST": Case("edit", "post", "/api/entries/bulk/category/", {**selected, "category": None}),
+        "BulkDeleteView.POST": Case("delete", "post", "/api/entries/bulk/delete/", {**selected, "check_only": True}),
         "BulkFieldView.POST": Case("edit", "post", "/api/entries/bulk/field/", {**selected, "field": str(world.field.pk), "remove": True}),
         "BulkStockView.POST": Case("edit", "post", "/api/entries/bulk/stock/", {**selected, "stock_tracking": True}),
         "BulkTagsView.POST": Case("edit", "post", "/api/entries/bulk/tags/", {**selected, "add": [str(world.tag.pk)]}),
