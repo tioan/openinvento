@@ -4018,5 +4018,22 @@
     },
     "fromGroups": "Sus roles también proceden de los grupos y se vuelven a asignar en cada inicio de sesión.",
     "pageRefused": "Tu rol no permite esta página."
+  },
+  "collected": {
+    "title": "Entradas reunidas",
+    "description": "Escanea un código tras otro y luego haz algo con todas estas entradas.",
+    "open": "Reunir varias",
+    "scanMore": "Escanear más",
+    "camera": "Escanear con la cámara",
+    "code": "Código",
+    "codePlaceholder": "Escribe un código o usa un lector",
+    "add": "Añadir",
+    "added": "{{name}} añadida",
+    "already": "{{name}} ya está en la lista",
+    "otherInventory": "{{name}} está en otro inventario: {{inventory}}",
+    "full": "La lista admite {{max}} entradas como máximo.",
+    "empty": "Todavía no se ha escaneado nada.",
+    "remove": "Quitar {{name}} de la lista",
+    "clear": "Vaciar la lista"
   }
 }

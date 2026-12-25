@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useLocation, useNavigate } from "react-router"
-import { ScanBarcode, ScanLine } from "lucide-react"
+import { Link, useLocation, useNavigate } from "react-router"
+import { ListChecks, ScanBarcode, ScanLine } from "lucide-react"
 
 import ScanFlow from "@/components/scan/ScanFlow"
 import { Button } from "@/components/ui/button"
@@ -163,6 +163,9 @@ export default function ManageCodes() {
 					onClick={() => setUseExternalBarcodeScanner(true)} title={t("manageCodes.useExternalBarcodeScanner")}
 				>
 					<ScanBarcode className="h-5 w-5 text-muted-foreground" />
+				</Button>
+				<Button variant="outline" className="py-6 mb-5" nativeButton={false} render={<Link to="/app/selection" />}>
+					<ListChecks /> {t("collected.open")}
 				</Button>
             </div>
 			{isScannerOpen ? (

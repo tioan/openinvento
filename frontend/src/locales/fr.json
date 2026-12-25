@@ -4018,5 +4018,22 @@
     },
     "fromGroups": "Leurs rôles proviennent aussi des groupes et sont redéfinis à chaque connexion.",
     "pageRefused": "Votre rôle ne permet pas cette page."
+  },
+  "collected": {
+    "title": "Entrées rassemblées",
+    "description": "Scannez un code après l’autre, puis faites quelque chose avec toutes ces entrées.",
+    "open": "En rassembler plusieurs",
+    "scanMore": "En scanner d’autres",
+    "camera": "Scanner avec la caméra",
+    "code": "Code",
+    "codePlaceholder": "Saisissez un code ou utilisez un lecteur",
+    "add": "Ajouter",
+    "added": "{{name}} ajoutée",
+    "already": "{{name}} est déjà dans la liste",
+    "otherInventory": "{{name}} se trouve dans un autre inventaire : {{inventory}}",
+    "full": "La liste accepte {{max}} entrées au maximum.",
+    "empty": "Rien n’a encore été scanné.",
+    "remove": "Retirer {{name}} de la liste",
+    "clear": "Vider la liste"
   }
 }

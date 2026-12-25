@@ -4018,5 +4018,22 @@
     },
     "fromGroups": "Their roles come from their groups, too, and are set again at every login.",
     "pageRefused": "Your role doesn't allow this page."
+  },
+  "collected": {
+    "title": "Collected entries",
+    "description": "Scan one code after another and then do something with all of these entries.",
+    "open": "Collect several",
+    "scanMore": "Scan more",
+    "camera": "Scan with the camera",
+    "code": "Code",
+    "codePlaceholder": "Type a code or use a barcode scanner",
+    "add": "Add",
+    "added": "{{name}} added",
+    "already": "{{name}} is already in the list",
+    "otherInventory": "{{name}} is in another inventory: {{inventory}}",
+    "full": "The list takes {{max}} entries at most.",
+    "empty": "Nothing scanned yet.",
+    "remove": "Take {{name}} off the list",
+    "clear": "Empty the list"
   }
 }

@@ -32,12 +32,18 @@ function idsBetween(from: string, to: string) {
  *
  * `places` is for lists where areas and shelves are entries like any other, so "Select all" takes them as well.
  *
+ * `preselected` has IDs that are selected as soon as they come, without a click on "Select".
+ *
+ * `without` is the ID of an action of OpenInvento that makes no sense here.
+ *
  * `found` is for the results of a search: how many there are, and how to load all of them into the list.
  */
-export function EntrySelection({ entries, matching, places = false, found, children }: {
+export function EntrySelection({ entries, matching, places = false, preselected, without, found, children }: {
   entries: ListActionEntry[]
   matching?: ReadonlySet<string>
   places?: boolean
+  preselected?: ReadonlySet<string>
+  without?: string
   found?: { count: number; loadAll: (max: number) => Promise<ListActionEntry[]> }
   children: ReactNode
 }) {
@@ -53,7 +59,17 @@ export function EntrySelection({ entries, matching, places = false, found, child
   // Where a click with the shift key begins.
   const last = useRef<string | null>(null)
 
-  const coreActions = bulkActions.filter(({ action = "edit" }) => can(action))
+  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set())
+  if (preselected && preselected !== seen) {
+    const fresh = [...preselected].filter((uuid) => !seen.has(uuid))
+    setSeen(preselected)
+    if (fresh.length > 0) {
+      setActive(true)
+      setChosen(new Set([...chosen, ...fresh]))
+    }
+  }
+
+  const coreActions = bulkActions.filter(({ id, action = "edit" }) => id !== without && can(action))
   const types = new Set([...coreActions, ...moduleActions].flatMap(({ entryTypes }) => entryTypes))
   const selectable = entries.filter(({ type }) => types.has(type))
   const selected = selectable.filter(({ uuid }) => chosen.has(uuid))
