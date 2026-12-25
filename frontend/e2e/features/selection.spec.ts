@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { Fixtures, selectedInventory } from './api.ts'
-import { button, createCollection, expectFitsOnBoth } from './helpers.ts'
+import { button, createCollection, expectFitsOnBoth, runSelectionAction, selectionBar as toolbar } from './helpers.ts'
 
 test.skip(!has('src/components/inventory/EntrySelection.tsx'), 'the lists have no selection')
 
@@ -13,11 +13,10 @@ test.beforeEach(async ({ page }) => {
 })
 test.afterEach(() => fixtures.remove())
 
-const toolbar = (page: Page) => page.getByRole('toolbar', { name: t('inventory.selection.label') })
 const count = (number: number) => t('inventory.selection.count_other', { count: number })
 
 test('lists have no selection without a module with an action', async ({ page }) => {
-  test.skip(hasText('collections.addSelected.title'), 'collections have an action')
+  test.skip(hasText('collections.addSelected.title') || hasText('bulk.move.action'), 'there is an action')
   await page.getByRole('heading', { name: 'Garage', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Bicycle pump', exact: true })).toBeVisible()
   await expect(button(page, 'inventory.selection.start')).toHaveCount(0)
@@ -38,11 +37,13 @@ test('add the selected entries of an area to a collection', async ({ page }) => 
   await page.goto(`/app/areas/${area}`)
   await button(page, 'inventory.selection.start').click()
   await expect(toolbar(page).getByRole('status')).toHaveText(count(0))
-  await expect(page.getByRole('checkbox')).toHaveCount(11)
+  // Shelves have one too since OpenInvento itself has actions.
+  const shelves = hasText('bulk.move.action') ? 1 : 0
+  await expect(page.getByRole('checkbox')).toHaveCount(11 + shelves)
 
   // With a filter, "Select all" leaves out the box, which is only shown as the place of a match.
   await page.getByRole('searchbox').fill('drill')
-  await expect(page.getByRole('checkbox')).toHaveCount(3)
+  await expect(page.getByRole('checkbox')).toHaveCount(3 + shelves)
   await toolbar(page).getByRole('button', { name: t('inventory.selection.all') }).click()
   await expect(toolbar(page).getByRole('status')).toHaveText(count(2))
   const boxCheckbox = page.getByRole('checkbox', { name: `Box ${id}` })
@@ -50,7 +51,8 @@ test('add the selected entries of an area to a collection', async ({ page }) => 
   await expectFitsOnBoth(page)
   // On a phone, nothing covers the buttons. A trial click checks that without clicking.
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const name of [t('collections.addSelected.title'), t('inventory.selection.stop')]) {
+  const actions = t(hasText('inventory.selection.actions') ? 'inventory.selection.actions' : 'collections.addSelected.title')
+  for (const name of [actions, t('inventory.selection.stop')]) {
     await toolbar(page).getByRole('button', { name }).click({ trial: true })
   }
   await page.setViewportSize({ width: 1280, height: 720 })
@@ -68,7 +70,7 @@ test('add the selected entries of an area to a collection', async ({ page }) => 
   await page.getByRole('searchbox').fill('drill')
   await expect(toolbar(page).getByRole('status')).toHaveText(count(2))
 
-  await toolbar(page).getByRole('button', { name: t('collections.addSelected.title') }).click()
+  await runSelectionAction(page, t('collections.addSelected.title'))
   const dialog = page.getByRole('dialog')
   await dialog.locator('select').selectOption({ label: `Workshop ${id}` })
   await expectFitsOnBoth(page)

@@ -3,7 +3,7 @@ import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { appDirectory, has, hasText, locale, t } from '../support.ts'
 import { Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnBoth } from './helpers.ts'
+import { button, expectFitsOnBoth, openSelectionAction, selectionBar } from './helpers.ts'
 
 // The modules come from build-catalog.py. start-backend.ts serves the catalog and restarts the backend like the container.
 const text = (key: string, values?: Record<string, string>) => t(`settings.admin.externalModules.${key}`, values)
@@ -280,10 +280,9 @@ test('external modules can have list actions and public pages', async ({ page, b
     await page.goto(`/app/areas/${area}`)
     await button(page, 'inventory.selection.start').click()
     await page.getByRole('checkbox', { name: 'Chosen drill' }).click()
-    const toolbar = page.getByRole('toolbar', { name: t('inventory.selection.label') })
-    // Only the module that lists "list-actions" has a button.
-    await expect(toolbar.getByRole('button', { name: 'Show the chosen' })).toHaveCount(1)
-    await toolbar.getByRole('button', { name: 'Show the chosen' }).click()
+    const toolbar = selectionBar(page)
+    // Only the module that lists "list-actions" has an action.
+    await (await openSelectionAction(page, 'Show the chosen')).click()
     await expect(page.getByRole('dialog')).toContainText('Chosen drill')
     await page.keyboard.press('Escape')
     await expect(toolbar).toHaveCount(0)

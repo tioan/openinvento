@@ -211,3 +211,23 @@ export async function createChecklist(page: Page, kind: 'lend' | 'return', entry
   await expect(section.locator('form')).toHaveCount(0)
   await expect(section.getByText(question)).toBeVisible()
 }
+
+export const selectionBar = (page: Page) => page.getByRole('toolbar', { name: t('inventory.selection.label') })
+
+/** The action for selected entries: a button of the bar, or an item of its menu or, on a phone, of its sheet. */
+export async function openSelectionAction(page: Page, name: string) {
+  const bar = selectionBar(page)
+  // The bar can still switch between both after a resize.
+  const menus = ['inventory.selection.more', 'inventory.selection.actions'].filter(hasText).map((key) => t(key))
+  const entry = menus.reduce(
+    (found, menu) => found.or(bar.getByRole('button', { name: menu, exact: true })),
+    bar.getByRole('button', { name, exact: true }),
+  )
+  await expect(entry.first()).toBeVisible()
+  const direct = bar.getByRole('button', { name, exact: true })
+  if (await direct.isVisible()) return direct
+  await entry.last().click()
+  return page.getByRole('menuitem', { name }).or(page.getByRole('dialog').getByRole('button', { name })).first()
+}
+
+export const runSelectionAction = async (page: Page, name: string) => (await openSelectionAction(page, name)).click()
