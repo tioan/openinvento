@@ -223,11 +223,14 @@ export async function openSelectionAction(page: Page, name: string) {
     (found, menu) => found.or(bar.getByRole('button', { name: menu, exact: true })),
     bar.getByRole('button', { name, exact: true }),
   )
-  await expect(entry.first()).toBeVisible()
   const direct = bar.getByRole('button', { name, exact: true })
-  if (await direct.isVisible()) return direct
-  await entry.last().click()
-  return page.getByRole('menuitem', { name }).or(page.getByRole('dialog').getByRole('button', { name })).first()
+  const inMenu = page.getByRole('menuitem', { name }).or(page.getByRole('dialog').getByRole('button', { name })).first()
+  await expect(async () => {
+    if (await direct.isVisible() || await inMenu.isVisible()) return
+    await entry.last().click({ timeout: 1000 })
+    await expect(inMenu).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 10_000 })
+  return await direct.isVisible() ? direct : inMenu
 }
 
 export const runSelectionAction = async (page: Page, name: string) => (await openSelectionAction(page, name)).click()
