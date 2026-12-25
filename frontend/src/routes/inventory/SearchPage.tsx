@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from "react"
+import { useEffect, useId, useState, type ComponentProps, type FormEvent, type ReactNode } from "react"
 import { BookmarkIcon, DownloadIcon, LoaderCircle, Search, SlidersHorizontalIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router"
@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from "react-router"
 import FilterFields from "@/components/filtered-list/FilterFields"
 import ShowMore from "@/components/filtered-list/ShowMore"
 import { FILTER_PARAMS, writeFilters, type FilterOption, type FilterParam, type Filters } from "@/components/filtered-list/filters"
+import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { ColumnChooser, EntryTable } from "@/components/inventory/EntryTable"
 import MoreFilters from "@/components/inventory/MoreFilters"
 import { SavedFilterDialog } from "@/components/inventory/SavedFilterDialog"
@@ -19,7 +20,7 @@ import { entryListClass } from "@/hooks/use-inventory-view-mode"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useTableColumns } from "@/hooks/use-table-columns"
 import BaseScreen from "@/layouts/BaseScreen"
-import { inventoryApi, type SearchResult } from "@/utils/api/inventory"
+import { inventoryApi, setSelectedInventory, type SearchResult } from "@/utils/api/inventory"
 import { ALL_INVENTORIES, API_NAMES, isSearch, moreFilters, removeMoreFilters, searchRequest, searchView, type SearchView } from "@/utils/entry-search"
 import { openInventoryOfEntry } from "@/utils/scan-code"
 import { queryToSave } from "@/utils/saved-filters"
@@ -65,7 +66,7 @@ export default function SearchPage() {
   const savedIn = inventory === ALL_INVENTORIES ? selectedInventoryUuid : inventory
 
   const request = inventory === null ? null : searchRequest(searchParams, inventory, columns)
-  const { found, error, loading, loadMore } = useEntrySearch(request)
+  const { found, error, loading, loadMore, loadAll } = useEntrySearch(request)
   const options = Object.fromEntries(
     FILTER_PARAMS.map((param) => [param, found?.filters[API_NAMES[param]] ?? []]),
   ) as Record<FilterParam, FilterOption[]>
@@ -209,30 +210,43 @@ export default function SearchPage() {
           <div id={moreId} hidden={!moreOpen}>
             {moreOpen && inventory && <MoreFilters params={searchParams} inventory={inventory} inventories={inventories} types={found.filters.type} onChange={change} />}
           </div>
-          {found.results.length === 0 ? (
-            <p className="mt-4 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
-          ) : table ? (
-            <div className={`min-w-0 transition-opacity ${loading ? "opacity-60" : ""}`}>
-              <EntryTable
-                entries={found.results} columns={columns} fields={fieldColumns} sort={searchParams.get("sort") ?? ""} onOpen={(entry) => void open(entry)}
-                onSort={(sort) => change((params) => { if (sort) params.set("sort", sort); else params.delete("sort") })}
-              />
-            </div>
-          ) : (
-            <ul className={`${entryListClass(view)} transition-opacity ${loading ? "opacity-60" : ""}`}>
-              {found.results.map((entry) => (
-                <li key={entry.uuid} className="min-w-0">
-                  <ResultCard
-                    entry={entry} view={view} onOpen={() => void open(entry)}
-                    inventoryName={inventory === ALL_INVENTORIES ? inventories.find(({ uuid }) => uuid === entry.inventory)?.name : undefined}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-          {!loading && !error && found.results.length < found.count && (
-            <ShowMore key={`${found.request} ${found.results.length}`} onMore={loadMore} />
-          )}
+          {/* The actions work with the places, tags and fields of the open inventory. */}
+          {inventory !== selectedInventoryUuid && found.count > 0 && <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {t(inventory === ALL_INVENTORIES ? "search.selection.all" : "search.selection.other")}
+            {inventory && inventory !== ALL_INVENTORIES && (
+              <Button type="button" variant="outline" size="sm" onClick={() => {
+                setSelectedInventory(inventory)
+                // The mounted layout only loads the selected inventory on load, like the inventory switcher.
+                window.location.reload()
+              }}>{t("search.selection.open", { name: inventories.find(({ uuid }) => uuid === inventory)?.name })}</Button>
+            )}
+          </p>}
+          <Results key={inventory} entries={found.results} selection={inventory === selectedInventoryUuid ? { count: found.count, loadAll } : null}>
+            {found.results.length === 0 ? (
+              <p className="mt-4 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
+            ) : table ? (
+              <div className={`min-w-0 transition-opacity ${loading ? "opacity-60" : ""}`}>
+                <EntryTable
+                  entries={found.results} columns={columns} fields={fieldColumns} sort={searchParams.get("sort") ?? ""} onOpen={(entry) => void open(entry)}
+                  onSort={(sort) => change((params) => { if (sort) params.set("sort", sort); else params.delete("sort") })}
+                />
+              </div>
+            ) : (
+              <ul className={`${entryListClass(view)} transition-opacity ${loading ? "opacity-60" : ""}`}>
+                {found.results.map((entry) => (
+                  <li key={entry.uuid} className="min-w-0">
+                    <ResultCard
+                      entry={entry} view={view} onOpen={() => void open(entry)}
+                      inventoryName={inventory === ALL_INVENTORIES ? inventories.find(({ uuid }) => uuid === entry.inventory)?.name : undefined}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!loading && !error && found.results.length < found.count && (
+              <ShowMore key={`${found.request} ${found.results.length}`} onMore={loadMore} />
+            )}
+          </Results>
         </div>
       )}
       {saving && savedIn && (
@@ -242,6 +256,15 @@ export default function SearchPage() {
         />
       )}
     </BaseScreen>
+  )
+}
+
+/** The results, which can be selected if they are of the open inventory. */
+function Results({ entries, selection, children }: { entries: SearchResult[]; selection: ComponentProps<typeof EntrySelection>["found"] | null; children: ReactNode }) {
+  return (
+    <div className="grid min-w-0 justify-items-stretch gap-6">
+      {selection ? <EntrySelection entries={entries} found={selection}>{children}</EntrySelection> : children}
+    </div>
   )
 }
 
@@ -262,5 +285,5 @@ function ResultCard({ entry, view, inventoryName, onOpen }: { entry: SearchResul
     return <ArticleCard uuid={entry.uuid} viewMode={view} name={entry.name} subtitle={subtitle} articleIcon={entry.icon} articleImage={entry.image} onOpen={onOpen} />
   }
   const Card = { area: AreaCard, shelf: ShelfCard, box: BoxCard }[entry.type]
-  return <Card viewMode={view} name={entry.name} subtitle={subtitle} onOpen={onOpen} />
+  return <Card uuid={entry.uuid} viewMode={view} name={entry.name} subtitle={subtitle} onOpen={onOpen} />
 }
