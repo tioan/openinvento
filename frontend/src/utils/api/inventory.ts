@@ -588,8 +588,8 @@ export const inventoryApi = {
   getMCPTokens: (inventory: string) => fetchData<MCPToken[]>(`/api/mcp/inventories/${inventory}/tokens/`),
   createMCPToken: (inventory: string, name: string) => postData<MCPToken>(`/api/mcp/inventories/${inventory}/tokens/`, { name }),
   deleteMCPToken: (inventory: string, token: number) => deleteData<void>(`/api/mcp/inventories/${inventory}/tokens/${token}/`),
-  deleteInventory: (inventory: string) =>
-    deleteData<void>(`/api/inventories/${inventory}/`),
+  deleteInventory: (inventory: string, queryParams?: Record<string, unknown>) =>
+    deleteData<void>(`/api/inventories/${inventory}/`, queryParams),
   deletePiece: (uuid: string) => deleteData<void>(`/api/pieces/${uuid}/`),
   deleteThirdPartyProvider: (uuid: string) =>
     deleteData<void>(`/api/third-party-providers/${uuid}/`),
@@ -703,8 +703,8 @@ export const inventoryApi = {
     deleteData<void>(`${entryEndpoint(kind)}${uuid}/`, queryParams),
   removeArticleAttachment: (id: number) =>
     deleteData<void>(`/api/article-attachments/?id=${id}`),
-  removeMember: (inventory: string, userUuid: string) =>
-    deleteData<void>(`/api/inventories/${inventory}/members/${userUuid}/`),
+  removeMember: (inventory: string, userUuid: string, queryParams?: Record<string, unknown>) =>
+    deleteData<void>(`/api/inventories/${inventory}/members/${userUuid}/`, queryParams),
   changeArticleAttachment: (id: number, changes: { name: string; kind: AttachmentKind }) =>
     patchData<ArticleAttachment>(`/api/article-attachments/?id=${id}`, changes),
   addArticleLink: (entry: string, link: { link: string; name: string; kind: AttachmentKind }) =>

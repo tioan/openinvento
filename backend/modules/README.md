@@ -347,6 +347,36 @@ held_for_buyers([entry.pk])  # {entry.pk: 2}, empty if nothing is held
 Sales answers through `register_holds_provider()`, and only while it is enabled.
 Loans counts these pieces as taken from today on without an end.
 
+## Entries that are still in use
+
+What a module stores about an entry is deleted with it, like its loans. A module that keeps promises or open matters
+there says so, and whoever deletes the entry gets the names first and has to confirm it:
+
+```python
+from modules.entry_uses import EntryUse, register_entry_uses_provider
+
+
+def uses(entry_ids):
+    return {EntryUse.LENT: ids_of_those_that_are_lent_out(entry_ids)}
+
+
+register_entry_uses_provider("mymodule", uses)  # in ready()
+```
+
+There are four uses: `lent`, `reserved`, `problem` (returned with an open one) and `held` (for buyers). The provider is
+only called while the module is enabled, gets many ids at once and must not need a query for each of them. A module
+that needs this lists `entry-uses` under `requires`.
+
+Code that deletes entries calls `delete_entries(ids, include_busy=False)` from `inventory/deleting.py` instead of
+`delete()`. It deletes the contents too, and refuses with `entries_in_use` if one of them is in use:
+
+```json
+{"code": "entries_in_use", "params": {"uses": {"lent": {"count": 1, "entries": [{"uuid": "...", "name": "Drill"}]}}}}
+```
+
+Each use lists 20 names at most, `count` is the full number. `include_busy` confirms it. An entry in use never moves to
+another inventory (`entry_in_use_cant_move`).
+
 ## Pieces that were sold
 
 A module that records why recorded pieces are gone asks which of them were sold:

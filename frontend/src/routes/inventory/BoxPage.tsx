@@ -25,6 +25,7 @@ import { EntryPhotos } from "@/components/inventory/entry-photos"
 import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
 
 // The server decides whether the stock is low (field low_stock), the same rule as for the notifications.
 function getLowStockBadge(article: Article, label: string) {
@@ -142,7 +143,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   async function remove(article: Article) {
     if (!window.confirm(t("boxes.confirmDelete", { name: article.name }))) return
     try {
-      await inventoryApi.remove("articles", article.uuid)
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove("articles", article.uuid, confirmed))) return
       await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     } catch (reason) {

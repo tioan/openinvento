@@ -42,6 +42,7 @@ import { SettingsMenu } from "@/components/settings/SettingsMenu"
 import { ModuleSettingsForm } from "@/components/settings/ModuleSettingsForm"
 import { getModulesUsing, getModulesWithInventorySettings, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 import { getSettingPageRegistrations } from "@/slots/slot-manager"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
 
 export default function InventorySettingsPage() {
   const { t } = useTranslation()
@@ -264,7 +265,7 @@ export default function InventorySettingsPage() {
     setSaving(true)
     try {
       const inventoryUuid = membership.inventory.uuid
-      await inventoryApi.removeMember(inventoryUuid, user.uuid)
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.removeMember(inventoryUuid, user.uuid, confirmed))) return
       if (leaves) {
         setAvailableInventories(getAvailableInventories().filter((inventory) => inventory.uuid !== inventoryUuid))
         navigate("/app/dashboard", { replace: true })
@@ -282,7 +283,10 @@ export default function InventorySettingsPage() {
     if (!membership || !window.confirm(t("settings.inventory.deleteConfirm", { name: membership.inventory.name }))) return
     setSaving(true)
     try {
-      await inventoryApi.deleteInventory(membership.inventory.uuid)
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.deleteInventory(membership.inventory.uuid, confirmed))) {
+        setSaving(false)
+        return
+      }
       clearSelectedInventory()
       navigate("/app/dashboard", { replace: true })
     } catch (reason) {

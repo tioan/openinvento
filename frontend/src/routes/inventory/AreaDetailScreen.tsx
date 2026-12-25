@@ -32,6 +32,7 @@ import { EntryFields } from "@/components/inventory/entry-fields"
 import { EntryPhotos } from "@/components/inventory/entry-photos"
 import Slot from "@/slots/Slot"
 import { useCan } from "@/hooks/use-can"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
 
 type CreateKind = "box" | "shelf"
 
@@ -168,7 +169,7 @@ export default function AreaDetailScreen() {
   async function remove(kind: "articles" | "boxes" | "shelves", uuid: string, name: string) {
     if (!window.confirm(t("areas.detail.confirmDelete", { name }))) return
     try {
-      await inventoryApi.remove(kind, uuid)
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove(kind, uuid, confirmed))) return
       await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     } catch (reason) {

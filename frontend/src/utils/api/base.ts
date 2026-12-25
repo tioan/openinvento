@@ -111,6 +111,7 @@ function getRoleMessage(payload: unknown) {
   if (!payload || typeof payload !== "object") return null
   const { code, params } = payload as { code?: unknown; params?: { required?: string } }
   if (code === "last_inventory_admin") return i18n.t("apiErrors.lastInventoryAdmin")
+  if (code === "entry_in_use_cant_move") return i18n.t("apiErrors.entryInUseCantMove")
   if (code === "managed_role_forbidden") return i18n.t("apiErrors.managedRoleForbidden")
   if (code !== "role_insufficient") return null
   window.dispatchEvent(new Event(ROLE_REFUSED_EVENT))

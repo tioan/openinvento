@@ -40,7 +40,8 @@
     "tooManyRequestsIn": "Zu viele Anfragen. Versuche es in {{seconds}} Sekunden erneut.",
     "roleInsufficient": "Deine Rolle erlaubt das nicht. Nötig ist: {{role}}.",
     "lastInventoryAdmin": "Das Inventar braucht mindestens einen Admin, solange es weitere Mitglieder hat. Mach zuerst jemand anderen zum Admin.",
-    "managedRoleForbidden": "Die Rolle dieses Mitglieds kommt aus einer Single-Sign-on-Gruppe. Ändere die Gruppen beim Identitätsanbieter."
+    "managedRoleForbidden": "Die Rolle dieses Mitglieds kommt aus einer Single-Sign-on-Gruppe. Ändere die Gruppen beim Identitätsanbieter.",
+    "entryInUseCantMove": "Das kann nicht in ein anderes Inventar umziehen, solange es verliehen, reserviert oder für Käufer zurückgelegt ist oder ein offenes Problem hat."
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -823,6 +824,15 @@
     "transfer": "Weitergeben an",
     "transferButton": "Weitergeben",
     "transferConfirm": "Kollektion an {{name}} weitergeben? Du bist dann nicht mehr ihr Besitzer."
+  },
+  "deleteInUse": {
+    "title": "Davon ist noch etwas in Gebrauch:",
+    "lent": "Verliehen: {{names}}",
+    "reserved": "Reserviert: {{names}}",
+    "problem": "Mit offenem Problem zurückgekommen: {{names}}",
+    "held": "Für Käufer zurückgelegt: {{names}}",
+    "andMore": "{{names}} und {{number}} weitere",
+    "confirm": "Beim Löschen verschwinden auch die Ausleihen, Reservierungen und alles andere dazu. Trotzdem löschen?"
   },
   "dashboard": {
     "addArticle": "Artikel hinzufügen",

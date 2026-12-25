@@ -14,6 +14,7 @@ from account_auth.roles import inventories_for, require
 from openinvento.api_errors import ApiError, api_error, field_error
 
 from .barcodes import BarcodeKind, detect_kind, is_valid, normalize
+from .deleting import require_unused
 from .entry_events import (
     entry_changes_by,
     publish_entry_created,
@@ -350,8 +351,13 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         }
         with (
             entry_changes_by(self._user()),
+            locked_entries([instance.pk]) as locked,
             track_entry_changes(instance, [name for name, given in compared.items() if given]),
         ):
+            # Not instance.inventory: validate() has already set the new one there.
+            stored = locked[instance.pk].inventory
+            if validated_data.get("inventory", stored) != stored:
+                require_unused([instance.pk], ApiError.ENTRY_IN_USE_CANT_MOVE)
             if gone_pieces:
                 with locked_entries([instance.pk]) as entries:
                     stored = entries[instance.pk]

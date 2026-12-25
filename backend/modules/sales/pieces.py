@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from inventory.models import Piece
 from modules import lending
+from modules.entry_uses import EntryUse
 
 from .models import Hold, HoldItem, Offer, SalePiece
 
@@ -21,6 +22,11 @@ def held_for_buyers(entry_ids):
     for pk, pieces in in_kits.order_by().values_list("entry").annotate(pieces=Sum(F("quantity") * F("hold__quantity"))):
         held[pk] = held.get(pk, 0) + pieces
     return {pk: pieces for pk, pieces in held.items() if pieces}
+
+
+def entry_uses(entry_ids):
+    """Answers modules/entry_uses.py."""
+    return {EntryUse.HELD: set(held_for_buyers(entry_ids))}
 
 
 def sold_pieces(piece_ids):

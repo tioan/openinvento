@@ -515,6 +515,15 @@
     "prefixShared": "También lo usa: {{names}}. Funciona, pero entonces el prefijo no distingue estas categorías.",
     "title": "Categorías y campos"
   },
+  "deleteInUse": {
+    "title": "Una parte todavía está en uso:",
+    "lent": "Prestado: {{names}}",
+    "reserved": "Reservado: {{names}}",
+    "problem": "Devuelto con un problema sin resolver: {{names}}",
+    "held": "Apartado para compradores: {{names}}",
+    "andMore": "{{names}} y {{number}} más",
+    "confirm": "Al eliminarlo, también desaparecen los préstamos, las reservas y todo lo relacionado. ¿Eliminar de todos modos?"
+  },
   "dashboard": {
     "addArticle": "Añadir un artículo",
     "addArticleDescription": "Guarda algo nuevo en tu inventario.",
@@ -3641,7 +3650,8 @@
     "tooManyRequestsIn": "Demasiadas solicitudes. Inténtalo de nuevo en {{seconds}} segundos.",
     "roleInsufficient": "Tu rol no lo permite. Hace falta: {{role}}.",
     "lastInventoryAdmin": "El inventario necesita al menos un administrador mientras tenga otros miembros. Nombra primero a otra persona.",
-    "managedRoleForbidden": "El rol de este miembro procede de un grupo de inicio de sesión único. Cambia los grupos en el proveedor de identidad."
+    "managedRoleForbidden": "El rol de este miembro procede de un grupo de inicio de sesión único. Cambia los grupos en el proveedor de identidad.",
+    "entryInUseCantMove": "No se puede mover a otro inventario mientras esté prestado, reservado, apartado para un comprador o tenga un problema sin resolver."
   },
   "inventoryMove": {
     "errors": {

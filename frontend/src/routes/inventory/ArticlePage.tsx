@@ -34,6 +34,7 @@ import { pieceErrorMessage, piecesInStock, SERIAL_NUMBER_KEY } from "@/utils/pie
 import { getBoxOptions } from "@/utils/boxes"
 import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
 
 // A link can lead from one article to another. The key starts over then, because the form keeps its values otherwise.
 export default function ArticlePage() {
@@ -377,7 +378,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   async function remove() {
     if (!article || !window.confirm(t("articles.page.confirmDelete", { name: article.name }))) return;
     try {
-      await inventoryApi.remove("articles", article.uuid); 
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove("articles", article.uuid, confirmed))) return
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
       removeFavorite(`article:${article.uuid}`); 
       setUnsavedChanges(false)

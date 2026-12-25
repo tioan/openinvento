@@ -10,6 +10,7 @@ import { isFavorite, toggleFavorite, type Favorite } from "@/utils/favorites"
 import { useTranslation } from "react-i18next"
 import { useCan } from "@/hooks/use-can"
 import { dismissNotification, getNotificationsOnce, type Notification } from "@/utils/api/notifications"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
 
 type PageEntity = { uuid: string; name: string; identifier: string; kind: "areas" | "shelves" | "boxes" }
 
@@ -116,7 +117,7 @@ export function NavActions() {
     if (!entity || !window.confirm(t("navActions.confirmDelete", { name: entity.name }))) return
     setError("")
     try {
-      await inventoryApi.remove(entity.kind, entity.uuid)
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove(entity.kind, entity.uuid, confirmed))) return
       navigate("/app/areas", { replace: true })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("navActions.errors.delete"))

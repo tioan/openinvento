@@ -114,6 +114,9 @@ class ApiError(Enum):
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")
     MANAGED_ROLE_FORBIDDEN = (403, "The role of this member comes from a single sign-on group.")
     FILE_TOO_LARGE = (400, "The file is too large.")
+    # With the names in params["uses"], see inventory/deleting.py.
+    ENTRIES_IN_USE = (409, "Nothing was deleted, because this is still in use.")
+    ENTRY_IN_USE_CANT_MOVE = (409, "This can't move to another inventory, because it is still in use.")
 
     # Loans and reservations
     ENTRY_NOT_AVAILABLE = (409, "The item is not available in this period.")

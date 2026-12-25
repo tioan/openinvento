@@ -70,6 +70,7 @@ from .code_utils import (
     scan_base_url,
 )
 from .contents_list import CONTAINER_TYPES, PAGE_SIZES, generate_contents_pdf
+from .deleting import delete_entries, delete_inventory
 from .duplicate import duplicate_article
 from .entry_columns import column_values, entries_csv, is_column, sort_by_column
 from .entry_events import (
@@ -367,7 +368,7 @@ class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIV
 
             # A managed inventory keeps its data without members, like after the sync removed the last one.
             if not inventory.oidc_managed and not inventory.memberships.exists():
-                inventory.delete()
+                delete_inventory(inventory, include_busy=query_flag(request, "include_busy"))
                 return Response({"message": "Inventory deleted as it has no remaining members."}, status=204)
         return Response(status=204)
 
@@ -406,7 +407,7 @@ class InventoryManageView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
         # Its members come and go with their groups, so none of them can delete it for all others.
         if inventory.oidc_managed and not is_instance_admin(request.user):
             raise api_error(ApiError.INSTANCE_ADMIN_REQUIRED, "Only instance administrators can delete an inventory managed by single sign-on.")
-        inventory.delete()
+        delete_inventory(inventory, include_busy=query_flag(request, "include_busy"))
         return Response(status=204)
 
 class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
@@ -455,6 +456,11 @@ class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
         return Response(result)
 
 # endregion Inventory Settings/ Management Views
+
+
+def query_flag(request, name):
+    """An optional boolean in the address that is off by default."""
+    return request.query_params.get(name, "false").lower() in ("true", "1", "on")
 
 
 class DashboardView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
@@ -525,13 +531,15 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
+        """The contents of a box move up unless ``delete_contents`` is set, those of areas and shelves always go.
+
+        If something of it is lent out, reserved or held, it takes ``include_busy`` as well (see deleting.py).
+        """
         instance = self.get_object()
-        if instance.type == "box":
-            delete_contents = request.query_params.get("delete_contents", "false").lower() in ("true", "1", "on")
-            if not delete_contents:
-                self._move_contents_up(instance)
+        if instance.type == "box" and not query_flag(request, "delete_contents"):
+            self._move_contents_up(instance)
         with entry_changes_by(request.user):
-            self.perform_destroy(instance)
+            delete_entries([instance.pk], include_busy=query_flag(request, "include_busy"))
         return Response(status=204)
 
     def _move_contents_up(self, box):

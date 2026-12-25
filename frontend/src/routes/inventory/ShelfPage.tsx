@@ -21,6 +21,7 @@ import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view
 import Slot from "@/slots/Slot"
 import { inventoryApi, type Area, type Article, type Box, type Shelf } from "@/utils/api/inventory"
 import { getBoxSummary } from "@/utils/boxes"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
 
 // The server decides whether the stock is low (field low_stock), the same rule as for the notifications.
 function getLowStockBadge(article: Article, label: string) {
@@ -95,7 +96,7 @@ export default function ShelfPage() {
   async function remove(article: Article) {
     if (!window.confirm(t("areas.detail.confirmDelete", { name: article.name }))) return
     try {
-      await inventoryApi.remove("articles", article.uuid)
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove("articles", article.uuid, confirmed))) return
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("areas.detail.errors.delete"))

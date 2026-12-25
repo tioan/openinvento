@@ -40,7 +40,8 @@
     "tooManyRequestsIn": "Too many requests. Try again in {{seconds}} seconds.",
     "roleInsufficient": "Your role doesn't allow this. It needs {{role}}.",
     "lastInventoryAdmin": "The inventory needs at least one Admin while it has other members. Make somebody else Admin first.",
-    "managedRoleForbidden": "The role of this member comes from a single sign-on group. Change the groups at the identity provider."
+    "managedRoleForbidden": "The role of this member comes from a single sign-on group. Change the groups at the identity provider.",
+    "entryInUseCantMove": "This can't move to another inventory while it is lent out, reserved, held for a buyer or has an open problem."
   },
   "areas": {
     "areaName": "Area name",
@@ -823,6 +824,15 @@
     "transfer": "Pass on to",
     "transferButton": "Pass on",
     "transferConfirm": "Pass the collection on to {{name}}? You won't be its owner any more."
+  },
+  "deleteInUse": {
+    "title": "Some of this is still in use:",
+    "lent": "Lent out: {{names}}",
+    "reserved": "Reserved: {{names}}",
+    "problem": "Returned with an open problem: {{names}}",
+    "held": "Held for buyers: {{names}}",
+    "andMore": "{{names}} and {{number}} more",
+    "confirm": "If you delete it, the loans, reservations and everything else about it are gone as well. Delete anyway?"
   },
   "dashboard": {
     "addArticle": "Add an article",

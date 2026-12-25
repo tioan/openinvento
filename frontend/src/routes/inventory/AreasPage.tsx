@@ -14,6 +14,7 @@ import { useEntryListFilter } from "@/hooks/use-entry-list-filter"
 import { useCan } from "@/hooks/use-can"
 import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
 
 export default function AreasPage() {
   const { t } = useTranslation()
@@ -61,7 +62,7 @@ export default function AreasPage() {
   async function remove(area: Area) {
     if (!window.confirm(t("areas.confirmDelete", { name: area.name }))) return
     try {
-      await inventoryApi.remove("areas", area.uuid)
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove("areas", area.uuid, confirmed))) return
       await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     }
@@ -70,7 +71,7 @@ export default function AreasPage() {
   async function removeArticle(article: Article) {
     if (!window.confirm(t("areas.detail.confirmDelete", { name: article.name }))) return
     try {
-      await inventoryApi.remove("articles", article.uuid)
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove("articles", article.uuid, confirmed))) return
       await load()
     }
     catch (reason) { setError(reason instanceof Error ? reason.message : t("areas.errors.delete")) }

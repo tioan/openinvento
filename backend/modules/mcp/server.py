@@ -128,8 +128,12 @@ def create_server(token):
         return await run_tool("change_stock", {"identifier": identifier, "change": change})
 
     @tool
-    async def delete_entry(identifier: str) -> dict:
-        """Delete an entry and its descendants. This action cannot be undone."""
-        return await run_tool("delete_entry", {"identifier": identifier})
+    async def delete_entry(identifier: str, include_busy: bool = False) -> dict:
+        """Delete an entry and its descendants. This action cannot be undone.
+
+        Refused if something of it is lent out, reserved, returned with an open problem or held for buyers. Then tell the
+        user what the error names, and only set include_busy after the user agreed to lose that too.
+        """
+        return await run_tool("delete_entry", {"identifier": identifier, "include_busy": include_busy})
 
     return server

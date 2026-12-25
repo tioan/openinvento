@@ -515,6 +515,15 @@
     "prefixShared": "Également utilisé par : {{names}}. C’est possible, mais le préfixe ne distingue alors plus ces catégories.",
     "title": "Catégories et champs"
   },
+  "deleteInUse": {
+    "title": "Une partie est encore utilisée :",
+    "lent": "Prêté : {{names}}",
+    "reserved": "Réservé : {{names}}",
+    "problem": "Revenu avec un problème non résolu : {{names}}",
+    "held": "Mis de côté pour des acheteurs : {{names}}",
+    "andMore": "{{names}} et {{number}} de plus",
+    "confirm": "La suppression efface aussi les prêts, les réservations et tout ce qui s’y rapporte. Supprimer quand même ?"
+  },
   "dashboard": {
     "addArticle": "Ajouter un article",
     "addArticleDescription": "Enregistrer un nouvel élément dans votre inventaire.",
@@ -3641,7 +3650,8 @@
     "tooManyRequestsIn": "Trop de requêtes. Réessayez dans {{seconds}} secondes.",
     "roleInsufficient": "Votre rôle ne le permet pas. Il faut : {{role}}.",
     "lastInventoryAdmin": "L'inventaire a besoin d'au moins un administrateur tant qu'il a d'autres membres. Nommez d'abord quelqu'un d'autre.",
-    "managedRoleForbidden": "Le rôle de ce membre provient d’un groupe d’authentification unique. Modifiez les groupes chez le fournisseur d’identité."
+    "managedRoleForbidden": "Le rôle de ce membre provient d’un groupe d’authentification unique. Modifiez les groupes chez le fournisseur d’identité.",
+    "entryInUseCantMove": "Impossible de déplacer cet élément vers un autre inventaire tant qu’il est prêté, réservé, mis de côté pour un acheteur ou qu’il a un problème non résolu."
   },
   "inventoryMove": {
     "errors": {

@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from account_auth.roles import may, require
+from inventory.deleting import delete_entries
 from inventory.entry_events import entry_changes_by
 from inventory.models import ArticleCategory, InventoryEntry, Tag
 from inventory.pieces import locked_entries
@@ -76,7 +77,7 @@ def inventory_tool_specs():
         _create_entries_tool_spec(),
         {"type": "function", "function": {"name": "update_entry", "description": "Update an existing entry.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "name": {"type": "string"}, "parent": {"type": "string", "description": "UUID or printed identifier of an existing location, as returned by search_entries."}, "description": {"type": "string"}, "quantity": {"type": "integer"}, "stock_tracking": {"type": "boolean"}}, "required": ["identifier"]}}},
         {"type": "function", "function": {"name": "change_stock", "description": "Take pieces of an article out of the stock or add some. change is relative: -2 takes two, 3 adds three. Use this instead of update_entry when the user takes, uses, adds or refills something; use update_entry with quantity only for a counted total. Refused if there are not that many.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "change": {"type": "integer"}}, "required": ["identifier", "change"]}}},
-        {"type": "function", "function": {"name": "delete_entry", "description": "Delete an entry and all descendants. Confirm with the user before calling.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}}, "required": ["identifier"]}}},
+        {"type": "function", "function": {"name": "delete_entry", "description": "Delete an entry and all descendants. Confirm with the user before calling. Refused if something of it is lent out, reserved, returned with an open problem or held for buyers: then tell the user what the error names, and only call it again with include_busy after the user agreed to lose that too.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "include_busy": {"type": "boolean"}}, "required": ["identifier"]}}},
     ]
 
 
@@ -271,7 +272,7 @@ def _execute_inventory_tool(inventory, user, name, arguments):
         item = find_entry(str(args.get("identifier", "")))
         item_name = item.name
         with entry_changes_by(user):
-            item.delete()
+            delete_entries([item.pk], include_busy=args.get("include_busy") is True)
         return {"deleted": True, "name": item_name}
     if name == "update_entry":
         item = find_entry(str(args.get("identifier", "")))
