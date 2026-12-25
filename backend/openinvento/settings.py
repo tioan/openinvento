@@ -448,6 +448,14 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': DATABASE_PATH,
+        'OPTIONS': {
+            # Several processes write to the database. If a transaction reads first and wants to write while another one
+            # does, SQLite refuses at once with "database is locked", whatever the timeout. IMMEDIATE takes the write
+            # lock at the start, where waiting for the others is possible.
+            'transaction_mode': 'IMMEDIATE',
+            # Seconds to wait for the lock, instead of 5.
+            'timeout': 20,
+        },
     }
 }
 
