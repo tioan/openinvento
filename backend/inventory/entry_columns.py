@@ -4,6 +4,9 @@ import csv
 import io
 import re
 
+from django.http import HttpResponse
+from django.utils import timezone
+
 from .entry_filters import is_number
 from .models import Barcode, InventoryEntry
 from .search import sort_key, visible_field_values
@@ -108,3 +111,10 @@ def entries_csv(entries, ids, columns):
         writer.writerow([cell(values[column].get(pk)) for column in columns])
     # With a byte order mark, spreadsheets read the letters right.
     return output.getvalue().encode("utf-8-sig")
+
+
+def csv_response(entries, ids, columns):
+    """The table as a download."""
+    response = HttpResponse(entries_csv(entries, ids, columns), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="entries-{timezone.localdate().isoformat()}.csv"'
+    return response
