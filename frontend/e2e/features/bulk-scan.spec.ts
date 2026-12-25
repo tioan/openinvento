@@ -114,6 +114,8 @@ test('codes that fit nothing here, or several entries', async ({ page }) => {
   await expect(rows(page)).toHaveCount(1)
   await expect(checkbox(page, 'Blue pen')).toBeChecked()
   await club.remove()
+  // Other tests take the first inventory of the list.
+  await call(page, 'DELETE', `/api/inventories/${other.uuid}/?include_busy=true`)
 })
 
 test.describe('camera', () => {

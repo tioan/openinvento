@@ -132,6 +132,8 @@ test('only in the open inventory', async ({ page }) => {
       for (const [key, value] of Object.entries(localStorage)) if (/^[0-9a-f-]{36}$/.test(value)) localStorage.setItem(key, home)
     }, fixtures.inventory)
     await cellar.remove()
+    // Other tests take the first inventory of the list.
+    await call(page, 'DELETE', `/api/inventories/${other.uuid}/?include_busy=true`)
   }
 })
 
