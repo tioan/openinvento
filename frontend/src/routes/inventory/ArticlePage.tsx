@@ -63,6 +63,8 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const [removedGlobalFieldIds, setRemovedGlobalFieldIds] = useState<Set<string>>(new Set())
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
+  // Scaling down a photo takes a moment. Saving meanwhile would leave it out.
+  const [preparingPhoto, setPreparingPhoto] = useState(false)
   const [duplicateOpen, setDuplicateOpen] = useState(false)
   const [templateOpen, setTemplateOpen] = useState(false)
   const [stockTracking, setStockTracking] = useState(false)
@@ -328,6 +330,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   async function chooseImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
+    setPreparingPhoto(true)
     try {
       const compressed = await compressArticleImage(file)
       setImage(compressed)
@@ -337,6 +340,8 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("imageUpload.processError"))
       event.target.value = ""
+    } finally {
+      setPreparingPhoto(false)
     }
   }
 
@@ -717,7 +722,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
         <EntryHistoryCard entryUuid={article.uuid} createdAt={article.created_at} updatedAt={article.updated_at} className="mt-4" />
       </div>
       {canEdit ? (
-        <SaveBar form="article-details-form" saving={saving} error={error}>
+        <SaveBar form="article-details-form" saving={saving || preparingPhoto} error={error}>
           {saving ? t("articles.page.saving") : t("articles.page.saveChanges")}
         </SaveBar>
       ) : error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
