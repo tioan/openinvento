@@ -73,6 +73,8 @@ export default function ArticleCreateScreen() {
   const formRef = useRef<HTMLFormElement>(null)
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
+  // Scaling down a photo takes a moment. Saving meanwhile would leave it out.
+  const [preparingPhoto, setPreparingPhoto] = useState(false)
 
   useEffect(() => {
     void (async () => {
@@ -261,6 +263,7 @@ export default function ArticleCreateScreen() {
   async function chooseImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
+    setPreparingPhoto(true)
     try {
       const compressed = await compressArticleImage(file)
       setImage(compressed)
@@ -269,6 +272,8 @@ export default function ArticleCreateScreen() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("imageUpload.processError"))
       event.target.value = ""
+    } finally {
+      setPreparingPhoto(false)
     }
   }
 
@@ -386,7 +391,7 @@ export default function ArticleCreateScreen() {
           {stockTracking && <CategoryFields key={`stock-${fieldGeneration}-${selectedCategory}`} fields={stockFields} values={generatedFieldValues} className="border-t pt-5" />}
         </section>
       </form>
-      <SaveBar form="article-create-form" saving={saving} error={error}>{saving ? t("saving") : t("articleCreate.save")}</SaveBar>
+      <SaveBar form="article-create-form" saving={saving || preparingPhoto} error={error}>{saving ? t("saving") : t("articleCreate.save")}</SaveBar>
     </BaseScreen>
   )
 }
