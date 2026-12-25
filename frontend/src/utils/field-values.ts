@@ -34,6 +34,13 @@ export function readFieldValue(form: HTMLFormElement, field: CategoryField, prev
   return [{ field: field.uuid, key: field.key, value, notify_on_date: notifyOnDate }]
 }
 
+/** Whether the inputs hold something else than what is stored. Without a stored value, an empty one is a change too. */
+export function isFieldValueChanged(value: ArticleFieldValue, stored?: ArticleFieldValue) {
+  // As the inputs show it: a number can be stored as a text, and a switch without a value is off.
+  const shown = ({ value }: ArticleFieldValue) => value === null || value === false ? "" : String(value)
+  return !stored || shown(value) !== shown(stored) || value.notify_on_date !== stored.notify_on_date
+}
+
 /** The value of a field as it is shown where it can't be changed. Empty without a value. */
 export function fieldValueText(value: unknown, t: TFunction, language: string) {
   if (value === null || value === undefined) return ""

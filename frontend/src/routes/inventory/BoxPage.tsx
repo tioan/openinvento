@@ -26,6 +26,7 @@ import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
 import { deleteOrConfirm } from "@/utils/delete-in-use"
+import { changedLocation, changedOnly, changedTags } from "@/utils/form-changes"
 
 // The server decides whether the stock is low (field low_stock), the same rule as for the notifications.
 function getLowStockBadge(article: Article, label: string) {
@@ -104,7 +105,11 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
     setSaving(true)
     setError("")
     try {
-      await inventoryApi.update<Box>("boxes", editedBox.uuid, { name, ...location, tags: selectedTags })
+      await inventoryApi.update<Box>("boxes", editedBox.uuid, {
+        ...changedOnly({ name }, editedBox),
+        ...changedLocation(location, editedBox),
+        ...changedTags(selectedTags, editedBox.tags),
+      })
       setEditedBox(null)
       await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))

@@ -16,7 +16,8 @@ import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryPhotos } from "@/components/inventory/entry-photos"
 import { inventoryApi, type Area, type Article, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
-import { fieldInputName, readFieldValue } from "@/utils/field-values"
+import { fieldInputName, isFieldValueChanged, readFieldValue } from "@/utils/field-values"
+import { changedLocation, changedOnly, changedTags } from "@/utils/form-changes"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 import { useTranslation } from "react-i18next"
 import { compressArticleImage } from "@/utils/article-image"
@@ -205,34 +206,36 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   async function saveArticle(formElement: HTMLFormElement, gonePieces: string[] = []) {
     if (!article) return
     const form = new FormData(formElement)
-    const value = (key: string) => form.get(key)?.toString() || null
+    const text = (key: string) => form.get(key)?.toString() || ""
     setSaving(true); setError("")
     try {
-      const activeFieldIds = new Set(articleFields.map((field) => field.uuid))
-      const fieldValues = [
-        ...article.field_values.filter((fieldValue) =>
-          !activeFieldIds.has(fieldValue.field) && !removedGlobalFieldIds.has(fieldValue.field),
-        ),
-        ...articleFields.flatMap((field) => {
-          const previous = article.field_values.find((fieldValue) => fieldValue.field === field.uuid)
-          return readFieldValue(formElement, field, previous)
-        }),
-      ]
+      const fieldValues = articleFields.flatMap((field) => {
+        const stored = article.field_values.find((fieldValue) => fieldValue.field === field.uuid)
+        // The fields of a category are always there, so an empty one says nothing. A global one was added by hand.
+        const before = stored ?? (field.category ? { field: field.uuid, key: field.key, value: null, notify_on_date: false } : undefined)
+        return readFieldValue(formElement, field, stored).filter((fieldValue) => isFieldValueChanged(fieldValue, before))
+      })
+      const barcodeList = barcodesPayload(barcodes)
+      const changes = {
+        ...changedOnly({
+          name: text("name").trim(),
+          identifier: text("identifier").trim(),
+          description: text("description"),
+          quantity: Number(text("quantity")),
+          stock_tracking: stockTracking,
+          category: selectedCategory,
+          icon: selectedIcon,
+        }, article),
+        ...changedLocation({ area: selectedArea, shelf: selectedShelf, box: selectedBox }, article),
+        ...changedTags(selectedTags, article.tag_details),
+        ...(barcodeList !== barcodesPayload(toBarcodeDrafts(article.barcodes)) && { barcodes_input: barcodeList }),
+        ...(fieldValues.length > 0 && { field_values: fieldValues }),
+        ...(removedGlobalFieldIds.size > 0 && { field_values_remove_input: [...removedGlobalFieldIds] }),
+      }
       const payload = new FormData()
-      payload.append("name", form.get("name")?.toString().trim() || "")
-      payload.append("identifier", form.get("identifier")?.toString().trim() || "")
-      payload.append("description", form.get("description")?.toString() || "")
-      payload.append("quantity", form.get("quantity")?.toString() || "0")
-      payload.append("stock_tracking", String(stockTracking))
-      payload.append("area", value("area") || "")
-      payload.append("shelf", value("shelf") || "")
-      payload.append("box", value("box") || "")
-      payload.append("category", value("category") || "")
-      payload.append("field_values", JSON.stringify(fieldValues))
-      payload.append("tags", JSON.stringify(selectedTags))
-      payload.append("field_values_remove_input", JSON.stringify([...removedGlobalFieldIds]))
-      payload.append("barcodes_input", barcodesPayload(barcodes))
-      payload.append("icon", selectedIcon || "")
+      for (const [key, value] of Object.entries(changes)) {
+        payload.append(key, typeof value === "string" ? value : value === null ? "" : JSON.stringify(value))
+      }
       if (gonePieces.length > 0) payload.append("gone_pieces", JSON.stringify(gonePieces))
       if (image) payload.append("image", image)
       else if (imageChanged) payload.append("image", "")

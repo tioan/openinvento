@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type InventoryEntry } from "@/utils/api/inventory"
 import { ENTRY_PATHS } from "@/utils/entry-path"
-import { readFieldValue } from "@/utils/field-values"
+import { isFieldValueChanged, readFieldValue } from "@/utils/field-values"
 import { getFieldLabel } from "@/utils/i18n-labels"
 
 // Only articles have a stock.
@@ -55,7 +55,11 @@ export function EntryFields({ entry: uuid }: { entry: string }) {
     setError("")
     try {
       show(await inventoryApi.update<InventoryEntry>(ENTRY_PATHS[entry.type], entry.uuid, {
-        field_values: shownFields.flatMap((field) => readFieldValue(form, field, values.find((value) => value.field === field.uuid))),
+        // Only those that were changed: somebody else can have changed the others since.
+        field_values: shownFields.flatMap((field) => {
+          const stored = values.find((value) => value.field === field.uuid)
+          return readFieldValue(form, field, stored).filter((value) => isFieldValueChanged(value, stored))
+        }),
         field_values_remove_input: values.filter((value) => !shown.includes(value.field)).map((value) => value.field),
       }))
     } catch (reason) {

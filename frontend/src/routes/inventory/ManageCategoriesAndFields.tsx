@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { changedOnly } from "@/utils/form-changes"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 
 type CategoryModal = { category?: ArticleCategory } | null
@@ -65,7 +66,7 @@ export default function ManageCategoriesAndFieldsPage() {
     setSaving(true)
     try {
       if (categoryModal?.category) {
-        await inventoryApi.update("article-categories", categoryModal.category.uuid, { name, prefix, icon })
+        await inventoryApi.update("article-categories", categoryModal.category.uuid, changedOnly({ name, prefix, icon }, categoryModal.category))
       } else {
         await inventoryApi.create("article-categories", {
           name,
@@ -105,7 +106,7 @@ export default function ManageCategoriesAndFieldsPage() {
         options,
       }
       if (fieldModal?.field) {
-        await inventoryApi.update("category-fields", fieldModal.field.uuid, payload)
+        await inventoryApi.update("category-fields", fieldModal.field.uuid, changedOnly(payload, fieldModal.field))
       } else {
         await inventoryApi.create("category-fields", {
           ...payload,

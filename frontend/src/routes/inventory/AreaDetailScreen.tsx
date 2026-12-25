@@ -33,6 +33,7 @@ import { EntryPhotos } from "@/components/inventory/entry-photos"
 import Slot from "@/slots/Slot"
 import { useCan } from "@/hooks/use-can"
 import { deleteOrConfirm } from "@/utils/delete-in-use"
+import { changedLocation, changedOnly } from "@/utils/form-changes"
 
 type CreateKind = "box" | "shelf"
 
@@ -121,12 +122,13 @@ export default function AreaDetailScreen() {
 
     let payload: Record<string, unknown> = basePayload
 
-    if (modal.kind === "shelf") {
-      payload = { ...basePayload }
+    if (modal.item) {
+      payload = {
+        ...changedOnly({ name }, modal.item),
+        ...changedLocation(modal.kind === "box" && boxLocation ? boxLocation : { area: selectedArea }, modal.item),
+      }
     } else if (modal.kind === "box") {
-      payload = modal.item
-        ? { ...basePayload, ...boxLocation }
-        : { ...basePayload, shelf: optional("shelf") }
+      payload = { ...basePayload, shelf: optional("shelf") }
     }
 
     setSaving(true)

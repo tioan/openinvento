@@ -22,6 +22,7 @@ import {
   type VersionCheck,
 } from "@/utils/api/settings"
 import { InventoriesWithoutAdmin } from "@/components/settings/InventoriesWithoutAdmin"
+import { changedOnly } from "@/utils/form-changes"
 import { PROFILE_IMAGE_CHANGED_EVENT } from "@/utils/profile-image"
 import { Button } from "../ui/button"
 import { getAuthErrorMessage } from "@/utils/api/auth-errors"
@@ -247,7 +248,10 @@ export default function AdminSettings({ onSectionChange }: { onSectionChange?: (
             is_superuser: form.is_superuser,
           }
       const savedUser = editingUuid
-        ? await updateUser(editingUuid, userInput)
+        ? await updateUser(editingUuid, {
+            ...changedOnly(userInput, users.find((user) => user.uuid === editingUuid) ?? {}),
+            password: userInput.password,
+          })
         : await addUser(userInput)
       setUsers((currentUsers) =>
         editingUuid

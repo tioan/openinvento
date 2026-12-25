@@ -22,6 +22,7 @@ import Slot from "@/slots/Slot"
 import { inventoryApi, type Area, type Article, type Box, type Shelf } from "@/utils/api/inventory"
 import { getBoxSummary } from "@/utils/boxes"
 import { deleteOrConfirm } from "@/utils/delete-in-use"
+import { changedOnly } from "@/utils/form-changes"
 
 // The server decides whether the stock is low (field low_stock), the same rule as for the notifications.
 function getLowStockBadge(article: Article, label: string) {
@@ -83,7 +84,7 @@ export default function ShelfPage() {
     setSaving(true)
     setError("")
     try {
-      await inventoryApi.update<Shelf>("shelves", shelf.uuid, { name, area })
+      await inventoryApi.update<Shelf>("shelves", shelf.uuid, changedOnly({ name, area }, shelf))
       setEditOpen(false)
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     } catch (reason) {
