@@ -71,7 +71,7 @@ from .code_utils import (
 )
 from .contents_list import CONTAINER_TYPES, PAGE_SIZES, generate_contents_pdf
 from .deleting import delete_entries, delete_inventory
-from .duplicate import duplicate_article
+from .duplicate import duplicate_entries, preview_copies
 from .entry_columns import column_values, entries_csv, is_column, sort_by_column
 from .entry_events import (
     ENTRY_EVENT_KINDS,
@@ -552,15 +552,18 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 
     @action(detail=True, methods=("post",))
     def duplicate(self, request, pk=None):
-        """Create a copy of an article. To undo it, delete the entry that is returned."""
-        article = self.get_object()
-        if article.type != "article":
-            raise Http404
-        options = DuplicateEntrySerializer(data=request.data)
-        options.is_valid(raise_exception=True)
+        """Create copies of an entry, or only tell what they would be. To undo it, delete the entries in ``copies``."""
+        entry = self.get_object()
+        serializer = DuplicateEntrySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        options = serializer.validated_data
+        if options.pop("check_only"):
+            return Response(preview_copies(entry, **options))
         with entry_changes_by(request.user):
-            copy = duplicate_article(article, **options.validated_data)
-        return Response(self.get_serializer(copy).data, status=201)
+            copies = duplicate_entries(entry, **options)
+        # The first copy with all details, as when there was only one.
+        names = [{"uuid": copy.pk, "name": copy.name} for copy in copies]
+        return Response({**self.get_serializer(copies[0]).data, "copies": names}, status=201)
 
 
 class ArticleCategoryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):

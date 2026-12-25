@@ -146,6 +146,25 @@ export type SearchFilters = {
   modules: { name: string; choices: { value: string; name: string }[] }[]
 }
 
+/** What new entries of a type can start with. */
+export type EntryTemplate = {
+  uuid: string
+  inventory: string
+  name: string
+  type: InventoryEntry["type"]
+  // The suggested name of the entry. Empty if there is none.
+  entry_name: string
+  description: string
+  quantity: number
+  stock_tracking: boolean
+  icon: string
+  category: string | null
+  image: string | null
+  image_small: string | null
+  tag_details: Tag[]
+  field_values: Pick<ArticleFieldValue, "field" | "key" | "value">[]
+}
+
 /** A search that was stored under a name. */
 export type SavedFilter = {
   uuid: string
@@ -233,6 +252,29 @@ export type CodePdfOptions = {
 }
 
 // The printed contents of a box, shelf or area.
+export type DuplicateContents = "none" | "containers" | "all"
+
+export type DuplicateOptions = {
+  // Of a single copy. Several count on from it.
+  name: string
+  count: number
+  contents: DuplicateContents
+  // Whether the copies get the further photos too.
+  photos: boolean
+}
+
+export type EntryCopy = { uuid: string; name: string }
+
+export type DuplicatePreview = {
+  names: string[]
+  // How many entries it creates with everything in them, and how many are allowed.
+  entries: number
+  max_entries: number
+  contents: Record<Exclude<DuplicateContents, "none">, number>
+  // The further photos of everything that is copied.
+  photos: number
+}
+
 export type ContentsPdfOptions = {
   size: "a4" | "a5" | "letter"
   first_level_only: boolean
@@ -572,9 +614,19 @@ export const inventoryApi = {
     const result = await postData<EntryRecord>(entryEndpoint(kind), toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T
   },
-  // photos: whether the copy gets the further photos too.
-  duplicateArticle: (uuid: string, name: string, photos: boolean) =>
-    postData<{ uuid: string }>(`/api/entries/${uuid}/duplicate/`, { name, photos }),
+  listTemplates: (inventory: string, type?: InventoryEntry["type"]) =>
+    fetchData<EntryTemplate[]>(`/api/entry-templates/?${new URLSearchParams({ inventory, ...(type && { type }) })}`),
+  // Forms, because they can have a photo. tags and field_values_input are JSON and replace what is stored.
+  createTemplate: (payload: FormData) => postData<EntryTemplate>("/api/entry-templates/", payload),
+  updateTemplate: (uuid: string, payload: FormData) => patchData<EntryTemplate>(`/api/entry-templates/${uuid}/`, payload),
+  deleteTemplate: (uuid: string) => deleteData<void>(`/api/entry-templates/${uuid}/`),
+  saveAsTemplate: (entry: string, name: string) =>
+    postData<EntryTemplate>("/api/entry-templates/", { from_entry: entry, name }),
+  duplicateEntry: (uuid: string, options: DuplicateOptions) =>
+    postData<{ uuid: string; copies: EntryCopy[] }>(`/api/entries/${uuid}/duplicate/`, options),
+  // Asks what the copies would be, and creates nothing.
+  checkDuplicate: (uuid: string, options: DuplicateOptions) =>
+    postData<DuplicatePreview>(`/api/entries/${uuid}/duplicate/`, { ...options, check_only: true }),
   createThirdPartyProvider: (payload: {
     inventory: string
     provider: string

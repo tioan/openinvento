@@ -17,6 +17,7 @@ from .models import (
     CategoryField,
     EntryHistory,
     EntryPhoto,
+    EntryTemplate,
     InventoryEntry,
     Piece,
 )
@@ -29,6 +30,7 @@ from .serializers import (
     InventorySerializer,
     PieceSerializer,
 )
+from .template_serializers import EntryTemplateSerializer
 
 logger = logging.getLogger(__name__)
 
@@ -116,12 +118,18 @@ def generate_inventory_csv_export(inventory, user=None, history_names=False):
             column: lambda entry, _record, values=values: values.get(entry.pk, "")
             for column, values in export_columns(user, inventory).items()
         }
-        write_table(archive, "entries.csv", InventoryEntrySerializer, entries, excluded=("gone_pieces",),
+        write_table(archive, "entries.csv", InventoryEntrySerializer, entries, excluded=("gone_pieces", "template"),
                     extras={"image_archive_file": lambda entry, _record: archive_media(entry.image), **module_columns})
         write_table(archive, "categories.csv", ArticleCategorySerializer,
                     list(ArticleCategory.objects.filter(inventory=inventory).order_by("created_at")))
         write_table(archive, "category_fields.csv", CategoryFieldSerializer,
                     list(CategoryField.objects.filter(inventory=inventory).select_related("category").order_by("created_at")))
+
+        templates = list(EntryTemplate.objects.filter(inventory=inventory).select_related("inventory")
+                         .prefetch_related("tags", "values__field").order_by("created_at", "uuid"))
+        write_table(archive, "entry_templates.csv", EntryTemplateSerializer, templates,
+                    excluded=("image_small", "tags", "field_values_input"),
+                    extras={"image_archive_file": lambda template, _record: archive_media(template.image)})
 
         photos = list(EntryPhoto.objects.filter(entry__inventory=inventory)
                       .order_by("entry__created_at", "entry_id", *EntryPhoto._meta.ordering))

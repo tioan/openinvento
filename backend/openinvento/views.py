@@ -24,7 +24,12 @@ from account_auth.permissions import (
 from account_auth.profile_images import may_see_file
 from account_auth.roles import inventories_for
 from account_auth.serializers import InstanceSettingsSerializer, users_have_email
-from inventory.models import ArticleAttachment, EntryPhoto, InventoryEntry
+from inventory.models import (
+    ArticleAttachment,
+    EntryPhoto,
+    EntryTemplate,
+    InventoryEntry,
+)
 from modules.registry import get_available_modules, get_incompatible_modules
 
 from .api_errors import ApiError, api_error, field_error
@@ -189,13 +194,15 @@ def protected_media_view(request, path):
     if media_root not in file_path.parents or not file_path.is_file():
         raise Http404("File not found")
 
-    accessible_inventories = InventoryEntry.objects.filter(inventory__in=inventories_for(request.user))
-    # Check if the file is an inventory image, a further photo or an article attachment related to accessible
-    # inventories, or the picture of a user
+    inventories = inventories_for(request.user)
+    accessible_inventories = InventoryEntry.objects.filter(inventory__in=inventories)
+    # Check if the file is an inventory image, a further photo, an article attachment or the photo of a template related
+    # to accessible inventories, or the picture of a user
     if (
         not accessible_inventories.filter(image=path).exists()
         and not EntryPhoto.objects.filter(Q(image=path) | Q(image_small=path), entry__in=accessible_inventories).exists()
         and not ArticleAttachment.objects.filter(file=path, entry__in=accessible_inventories).exists()
+        and not EntryTemplate.objects.filter(Q(image=path) | Q(image_small=path), inventory__in=inventories).exists()
         and not may_see_file(request.user, path)
     ):
         raise Http404("File not found")

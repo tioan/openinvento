@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router"
-import { ArrowLeft, Blocks, Copy, Download, KeyRound, Plus, Settings2, Trash2, TriangleAlert, Users, Database, History, QrCode, Plug, Tags } from "lucide-react"
+import { ArrowLeft, Blocks, Copy, Download, KeyRound, Plus, Settings2, Trash2, TriangleAlert, Users, Database, History, QrCode, Plug, Tags, LayoutTemplate } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
 import { Button } from "@/components/ui/button"
@@ -32,6 +32,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { MembersSection } from "@/components/inventory-settings/MembersSection"
 import InventoryHistorySection from "@/components/inventory-settings/InventoryHistorySection"
+import { TemplatesSection } from "@/components/inventory-settings/TemplatesSection"
 import { InventoryImportSection } from "@/components/inventory/InventoryImportSection"
 import { getCurrentSession } from "@/utils/api/auth"
 import { getErrorCode } from "@/utils/api/base"
@@ -319,6 +320,7 @@ export default function InventorySettingsPage() {
     { id: "general", action: "admin" as InventoryAction, label: t("settings.inventory.general"), description: t("settings.inventory.generalMenuDescription"), icon: Settings2 },
     { id: "label-codes", action: "admin" as InventoryAction, label: t("settings.inventory.labelCodes.title"), description: t("settings.inventory.labelCodes.description"), menuDescription: t("settings.inventory.labelCodes.menuDescription"), icon: QrCode },
     { id: "tags", action: "admin" as InventoryAction, label: t("settings.inventory.tags.title"), description: t("settings.inventory.tags.description"), menuDescription: t("settings.inventory.tags.menuDescription"), icon: Tags, count: tags.length },
+    { id: "templates", action: "edit" as InventoryAction, label: t("templates.title"), description: t("templates.settingsDescription"), icon: LayoutTemplate },
     { id: "data", action: "edit" as InventoryAction, label: t("settings.inventory.manageInventoryData"), description: t("settings.inventory.dataMenuDescription"), icon: Database },
     { id: "history", action: "inventory_history" as InventoryAction, label: t("history.title"), description: t("history.description"), menuDescription: t("history.menuDescription"), icon: History },
     { id: "providers", action: "admin" as InventoryAction, label: t("settings.inventory.providers.title"), description: t("settings.inventory.providers.description"), menuDescription: t("settings.inventory.providers.menuDescription"), icon: Plug, count: providers.length },
@@ -397,6 +399,8 @@ export default function InventorySettingsPage() {
               </div>
               {can("admin", membership.inventory.uuid) && <InventoryImportSection inventoryUuid={membership.inventory.uuid} />}
             </section>}
+
+            {section === "templates" && <TemplatesSection key={membership.inventory.uuid} inventoryUuid={membership.inventory.uuid} />}
 
             {section === "history" && <InventoryHistorySection key={membership.inventory.uuid} inventoryUuid={membership.inventory.uuid} />}
 

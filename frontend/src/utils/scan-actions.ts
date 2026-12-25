@@ -14,6 +14,9 @@ export type KeptAction = { kind: "stock"; change: number } | { kind: "move"; tar
  */
 export type ScanRequest = { moving: CodeLookupMatch } | { target: CodeLookupMatch }
 
+/** Handed over to the page of the codes, which starts with these entries selected. */
+export type PrintRequest = { printCodesOf: string[] }
+
 /** Handed over to the page of an entry that was opened by scanning its label with the camera of the phone. */
 export type ScannedState = { scanned: CodeLookupMatch }
 

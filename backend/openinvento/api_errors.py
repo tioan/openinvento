@@ -109,6 +109,10 @@ class ApiError(Enum):
     PARENT_NOT_ALLOWED = (400, "This entry can't be put there.")
     ENTRY_MOVED_MEANWHILE = (409, "The entry is somewhere else by now.")
 
+    # Copies and templates
+    TOO_MANY_NEW_ENTRIES = (400, "That would create too many entries at once.")
+    TEMPLATE_NAME_TAKEN = (400, "This inventory already has a template with this name.")
+
     # Inventories and uploads
     INVITES_DISABLED = (403, "Inventory user invites are disabled.")
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")
