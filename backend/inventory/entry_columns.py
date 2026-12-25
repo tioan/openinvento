@@ -4,6 +4,8 @@ import csv
 import io
 import re
 
+from openinvento.csv_cells import defused
+
 from .entry_filters import is_number
 from .models import Barcode, InventoryEntry
 from .search import sort_key, visible_field_values
@@ -95,14 +97,17 @@ def entries_csv(entries, ids, columns):
     values = column_values(entries, columns)
     output = io.StringIO(newline="")
     writer = csv.writer(output)
+    # No formulas in here: is_column() only lets through fixed names and those that start with "field.".
     writer.writerow(columns)
 
     def cell(value):
-        if isinstance(value, list):
-            return ", ".join(map(str, value))
         if isinstance(value, bool):
             return str(value).lower()
-        return value.isoformat() if hasattr(value, "isoformat") else value
+        if value is None or is_number(value):
+            return value
+        if hasattr(value, "isoformat"):
+            return value.isoformat()
+        return defused(", ".join(map(str, value)) if isinstance(value, list) else str(value))
 
     for pk in ids:
         writer.writerow([cell(values[column].get(pk)) for column in columns])

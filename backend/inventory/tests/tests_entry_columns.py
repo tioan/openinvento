@@ -61,6 +61,35 @@ class EntryColumnTests(SearchTestCase):
         ])
         self.assertEqual(len(self.export(q="bosch", columns="name")), 2)
 
+    def test_texts_that_look_like_formulas_are_defused(self):
+        category = ArticleCategory.objects.create(inventory=self.inventory, name="+Tools")
+        box = self.add("@Box", type="box", parent=self.add("=Shelf", type="area"))
+        entry = self.add(
+            "=1+1", parent=box, category=category, description="\t=2+2", identifier="-X1", tags=["=a", "b"], manufacturer="-5",
+        )
+        self.set_value(entry, "colors", ["=red", "blue"], field_type="multiselect")
+        Barcode.objects.create(entry=entry, kind="other", value="+49")
+        columns = ["name", "identifier", "category", "description", "location", "tags", "barcodes", "field.manufacturer", "field.colors"]
+        rows = self.export(type="article", sort="-created", columns=columns)
+        self.assertEqual(rows[:2], [columns, [
+            "'=1+1", "'-X1", "'+Tools", "'\t=2+2", "'=Shelf / @Box", "'=a, b", "'+49", "'-5", "'=red, blue",
+        ]])
+
+    def test_numbers_booleans_and_dates_stay_as_they_are(self):
+        entry = self.add("Thermometer", quantity=3)
+        self.set_value(entry, "lowest", -5, field_type="number")
+        self.set_value(entry, "offset", -0.5, field_type="number")
+        self.set_value(entry, "digital", True, field_type="boolean")
+        self.set_value(entry, "bought", "2024-05-01", field_type="date")
+        fields = ["field.lowest", "field.offset", "field.digital", "field.bought"]
+        self.assertEqual(self.export(q="Thermometer", columns=["quantity", *fields, "created"])[1], [
+            "3", "-5", "-0.5", "true", "2024-05-01", entry.created_at.isoformat(),
+        ])
+
+    def test_a_column_cannot_be_a_formula(self):
+        for column in ("=1+1", "-name", "=field.x", "field.x=1", "field.x\n=1", "\tname"):
+            self.assertEqual(self.export(status=400, q="x", columns=column)["params"], {"parameter": "columns"})
+
     def test_the_export_needs_columns_and_access(self):
         self.assertEqual(self.export(status=400, q="x")["params"], {"parameter": "columns"})
         InventoryEntry.objects.create(name="Secret", type="area", inventory=self.foreign_inventory)
