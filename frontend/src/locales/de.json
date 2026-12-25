@@ -601,7 +601,7 @@
       "nested_one": "{{count}} weiterer Eintrag kommt mit, weil er in etwas Ausgewähltem ist.",
       "nested_other": "{{count}} weitere Einträge kommen mit, weil sie in etwas Ausgewähltem sind.",
       "newTags": "Diese Schlagwörter werden dort angelegt: {{names}}.",
-      "stays": "Sammlungen, Angebote und öffentliche Kontaktseiten kommen nicht mit. Labels, die ohne Label-Code gedruckt wurden, müssen neu gedruckt werden.",
+      "stays": "Kollektionen, Angebote und öffentliche Kontaktseiten kommen nicht mit. Labels, die ohne Label-Code gedruckt wurden, müssen neu gedruckt werden.",
       "lost": "Dafür hat das neue Inventar keinen Platz, es ginge verloren:",
       "lostCategory_one": "Kategorie {{name}}, bei {{count}} Eintrag",
       "lostCategory_other": "Kategorie {{name}}, bei {{count}} Einträgen",
@@ -2560,7 +2560,7 @@
         "category": "Ohne Kategorie",
         "image": "Ohne Bild",
         "location": "Ohne Ort",
-        "label_code": "Ohne Etikettencode"
+        "label_code": "Ohne Label-Code"
       },
       "title": "Unvollständige Einträge"
     },
@@ -2571,7 +2571,7 @@
     "tabs": "Bericht",
     "unused": {
       "title": "Ungenutzte Artikel",
-      "description": "Artikel, die lange niemand geändert, bewegt, entnommen oder verliehen hat. Tags zählen nicht.",
+      "description": "Artikel, die lange niemand geändert, bewegt, entnommen oder verliehen hat. Schlagwörter zählen nicht.",
       "months_other": "{{count}} Monate",
       "months_one": "{{count}} Monat",
       "period": "Ungenutzt seit",
