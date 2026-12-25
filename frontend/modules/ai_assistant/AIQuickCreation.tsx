@@ -70,8 +70,8 @@ export default function AIQuickCreation({
         setEnabledInventory(null)
       }
     }).catch((reason: unknown) => {
-      // The role may not know the settings of the assistant. Then it isn't offered.
-      if (active && !(reason instanceof ApiError && reason.status === 403)) {
+      // The module can be off, or the role may not know its settings. Then the assistant isn't offered.
+      if (active && !(reason instanceof ApiError && [403, 404].includes(reason.status))) {
         setError({
           inventoryUuid,
           message: reason instanceof Error ? reason.message : t("aiQuickCreation.error"),
