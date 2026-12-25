@@ -1295,7 +1295,7 @@
       }
     },
     "reports": {
-      "description": "Liste les entrées qui demandent votre attention, par exemple les articles sans image, catégorie ou emplacement.",
+      "description": "Liste les entrées qui demandent votre attention : incomplètes ou inutilisées, doublons possibles et dates à venir.",
       "name": "Rapports"
     },
     "sales": {
@@ -1413,19 +1413,42 @@
   },
   "reports": {
     "incomplete": {
-      "description": "Articles et boîtes auxquels il manque encore des informations.",
+      "description": "Entrées auxquelles il manque encore des informations.",
       "empty": "Il ne manque rien ici.",
       "missing": {
         "category": "Sans catégorie",
         "image": "Sans image",
-        "location": "Sans emplacement"
+        "location": "Sans emplacement",
+        "label_code": "Sans code d’étiquette"
       },
       "title": "Entrées incomplètes"
     },
     "loadError": "Impossible de charger le rapport.",
     "loading": "Chargement du rapport...",
     "pageDescription": "Trouvez les entrées qui demandent votre attention.",
-    "showMore": "Afficher plus"
+    "showMore": "Afficher plus",
+    "tabs": "Rapport",
+    "unused": {
+      "title": "Articles inutilisés",
+      "description": "Articles que personne n’a modifiés, déplacés, pris ou prêtés depuis longtemps. Les étiquettes ne comptent pas.",
+      "months_other": "{{count}} mois",
+      "months_one": "{{count}} mois",
+      "period": "Inutilisés depuis",
+      "lastUsed": "Dernière utilisation : {{date}}",
+      "empty": "Tous les articles ont été utilisés pendant cette période."
+    },
+    "duplicates": {
+      "title": "Doublons possibles",
+      "description": "Articles ayant le même code-barres ou des noms très proches dans la même catégorie.",
+      "barcode": "Même code-barres {{code}}",
+      "name": "Noms proches",
+      "empty": "Rien ne semble enregistré deux fois."
+    },
+    "expiring": {
+      "title": "Dates à venir",
+      "description": "Dates avec rappel dans les 30 prochains jours, par exemple des dates de péremption.",
+      "empty": "Aucune date dans les 30 prochains jours."
+    }
   },
   "save": "Enregistrer",
   "saving": "Enregistrement",

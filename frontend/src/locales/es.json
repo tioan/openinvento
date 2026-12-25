@@ -1295,7 +1295,7 @@
       }
     },
     "reports": {
-      "description": "Muestra las entradas que requieren atención, por ejemplo artículos sin imagen, categoría o ubicación.",
+      "description": "Muestra las entradas que requieren atención: incompletas o sin usar, posibles duplicados y próximas fechas.",
       "name": "Informes"
     },
     "sales": {
@@ -1413,19 +1413,42 @@
   },
   "reports": {
     "incomplete": {
-      "description": "Artículos y cajas a los que todavía les falta información.",
+      "description": "Entradas a las que todavía les falta información.",
       "empty": "Aquí no falta nada.",
       "missing": {
         "category": "Sin categoría",
         "image": "Sin imagen",
-        "location": "Sin ubicación"
+        "location": "Sin ubicación",
+        "label_code": "Sin código de etiqueta"
       },
       "title": "Entradas incompletas"
     },
     "loadError": "No se pudo cargar el informe.",
     "loading": "Cargando informe...",
     "pageDescription": "Encuentra las entradas que requieren atención.",
-    "showMore": "Mostrar más"
+    "showMore": "Mostrar más",
+    "tabs": "Informe",
+    "unused": {
+      "title": "Artículos sin usar",
+      "description": "Artículos que nadie ha modificado, movido, tomado ni prestado en mucho tiempo. Las etiquetas no cuentan.",
+      "months_other": "{{count}} meses",
+      "months_one": "{{count}} mes",
+      "period": "Sin usar desde hace",
+      "lastUsed": "Último uso: {{date}}",
+      "empty": "Todos los artículos se han usado en este periodo."
+    },
+    "duplicates": {
+      "title": "Posibles duplicados",
+      "description": "Artículos con el mismo código de barras o con nombres muy parecidos en la misma categoría.",
+      "barcode": "Mismo código de barras {{code}}",
+      "name": "Nombres parecidos",
+      "empty": "Nada parece registrado dos veces."
+    },
+    "expiring": {
+      "title": "Próximas fechas",
+      "description": "Fechas con recordatorio en los próximos 30 días, por ejemplo fechas de caducidad.",
+      "empty": "No hay ninguna fecha en los próximos 30 días."
+    }
   },
   "save": "Guardar",
   "saving": "Guardando",

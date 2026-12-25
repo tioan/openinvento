@@ -263,7 +263,7 @@ export default function SearchPage() {
 function Results({ entries, selection, children }: { entries: SearchResult[]; selection: ComponentProps<typeof EntrySelection>["found"] | null; children: ReactNode }) {
   return (
     <div className="grid min-w-0 justify-items-stretch gap-6">
-      {selection ? <EntrySelection entries={entries} found={selection}>{children}</EntrySelection> : children}
+      {selection ? <EntrySelection entries={entries} found={selection} places>{children}</EntrySelection> : children}
     </div>
   )
 }

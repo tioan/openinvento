@@ -1,28 +1,37 @@
-import { createElement, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
-import { BoxIcon } from "lucide-react"
+import { useSearchParams } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
-import { getSmallPhotoUrl } from "@/utils/api/base"
-import { getArticleIcon } from "@/utils/article-icons"
+import { fieldValueText } from "@/utils/field-values"
+import { getFieldLabel } from "@/utils/i18n-labels"
 
-import { missingKinds, reportsApi, type IncompleteEntry, type MissingKind } from "./api"
+import { missingKinds, reportsApi, unusedMonths, type MissingKind, type ReportEntry, type UnusedMonths } from "./api"
+import { ReportList, type ReportSection } from "./ReportList"
+import { useReport } from "./use-report"
 
-// How many entries are shown at first and added by "Show more".
-const PAGE_SIZE = 100
+const REPORTS = { incomplete: IncompleteReport, unused: UnusedReport, duplicates: DuplicatesReport, expiring: ExpiringReport }
+type ReportName = keyof typeof REPORTS
+const NAMES = Object.keys(REPORTS) as ReportName[]
 
+/** The chosen report is in the address, so that a link leads to it. */
 export default function ReportsPage() {
   const { t } = useTranslation()
   const { selectedInventoryUuid } = useSelectedInventory()
+  const [params, setParams] = useSearchParams()
+  const name = NAMES.find((each) => each === params.get("report")) ?? "incomplete"
+  const Report = REPORTS[name]
 
   return (
     <BaseScreen title={t("modules.reports.name")} description={t("reports.pageDescription")}>
       {selectedInventoryUuid ? (
-        // A new report per inventory, so one inventory's entries never show under another.
-        <IncompleteReport key={selectedInventoryUuid} inventory={selectedInventoryUuid} />
+        <div className="grid gap-6">
+          <Choice label={t("reports.tabs")} options={NAMES} value={name} textOf={(each) => t(`reports.${each}.title`)} onChange={(each) => setParams({ report: each })} />
+          {/* A new report per inventory, so one inventory's entries never show under another. */}
+          <Report key={`${name} ${selectedInventoryUuid}`} inventory={selectedInventoryUuid} />
+        </div>
       ) : (
         <p className="text-sm text-muted-foreground">{t("search.noInventory")}</p>
       )}
@@ -30,87 +39,84 @@ export default function ReportsPage() {
   )
 }
 
-/** Articles and boxes that lack an image, a category or a location, one kind at a time. */
-function IncompleteReport({ inventory }: { inventory: string }) {
-  const { t } = useTranslation()
-  const [entries, setEntries] = useState<IncompleteEntry[] | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [kind, setKind] = useState<MissingKind>("image")
-  const [limit, setLimit] = useState(PAGE_SIZE)
+type ChoiceProps<T> = { label: string; options: readonly T[]; value: T; textOf: (option: T) => string; countOf?: (option: T) => number; onChange: (option: T) => void }
 
-  useEffect(() => {
-    let active = true
-    reportsApi.incomplete(inventory)
-      .then((loaded) => { if (active) setEntries(loaded) })
-      .catch(() => { if (active) setFailed(true) })
-    return () => { active = false }
-  }, [inventory])
-
-  const shown = (entries ?? []).filter((entry) => entry.missing.includes(kind))
-
+function Choice<T extends string | number>({ label, options, value, textOf, countOf, onChange }: ChoiceProps<T>) {
   return (
-    <section className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-lg font-semibold">{t("reports.incomplete.title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("reports.incomplete.description")}</p>
-      </div>
-      {failed ? (
-        <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{t("reports.loadError")}</p>
-      ) : entries === null ? (
-        <p className="text-sm text-muted-foreground">{t("reports.loading")}</p>
-      ) : (
-        <>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t("reports.incomplete.title")}>
-            {missingKinds.map((value) => (
-              <Button
-                key={value}
-                type="button"
-                variant={value === kind ? "default" : "outline"}
-                aria-pressed={value === kind}
-                onClick={() => { setKind(value); setLimit(PAGE_SIZE) }}
-              >
-                {t(`reports.incomplete.missing.${value}`)}
-                <span className="tabular-nums opacity-70">{entries.filter((entry) => entry.missing.includes(value)).length}</span>
-              </Button>
-            ))}
-          </div>
-          {shown.length === 0 ? (
-            <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("reports.incomplete.empty")}</div>
-          ) : (
-            <ul className="overflow-hidden rounded-xl border bg-card">
-              {shown.slice(0, limit).map((entry) => <EntryRow key={entry.uuid} entry={entry} />)}
-            </ul>
-          )}
-          {shown.length > limit && (
-            <Button type="button" variant="outline" className="self-center" onClick={() => setLimit((current) => current + PAGE_SIZE)}>
-              {t("reports.showMore")}
-            </Button>
-          )}
-        </>
-      )}
-    </section>
+    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+      {options.map((option) => (
+        <Button key={option} type="button" variant={option === value ? "default" : "outline"} aria-pressed={option === value} onClick={() => onChange(option)}>
+          {textOf(option)}
+          {countOf && <span className="tabular-nums opacity-70">{countOf(option)}</span>}
+        </Button>
+      ))}
+    </div>
   )
 }
 
-function EntryRow({ entry }: { entry: IncompleteEntry }) {
+const oneSection = (rows: ReportSection["rows"]): ReportSection[] => [{ key: "all", rows }]
+const rowOf = (entry: ReportEntry, note?: string) => ({ key: entry.uuid, entry, note })
+
+/** What lacks an image, a category, a location or a label code, one kind at a time. */
+function IncompleteReport({ inventory }: { inventory: string }) {
   const { t } = useTranslation()
-  const imageUrl = getSmallPhotoUrl(entry.image)
-  const kind = entry.type === "box" ? t("search.types.box") : null
-  const details = [kind, entry.location.join(" › ")].filter(Boolean).join(" · ")
+  const { rows, failed } = useReport(useCallback(() => reportsApi.incomplete(inventory), [inventory]))
+  const [kind, setKind] = useState<MissingKind>("image")
+  const lacking = (missing: MissingKind) => rows?.filter((entry) => entry.missing.includes(missing)) ?? []
 
   return (
-    <li className="border-b last:border-b-0">
-      <Link to={entry.type === "box" ? `/app/boxes/${entry.uuid}` : `/app/articles/${entry.uuid}`} className="flex items-center gap-3 p-3 transition-colors hover:bg-muted/50">
-        <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-primary/10 text-primary">
-          {imageUrl
-            ? <img src={imageUrl} alt="" loading="lazy" className="size-full object-cover" />
-            : createElement(entry.type === "box" ? BoxIcon : getArticleIcon(entry.icon), { className: "size-5" })}
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate font-medium">{entry.name}</span>
-          {details && <span className="block break-words text-sm text-muted-foreground">{details}</span>}
-        </span>
-      </Link>
-    </li>
+    <ReportList
+      key={kind} title={t("reports.incomplete.title")} description={t("reports.incomplete.description")} failed={failed} empty={t("reports.incomplete.empty")}
+      sections={rows && oneSection(lacking(kind).map((entry) => rowOf(entry)))}
+    >
+      {rows && <Choice
+        label={t("reports.incomplete.title")} options={missingKinds} value={kind} onChange={setKind}
+        textOf={(each) => t(`reports.incomplete.missing.${each}`)} countOf={(each) => lacking(each).length}
+      />}
+    </ReportList>
+  )
+}
+
+function UnusedReport({ inventory }: { inventory: string }) {
+  const { t, i18n } = useTranslation()
+  const [months, setMonths] = useState<UnusedMonths>(12)
+  const { rows, failed } = useReport(useCallback(() => reportsApi.unused(inventory, months), [inventory, months]))
+  const day = (moment: string) => new Date(moment).toLocaleDateString(i18n.language)
+
+  return (
+    <ReportList
+      key={months} title={t("reports.unused.title")} description={t("reports.unused.description")} failed={failed} empty={t("reports.unused.empty")}
+      sections={rows && oneSection(rows.map((entry) => rowOf(entry, t("reports.unused.lastUsed", { date: day(entry.last_used) }))))}
+    >
+      <Choice label={t("reports.unused.period")} options={unusedMonths} value={months} onChange={setMonths} textOf={(count) => t("reports.unused.months", { count })} />
+    </ReportList>
+  )
+}
+
+function DuplicatesReport({ inventory }: { inventory: string }) {
+  const { t } = useTranslation()
+  const { rows, failed } = useReport(useCallback(() => reportsApi.duplicates(inventory), [inventory]))
+  return (
+    <ReportList
+      title={t("reports.duplicates.title")} description={t("reports.duplicates.description")} failed={failed} empty={t("reports.duplicates.empty")}
+      sections={rows && rows.map(({ reason, code, entries }) => ({
+        key: `${reason} ${code ?? entries[0].uuid}`,
+        title: t(`reports.duplicates.${reason}`, { code }),
+        rows: entries.map((entry) => rowOf(entry)),
+      }))}
+    />
+  )
+}
+
+function ExpiringReport({ inventory }: { inventory: string }) {
+  const { t, i18n } = useTranslation()
+  const { rows, failed } = useReport(useCallback(() => reportsApi.expiring(inventory), [inventory]))
+  return (
+    <ReportList
+      title={t("reports.expiring.title")} description={t("reports.expiring.description")} failed={failed} empty={t("reports.expiring.empty")}
+      sections={rows && oneSection(rows.map((entry) => ({
+        key: `${entry.uuid} ${entry.field.key}`, entry, note: `${getFieldLabel(entry.field)}: ${fieldValueText(entry.date, t, i18n.language)}`,
+      })))}
+    />
   )
 }
