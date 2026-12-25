@@ -1,0 +1,91 @@
+"""Changing many entries with one request: {"entries": [<uuid>, ...], ...}.
+
+A route for each action, because each view asks for one role. The entries have to be in one inventory, 500 at most. If one
+of them can't be changed, nothing changes, and params.entries of the error names those it is about.
+The answer is {"changed", "unchanged"}, where an entry that already was as wanted counts as unchanged.
+"""
+
+import uuid
+
+from rest_framework import serializers
+from rest_framework.response import Response
+
+from account_auth.api_key_scopes import READ_WRITE
+from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from openinvento.api_errors import ApiError, api_error, invalid_parameter
+
+from . import bulk
+from .entry_events import entry_batch, entry_changes_by
+from .models import InventoryEntry
+from .pieces import locked_entries
+from .views import InventoryScopedAPIView
+
+
+class BulkView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """What all actions have in common. A subclass has a serializer for the rest of the request, and change()."""
+    api_key_scope = READ_WRITE
+    required_action = "edit"
+    serializer_class = serializers.Serializer
+
+    def post(self, request):
+        entry_ids = self.requested_ids(request.data)
+        serializer = self.serializer_class(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with entry_changes_by(request.user), entry_batch(), locked_entries(entry_ids):
+            return Response(self.change(self.find(entry_ids), **serializer.validated_data))
+
+    @staticmethod
+    def requested_ids(data):
+        values = data.get("entries") if isinstance(data, dict) else None
+        try:
+            entry_ids = list(dict.fromkeys(uuid.UUID(value) for value in values))
+        except (TypeError, ValueError, AttributeError):
+            entry_ids = []
+        if not entry_ids or not isinstance(values, list) or len(entry_ids) > bulk.MAX_ENTRIES:
+            raise invalid_parameter("entries", max_items=bulk.MAX_ENTRIES)
+        return entry_ids
+
+    def accessible_entries(self):
+        return InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories())
+
+    def find(self, entry_ids):
+        """{ID: entry} in the order of the request. The role has to allow the action in their inventory."""
+        found = self.accessible_entries().select_related("inventory").in_bulk(entry_ids)
+        if missing := [str(pk) for pk in entry_ids if pk not in found]:
+            raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": missing})
+        inventories = {entry.inventory_id: entry for entry in found.values()}
+        if len(inventories) > 1:
+            raise api_error(ApiError.ENTRIES_OF_SEVERAL_INVENTORIES)
+        self.require_role(next(iter(inventories.values())))
+        return {pk: found[pk] for pk in entry_ids}
+
+    def change(self, entries, **data):
+        raise NotImplementedError
+
+
+class PlaceSerializer(serializers.Serializer):
+    parent = serializers.UUIDField(allow_null=True)
+
+
+class BulkMoveView(BulkView):
+    """Move entries: {"parent": <uuid or null>}. ``carried`` counts those that are in a selected box and stay in it."""
+    serializer_class = PlaceSerializer
+
+    def change(self, entries, parent):
+        place = self.accessible_entries().filter(pk=parent).first() if parent else None
+        if parent and place is None:
+            raise invalid_parameter("parent")
+        return bulk.move(entries, place)
+
+
+class TagChangesSerializer(serializers.Serializer):
+    add = serializers.ListField(child=serializers.UUIDField(), max_length=100, default=list)
+    remove = serializers.ListField(child=serializers.UUIDField(), max_length=100, default=list)
+
+
+class BulkTagsView(BulkView):
+    """Add and remove tags: {"add": [<uuid of a tag>, ...], "remove": [...]}. The other tags of an entry stay."""
+    serializer_class = TagChangesSerializer
+
+    def change(self, entries, add, remove):
+        return bulk.change_tags(entries, add, remove)

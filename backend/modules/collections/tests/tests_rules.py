@@ -241,3 +241,13 @@ class RuleTests(CollectionTestCase):
             self.set_rule(self.camping, self.sharp, collection=self.make_collection(name=f"More {number}"))
             InventoryEntry.objects.create(name=f"Tent {number}", inventory=self.inventory, type="article").tags.add(self.camping)
         self.assertEqual((queries("/api/collections/"), queries(self.url(self.collection))), before)
+
+    def test_tagging_many_entries_at_once_follows_the_rule(self):
+        self.set_rule(self.camping)
+        tent, stove = (InventoryEntry.objects.create(name=name, inventory=self.inventory, type="article") for name in ("Tent", "Stove"))
+        data = {"entries": [str(tent.pk), str(stove.pk)]}
+        client = self.as_user(self.member)
+        for changes, names in (({"add": [str(self.camping.pk)]}, ["Stove", "Tent"]), ({"remove": [str(self.camping.pk)]}, [])):
+            response = client.post("/api/entries/bulk/tags/", {**data, **changes}, format="json")
+            self.assertEqual(response.status_code, 200, response.data)
+            self.assertEqual(self.names(), names)

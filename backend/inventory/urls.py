@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .bulk_views import BulkMoveView, BulkTagsView
 from .member_views import InventoriesWithoutAdminView, InventoryRoleSettingsView
 from .views import (
     ArticleAttachmentsView,
@@ -48,6 +49,8 @@ router.register(r"tags", TagViewSet, basename="tag")
 router.register(r"saved-filters", SavedFilterViewSet, basename="saved-filter")
 
 urlpatterns = [
+    path("entries/bulk/move/", BulkMoveView.as_view(), name="bulk-move"),
+    path("entries/bulk/tags/", BulkTagsView.as_view(), name="bulk-tags"),
     path("entries/magic-import/", MagicArticleImportView.as_view(), name="magic-article-import"),
     path("entries/<uuid:entry_uuid>/photos/", EntryPhotosView.as_view(), name="entry-photos"),
     path("entries/<uuid:entry_uuid>/photos/<uuid:photo_uuid>/", EntryPhotoView.as_view(), name="entry-photo"),
