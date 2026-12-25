@@ -107,12 +107,16 @@ export function getErrorCode(reason: unknown) {
   return typeof code === "string" ? code : null
 }
 
-function getRoleMessage(payload: unknown) {
+/** The errors that can come from any page, in the language of the user. */
+function getTranslatedMessage(payload: unknown) {
   if (!payload || typeof payload !== "object") return null
   const { code, params } = payload as { code?: unknown; params?: { required?: string } }
   if (code === "last_inventory_admin") return i18n.t("apiErrors.lastInventoryAdmin")
   if (code === "entry_in_use_cant_move") return i18n.t("apiErrors.entryInUseCantMove")
   if (code === "managed_role_forbidden") return i18n.t("apiErrors.managedRoleForbidden")
+  if (code === "entries_not_allowed_there") return i18n.t("apiErrors.entriesNotAllowedThere")
+  if (code === "entries_of_several_inventories") return i18n.t("apiErrors.entriesOfSeveralInventories")
+  if (code === "inaccessible_items") return i18n.t("apiErrors.inaccessibleItems")
   if (code !== "role_insufficient") return null
   window.dispatchEvent(new Event(ROLE_REFUSED_EVENT))
   return i18n.t("apiErrors.roleInsufficient", { role: i18n.t(`roles.${params?.required ?? "admin"}.name`) })
@@ -244,7 +248,7 @@ async function request<T>(
         ? CSRF_ERROR_MESSAGE
         : rateLimitMessage
           ? rateLimitMessage
-        : getRoleMessage(payload)
+        : getTranslatedMessage(payload)
           ?? getPayloadMessage(payload)
           ?? (typeof payload === "string" && payload
             ? payload
@@ -278,7 +282,7 @@ export async function downloadFile(path: string, filename: string) {
     const contentType = response.headers.get("content-type") ?? ""
     const payload = contentType.includes("application/json") ? await response.json() : await response.text()
     const message = getRateLimitMessage(response)
-      ?? getRoleMessage(payload)
+      ?? getTranslatedMessage(payload)
       ?? getPayloadMessage(payload)
       ?? (typeof payload === "string" && payload ? payload : `Request failed with status ${response.status}`)
     throw new ApiError(message, payload, response.status)

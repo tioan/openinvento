@@ -7,7 +7,8 @@ import CardPhoto from "@/components/card-photo"
 import { getSmallPhotoUrl } from "@/utils/api/base"
 import type { InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import type { Tag } from "@/utils/api/inventory"
-import { useCardSelection } from "@/hooks/use-entry-selection"
+import { SelectionCheckbox } from "@/components/bulk/SelectionCheckbox"
+import { useCardSelection, useSelectionStart } from "@/hooks/use-entry-selection"
 import { useAccess } from "@/hooks/use-can"
 import type { EntryType } from "@/slots/slot-manager"
 
@@ -23,33 +24,31 @@ function EntityCard({ onRename, onDelete, ...props }: EntityCardProps) {
   return <Card {...props} onRename={can("edit") ? onRename : undefined} onDelete={can("delete") ? onDelete : undefined} />
 }
 
+/** With the shift key, the browser would select the text up to here. */
+function keepText(event: MouseEvent) {
+  if (event.shiftKey) event.preventDefault()
+}
+
 /** Mostly photo. A click opens the entry, one with the shift key or the menu shows its photos. */
 function GalleryCard({ uuid, type, name, subtitle, icon: Icon, onOpen, onRename, onDelete, badge, image, tags = [], showTags = false }: EntityCardProps) {
   const [photosOpen, setPhotosOpen] = useState(false)
   const imageUrl = getSmallPhotoUrl(image)
   // While entries are being selected, a click selects the entry instead of opening it.
   const selection = useCardSelection(uuid, type)
+  const startSelection = useSelectionStart(uuid, type)
   const showPhotos = uuid && image && !selection ? () => setPhotosOpen(true) : undefined
 
   function click(event: MouseEvent) {
-    if (selection) selection.toggle()
+    if (selection) selection.toggle(event.shiftKey)
     else if (event.shiftKey && showPhotos) showPhotos()
     else onOpen?.()
   }
 
   return (
     <>
-      <EntityContextMenu label={name} onPhotos={showPhotos} onRename={selection ? undefined : onRename} onDelete={selection ? undefined : onDelete}>
-        {/* With the shift key, the browser would select the text up to here. */}
-        <article onClick={click} onMouseDown={(event) => { if (event.shiftKey) event.preventDefault() }} className={`${selection?.selected ? "ring-2 ring-primary " : ""}group relative cursor-pointer overflow-hidden rounded-2xl border bg-card transition hover:border-foreground/20`}>
-          {selection && <input
-            type="checkbox"
-            aria-label={name}
-            checked={selection.selected}
-            onChange={selection.toggle}
-            onClick={(event) => event.stopPropagation()}
-            className="absolute top-3 right-3 z-10 size-5 accent-primary"
-          />}
+      <EntityContextMenu label={name} onHold={startSelection} onPhotos={showPhotos} onRename={selection ? undefined : onRename} onDelete={selection ? undefined : onDelete}>
+        <article onClick={click} onMouseDown={keepText} className={`${selection?.selected ? "ring-2 ring-primary " : ""}group relative cursor-pointer overflow-hidden rounded-2xl border bg-card transition hover:border-foreground/20`}>
+          {selection && <SelectionCheckbox selection={selection} name={name} className="absolute top-3 right-3 z-10" />}
           <div className="grid aspect-square place-items-center bg-primary/10 text-primary">
             {imageUrl ? <CardPhoto src={imageUrl} className="size-full min-h-0 min-w-0 object-cover" /> : <Icon className="size-10" />}
           </div>
@@ -72,24 +71,18 @@ function PlainCard({ uuid, type, name, subtitle = null, icon: Icon, onOpen, onRe
   const list = viewMode !== "grid"
   // While entries are being selected, a click selects the entry instead of opening it.
   const selection = useCardSelection(uuid, type)
+  const startSelection = useSelectionStart(uuid, type)
 
   return (
-    <EntityContextMenu label={name} onRename={selection ? undefined : onRename} onDelete={selection ? undefined : onDelete}>
-      <article onClick={selection?.toggle ?? onOpen} className={`${selection?.selected ? "ring-2 ring-primary " : ""}group relative cursor-pointer transition ${compact ? "flex min-h-12 items-center gap-3 border-b px-2 py-2 last:border-b-0 hover:bg-muted/50" : list ? "flex min-h-16 items-center gap-3 rounded-2xl border bg-card p-3 hover:border-foreground/20" : "min-h-32 rounded-2xl border bg-card p-4 hover:border-foreground/20"}`}>
+    <EntityContextMenu label={name} onHold={startSelection} onRename={selection ? undefined : onRename} onDelete={selection ? undefined : onDelete}>
+      <article onClick={selection ? (event) => selection.toggle(event.shiftKey) : onOpen} onMouseDown={selection ? keepText : undefined} className={`${selection?.selected ? "ring-2 ring-primary " : ""}group relative cursor-pointer transition ${compact ? "flex min-h-12 items-center gap-3 border-b px-2 py-2 last:border-b-0 hover:bg-muted/50" : list ? "flex min-h-16 items-center gap-3 rounded-2xl border bg-card p-3 hover:border-foreground/20" : "min-h-32 rounded-2xl border bg-card p-4 hover:border-foreground/20"}`}>
         <div className={list ? "flex shrink-0 items-center" : "mb-5 flex items-start justify-between"}>
           <span className={`grid place-items-center overflow-hidden bg-primary/10 text-primary ${compact ? "size-8 rounded-lg" : "size-10 rounded-xl"}`}>
             {imageUrl ? <CardPhoto src={imageUrl} className="size-full object-cover" /> : <Icon className={compact ? "size-4" : "size-5"} />}
           </span>
           {badge && !list && !selection && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{badge}</span>}
         </div>
-        {selection && <input
-          type="checkbox"
-          aria-label={name}
-          checked={selection.selected}
-          onChange={selection.toggle}
-          onClick={(event) => event.stopPropagation()}
-          className={`size-5 shrink-0 accent-primary ${list ? "order-first" : "absolute top-4 right-4"}`}
-        />}
+        {selection && <SelectionCheckbox selection={selection} name={name} className={list ? "order-first" : "absolute top-4 right-4"} />}
         <div className={list ? "min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4" : ""}>
           <div className="min-w-0">
             <h3 className="truncate font-medium">{name}</h3>

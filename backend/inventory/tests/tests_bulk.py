@@ -143,6 +143,7 @@ class MoveTests(BulkTestCase):
         shelves = [self.make(f"Shelf {n:02}", "shelf", self.garage) for n in range(25)]
         params = self.bulk("move", *shelves, parent=str(self.box.pk), status=400)["params"]
         self.assertEqual((params["count"], len(params["entries"])), (25, 20))
+        self.assertEqual(params["uuids"], [str(shelf.pk) for shelf in shelves])
         self.assertEqual(params["entries"][0], {"uuid": str(shelves[0].pk), "name": "Shelf 00"})
 
     def test_the_target_has_to_be_in_the_same_inventory(self):

@@ -41,7 +41,10 @@
     "roleInsufficient": "Deine Rolle erlaubt das nicht. Nötig ist: {{role}}.",
     "lastInventoryAdmin": "Das Inventar braucht mindestens einen Admin, solange es weitere Mitglieder hat. Mach zuerst jemand anderen zum Admin.",
     "managedRoleForbidden": "Die Rolle dieses Mitglieds kommt aus einer Single-Sign-on-Gruppe. Ändere die Gruppen beim Identitätsanbieter.",
-    "entryInUseCantMove": "Das kann nicht in ein anderes Inventar umziehen, solange es verliehen, reserviert oder für Käufer zurückgelegt ist oder ein offenes Problem hat."
+    "entryInUseCantMove": "Das kann nicht in ein anderes Inventar umziehen, solange es verliehen, reserviert oder für Käufer zurückgelegt ist oder ein offenes Problem hat.",
+    "entriesNotAllowedThere": "Diese Einträge können nicht dorthin. Es wurde nichts verschoben.",
+    "entriesOfSeveralInventories": "Alle Einträge müssen im selben Inventar sein.",
+    "inaccessibleItems": "Einige der Einträge gibt es nicht mehr, oder du hast keinen Zugriff darauf."
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -483,6 +486,39 @@
   },
   "breadcrumb": {
     "label": "Navigationspfad"
+  },
+  "bulk": {
+    "changed_one": "{{count}} Eintrag geändert.",
+    "changed_other": "{{count}} Einträge geändert.",
+    "unchanged_one": "{{count}} war schon so.",
+    "unchanged_other": "{{count}} waren schon so.",
+    "deselect_one": "Diesen Eintrag aus der Auswahl nehmen",
+    "deselect_other": "Diese {{count}} Einträge aus der Auswahl nehmen",
+    "failed": "Das hat nicht geklappt.",
+    "loading": "Wird geladen…",
+    "move": {
+      "action": "Verschieben",
+      "title": "Einträge verschieben",
+      "description_one": "{{count}} Eintrag kommt an einen anderen Ort.",
+      "description_other": "{{count}} Einträge kommen an einen anderen Ort.",
+      "submit": "Verschieben",
+      "place": "Neuer Ort",
+      "search": "Orte suchen…",
+      "none": "Kein Ort passt für alle ausgewählten Einträge.",
+      "choose": "Ort wählen",
+      "noPlace": "Kein Ort",
+      "contents": "Was in einer Kiste oder einem Regal ist, zieht mit um."
+    },
+    "tags": {
+      "action": "Schlagwörter",
+      "title": "Schlagwörter ändern",
+      "description_one": "Für {{count}} Eintrag. Schlagwörter ohne Auswahl bleiben, wie sie sind.",
+      "description_other": "Für {{count}} Einträge. Schlagwörter ohne Auswahl bleiben, wie sie sind.",
+      "submit": "Schlagwörter ändern",
+      "none": "Dieses Inventar hat noch keine Schlagwörter.",
+      "add": "{{name}} hinzufügen",
+      "remove": "{{name}} entfernen"
+    }
   },
   "categoriesAndFields": {
     "addCategory": "Kategorie hinzufügen",
@@ -983,7 +1019,9 @@
       "mcp": "MCP"
     },
     "title": "Verlauf",
-    "yes": "Ja"
+    "yes": "Ja",
+    "togetherWith_one": "zusammen mit {{count}} weiteren",
+    "togetherWith_other": "zusammen mit {{count}} weiteren"
   },
   "imagePreview": {
     "close": "Vollbildansicht schließen",
@@ -1034,7 +1072,17 @@
       "count_other": "{{count}} ausgewählt",
       "label": "Aktionen für die ausgewählten Einträge",
       "start": "Auswählen",
-      "stop": "Auswahl beenden"
+      "stop": "Auswahl beenden",
+      "actions": "Aktionen",
+      "more": "Mehr",
+      "notFor": "Nicht möglich für {{types}}",
+      "tooMany": "Höchstens {{max}} Einträge",
+      "types": {
+        "area": "Bereiche",
+        "shelf": "Regale",
+        "box": "Kisten",
+        "article": "Artikel"
+      }
     },
     "view": {
       "compact": "Kompakt",
