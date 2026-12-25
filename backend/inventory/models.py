@@ -147,6 +147,11 @@ def entry_photo_upload_path(instance, filename):
     file_ext = ".png" if filename.lower().endswith(".png") else ".jpg"
     return os.path.join("photos", f"{uuid.uuid4()}{file_ext}")
 
+def template_image_upload_path(instance, filename):
+    """Only a random name, for the same reason as with photos."""
+    file_ext = ".png" if filename.lower().endswith(".png") else ".jpg"
+    return os.path.join("templates", f"{uuid.uuid4()}{file_ext}")
+
 def article_attachment_upload_path(instance, filename):
     """Only a random name and the extension: the name of the uploaded file can tell more than its owner wants."""
     return os.path.join("attachments", f"{uuid.uuid4()}{os.path.splitext(filename)[1].lower()}")
@@ -761,3 +766,67 @@ class SavedFilter(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class EntryTemplate(InventoryComponent):
+    """What new entries of a type can start with (inventory/templates.py).
+
+    It has nothing that belongs to one piece or to a place. An entry doesn't know which template it came from, so
+    changing or deleting a template changes no entry.
+    """
+    name = models.CharField(max_length=100)
+    type = models.CharField(max_length=20, choices=InventoryEntryType.choices)
+    # What the form for the new entry suggests. Empty if every entry gets another name anyway.
+    entry_name = models.CharField(max_length=255, blank=True, default="")
+    description = models.CharField(max_length=750, blank=True, default="")
+    quantity = models.PositiveIntegerField(default=1)
+    stock_tracking = models.BooleanField(default=False)
+    icon = models.CharField(max_length=40, blank=True, default="")
+    category = models.ForeignKey(ArticleCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    tags = models.ManyToManyField(Tag, blank=True, related_name="+")
+    # Files of its own, cleaned and scaled down when they are stored, like those of an entry.
+    image = models.ImageField(null=True, blank=True, upload_to=template_image_upload_path, validators=[
+        FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png"]), validate_file_size, validate_pure_image
+    ])
+    image_small = models.ImageField(null=True, blank=True, editable=False, upload_to=template_image_upload_path)
+    # Not a field as in entries, because no template is older than the cleaning.
+    image_is_clean = True
+
+    class Meta:
+        ordering = ("name",)
+        constraints = (models.UniqueConstraint(fields=("inventory", "name"), name="unique_entry_template_name"),)
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        stored = type(self).objects.filter(pk=self.pk).only("image", "image_small").first()
+        if self.image and (stored is None or self.image.name != stored.image.name):
+            try:
+                self.image = strip_image_metadata(self.image, MAX_PUBLIC_IMAGE_SIZE)
+                self.image_small = small_version(self.image)
+            except (OSError, SyntaxError, ValueError) as error:
+                raise ValidationError({"image": "Invalid image file."}) from error
+        elif not self.image:
+            self.image_small = None
+        super().save(*args, **kwargs)
+        if stored is not None and stored.image and stored.image.name != self.image.name:
+            delete_after_commit(stored.image, stored.image_small)
+
+
+class EntryTemplateValue(models.Model):
+    """What a template presets in a field. A table and not JSON, so a deleted field also disappears from templates."""
+    template = models.ForeignKey(EntryTemplate, on_delete=models.CASCADE, related_name="values")
+    field = models.ForeignKey(CategoryField, on_delete=models.CASCADE, related_name="+")
+    value = models.JSONField()
+
+    class Meta:
+        constraints = (models.UniqueConstraint(fields=("template", "field"), name="unique_entry_template_value"),)
+
+    def __str__(self):
+        return f"{self.template}: {self.field.label}"
+
+
+@receiver(post_delete, sender=EntryTemplate)
+def delete_entry_template_files(sender, instance, **kwargs):
+    delete_after_commit(instance.image, instance.image_small)

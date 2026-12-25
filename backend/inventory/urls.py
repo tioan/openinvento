@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from .member_views import InventoriesWithoutAdminView, InventoryRoleSettingsView
+from .template_views import EntryTemplateViewSet
 from .views import (
     ArticleAttachmentsView,
     ArticleCategoryViewSet,
@@ -45,6 +46,7 @@ router.register(r"entries", InventoryEntryViewSet, basename="inventory-entry")
 router.register(r"article-categories", ArticleCategoryViewSet, basename="article-category")
 router.register(r"category-fields", CategoryFieldViewSet, basename="category-field")
 router.register(r"tags", TagViewSet, basename="tag")
+router.register(r"entry-templates", EntryTemplateViewSet, basename="entry-template")
 router.register(r"saved-filters", SavedFilterViewSet, basename="saved-filter")
 
 urlpatterns = [

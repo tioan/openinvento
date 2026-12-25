@@ -24,6 +24,7 @@ from inventory.models import (
     ArticleCategory,
     CategoryField,
     EntryPhoto,
+    EntryTemplate,
     Inventory,
     InventoryEntry,
     Piece,
@@ -247,6 +248,19 @@ def core_cases(world, user):
             "admin", "patch", f"/api/category-fields/{world.field.pk}/", {"label": "Weight"},
         ),
         "CategoryFieldViewSet.destroy": Case("admin", "delete", f"/api/category-fields/{world.field.pk}/"),
+        "EntryTemplateViewSet.list": Case("read", "get", "/api/entry-templates/", for_everybody=True),
+        "EntryTemplateViewSet.retrieve": Case("read", "get", f"/api/entry-templates/{world.template.pk}/"),
+        "EntryTemplateViewSet.create": Case("edit", "post", "/api/entry-templates/", {**new, "type": "article"}),
+        "EntryTemplateViewSet.create from an entry": Case(
+            "edit", "post", "/api/entry-templates/", {"from_entry": str(article), "name": "From an entry"},
+        ),
+        "EntryTemplateViewSet.update": Case(
+            "edit", "put", f"/api/entry-templates/{world.template.pk}/", {**new, "type": "article"},
+        ),
+        "EntryTemplateViewSet.partial_update": Case(
+            "edit", "patch", f"/api/entry-templates/{world.template.pk}/", {"name": "Renamed"},
+        ),
+        "EntryTemplateViewSet.destroy": Case("edit", "delete", f"/api/entry-templates/{world.template.pk}/"),
         "TagViewSet.list": Case("read", "get", "/api/tags/", for_everybody=True),
         "TagViewSet.retrieve": Case("read", "get", f"/api/tags/{world.tag.pk}/"),
         "TagViewSet.create": Case("edit", "post", "/api/tags/", {**new, "color": "#112233"}),
@@ -334,6 +348,7 @@ class World(TestCase):
         cls.attachment = ArticleAttachment.objects.create(entry=cls.article, link="https://example.org/", name="Manual")
         cls.category = ArticleCategory.objects.create(inventory=cls.inventory, name="Tools")
         cls.field = CategoryField.objects.create(inventory=cls.inventory, label="Colour", key="colour", field_type="text")
+        cls.template = EntryTemplate.objects.create(inventory=cls.inventory, name="Drills", type="article")
         cls.tag = Tag.objects.create(inventory=cls.inventory, name="Loud", color="#112233")
         cls.provider = ThirdPartyProvider(
             inventory=cls.inventory, provider="gemini", type="object_detection_llm", name="Gemini",

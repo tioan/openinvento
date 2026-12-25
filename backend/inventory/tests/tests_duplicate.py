@@ -205,7 +205,7 @@ class DuplicateArticleTests(DuplicateTestCase):
 	def test_missing_image_file_does_not_prevent_the_copy(self):
 		self.article.image.storage.delete(self.article.image.name)
 
-		with self.assertLogs("inventory.duplicate", "WARNING"):
+		with self.assertLogs("inventory.stored_files", "WARNING"):
 			self.assertFalse(self.copy().image)
 
 	def test_name_can_be_chosen(self):

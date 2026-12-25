@@ -22,6 +22,8 @@ from ..models import (
     ArticleFieldValue,
     CategoryField,
     EntryPhoto,
+    EntryTemplate,
+    EntryTemplateValue,
     Inventory,
     InventoryEntry,
     Tag,
@@ -83,11 +85,11 @@ class InventoryExportTests(TestCase):
         archive = self.export()
 
         self.assertEqual(archive.namelist(), [
-            "inventory.csv", "entries.csv", "categories.csv", "category_fields.csv", "photos.csv", "pieces.csv",
-            "attachments.csv", "history.csv",
+            "inventory.csv", "entries.csv", "categories.csv", "category_fields.csv", "entry_templates.csv",
+            "photos.csv", "pieces.csv", "attachments.csv", "history.csv",
         ])
         self.assertEqual(self.rows(archive, "entries.csv"), [])
-        for table in ("photos.csv", "pieces.csv", "attachments.csv", "history.csv"):
+        for table in ("entry_templates.csv", "photos.csv", "pieces.csv", "attachments.csv", "history.csv"):
             with self.subTest(table=table):
                 self.assertEqual(self.rows(archive, table), [])
                 self.assertTrue(archive.read(table).decode("utf-8-sig").strip())
@@ -226,8 +228,32 @@ class InventoryExportTests(TestCase):
         # A link has no file.
         self.assertEqual((shop["link"], shop["archive_file"]), ("https://example.org/drill", ""))
 
+    def test_templates_come_with_their_values_and_their_photo(self):
+        category = ArticleCategory.objects.create(inventory=self.inventory, name="Power tools")
+        field = CategoryField.objects.create(inventory=self.inventory, key="color", label="Color", category=category)
+        template = EntryTemplate.objects.create(
+            inventory=self.inventory, name="Drills", type="article", entry_name="Drill", quantity=3, category=category,
+            image=ContentFile(png_bytes("blue"), name="template.png"),
+        )
+        template.tags.add(Tag.objects.create(inventory=self.inventory, name="Loud"))
+        EntryTemplateValue.objects.create(template=template, field=field, value="blue")
+
+        archive = self.export()
+
+        row = self.rows(archive, "entry_templates.csv")[0]
+        self.assertEqual(
+            (row["name"], row["type"], row["entry_name"], row["quantity"], row["category"]),
+            ("Drills", "article", "Drill", "3", str(category.pk)),
+        )
+        self.assertEqual(json.loads(row["field_values"]), [{"field": str(field.pk), "key": "color", "value": "blue"}])
+        self.assertEqual([tag["name"] for tag in json.loads(row["tag_details"])], ["Loud"])
+        self.assertEqual(archive.read(row["image_archive_file"]), default_storage.open(template.image.name).read())
+        self.assertFalse({"tags", "field_values_input", "image_small"} & set(row))
+        self.assertNotIn("template", archive.read("entries.csv").decode("utf-8-sig").splitlines()[0].split(","))
+
     def test_other_inventories_stay_out_of_the_export(self):
         self.create_article()
+        EntryTemplate.objects.create(inventory=self.other_inventory, name="Foreign", type="article")
         foreign = InventoryEntry.objects.create(
             inventory=self.other_inventory, type="article", name="Foreign", image=ContentFile(png_bytes(), name="foreign.png")
         )
@@ -239,6 +265,7 @@ class InventoryExportTests(TestCase):
 
         self.assertEqual([row["name"] for row in self.rows(archive, "entries.csv")], ["Drill"])
         self.assertEqual(self.rows(archive, "attachments.csv"), [])
+        self.assertEqual(self.rows(archive, "entry_templates.csv"), [])
         self.assertNotIn(f"files/{foreign.image.name}", archive.namelist())
         inventories = {row["inventory"] for table in ("categories.csv", "category_fields.csv") for row in self.rows(archive, table)}
         self.assertEqual(inventories, {str(self.inventory.uuid)})
@@ -247,7 +274,11 @@ class InventoryExportTests(TestCase):
         article = self.create_article(image=ContentFile(png_bytes(), name="drill.png"))
         photo = EntryPhoto.objects.create(entry=article, image=ContentFile(png_bytes(), name="further.png"))
         attachment = ArticleAttachment.objects.create(entry=article, name="Manual.txt", file=ContentFile(b"Read me", name="Manual.txt"))
+        template = EntryTemplate.objects.create(
+            inventory=self.inventory, name="Drills", type="article", image=ContentFile(png_bytes(), name="template.png"),
+        )
         files = {
+            "entry_templates.csv": ("image_archive_file", template.image.name),
             "entries.csv": ("image_archive_file", article.image.name),
             "photos.csv": ("image_archive_file", photo.image.name),
             "attachments.csv": ("archive_file", attachment.file.name),

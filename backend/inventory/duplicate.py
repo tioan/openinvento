@@ -14,10 +14,10 @@ from .models import (
     EntryPhoto,
     InventoryEntry,
     InventoryEntryType,
-    article_image_upload_path,
     entry_photo_upload_path,
 )
 from .pieces import SERIAL_NUMBER_KEY
+from .stored_files import copy_main_photo, copy_photo, files_deleted_on_error
 
 logger = logging.getLogger(__name__)
 
@@ -48,10 +48,8 @@ def duplicate_entries(entry, *, name="", count=1, contents=NO_CONTENTS, photos=F
     it was added to by hand. Further photos can show the piece or what it looks like in general, so they only come
     along if ``photos`` says so. The same is true for the contents that are copied with a container.
     """
-    # The files can't be rolled back with the rows.
-    stored_files = []
     try:
-        with transaction.atomic():
+        with files_deleted_on_error() as stored_files, transaction.atomic():
             originals = _load(_with_contents(entry, contents), count)
             copies = [
                 _copy_rows(originals, copy_name)
@@ -60,19 +58,15 @@ def duplicate_entries(entry, *, name="", count=1, contents=NO_CONTENTS, photos=F
             for copied in copies:
                 for original, copy in copied:
                     if original.image:
-                        _copy_image(original, copy, stored_files)
+                        copy_main_photo(original, copy, stored_files)
                     if photos:
                         _copy_photos(original, copy, stored_files)
             for copied in copies:
                 for _, copy in copied:
                     publish_entry_created(copy)
-    except BaseException as error:
-        for storage, file_name in stored_files:
-            storage.delete(file_name)
-        if isinstance(error, DjangoValidationError):
-            # An entry from before a rule was added can break it, and then so does its copy.
-            raise ValidationError(error.messages) from error
-        raise
+    except DjangoValidationError as error:
+        # An entry from before a rule was added can break it, and then so does its copy.
+        raise ValidationError(error.messages) from error
     return [copied[0][1] for copied in copies]
 
 
@@ -187,52 +181,15 @@ def _copy_rows(originals, name):
     return copied
 
 
-def _store(storage, path, file, stored_files):
-    name = storage.save(path, file)
-    stored_files.append((storage, name))
-    return name
-
-
-def _copy_image(original, copy, stored_files):
-    """Give the copy image files of its own: deleting one of the two entries deletes its files."""
-    storage = original.image.storage
-    try:
-        with storage.open(original.image.name) as image:
-            if not (original.image_is_clean and original.image_small):
-                # From before photos were cleaned when they are stored. Saving the entry does that.
-                copy.image = image
-                copy.save()
-                stored_files += [(storage, copy.image.name), (storage, copy.image_small.name)]
-                return
-            with storage.open(original.image_small.name) as small:
-                copy.image, copy.image_small = (
-                    _store(storage, article_image_upload_path(copy, file.name), file, stored_files)
-                    for file in (image, small)
-                )
-    except FileNotFoundError:
-        logger.warning("The image of entry %s is missing, its copy gets none.", original.pk)
-        return
-    copy.image_is_clean = True
-    # Not save(), which would take the file for a new upload, clean it again and make it worse.
-    InventoryEntry.objects.filter(pk=copy.pk).update(
-        image=copy.image.name, image_small=copy.image_small.name, image_is_clean=True,
-    )
-
-
 def _copy_photos(original, copy, stored_files):
     """Give the copy the further photos in the same order, as files of its own. None of them is public at first."""
     copies = []
     for photo in original.photos.all():
-        storage = photo.image.storage
         try:
-            with storage.open(photo.image.name) as image, storage.open(photo.image_small.name) as small:
-                names = [
-                    _store(storage, entry_photo_upload_path(photo, file.name), file, stored_files)
-                    for file in (image, small)
-                ]
+            image, small = copy_photo(photo, entry_photo_upload_path, stored_files)
         except FileNotFoundError:
             logger.warning("A photo of entry %s is missing, its copy doesn't get it.", original.pk)
             continue
-        copies.append(EntryPhoto(entry=copy, image=names[0], image_small=names[1], position=len(copies)))
+        copies.append(EntryPhoto(entry=copy, image=image, image_small=small, position=len(copies)))
     # Not save(), which would clean the photos again and make them worse.
     EntryPhoto.objects.bulk_create(copies)

@@ -1,5 +1,6 @@
 import re
 import uuid
+from collections.abc import Mapping
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from django.conf import settings
@@ -29,6 +30,7 @@ from .models import (
     Barcode,
     CategoryField,
     EntryPhoto,
+    EntryTemplate,
     Inventory,
     InventoryEntry,
     InventoryEntryType,
@@ -44,6 +46,8 @@ from .pieces import (
     locked_entries,
 )
 from .stock import is_low_stock
+from .stored_files import copy_main_photo, files_deleted_on_error
+from .templates import fill_in
 
 
 def trusted_media_url(request, media_path):
@@ -144,6 +148,10 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     barcodes_input = serializers.JSONField(required=False, write_only=True, source="_barcodes")
     # Pieces that are gone with this change of the quantity, as a list of their UUIDs. Both are saved together.
     gone_pieces = serializers.JSONField(required=False, write_only=True, source="_gone_pieces")
+    # Only for a new entry: whatever the request doesn't send comes from this template (templates.py).
+    template = serializers.PrimaryKeyRelatedField(
+        queryset=EntryTemplate.objects.none(), required=False, allow_null=True, write_only=True,
+    )
     # The fixed code on printed labels, or null until the entry is first printed with it.
     label_code = serializers.SerializerMethodField()
     # Whether an article with stock tracking has no more than its minimum quantity left. Read only.
@@ -153,7 +161,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         model = InventoryEntry
         fields = ("uuid", "identifier", "label_code", "low_stock", "inventory", "created_at", "updated_at", "name", "type", "parent",
                   "description", "quantity", "stock_tracking", "image", "icon", "category", "field_values", "field_values_input",
-                  "category_fields", "barcodes", "barcodes_input", "field_values_remove_input", "gone_pieces", "tags", "tag_details")
+                  "category_fields", "barcodes", "barcodes_input", "field_values_remove_input", "gone_pieces", "tags", "tag_details", "template")
         read_only_fields = ("uuid", "created_at", "updated_at")
 
     def __init__(self, *args, **kwargs):
@@ -162,6 +170,18 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         inventories = inventories_for(request.user) if request and request.user.is_authenticated else Inventory.objects.none()
         self.fields["parent"].queryset = InventoryEntry.objects.filter(inventory__in=inventories)
         self.fields["category"].queryset = ArticleCategory.objects.filter(inventory__in=inventories)
+        self.fields["template"].queryset = EntryTemplate.objects.filter(inventory__in=inventories)
+
+    def to_internal_value(self, data):
+        if self.instance is None and isinstance(data, Mapping):
+            self.fields["name"].required = not data.get("template")
+        attrs = super().to_internal_value(data)
+        template = attrs.pop("template", None)
+        if template is not None:
+            if self.instance is not None:
+                raise serializers.ValidationError({"template": "Only a new entry can start with a template."})
+            fill_in(attrs, template, data)
+        return attrs
 
     def validate(self, attrs):
         """Validate the inventory entry, ensuring that the parent and type are consistent with the inventory and that field values are valid."""
@@ -330,9 +350,12 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
         tags = validated_data.pop("tags", None)
-        with transaction.atomic(), entry_changes_by(self._user()):
+        photo_of = validated_data.pop("_photo_of", None)
+        with files_deleted_on_error() as stored_files, transaction.atomic(), entry_changes_by(self._user()):
             entry = super().create(validated_data)
             self._save_related(entry, tags, values, fields_to_remove, barcodes)
+            if photo_of is not None:
+                copy_main_photo(photo_of, entry, stored_files)
             publish_entry_created(entry)
         return entry
 
