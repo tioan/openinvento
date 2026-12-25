@@ -32,6 +32,9 @@ class BulkView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
     def post(self, request):
         entry_ids, data = self.requested_ids(request.data), self.requested_data(request.data)
+        # Asks for the role before the lock, which writes, and again behind it, because the entries can be in another
+        # inventory by then.
+        self.find(entry_ids)
         with entry_changes_by(request.user), entry_batch(), locked_entries(entry_ids):
             return Response(self.change(self.find(entry_ids), **data))
 
