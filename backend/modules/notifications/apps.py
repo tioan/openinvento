@@ -16,13 +16,18 @@ class NotificationsConfig(AppConfig):
         from modules.interval_jobs import register_module_interval_job
         from modules.notify import register_notification_handler
 
-        from .outbox import delete_old_deliveries, enqueue_entry_event, enqueue_event
+        from .outbox import (
+            delete_old_deliveries,
+            enqueue_entry_event,
+            enqueue_entry_events,
+            enqueue_event,
+        )
         from .sending import send_due_deliveries
         from .services import silence_loggers
 
         silence_loggers()
 
         register_notification_handler("notifications", enqueue_event)
-        register_entry_event_handler("notifications", enqueue_entry_event)
+        register_entry_event_handler("notifications", enqueue_entry_event, many=enqueue_entry_events)
         register_module_interval_job("notifications: send", send_due_deliveries, seconds=5)
         register_module_daily_job("notifications: delete old deliveries", delete_old_deliveries)

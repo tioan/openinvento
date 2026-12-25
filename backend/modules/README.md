@@ -315,6 +315,21 @@ lent_pieces([entry.pk])  # {entry.pk: 2}, empty if nothing is lent out
 Loans answers through `register_lent_provider()`, and only while it is enabled.
 Reserved pieces and those held for a buyer are still there, so they don't count.
 
+## When entries were last used
+
+A module that looks for what nobody needs any more asks when entries were last used, for example lent out. The changes
+of the entries themselves are in their history and in `updated_at`:
+
+```python
+from modules.last_use import last_uses
+
+last_uses(InventoryEntry.objects.filter(inventory=inventory))  # {entry.pk: datetime}, without those no module used
+```
+
+A module answers through `register_last_use_provider()`, and only while it is enabled. Several modules can; the newest
+use counts, and what is in use at the moment has the current time. An external module that needs this lists `last-use`
+under `requires`.
+
 ## Pieces that got lost
 
 A module that notices that pieces are missing lets the module that keeps such records do it:
@@ -550,6 +565,13 @@ they are named: `track_entry_changes(entry, ["attachments"])`. A module from out
 names `pieces` lists `entry-event-pieces` under `requires`. The functions in
 `inventory/pieces.py` do it themselves.
 
+A change of many entries at once goes into `track_many(ids, relations)`, which needs the
+same number of queries for ten entries as for hundreds. `entry_batch()` around several
+changes says that they belong together: their events have the same `batch`, and handlers get
+them at the end of the block. A handler that can store many events faster than one by one
+passes `many=` to `register_entry_event_handler()`, a function that takes a list of events.
+A module from outside that uses one of these lists `entry-event-batch` under `requires`.
+
 Who did it comes from the request. Only code without one names the person, with
 `entry_changes_by(user, source)`.
 
@@ -707,10 +729,13 @@ registerListAction({
 })
 ```
 
-The button is in the bar that shows up while entries are being selected. The
-component gets the selected `entries` and `onClose(done)`: `true` ends the
-selection, `false` keeps it. Only entries of the types in `entryTypes` can be
-selected, and without a registered action there is no selection at all.
+The action is in the menu "More" of the bar that shows up while entries are
+being selected, on a phone in the sheet "Actions". The component gets the
+selected `entries` and `onClose(done, result)`: `true` ends the selection,
+`false` keeps it, and with a `result` of `{ changed, unchanged }` the bar says
+how many entries changed. `onDeselect(uuids)` takes entries out of the
+selection, for example those the server refused. While an entry of a type
+outside `entryTypes` is selected, the action is off and says why.
 A module from outside lists `list-actions` under `requires`, too.
 
 The slot `scan-actions` is for buttons that do something with an entry whose

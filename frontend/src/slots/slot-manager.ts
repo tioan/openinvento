@@ -137,6 +137,16 @@ export type UserSettingPageRegistration = Omit<SettingPageRegistration, "compone
 
 export type ListActionEntry = { uuid: string; name: string; type: EntryType }
 
+/** How many entries an action changed, and how many already were as wanted. */
+export type ListActionResult = { changed: number; unchanged: number }
+
+export type ListActionProps = {
+  entries: ListActionEntry[]
+  onClose: (done: boolean, result?: ListActionResult) => void
+  /** Takes entries out of the selection, for example those the server refuses. */
+  onDeselect: (uuids: string[]) => void
+}
+
 /** An action for the entries that somebody selected in a list, as a button in the bar of the selection. */
 export interface ListActionRegistration {
   module: string
@@ -151,10 +161,10 @@ export interface ListActionRegistration {
   action?: InventoryAction
   /**
    * Rendered when the button is clicked, usually a dialog. onClose(true) also ends the selection,
-   * onClose(false) keeps it. An action that changes entries dispatches "openinvento:inventory-moved",
-   * so that the list loads them again.
+   * onClose(false) keeps it, and with a result the bar says what changed. An action that changes entries
+   * dispatches "openinvento:inventory-moved", so that the list loads them again.
    */
-  component: ComponentType<{ entries: ListActionEntry[]; onClose: (done: boolean) => void }>
+  component: ComponentType<ListActionProps>
 }
 
 const pages: PageRegistration[] = []

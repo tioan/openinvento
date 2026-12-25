@@ -8,8 +8,9 @@ from inventory.models import ArticleCategory, Inventory, InventoryEntry
 from test_support import CREDENTIAL
 
 
-class IncompleteEntriesTests(TestCase):
+class ReportTestCase(TestCase):
     def setUp(self):
+        super().setUp()
         self.enable_modules(["reports"])
         self.user = CustomUser.objects.create_user(username="reporter", password=CREDENTIAL)
         self.inventory = Inventory.objects.create(name="Home")
@@ -35,13 +36,20 @@ class IncompleteEntriesTests(TestCase):
             InventoryEntry.objects.filter(pk=entry.pk).update(image=image)
         return entry
 
-    def get(self, inventory=None):
-        return self.client.get("/api/reports/incomplete/", {"inventory": str((inventory or self.inventory).uuid)})
+    def get(self, report="incomplete", inventory=None, **params):
+        return self.client.get(f"/api/reports/{report}/", {"inventory": str((inventory or self.inventory).uuid), **params})
 
-    def missing(self):
-        response = self.get()
+    def report(self, report, **params):
+        response = self.get(report, **params)
         self.assertEqual(response.status_code, 200, response.content)
-        return {entry["name"]: entry["missing"] for entry in response.json()}
+        return response.json()
+
+
+class IncompleteEntriesTests(ReportTestCase):
+    def missing(self):
+        """What entries lack besides a label code, see tests_more.py."""
+        found = {entry["name"]: [kind for kind in entry["missing"] if kind != "label_code"] for entry in self.report("incomplete")}
+        return {name: missing for name, missing in found.items() if missing}
 
     def test_each_article_lists_what_it_lacks(self):
         self.create("article", "Nothing set")
@@ -78,7 +86,7 @@ class IncompleteEntriesTests(TestCase):
         box = self.create("box", "Box 1", parent=shelf, image="articles/b.png")
         article = self.create("article", "Drill", parent=box, image="articles/a.png", icon="Drill")
 
-        (entry,) = self.get().json()
+        (entry,) = [entry for entry in self.report("incomplete") if entry["name"] == "Drill"]
 
         self.assertEqual(entry, {
             "uuid": str(article.uuid),
@@ -87,7 +95,7 @@ class IncompleteEntriesTests(TestCase):
             "icon": "Drill",
             "image": "/media/articles/a.png",
             "location": ["Workshop", "Shelf 1", "Box 1"],
-            "missing": ["category"],
+            "missing": ["category", "label_code"],
         })
 
     def test_the_number_of_queries_does_not_grow_with_the_entries(self):
@@ -98,7 +106,7 @@ class IncompleteEntriesTests(TestCase):
         for number in range(5):
             self.create("article", f"Article {number}", parent=box)
         with self.assertNumQueries(7):
-            self.assertEqual(len(self.get().json()), 7)
+            self.assertEqual(len(self.get().json()), 8)
 
     def test_entries_of_other_inventories_are_left_out(self):
         self.create("article", "Foreign", inventory=self.other_inventory)
@@ -106,7 +114,7 @@ class IncompleteEntriesTests(TestCase):
         self.assertEqual(self.missing(), {})
 
     def test_the_report_of_a_foreign_or_unknown_inventory_is_not_found(self):
-        self.assertEqual(self.get(self.other_inventory).status_code, 404)
+        self.assertEqual(self.get(inventory=self.other_inventory).status_code, 404)
         response = self.client.get("/api/reports/incomplete/", {"inventory": str(uuid.uuid4())})
         self.assertEqual(response.status_code, 404)
 

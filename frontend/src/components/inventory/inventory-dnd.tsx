@@ -1,5 +1,6 @@
 import {
   DragDropProvider,
+  useDragDropManager,
   useDraggable,
   useDroppable,
   type DragEndEvent,
@@ -14,9 +15,12 @@ import type { InventoryDndItem, InventoryDndTarget } from "@/utils/inventory-mov
 import { moveInventoryItem } from "@/utils/inventory-move"
 import { isBoxWithin } from "@/utils/boxes"
 import { useCan } from "@/hooks/use-can"
+import { useIsSelecting } from "@/hooks/use-entry-selection"
 
 type InventoryDragData = {
   inventoryItem: InventoryDndItem
+  /** Can't be dragged at the moment. */
+  stays: boolean
 }
 
 type InventoryDropData = {
@@ -63,15 +67,23 @@ export function InventoryDraggable({
   children: ReactNode
 }) {
   const canEdit = useCan("edit")
+  const isSelecting = useIsSelecting()
+  const manager = useDragDropManager()
   const { ref, isDragging } = useDraggable<InventoryDragData>({
     id: `item:${item.kind}:${item.id}`,
-    data: { inventoryItem: item },
+    // Not disabled while selecting: that would also mark the checkbox and everything else inside as disabled.
+    data: { inventoryItem: item, stays: isSelecting },
     disabled: !canEdit,
   })
 
+  // A touch hold picks the entry up before it starts the selection.
+  useEffect(() => {
+    if (isSelecting && isDragging) void manager?.actions.stop({ canceled: true })
+  }, [isSelecting, isDragging, manager])
+
   return (
     <div
-      ref={ref}
+      ref={canEdit ? ref : undefined}
       data-inventory-item={`${item.kind}:${item.id}`}
       className={`relative${isDragging ? " opacity-50" : ""}`}
     >
@@ -131,6 +143,9 @@ export function InventoryDndProvider({
             })
           : sensor
       ))}
+      onBeforeDragStart={(event) => {
+        if ((event.operation.source?.data as InventoryDragData | undefined)?.stays) event.preventDefault()
+      }}
       onDragEnd={onDragEnd}
     >
       {children}
