@@ -1830,7 +1830,7 @@
       "name": "Einkäufe"
     },
     "reports": {
-      "description": "Listet Einträge auf, um die du dich kümmern solltest, zum Beispiel Artikel ohne Bild, Kategorie oder Ort.",
+      "description": "Listet Einträge auf, um die man sich kümmern sollte: unvollständige und ungenutzte, mögliche Dubletten und anstehende Termine.",
       "name": "Berichte"
     },
     "sales": {
@@ -2535,19 +2535,42 @@
   },
   "reports": {
     "incomplete": {
-      "description": "Artikel und Kisten, bei denen noch Angaben fehlen.",
+      "description": "Einträge, bei denen noch Angaben fehlen.",
       "empty": "Hier fehlt nichts.",
       "missing": {
         "category": "Ohne Kategorie",
         "image": "Ohne Bild",
-        "location": "Ohne Ort"
+        "location": "Ohne Ort",
+        "label_code": "Ohne Etikettencode"
       },
       "title": "Unvollständige Einträge"
     },
     "loadError": "Der Bericht konnte nicht geladen werden.",
     "loading": "Bericht wird geladen...",
     "pageDescription": "Finde Einträge, um die du dich kümmern solltest.",
-    "showMore": "Mehr anzeigen"
+    "showMore": "Mehr anzeigen",
+    "tabs": "Bericht",
+    "unused": {
+      "title": "Ungenutzte Artikel",
+      "description": "Artikel, die lange niemand geändert, bewegt, entnommen oder verliehen hat. Tags zählen nicht.",
+      "months_other": "{{count}} Monate",
+      "months_one": "{{count}} Monat",
+      "period": "Ungenutzt seit",
+      "lastUsed": "Zuletzt genutzt {{date}}",
+      "empty": "In dieser Zeit wurde jeder Artikel genutzt."
+    },
+    "duplicates": {
+      "title": "Mögliche Dubletten",
+      "description": "Artikel mit demselben Produktbarcode oder mit sehr ähnlichen Namen in derselben Kategorie.",
+      "barcode": "Gleicher Barcode {{code}}",
+      "name": "Ähnliche Namen",
+      "empty": "Nichts sieht doppelt erfasst aus."
+    },
+    "expiring": {
+      "title": "Anstehende Termine",
+      "description": "Daten mit Erinnerung in den nächsten 30 Tagen, zum Beispiel Mindesthaltbarkeit.",
+      "empty": "In den nächsten 30 Tagen steht nichts an."
+    }
   },
   "sales": {
     "cancel": "Abbrechen",

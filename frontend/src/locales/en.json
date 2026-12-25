@@ -1830,7 +1830,7 @@
       "name": "Purchases"
     },
     "reports": {
-      "description": "Lists entries that need attention, such as articles without an image, a category or a location.",
+      "description": "Lists entries that need attention: incomplete or unused ones, possible duplicates and coming dates.",
       "name": "Reports"
     },
     "sales": {
@@ -2535,19 +2535,42 @@
   },
   "reports": {
     "incomplete": {
-      "description": "Articles and boxes that still lack some information.",
+      "description": "Entries that still lack some information.",
       "empty": "Nothing is missing here.",
       "missing": {
         "category": "No category",
         "image": "No image",
-        "location": "No location"
+        "location": "No location",
+        "label_code": "No label code"
       },
       "title": "Incomplete entries"
     },
     "loadError": "Could not load the report.",
     "loading": "Loading report...",
     "pageDescription": "Find entries that need attention.",
-    "showMore": "Show more"
+    "showMore": "Show more",
+    "tabs": "Report",
+    "unused": {
+      "title": "Unused articles",
+      "description": "Articles that nobody has changed, moved, taken or lent out for a while. Tags don’t count.",
+      "months_other": "{{count}} months",
+      "months_one": "{{count}} month",
+      "period": "Unused for",
+      "lastUsed": "Last used {{date}}",
+      "empty": "Every article was used in this time."
+    },
+    "duplicates": {
+      "title": "Possible duplicates",
+      "description": "Articles with the same product barcode, or with very similar names in the same category.",
+      "barcode": "Same barcode {{code}}",
+      "name": "Similar names",
+      "empty": "Nothing looks like it was recorded twice."
+    },
+    "expiring": {
+      "title": "Coming dates",
+      "description": "Dates with a reminder in the next 30 days, for example best before dates.",
+      "empty": "No date is coming up in the next 30 days."
+    }
   },
   "sales": {
     "cancel": "Cancel",

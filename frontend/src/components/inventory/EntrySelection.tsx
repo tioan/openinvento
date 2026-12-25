@@ -30,12 +30,14 @@ function idsBetween(from: string, to: string) {
  * the place of an entry that does. They can only be selected one by one. The same goes for areas and shelves in a list
  * that also has something else: hardly any action is for both.
  *
- * `found` is for the results of a search: how many there are, and how to load all of them into the list. There, areas
- * and shelves are results like any other.
+ * `places` is for lists where areas and shelves are entries like any other, so "Select all" takes them as well.
+ *
+ * `found` is for the results of a search: how many there are, and how to load all of them into the list.
  */
-export function EntrySelection({ entries, matching, found, children }: {
+export function EntrySelection({ entries, matching, places = false, found, children }: {
   entries: ListActionEntry[]
   matching?: ReadonlySet<string>
+  places?: boolean
   found?: { count: number; loadAll: (max: number) => Promise<ListActionEntry[]> }
   children: ReactNode
 }) {
@@ -55,7 +57,7 @@ export function EntrySelection({ entries, matching, found, children }: {
   const types = new Set([...coreActions, ...moduleActions].flatMap(({ entryTypes }) => entryTypes))
   const selectable = entries.filter(({ type }) => types.has(type))
   const selected = selectable.filter(({ uuid }) => chosen.has(uuid))
-  const withPlaces = found !== undefined || selectable.every(({ type }) => PLACES.includes(type))
+  const withPlaces = places || selectable.every(({ type }) => PLACES.includes(type))
   const notYetSelected = selectable.filter(({ uuid, type }) =>
     !chosen.has(uuid) && (!matching || matching.has(uuid)) && (withPlaces || !PLACES.includes(type)))
 
