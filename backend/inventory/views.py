@@ -997,6 +997,8 @@ class EntryMoveView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         serializer.is_valid(raise_exception=True)
         target = serializer.validated_data["parent"]
         entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories())
+        # Before the lock, which writes, and again behind it, because the entry can be in another inventory by then.
+        self.require_role(get_object_or_404(entries, pk=entry_uuid))
         with entry_changes_by(request.user), locked_entries([entry_uuid]):
             entry = self.require_role(get_object_or_404(entries, pk=entry_uuid))
             parent = entries.filter(pk=target).first() if target else None
