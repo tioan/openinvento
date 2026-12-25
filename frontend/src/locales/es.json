@@ -3674,7 +3674,9 @@
     "entriesOfSeveralInventories": "Todas las entradas deben estar en el mismo inventario.",
     "inaccessibleItems": "Algunas de las entradas ya no existen o no tienes acceso a ellas.",
     "entriesWithoutField": "Estas entradas no tienen este campo porque pertenece a otra categoría. No se ha cambiado nada.",
-    "stockOnlyForArticles": "Solo los artículos tienen existencias."
+    "stockOnlyForArticles": "Solo los artículos tienen existencias.",
+    "entriesChangedMeanwhile": "Mientras tanto se ha puesto o quitado algo. No se ha borrado nada. Mira los nuevos números.",
+    "entriesInUse": "Algo de esto sigue en uso. No se ha borrado nada."
   },
   "inventoryMove": {
     "errors": {
@@ -3750,6 +3752,30 @@
       "set": "Poner un número",
       "remove": "Quitar",
       "new": "Nueva cantidad mínima"
+    },
+    "delete": {
+      "title": "Eliminar entradas",
+      "description_one": "Elimina {{count}} entrada seleccionada. No se puede deshacer.",
+      "description_other": "Elimina {{count}} entradas seleccionadas. No se puede deshacer.",
+      "submit_one": "Eliminar {{count}} entrada",
+      "submit_other": "Eliminar {{count}} entradas",
+      "contents": "Contenido de las cajas",
+      "keep": "Pasa al lugar donde estaba la caja",
+      "withContents": "Eliminarlo también",
+      "count": "Se elimina: {{types}}.",
+      "nested_one": "{{count}} de ellas no está seleccionada, pero está dentro de algo que sí.",
+      "nested_other": "{{count}} de ellas no están seleccionadas, pero están dentro de algo que sí.",
+      "confirm": "Eliminar de todos modos, con sus préstamos, reservas y todo lo demás",
+      "types": {
+        "area_one": "{{count}} área",
+        "area_other": "{{count}} áreas",
+        "shelf_one": "{{count}} estante",
+        "shelf_other": "{{count}} estantes",
+        "box_one": "{{count}} caja",
+        "box_other": "{{count}} cajas",
+        "article_one": "{{count}} artículo",
+        "article_other": "{{count}} artículos"
+      }
     }
   },
   "photoViewer": {

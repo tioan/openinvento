@@ -142,3 +142,28 @@ class BulkStockView(BulkView):
         if not data:
             raise invalid_parameter("stock_tracking")
         return bulk.change_stock_settings(entries, **data)
+
+
+class DeletionSerializer(serializers.Serializer):
+    keep_box_contents = serializers.BooleanField(default=False)
+    check_only = serializers.BooleanField(default=False)
+    expected_count = serializers.IntegerField(required=False)
+    include_busy = serializers.BooleanField(default=False)
+
+
+class BulkDeleteView(BulkView):
+    """Delete entries with everything in them.
+
+    {"check_only": true} deletes nothing and answers with ``count``, ``nested`` (how many of them are only contents),
+    ``by_type`` and ``uses`` (see deleting.py). To delete, repeat the count as ``expected_count``. If something is in use,
+    it takes ``include_busy`` as well. With ``keep_box_contents``, the contents of the selected boxes move up.
+    """
+    required_action = "delete"
+    serializer_class = DeletionSerializer
+
+    def change(self, entries, keep_box_contents, check_only, include_busy, expected_count=None):
+        if check_only:
+            return bulk.check_deletion(entries, keep_box_contents)
+        if expected_count is None:
+            raise invalid_parameter("expected_count")
+        return bulk.delete(entries, expected_count, keep_box_contents, include_busy)

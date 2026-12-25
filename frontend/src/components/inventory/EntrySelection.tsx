@@ -55,11 +55,11 @@ export function EntrySelection({ entries, matching, children }: { entries: ListA
     return selected.length > max ? t("inventory.selection.tooMany", { max }) : ""
   }
   const actions: SelectionAction[] = [
-    ...coreActions.map(({ id, labelKey, icon, entryTypes, primary = false }) => ({
-      key: id, label: t(labelKey), icon, primary, problem: problemOf(entryTypes, MAX_BULK_ENTRIES), run: () => setRunning(id),
+    ...coreActions.map(({ id, labelKey, icon, entryTypes, primary = false, destructive = false }) => ({
+      key: id, label: t(labelKey), icon, primary, destructive, problem: problemOf(entryTypes, MAX_BULK_ENTRIES), run: () => setRunning(id),
     })),
     ...moduleActions.map(({ module, id, labelKey, icon, entryTypes }) => ({
-      key: `${module}:${id}`, label: t(labelKey), icon, primary: false, problem: problemOf(entryTypes), run: () => setRunning(`${module}:${id}`),
+      key: `${module}:${id}`, label: t(labelKey), icon, primary: false, destructive: false, problem: problemOf(entryTypes), run: () => setRunning(`${module}:${id}`),
     })),
   ]
   // The buttons have no room for it, the menu shows it with the action.

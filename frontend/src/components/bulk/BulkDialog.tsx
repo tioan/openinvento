@@ -15,6 +15,7 @@ type Props = Omit<ListActionProps, "entries"> & {
   disabled: boolean
   /** Whether the selection ends afterwards, because the entries are somewhere else. */
   endsSelection?: boolean
+  destructive?: boolean
   submit: (form: HTMLFormElement) => Promise<ListActionResult>
   /** For errors that only a module can translate. */
   errorMessage?: (reason: unknown) => string
@@ -22,7 +23,7 @@ type Props = Omit<ListActionProps, "entries"> & {
 }
 
 /** The frame of an action for selected entries: sends it, and names the entries the server refuses. */
-export function BulkDialog({ title, description, submitLabel, loadError, disabled, endsSelection = false, submit, errorMessage, onClose, onDeselect, children }: Props) {
+export function BulkDialog({ title, description, submitLabel, loadError, disabled, endsSelection = false, destructive = false, submit, errorMessage, onClose, onDeselect, children }: Props) {
   const { t } = useTranslation()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
@@ -67,7 +68,7 @@ export function BulkDialog({ title, description, submitLabel, loadError, disable
           }}>{t("bulk.deselect", { count: refused.uuids.length })}</Button>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={() => onClose(false)}>{t("actions.cancel")}</Button>
-            <Button type="submit" disabled={saving || disabled}>{submitLabel}</Button>
+            <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={saving || disabled}>{submitLabel}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
