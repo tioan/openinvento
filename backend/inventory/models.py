@@ -128,6 +128,25 @@ def small_version(image_file):
     return strip_image_metadata(image_file, SMALL_IMAGE_SIZE)
 
 
+class PreparedImage(ContentFile):
+    """A photo as it is stored, with its small version. Saving it cleans nothing again."""
+
+    def __init__(self, cleaned):
+        super().__init__(cleaned.read(), name=cleaned.name)
+        self.small = small_version(self)
+
+
+def prepare_image(image_file):
+    """Clean and scale down a new photo of an entry and make its small version, unless that has been done already.
+
+    This takes a moment, and nobody else can write during a transaction. So call it before one; saving does it otherwise.
+    """
+    for file in (image_file, getattr(image_file, "file", None)):
+        if isinstance(file, PreparedImage):
+            return file
+    return PreparedImage(strip_image_metadata(image_file, MAX_PUBLIC_IMAGE_SIZE))
+
+
 def delete_after_commit(*files):
     """Delete stored files once the change that made them unused is final."""
     for file in files:
@@ -304,9 +323,8 @@ class InventoryEntry(models.Model):
     def save(self, *args, **kwargs):
         stored = type(self).objects.filter(pk=self.pk).only("image", "image_is_clean", "image_small").first() if self.pk else None
         if self.image and (stored is None or self.image.name != stored.image.name):
-            self.image = strip_image_metadata(self.image, MAX_PUBLIC_IMAGE_SIZE)
-            self.image_is_clean = True
-            self.image_small = small_version(self.image)
+            prepared = prepare_image(self.image)
+            self.image, self.image_small, self.image_is_clean = prepared, prepared.small, True
         elif self.image:
             # Not the values of this instance: clean_photos may have cleaned the photo since it was loaded.
             self.image_is_clean = stored.image_is_clean
@@ -405,14 +423,18 @@ class EntryPhoto(models.Model):
     def __str__(self):
         return f"{self.entry} ({self.uuid})"
 
+    def prepare(self):
+        """Check a new photo and clean its image. Call it before a transaction, see prepare_image()."""
+        self.full_clean(exclude=["image_small"])
+        try:
+            prepared = prepare_image(self.image)
+        except (OSError, SyntaxError, ValueError) as error:
+            raise ValidationError({"image": "Invalid image file."}) from error
+        self.image, self.image_small = prepared, prepared.small
+
     def save(self, *args, **kwargs):
         if self._state.adding:
-            self.full_clean(exclude=["image_small"])
-            try:
-                self.image = strip_image_metadata(self.image, MAX_PUBLIC_IMAGE_SIZE)
-                self.image_small = small_version(self.image)
-            except (OSError, SyntaxError, ValueError) as error:
-                raise ValidationError({"image": "Invalid image file."}) from error
+            self.prepare()
         super().save(*args, **kwargs)
 
     @transaction.atomic

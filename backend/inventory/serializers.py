@@ -35,6 +35,7 @@ from .models import (
     SavedFilter,
     Tag,
     clean_attachment_name,
+    prepare_image,
 )
 from .pieces import (
     MAX_PIECES_PER_REQUEST,
@@ -329,6 +330,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
         tags = validated_data.pop("tags", None)
+        self._prepare_image(validated_data)
         with transaction.atomic(), entry_changes_by(self._user()):
             entry = super().create(validated_data)
             self._save_related(entry, tags, values, fields_to_remove, barcodes)
@@ -348,6 +350,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
             "field_values": values is not None or fields_to_remove is not None,
             "pieces": bool(gone_pieces),
         }
+        self._prepare_image(validated_data)
         with (
             entry_changes_by(self._user()),
             track_entry_changes(instance, [name for name, given in compared.items() if given]),
@@ -365,6 +368,12 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
 
     def _user(self):
         return getattr(self.context.get("request"), "user", None)
+
+    @staticmethod
+    def _prepare_image(validated_data):
+        """Before the transaction, so that nobody waits for the database while a photo is scaled down."""
+        if validated_data.get("image"):
+            validated_data["image"] = prepare_image(validated_data["image"])
 
     def _save_related(self, entry, tags, values, fields_to_remove, barcodes):
         if tags is not None:
