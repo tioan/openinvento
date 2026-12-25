@@ -222,8 +222,10 @@ there fails the tests.
 A view that is about no inventory, or that everybody may open without an account,
 says why it needs no role: `without_role = "the user's own settings"`. For modules
 from outside, a system check (`modules.E005`) fails if a view has neither. It can't
-see whether the view asks for the role as well, but every answer without that is
-an error in the log.
+see whether the view asks for the role as well. But until it has done that, nothing it
+writes to the database is saved, and an answer without it becomes an error 500 with
+the reason in the log. So ask before you write. This doesn't stop a view that declares
+`read` and writes: it has to ask for more itself.
 
 In the frontend, `useCan("edit", inventoryUuid)` from `@/hooks/use-can` says whether
 to show a button, and `useAccess()` is the same as a function, for lists. The server
