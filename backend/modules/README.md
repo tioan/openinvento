@@ -548,6 +548,13 @@ they are named: `track_entry_changes(entry, ["attachments"])`. A module from out
 names `pieces` lists `entry-event-pieces` under `requires`. The functions in
 `inventory/pieces.py` do it themselves.
 
+A change of many entries at once goes into `track_many(ids, relations)`, which needs the
+same number of queries for ten entries as for hundreds. `entry_batch()` around several
+changes says that they belong together: their events have the same `batch`, and handlers get
+them at the end of the block. A handler that can store many events faster than one by one
+passes `many=` to `register_entry_event_handler()`, a function that takes a list of events.
+A module from outside that uses one of these lists `entry-event-batch` under `requires`.
+
 Who did it comes from the request. Only code without one names the person, with
 `entry_changes_by(user, source)`.
 
