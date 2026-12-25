@@ -180,6 +180,8 @@ test('actions say what they are not for', async ({ page }) => {
   await expect(selectionBar(page).getByRole('button', { name: t('bulk.tags.action'), exact: true })).toBeEnabled()
 
   await page.setViewportSize({ width: 390, height: 844 })
+  // The buttons of the wide window can stay for a moment.
+  await expect(selectionBar(page).getByRole('button', { name: t('bulk.move.action'), exact: true })).toHaveCount(0)
   const action = await openSelectionAction(page, t('bulk.move.action'))
   await expect(action).toBeDisabled()
   await expect(action).toContainText(problem)
@@ -312,6 +314,7 @@ test.describe('delete', () => {
     await dialog.getByLabel(t('bulk.delete.contents')).selectOption('keep')
     await expect(submit(page)).toHaveText(t('bulk.delete.submit_other', { count: 2 }))
     await submit(page).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(selectionBar(page)).toHaveCount(0)
     await expect(heading(page, 'Crate')).toHaveCount(0)
     await expect(heading(page, 'Tin')).toBeVisible()
@@ -362,6 +365,8 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('button', { name: t('actions.closeActions') })).toHaveCount(0)
     await expect(page).toHaveURL(new RegExp(`/app/areas/${made.shed}`))
 
+    // Chrome sends no click for a tap right after another touch nearby, whatever the page does.
+    await page.waitForTimeout(500)
     await heading(page, 'Saw').tap()
     await expectSelected(page, 2)
     await page.waitForTimeout(300)
@@ -370,6 +375,7 @@ test.describe('on a phone', () => {
     await action.click()
     await choosePlace(page, `Cellar ${id}`)
     await page.getByRole('dialog').locator('button[type=submit]').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(selectionBar(page)).toHaveCount(0)
     expect((await entryOf(page, made.saw)).parent).toBe(made.cellar)
   })
@@ -377,7 +383,8 @@ test.describe('on a phone', () => {
   test('the menu of a card stays on its button', async ({ page }) => {
     const made = await makeShed()
     await page.goto(`/app/areas/${made.shed}`)
-    await page.getByRole('button', { name: t('actions.actionsFor', { label: `Drill ${id}` }), exact: true }).tap()
+    // Not by its role: the card around it takes its name from the button.
+    await page.getByLabel(t('actions.actionsFor', { label: `Drill ${id}` }), { exact: true }).tap()
     await expect(page.getByRole('button', { name: t('actions.rename'), exact: true })).toBeVisible()
     await expect(selectionBar(page)).toHaveCount(0)
   })

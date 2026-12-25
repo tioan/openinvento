@@ -18,7 +18,8 @@ test.afterEach(() => fixtures.remove())
 
 const entryOf = async (page: Page, uuid: string) => (await call(page, 'GET', `/api/entries/?ids=${uuid}`))[0]
 const field = (page: Page) => page.getByRole('textbox', { name: t('collected.code'), exact: true })
-const rows = (page: Page) => page.getByRole('main').getByRole('listitem')
+// The path at the top of the page has list items too, but no buttons.
+const rows = (page: Page) => page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('button') })
 const notice = (page: Page) => page.getByRole('main').getByRole('status').first()
 const checkbox = (page: Page, name: string) => page.getByRole('checkbox', { name: `${name} ${id}`, exact: true })
 const expectSelected = (page: Page, number: number) =>
@@ -36,6 +37,7 @@ test('scan several things and move them together', async ({ page }) => {
   const saw = await fixtures.entry(`Saw ${id}`)
   const file = await fixtures.entry(`File ${id}`)
   await page.goto('/app/codemanagement')
+  await expectFitsOnBoth(page)
   await page.getByRole('main').getByRole('link', { name: t('collected.open') }).or(button(page, 'collected.open')).click()
   await expect(page.getByText(t('collected.empty'))).toBeVisible()
   await scan(page, saw)
@@ -56,6 +58,7 @@ test('scan several things and move them together', async ({ page }) => {
   await page.getByPlaceholder(t('bulk.move.search')).fill(`Cellar ${id}`)
   await page.getByRole('button', { name: `Cellar ${id}`, exact: true }).click()
   await page.getByRole('dialog').locator('button[type=submit]').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(selectionBar(page)).toHaveCount(0)
   expect((await entryOf(page, saw)).parent).toBe(cellar)
   expect((await entryOf(page, file)).parent).toBe(cellar)

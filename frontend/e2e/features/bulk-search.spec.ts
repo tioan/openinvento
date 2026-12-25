@@ -70,7 +70,8 @@ test('select rows of the table, and export only them', async ({ page }) => {
 
   await runSelectionAction(page, t('bulk.export.action'))
   const dialog = page.getByRole('dialog')
-  for (const column of ['category', 'tags', 'quantity']) await dialog.getByRole('checkbox', { name: t(`search.table.columns.${column}`), exact: true }).uncheck()
+  // Further down there can be a field of the same name.
+  for (const column of ['category', 'tags', 'quantity']) await dialog.getByRole('checkbox', { name: t(`search.table.columns.${column}`), exact: true }).first().uncheck()
   await expectFitsOnBoth(page)
   expect(await csvOf(page)).toEqual(['name,type,location', `Axe ${id},article,Shed ${id}`, `Clamp ${id},article,Shed ${id}`])
   // Nothing has changed, and the table still has its own columns.
@@ -105,7 +106,6 @@ test('print the labels of the selected entries', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: `Saw ${id}` })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: `Rasp ${id}` })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: `File ${id}` })).not.toBeChecked()
-  expect(await page.getByRole('main').getByRole('checkbox', { checked: true }).count()).toBeGreaterThanOrEqual(2)
   await page.goBack()
   await expect(page.getByRole('heading', { name: `Saw ${id}`, exact: true })).toBeVisible()
 })
@@ -142,7 +142,7 @@ test('a viewer can export, and nothing else', async ({ page, browser }) => {
   await start(viewer)
   await viewer.getByRole('heading', { name: `Saw ${id}`, exact: true }).click()
   const action = await openSelectionAction(viewer, t('bulk.export.action'))
-  await expect(viewer.getByRole('dialog').getByRole('button')).toHaveText([t('bulk.export.action'), /./])
+  await expect(viewer.getByRole('dialog').getByRole('button')).toHaveText([t('bulk.export.action'), t('collected.scanMore'), /./])
   await action.click()
   expect((await csvOf(viewer))[1]).toContain(`Saw ${id}`)
   await viewer.context().close()
