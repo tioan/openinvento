@@ -115,6 +115,8 @@ function getTranslatedMessage(payload: unknown) {
   if (code === "entry_in_use_cant_move") return i18n.t("apiErrors.entryInUseCantMove")
   if (code === "managed_role_forbidden") return i18n.t("apiErrors.managedRoleForbidden")
   if (code === "entries_not_allowed_there") return i18n.t("apiErrors.entriesNotAllowedThere")
+  if (code === "entries_identifier_taken") return i18n.t("apiErrors.entriesIdentifierTaken")
+  if (code === "entries_would_lose_values") return i18n.t("apiErrors.entriesWouldLoseValues")
   if (code === "entries_changed_meanwhile") return i18n.t("apiErrors.entriesChangedMeanwhile")
   if (code === "entries_in_use") return i18n.t("apiErrors.entriesInUse")
   if (code === "entries_without_field") return i18n.t("apiErrors.entriesWithoutField")

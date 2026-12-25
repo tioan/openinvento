@@ -98,8 +98,10 @@ class PlacesTests(BulkInventoryTestCase):
     def test_the_check_changes_nothing(self):
         before = self.state()
         self.assertEqual(self.check(self.box, self.nails), {
-            "count": 3, "nested": 1, "new_tags": [], "lost": {"categories": [], "fields": []},
+            "count": 3, "nested": 1, "top_types": ["article", "box"], "new_tags": [], "lost": {"categories": [], "fields": []},
         })
+        # The screws are in the box, so only the box needs a place.
+        self.assertEqual(self.check(self.box, self.screws)["top_types"], ["box"])
         self.assertEqual(self.state(), before)
 
     def test_the_number_of_queries_is_fixed(self):
