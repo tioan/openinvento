@@ -1767,12 +1767,21 @@
   "printContents": {
     "action": "Print contents",
     "description": "Creates a PDF with the name and QR code, followed by everything stored here.",
+    "downloadLabel": "Download label",
     "error": "Could not create the contents list.",
     "firstLevelOnly": "First level only",
     "firstLevelOnlyHint": "Lists boxes and shelves, but not what is in them.",
     "generating": "Creating…",
+    "images": "With photos",
+    "imagesHint": "Shows the main photo of each entry. The list gets longer.",
+    "outputs": {
+      "paper": "Paper (PDF)",
+      "tape": "Label tape (PNG)"
+    },
+    "preview": "Preview of the label",
     "shelf": "Print contents of {{name}}",
     "submit": "Create PDF",
+    "tapeDescription": "Creates a label with the QR code and the names of what is directly in here. What doesn't fit is counted at the end, for example +12.",
     "title": "Print contents: {{name}}"
   },
   "providerSelection": {

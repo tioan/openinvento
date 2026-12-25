@@ -1767,12 +1767,21 @@
   "printContents": {
     "action": "Inhalt drucken",
     "description": "Erstellt ein PDF mit Name und QR-Code, gefolgt von allem, was hier gelagert ist.",
+    "downloadLabel": "Etikett herunterladen",
     "error": "Die Inhaltsliste konnte nicht erstellt werden.",
     "firstLevelOnly": "Nur die erste Ebene",
     "firstLevelOnlyHint": "Listet Kisten und Regale auf, aber nicht deren Inhalt.",
     "generating": "Wird erstellt…",
+    "images": "Mit Fotos",
+    "imagesHint": "Zeigt das Hauptfoto jedes Eintrags. Die Liste wird länger.",
+    "outputs": {
+      "paper": "Papier (PDF)",
+      "tape": "Etikettenband (PNG)"
+    },
+    "preview": "Vorschau des Etiketts",
     "shelf": "Inhalt von {{name}} drucken",
     "submit": "PDF erstellen",
+    "tapeDescription": "Erstellt ein Etikett mit QR-Code und den Namen von allem, was direkt hier liegt. Was nicht passt, wird am Ende gezählt, zum Beispiel +12.",
     "title": "Inhalt drucken: {{name}}"
   },
   "providerSelection": {

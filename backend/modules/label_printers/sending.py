@@ -82,7 +82,11 @@ def _pages(work):
 
 
 def content(label):
-    return LabelContent(label["value"], label["identifier"], label["name"], label["label_code"])
+    # Jobs from before labels could list the contents of a box have no lines.
+    return LabelContent(
+        label["value"], label["identifier"], label["name"], label["label_code"],
+        tuple(label.get("lines", ())), label.get("more", 0),
+    )
 
 
 def _send_all(connection, data, until):

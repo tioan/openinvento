@@ -278,6 +278,8 @@ export type DuplicatePreview = {
 export type ContentsPdfOptions = {
   size: "a4" | "a5" | "letter"
   first_level_only: boolean
+  // The main photo of each entry.
+  images: boolean
   // The language of the PDF's fixed texts.
   lang: string
 }
@@ -299,6 +301,8 @@ export type CodeLabelOptions = {
   // What the QR code and the printed code contain, like CodePdfOptions.
   content: CodePdfOptions["content"]
   grouping?: LabelCodeGrouping
+  // Print the names of what is in a box, shelf or area after that, as many as fit. Not for articles.
+  contents?: boolean
   // Render without creating a label code: an entry without one gets a sample code that isn't stored.
   preview?: boolean
 }

@@ -6,7 +6,7 @@ once the labels can be drawn.
 """
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
@@ -18,6 +18,8 @@ from .code_utils import (
     qr_code_value,
     scan_base_url,
 )
+from .contents_list import CONTAINER_TYPES
+from .contents_list import contents as entries_in
 from .label_codes import (
     DEFAULT_GROUPING,
     format_label_code,
@@ -32,7 +34,9 @@ from .labels import (
     LabelError,
     check_label,
     check_printable,
+    fit_names,
     normalized_name,
+    printable,
 )
 from .models import InventoryEntry, Label, LabelCodeGrouping
 
@@ -46,6 +50,8 @@ class LabelOptions:
     content: str = CONTENT_LABEL_CODE
     # None: the default of the inventory.
     grouping: str | None = None
+    # Whether the names of what is in a box, shelf or area are printed after that, as many as fit.
+    contents: bool = False
 
 
 def read_label_options(data: Mapping, *, media: str | None = None) -> LabelOptions:
@@ -59,6 +65,7 @@ def read_label_options(data: Mapping, *, media: str | None = None) -> LabelOptio
     name = data.get("name", False)
     content = data.get("content", CONTENT_LABEL_CODE)
     grouping = data.get("grouping") or None
+    contents = data.get("contents", False)
     if not isinstance(layout, str) or layout not in layouts:
         raise invalid_parameter("layout", allowed=list(layouts))
     if not isinstance(name, bool):
@@ -67,7 +74,9 @@ def read_label_options(data: Mapping, *, media: str | None = None) -> LabelOptio
         raise invalid_parameter("content", allowed=list(CONTENTS))
     if grouping is not None and grouping not in LabelCodeGrouping.values:
         raise invalid_parameter("grouping", allowed=list(LabelCodeGrouping.values))
-    return LabelOptions(media, layout, name, content, grouping)
+    if not isinstance(contents, bool):
+        raise invalid_parameter("contents")
+    return LabelOptions(media, layout, name, content, grouping, contents)
 
 
 def read_label_uuids(data: Mapping) -> list:
@@ -100,8 +109,11 @@ def make_labels(
 
     The caller checks the access to the entries. Raises LabelError if a label can't be drawn, before it creates
     any label codes. With preview it creates none: an entry without a code gets a sample code of the same length.
+    With contents, every item has to be a box, shelf or area.
     """
     items = list(items)
+    if options.contents and any(isinstance(item, str) or item.type not in CONTAINER_TYPES for item in items):
+        raise invalid_parameter("contents")
     if options.content == CONTENT_LABEL_CODE and items and not preview:
         # Label codes are stored for good, so they are only created once the labels can be rendered: every
         # code has the same length, so a sample code shows whether the QR code fits, and the names are
@@ -109,16 +121,32 @@ def make_labels(
         check_label(_sample(items[0], options, use_urls), options.layout, options.media)
         entries = [item for item in items if not isinstance(item, str)]
         for entry in entries if options.name else ():
-            check_printable(normalized_name(entry.name), f"name of {entry.identifier}", code="label_name_unprintable")
+            check_printable(normalized_name(_name(entry, options)), f"name of {entry.identifier}", code="label_name_unprintable")
         for entry in entries:
             get_or_create_label(entry)
     return [_content(item, options, use_urls) for item in items]
 
 
+def _name(entry, options):
+    if not options.name:
+        return ""
+    # A list has "?" for what the font can't draw, like the PDF. One name of many mustn't keep it from being printed.
+    return printable(entry.name) if options.contents else entry.name
+
+
 def _content(item, options, use_urls):
     if isinstance(item, str):
         return code_content(item, options.grouping, use_urls)
-    name = item.name if options.name else ""
+    label = _label(item, options, use_urls)
+    if not options.contents:
+        return label
+    names = [entry.name for _, entry in entries_in(item, first_level_only=True)]
+    lines, more = fit_names(names, 0, options.media)
+    return replace(label, lines=lines, more=more)
+
+
+def _label(item, options, use_urls):
+    name = _name(item, options)
     if options.content == CONTENT_LABEL_CODE and not Label.objects.filter(entry=item).exists():
         # Only in a preview: a sample code that is never stored.
         return _sample(item, options, use_urls, name)

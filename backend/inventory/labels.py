@@ -11,6 +11,7 @@ the feed direction runs left to right, the tape width top to bottom.
 import re
 import unicodedata
 import zipfile
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 from io import BytesIO
@@ -48,6 +49,17 @@ NARROW_LEAD_MM = 1.0
 # The entry's name: at most two lines of this length, with capitals at most this high.
 MAX_NAME_LINE_MM = 60.0
 MAX_NAME_CAP_MM = 4.0
+# The names of what is in a box, shelf or area: capitals at least this high, in columns that together are
+# at most this long.
+MIN_LINE_CAP_MM = 2.0
+MAX_LINES_MM = 100.0
+# The letter that reaches the highest and the one that reaches the deepest, for the edges of the tape.
+HIGHEST_LETTER = "Ấ"
+DEEPEST_LETTER = "ș"
+# Characters of blank tape between two of these columns.
+LINES_GAP = 2
+# The line between the label and these names, which on narrow tape are as large as the name before them.
+RULE_MM = 0.2
 # Capitals of the identifier in the narrow layout at most this high, so on wider tape it stays
 # about as large as on 36 mm instead of growing with the tape.
 MAX_IDENTIFIER_CAP_MM = 4.0
@@ -115,6 +127,9 @@ class LabelContent:
     name: str = ""
     # The printed code is a label code: its hyphens only group it, see identifier_lines().
     label_code: bool = False
+    # Names below each other after everything else, and how many more there are, printed as "+12".
+    lines: tuple[str, ...] = ()
+    more: int = 0
 
 
 class LabelError(ValueError):
@@ -415,6 +430,79 @@ def append_name(image: Image.Image, name: str, profile: Media) -> Image.Image:
     return labelled
 
 
+def line_rows(profile: Media) -> tuple[int, int]:
+    """How many lines of names this tape has room for, and their font size, which is the same for every label."""
+    smallest = ceil(MIN_LINE_CAP_MM * profile.dpi / 25.4 / CAP_HEIGHT)
+    rows = floor((profile.print_dots - 2) / (NAME_PITCH * smallest))
+    return rows, floor((profile.print_dots - 2) / (NAME_PITCH * rows))
+
+
+def line_columns(cells: list[str], profile: Media) -> list[tuple[list[str], int]]:
+    """The lines filled into columns, each with its width in dots."""
+    rows, font_size = line_rows(profile)
+    columns = [cells[start:start + rows] for start in range(0, len(cells), rows)]
+    return [(column, ceil(max(font(font_size).getlength(cell) for cell in column))) for column in columns]
+
+
+def fit_names(names: Sequence[str], more: int, media: str) -> tuple[tuple[str, ...], int]:
+    """The first names that fit on this tape, and how many are left. more counts those that names doesn't have.
+
+    What fits stays the same when it is asked again with the result, so it can be stored and drawn later.
+    """
+    profile = MEDIA[media]
+    rows, font_size = line_rows(profile)
+    advance = font(font_size).getlength("M")
+    gap = LINES_GAP * advance
+    longest = profile.dots(MAX_LINES_MM)
+    # Two columns always fit, so one long name doesn't take the room of all others.
+    characters = floor((longest - gap) / 2 / advance)
+
+    def shortened(name):
+        name = printable(name)
+        if font(font_size).getlength(name) <= characters * advance:
+            return name
+        return name[:split_point(name, characters - 1)].rstrip() + "…"
+
+    total = len(names) + more
+    most = rows * floor((longest + gap) / (advance + gap))
+    fitting = [shortened(name) for name in names[:most]]
+    while fitting:
+        left = total - len(fitting)
+        columns = line_columns(line_cells(fitting, left), profile)
+        if sum(width for _, width in columns) + gap * (len(columns) - 1) <= longest:
+            break
+        fitting.pop()
+    return tuple(fitting), total - len(fitting)
+
+
+def line_cells(names: Sequence[str], more: int) -> list[str]:
+    return [*names, *([f"+{more}"] if more else [])]
+
+
+def append_lines(image: Image.Image, names: Sequence[str], more: int, profile: Media) -> Image.Image:
+    """The label with names below each other after it, in columns that are filled one after the other."""
+    _, font_size = line_rows(profile)
+    columns = line_columns(line_cells(names, more), profile)
+    advance = font(font_size).getlength("M")
+    rule = image.width + round(advance / 2)
+    left = rule + profile.dots(RULE_MM) + round(advance)
+    width = sum(width for _, width in columns) + LINES_GAP * advance * (len(columns) - 1)
+    labelled = Image.new("L", (round(left + width + profile.trailing_dots), image.height), 255)
+    labelled.paste(image, (0, 0))
+    draw = ImageDraw.Draw(labelled)
+    draw.rectangle([rule, 0, rule + profile.dots(RULE_MM) - 1, image.height - 1], fill=0)
+    # The first column has the most lines. All start at its height, so that the lines of the columns are level.
+    pitch = NAME_PITCH * font_size
+    top = -font(font_size).getbbox(HIGHEST_LETTER, anchor="ls")[1]
+    bottom = font(font_size).getbbox(DEEPEST_LETTER, anchor="ls")[3]
+    baseline = (image.height - (top + (len(columns[0][0]) - 1) * pitch + bottom)) / 2 + top
+    for column, column_width in columns:
+        for index, line in enumerate(column):
+            draw.text((left, baseline + index * pitch), line, font=font(font_size), fill=0, anchor="ls")
+        left += column_width + LINES_GAP * advance
+    return labelled
+
+
 # File names Windows keeps for devices, with or without an extension.
 RESERVED_FILE_NAMES = frozenset(
     ["CON", "PRN", "AUX", "NUL", *(f"{device}{number}" for device in ("COM", "LPT") for number in range(10))]
@@ -443,6 +531,12 @@ def unprintable_characters(text: str) -> str:
     return "".join(dict.fromkeys(char for char in text if not char.isspace() and ord(char) not in allowed))
 
 
+def printable(text: str) -> str:
+    """The text in one line, with "?" for every character the label font can't draw."""
+    text = normalized_name(text)
+    return text.translate({ord(character): "?" for character in unprintable_characters(text)})
+
+
 def check_printable(text: str, part: str, code: str | None = None) -> None:
     """Refuse text the font can't draw, like CJK, instead of printing empty boxes in its place."""
     missing = unprintable_characters(text)
@@ -451,7 +545,7 @@ def check_printable(text: str, part: str, code: str | None = None) -> None:
 
 
 def render_label(content: LabelContent, layout: str, media: str) -> Label:
-    """One label as a black and white image: the code, the identifier and optionally the name."""
+    """One label as a black and white image: the code, the identifier and optionally the name and further lines."""
     profile = MEDIA[media]
     if layout not in profile.layouts:
         raise LabelError(f"The layout {layout} doesn't fit on this tape.")
@@ -460,6 +554,8 @@ def render_label(content: LabelContent, layout: str, media: str) -> Label:
         content.identifier,
         unicodedata.normalize("NFC", " ".join(content.name.split())),
         content.label_code,
+        content.lines,
+        content.more,
     )
     # The layouts have room for the code on one line, so a line break would push the rest off the tape.
     if "".join(content.identifier.splitlines()) != content.identifier:
@@ -469,6 +565,9 @@ def render_label(content: LabelContent, layout: str, media: str) -> Label:
     image, level = RENDERERS[layout](content, profile)
     if content.name:
         image = append_name(image, content.name, profile)
+    names, more = fit_names(content.lines, content.more, media)
+    if names:
+        image = append_lines(image, names, more, profile)
     # Anti-aliased text edges become black or white: the printer has no grey.
     return Label(image.point(lambda grey: 255 if grey >= 128 else 0).convert("1"), level)
 

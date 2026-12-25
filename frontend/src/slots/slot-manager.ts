@@ -50,14 +50,17 @@ export type PrintActionProps = {
   /** One label for each of these entries, in this order. They all belong to the inventory. */
   entryUuids: string[]
   inventoryUuid: string
-  /** What is chosen on the codes page. Without it, on the page of an entry, the component asks for it itself. */
-  options?: Pick<CodeLabelOptions, "layout" | "name" | "content" | "grouping">
   /**
-   * Only on the codes page. A printer decides the label size: while a component names one, the page shows its layouts
+   * What is chosen on the codes page, or in the dialog for the contents of a box, shelf or area: that one sets contents.
+   * Without it, on the page of an entry, the component asks for it itself.
+   */
+  options?: Pick<CodeLabelOptions, "layout" | "name" | "content" | "grouping" | "contents">
+  /**
+   * Only with options. A printer decides the label size: while a component names one, the page uses its layouts
    * and offers no other size. null gives the choice back.
    */
   onMediaChange?: (media: string | null) => void
-  /** Only on the codes page. Printing may have created label codes, so the page loads the entries again. */
+  /** Only with options. Printing may have created label codes, so the page loads the entries again. */
   onPrinted?: () => void
 }
 
@@ -69,7 +72,7 @@ export interface SlotProps {
   dashboard: { inventoryUuid: string }
   /** Buttons for an entry whose label was scanned: in the sheet of the scanner and on top of the page of the entry. */
   "scan-actions": ScanActionProps
-  /** Buttons that print labels: next to the download on the codes page and on top of the pages of entries. */
+  /** Buttons that print labels: next to the download on the codes page and of contents, and on top of the pages of entries. */
   "print-actions": PrintActionProps
 }
 

@@ -167,7 +167,10 @@ class ContentsListTests(TestCase):
         self.assertEqual(font_for("Łódź"), contents_list.PDF_NAME_FONT_NAME)
 
     def test_invalid_options(self):
-        for options in ({"size": "a3"}, {"size": None}, {"first_level_only": "yes"}, {"first_level_only": None}):
+        for options in (
+            {"size": "a3"}, {"size": None}, {"first_level_only": "yes"}, {"first_level_only": None},
+            {"images": "yes"}, {"images": 1}, {"images": None},
+        ):
             with self.subTest(options=options):
                 response = self.post(self.box, **options)
                 self.assertEqual(response.status_code, 400)

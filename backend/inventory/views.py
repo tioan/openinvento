@@ -1465,6 +1465,9 @@ class ContentsPdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             raise invalid_parameter("size", allowed=list(PAGE_SIZES))
         if not isinstance(first_level_only, bool):
             raise invalid_parameter("first_level_only")
+        images = request.data.get("images", False)
+        if not isinstance(images, bool):
+            raise invalid_parameter("images")
 
         container = get_object_or_404(
             InventoryEntry.objects.select_related("inventory"),
@@ -1478,6 +1481,7 @@ class ContentsPdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             container,
             size,
             first_level_only=first_level_only,
+            images=images,
             language=str(request.data.get("lang", "")).lower(),
             use_urls=InstanceSettings.get_solo().qr_codes_include_url,
         )
@@ -1518,6 +1522,8 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
     content and grouping work as for the PDF: by default the label holds the entry's label code,
     created on first print. With preview, nothing is created: an entry without a label code gets a
     sample code, which has the same length, so the preview has the real size.
+
+    contents adds the names of what is in a box, shelf or area, as many as fit.
     """
     api_key_scope = "read"
     required_action = "edit"

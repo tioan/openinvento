@@ -985,12 +985,21 @@
   "printContents": {
     "action": "Imprimir contenido",
     "description": "Crea un PDF con el nombre y el código QR, seguidos de todo lo que hay guardado aquí.",
+    "downloadLabel": "Descargar etiqueta",
     "error": "No se pudo crear la lista de contenido.",
     "firstLevelOnly": "Solo el primer nivel",
     "firstLevelOnlyHint": "Muestra las cajas y los estantes, pero no su contenido.",
     "generating": "Creando…",
+    "images": "Con fotos",
+    "imagesHint": "Muestra la foto principal de cada entrada. La lista se alarga.",
+    "outputs": {
+      "paper": "Papel (PDF)",
+      "tape": "Cinta de etiquetas (PNG)"
+    },
+    "preview": "Vista previa de la etiqueta",
     "shelf": "Imprimir el contenido de {{name}}",
     "submit": "Crear PDF",
+    "tapeDescription": "Crea una etiqueta con el código QR y los nombres de lo que está directamente aquí. Lo que no cabe se cuenta al final, por ejemplo +12.",
     "title": "Imprimir contenido: {{name}}"
   },
   "publicpage": {
