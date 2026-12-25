@@ -1,3 +1,4 @@
+import json
 import os
 import uuid
 from unittest.mock import patch
@@ -8,11 +9,12 @@ from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient
 
 from inventory.models import Inventory, InventoryEntry, is_prefix_group
-from openinvento.settings_utils import group_inventories_env
+from openinvento.settings_utils import INVENTORY_ROLES, group_inventories_env
 from test_support import CREDENTIAL
 
 from ..models import CustomUser, UserAPIKey
 from ..oidc_groups import get_groups
+from ..roles import ROLE_NAMES, ROLES_BY_NAME, add_member, change_role
 from .tests_oidc import OIDCTestCase
 
 PREFIX = 'openinvento-'
@@ -21,6 +23,7 @@ GROUP_SYNC_SETTINGS = {
 	'OIDC_GROUPS_CLAIM': 'groups',
 	'OIDC_INVENTORY_GROUP_PREFIX': PREFIX,
 	'OIDC_GROUP_INVENTORIES': {},
+	'OIDC_GROUP_ROLES': {},
 	'OIDC_ALLOWED_GROUPS': [],
 	'OIDC_ADMIN_GROUP': '',
 }
@@ -30,11 +33,15 @@ NO_GROUP_SETTINGS = {**GROUP_SYNC_SETTINGS, 'OIDC_GROUP_SYNC': False, 'OIDC_INVE
 class GroupInventoriesSettingTests(SimpleTestCase):
 	def parse(self, value):
 		with patch.dict(os.environ, {'OIDC_GROUP_INVENTORIES': value}):
+			return group_inventories_env('OIDC_GROUP_INVENTORIES')[0]
+
+	def parse_roles(self, value):
+		with patch.dict(os.environ, {'OIDC_GROUP_INVENTORIES': json.dumps(value)}):
 			return group_inventories_env('OIDC_GROUP_INVENTORIES')
 
 	def test_unset_is_empty(self):
 		with patch.dict(os.environ, {}, clear=True):
-			self.assertEqual(group_inventories_env('OIDC_GROUP_INVENTORIES'), {})
+			self.assertEqual(group_inventories_env('OIDC_GROUP_INVENTORIES'), ({}, {}))
 
 	def test_maps_groups_to_normalized_uuids(self):
 		inventory = uuid.uuid4()
@@ -59,10 +66,42 @@ class GroupInventoriesSettingTests(SimpleTestCase):
 			with self.subTest(value=value), self.assertRaisesMessage(ImproperlyConfigured, "for group 'typo'"):
 				self.parse(f'{{"family": "{uuid.uuid4()}", "typo": {value}}}')
 
-	def test_inventory_mapped_twice_stops_the_start(self):
+	def test_groups_with_roles(self):
 		inventory = str(uuid.uuid4())
-		with self.assertRaisesMessage(ImproperlyConfigured, 'more than one group'):
-			self.parse(f'{{"family": "{inventory}", "relatives": "{inventory.upper()}"}}')
+		other = str(uuid.uuid4())
+
+		mapping, roles = self.parse_roles({
+			'members': {'inventory': inventory.upper(), 'role': 'borrower'},
+			'board': {'inventory': inventory, 'role': 'admin'},
+			'family': other,
+			'friends': {'inventory': other},
+		})
+
+		self.assertEqual(mapping, {'members': inventory, 'board': inventory, 'family': other, 'friends': other})
+		self.assertEqual(roles, {'members': 'borrower', 'board': 'admin'})
+
+	def test_the_names_of_the_roles_are_the_ones_of_the_model(self):
+		self.assertEqual(INVENTORY_ROLES, tuple(ROLE_NAMES.values()))
+
+	def test_a_wrong_role_stops_the_start(self):
+		for role in ('Borrower', 'owner', '', None, 20, ['admin']):
+			with self.subTest(role=role), self.assertRaisesMessage(ImproperlyConfigured, 'is not a role'):
+				self.parse_roles({'members': {'inventory': str(uuid.uuid4()), 'role': role}})
+
+	def test_an_incomplete_or_misspelled_entry_stops_the_start(self):
+		inventory = str(uuid.uuid4())
+		for entry, message in (
+			({'role': 'viewer'}, 'is not an inventory UUID'),
+			({'inventory': 'x', 'role': 'viewer'}, 'is not an inventory UUID'),
+			({'inventory': inventory, 'roles': 'viewer'}, "unknown key 'roles'"),
+		):
+			with self.subTest(entry=entry), self.assertRaisesMessage(ImproperlyConfigured, message):
+				self.parse_roles({'members': entry})
+
+	def test_a_group_without_a_role_next_to_one_with_a_role_stops_the_start(self):
+		inventory = str(uuid.uuid4())
+		with self.assertRaisesMessage(ImproperlyConfigured, "so group 'family' needs one"):
+			self.parse_roles({'family': inventory, 'members': {'inventory': inventory, 'role': 'viewer'}})
 
 	def test_group_listed_twice_stops_the_start(self):
 		with self.assertRaisesMessage(ImproperlyConfigured, "lists group 'family' more than once"):
@@ -334,6 +373,133 @@ class InventorySyncTests(GroupSyncTestCase):
 	def test_missing_claim_is_not_logged_without_group_settings(self):
 		with self.assertNoLogs('account_auth.oidc_groups', 'WARNING'):
 			self.login_with_groups(None)
+
+
+class GroupRoleTests(GroupSyncTestCase):
+	"""Several groups for one inventory, and roles from groups."""
+
+	def setUp(self):
+		super().setUp()
+		self.workshop = Inventory.objects.create(name='Workshop')
+		self.local = CustomUser.objects.create_user(username='local', password=CREDENTIAL)
+		add_member(self.workshop, self.local, ROLES_BY_NAME['admin'])
+
+	def groups(self, **roles):
+		"""Settings that map groups to the workshop. A role of None is a group without one."""
+		return override_settings(
+			OIDC_GROUP_INVENTORIES={group: str(self.workshop.pk) for group in roles},
+			OIDC_GROUP_ROLES={group: role for group, role in roles.items() if role},
+		)
+
+	def role(self, user=None):
+		membership = self.workshop.memberships.filter(customuser=user or self.alice()).first()
+		return ROLE_NAMES[membership.role] if membership else None
+
+	def members(self, client=None):
+		return (client or self.local_client()).get(f'/api/inventories/{self.workshop.pk}/members/').json()
+
+	def local_client(self, user=None):
+		client = APIClient()
+		client.force_authenticate(user or self.local)
+		return client
+
+	def set_role(self, user, role):
+		return self.local_client().patch(
+			f'/api/inventories/{self.workshop.pk}/members/{user.uuid}/', {'role': role}, format='json',
+		)
+
+	def test_the_role_is_set_at_every_login(self):
+		with self.groups(members='borrower'):
+			self.login_with_groups(['members'])
+			self.assertEqual(self.role(), 'borrower')
+			change_role(self.workshop, self.alice(), ROLES_BY_NAME['admin'])
+			self.login_with_groups(['members'])
+			self.assertEqual(self.role(), 'borrower')
+		with self.groups(members='editor'):
+			self.login_with_groups(['members'])
+			self.assertEqual(self.role(), 'editor')
+
+	def test_the_highest_role_of_several_groups_wins(self):
+		with self.groups(a_board='editor', members='viewer', z_lenders='borrower'):
+			self.login_with_groups(['members', 'z_lenders', 'a_board'])
+			self.assertEqual(self.role(), 'editor')
+			self.login_with_groups(['members', 'z_lenders'])
+			self.assertEqual(self.role(), 'borrower')
+			self.login_with_groups(['members'])
+			self.assertEqual(self.role(), 'viewer')
+			self.login_with_groups([])
+			self.assertIsNone(self.role())
+		self.assertEqual(self.role(self.local), 'admin')
+
+	def test_several_groups_do_not_rebind_the_inventory(self):
+		with self.groups(family=None, friends=None):
+			self.login_with_groups(['friends'])
+			self.login_with_groups(['family'])
+			self.login_with_groups(['family', 'friends'])
+			self.workshop.refresh_from_db()
+			self.assertEqual(self.workshop.oidc_group, 'friends')
+			self.assertEqual(self.role(), 'admin')
+
+		# The group that bound it is gone from the settings, the other one still protects it.
+		with self.groups(family=None):
+			self.assertTrue(self.workshop.oidc_managed)
+			self.login_with_groups(['friends'])
+			self.assertIsNone(self.role())
+
+	def test_without_a_role_an_admin_can_change_it_for_good(self):
+		with self.groups(family=None):
+			self.login_with_groups(['family'])
+			self.assertEqual(self.role(), 'admin')
+			self.assertFalse(any(member['role_from_group'] for member in self.members()['members']))
+			self.assertEqual(self.set_role(self.alice(), 'viewer').status_code, 200)
+			self.login_with_groups(['family'])
+			self.assertEqual(self.role(), 'viewer')
+
+	def test_an_inventory_by_prefix_starts_with_admins(self):
+		self.login_with_groups(['openinvento-garage'])
+		garage = Inventory.objects.get(oidc_group='openinvento-garage')
+		self.assertEqual(ROLE_NAMES[garage.memberships.get().role], 'admin')
+		self.assertFalse(garage.oidc_sets_roles)
+
+	def test_a_role_from_a_group_is_not_changed_by_hand(self):
+		add_member(self.workshop, self.other_local(), ROLES_BY_NAME['viewer'])
+		with self.groups(members='borrower'):
+			self.login_with_groups(['members'])
+			fixed = {member['username']: member['role_from_group'] for member in self.members()['members']}
+			self.assertEqual(fixed, {'alice': True, 'local': False, 'other': False})
+
+			response = self.set_role(self.alice(), 'admin')
+			self.assertEqual((response.status_code, response.json()['code']), (403, 'managed_role_forbidden'))
+			self.assertEqual(self.role(), 'borrower')
+			# Those who don't log in through single sign-on have no group.
+			self.assertEqual(self.set_role(CustomUser.objects.get(username='other'), 'editor').status_code, 200)
+
+		# Released: the role stays and can be changed again.
+		self.assertEqual(self.role(), 'borrower')
+		self.assertEqual(self.set_role(self.alice(), 'editor').status_code, 200)
+
+	def other_local(self):
+		return CustomUser.objects.create_user(username='other', password=CREDENTIAL)
+
+	def test_an_inventory_without_admin_is_not_given_to_somebody_with_a_role_from_a_group(self):
+		instance_admin = CustomUser.objects.create_superuser(username='root', password=CREDENTIAL)
+		client = self.local_client(instance_admin)
+		url = '/api/inventories-without-admin/'
+		self.workshop.users.remove(self.local)
+		with self.groups(members='borrower'):
+			self.login_with_groups(['members'])
+			[found] = client.get(url).json()['inventories']
+			self.assertEqual([member['role_from_group'] for member in found['members']], [True])
+			response = client.post(f'{url}{self.workshop.pk}/', {'user': str(self.alice().uuid)}, format='json')
+			self.assertEqual((response.status_code, response.json()['code']), (403, 'managed_role_forbidden'))
+
+	def test_single_sign_on_can_take_the_last_admin_away(self):
+		self.workshop.users.remove(self.local)
+		with self.groups(board='admin', members='viewer'):
+			self.login_with_groups(['board'])
+			self.assertEqual(self.role(), 'admin')
+			self.login_with_groups(['members'])
+			self.assertEqual(self.role(), 'viewer')
 
 
 class AllowedGroupsTests(GroupSyncTestCase):

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { inventoryApi } from "@/utils/api/inventory"
+import type { ScannedState } from "@/utils/scan-actions"
 import { openInventoryOfEntry } from "@/utils/scan-code"
 
 /**
@@ -30,7 +31,7 @@ export default function ScanCode() {
         if (!active) return
         const target = matches[0] ? await openInventoryOfEntry(matches[0]) : null
         if (!active) return
-        if (target) navigate(target.path, { replace: true })
+        if (target) navigate(target.path, { replace: true, state: { scanned: matches[0] } satisfies ScannedState })
         else setNotFound(true)
       } catch {
         if (active) setNotFound(true)

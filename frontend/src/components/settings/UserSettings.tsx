@@ -14,20 +14,27 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useNavigate } from "react-router"
-import { createAPIKey, getAPIKeys, renameAPIKey, revokeAPIKey, type APIKey } from "@/utils/api/settings"
+import { API_KEY_SCOPES, createAPIKey, getAPIKeys, renameAPIKey, revokeAPIKey, type APIKey, type APIKeyScope } from "@/utils/api/settings"
 import { Switch } from "@/components/ui/switch"
 import { ArrowLeft, KeyRound, Palette, UserRound } from "lucide-react"
+import { LanguageSelect } from "@/components/language-select"
+import { ProfileImageSettings } from "@/components/settings/ProfileImageSettings"
 import { SettingsMenu } from "@/components/settings/SettingsMenu"
+import { getUserSettingPageRegistrations } from "@/slots/slot-manager"
+import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 
 type ThemeOption = "light" | "dark" | "system"
 
 export default function UserSettings({ onSectionChange }: { onSectionChange?: (open: boolean) => void }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [menuSection, setMenuSection] = useState<string | null>(null)
   
   const [username, setUsername] = useState("")
   const [name, setName] = useState("")
+  // As it is stored, for the initials.
+  const [savedName, setSavedName] = useState("")
+  const [image, setImage] = useState<string | null>(null)
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [hasPassword, setHasPassword] = useState(true)
@@ -35,12 +42,21 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
   const [accountSaving, setAccountSaving] = useState(false)
   const [apiKeys, setApiKeys] = useState<APIKey[]>([])
   const [apiKeyName, setApiKeyName] = useState("")
+  const [apiKeyScope, setApiKeyScope] = useState<APIKeyScope>("read")
   const [apiKeyValue, setApiKeyValue] = useState<string | null>(null)
   const [apiKeyError, setApiKeyError] = useState<string | null>(null)
   const [apiKeysLoading, setApiKeysLoading] = useState(true)
   const [apiKeysSaving, setApiKeysSaving] = useState(false)
   const [disableMobileZoom, setDisableMobileZoom] = useState(() => localStorage.getItem("disableMobileZoom") !== "false")
   
+  const [settingModules, setSettingModules] = useState<string[]>([])
+  useEffect(() => {
+    const load = () => void getModulesUsing("user-setting-page", true).then(setSettingModules).catch(() => setSettingModules([]))
+    load()
+    window.addEventListener(MODULES_CHANGED_EVENT, load)
+    return () => window.removeEventListener(MODULES_CHANGED_EVENT, load)
+  }, [])
+
   const [theme, setTheme] = useState<ThemeOption>(() => {
     if (typeof window !== "undefined") {
       return (localStorage.getItem("theme") as ThemeOption) || "system"
@@ -54,6 +70,8 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
         if (session.user) {
           setUsername(session.user.username)
           setName(session.user.name || session.user.username)
+          setSavedName(session.user.name || session.user.username)
+          setImage(session.user.image)
           setHasPassword(session.user.has_password)
         }
       })
@@ -72,7 +90,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
     setApiKeyError(null)
     setApiKeysSaving(true)
     try {
-      const created = await createAPIKey(apiKeyName.trim())
+      const created = await createAPIKey(apiKeyName.trim(), apiKeyScope)
       setApiKeys((current) => [created, ...current])
       setApiKeyValue(created.key)
       setApiKeyName("")
@@ -124,6 +142,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
       )
       setUsername(response.user.username)
       setName(response.user.name)
+      setSavedName(response.user.name)
       setPassword("")
       setConfirmPassword("")
     } catch (error) {
@@ -163,25 +182,16 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
     window.dispatchEvent(new Event("mobile-zoom-setting-changed"))
   }
 
-  const languageName = (language: string) => {
-    switch (language) {
-      case "de":
-        return "Deutsch"
-      case "en":
-        return "English"
-      case "es":
-        return "Español"
-      case "fr":
-        return "Français"
-      default:
-        return language
-    }
-  }
-
+  // The prefix keeps the paths of modules apart from the sections of core.
+  const modulePages = getUserSettingPageRegistrations()
+    .filter((page) => settingModules.includes(page.module))
+    .map((page) => ({ ...page, id: `module:${page.path}` }))
+  const modulePage = modulePages.find((page) => page.id === menuSection)
   const menuItems = [
     { id: "account", label: t("settings.personalAccount"), description: t("settings.personalAccountDescription"), icon: UserRound },
     { id: "api-keys", label: t("settings.apiKeys.title"), description: t("settings.apiKeys.description"), menuDescription: t("settings.apiKeys.menuDescription"), icon: KeyRound, count: apiKeys.filter((item) => !item.revoked).length },
     { id: "ui", label: t("settings.UISettings"), description: t("settings.uiSettingsDescription"), icon: Palette },
+    ...modulePages.map((page) => ({ id: page.id, label: t(page.titleKey), description: t(page.descriptionKey), icon: page.icon })),
   ]
   const activeSection = menuItems.find((item) => item.id === menuSection)
 
@@ -197,12 +207,15 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
         <h2 className="text-2xl font-semibold tracking-tight">{activeSection.label}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{activeSection.description}</p>
       </header>}
+      {modulePage && <modulePage.component />}
       {menuSection === "account" && <section className="border-b pb-7">
         <div className="flex items-center justify-between">
           <Button variant="outline" className="px-10 w-full" onClick={handleLogout}>
-            Logout
+            {t("accounts.logoutBtn")}
           </Button>
         </div>
+
+        <ProfileImageSettings name={savedName} image={image} onChange={setImage} />
 
         <form onSubmit={handleAccountSubmit} className="grid gap-4 mt-8 sm:grid-cols-2">
           <Field>
@@ -295,8 +308,19 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
         )}
         <form onSubmit={handleCreateAPIKey} className="mb-4 flex flex-col gap-3 sm:flex-row">
           <Input value={apiKeyName} onChange={(event) => setApiKeyName(event.target.value)} maxLength={50} placeholder={t("settings.apiKeys.namePlaceholder")} required aria-label={t("settings.apiKeys.nameLabel")} />
+          <select
+            value={apiKeyScope}
+            onChange={(event) => setApiKeyScope(event.target.value as APIKeyScope)}
+            aria-label={t("settings.apiKeys.scopeLabel")}
+            className="h-9 rounded-md border bg-background px-3 text-sm"
+          >
+            {API_KEY_SCOPES.map((scope) => (
+              <option key={scope} value={scope}>{t(`settings.apiKeys.scopes.${scope}.name`)}</option>
+            ))}
+          </select>
           <Button type="submit" disabled={apiKeysSaving}>{apiKeysSaving ? t("settings.apiKeys.creating") : t("settings.apiKeys.create")}</Button>
         </form>
+        <p className="mb-4 text-sm text-muted-foreground">{t(`settings.apiKeys.scopes.${apiKeyScope}.description`)}</p>
         <FieldError>{apiKeyError}</FieldError>
         {apiKeysLoading ? <p className="text-sm text-muted-foreground">{t("settings.apiKeys.loading")}</p> : apiKeys.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("settings.apiKeys.empty")}</p>
@@ -307,6 +331,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
                 <div>
                   <p className="font-medium">{key.name} {key.revoked && <span className="text-xs text-muted-foreground">({t("settings.apiKeys.revoked")})</span>}</p>
                   <p className="text-sm text-muted-foreground">{t("settings.apiKeys.prefix", { prefix: key.prefix })}</p>
+                  <p className="text-sm text-muted-foreground">{t("settings.apiKeys.scopeShown", { scope: t(`settings.apiKeys.scopes.${key.scope}.name`) })}</p>
                 </div>
                 {!key.revoked && <div className="flex gap-2">
                   <Button type="button" variant="outline" onClick={() => void handleRenameAPIKey(key)}>{t("settings.apiKeys.rename")}</Button>
@@ -333,17 +358,7 @@ export default function UserSettings({ onSectionChange }: { onSectionChange?: (o
       <div className="flex flex-row justify-between gap-6 ">
         <div className="flex flex-1 flex-col gap-2">
           <label className="text-sm font-medium">{t("settings.languageLabel")}</label>
-          <Select value={i18n.resolvedLanguage ?? "en"} itemToStringLabel={() => (languageName(i18n.resolvedLanguage ?? "en"))} onValueChange={(language) => language && i18n.changeLanguage(language)}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="de">Deutsch</SelectItem>
-              <SelectItem value="en">English</SelectItem>
-              <SelectItem value="es">Español</SelectItem>
-              <SelectItem value="fr">Français</SelectItem>
-            </SelectContent>
-          </Select>
+          <LanguageSelect className="w-full" />
           <FieldDescription>{t("settings.language.description")}</FieldDescription>
         </div>
 

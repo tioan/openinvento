@@ -2,7 +2,7 @@ from django.test import TestCase
 from rest_framework.exceptions import ValidationError
 
 from account_auth.models import CustomUser
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import ArticleCategory, Inventory, InventoryEntry, Tag
 from modules.ai_assistant.inventory_tools import execute_inventory_tool
 
 
@@ -55,6 +55,19 @@ class InventoryToolTests(TestCase):
         )
         self.assertEqual(len(limited_result["entries"]), 1)
         self.assertTrue(limited_result["truncated"])
+
+    def test_new_entries_get_the_icon_of_their_category(self):
+        category = str(ArticleCategory.objects.create(inventory=self.inventory, name="Tools", icon="Hammer").pk)
+        for arguments, icon in (({}, "Hammer"), ({"icon": ""}, "Hammer"), ({"icon": "Drill"}, "Drill")):
+            with self.subTest(arguments=arguments):
+                entry = {"ref": "saw", "name": "Saw", "entry_type": "article", "category": category, **arguments}
+                (created,) = execute_inventory_tool(self.inventory, self.user, "create_entries", {"entries": [entry]})
+                self.assertEqual(created["icon"], icon)
+                del entry["ref"]
+                created = execute_inventory_tool(self.inventory, self.user, "create_entry", entry)
+                self.assertEqual(created["icon"], icon)
+        categories = execute_inventory_tool(self.inventory, self.user, "list_categories", {})
+        self.assertIn("Tools", [found["name"] for found in categories])
 
     def test_create_entries_creates_nested_entries_in_one_batch(self):
         basement = InventoryEntry.objects.create(
@@ -129,6 +142,57 @@ class InventoryToolTests(TestCase):
             )
 
         self.assertFalse(InventoryEntry.objects.filter(name="First").exists())
+
+    def test_search_finds_what_the_search_page_finds(self):
+        def tool(tool_name, **arguments):
+            return execute_inventory_tool(self.inventory, self.user, tool_name, arguments)
+
+        area = tool("create_entry", name="Müllers Keller", entry_type="area")
+        drill = tool("create_entry", name="Cordless drill", description="Blue, by Bosch", entry_type="article", parent=area["uuid"])
+        other = Inventory.objects.create(name="Other inventory")
+        InventoryEntry.objects.create(inventory=other, name="Bosch drill of others", type="article")
+
+        def found(query, **arguments):
+            return [entry["name"] for entry in tool("search_entries", query=query, **arguments)]
+
+        self.assertEqual(found("bosch drill"), ["Cordless drill"])
+        self.assertEqual(found("mueller"), ["Müllers Keller"])
+        self.assertEqual(found(drill["identifier"]), ["Cordless drill"])
+        self.assertEqual(found("bosch saw"), [])
+        self.assertEqual(found(""), ["Cordless drill", "Müllers Keller"])
+        self.assertEqual(found("", limit=1), ["Cordless drill"])
+        self.assertEqual(found("", entry_type="area"), ["Müllers Keller"])
+        tool("update_entry", identifier=drill["uuid"], name="Impact driver")
+        self.assertEqual(found("impact bosch"), ["Impact driver"])
+        self.assertEqual([entry["name"] for entry in tool("list_contents", identifier=area["uuid"])["entries"]], ["Impact driver"])
+
+    def test_search_filters_by_tag_and_category(self):
+        def tool(tool_name, **arguments):
+            return execute_inventory_tool(self.inventory, self.user, tool_name, arguments)
+
+        category = ArticleCategory.objects.create(inventory=self.inventory, name="electronics")
+        tools, cables = (Tag.objects.create(inventory=self.inventory, name=name) for name in ("Tools", "Cables"))
+        other = Inventory.objects.create(name="Other inventory")
+        Tag.objects.create(inventory=other, name="Secret")
+        for name, tags, of_category in (
+            ("Cordless drill", (tools,), None), ("Soldering iron", (tools, cables), category), ("Tools catalog", (), category),
+        ):
+            InventoryEntry.objects.create(inventory=self.inventory, name=name, type="article", category=of_category).tags.set(tags)
+
+        def found(**arguments):
+            return [entry["name"] for entry in tool("search_entries", **arguments)]
+
+        self.assertEqual(found(tags=["Tools"]), ["Cordless drill", "Soldering iron"])
+        self.assertEqual(found(tags=[" tools", "CABLES"]), ["Soldering iron"])
+        self.assertEqual(found(tags="Tools"), ["Cordless drill", "Soldering iron"])
+        self.assertEqual(found(category="Electronics"), ["Soldering iron", "Tools catalog"])
+        self.assertEqual(found(query="iron", category="electronics", tags=["Tools"], entry_type="article"), ["Soldering iron"])
+        self.assertEqual(len(found(query="", category="", tags=[])), 3)
+        self.assertEqual(len(found(query=None, category=None, tags=None, entry_type="article")), 3)
+        # "Nothing found" would be a wrong answer to a wrong name.
+        for arguments, hint in (({"tags": ["Secret"]}, "list_tags"), ({"category": "Tools"}, "list_categories"), ({"tags": [1]}, "list of names")):
+            with self.assertRaisesMessage(ValueError, hint):
+                tool("search_entries", **arguments)
 
     def test_tools_accept_printed_identifiers(self):
         area = InventoryEntry.objects.create(inventory=self.inventory, name="Workshop", type="area")

@@ -1,27 +1,40 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Pencil, Plus } from "lucide-react"
+import { ArrowLeft, Copy, LayoutTemplate, Pencil, Plus, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
+import { EntryListFilter } from "@/components/inventory/EntryListFilter"
+import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { NewContainerFields } from "@/components/inventory/new-container-fields"
+import { SaveAsTemplateDialog } from "@/components/inventory/save-as-template-dialog"
 import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
+import { CopyNotice } from "@/components/inventory/copy-notice"
+import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
 import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
+import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
-import { useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
+import { useEntryListFilter, withAncestors } from "@/hooks/use-entry-list-filter"
+import { useCan } from "@/hooks/use-can"
+import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/inventory-dnd"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
 import { inventoryApi, type Area, type Article, type Box } from "@/utils/api/inventory"
-import { getBoxSummary } from "@/utils/boxes"
+import { getBoxSummary, isBoxWithin } from "@/utils/boxes"
+import { EntryHistoryCard } from "@/components/inventory/entry-history"
+import { EntryAttachments } from "@/components/inventory/entry-attachments"
+import { EntryFields } from "@/components/inventory/entry-fields"
+import { EntryPhotos } from "@/components/inventory/entry-photos"
 import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
+import { changedLocation, changedOnly, changedTags } from "@/utils/form-changes"
 
+// The server decides whether the stock is low (field low_stock), the same rule as for the notifications.
 function getLowStockBadge(article: Article, label: string) {
-  const minimumQuantity = article.field_values.find((field) => field.key === "minimum_quantity")?.value
-  return article.stock_tracking && typeof minimumQuantity === "number" && article.quantity <= minimumQuantity
-    ? label
-    : undefined
+  return article.low_stock ? label : undefined
 }
 
 // The key gives every box a page of its own, so nothing of an outer box stays when an inner one is opened.
@@ -34,6 +47,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
 
+  const canEdit = useCan("edit")
   const { viewMode, setViewMode } = useInventoryViewMode()
   const [box, setBox] = useState<Box | null>(null)
   // Everything inside the box on any level; the boxes also include the ones around it.
@@ -47,9 +61,18 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   const [editedBox, setEditedBox] = useState<Box | null>(null)
   const [location, setLocation] = useState<BoxLocation | null>(null)
   const [boxPendingDeletion, setBoxPendingDeletion] = useState<Box | null>(null)
+  const [printOpen, setPrintOpen] = useState(false)
+  const [duplicateOpen, setDuplicateOpen] = useState(false)
+  const [templateOpen, setTemplateOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [tags, setTags] = useState<Tag[]>([])
   const [selectedTags, setSelectedTags] = useState<string[]>([])
+  // Everything inside the box, without the boxes around it. While it is filtered, the inner boxes of what was found stay.
+  const contents = [...boxes.filter((item) => item.uuid !== boxId && boxId && isBoxWithin(item, boxId, boxes)), ...articles]
+  const listFilter = useEntryListFilter(contents)
+  const shown = withAncestors(contents, listFilter.found)
+  const shownBoxes = boxes.filter(({ uuid }) => shown.has(uuid))
+  const shownArticles = articles.filter(({ uuid }) => shown.has(uuid))
 
   // State is set only when the requests settle, never synchronously in the effect. The error is cleared
   // when a load succeeds instead of before it starts.
@@ -88,7 +111,11 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
     setSaving(true)
     setError("")
     try {
-      await inventoryApi.update<Box>("boxes", editedBox.uuid, { name, ...location, tags: selectedTags })
+      await inventoryApi.update<Box>("boxes", editedBox.uuid, {
+        ...changedOnly({ name }, editedBox),
+        ...changedLocation(location, editedBox),
+        ...changedTags(selectedTags, editedBox.tags),
+      })
       setEditedBox(null)
       await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
@@ -102,12 +129,13 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   async function createBox(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!box) return
-    const name = new FormData(event.currentTarget).get("name")?.toString().trim()
+    const form = new FormData(event.currentTarget)
+    const name = form.get("name")?.toString().trim()
     if (!name) return
     setSaving(true)
     setError("")
     try {
-      await inventoryApi.create<Box>("boxes", { name, inventory: box.inventory, parent_box: box.uuid })
+      await inventoryApi.create<Box>("boxes", { name, inventory: box.inventory, parent_box: box.uuid, template: form.get("template") ?? undefined })
       setCreateOpen(false)
       await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
@@ -127,7 +155,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   async function remove(article: Article) {
     if (!window.confirm(t("boxes.confirmDelete", { name: article.name }))) return
     try {
-      await inventoryApi.remove("articles", article.uuid)
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove("articles", article.uuid, confirmed))) return
       await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     } catch (reason) {
@@ -153,10 +181,10 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
     }
   }
 
-  const innerBoxes = boxes.filter((item) => item.parent_box === boxId)
-  const directArticles = articles.filter((article) => article.box === boxId)
+  const innerBoxes = shownBoxes.filter((item) => item.parent_box === boxId)
+  const directArticles = shownArticles.filter((article) => article.box === boxId)
   const outerBox = boxes.find((item) => item.uuid === box?.parent_box)
-  const listClassName = viewMode === "list" ? "flex flex-col gap-2" : "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6"
+  const listClassName = entryListClass(viewMode)
 
   if (!box && !error) return <p className="text-muted-foreground">{t("boxes.loading")}</p>
 
@@ -176,9 +204,22 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
 
+            {canEdit && <>
             <Button variant="outline" onClick={() => { setError(""); setCreateOpen(true) }}>
               <Plus />
               {t("areas.detail.actions.box")}
+            </Button>
+            <Button variant="outline" onClick={() => setPrintOpen(true)}>
+              <Printer />
+              {t("printContents.action")}
+            </Button>
+            <Button variant="outline" onClick={() => setDuplicateOpen(true)}>
+              <Copy />
+              {t("articles.page.duplicate")}
+            </Button>
+            <Button variant="outline" onClick={() => setTemplateOpen(true)}>
+              <LayoutTemplate />
+              {t("templates.saveAs")}
             </Button>
             <Button variant="outline" onClick={() => setIdentifierOpen(true)}>
               <Pencil /> 
@@ -188,8 +229,13 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
               <Pencil /> 
               {t("boxes.editBox")}
             </Button>
+            <Slot name="print-actions" entryUuids={[box.uuid]} inventoryUuid={box.inventory} className="contents" />
+            </>}
           </div>
         </div>
+        <CopyNotice entry={box} />
+        <EntryListFilter state={listFilter} />
+        <EntrySelection key={box.uuid} entries={[...innerBoxes, ...directArticles]} matching={listFilter.found}>
         {innerBoxes.length > 0 && (
           <div className="mb-6">
             <h2 className="mb-3 text-lg font-semibold">{t("boxes.innerBoxes")}</h2>
@@ -198,9 +244,11 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
                 <InventoryDraggable key={innerBox.uuid} item={{ kind: "box", id: innerBox.uuid }}>
                   <InventoryDropTarget target={{ kind: "box", id: innerBox.uuid }}>
                     <BoxCard
+                      uuid={innerBox.uuid}
                       viewMode={viewMode}
                       name={innerBox.name}
-                      subtitle={getBoxSummary(t, innerBox.uuid, boxes, articles)}
+                      image={innerBox.image}
+                      subtitle={getBoxSummary(t, innerBox.uuid, shownBoxes, shownArticles)}
                       onOpen={() => navigate(`/app/boxes/${innerBox.uuid}`)}
                       onRename={() => openEditor(innerBox)}
                       onDelete={() => setBoxPendingDeletion(innerBox)}
@@ -216,7 +264,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
           <div className={listClassName}>
             {directArticles.map((article) => 
             <InventoryDraggable key={article.uuid} item={{ kind: "article", id: article.uuid }}>
-                <ArticleCard viewMode={viewMode} name={article.name} articleIcon={article.icon} articleImage={article.image}
+                <ArticleCard uuid={article.uuid} viewMode={viewMode} name={article.name} articleIcon={article.icon} articleImage={article.image}
                   subtitle={t("areas.detail.inStock", { count: article.quantity })} 
                   badge={getLowStockBadge(article, t("areas.detail.lowStock"))} 
                   onOpen={() => navigate(`/app/articles/${article.uuid}`)} 
@@ -226,12 +274,19 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
             </InventoryDraggable>)}
           </div>
         )}
+        </EntrySelection>
         {innerBoxes.length === 0 && directArticles.length === 0 && (
-          <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("boxes.empty")}</p>
+          <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t(contents.length === 0 ? "boxes.empty" : "search.empty")}</p>
         )}
+        <div className="mt-8 grid gap-4">
+          <EntryFields key={`fields-${box.uuid}`} entry={box.uuid} />
+          <EntryPhotos key={`photos-${box.uuid}`} entry={box.uuid} name={box.name} main={box.image} onMainChange={(image) => setBox((current) => current && { ...current, image })} />
+          <EntryAttachments key={`attachments-${box.uuid}`} entry={box.uuid} />
+        </div>
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
+        <EntryHistoryCard entryUuid={box.uuid} createdAt={box.created_at} updatedAt={box.updated_at} className="mt-4" />
       </>}
-      {box?.area && !identifierOpen && !createOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
+      {box?.area && !identifierOpen && !createOpen && !printOpen && !duplicateOpen && !templateOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
       {box && (
         <InventoryModal
           title={t("boxes.identifierTitle")}
@@ -270,10 +325,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
         onSubmit={createBox}
       >
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <label className="grid gap-1.5 text-sm font-medium">
-          {t("navActions.name")}
-          <input autoFocus name="name" maxLength={120} required className="h-10 rounded-lg border bg-background px-3 font-normal" />
-        </label>
+        <NewContainerFields type="box" label={t("navActions.name")} maxLength={120} />
       </InventoryModal>
 
       <DeleteBoxDialog box={boxPendingDeletion} onClose={() => setBoxPendingDeletion(null)} onDeleted={load} />
@@ -311,6 +363,9 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
         </InventoryModal>
       )}
 
+      <DuplicateDialog entry={duplicateOpen ? box : null} onClose={() => setDuplicateOpen(false)} />
+      <SaveAsTemplateDialog entry={templateOpen ? box : null} onClose={() => setTemplateOpen(false)} />
+      <PrintContentsDialog container={printOpen ? box : null} onClose={() => setPrintOpen(false)} />
     </section>
   )
 }

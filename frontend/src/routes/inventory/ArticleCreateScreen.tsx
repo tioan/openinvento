@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
-import { ArrowLeft, Save, TagsIcon } from "lucide-react"
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
+import { ArrowLeft, TagsIcon } from "lucide-react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -9,18 +9,25 @@ import { BarcodeListField } from "@/components/inventory/barcode-list-field"
 import { CategoryFields } from "@/components/inventory/category-fields"
 import { ArticleLocationPicker } from "@/components/inventory/article-location-picker"
 import { SearchableOptionPicker } from "@/components/inventory/searchable-option-picker"
+import { TemplatePicker } from "@/components/inventory/template-picker"
 import { barcodesPayload, type BarcodeDraft } from "@/utils/barcodes"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { inventoryApi, type Area, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
+import { getSelectedInventoryUuid, inventoryApi, type Area, type ArticleCategory, type CategoryField, type Box, type EntryTemplate, type Shelf } from "@/utils/api/inventory"
+import { getMediaUrl } from "@/utils/api/base"
+import { useEntryTemplates } from "@/hooks/use-entry-templates"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { fieldInputName, reminderInputName } from "@/utils/field-values"
 import { getCategoryLabel } from "@/utils/i18n-labels"
 import { compressArticleImage } from "@/utils/article-image"
+import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import AIQuickCreation from "../../../modules/ai_assistant/AIQuickCreation"
 import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
+
+// What the form starts with, besides the values of the fields.
+const EMPTY = { name: "", description: "", quantity: "1", stockTracking: false, category: "", icon: null as string | null, tags: [] as string[] }
 
 export default function ArticleCreateScreen() {
   const { areaId } = useParams()
@@ -38,10 +45,12 @@ export default function ArticleCreateScreen() {
   const [fields, setFields] = useState<CategoryField[]>([])
   const [catalogLoaded, setCatalogLoaded] = useState(false)
   const [selectedCategory, setSelectedCategory] = useState("")
+  // A preselected shelf or box only comes with its area in the route, so the form never holds one without an area.
   const [selectedShelf, setSelectedShelf] = useState(() => (areaId ? searchParams.get("shelf") ?? "" : ""))
-  // A preselected box only comes with its area in the route, so the form never holds a box without an area.
   const [selectedBox, setSelectedBox] = useState(() => (areaId ? searchParams.get("box") ?? "" : ""))
-  const [selectedIcon, setSelectedIcon] = useState("Package")
+  // Null until an icon is picked by hand. Until then the article follows the icon of its category.
+  const [pickedIcon, setPickedIcon] = useState<string | null>(null)
+  const selectedIcon = pickedIcon ?? (categories.find((category) => category.uuid === selectedCategory)?.icon || "Package")
   const [articleName, setArticleName] = useState("")
   const [quantity, setQuantity] = useState("1")
   const [description, setDescription] = useState("")
@@ -55,8 +64,17 @@ export default function ArticleCreateScreen() {
   const [barcodes, setBarcodes] = useState<BarcodeDraft[]>([])
   const [tags, setTags] = useState<Awaited<ReturnType<typeof inventoryApi.listTags>>>([])
   const [selectedTags, setSelectedTags] = useState<string[]>([])
+  const templates = useEntryTemplates("article")
+  const [requestedTemplate, setRequestedTemplate] = useState(() => searchParams.get("template"))
+  const [template, setTemplate] = useState<EntryTemplate | null>(null)
+  const [start, setStart] = useState(EMPTY)
+  // Whether the article gets the photo of the template. Another photo or none can take its place.
+  const [templatePhoto, setTemplatePhoto] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
+  // Scaling down a photo takes a moment. Saving meanwhile would leave it out.
+  const [preparingPhoto, setPreparingPhoto] = useState(false)
 
   useEffect(() => {
     void (async () => {
@@ -97,6 +115,13 @@ export default function ArticleCreateScreen() {
     return () => { active = false }
   }, [area, t])
 
+  // The address can name a template. It fills in the form once everything it refers to is there.
+  if (requestedTemplate && catalogLoaded && templates) {
+    setRequestedTemplate(null)
+    const requested = templates.find(({ uuid }) => uuid === requestedTemplate)
+    if (requested) startWith(requested)
+  }
+
   const visibleShelves = area ? shelves : []
 
   const articleFields = useMemo(() => {
@@ -106,6 +131,54 @@ export default function ArticleCreateScreen() {
   }, [fields, selectedCategory])
   const stockFields = articleFields.filter((field) => field.key === "minimum_quantity" || field.key === "stock_level")
   const otherFields = articleFields.filter((field) => field.key !== "minimum_quantity" && field.key !== "stock_level")
+
+  function startWith(chosen: EntryTemplate | null) {
+    const next = chosen ? {
+      name: chosen.entry_name,
+      description: chosen.description,
+      quantity: String(chosen.quantity),
+      stockTracking: chosen.stock_tracking,
+      category: chosen.category ?? "",
+      icon: chosen.icon || null,
+      tags: chosen.tag_details.map(({ uuid }) => uuid),
+    } : EMPTY
+    setTemplate(chosen)
+    setStart(next)
+    setArticleName(next.name)
+    setDescription(next.description)
+    setQuantity(next.quantity)
+    setStockTracking(next.stockTracking)
+    setSelectedCategory(next.category)
+    setPickedIcon(next.icon)
+    setSelectedTags(next.tags)
+    setGeneratedFieldValues((chosen?.field_values ?? []).flatMap(({ field, key, value }) => value === null ? [] : [{ field, key, value, notify_on_date: false }]))
+    setFieldGeneration((generation) => generation + 1)
+    setTemplatePhoto(Boolean(chosen?.image))
+    if (chosen?.image) {
+      setImage(null)
+      setImagePreview(null)
+    }
+  }
+
+  /** Whether something in the form is neither from the template nor empty, and a template would replace it. */
+  function hasOwnValues() {
+    const current = { name: articleName, description, quantity, stockTracking, category: selectedCategory, icon: pickedIcon, tags: selectedTags }
+    if (JSON.stringify(current) !== JSON.stringify(start)) return true
+    const form = formRef.current
+    if (!form) return false
+    const data = new FormData(form)
+    return articleFields.some((field) => {
+      if (!form.elements.namedItem(fieldInputName(field))) return false
+      const preset = generatedFieldValues.find((value) => value.field === field.uuid)?.value ?? ""
+      const typed = data.get(fieldInputName(field))?.toString() ?? ""
+      return field.field_type === "boolean" ? (typed === "true") !== (preset === true) : typed !== String(preset)
+    })
+  }
+
+  function chooseTemplate(chosen: EntryTemplate | null) {
+    if ((hasOwnValues() || (image && chosen?.image)) && !window.confirm(t("templates.confirmReplace"))) return
+    startWith(chosen)
+  }
 
   function applyQuickCreation(result: AIQuickCreationResult) {
     const applicableFields = [
@@ -133,7 +206,9 @@ export default function ArticleCreateScreen() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!inventory) {
+    // The list of inventories may still be loading. The selection of the last visit is known before.
+    const inventoryUuid = inventory?.uuid ?? getSelectedInventoryUuid()
+    if (!inventoryUuid) {
       setError(t("articles.page.errors.noInventory"))
       return
     }
@@ -145,7 +220,7 @@ export default function ArticleCreateScreen() {
     setError("")
     try {
       const fieldValues = articleFields.map((field) => {
-        const rawValue = form.get(`custom_${field.key}`)?.toString()
+        const rawValue = form.get(fieldInputName(field))?.toString()
         return {
           field: field.uuid,
           key: field.key,
@@ -154,13 +229,13 @@ export default function ArticleCreateScreen() {
             : field.field_type === "number"
               ? rawValue ? Number(rawValue) : null
               : rawValue || "",
-          notify_on_date: field.field_type === "date" && form.get(`notify_date_${field.key}`) === "true",
+          notify_on_date: field.field_type === "date" && form.get(reminderInputName(field)) === "true",
         }
       })
       const payload = new FormData()
       payload.append("name", name)
       /* payload.append("identifier", form.get("identifier")?.toString().trim() || "") */
-      payload.append("inventory", inventory.uuid)
+      payload.append("inventory", inventoryUuid)
       payload.append("area", area)
       payload.append("shelf", selectedShelf)
       payload.append("box", selectedBox)
@@ -173,6 +248,8 @@ export default function ArticleCreateScreen() {
       payload.append("tags", JSON.stringify(selectedTags))
       payload.append("barcodes_input", barcodesPayload(barcodes))
       if (image) payload.append("image", image)
+      // Everything else of it is in the form.
+      else if (template && templatePhoto) payload.append("template", template.uuid)
 
       const article = await inventoryApi.create<{ area: string }>("articles", payload)
       navigate(article.area ? `/app/areas/${article.area}` : "/app/areas")
@@ -186,14 +263,17 @@ export default function ArticleCreateScreen() {
   async function chooseImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
+    setPreparingPhoto(true)
     try {
       const compressed = await compressArticleImage(file)
       setImage(compressed)
       setImagePreview(URL.createObjectURL(compressed))
       setError("")
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not process the selected image.")
+      setError(reason instanceof Error ? reason.message : t("imageUpload.processError"))
       event.target.value = ""
+    } finally {
+      setPreparingPhoto(false)
     }
   }
 
@@ -202,21 +282,21 @@ export default function ArticleCreateScreen() {
       title={t("areas.detail.modal.new", { kind: t("areas.detail.actions.article") })}
       description={areas.find((item) => item.uuid === area)?.name ?? ""}
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <AIQuickCreation inventoryUuid={catalogLoaded ? inventory?.uuid : undefined} onApply={applyQuickCreation} />
-          <Button type="submit" form="article-create-form" disabled={saving}><Save /> {saving ? "Saving..." : "Save article"}</Button>
-        </div>
+        <AIQuickCreation inventoryUuid={catalogLoaded ? inventory?.uuid : undefined} onApply={applyQuickCreation} />
       }
     >
       <Link to={areaId ? `/app/areas/${areaId}` : "/app/areas"} className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> {t("areas.detail.allAreas")}
       </Link>
-      {error && <p className="mb-6 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       <form
+        ref={formRef}
         id="article-create-form"
         className="grid grid-cols-1 gap-6 lg:grid-cols-2"
         onSubmit={save}
       >
+        {Boolean(templates?.length) && <div className="lg:col-span-2">
+          <TemplatePicker templates={templates} value={template?.uuid ?? ""} onChange={chooseTemplate} />
+        </div>}
         <section className="grid content-start gap-5 rounded-xl border bg-muted/15 p-5">
           <h2 className="text-sm font-semibold">{t("articles.page.headings.general")}</h2>
           <Field label={t("areas.detail.fields.name")}><Input name="name" autoFocus required value={articleName} onChange={(event) => setArticleName(event.target.value)} /></Field>
@@ -226,18 +306,18 @@ export default function ArticleCreateScreen() {
             {t("areas.detail.fields.stockTracking")}
           </label>
           <Field label={t("areas.detail.fields.icon")}>
-            <ArticleIconPicker value={selectedIcon} onChange={setSelectedIcon} />
+            <ArticleIconPicker value={selectedIcon} onChange={setPickedIcon} />
           </Field>
           <Field label={t("articles.page.fields.image")}>
             <ImageUploadField
-              imageSrc={imagePreview}
+              imageSrc={imagePreview ?? (templatePhoto ? getMediaUrl(template?.image) : null)}
               fileName={image?.name}
               alt={t("articles.page.fields.image")}
               chooseLabel={t("articles.page.fields.chooseImage")}
               replaceLabel={t("articles.page.fields.replaceImage")}
               removeLabel={t("articles.page.fields.removeImage")}
               onChange={(event) => void chooseImage(event)}
-              onRemove={() => { setImage(null); setImagePreview(null) }}
+              onRemove={() => { setImage(null); setImagePreview(null); setTemplatePhoto(false) }}
             />
           </Field>
         </section>
@@ -311,6 +391,7 @@ export default function ArticleCreateScreen() {
           {stockTracking && <CategoryFields key={`stock-${fieldGeneration}-${selectedCategory}`} fields={stockFields} values={generatedFieldValues} className="border-t pt-5" />}
         </section>
       </form>
+      <SaveBar form="article-create-form" saving={saving || preparingPhoto} error={error}>{saving ? t("saving") : t("articleCreate.save")}</SaveBar>
     </BaseScreen>
   )
 }

@@ -5,16 +5,19 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
+from account_auth.role_views import InventoryAccessMixin
 
 from .models import MCPAccessToken, MCPSettings
 from .serializers import MCPSettingsSerializer
 
 
-class MCPSettingsView(StandardOrAPIKeyAuthMixin, APIView):
+class MCPSettingsView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    api_key_scope = "admin"
+    required_action = "admin"
     permission_classes = (IsAuthenticated,)
 
     def get_settings(self, request, inventory_uuid):
-        inventory = get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         settings_obj, _ = MCPSettings.objects.get_or_create(inventory=inventory)
         return settings_obj
 
@@ -29,11 +32,10 @@ class MCPSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         return Response(serializer.data)
 
 
-class MCPTokenListCreateView(StandardOrAPIKeyAuthMixin, APIView):
+class MCPTokenListCreateView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    api_key_scope = "admin"
+    required_action = "admin"
     permission_classes = (IsAuthenticated,)
-
-    def get_inventory(self, request, inventory_uuid):
-        return get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
 
     def get(self, request, inventory_uuid):
         inventory = self.get_inventory(request, inventory_uuid)
@@ -53,11 +55,13 @@ class MCPTokenListCreateView(StandardOrAPIKeyAuthMixin, APIView):
         return Response({"id": token.pk, "name": token.name, "prefix": token.prefix, "token": secret}, status=201)
 
 
-class MCPTokenDeleteView(StandardOrAPIKeyAuthMixin, APIView):
+class MCPTokenDeleteView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    api_key_scope = "admin"
+    required_action = "admin"
     permission_classes = (IsAuthenticated,)
 
     def delete(self, request, inventory_uuid, token_id):
-        inventory = get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         token = get_object_or_404(MCPAccessToken, inventory=inventory, pk=token_id)
         token.delete()
         return Response(status=204)

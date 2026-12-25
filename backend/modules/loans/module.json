@@ -2,6 +2,10 @@
   "name": "Loans",
   "description": "Records which articles and boxes are lent out and when they are due back.",
   "uses": [
-    "page"
+    "entry-card",
+    "notify",
+    "page",
+    "public-page",
+    "scan-actions"
   ]
 }

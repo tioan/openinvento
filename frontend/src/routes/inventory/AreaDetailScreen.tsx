@@ -1,16 +1,24 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Plus } from "lucide-react"
+import { ArrowLeft, Copy, LayoutTemplate, Plus, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
+import { EntryListFilter } from "@/components/inventory/EntryListFilter"
+import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { ShelfSection } from "@/components/inventory/ShelfSection"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { NewContainerFields } from "@/components/inventory/new-container-fields"
+import { SaveAsTemplateDialog } from "@/components/inventory/save-as-template-dialog"
 import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
+import { CopyNotice } from "@/components/inventory/copy-notice"
+import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
 import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
+import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { InventoryDisplayOptions } from "@/components/inventory/InventoryDisplayOptions"
-import { useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
+import { useEntryListFilter, withAncestors } from "@/hooks/use-entry-list-filter"
+import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/inventory-dnd"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
 import {
@@ -22,17 +30,20 @@ import {
 } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { getBoxSummary } from "@/utils/boxes"
+import { EntryHistoryCard } from "@/components/inventory/entry-history"
+import { EntryAttachments } from "@/components/inventory/entry-attachments"
+import { EntryFields } from "@/components/inventory/entry-fields"
+import { EntryPhotos } from "@/components/inventory/entry-photos"
 import Slot from "@/slots/Slot"
+import { useCan } from "@/hooks/use-can"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
+import { changedLocation, changedOnly } from "@/utils/form-changes"
 
 type CreateKind = "box" | "shelf"
 
+// The server decides whether the stock is low (field low_stock), the same rule as for the notifications.
 function getLowStockBadge(article: Article, label: string) {
-  const minimumQuantity = article.field_values.find((field) => field.key === "minimum_quantity")?.value
-  return article.stock_tracking &&
-    typeof minimumQuantity === "number" &&
-    article.quantity <= minimumQuantity
-    ? label
-    : undefined
+  return article.low_stock ? label : undefined
 }
 
 export default function AreaDetailScreen() {
@@ -40,7 +51,11 @@ export default function AreaDetailScreen() {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { selectedInventory: inventory } = useSelectedInventory()
+  const canEdit = useCan("edit")
   const { viewMode, setViewMode } = useInventoryViewMode()
+  const [duplicateOpen, setDuplicateOpen] = useState(false)
+  const [templateOpen, setTemplateOpen] = useState(false)
+  const [printContainer, setPrintContainer] = useState<Area | Shelf | null>(null)
   const [showTags, setShowTags] = useState(() => window.localStorage.getItem("openinvento:inventory-show-tags") === "true")
   const [showStockCount, setShowStockCount] = useState(() => window.localStorage.getItem("openinvento:inventory-show-stock-count") !== "false")
   function changeShowTags(show: boolean) {
@@ -64,6 +79,13 @@ export default function AreaDetailScreen() {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [openShelves, setOpenShelves] = useState<Record<string, boolean>>({})
+  // While the list is filtered, the shelves and boxes of what was found stay, to show where it is.
+  const contents = [...shelves, ...boxes, ...articles]
+  const listFilter = useEntryListFilter(contents)
+  const shown = withAncestors(contents, listFilter.found)
+  const shownShelves = shelves.filter(({ uuid }) => shown.has(uuid))
+  const shownBoxes = boxes.filter(({ uuid }) => shown.has(uuid))
+  const shownArticles = articles.filter(({ uuid }) => shown.has(uuid))
 
   // State is set only when the requests settle, never synchronously in the effect. The error is cleared
   // when a load succeeds instead of before it starts.
@@ -106,12 +128,13 @@ export default function AreaDetailScreen() {
 
     let payload: Record<string, unknown> = basePayload
 
-    if (modal.kind === "shelf") {
-      payload = { ...basePayload }
+    if (modal.item) {
+      payload = {
+        ...changedOnly({ name }, modal.item),
+        ...changedLocation(modal.kind === "box" && boxLocation ? boxLocation : { area: selectedArea }, modal.item),
+      }
     } else if (modal.kind === "box") {
-      payload = modal.item
-        ? { ...basePayload, ...boxLocation }
-        : { ...basePayload, shelf: optional("shelf") }
+      payload = { ...basePayload, shelf: optional("shelf") }
     }
 
     setSaving(true)
@@ -129,7 +152,7 @@ export default function AreaDetailScreen() {
             : modal.kind === "box"
               ? "boxes"
               : "articles",
-          payload,
+          { ...payload, template: form.get("template") ?? undefined },
         )
       }
       setModal(null)
@@ -154,13 +177,18 @@ export default function AreaDetailScreen() {
   async function remove(kind: "articles" | "boxes" | "shelves", uuid: string, name: string) {
     if (!window.confirm(t("areas.detail.confirmDelete", { name }))) return
     try {
-      await inventoryApi.remove(kind, uuid)
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove(kind, uuid, confirmed))) return
       await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("areas.detail.errors.delete"))
     }
   }
+
+  // The entries with a card of their own: not what is inside a box or a closed shelf.
+  const listedEntries = [...shownArticles.filter(({ box }) => box === null), ...shownBoxes.filter(({ parent_box }) => parent_box === null)]
+    .filter(({ shelf }) => shelf === null || listFilter.active || openShelves[shelf] !== false)
+  const selectableEntries = [...shownShelves, ...listedEntries]
 
   if (!area && !error) {
     return <p className="text-muted-foreground">{t("areas.detail.loading")}</p>
@@ -190,22 +218,35 @@ export default function AreaDetailScreen() {
       <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
       <InventoryDisplayOptions viewMode={viewMode} setViewMode={setViewMode} showTags={showTags} setShowTags={changeShowTags} showStockCount={showStockCount} setShowStockCount={changeShowStockCount} />
       
+      {canEdit && <>
+      <Button className="p-4" variant="outline" onClick={() => setPrintContainer(area)}><Printer /> {t("printContents.action")}</Button>
+      <Button className="p-4" variant="outline" onClick={() => setDuplicateOpen(true)}><Copy /> {t("articles.page.duplicate")}</Button>
+      <Button className="p-4" variant="outline" onClick={() => setTemplateOpen(true)}><LayoutTemplate /> {t("templates.saveAs")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
+      <Slot name="print-actions" entryUuids={[area.uuid]} inventoryUuid={area.inventory} className="contents" />
+      </>}
       </div>
     </div>
 
+    <CopyNotice entry={area} />
+    <EntryListFilter state={listFilter} />
+    {listFilter.active && listFilter.found.size === 0 && (
+      <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
+    )}
+    <EntrySelection key={areaId} entries={selectableEntries} matching={listFilter.found}>
     <InventoryDropTarget target={{ kind: "area", id: areaId ?? "" }}>
 
     <div className="space-y-6">
       {/* Articles can live directly in an area without a shelf. */}
-      {articles.filter((article) => article.shelf === null && article.box === null).length > 0 && (
+      {shownArticles.filter((article) => article.shelf === null && article.box === null).length > 0 && (
         <div>
           <h2 className="mb-3 text-lg font-semibold">{t("areas.detail.articles")}</h2>
-          <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
-            {articles.filter((article) => article.shelf === null && article.box === null).map((article) => (
+          <div className={entryListClass(viewMode)}>
+            {shownArticles.filter((article) => article.shelf === null && article.box === null).map((article) => (
               <InventoryDraggable key={article.uuid} item={{ kind: "article", id: article.uuid }}>
                 <ArticleCard
+                  uuid={article.uuid}
                   viewMode={viewMode}
                   tags={article.tags ?? article.tag_details}
                   showTags={showTags}
@@ -225,22 +266,23 @@ export default function AreaDetailScreen() {
       )}
 
       {/* Shelves are optional containers for grouped inventory. */}
-      {shelves.map((shelf) => (
+      {shownShelves.map((shelf) => (
         <ShelfSection
           key={shelf.uuid}
           shelf={shelf}
           viewMode={viewMode}
           showTags={showTags}
           showStockCount={showStockCount}
-          boxes={boxes}
-          articles={articles}
-          isOpen={openShelves[shelf.uuid] !== false}
+          boxes={shownBoxes}
+          articles={shownArticles}
+          isOpen={listFilter.active || openShelves[shelf.uuid] !== false}
           onToggle={() =>
             setOpenShelves((state) => ({
               ...state,
               [shelf.uuid]: openShelves[shelf.uuid] === false,
             }))
           }
+          onOpenShelf={() => navigate(`/app/shelves/${shelf.uuid}`)}
           onCreateArticle={() =>
             navigate(`/app/areas/${shelf.area}/articles/new?shelf=${shelf.uuid}`)
           }
@@ -248,6 +290,7 @@ export default function AreaDetailScreen() {
             setEditAreaId(shelf.area)
             setModal({ kind: "shelf", item: shelf })
           }}
+          onPrintShelf={() => setPrintContainer(shelf)}
           onDeleteShelf={() =>
             void remove("shelves", shelf.uuid, shelf.name)
           }
@@ -266,11 +309,11 @@ export default function AreaDetailScreen() {
       ))}
 
       {/* Only the outer boxes: an inner box is on the page of the box it is in. */}
-      {boxes.filter((box) => box.shelf === null && box.parent_box === null).length > 0 && (
+      {shownBoxes.filter((box) => box.shelf === null && box.parent_box === null).length > 0 && (
         <div>
           <h2 className="mb-3 text-lg font-semibold">{t("areas.detail.otherItems")}</h2>
-          <div className={viewMode === "grid" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-6" : viewMode === "compact" ? "divide-y rounded-xl border bg-card" : "flex flex-col gap-2"}>
-            {boxes
+          <div className={entryListClass(viewMode)}>
+            {shownBoxes
               .filter((box) => box.shelf === null && box.parent_box === null)
               .map((box) => (
                 <InventoryDraggable
@@ -281,9 +324,11 @@ export default function AreaDetailScreen() {
                     target={{ kind: "box", id: box.uuid }}
                   >
                     <BoxCard
+                      uuid={box.uuid}
                       viewMode={viewMode}
                       name={box.name}
-                      subtitle={getBoxSummary(t, box.uuid, boxes, articles)}
+                      image={box.image}
+                      subtitle={getBoxSummary(t, box.uuid, shownBoxes, shownArticles)}
                       onOpen={() => navigate(`/app/boxes/${box.uuid}`)}
                       onRename={() => openBoxEditor(box)}
                       onDelete={() =>
@@ -296,7 +341,7 @@ export default function AreaDetailScreen() {
           </div>
         </div>
       )}
-    </div></InventoryDropTarget></>}
+    </div></InventoryDropTarget></EntrySelection></>}
 
     {/* Create and edit inventory modal */}
     <InventoryModal
@@ -306,7 +351,7 @@ export default function AreaDetailScreen() {
       onClose={() => setModal(null)}
       onSubmit={save}
     >
-      <label className="grid gap-1.5 text-sm font-medium">
+      {modal && !modal.item ? <NewContainerFields key={modal.kind} type={modal.kind} label={t("areas.detail.fields.name")} /> : <label className="grid gap-1.5 text-sm font-medium">
         {t("areas.detail.fields.name")}
         <input
           autoFocus
@@ -315,9 +360,7 @@ export default function AreaDetailScreen() {
           required
           className="h-10 rounded-lg border bg-background px-3 font-normal"
         />
-      </label>
-
-      {modal?.kind === "shelf" && modal.item && <Slot name="entry-details" entryUuid={modal.item.uuid} entryType="shelf" />}
+      </label>}
 
       {modal?.item?.type === "box" && boxLocation && (
         <BoxLocationFields box={modal.item} areas={allAreas} value={boxLocation} onChange={setBoxLocation} />
@@ -356,8 +399,17 @@ export default function AreaDetailScreen() {
 
     <DeleteBoxDialog box={boxPendingDeletion} onClose={() => setBoxPendingDeletion(null)} onDeleted={load} />
 
+    {area && <div className="mt-8 grid gap-4">
+      <EntryFields key={`fields-${area.uuid}`} entry={area.uuid} />
+      <EntryPhotos key={`photos-${area.uuid}`} entry={area.uuid} name={area.name} main={area.image} onMainChange={(image) => setArea((current) => current && { ...current, image })} />
+      <EntryAttachments key={`attachments-${area.uuid}`} entry={area.uuid} />
+    </div>}
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
-    {area && !modal && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
+    {area && <EntryHistoryCard entryUuid={area.uuid} createdAt={area.created_at} updatedAt={area.updated_at} className="mt-4" />}
+    {area && !modal && !printContainer && !duplicateOpen && !templateOpen && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
 
+    <DuplicateDialog entry={duplicateOpen ? area : null} onClose={() => setDuplicateOpen(false)} />
+    <SaveAsTemplateDialog entry={templateOpen ? area : null} onClose={() => setTemplateOpen(false)} />
+    <PrintContentsDialog container={printContainer} onClose={() => setPrintContainer(null)} />
   </section>)
 }

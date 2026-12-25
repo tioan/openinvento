@@ -5,6 +5,10 @@ Inventory.oidc_managed): a group in OIDC_GROUP_INVENTORIES binds the mapped inve
 matching OIDC_INVENTORY_GROUP_PREFIX gets its own inventory. Members of managed inventories come
 from the provider only; inventories without a binding are never touched.
 
+Several groups can be mapped to one inventory. The groups in OIDC_GROUP_ROLES also decide about the role of
+their members, at every login. Without a role in the settings, new members become Admin and an Admin can
+change that by hand.
+
 Group synchronization runs on login only. Sessions are invalidated and API keys are revoked when
 the user next logs in and is denied; real-time deprovisioning would need SCIM (RFC 7643/7644).
 """
@@ -15,7 +19,14 @@ from django.conf import settings
 
 from inventory.models import Inventory, is_prefix_group
 
-from .models import CustomUser
+from .models import CustomUser, InventoryRole
+from .roles import (
+    ROLES_BY_NAME,
+    add_member,
+    change_role,
+    inventories_for,
+    remove_member,
+)
 from .services import create_user_inventory
 
 logger = logging.getLogger(__name__)
@@ -67,7 +78,7 @@ def apply_group_claims(user, groups):
             sync_inventory_memberships(user, groups)
     # With group sync, the personal inventory is only created for users who end up in no inventory,
     # so group members do not get an extra empty inventory next to their group's.
-    if settings.OIDC_GROUP_SYNC and not user.inventories.exists():
+    if settings.OIDC_GROUP_SYNC and not inventories_for(user).exists():
         create_user_inventory(user)
 
 
@@ -86,28 +97,35 @@ def sync_admin_access(user, groups):
 def sync_inventory_memberships(user, groups):
     """Add the user to the inventories of their groups and remove them from other managed ones.
 
-    Removal goes through users.remove() directly, never through the members API, which deletes an
+    Removal goes through remove_member() directly, never through the members API, which deletes an
     inventory once its last member leaves: a managed inventory without members keeps its data.
     """
-    targets, unresolved = [], set()
+    # The role is None where the settings name none.
+    targets, unresolved = {}, set()
     # Mapped groups first: a mapping can take over an inventory that a prefix group is bound to,
     # and the prefix group then gets its new inventory in the same login.
     for group in sorted(groups, key=lambda group: (group not in settings.OIDC_GROUP_INVENTORIES, group)):
         inventory = bind_inventory(group)
         if inventory:
-            targets.append(inventory)
+            role = ROLES_BY_NAME.get(settings.OIDC_GROUP_ROLES.get(group))
+            # Somebody in several groups of the inventory gets the highest of their roles.
+            targets[inventory] = max(role, targets.get(inventory) or role) if role else None
         elif group in settings.OIDC_GROUP_INVENTORIES:
             # The mapping names an inventory that does not exist (yet). The inventory still bound
             # to the group keeps its members until the mapping is fixed, so a typo removes nobody.
             unresolved.add(group)
-    user.inventories.add(*targets)
+    for inventory, role in targets.items():
+        add_member(inventory, user, role or InventoryRole.ADMIN)
+        if role:
+            change_role(inventory, user, role)
     target_ids = {inventory.pk for inventory in targets}
     stale = [
         inventory
-        for inventory in user.inventories.filter(oidc_group__isnull=False)
+        for inventory in inventories_for(user).filter(oidc_group__isnull=False)
         if inventory.oidc_managed and inventory.pk not in target_ids and inventory.oidc_group not in unresolved
     ]
-    user.inventories.remove(*stale)
+    for inventory in stale:
+        remove_member(inventory, user)
 
 
 def bind_inventory(group):
@@ -132,10 +150,11 @@ def bind_mapped_inventory(group, inventory_uuid):
     if inventory is None:
         logger.warning("OIDC_GROUP_INVENTORIES maps group %r to unknown inventory %s.", group, inventory_uuid)
         return None
-    if inventory.oidc_group != group:
-        # The mapping wins: an inventory bound to the group before (e.g. through the prefix)
-        # becomes a normal inventory and keeps its members.
-        Inventory.objects.filter(oidc_group=group).update(oidc_group=None)
+    # The mapping wins: an inventory bound to the group before (e.g. through the prefix)
+    # becomes a normal inventory and keeps its members.
+    Inventory.objects.filter(oidc_group=group).exclude(pk=inventory.pk).update(oidc_group=None)
+    # Any group mapped to the inventory will do, so that several of them don't rebind it at every login.
+    if inventory.oidc_group not in inventory.mapped_groups:
         inventory.oidc_group = group
         inventory.save(update_fields=["oidc_group"])
     return inventory

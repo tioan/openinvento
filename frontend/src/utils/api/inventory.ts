@@ -9,7 +9,18 @@ export type Inventory = {
   label_code_grouping: LabelCodeGrouping
   updated_at: string
   oidc_managed: boolean // members come from single sign-on groups
+  // Of the user, see hooks/use-can.ts. Only where the server lists the inventories of the user.
+  role?: InventoryRole
+  actions?: InventoryAction[]
 }
+
+export const INVENTORY_ROLES = ["viewer", "borrower", "editor", "admin"] as const
+export type InventoryRole = (typeof INVENTORY_ROLES)[number]
+
+/** What a role allows. The server decides, also by the switches of the inventory (backend/account_auth/roles.py). */
+export type InventoryAction =
+  | "read" | "borrow" | "edit" | "admin"
+  | "delete" | "take_stock" | "history" | "inventory_history" | "publish"
 
 // How label codes are printed for people to read; scans always contain the code without separators.
 export type LabelCodeGrouping = "4-4" | "2-2-2-2" | "none"
@@ -53,10 +64,14 @@ export type BarcodeProduct = {
 export type InventoryEntry = EntityBase & {
   type: "area" | "shelf" | "box" | "article"
   parent: string | null // parent entry uuid
+  // The fixed code on printed labels, or null until the entry is first printed with it.
+  label_code?: string | null
   image: string | null
   description?: string | null
   quantity?: number
   stock_tracking?: boolean
+  // Set by the server: an article with stock tracking at or below its minimum quantity.
+  low_stock?: boolean
   icon?: string | null
   category?: string | null
   tags?: Tag[]
@@ -88,17 +103,108 @@ export type Article = InventoryEntry & {
   category_fields: CategoryField[]
 }
 
+// One item of an article with its own serial number. Gone pieces are kept and have the time they left.
+export type Piece = {
+  uuid: string
+  entry: string
+  serial_number: string
+  note: string
+  gone_at: string | null
+  created_at: string
+  // Other entries of the inventory with the same serial number.
+  other_entries: Pick<InventoryEntry, "uuid" | "name" | "type">[]
+}
+export type NewPiece = Pick<Piece, "serial_number" | "note">
+// Every change of a piece answers with this, because most of them also change the stock.
+export type PiecesState = {
+  quantity: number
+  // The value of the category field that the first pieces take over.
+  field_serial_number: string | null
+  pieces: Piece[]
+}
+// A serial number that a search or a scan has found. Without a piece, it's the one in the category field.
+export type SerialNumberMatch = { serial_number: string; piece: string | null; gone: boolean }
+
 export type MagicArticleDraft = Pick<Article, "name" | "description" | "quantity" | "icon" | "area" | "shelf" | "box" | "category" | "stock_tracking">
 
-export type SearchResult = (Article & { type: "article" }) | (Box & { type: "box" })
+// serial_numbers has those that match the search. columns has the values that were asked for with the parameter columns.
+export type SearchResult = InventoryEntry & { serial_numbers: SerialNumberMatch[]; columns?: Record<string, unknown> }
+// A manufacturer, category or tag, and how many entries are left with it. The key "" stands for entries without one.
+export type SearchChoice = { key: string; name: string; count: number }
+export type SearchPageResult = {
+  count: number
+  results: SearchResult[]
+  filters: Record<"manufacturer" | "category" | "tag" | "type", SearchChoice[]>
+}
+// A field to filter by. Without categories, all entries have it.
+export type SearchField = Pick<CategoryField, "key" | "label" | "options"> & { field_type: string; categories: string[] }
+export type SearchFilters = {
+  areas: { uuid: string; name: string; inventory: string }[]
+  fields: SearchField[]
+  // All fields, as columns of the table.
+  columns: Pick<CategoryField, "key" | "label">[]
+  modules: { name: string; choices: { value: string; name: string }[] }[]
+}
+
+/** What new entries of a type can start with. */
+export type EntryTemplate = {
+  uuid: string
+  inventory: string
+  name: string
+  type: InventoryEntry["type"]
+  // The suggested name of the entry. Empty if there is none.
+  entry_name: string
+  description: string
+  quantity: number
+  stock_tracking: boolean
+  icon: string
+  category: string | null
+  image: string | null
+  image_small: string | null
+  tag_details: Tag[]
+  field_values: Pick<ArticleFieldValue, "field" | "key" | "value">[]
+}
+
+/** A search that was stored under a name. */
+export type SavedFilter = {
+  uuid: string
+  inventory: string
+  name: string
+  // The parameters of the address of the search page.
+  query: string
+  // Whether all members of the inventory see it.
+  is_shared: boolean
+  is_own: boolean
+  owner_name: string
+  // The person who created it has left the inventory, so any member may delete it.
+  is_orphaned: boolean
+}
+
+export const ATTACHMENT_KINDS = ["manual", "receipt", "warranty", "photo", "other"] as const
+export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number]
 
 export type ArticleAttachment = {
   id: number
-  original_name: string
+  // Empty if nobody has given it one.
+  name: string
+  kind: AttachmentKind
+  // The address of a link. Empty for a file.
+  link: string
+  extension: string
   url: string
-  size: number
+  size: number | null
   is_image: boolean
   created_at: string
+}
+
+/** A further photo of an entry. The first one is the image of the entry. */
+export type EntryPhoto = {
+  uuid: string
+  image: string
+  image_small: string
+  position: number
+  // Whether pages that open without signing in may show it.
+  is_public: boolean
 }
 
 export type ArticleFieldValue = {
@@ -121,6 +227,8 @@ export type ArticleCategory = EntityBase & {
   category_fields?: CategoryField[]
   // Put in front of the identifiers of new entries in this category; empty for none.
   prefix?: string
+  // New articles in this category start with this icon; empty for none.
+  icon?: string
 }
 
 export type DashboardData = {
@@ -143,6 +251,39 @@ export type CodePdfOptions = {
   name: boolean
 }
 
+// The printed contents of a box, shelf or area.
+export type DuplicateContents = "none" | "containers" | "all"
+
+export type DuplicateOptions = {
+  // Of a single copy. Several count on from it.
+  name: string
+  count: number
+  contents: DuplicateContents
+  // Whether the copies get the further photos too.
+  photos: boolean
+}
+
+export type EntryCopy = { uuid: string; name: string }
+
+export type DuplicatePreview = {
+  names: string[]
+  // How many entries it creates with everything in them, and how many are allowed.
+  entries: number
+  max_entries: number
+  contents: Record<Exclude<DuplicateContents, "none">, number>
+  // The further photos of everything that is copied.
+  photos: number
+}
+
+export type ContentsPdfOptions = {
+  size: "a4" | "a5" | "letter"
+  first_level_only: boolean
+  // The main photo of each entry.
+  images: boolean
+  // The language of the PDF's fixed texts.
+  lang: string
+}
+
 // An entry whose name the label font can't draw, with the characters it lacks. A sheet leaves such a name out.
 export type UnprintableName = { uuid: string; name: string; characters: string }
 
@@ -160,6 +301,8 @@ export type CodeLabelOptions = {
   // What the QR code and the printed code contain, like CodePdfOptions.
   content: CodePdfOptions["content"]
   grouping?: LabelCodeGrouping
+  // Print the names of what is in a box, shelf or area after that, as many as fit. Not for articles.
+  contents?: boolean
   // Render without creating a label code: an entry without one gets a sample code that isn't stored.
   preview?: boolean
 }
@@ -173,11 +316,19 @@ export type CodeLookupMatch = {
   name: string
   type: "article" | "area" | "shelf" | "box" | "category" | "field"
   inventory: { uuid: string; name: string }
-  matched_by: "label_code" | "identifier" | "barcode"
+  matched_by: "label_code" | "identifier" | "barcode" | "serial_number"
+  // Only for a match by serial number.
+  serial_number?: SerialNumberMatch
 }
 
-// An identifier matches one entry, a barcode can match several. No match is a 404.
+// An identifier matches one entry, a barcode or serial number can match several. No match is a 404.
 export type CodeLookupResult = { matches: CodeLookupMatch[] }
+
+/** What depends on a member, for the question before their role is lowered. */
+export type MemberThing = { kind: string; count: number; needs_edit: boolean }
+
+/** Where its text can be: external modules bring their own, and have their name in the kind. */
+export const memberThingKeys = (kind: string) => [`roles.things.${kind}`, `modules.${kind}`]
 
 export type InventoryUser = {
   uuid: string
@@ -186,8 +337,31 @@ export type InventoryUser = {
   name: string
   is_superuser: boolean
   require_reset: boolean
+  image: string | null
   // Only in member lists: false for members the single sign-on group sync manages.
   removable?: boolean
+  role?: InventoryRole
+  // The role comes from a single sign-on group, so nobody can change it here.
+  role_from_group?: boolean
+  // Only for Admins.
+  things?: MemberThing[]
+}
+
+/** The switches of an inventory for its roles, and what is public there without belonging to an Admin. */
+export type RoleSettings = {
+  editors_delete: boolean
+  borrowers_take_stock: boolean
+  everybody_sees_history: boolean
+  only_admins_publish: boolean
+  new_member_role: InventoryRole
+  public_count: number
+  public: { kind: string; name: string; path: string; owner: string | null }[]
+}
+
+export type InventoryWithoutAdmin = {
+  uuid: string
+  name: string
+  members: { uuid: string; username: string; name: string; role: InventoryRole; role_from_group: boolean }[]
 }
 
 export type InventoryMembership = {
@@ -195,6 +369,7 @@ export type InventoryMembership = {
   members: InventoryUser[]
   available_users: InventoryUser[]
   can_invite: boolean
+  new_member_role: InventoryRole
 }
 
 export type ImportInventoryResult = { created: number; area: number; article: number }
@@ -263,8 +438,16 @@ export function getAvailableInventories() {
   return availableInventories
 }
 
+/** Another tab can choose an inventory that was created after this one loaded the list. */
+export function isSelectedInventoryUnknown() {
+  const storedUuid = getSelectedInventoryUuid()
+  return storedUuid !== null && !availableInventories.some(({ uuid }) => uuid === storedUuid)
+}
+
 export function subscribeToInventoryChanges(listener: () => void) {
-  const sync = () => {
+  const sync = (event: Event) => {
+    // Falling back to a known inventory would undo that choice in all tabs. The sidebar loads the list again.
+    if (event.type === "storage" && isSelectedInventoryUnknown()) return
     updateInventoryState()
     listener()
   }
@@ -418,12 +601,36 @@ function entryEndpoint(kind: string) { return entryTypeForPath[kind] ? entryPath
 
 export const inventoryApi = {
   createInventory: (name: string) => postData<Inventory>("/api/inventories/", { name }),
-  addMember: (inventory: string, userUuid: string) =>
-    postData<InventoryUser>(`/api/inventories/${inventory}/members/`, { user_uuid: userUuid }),
+  addPieces: (entry: string, payload: { pieces: NewPiece[]; raise_stock?: boolean; take_field?: boolean }) =>
+    postData<PiecesState>(`/api/entries/${entry}/pieces/`, payload),
+  addMember: (inventory: string, userUuid: string, role: InventoryRole) =>
+    postData<InventoryUser>(`/api/inventories/${inventory}/members/`, { user_uuid: userUuid, role }),
+  changeMemberRole: (inventory: string, userUuid: string, role: InventoryRole) =>
+    patchData<InventoryUser>(`/api/inventories/${inventory}/members/${userUuid}/`, { role }),
+  getRoleSettings: (inventory: string) => fetchData<RoleSettings>(`/api/inventories/${inventory}/role-settings/`),
+  updateRoleSettings: (inventory: string, changes: Partial<Omit<RoleSettings, "public" | "public_count">>) =>
+    patchData<RoleSettings>(`/api/inventories/${inventory}/role-settings/`, changes),
+  // For instance administrators.
+  listInventoriesWithoutAdmin: () => fetchData<{ inventories: InventoryWithoutAdmin[] }>("/api/inventories-without-admin/"),
+  nameAdmin: (inventory: string, userUuid: string) =>
+    postData<InventoryWithoutAdmin>(`/api/inventories-without-admin/${inventory}/`, { user: userUuid }),
   create: async <T>(kind: EntityPath, payload: CreatePayload) => {
     const result = await postData<EntryRecord>(entryEndpoint(kind), toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T
   },
+  listTemplates: (inventory: string, type?: InventoryEntry["type"]) =>
+    fetchData<EntryTemplate[]>(`/api/entry-templates/?${new URLSearchParams({ inventory, ...(type && { type }) })}`),
+  // Forms, because they can have a photo. tags and field_values_input are JSON and replace what is stored.
+  createTemplate: (payload: FormData) => postData<EntryTemplate>("/api/entry-templates/", payload),
+  updateTemplate: (uuid: string, payload: FormData) => patchData<EntryTemplate>(`/api/entry-templates/${uuid}/`, payload),
+  deleteTemplate: (uuid: string) => deleteData<void>(`/api/entry-templates/${uuid}/`),
+  saveAsTemplate: (entry: string, name: string) =>
+    postData<EntryTemplate>("/api/entry-templates/", { from_entry: entry, name }),
+  duplicateEntry: (uuid: string, options: DuplicateOptions) =>
+    postData<{ uuid: string; copies: EntryCopy[] }>(`/api/entries/${uuid}/duplicate/`, options),
+  // Asks what the copies would be, and creates nothing.
+  checkDuplicate: (uuid: string, options: DuplicateOptions) =>
+    postData<DuplicatePreview>(`/api/entries/${uuid}/duplicate/`, { ...options, check_only: true }),
   createThirdPartyProvider: (payload: {
     inventory: string
     provider: string
@@ -437,16 +644,20 @@ export const inventoryApi = {
   getMCPTokens: (inventory: string) => fetchData<MCPToken[]>(`/api/mcp/inventories/${inventory}/tokens/`),
   createMCPToken: (inventory: string, name: string) => postData<MCPToken>(`/api/mcp/inventories/${inventory}/tokens/`, { name }),
   deleteMCPToken: (inventory: string, token: number) => deleteData<void>(`/api/mcp/inventories/${inventory}/tokens/${token}/`),
-  deleteInventory: (inventory: string) =>
-    deleteData<void>(`/api/inventories/${inventory}/`),
+  deleteInventory: (inventory: string, queryParams?: Record<string, unknown>) =>
+    deleteData<void>(`/api/inventories/${inventory}/`, queryParams),
+  deletePiece: (uuid: string) => deleteData<void>(`/api/pieces/${uuid}/`),
   deleteThirdPartyProvider: (uuid: string) =>
     deleteData<void>(`/api/third-party-providers/${uuid}/`),
-  exportInventoryCsv: (inventory: string) =>
-    downloadFile(`/api/inventories/${inventory}/export/`, `inventory-${inventory}-csv-export.zip`),
+  exportInventoryCsv: (inventory: string, historyNames: boolean) =>
+    downloadFile(`/api/inventories/${inventory}/export/?history_names=${historyNames}`, `inventory-${inventory}-csv-export.zip`),
   importInventory: (inventory: string, payload: InventoryImportPayload) =>
     postData<ImportInventoryResult>(`/api/inventories/${inventory}/import/`, payload),
   generateCodesPdf: (options: CodePdfOptions) =>
     postData<Blob>("/api/codes/pdf/", options),
+  // Creates the container's label code if it has none yet.
+  generateContentsPdf: (uuid: string, options: ContentsPdfOptions) =>
+    postData<Blob>(`/api/entries/${uuid}/contents-pdf/`, options),
   // Asks which names a sheet would leave out. Creates no label codes and no PDF.
   checkCodeNames: (options: CodePdfOptions) =>
     postData<{ unprintable: UnprintableName[] }>("/api/codes/pdf/", { ...options, check_only: true }),
@@ -465,10 +676,38 @@ export const inventoryApi = {
   getQrCodeSettings: () => fetchData<QrCodeSettings>("/api/codes/qr-settings/"),
   getDashboard: () => fetchData<DashboardData>(scopedPath("/api/dashboard/")),
   getEntry: <T>(uuid: string) => getEntry<T>(uuid),
+  /** An entry of any inventory with the names of the places it is in, the outermost first. */
+  getEntryWithPlaces: async ({ uuid, inventory }: Pick<CodeLookupMatch, "uuid" | "inventory">) => {
+    const query = new URLSearchParams({ inventory: inventory.uuid, ids: uuid, include_ancestors: "true" })
+    const found = new Map((await fetchData<EntryRecord[]>(`${entryPath}?${query}`)).map((entry) => [entry.uuid, entry]))
+    const entry = found.get(uuid)
+    if (!entry) return null
+    const places: string[] = []
+    for (let place = found.get(entry.parent ?? ""); place; place = found.get(place.parent ?? "")) places.unshift(place.name)
+    return { entry: entry as InventoryEntry, places }
+  },
   getMembership: (inventory: string) =>
     fetchData<InventoryMembership>(`/api/inventories/${inventory}/members/`),
+  getPieces: (entry: string) => fetchData<PiecesState>(`/api/entries/${entry}/pieces/`),
   listArticleAttachments: (entry: string) =>
     fetchData<ArticleAttachment[]>(`/api/article-attachments/?entry=${encodeURIComponent(entry)}`),
+  listEntryPhotos: (entry: string) => fetchData<EntryPhoto[]>(`/api/entries/${entry}/photos/`),
+  uploadEntryPhoto: (entry: string, file: File) => {
+    const payload = new FormData()
+    // Not the name of the file, which nobody needs.
+    payload.append("image", file, "photo.jpg")
+    return postData<EntryPhoto>(`/api/entries/${entry}/photos/`, payload)
+  },
+  // For all further photos of the entry at once. The order names every photo.
+  changeEntryPhotos: (entry: string, changes: { order?: string[]; is_public?: boolean }) =>
+    patchData<EntryPhoto[]>(`/api/entries/${entry}/photos/`, changes),
+  changeEntryPhoto: (entry: string, photo: string, changes: { is_public: boolean }) =>
+    patchData<EntryPhoto>(`/api/entries/${entry}/photos/${photo}/`, changes),
+  // The former main photo becomes a further one that isn't public.
+  makeMainPhoto: (entry: string, photo: string) =>
+    postData<{ image: string; photos: EntryPhoto[] }>(`/api/entries/${entry}/photos/${photo}/main/`, {}),
+  removeMainPhoto: (entry: string) => patchData<InventoryEntry>(`/api/entries/${entry}/`, { image: null }),
+  removeEntryPhoto: (entry: string, photo: string) => deleteData<void>(`/api/entries/${entry}/photos/${photo}/`),
   listArticles: (query?: Omit<EntryQuery, "type">) =>
     listEntryType<Article>("article", query),
   listAreas: (query?: Omit<EntryQuery, "type">) =>
@@ -508,25 +747,49 @@ export const inventoryApi = {
     if (provider) payload.append("provider", provider)
     return postData<{ articles: MagicArticleDraft[] }>("/api/entries/magic-import/", payload)
   },
+  /** Takes (a negative change) or adds pieces of an article. gone and back are uuids of recorded pieces among them. */
+  changeStock: (entry: string, payload: { change: number; gone?: string[]; back?: string[] }) =>
+    postData<PiecesState>(`/api/entries/${entry}/stock/`, payload),
+  /** With expected_parent, the entry only moves if it is there now. */
+  moveEntry: (entry: string, payload: { parent: string | null; expected_parent?: string | null }) =>
+    postData<{ uuid: string; parent: string | null; previous_parent: string | null }>(`/api/entries/${entry}/move/`, payload),
+  movePiece: (uuid: string, move: "gone" | "back", changeStock: boolean) =>
+    postData<PiecesState>(`/api/pieces/${uuid}/${move}/`, { change_stock: changeStock }),
   remove: (kind: EntityPath, uuid: string, queryParams?: Record<string, unknown>) =>
     deleteData<void>(`${entryEndpoint(kind)}${uuid}/`, queryParams),
   removeArticleAttachment: (id: number) =>
     deleteData<void>(`/api/article-attachments/?id=${id}`),
-  removeMember: (inventory: string, userUuid: string) =>
-    deleteData<void>(`/api/inventories/${inventory}/members/${userUuid}/`),
-  searchInventory: (query: string, inventory: string) =>
-    fetchData<SearchResult[]>(`/api/search/?q=${encodeURIComponent(query)}&inventory=${encodeURIComponent(inventory)}`),
+  removeMember: (inventory: string, userUuid: string, queryParams?: Record<string, unknown>) =>
+    deleteData<void>(`/api/inventories/${inventory}/members/${userUuid}/`, queryParams),
+  changeArticleAttachment: (id: number, changes: { name: string; kind: AttachmentKind }) =>
+    patchData<ArticleAttachment>(`/api/article-attachments/?id=${id}`, changes),
+  addArticleLink: (entry: string, link: { link: string; name: string; kind: AttachmentKind }) =>
+    postData<ArticleAttachment>(`/api/article-attachments/?entry=${encodeURIComponent(entry)}`, link),
+  // inventory is a uuid or "all". Names to filter by can be there several times.
+  search: (params: URLSearchParams) => fetchData<SearchPageResult>(`/api/search/?${params.toString()}`),
+  listSavedFilters: (inventory: string) => fetchData<SavedFilter[]>(`/api/saved-filters/?inventory=${encodeURIComponent(inventory)}`),
+  createSavedFilter: (payload: Pick<SavedFilter, "inventory" | "name" | "query" | "is_shared">) => postData<SavedFilter>("/api/saved-filters/", payload),
+  updateSavedFilter: (uuid: string, payload: Partial<Pick<SavedFilter, "name" | "query" | "is_shared">>) => patchData<SavedFilter>(`/api/saved-filters/${uuid}/`, payload),
+  removeSavedFilter: (uuid: string) => deleteData<void>(`/api/saved-filters/${uuid}/`),
+  // request has the parameters of the search and the columns.
+  exportSearch: (request: string) => downloadFile(`/api/search/export/?${request}`, "entries.csv"),
+  // What the search page offers besides the filters with counts.
+  searchFilters: (inventory: string) => fetchData<SearchFilters>(`/api/search/filters/?inventory=${encodeURIComponent(inventory)}`),
   update: async <T>(kind: EntityPath, uuid: string, payload: CreatePayload) => {
     const result = await patchData<EntryRecord>(`${entryEndpoint(kind)}${uuid}/`, toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T
   },
   updateInventory: (inventory: string, changes: Partial<Pick<Inventory, "name" | "label_code_grouping">>) =>
     patchData<Inventory>(`/api/inventories/${inventory}/`, changes),
+  updatePiece: (uuid: string, changes: Partial<NewPiece>) => patchData<PiecesState>(`/api/pieces/${uuid}/`, changes),
   updateThirdPartyProvider: (uuid: string, payload: { name?: string; api_key?: string }) =>
     patchData<ThirdPartyProvider>(`/api/third-party-providers/${uuid}/`, payload),
-  uploadArticleAttachment: (entry: string, file: File) => {
+  // Only the extension of the file name is sent, because the name itself can contain personal data.
+  uploadArticleAttachment: (entry: string, file: File, name: string, kind: AttachmentKind) => {
     const payload = new FormData()
-    payload.append("file", file)
+    payload.append("file", file, `file${file.name.match(/\.[^.]+$/)?.[0] ?? ""}`)
+    payload.append("name", name)
+    payload.append("kind", kind)
     return postData<ArticleAttachment>(`/api/article-attachments/?entry=${encodeURIComponent(entry)}`, payload)
   },
 }

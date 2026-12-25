@@ -5,12 +5,14 @@ import { BellDotIcon, BellIcon, MoreHorizontalIcon, PencilIcon, QrCodeIcon, Star
 import { Button } from "@/components/ui/button"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { inventoryApi, setSelectedInventory, type Area, type Box } from "@/utils/api/inventory"
+import { inventoryApi, setSelectedInventory, type Area, type Box, type Shelf } from "@/utils/api/inventory"
 import { isFavorite, toggleFavorite, type Favorite } from "@/utils/favorites"
 import { useTranslation } from "react-i18next"
+import { useCan } from "@/hooks/use-can"
 import { dismissNotification, getNotificationsOnce, type Notification } from "@/utils/api/notifications"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
 
-type PageEntity = { uuid: string; name: string; identifier: string; kind: "areas" | "boxes" }
+type PageEntity = { uuid: string; name: string; identifier: string; kind: "areas" | "shelves" | "boxes" }
 
 export function NavActions() {
   const location = useLocation()
@@ -24,6 +26,8 @@ export function NavActions() {
   const entity = currentPage?.entity ?? null
   const favorite = currentPage?.favorite ?? null
   const [favorited, setFavorited] = React.useState(false)
+  const canEdit = useCan("edit")
+  const canDelete = useCan("delete")
   const [renameOpen, setRenameOpen] = React.useState(false)
   const [identifierOpen, setIdentifierOpen] = React.useState(false)
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -56,16 +60,18 @@ export function NavActions() {
 
   React.useEffect(() => {
     const areaId = location.pathname.match(/^\/app\/areas\/([^/]+)$/)?.[1]
+    const shelfId = location.pathname.match(/^\/app\/shelves\/([^/]+)$/)?.[1]
     const boxId = location.pathname.match(/^\/app\/boxes\/([^/]+)$/)?.[1]
+    const entryId = areaId ?? shelfId ?? boxId
     const path = location.pathname
     let active = true
-    if (!areaId && !boxId) return () => { active = false }
+    if (!entryId) return () => { active = false }
 
     void (async () => {
       try {
-        const item: Area | Box | null = await inventoryApi.getEntry<Area | Box>((areaId ?? boxId)!)
+        const item = await inventoryApi.getEntry<Area | Shelf | Box>(entryId)
         if (!active || !item) return
-        const kind = areaId ? "areas" : "boxes"
+        const kind = areaId ? "areas" : shelfId ? "shelves" : "boxes"
         const nextFavorite: Favorite | null = areaId
           ? { id: `area:${item.uuid}`, name: item.name, url: `/app/areas/${item.uuid}`, icon: "home" }
           : null
@@ -96,7 +102,7 @@ export function NavActions() {
     setSaving(true)
     setError("")
     try {
-      const updated = await inventoryApi.update<Area | Box>(entity.kind, entity.uuid, { name })
+      const updated = await inventoryApi.update<Area | Shelf | Box>(entity.kind, entity.uuid, { name })
       setLoadedPage((page) => page?.entity ? { ...page, entity: { ...page.entity, name: updated.name } } : page)
       setRenameOpen(false)
       window.location.reload()
@@ -111,7 +117,7 @@ export function NavActions() {
     if (!entity || !window.confirm(t("navActions.confirmDelete", { name: entity.name }))) return
     setError("")
     try {
-      await inventoryApi.remove(entity.kind, entity.uuid)
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove(entity.kind, entity.uuid, confirmed))) return
       navigate("/app/areas", { replace: true })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("navActions.errors.delete"))
@@ -141,7 +147,7 @@ export function NavActions() {
       <div className="flex items-center gap-0">
         {entity?.kind === "areas" && (
           <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => favorite && setFavorited(toggleFavorite(favorite))}
-            aria-pressed={favorited} aria-label={favorite ? (favorited ? `Remove ${favorite.name} from favorites` : `Add ${favorite.name} to favorites`) : "Favorite"}>
+            aria-pressed={favorited} aria-label={favorite ? (favorited ? t("navActions.removeFavorite", { name: favorite.name }) : t("navActions.addFavorite", { name: favorite.name })) : t("navActions.favorite")}>
             {favorited ? <StarOffIcon /> : <StarIcon />}
           </Button>
         )}
@@ -198,16 +204,16 @@ export function NavActions() {
           <MoreHorizontalIcon />
         </PopoverTrigger>
         <PopoverContent className="w-56 p-1 text-base md:w-48 md:text-sm" align="end">
-          {entity ? <div className="grid gap-1">
-            <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setRenameOpen(true) }}>
+          {entity && (canEdit || canDelete) ? <div className="grid gap-1">
+            {canEdit && <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setRenameOpen(true) }}>
               <PencilIcon /> {t("navActions.rename")}
-            </Button>
-            {entity.kind === "areas" && <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setIdentifierOpen(true) }}>
+            </Button>}
+            {canEdit && entity.kind === "areas" && <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setIdentifierOpen(true) }}>
               <QrCodeIcon /> {t("navActions.editIdentifier")}
             </Button>}
-            <Button variant="ghost" className="justify-start text-destructive hover:text-destructive" onClick={() => { setMenuOpen(false); void remove() }}>
+            {canDelete && <Button variant="ghost" className="justify-start text-destructive hover:text-destructive" onClick={() => { setMenuOpen(false); void remove() }}>
               <Trash2Icon /> {t("navActions.delete")}
-            </Button>
+            </Button>}
           </div> : <p className="px-2 py-1 text-base text-muted-foreground md:text-sm">{t("navActions.noActions")}</p>}
         </PopoverContent>
       </Popover>

@@ -3,7 +3,6 @@ import logging
 import math
 from datetime import date
 
-from django.shortcuts import get_object_or_404
 from rest_framework import serializers, viewsets
 from rest_framework.exceptions import APIException, NotFound
 from rest_framework.permissions import IsAuthenticated
@@ -11,8 +10,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
-from inventory.models import ArticleCategory, CategoryField, Inventory
-from inventory.permissions import IsInventoryMember
+from account_auth.role_views import READ_ADMIN, InventoryAccessMixin
+from inventory.entry_events import Source, entry_changes_by
+from inventory.models import ArticleCategory, CategoryField
 from third_party_providers.models import ThirdPartyProvider
 
 from .models import AIAssistantSettings
@@ -21,16 +21,20 @@ from .serializers import AIAssistantSettingsSerializer
 logger = logging.getLogger(__name__)
 
 MAX_TOOL_CALL_ROUNDS = 10
+# Some models, such as qwen3, now and then stop without an answer. Then the chat asks again this many times.
+MAX_EMPTY_REPLIES = 2
 
 
-class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
-    permission_classes = (IsAuthenticated, IsInventoryMember)
+class LLMChatView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.ViewSet):
+    """Every member can ask. What the chat can do for them depends on their role, see inventory_tools.py."""
+
+    api_key_scope = "write"
+    required_action = "read"
+    permission_classes = (IsAuthenticated,)
 
     def create(self, request):
         inventory_uuid = serializers.UUIDField().run_validation(request.data.get("inventory"))
-        inventory = Inventory.objects.filter(users=request.user, uuid=inventory_uuid).first()
-        if inventory is None:
-            raise NotFound("Inventory not found.")
+        inventory = self.get_inventory(request, inventory_uuid)
         provider_uuid = serializers.UUIDField().run_validation(request.data.get("provider"))
         provider = ThirdPartyProvider.objects.filter(inventory=inventory, uuid=provider_uuid, type="llm").first()
         if provider is None:
@@ -42,10 +46,17 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
         history = request.data.get("messages", [])
         if not isinstance(history, list) or len(history) > 40:
             raise serializers.ValidationError({"messages": "Provide up to 40 previous messages."})
+        from .inventory_tools import (
+            execute_inventory_tool,
+            missing_tools_note,
+            tool_specs_for,
+        )
+
         messages = [
             {
                 "role": "system",
-                "content": "You are an assistant for an inventory app. Use the available inventory tools when needed. To answer questions about what is inside a location, first search for that location, then call list_contents with its UUID to inspect its nested entries. If the results are truncated, say so. To create several related entries, use create_entries in one call: put the parent before its children, give each entry a unique ref, and use parent_ref to link a child to an earlier entry. Search once for any existing parent location, then use its UUID as the first entry's parent. Do not repeat a successful create_entries call; use its result to report what was created. Ask before deleting anything. Never claim an operation succeeded unless the tool confirms it. If tools are unavailable, say so plainly.",
+                "content": "You are an assistant for an inventory app. Use the available inventory tools when needed. To answer questions about what is inside a location, first search for that location, then call list_contents with its UUID to inspect its nested entries. If the results are truncated, say so. Before you create or move an entry into a location the user names, always search for that location and use its UUID as the parent. Never create a location the user did not ask you to create: if the search does not find it, say so and ask. To create several related entries, use create_entries in one call: put the parent before its children, give each entry a unique ref, and use parent_ref to link a child to an earlier entry. Search once for any existing parent location, then use its UUID as the first entry's parent. Do not repeat a successful create_entries call; use its result to report what was created. Ask before deleting anything. Never claim an operation succeeded unless the tool confirms it. If tools are unavailable, say so plainly."
+                + missing_tools_note(inventory, request.user),
             }
         ]
         for item in history:
@@ -59,10 +70,11 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
         try:
             from ai_features.llm.main import generate_reply
 
-            from .inventory_tools import execute_inventory_tool, inventory_tool_specs
-            tools = inventory_tool_specs()
+            tools = tool_specs_for(inventory, request.user)
             searched_entries = {}
             created_entries = {}
+            changed = False
+            empty_replies = 0
 
             def remember_entries(target, output):
                 """Remember entries from a tool output, which may be a single entry or a list of entries. Only remember valid entries that have a UUID and are not already remembered."""
@@ -79,16 +91,23 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                     }
 
             def execute_tool(name, arguments):
+                nonlocal changed
                 logger.info(
                     "LLM requested inventory tool: provider=%s name=%s",
                     provider.provider,
                     name,
                 )
-                output = execute_inventory_tool(inventory, request.user, name, arguments)
+                with entry_changes_by(request.user, Source.AI_CHAT):
+                    output = execute_inventory_tool(inventory, request.user, name, arguments)
                 if name == "search_entries" and isinstance(output, list):
                     remember_entries(searched_entries, output)
                 elif name in ("create_entry", "create_entries"):
                     remember_entries(created_entries, output)
+                elif name in ("update_entry", "change_stock") and searched_entries.pop(output.get("uuid"), None):
+                    # The card below the answer shows the entry as it is now.
+                    remember_entries(searched_entries, output)
+                if name in ("create_entry", "create_entries", "update_entry", "change_stock", "delete_entry"):
+                    changed = True
                 return output
 
             if provider.provider in ("openai", "ollama"):
@@ -96,7 +115,10 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                     result = generate_reply(provider.provider, provider.model_name, provider.api_key, messages, tools=tools, tool_executor=execute_tool)
                     if not isinstance(result, dict) or not result.get("tool_calls"):
                         reply = result.get("content") if isinstance(result, dict) else result
-                        break
+                        if (isinstance(reply, str) and reply.strip()) or empty_replies == MAX_EMPTY_REPLIES:
+                            break
+                        empty_replies += 1
+                        continue
                     messages.append(result)
                     for call in result["tool_calls"]:
                         import json
@@ -122,20 +144,30 @@ class LLMChatView(StandardOrAPIKeyAuthMixin, viewsets.ViewSet):
                 f"The configured LLM provider could not complete the request: {error_message}"
             ) from exc
         if not isinstance(reply, str) or not reply.strip():
-            raise APIException("The configured LLM provider returned an empty reply.")
+            if not changed:
+                raise APIException("The configured LLM provider returned an empty reply.")
+            # An error would look as if nothing had been saved.
+            reply = "The changes were saved, but the model did not write an answer."
         entries = created_entries if created_entries else searched_entries
         return Response({"reply": reply.strip(), "entries": list(entries.values())})
 
 
-class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, APIView):
+class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    """Admins change the settings. The others can read them if members_see_settings is on."""
+
+    api_key_scope = "admin"
+    required_action = READ_ADMIN
     permission_classes = (IsAuthenticated,)
 
     def get_settings(self, request, inventory_uuid):
-        inventory = get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+        inventory = self.get_inventory(request, inventory_uuid)
         settings_obj, _ = AIAssistantSettings.objects.get_or_create(inventory=inventory)
         return inventory, settings_obj
 
     def get(self, request, inventory_uuid):
+        inventory = self.get_inventory(request, inventory_uuid)
+        if not AIAssistantSettings.objects.filter(inventory=inventory, members_see_settings=True).exists():
+            self.require_role(inventory, "admin")
         inventory, settings_obj = self.get_settings(request, inventory_uuid)
         return Response(AIAssistantSettingsSerializer(settings_obj, context={"request": request, "inventory": inventory}).data)
 
@@ -147,14 +179,14 @@ class AIAssistantSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         return Response(serializer.data)
 
 
-class AIQuickCreationView(StandardOrAPIKeyAuthMixin, APIView):
+class AIQuickCreationView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    api_key_scope = "write"
+    required_action = "edit"
     permission_classes = (IsAuthenticated,)
 
     def post(self, request):
         inventory_uuid = serializers.UUIDField().run_validation(request.data.get("inventory"))
-        inventory = request.user.inventories.filter(uuid=inventory_uuid).first()
-        if inventory is None:
-            raise NotFound("Inventory not found.")
+        inventory = self.get_inventory(request, inventory_uuid)
 
         settings_obj = getattr(inventory, "ai_assistant_settings", None)
         provider = settings_obj.quick_creation_provider if settings_obj else None

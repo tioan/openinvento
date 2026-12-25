@@ -1,3 +1,4 @@
+import json
 import sys
 import types
 from types import SimpleNamespace
@@ -8,7 +9,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser, InstanceSettings
-from inventory.models import Inventory
+from inventory.models import EntryHistory, Inventory, InventoryEntry
 from modules.ai_assistant.models import AIAssistantSettings
 from test_support import CREDENTIAL
 from third_party_providers.models import ThirdPartyProvider
@@ -67,6 +68,24 @@ class LLMChatProviderTests(TestCase):
         self.assertEqual(response.json(), {"reply": "Check the workshop.", "entries": []})
         self.assertEqual(post.call_args.args[0], "https://api.openai.com/v1/chat/completions")
         self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer test-key")
+
+    def test_what_the_chat_changes_is_in_the_history(self):
+        provider = self.create_provider("openai", api_key="test-key")
+        call = {"id": "1", "type": "function", "function": {
+            "name": "create_entry", "arguments": '{"name": "Shed", "entry_type": "area"}',
+        }}
+        answers = [{"content": None, "role": "assistant", "tool_calls": [call]}, {"content": "Done."}]
+        upstreams = [
+            SimpleNamespace(
+                status_code=200, json=lambda message=message: {"choices": [{"message": message}]}, raise_for_status=Mock(),
+            )
+            for message in answers
+        ]
+        with patch("requests.post", side_effect=upstreams):
+            response = self.chat(provider)
+        self.assertEqual(response.status_code, 200, response.content)
+        row = EntryHistory.objects.get()
+        self.assertEqual((row.entry_name, row.kind, row.user, row.source), ("Shed", "entry_created", self.user, "ai_chat"))
 
     def test_chat_error_includes_upstream_message_without_api_key(self):
         provider = self.create_provider("openai", api_key="test-key")
@@ -188,6 +207,48 @@ class LLMChatProviderTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["reply"], "Here are the categories.")
         self.assertEqual(post.call_count, 7)
+
+    def chat_with(self, *messages):
+        """Chat with a model that gives these messages one after the other. Returns the response and the number of requests."""
+        provider = self.create_provider("ollama")
+        answers = [
+            SimpleNamespace(status_code=200, json=lambda message=message: {"choices": [{"message": message}]}, raise_for_status=Mock())
+            for message in messages
+        ]
+        with patch("requests.post", side_effect=answers) as post:
+            return self.chat(provider), post.call_count
+
+    def test_chat_asks_again_after_an_empty_reply(self):
+        response, requests = self.chat_with({"content": ""}, {"content": None}, {"content": "Check the workshop."})
+        self.assertEqual((response.status_code, response.json()["reply"], requests), (200, "Check the workshop.", 3))
+
+    def test_chat_fails_when_every_reply_is_empty(self):
+        response, requests = self.chat_with(*[{"content": " "}] * 3)
+        self.assertEqual((response.status_code, requests), (500, 3))
+
+    def test_chat_reports_saved_changes_when_every_reply_is_empty(self):
+        create = {"content": "", "tool_calls": [{"id": "1", "type": "function", "function": {
+            "name": "create_entry", "arguments": '{"name": "Hammer", "entry_type": "article"}',
+        }}]}
+        response, requests = self.chat_with(create, *[{"content": ""}] * 3)
+        self.assertEqual((response.status_code, requests), (200, 4))
+        self.assertIn("changes were saved", response.json()["reply"])
+        self.assertEqual([entry["name"] for entry in response.json()["entries"]], ["Hammer"])
+        self.assertEqual(InventoryEntry.objects.filter(inventory=self.inventory).count(), 1)
+
+    def test_chat_reports_a_changed_stock_when_every_reply_is_empty(self):
+        screws = InventoryEntry.objects.create(inventory=self.inventory, name="Screws", type="article", quantity=10)
+        call = lambda name, **arguments: {"content": "", "tool_calls": [{
+            "id": "1", "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)},
+        }]}
+        response, _ = self.chat_with(
+            call("search_entries", query="screws"), call("change_stock", identifier=str(screws.pk), change=-2),
+            *[{"content": ""}] * 3,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("changes were saved", response.json()["reply"])
+        # The card shows the new number, not the one the search found.
+        self.assertEqual([entry["quantity"] for entry in response.json()["entries"]], [8])
 
     def test_openai_chat_includes_search_results_for_entry_cards(self):
         provider = self.create_provider("openai", api_key="test-key")

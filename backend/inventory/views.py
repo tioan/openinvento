@@ -2,6 +2,7 @@ import os
 import tempfile
 import uuid
 from collections.abc import Mapping
+from contextlib import contextmanager
 from datetime import timedelta
 from typing import ClassVar
 from venv import logger
@@ -9,23 +10,48 @@ from venv import logger
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Case, Count, Prefetch, When
+from django.db.models import Case, Count, Exists, Max, OuterRef, Prefetch, Q, When
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.functional import cached_property
 from rest_framework import viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.fields import get_error_detail
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.fields import BooleanField, get_error_detail
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
-from account_auth.models import CustomUser, InstanceSettings
+from account_auth.models import (
+    CustomUser,
+    InstanceSettings,
+    InventoryRole,
+    InventoryRoleSettings,
+    Membership,
+)
 from account_auth.permissions import is_instance_admin
+from account_auth.profile_images import ProfileImages
+from account_auth.role_views import READ_ADMIN, READ_EDIT, InventoryAccessMixin
+from account_auth.roles import (
+    ROLE_NAMES,
+    access_of,
+    add_member,
+    change_role,
+    locked_members,
+    may,
+    note_asked,
+    remove_member,
+    require_other_admin,
+    require_role_by_hand,
+    sso_members,
+)
 from account_auth.serializers import UserSerializer
 from ai_features.object_detection.main import LUCIDE_ARTICLE_ICONS
+from modules.member_things import things_of_members
 from openinvento.api_errors import (
     ApiError,
     api_error,
@@ -41,60 +67,102 @@ from .code_utils import (
     CONTENT_LABEL_CODE,
     CONTENTS,
     generate_codes_pdf,
-    label_code_scan_url,
-    printed_code,
-    qr_code_value,
     scan_base_url,
 )
+from .contents_list import CONTAINER_TYPES, PAGE_SIZES, generate_contents_pdf
+from .deleting import delete_entries, delete_inventory
+from .duplicate import duplicate_entries, preview_copies
+from .entry_columns import column_values, csv_response, is_column, sort_by_column
+from .entry_events import (
+    ENTRY_EVENT_KINDS,
+    Source,
+    entry_changes_by,
+    track_entry_changes,
+)
+from .entry_filters import available_filters, filter_entries
 from .export_utils import generate_inventory_csv_export
+from .history import history_data, is_recording, people, summary, visible_history
 from .importers import import_inventory
 from .label_codes import (
-    format_label_code,
-    generate_label_code,
     get_or_create_label,
     normalize_label_code,
+)
+from .label_contents import (
+    label_error,
+    make_labels,
+    read_label_options,
+    read_label_uuids,
 )
 from .labels import (
     DEFAULT_MEDIA,
     MAX_LABELS,
     MEDIA,
-    LabelContent,
     LabelError,
-    check_label,
-    check_printable,
     labels_zip,
     normalized_name,
     png,
     render_label,
     unprintable_characters,
 )
+from .member_views import requested_role
 from .models import (
     ArticleAttachment,
     ArticleCategory,
+    AttachmentKind,
     CategoryField,
+    EntryPhoto,
     Inventory,
     InventoryEntry,
+    InventoryEntryType,
     Label,
     LabelCodeGrouping,
+    Piece,
+    SavedFilter,
     Tag,
+    clean_attachment_name,
 )
 from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
+from .pieces import (
+    add_pieces,
+    delete_piece,
+    edit_piece,
+    field_serial_numbers,
+    find_serial_numbers,
+    locked_entries,
+    mark_back,
+    mark_gone,
+    same_numbers_elsewhere,
+    serial_numbers_of,
+)
+from .quick_changes import ANYWHERE, adjust_stock_as, move_entry
+from .search import FILTERS, Words, search_entries
 from .serializers import (
+    AddPiecesSerializer,
     ArticleAttachmentSerializer,
     ArticleCategorySerializer,
     CategoryFieldSerializer,
+    DuplicateEntrySerializer,
+    EntryPhotosChangeSerializer,
+    EntryPhotoSerializer,
     InventoryCreateSerializer,
     InventoryEntrySerializer,
     InventorySerializer,
+    MoveSerializer,
+    PieceSerializer,
+    SavedFilterSerializer,
+    StockChangeSerializer,
     TagSerializer,
 )
 
 ARTICLE_LUCIDE_ICONS = frozenset(LUCIDE_ARTICLE_ICONS)
 
 
-class InventoryViewSet(StandardOrAPIKeyAuthMixin, viewsets.ReadOnlyModelViewSet):
+class InventoryViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.ReadOnlyModelViewSet):
     """ Viewset for listing and retrieving inventories. """
+    api_key_scope = READ_WRITE
+    # Everybody can create an inventory, and is its Admin then.
+    required_action = "read"
     serializer_class = InventorySerializer
     permission_classes = (IsAuthenticated, IsInventoryMember)
     http_method_names = ("get", "post", "head", "options")
@@ -104,29 +172,21 @@ class InventoryViewSet(StandardOrAPIKeyAuthMixin, viewsets.ReadOnlyModelViewSet)
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             inventory = serializer.save()
-            request.user.inventories.add(inventory)
-        return Response(InventorySerializer(inventory).data, status=201)
+            add_member(inventory, request.user, InventoryRole.ADMIN)
+        # With role and actions, like in the sidebar, so that the frontend can go on with it.
+        return Response({**InventorySerializer(inventory).data, **access_of(request.user)[inventory.pk]}, status=201)
 
     def get_queryset(self):
-        return Inventory.objects.filter(users=self.request.user).order_by("name")
-
-
-class InventoryAccessMixin:
-    """ Mixin to provide inventory access methods for API views. """
-    def get_inventory(self, request, inventory_uuid):
-        return get_object_or_404(request.user.inventories.all(), uuid=inventory_uuid)
+        return self.get_accessible_inventories().order_by("name")
 
 
 # region Base classses
-class InventoryScopedViewSet(viewsets.ModelViewSet):
+class InventoryScopedViewSet(InventoryAccessMixin, viewsets.ModelViewSet):
     """ Base class for viewsets that are scoped to a specific inventory.  (Handle inventory + authentication)"""
     permission_classes = (IsAuthenticated, IsInventoryMember)
     select_related_fields = ("inventory",)
     prefetch_related_fields = ()
     ordering = ("name",)
-
-    def get_accessible_inventories(self):
-        return self.request.user.inventories.all()
 
     def get_queryset(self):
         """ Get the queryset for the viewset, filtered by accessible inventories and optional query parameters. """
@@ -200,89 +260,122 @@ class InventoryScopedViewSet(viewsets.ModelViewSet):
         return queryset
 
     def perform_create(self, serializer):
-        inventory = serializer.validated_data.get('inventory')
-        
-        if inventory is None or not self.get_accessible_inventories().filter(pk=inventory.pk).exists():
-            raise PermissionDenied("You do not have permission to create objects in this inventory.")
-            
+        self.require_role(serializer.validated_data["inventory"])
         serializer.save()
 
     def perform_update(self, serializer):
-        inventory = serializer.validated_data.get('inventory', serializer.instance.inventory)
-        
-        if inventory is None or not self.get_accessible_inventories().filter(pk=inventory.pk).exists():
-            raise PermissionDenied("You do not have permission to update objects in this inventory.")
-            
+        # The present inventory is checked with the object, this is the one it may move to.
+        self.require_role(serializer.validated_data.get("inventory", serializer.instance.inventory))
         serializer.save()
 
 
-class InventoryScopedAPIView(APIView):
+class InventoryScopedAPIView(InventoryAccessMixin, APIView):
     """ Base class for API views that are scoped to a specific inventory.  (Handle inventory + authentication)"""
     """ Advanced filterings like entryType is handled in the specific APIViews"""
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
-    def get_accessible_inventories(self):
-        return self.request.user.inventories.all()
-
 # endregion Base classes
 
 # region Inventory Settings/ Management Views
-class InventoryMembersView(InventoryAccessMixin, APIView):
+class InventoryMembersView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
     """ API view for managing members of a specific inventory."""
+    api_key_scope = "admin"
+    # Everybody can leave. Removing somebody else needs admin, see delete().
+    required_action: ClassVar[dict[str, str]] = {"GET": "read", "DELETE": "read", "*": "admin"}
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
     def get(self, request, inventory_uuid):
+        """The members with their roles. Only Admins also get addresses, and the accounts that can be invited."""
         inventory = self.get_inventory(request, inventory_uuid)
-        members = inventory.users.order_by("name", "username")
+        is_admin = may(request.user, inventory, "admin")
         # In a managed inventory the sync owns the members that log in through single sign-on.
-        sso_members = (
-            set(members.filter(oidc_identities__isnull=False).values_list("pk", flat=True))
-            if inventory.oidc_managed
-            else set()
-        )
+        managed = sso_members(inventory) if inventory.oidc_managed else set()
+        things = things_of_members(inventory.pk) if is_admin else {}
         available_users = (
             CustomUser.objects.exclude(inventories=inventory).order_by("name", "username")
-            if settings.ALLOW_INVENTORY_USER_INVITES
+            if settings.ALLOW_INVENTORY_USER_INVITES and is_admin
             else CustomUser.objects.none()
         )
+        memberships = inventory.memberships.select_related("customuser").order_by("customuser__name", "customuser__username")
+        context = {"request": request}
         return Response({
             "inventory": InventorySerializer(inventory).data,
             "members": [
-                {**UserSerializer(member).data, "removable": member.pk not in sso_members}
-                for member in members
+                {
+                    **self.describe(membership, context, for_admin=is_admin),
+                    "removable": membership.customuser_id not in managed
+                    and (is_admin or membership.customuser_id == request.user.pk),
+                    # The groups of the provider set it again at the next login.
+                    "role_from_group": inventory.oidc_sets_roles and membership.customuser_id in managed,
+                    # What depends on this member, for the question before their role is lowered.
+                    **({"things": things.get(membership.customuser_id, [])} if is_admin else {}),
+                }
+                for membership in memberships
             ],
-            "available_users": UserSerializer(available_users, many=True).data,
-            "can_invite": settings.ALLOW_INVENTORY_USER_INVITES and not inventory.oidc_managed,
+            "available_users": UserSerializer(available_users, many=True, context=context).data,
+            "can_invite": settings.ALLOW_INVENTORY_USER_INVITES and not inventory.oidc_managed and is_admin,
+            "new_member_role": ROLE_NAMES[InventoryRoleSettings.of(inventory).new_member_role],
         })
 
+    @staticmethod
+    def describe(membership, context, for_admin):
+        user = membership.customuser
+        about = UserSerializer(user, context=context).data
+        if not for_admin:
+            about = {field: about[field] for field in ("uuid", "username", "name", "image")}
+        return {**about, "role": ROLE_NAMES[membership.role]}
+
     def post(self, request, inventory_uuid):
+        """{"user_uuid", "role"}. Without a role, it is the one the inventory has chosen for new members."""
         if not settings.ALLOW_INVENTORY_USER_INVITES:
             raise api_error(ApiError.INVITES_DISABLED)
         inventory = self.get_inventory(request, inventory_uuid)
         if inventory.oidc_managed:
             raise api_error(ApiError.MANAGED_MEMBERS_FORBIDDEN)
+        role = requested_role(request) if "role" in request.data else InventoryRoleSettings.of(inventory).new_member_role
         user = get_object_or_404(CustomUser, uuid=request.data.get("user_uuid"))
-        inventory.users.add(user)
-        return Response(UserSerializer(user).data, status=201)
+        add_member(inventory, user, role)
+        return Response(self.describe(inventory.memberships.get(customuser=user), {"request": request}, for_admin=True), status=201)
+
+    def patch(self, request, inventory_uuid, user_uuid):
+        """{"role"}: change the role of a member."""
+        inventory = self.get_inventory(request, inventory_uuid)
+        role = requested_role(request)
+        with locked_members(inventory):
+            # Somebody else can have changed the role of the user at the same moment.
+            self.require_role(inventory)
+            membership = get_object_or_404(inventory.memberships.select_related("customuser"), customuser__uuid=user_uuid)
+            require_role_by_hand(inventory, membership.customuser)
+            if role < InventoryRole.ADMIN:
+                require_other_admin(inventory, membership.customuser)
+            change_role(inventory, membership.customuser, role)
+        membership.refresh_from_db()
+        return Response(self.describe(membership, {"request": request}, for_admin=True))
 
     def delete(self, request, inventory_uuid, user_uuid):
-        inventory = self.get_inventory(request, inventory_uuid)
+        needed = "read" if user_uuid == request.user.uuid else "admin"
+        inventory = self.get_inventory(request, inventory_uuid, needed)
         user = get_object_or_404(CustomUser, uuid=user_uuid)
         # The sync only handles accounts that log in through single sign-on, so members without an
         # OIDC identity (e.g. added before the group was mapped) can still be removed here.
         # Also covers leaving: the next login would add an OIDC member again.
         if inventory.oidc_managed and user.oidc_identities.exists():
             raise api_error(ApiError.MANAGED_MEMBERS_FORBIDDEN)
-        inventory.users.remove(user)
+        with locked_members(inventory):
+            self.require_role(inventory, needed)
+            require_other_admin(inventory, user)
+            remove_member(inventory, user)
 
-        # A managed inventory keeps its data without members, like after the sync removed the last one.
-        if not inventory.oidc_managed and not inventory.users.exists():
-            inventory.delete()
-            return Response({"message": "Inventory deleted as it has no remaining members."}, status=204)
+            # A managed inventory keeps its data without members, like after the sync removed the last one.
+            if not inventory.oidc_managed and not inventory.memberships.exists():
+                delete_inventory(inventory, include_busy=query_flag(request, "include_busy"))
+                return Response({"message": "Inventory deleted as it has no remaining members."}, status=204)
         return Response(status=204)
 
 
-class InventoryManageView(InventoryAccessMixin, APIView):
+class InventoryManageView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    api_key_scope = "admin"
+    required_action = READ_ADMIN
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
     def get(self, request, inventory_uuid):
@@ -304,26 +397,38 @@ class InventoryManageView(InventoryAccessMixin, APIView):
         return Response(serializer.data)
 
     def delete(self, request, inventory_uuid):
-        if is_instance_admin(request.user):
-            # Instance admins also reach managed inventories they are no member of, e.g. one left
-            # without members after everybody left its group.
-            inventory = get_object_or_404(Inventory, uuid=inventory_uuid)
-            if not inventory.oidc_managed and not inventory.users.filter(pk=request.user.pk).exists():
-                raise Http404
+        # Instance admins also reach managed inventories they are no member of, e.g. one left
+        # without members after everybody left its group. They need no role there.
+        inventory = Inventory.objects.filter(uuid=inventory_uuid).first() if is_instance_admin(request.user) else None
+        if inventory is not None and inventory.oidc_managed:
+            note_asked("admin")
         else:
             inventory = self.get_inventory(request, inventory_uuid)
-        # Members have no roles, so any group member could delete a managed inventory for the whole group.
+        # Its members come and go with their groups, so none of them can delete it for all others.
         if inventory.oidc_managed and not is_instance_admin(request.user):
             raise api_error(ApiError.INSTANCE_ADMIN_REQUIRED, "Only instance administrators can delete an inventory managed by single sign-on.")
-        inventory.delete()
+        delete_inventory(inventory, include_busy=query_flag(request, "include_busy"))
         return Response(status=204)
 
 class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    api_key_scope = "read"
+    required_action = "edit"
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
     def get(self, request, inventory_uuid):
         inventory = self.get_inventory(request, inventory_uuid)
-        archive_file = generate_inventory_csv_export(inventory)
+        # With an API key, nobody is there to look at what the file contains, so modules add nothing private to it,
+        # and the history has no names unless the request asks for them. Names need the role for the whole history.
+        by_hand = request.auth is None
+        with_names = by_hand and may(request.user, inventory, "inventory_history")
+        history_names = request.query_params.get("history_names", str(with_names)).lower()
+        if history_names not in ("true", "false"):
+            raise invalid_parameter("history_names")
+        if history_names == "true":
+            self.require_role(inventory, "inventory_history")
+        archive_file = generate_inventory_csv_export(
+            inventory, request.user if by_hand else None, history_names=history_names == "true",
+        )
         archive_file.seek(0)
         response = FileResponse(archive_file, content_type="application/zip")
         response["Content-Disposition"] = f'attachment; filename="inventory-{inventory.uuid}-csv-export.zip"'
@@ -331,6 +436,8 @@ class ExportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 
 
 class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
+    api_key_scope = "write"
+    required_action = "admin"
     permission_classes = (IsAuthenticated, IsInventoryMember)
 
     def post(self, request, inventory_uuid):
@@ -342,7 +449,8 @@ class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
         if not isinstance(credentials, dict):
             raise ValidationError({"credentials": "Expected an object of source-specific credentials."})
         try:
-            result = import_inventory(source, inventory, credentials)
+            with entry_changes_by(request.user, Source.IMPORT):
+                result = import_inventory(source, inventory, credentials)
         except ValueError as exc:
             raise ValidationError({"import": str(exc)}) from exc
         return Response(result)
@@ -350,7 +458,15 @@ class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 # endregion Inventory Settings/ Management Views
 
 
+def query_flag(request, name):
+    """An optional boolean in the address that is off by default."""
+    return request.query_params.get(name, "false").lower() in ("true", "1", "on")
+
+
 class DashboardView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    api_key_scope = "read"
+    required_action = "read"
+
     def get(self, request, *args, **kwargs):
         inventories = self.get_accessible_inventories()
         inventory_uuid = validate_inventory_uuid_param(request.query_params.get("inventory"))
@@ -392,6 +508,8 @@ class DashboardView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
 
 class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
+    api_key_scope = READ_WRITE
+    required_action: ClassVar[dict[str, str]] = {**READ_EDIT, "destroy": "delete"}
     queryset = InventoryEntry.objects.all() # We use a base queryset here, but the actual queryset is filtered in get_queryset() based on accessible inventories and query parameters.
     serializer_class = InventoryEntrySerializer
     select_related_fields = ("inventory", "parent", "category", "label")
@@ -403,45 +521,131 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     )
     ordering = ("name",)
 
+    def perform_update(self, serializer):
+        # Not serializer.instance.inventory: checking the data has already set the new one there.
+        stored = get_object_or_404(Inventory, entries=serializer.instance.pk)
+        if serializer.validated_data.get("inventory", stored) != stored:
+            # The entry disappears for the members of the old inventory, as if it was deleted.
+            self.require_role(stored, "delete")
+        super().perform_update(serializer)
+
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
+        """The contents of a box move up unless ``delete_contents`` is set, those of areas and shelves always go.
+
+        If something of it is lent out, reserved or held, it takes ``include_busy`` as well (see deleting.py).
+        """
         instance = self.get_object()
-        if instance.type == "box":
-            delete_contents = request.query_params.get("delete_contents", "false").lower() in ("true", "1", "on")
-            if not delete_contents:
-                instance.children.update(parent_id=instance.parent_id)
-        self.perform_destroy(instance)
+        if instance.type == "box" and not query_flag(request, "delete_contents"):
+            self._move_contents_up(instance)
+        with entry_changes_by(request.user):
+            delete_entries([instance.pk], include_busy=query_flag(request, "include_busy"))
         return Response(status=204)
+
+    def _move_contents_up(self, box):
+        with entry_changes_by(self.request.user):
+            for child in box.children.select_related("inventory"):
+                with track_entry_changes(child):
+                    child.parent = box.parent
+                    # Not save(): it would check the entry, and one that isn't valid any more has to move too.
+                    InventoryEntry.objects.filter(pk=child.pk).update(parent=box.parent)
+
+    @action(detail=True, methods=("post",))
+    def duplicate(self, request, pk=None):
+        """Create copies of an entry, or only tell what they would be. To undo it, delete the entries in ``copies``."""
+        entry = self.get_object()
+        serializer = DuplicateEntrySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        options = serializer.validated_data
+        if options.pop("check_only"):
+            return Response(preview_copies(entry, **options))
+        with entry_changes_by(request.user):
+            copies = duplicate_entries(entry, **options)
+        # The first copy with all details, as when there was only one.
+        names = [{"uuid": copy.pk, "name": copy.name} for copy in copies]
+        return Response({**self.get_serializer(copies[0]).data, "copies": names}, status=201)
 
 
 class ArticleCategoryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
+    api_key_scope = READ_WRITE
+    required_action = READ_ADMIN
     queryset = ArticleCategory.objects.all()
     serializer_class = ArticleCategorySerializer
 
 
 class CategoryFieldViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
+    api_key_scope = READ_WRITE
+    required_action = READ_ADMIN
     queryset = CategoryField.objects.all()
     serializer_class = CategoryFieldSerializer
     select_related_fields = ("inventory", "category")
 
 
 class TagViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
+    api_key_scope = READ_WRITE
+    required_action: ClassVar[dict[str, str]] = {**READ_ADMIN, "create": "edit"}
     queryset = Tag.objects.all()
     serializer_class = TagSerializer
 
 
+class SavedFilterViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
+    """Searches stored under a name: the user's own and those that others share with the members of the inventory.
+
+    Only the person who created one can change or delete it. Once they have left the inventory, any member who may edit
+    can delete it. Sharing one, and changing one that is shared, needs edit too.
+    """
+    api_key_scope = READ_WRITE
+    required_action = "read"
+    queryset = SavedFilter.objects.all()
+    serializer_class = SavedFilterSerializer
+    select_related_fields = ("inventory", "owner")
+
+    def get_queryset(self):
+        membership = Membership.objects.filter(inventory=OuterRef("inventory"), customuser=OuterRef("owner"))
+        return super().get_queryset().filter(Q(owner=self.request.user) | Q(is_shared=True)).annotate(
+            has_member_owner=Exists(membership),
+        )
+
+    def perform_create(self, serializer):
+        if serializer.validated_data.get("is_shared"):
+            self.require_role(serializer.validated_data["inventory"], "edit")
+        saved = serializer.save(owner=self.request.user)
+        saved.has_member_owner = True
+
+    def perform_update(self, serializer):
+        if serializer.instance.owner_id != self.request.user.pk:
+            raise PermissionDenied("Only the person who created this filter can change it.")
+        if serializer.validated_data.get("is_shared", serializer.instance.is_shared):
+            self.require_role(serializer.instance, "edit")
+        super().perform_update(serializer)
+
+    def perform_destroy(self, instance):
+        if instance.owner_id != self.request.user.pk and instance.has_member_owner:
+            raise PermissionDenied("Only the person who created this filter can delete it.")
+        if instance.owner_id != self.request.user.pk:
+            self.require_role(instance, "edit")
+        super().perform_destroy(instance)
+
+
 class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
-    """ API view for managing attachments for inventory entries of type 'article'."""
-    parser_classes = (MultiPartParser, FormParser)
+    """The attachments of an entry of any type: files, or links to other sites.
+
+    POST takes either a file or a link with a name, and optionally a kind (AttachmentKind).
+    An upload can carry a name for people to read. Without one, a document gets the name of its file, but an image
+    stays without a name, because names like IMG_4770.jpeg say nothing and can still be personal. An empty name is
+    kept empty. PATCH changes name and kind later.
+    """
+    api_key_scope = READ_WRITE
+    required_action = READ_EDIT
+    parser_classes = (JSONParser, MultiPartParser, FormParser)
 
     def get_entry(self, request):
         entry_uuid = request.query_params.get("entry")
         if not entry_uuid:
             return None
-        return get_object_or_404(
-            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories(), type="article"),
-            uuid=entry_uuid,
-        )
+        return self.require_role(get_object_or_404(
+            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories()), uuid=entry_uuid,
+        ))
 
     def get(self, request):
         entry = self.get_entry(request)
@@ -455,61 +659,518 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if entry is None:
             raise required_parameter("entry")
         uploaded = request.FILES.get("file")
-        if uploaded is None:
+        link = str(request.data.get("link") or "").strip()
+        if uploaded is None and not link:
             raise api_error(ApiError.FILE_REQUIRED, fields={"file": field_error(ApiError.FILE_REQUIRED)})
-        attachment = ArticleAttachment(entry=entry, original_name=uploaded.name[:255], file=uploaded)
+        if uploaded is not None and link:
+            raise ValidationError({"link": "An attachment is either a file or a link."})
+        attachment = ArticleAttachment(entry=entry, file=uploaded or "", link=link)
+        attachment.kind = request.data.get("kind") or (AttachmentKind.PHOTO if attachment.is_image else AttachmentKind.OTHER)
+        if "name" in request.data:
+            attachment.name = clean_attachment_name(request.data["name"])
+        elif uploaded is not None and not attachment.is_image:
+            attachment.name = clean_attachment_name(uploaded.name)[:255]
         try:
             attachment.full_clean()
         except DjangoValidationError as error:
             raise ValidationError(get_error_detail(error)) from error
-        attachment.save()
+        with track_entry_changes(entry, ["attachments"]):
+            attachment.save()
         return Response(ArticleAttachmentSerializer(attachment, context={"request": request}).data, status=201)
 
-
-    def delete(self, request):
+    def get_attachment(self, request):
         attachment_id = request.query_params.get("id")
         if not attachment_id:
             raise required_parameter("id")
         attachment = get_object_or_404(
-            ArticleAttachment.objects.filter(entry__inventory__in=self.get_accessible_inventories()),
+            ArticleAttachment.objects.filter(entry__inventory__in=self.get_accessible_inventories()).select_related("entry"),
             pk=attachment_id,
         )
-        attachment.file.delete(save=False)
-        attachment.delete()
+        self.require_role(attachment.entry)
+        return attachment
+
+    def patch(self, request):
+        attachment = self.get_attachment(request)
+        serializer = ArticleAttachmentSerializer(
+            attachment, data=request.data, partial=True, context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        with track_entry_changes(attachment.entry, ["attachments"]):
+            serializer.save()
+        return Response(serializer.data)
+
+    def delete(self, request):
+        attachment = self.get_attachment(request)
+        with track_entry_changes(attachment.entry, ["attachments"]):
+            attachment.delete()
         return Response(status=204)
+
+
+class EntryPhotoBaseView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    api_key_scope = READ_WRITE
+    required_action = READ_EDIT
+
+    def get_entry(self, entry_uuid):
+        return self.require_role(get_object_or_404(
+            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories()), uuid=entry_uuid,
+        ))
+
+    def photo_data(self, photos, many=False):
+        return EntryPhotoSerializer(photos, many=many, context={"request": self.request}).data
+
+
+class EntryPhotosView(EntryPhotoBaseView):
+    """The further photos of an entry, after InventoryEntry.image."""
+    parser_classes = (JSONParser, MultiPartParser, FormParser)
+
+    def get(self, request, entry_uuid):
+        return Response(self.photo_data(self.get_entry(entry_uuid).photos.all(), many=True))
+
+    def post(self, request, entry_uuid):
+        entry = self.get_entry(entry_uuid)
+        uploaded = request.FILES.get("image")
+        if uploaded is None:
+            raise api_error(ApiError.FILE_REQUIRED, fields={"image": field_error(ApiError.FILE_REQUIRED)})
+        last = entry.photos.aggregate(last=Max("position"))["last"]
+        photo = EntryPhoto(entry=entry, image=uploaded, position=0 if last is None else last + 1)
+        try:
+            # Before the transaction, since it takes a moment.
+            photo.prepare()
+            with track_entry_changes(entry, ["photos"]):
+                photo.save()
+        except DjangoValidationError as error:
+            raise ValidationError(get_error_detail(error)) from error
+        return Response(self.photo_data(photo), status=201)
+
+    @transaction.atomic
+    def patch(self, request, entry_uuid):
+        """Sort the photos, or show or hide all of them at once."""
+        entry = self.get_entry(entry_uuid)
+        photos = {photo.pk: photo for photo in entry.photos.all()}
+        serializer = EntryPhotosChangeSerializer(data=request.data, context={"photos": photos.values()})
+        serializer.is_valid(raise_exception=True)
+        if "order" in serializer.validated_data:
+            for position, pk in enumerate(serializer.validated_data["order"]):
+                photos[pk].position = position
+            EntryPhoto.objects.bulk_update(photos.values(), ["position"])
+        if "is_public" in serializer.validated_data:
+            if serializer.validated_data["is_public"]:
+                self.require_role(entry, "publish")
+            with track_entry_changes(entry, ["photos"]):
+                entry.photos.update(is_public=serializer.validated_data["is_public"])
+        return Response(self.photo_data(entry.photos.all(), many=True))
+
+
+class EntryPhotoView(EntryPhotoBaseView):
+    """One further photo. The file itself can't be replaced."""
+
+    def get_photo(self, entry_uuid, photo_uuid):
+        return get_object_or_404(self.get_entry(entry_uuid).photos, pk=photo_uuid)
+
+    def patch(self, request, entry_uuid, photo_uuid):
+        photo = self.get_photo(entry_uuid, photo_uuid)
+        serializer = EntryPhotoSerializer(photo, data=request.data, partial=True, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        # Not serializer.save(), which would also write the position it had when it was loaded.
+        if serializer.validated_data.get("is_public"):
+            self.require_role(photo.entry, "publish")
+        photo.is_public = serializer.validated_data.get("is_public", photo.is_public)
+        with track_entry_changes(photo.entry, ["photos"]):
+            photo.save(update_fields=["is_public"])
+        return Response(self.photo_data(photo))
+
+    def delete(self, request, entry_uuid, photo_uuid):
+        photo = self.get_photo(entry_uuid, photo_uuid)
+        with track_entry_changes(photo.entry, ["photos"]):
+            photo.delete()
+        return Response(status=204)
+
+
+class EntryMainPhotoView(EntryPhotoBaseView):
+    """Make a further photo the image of the entry. The former image becomes a further photo that isn't public."""
+    api_key_scope = "write"
+
+    def post(self, request, entry_uuid, photo_uuid):
+        entry = self.get_entry(entry_uuid)
+        try:
+            photo = get_object_or_404(entry.photos, pk=photo_uuid)
+            with track_entry_changes(entry):
+                photo.make_main()
+        except (DjangoValidationError, OSError) as error:
+            # The former image is missing or broken.
+            raise api_error(ApiError.INVALID_IMAGE, fields={"image": field_error(ApiError.INVALID_IMAGE)}) from error
+        entry.refresh_from_db()
+        return Response({
+            "image": InventoryEntrySerializer(entry, context={"request": request}).data["image"],
+            "photos": self.photo_data(entry.photos.all(), many=True),
+        })
+
+
+# region History
+
+class HistoryAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Changes, newest first. limit says how many (up to 100), before continues after the ID of the last one."""
+    api_key_scope = "read"
+    required_action = "history"
+    MAX_LIMIT = 100
+
+    @cached_property
+    def images(self):
+        return ProfileImages(self.request)
+
+    def number(self, name, default, highest=None):
+        value = self.request.query_params.get(name, default)
+        if value is None:
+            return None
+        try:
+            number = int(value)
+        except ValueError:
+            raise invalid_parameter(name) from None
+        if number < 1 or number >= 2**63 or (highest and number > highest):
+            raise invalid_parameter(name)
+        return number
+
+    def page(self, rows):
+        limit, before = self.number("limit", 20, self.MAX_LIMIT), self.number("before", None)
+        found = history_data((rows.filter(pk__lt=before) if before else rows)[:limit + 1], self.images)
+        return {"results": found[:limit], "more": len(found) > limit, "is_recording": is_recording()}
+
+
+class EntryHistoryView(HistoryAPIView):
+    """The history of one entry, with who created it and who changed it last."""
+
+    def get(self, request, entry_uuid):
+        entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories())
+        self.require_role(get_object_or_404(entries, uuid=entry_uuid))
+        # It can have been in other inventories before.
+        rows = visible_history(self.get_accessible_inventories("history")).filter(entry_uuid=entry_uuid)
+        return Response({**self.page(rows), **summary(rows, self.images)})
+
+
+class InventoryHistoryView(HistoryAPIView):
+    """The history of all entries of an inventory, also of deleted ones. kind and user (a UUID) filter it."""
+    required_action = "inventory_history"
+
+    def get(self, request, inventory_uuid):
+        rows = visible_history([self.get_inventory(request, inventory_uuid)])
+        everybody = people(rows)
+        if kind := request.query_params.get("kind"):
+            if kind not in ENTRY_EVENT_KINDS:
+                raise invalid_parameter("kind")
+            rows = rows.filter(kind=kind)
+        if user := validate_inventory_uuid_param(request.query_params.get("user"), "user"):
+            rows = rows.filter(user__uuid=user)
+        page = self.page(rows)
+        # Which of these entries still have a page, and where a shelf is shown.
+        found = InventoryEntry.objects.filter(pk__in={row["entry"] for row in page["results"]}, inventory=inventory_uuid)
+        existing = {str(pk): str(parent) if parent else None for pk, parent in found.values_list("pk", "parent")}
+        for row in page["results"]:
+            row["exists"] = row["entry"] in existing
+            row["parent"] = existing.get(row["entry"])
+        return Response({**page, "people": everybody})
+
+# endregion History
+
+
+# region Pieces
+
+class PiecesAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Pieces with their own serial number. Everyone who can access the article sees them, changing them needs edit.
+
+    Every answer except that of a DELETE is the state of the whole article, because most changes also change its stock:
+    {"quantity", "field_serial_number", "pieces": [{uuid, entry, serial_number, note, gone_at, created_at,
+    other_entries: [{uuid, name, type}]}]}. field_serial_number is the value of the category field, which the first
+    pieces take over. other_entries are entries of the inventory with the same serial number.
+    """
+    api_key_scope = READ_WRITE
+    required_action = READ_EDIT
+
+    def get_entry_id(self, entry_uuid):
+        entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories(), type="article")
+        return self.require_role(get_object_or_404(entries, uuid=entry_uuid)).pk
+
+    def get_piece(self, piece_uuid):
+        piece = get_object_or_404(Piece, uuid=piece_uuid, entry__inventory__in=self.get_accessible_inventories())
+        self.require_role(piece.entry)
+        return piece
+
+    @contextmanager
+    def locked_entry(self, entry_id):
+        """The article, locked. Someone else can have moved it to another inventory since its id was looked up."""
+        with locked_entries([entry_id]) as entries:
+            entry = entries.get(entry_id)
+            if entry is None:
+                raise Http404
+            yield self.require_role(entry)
+
+    @staticmethod
+    def state(entry, status=200):
+        pieces = list(entry.pieces.all())
+        elsewhere = same_numbers_elsewhere(entry, pieces)
+        field_values = field_serial_numbers(entry)
+        return Response({
+            "quantity": entry.quantity,
+            "field_serial_number": field_values[0].serial_number if field_values else None,
+            "pieces": [
+                {**PieceSerializer(piece).data, "other_entries": elsewhere.get(piece.serial_number_key, [])}
+                for piece in pieces
+            ],
+        }, status=status)
+
+    def flag(self, name):
+        """An optional boolean of the request body that is on by default."""
+        if not isinstance(self.request.data, Mapping):
+            raise invalid_parameter(name)
+        try:
+            return BooleanField().run_validation(self.request.data.get(name, True))
+        except ValidationError:
+            raise invalid_parameter(name) from None
+
+
+class EntryPiecesView(PiecesAPIView):
+    def get(self, request, entry_uuid):
+        return self.state(InventoryEntry.objects.get(pk=self.get_entry_id(entry_uuid)))
+
+    def post(self, request, entry_uuid):
+        entry_id = self.get_entry_id(entry_uuid)
+        serializer = AddPiecesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with self.locked_entry(entry_id) as entry:
+            add_pieces(entry, **serializer.validated_data)
+            return self.state(entry, status=201)
+
+
+class PieceView(PiecesAPIView):
+    def patch(self, request, piece_uuid):
+        entry_id = self.get_piece(piece_uuid).entry_id
+        with self.locked_entry(entry_id) as entry:
+            piece = self.get_piece(piece_uuid)
+            serializer = PieceSerializer(piece, data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            values = {"serial_number": piece.serial_number, "note": piece.note, **serializer.validated_data}
+            edit_piece(piece, **values)
+            return self.state(entry)
+
+    def delete(self, request, piece_uuid):
+        """Delete the record of a piece for good. The stock doesn't change."""
+        delete_piece(self.get_piece(piece_uuid))
+        return Response(status=204)
+
+
+class PieceGoneView(PiecesAPIView):
+    def post(self, request, piece_uuid):
+        change = self.flag("change_stock")
+        entry_id = self.get_piece(piece_uuid).entry_id
+        with self.locked_entry(entry_id) as entry:
+            mark_gone(entry, piece_uuid, lower_stock=change)
+            return self.state(entry)
+
+
+class PieceBackView(PiecesAPIView):
+    def post(self, request, piece_uuid):
+        change = self.flag("change_stock")
+        entry_id = self.get_piece(piece_uuid).entry_id
+        with self.locked_entry(entry_id) as entry:
+            mark_back(entry, piece_uuid, raise_stock=change)
+            return self.state(entry)
+
+# endregion Pieces
+
+
+class EntryStockView(PiecesAPIView):
+    """Take or add pieces of an article: {"change": -2, "gone": [<piece uuid>], "back": []}.
+
+    The change is relative, so two people who take one at the same moment take two. gone names recorded pieces among
+    those taken, back recorded pieces among those added; both are optional. Taking more than there is changes nothing
+    and answers 409 with the current quantity. The answer is the state of the article, see PiecesAPIView.
+    """
+    # Adding, and naming recorded pieces, needs edit, see adjust_stock_as().
+    required_action = "take_stock"
+
+    def post(self, request, entry_uuid):
+        entry_id = self.get_entry_id(entry_uuid)
+        serializer = StockChangeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with entry_changes_by(request.user), self.locked_entry(entry_id) as entry:
+            adjust_stock_as(request.user, entry, **serializer.validated_data)
+            return self.state(entry)
+
+
+class EntryMoveView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """Move an entry with everything in it: {"parent": <uuid or null>, "expected_parent": <uuid or null>}.
+
+    With expected_parent, which is optional, the entry only moves if it is there now; otherwise the answer is a 409.
+    Moving it to where it is already changes nothing. The answer is {"uuid", "parent", "previous_parent"}.
+    """
+    api_key_scope = READ_WRITE
+    required_action = "edit"
+
+    def post(self, request, entry_uuid):
+        serializer = MoveSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        target = serializer.validated_data["parent"]
+        entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories())
+        # Before the lock, which writes, and again behind it, because the entry can be in another inventory by then.
+        self.require_role(get_object_or_404(entries, pk=entry_uuid))
+        with entry_changes_by(request.user), locked_entries([entry_uuid]):
+            entry = self.require_role(get_object_or_404(entries, pk=entry_uuid))
+            parent = entries.filter(pk=target).first() if target else None
+            if target and parent is None:
+                raise invalid_parameter("parent")
+            previous = entry.parent_id
+            move_entry(entry, parent, serializer.validated_data.get("expected_parent", ANYWHERE))
+        return Response({"uuid": entry.pk, "parent": target, "previous_parent": previous})
 
 
 class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """
-    Search for articles in the inventory.
-    """
-    def get(self, request, *args, **kwargs):
-        query = request.query_params.get("q", "")
-        if not query:
-            raise required_parameter("q")
+    Search for entries of all types.
 
-        inventory = validate_inventory_uuid_param(request.query_params.get("inventory"))
+    - inventory: the UUID of an inventory, or "all" for every inventory of the user. Required.
+    - q: words that all have to be in the name, description, identifier, label code, a barcode, a serial number or a
+      text field of an entry, in any order. Capitals and umlauts don't matter. Required without a filter and without limit.
+    - manufacturer, category, tag: names to filter by. Each can be there several times: more manufacturers or
+      categories widen the choice, more tags narrow it. An empty name stands for entries without one.
+    - type: area, shelf, box or article. More types widen the choice.
+    - within: the UUID of an entry. Finds it and everything below it.
+    - place: articles that are in no box (no_box), directly in an area (direct) or nowhere (none).
+    - stock: low, zero, tracked, untracked or unnumbered, with more in stock than there are serial numbers.
+    - quantity.from, quantity.to: the quantity of articles, included.
+    - created.from, created.to, updated.from, updated.to: days, included. created.days, updated.days: the last days.
+    - image, attachment: true or false.
+    - field.<key>.from, field.<key>.to: a date or number, included. field.<key>.days: dates from today to this many
+      days from now. field.<key>.is: true, false or an option of a select field; more options widen the choice.
+      field.<key>.empty: true finds articles that have this field but no value.
+    - The filters of enabled modules, see modules/entry_filters.py.
+    - sort: a column to sort by, or -column for the other direction. See entry_columns.py for the columns. Without it,
+      entries with all words in their name come first, then it goes by name.
+    - columns: columns to add to each result as {"columns": {column: value}}. Can be there several times.
+    - limit (up to 100) and offset: answer with {"count", "results", "filters"} instead of a list. filters has the
+      choices for each filter as [{key, name, count}], where count is the number of entries it leaves.
+
+    Each result has serial_numbers: those with one of the words, as {serial_number, piece, gone}. piece is null for a
+    number in the category field. The list is empty if only other texts match.
+    """
+    api_key_scope = "read"
+    required_action = "read"
+    MAX_LIMIT = 100
+    PARAMETERS = frozenset(("inventory", "q", "limit", "offset", "sort", "columns", *FILTERS))
+    MAX_COLUMNS = 100
+
+    def get(self, request, *args, **kwargs):
+        paged = "limit" in request.query_params
+        entries, found, choices = self.find(paged)
+        if not paged:
+            return Response(self.serialize(entries, found))
+        limit = self.get_number("limit", 1, self.MAX_LIMIT)
+        offset = self.get_number("offset", 0)
+        return Response({
+            "count": len(found), "results": self.serialize(entries, found[offset:offset + limit]), "filters": choices,
+        })
+
+    def find(self, paged):
+        """The queryset that was searched, the ids of what was found and the choices of the filters."""
+        params = self.request.query_params
+        text = params.get("q", "").strip()
+        filters = {name: params.getlist(name) for name in FILTERS}
+        if any(value not in InventoryEntryType.values for value in filters["type"]):
+            raise invalid_parameter("type")
+        sort = params.get("sort", "")
+        if sort and not is_column(sort.removeprefix("-")):
+            raise invalid_parameter("sort")
+        inventories = self.get_searched_inventories()
+        entries = InventoryEntry.objects.filter(inventory__in=inventories)
+        only, used = filter_entries(self.request.user, inventories, entries, params)
+        for name in params:
+            # Without the filter of a disabled module, for example, there would be more results than asked for.
+            if name not in self.PARAMETERS and name not in used and any(params.getlist(name)):
+                raise invalid_parameter(name)
+        if not text and not paged and only is None and not any(filters.values()):
+            raise required_parameter("q")
+        found, choices = search_entries(entries, text, filters, with_choices=paged, only=only)
+        if sort:
+            found = sort_by_column(entries, found, sort.removeprefix("-"), descending=sort.startswith("-"))
+        return entries, found, choices
+
+    def get_columns(self):
+        columns = list(dict.fromkeys(self.request.query_params.getlist("columns")))
+        if len(columns) > self.MAX_COLUMNS or not all(map(is_column, columns)):
+            raise invalid_parameter("columns")
+        return columns
+
+    def get_searched_inventories(self):
+        inventory = self.request.query_params.get("inventory")
+        if inventory == "all":
+            return self.get_accessible_inventories()
+        inventory = validate_inventory_uuid_param(inventory)
         if not inventory:
             raise required_parameter("inventory")
-        entries = InventoryEntry.objects.filter(
-            inventory__in=self.get_accessible_inventories(),
-            inventory__uuid=inventory,
-            name__icontains=query
-        ).filter(type__in=("article", "box")).select_related("inventory", "parent", "category", "label").prefetch_related("field_values__field", "barcodes")
-        results = InventoryEntrySerializer(entries, many=True, context={"request": request}).data
-        return Response(results)
+        return self.get_accessible_inventories().filter(uuid=inventory)
+
+    def get_number(self, name, minimum, maximum=None):
+        value = self.request.query_params.get(name, str(minimum))
+        # isdecimal() also accepts digits of other scripts, which int() can read. Long numbers are no use here.
+        if not value.isdecimal() or len(value) > 9 or int(value) < minimum or (maximum and int(value) > maximum):
+            raise invalid_parameter(name, minimum=minimum, **({"maximum": maximum} if maximum else {}))
+        return int(value)
+
+    def serialize(self, searched, ids):
+        viewset = InventoryEntryViewSet
+        columns = self.get_columns()
+        words = Words(self.request.query_params.get("q", ""))
+        entries = {}
+        serial_numbers = {}
+        # SQLite allows a limited number of values in a query.
+        for start in range(0, len(ids), 500):
+            entries.update(
+                InventoryEntry.objects.filter(pk__in=ids[start:start + 500])
+                .select_related(*viewset.select_related_fields).prefetch_related(*viewset.prefetch_related_fields)
+                .in_bulk()
+            )
+            if words:
+                serial_numbers.update(serial_numbers_of(ids[start:start + 500]))
+        # An entry may have been deleted since the search.
+        found = [entries[pk] for pk in ids if pk in entries]
+        results = InventoryEntrySerializer(found, many=True, context={"request": self.request}).data
+        for entry, result in zip(found, results, strict=True):
+            result["serial_numbers"] = [
+                match for match in serial_numbers.get(entry.pk, []) if words.any_in(match["serial_number"])
+            ]
+        if columns:
+            values = column_values(searched, columns)
+            for entry, result in zip(found, results, strict=True):
+                result["columns"] = {column: values[column].get(entry.pk) for column in columns}
+        return results
+
+
+class SearchExportView(SearchView):
+    """All results of a search as CSV. Takes the parameters of the search; columns has at least one column."""
+
+    def get(self, request, *args, **kwargs):
+        columns = self.get_columns()
+        if not columns:
+            raise required_parameter("columns")
+        entries, found, _ = self.find(paged=False)
+        return csv_response(entries, found, columns)
+
+
+class SearchFiltersView(SearchView):
+    """What the search can filter by besides names: areas, fields and the filters of modules. inventory as there."""
+
+    def get(self, request, *args, **kwargs):
+        return Response(available_filters(request.user, self.get_searched_inventories()))
 
 
 # region QR/ BARCODE VIEWS
 
 class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
-    """Find the entries for a scanned code: a label code, an entry identifier or a product barcode.
+    """Find the entries for a scanned code: a label code, an entry identifier, a product barcode or a serial number.
 
     POST body:
     - label_code: for a label code scan URL (/i/<label_code>). Only label codes are searched; separators,
       lowercase and the letters Crockford reads as digits are accepted. Not combined with identifier.
     - identifier: the scanned code. Required without label_code. A valid label code (correct check character)
-      is looked up as one first, then as an identifier, then as a barcode.
+      is looked up as one first, then as an identifier, then as a barcode and a serial number.
     - inventory_identifier: for a scan URL (/i/<inventory_identifier>/<identifier>), which names
       its inventory. Only this inventory's identifiers are searched. An unknown inventory and one the user
       is not a member of get the same 404, which does not reveal whether it exists.
@@ -517,12 +1178,16 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
       then all other inventories the user can access.
 
     Response: {"matches": [{uuid, identifier, name, type, inventory: {uuid, name}, matched_by}]}, where
-    matched_by is "label_code", "identifier" or "barcode". A label code and an identifier are unique, so they
-    come back alone. A barcode can be
-    on several entries, so all of them come back, those of the given inventory first. No match is a 404.
+    matched_by is "label_code", "identifier", "barcode" or "serial_number". A label code and an identifier are
+    unique, so they come back alone. A barcode and a serial number can be on several entries, and one number can be
+    both, so all of them come back: barcodes first, and within each kind those of the given inventory first. A match
+    by serial number also has serial_number: {serial_number, piece, gone}, where piece is null for a number in the
+    category field. No match is a 404.
     """
+    api_key_scope = "read"
+    required_action = "read"
 
-    MAX_BARCODE_MATCHES = 50
+    MAX_MATCHES = 50
 
     def post(self, request, *args, **kwargs):
         accessible_inventories = self.get_accessible_inventories()
@@ -548,11 +1213,15 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         else:
             preferred_inventory = self.preferred_inventory(request)
             item = self.find_by_bare_identifier(code, accessible_inventories, preferred_inventory)
-            matches = (
-                [(item, "identifier")]
-                if item
-                else [(entry, "barcode") for entry in self.find_by_barcode(code, accessible_inventories, preferred_inventory)]
-            )
+            if item is None:
+                found = [
+                    self.serialize_match(entry, "barcode")
+                    for entry in self.find_by_barcode(code, accessible_inventories, preferred_inventory)
+                ] + self.find_by_serial_number(code, accessible_inventories, preferred_inventory)
+                if not found:
+                    raise api_error(ApiError.CODE_NOT_FOUND)
+                return Response({"matches": found})
+            matches = [(item, "identifier")]
 
         if not matches:
             raise api_error(ApiError.CODE_NOT_FOUND)
@@ -618,14 +1287,24 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     def find_by_barcode(cls, code, accessible_inventories, preferred_inventory):
         # Barcodes are stored normalized per type, so try every normalized form of the scanned code.
         candidates = {code} | {normalize(kind, code) for kind in BarcodeKind.values}
-        entries = (
-            InventoryEntry.objects.filter(inventory__in=accessible_inventories, barcodes__value__in=candidates)
-            .select_related("inventory")
-            .distinct()
+        entries = InventoryEntry.objects.filter(inventory__in=accessible_inventories, barcodes__value__in=candidates)
+        return cls.preferred_first(entries.distinct(), preferred_inventory)
+
+    @classmethod
+    def find_by_serial_number(cls, code, accessible_inventories, preferred_inventory):
+        found = find_serial_numbers(accessible_inventories, code)
+        entries = cls.preferred_first(InventoryEntry.objects.filter(pk__in=found), preferred_inventory)
+        return [
+            {**cls.serialize_match(entry, "serial_number"), "serial_number": found[entry.pk][0]} for entry in entries
+        ]
+
+    @classmethod
+    def preferred_first(cls, entries, preferred_inventory):
+        return list(
+            entries.select_related("inventory")
             .annotate(preferred=Case(When(inventory__uuid=preferred_inventory, then=0), default=1))
-            .order_by("preferred", "name", "uuid")
+            .order_by("preferred", "name", "uuid")[:cls.MAX_MATCHES]
         )
-        return list(entries[:cls.MAX_BARCODE_MATCHES])
 
     @staticmethod
     def serialize_match(entry, matched_by):
@@ -643,6 +1322,7 @@ class QrCodeSettingsView(StandardOrAPIKeyAuthMixin, APIView):
 
     The code page shows it before printing: labels stop working if that address changes.
     """
+    api_key_scope = "read"
     permission_classes = (IsAuthenticated,)
 
     def get(self, request, *args, **kwargs):
@@ -651,15 +1331,8 @@ class QrCodeSettingsView(StandardOrAPIKeyAuthMixin, APIView):
         return Response({"include_url": include_url, "base_url": base_url if include_url else ""})
 
 
-def label_error(error: LabelError):
-    """The 400 for a label that can't be rendered, with the characters when the font can't draw the name."""
-    if error.code == ApiError.LABEL_NAME_UNPRINTABLE.code:
-        return api_error(ApiError.LABEL_NAME_UNPRINTABLE, str(error), params={"characters": error.characters})
-    return api_error(ApiError.LABEL_NOT_PRINTABLE, str(error))
-
-
 class SelectedEntriesMixin:
-    """Resolve the entries selected on the code page, in the order given."""
+    """Resolve the entries selected on the code page, in the order given. The role has to allow it for each of them."""
 
     def selected_entries(self, item_uuids):
         accessible = self.get_accessible_inventories()
@@ -680,6 +1353,8 @@ class SelectedEntriesMixin:
                 invalid_uuids.append(str(raw_uuid))
             else:
                 entries.append(match)
+        for inventory in {entry.inventory for entry in entries}:
+            self.require_role(inventory)
         return entries, invalid_uuids
 
 
@@ -691,6 +1366,9 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
     check_only: true returns {"unprintable": [{uuid, name, characters}]}, the entries whose names are
     left out, and creates neither label codes nor a PDF.
     """
+
+    api_key_scope = "read"
+    required_action = "edit"
     page_sizes: ClassVar[dict[str, tuple[str, int, int]]] = {
         "a4": ("A4", 210, 297),
         "a5": ("A5", 148, 210),
@@ -766,8 +1444,54 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
         return response
 
 
+class ContentsPdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """The contents of a box, shelf or area as PDF, with the label code of the container as QR code.
+
+    Creates the container's label code on first use, like printing its label. Entries in the list never get one.
+    lang sets the language of the fixed texts. Without it, or with an unknown one, they are English.
+    """
+    # Like the code sheets: it only prints, although the container gets its label code on the way.
+    api_key_scope = "read"
+    required_action = "edit"
+
+    def post(self, request, entry_uuid, *args, **kwargs):
+        if not isinstance(request.data, Mapping):
+            raise api_error(ApiError.VALIDATION_ERROR)
+        size = str(request.data.get("size", "a4")).lower()
+        first_level_only = request.data.get("first_level_only", False)
+        if size not in PAGE_SIZES:
+            raise invalid_parameter("size", allowed=list(PAGE_SIZES))
+        if not isinstance(first_level_only, bool):
+            raise invalid_parameter("first_level_only")
+        images = request.data.get("images", False)
+        if not isinstance(images, bool):
+            raise invalid_parameter("images")
+
+        container = get_object_or_404(
+            InventoryEntry.objects.select_related("inventory"),
+            uuid=entry_uuid,
+            type__in=CONTAINER_TYPES,
+            inventory__in=self.get_accessible_inventories(),
+        )
+        self.require_role(container)
+        get_or_create_label(container)
+        pdf_buffer = generate_contents_pdf(
+            container,
+            size,
+            first_level_only=first_level_only,
+            images=images,
+            language=str(request.data.get("lang", "")).lower(),
+            use_urls=InstanceSettings.get_solo().qr_codes_include_url,
+        )
+        response = FileResponse(pdf_buffer, content_type="application/pdf")
+        response["Content-Disposition"] = 'attachment; filename="openinvento-contents.pdf"'
+        return response
+
+
 class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):
     """The tapes that labels can be rendered for, each with the layouts that fit on it."""
+
+    api_key_scope = "read"
 
     def get(self, request, *args, **kwargs):
         return Response({
@@ -796,34 +1520,19 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
     content and grouping work as for the PDF: by default the label holds the entry's label code,
     created on first print. With preview, nothing is created: an entry without a label code gets a
     sample code, which has the same length, so the preview has the real size.
+
+    contents adds the names of what is in a box, shelf or area, as many as fit.
     """
+    api_key_scope = "read"
+    required_action = "edit"
+
     def post(self, request, *args, **kwargs):
         # A JSON body can also be a list or a plain value, which has no fields to read.
         if not isinstance(request.data, Mapping):
             raise api_error(ApiError.VALIDATION_ERROR)
-        item_uuids = request.data.get("uuids")
-        media = request.data.get("media", DEFAULT_MEDIA)
-        if not isinstance(media, str) or media not in MEDIA:
-            raise invalid_parameter("media", allowed=list(MEDIA))
-        layouts = MEDIA[media].layouts
-        layout = request.data.get("layout", layouts[0])
-        include_name = request.data.get("name", False)
-        content = request.data.get("content", CONTENT_LABEL_CODE)
-        grouping = request.data.get("grouping") or None
+        options = read_label_options(request.data)
         preview = request.data.get("preview", False)
-
-        if not isinstance(item_uuids, list) or not item_uuids:
-            raise invalid_parameter("uuids")
-        if len(item_uuids) > MAX_LABELS:
-            raise invalid_parameter("uuids", max_items=MAX_LABELS)
-        if not isinstance(layout, str) or layout not in layouts:
-            raise invalid_parameter("layout", allowed=list(layouts))
-        if not isinstance(include_name, bool):
-            raise invalid_parameter("name")
-        if content not in CONTENTS:
-            raise invalid_parameter("content", allowed=list(CONTENTS))
-        if grouping is not None and grouping not in LabelCodeGrouping.values:
-            raise invalid_parameter("grouping", allowed=list(LabelCodeGrouping.values))
+        item_uuids = read_label_uuids(request.data)
         if not isinstance(preview, bool):
             raise invalid_parameter("preview")
 
@@ -831,25 +1540,11 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
         if invalid_uuids:
             raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
 
-        use_urls = InstanceSettings.get_solo().qr_codes_include_url
-        if content == CONTENT_LABEL_CODE and not preview:
-            # Label codes are stored for good, so they are only created once the labels can be rendered:
-            # every code has the same length, so a sample code shows whether the QR code fits, and the
-            # names are checked for characters the font can't print.
-            try:
-                check_label(self.sample_content(entries[0], grouping, use_urls, ""), layout, media)
-                for entry in entries if include_name else ():
-                    check_printable(normalized_name(entry.name), f"name of {entry.identifier}", code="label_name_unprintable")
-            except LabelError as error:
-                raise label_error(error) from error
-            for entry in entries:
-                get_or_create_label(entry)
-
-        contents = [
-            self.label_content(entry, content, grouping, use_urls, entry.name if include_name else "")
-            for entry in entries
-        ]
+        layout, media = options.layout, options.media
         try:
+            contents = make_labels(
+                entries, options, InstanceSettings.get_solo().qr_codes_include_url, preview=preview,
+            )
             if len(contents) == 1:
                 label = render_label(contents[0], layout, media)
                 response = HttpResponse(png(label, media), content_type="image/png")
@@ -862,28 +1557,6 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
             raise label_error(error) from error
         return response
 
-    @staticmethod
-    def sample_content(entry, grouping, use_urls, name):
-        """A label with a sample code that is never stored, as long as a real one, so it has the real size."""
-        code = generate_label_code()
-        value = label_code_scan_url(code) if use_urls and scan_base_url() else code
-        return LabelContent(
-            value, format_label_code(code, grouping or entry.inventory.label_code_grouping), name, label_code=True
-        )
-
-    @staticmethod
-    def label_content(entry, content, grouping, use_urls, name):
-        """What one label shows: the QR code's value, the printed code and the name."""
-        if content == CONTENT_LABEL_CODE and not Label.objects.filter(entry=entry).exists():
-            # Only in a preview: a sample code that is never stored.
-            return LabelPrinterView.sample_content(entry, grouping, use_urls, name)
-        return LabelContent(
-            qr_code_value(entry, use_urls, content),
-            printed_code(entry, content, grouping),
-            name,
-            label_code=content == CONTENT_LABEL_CODE,
-        )
-
 
 # endregion QR/ BARCODE VIEWS
 
@@ -891,6 +1564,8 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
 
 class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """Look up a scanned product through the inventory's configured catalog provider."""
+    api_key_scope = "read"
+    required_action = "edit"
 
     def post(self, request):
         barcode = str(request.data.get("barcode", "")).strip()
@@ -901,8 +1576,10 @@ class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView
             uuid.UUID(str(inventory_uuid))
         except (ValueError, TypeError, AttributeError):
             inventory_uuid = None
-        if inventory_uuid is None or not self.get_accessible_inventories().filter(uuid=inventory_uuid).exists():
+        inventory = self.get_accessible_inventories().filter(uuid=inventory_uuid).first() if inventory_uuid else None
+        if inventory is None:
             raise api_error(ApiError.INVENTORY_NOT_ACCESSIBLE)
+        self.require_role(inventory)
         from third_party_providers.models import ThirdPartyProvider
         provider_uuid = request.data.get("provider")
         try:
@@ -926,6 +1603,8 @@ class BarcodeProductLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView
 
 class MagicArticleImportView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """Analyze an uploaded image and return article-shaped drafts for review."""
+    api_key_scope = "write"
+    required_action = "edit"
     parser_classes = (MultiPartParser, FormParser)
 
     def post(self, request):
@@ -952,8 +1631,10 @@ class MagicArticleImportView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             inventory_uuid = validate_inventory_uuid_param(request.data.get("inventory"))
         except ValidationError:
             inventory_uuid = None
-        if not inventory_uuid or not self.get_accessible_inventories().filter(uuid=inventory_uuid).exists():
+        inventory = self.get_accessible_inventories().filter(uuid=inventory_uuid).first() if inventory_uuid else None
+        if inventory is None:
             raise api_error(ApiError.INVENTORY_NOT_ACCESSIBLE, fields={"inventory": field_error(ApiError.INVENTORY_NOT_ACCESSIBLE)})
+        self.require_role(inventory)
 
         from third_party_providers.models import ThirdPartyProvider
         provider_uuid = request.data.get("provider")

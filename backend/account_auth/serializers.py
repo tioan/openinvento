@@ -1,20 +1,36 @@
+from django.conf import settings
 from django.contrib.auth import password_validation
+from django.db import transaction
 from rest_framework import serializers
+
+from openinvento.changed_fields import ChangedFieldsMixin
 
 from .models import CustomUser, InstanceSettings, Notification
 from .oidc import changes_break_glass_username
+from .profile_images import images_in
 from .services import create_user_inventory
 
 BREAK_GLASS_RENAME_ERROR = 'This username is a break-glass login (LOCAL_LOGIN_USERS) and cannot be changed.'
 
 
+class ProfileImageField(serializers.Field):
+    """The address of a user's picture, or None. Needs ``request`` in the context, for who is asking."""
+
+    def __init__(self, **kwargs):
+        super().__init__(source="pk", read_only=True, **kwargs)
+
+    def to_representation(self, user_id):
+        return images_in(self.context).address(user_id)
+
+
 class UserSerializer(serializers.ModelSerializer):
+    image = ProfileImageField()
     # False for accounts created by single sign-on, which have no local password.
     has_password = serializers.SerializerMethodField()
 
     class Meta:
         model = CustomUser
-        fields = ('uuid', 'username', 'email', 'name', 'is_superuser', 'require_reset', 'has_password')
+        fields = ('uuid', 'username', 'email', 'name', 'is_superuser', 'require_reset', 'has_password', 'image')
 
     def get_has_password(self, obj):
         return obj.has_usable_password()
@@ -27,19 +43,25 @@ class NotificationSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class AdminUserSerializer(serializers.ModelSerializer):
+def users_have_email():
+    """Whether administrators can enter the email addresses of users: to sign in or to get notifications."""
+    return InstanceSettings.get_solo().allow_email_login or settings.EMAIL_CONFIGURED
+
+
+class AdminUserSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     """ AdminUserSerializer is used for admin operations on CustomUser instances. It allows for the creation and updating of users, including setting passwords and superuser status. The serializer also handles validation for unique usernames and emails, as well as password strength requirements."""
     name = serializers.CharField(max_length=35, required=False)
     password = serializers.CharField(write_only=True, required=False, min_length=8)
+    image = ProfileImageField()
 
     class Meta:
         model = CustomUser
-        fields = ('uuid', 'username', 'email', 'name', 'is_superuser', 'require_reset', 'password')
+        fields = ('uuid', 'username', 'email', 'name', 'is_superuser', 'require_reset', 'password', 'image')
         read_only_fields = ('uuid', 'require_reset')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if not InstanceSettings.get_solo().allow_email_login:
+        if not users_have_email():
             self.fields.pop('email', None)
 
     def validate_password(self, value):
@@ -85,18 +107,14 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         password = validated_data.pop('password', None)
-        is_superuser = validated_data.pop('is_superuser', instance.is_superuser)
-        for field, value in validated_data.items():
-            if field == 'email':
-                value = value or None
-            setattr(instance, field, value)
-        instance.is_superuser = is_superuser
-        instance.is_staff = is_superuser
+        if 'email' in validated_data:
+            validated_data['email'] = validated_data['email'] or None
+        if 'is_superuser' in validated_data:
+            validated_data['is_staff'] = validated_data['is_superuser']
         if password:
             instance.set_password(password)
-            instance.require_reset = True
-        instance.save()
-        return instance
+            validated_data |= {'password': instance.password, 'require_reset': True}
+        return super().update(instance, validated_data)
 
 
 class SignupSerializer(serializers.ModelSerializer):
@@ -150,6 +168,16 @@ class CredentialResetSerializer(serializers.Serializer):
         password_validation.validate_password(value, user)
         return value
 
+    def validate(self, attrs):
+        # Otherwise the initial password would stay, and with it the reason for the reset.
+        user = self.context['request'].user
+        if user.require_reset and user.has_usable_password():
+            if 'password' not in attrs:
+                raise serializers.ValidationError({'password': 'A new password is required.'})
+            if user.check_password(attrs['password']):
+                raise serializers.ValidationError({'password': 'The new password must not be the current one.'})
+        return attrs
+
     def save(self, **kwargs):
         user = self.context['request'].user
         user.username = self.validated_data['username']
@@ -165,7 +193,20 @@ class CredentialResetSerializer(serializers.Serializer):
         return user
 
 
-class InstanceSettingsSerializer(serializers.ModelSerializer):
+class InstanceSettingsSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = InstanceSettings
-        fields = ('allow_email_login', 'qr_codes_include_url')
+        fields = ('allow_email_login', 'qr_codes_include_url', 'entry_history', 'history_keeps_names',
+            'history_keeps_attachment_names')
+
+    def update(self, instance, validated_data):
+        from inventory.history import forget_attachment_names, forget_names
+
+        kept_attachment_names = instance.history_keeps_attachment_names
+        with transaction.atomic():
+            instance = super().update(instance, validated_data)
+            if not instance.history_keeps_names:
+                forget_names()
+            if kept_attachment_names and not instance.history_keeps_attachment_names:
+                forget_attachment_names()
+        return instance

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { inventoryApi, type Box } from "@/utils/api/inventory"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
 
 /** Asks whether the contents of a box are deleted with it or move to its parent. Closed while box is null. */
 export function DeleteBoxDialog({ box, onClose, onDeleted }: {
@@ -25,7 +26,10 @@ export function DeleteBoxDialog({ box, onClose, onDeleted }: {
     setDeleting(true)
     setError("")
     try {
-      await inventoryApi.remove("boxes", box.uuid, { delete_contents: deleteContents })
+      const deleted = await deleteOrConfirm((confirmed) => (
+        inventoryApi.remove("boxes", box.uuid, { delete_contents: deleteContents, ...confirmed })
+      ))
+      if (!deleted) return
       close()
       await onDeleted()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))

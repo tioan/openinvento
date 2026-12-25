@@ -12,18 +12,23 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from inventory.models import Inventory
 from inventory.serializers import InventorySerializer
 from openinvento.api_errors import (
     ApiError,
     api_error,
+    field_error,
     invalid_parameter,
     required_parameter,
 )
 
+from .api_key_scopes import READ_WRITE, SCOPES, ApiKeyScope
 from .authentication import StandardOrAPIKeyAuthMixin
 from .models import CustomUser, InstanceSettings, Notification, UserAPIKey
 from .oidc import local_login_allowed, oidc_enabled
 from .permissions import IsInstanceAdmin
+from .profile_images import ProfileImages, remove_picture, set_picture
+from .roles import access_of
 from .serializers import (
     AdminUserSerializer,
     CredentialResetSerializer,
@@ -50,7 +55,7 @@ class SignupView(APIView):
             return Response(
                 {
                     'detail': 'Account created successfully',
-                    'user': UserSerializer(user).data
+                    'user': UserSerializer(user, context={'request': request}).data
                 },
                 status=status.HTTP_201_CREATED
             )
@@ -89,7 +94,7 @@ class LoginView(APIView):
             login(request, user)
             return Response({
                 'detail': 'Successfully logged in',
-                'user': UserSerializer(user).data
+                'user': UserSerializer(user, context={'request': request}).data
             })
         
         raise api_error(ApiError.INVALID_CREDENTIALS)
@@ -127,7 +132,7 @@ class CredentialResetView(APIView):
             update_session_auth_hash(request, user)
             return Response({
                 'detail': 'Credentials updated successfully',
-                'user': UserSerializer(user).data,
+                'user': UserSerializer(user, context={'request': request}).data,
             })
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -138,13 +143,14 @@ class UserListView(APIView):
 
     def get(self, request):
         users = CustomUser.objects.order_by('name', 'username')
-        return Response(AdminUserSerializer(users, many=True).data)
+        return Response(AdminUserSerializer(users, many=True, context={'request': request}).data)
 
     @transaction.atomic
     def post(self, request):
-        serializer = AdminUserSerializer(data=request.data)
+        serializer = AdminUserSerializer(data=request.data, context={'request': request})
         if serializer.is_valid():
-            return Response(AdminUserSerializer(serializer.save()).data, status=status.HTTP_201_CREATED)
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -156,13 +162,16 @@ class UserDetailView(APIView):
 
     def patch(self, request, user_uuid):
         user = get_object_or_404(CustomUser, uuid=user_uuid)
-        if user == request.user and request.data.get('is_superuser') is False:
-            raise api_error(ApiError.CANNOT_REMOVE_OWN_ADMIN)
-        if user.is_superuser and request.data.get('is_superuser') is False and not CustomUser.objects.filter(is_superuser=True).exclude(pk=user.pk).exists():
-            raise api_error(ApiError.LAST_ADMIN_REQUIRED)
-        serializer = AdminUserSerializer(user, data=request.data, partial=True)
+        serializer = AdminUserSerializer(user, data=request.data, partial=True, context={'request': request})
         if serializer.is_valid():
-            return Response(AdminUserSerializer(serializer.save()).data)
+            # The checked value, because the request may also say "false" or 0.
+            if user.is_superuser and serializer.validated_data.get('is_superuser') is False:
+                if user == request.user:
+                    raise api_error(ApiError.CANNOT_REMOVE_OWN_ADMIN)
+                if not CustomUser.objects.filter(is_superuser=True).exclude(pk=user.pk).exists():
+                    raise api_error(ApiError.LAST_ADMIN_REQUIRED)
+            serializer.save()
+            return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     @transaction.atomic
@@ -173,6 +182,15 @@ class UserDetailView(APIView):
         if user.is_superuser and not CustomUser.objects.filter(is_superuser=True).exclude(pk=user.pk).exists():
             raise api_error(ApiError.LAST_ADMIN_REQUIRED)
         user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UserImageView(APIView):
+    """Take down the picture of a user. Setting one for somebody else isn't possible."""
+    permission_classes = (IsInstanceAdmin,)
+
+    def delete(self, request, user_uuid):
+        remove_picture(get_object_or_404(CustomUser, uuid=user_uuid))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -190,6 +208,7 @@ class GetCSRFTokenView(APIView):
         return Response({'detail': 'CSRF cookie set'})
 
 class MeView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "read"
     permission_classes = (permissions.AllowAny,)
 
     def get(self, request):
@@ -198,8 +217,22 @@ class MeView(StandardOrAPIKeyAuthMixin, APIView):
         
         return Response({
             'authenticated': True,
-            'user': UserSerializer(request.user).data
+            'user': UserSerializer(request.user, context={'request': request}).data,
+            'inventories': [{'uuid': pk, **access} for pk, access in access_of(request.user).items()],
         })
+
+
+class MyImageView(APIView):
+    """The user's own picture. Like the name and the password, an API key can't change it."""
+    permission_classes = (permissions.IsAuthenticated,)
+
+    def put(self, request):
+        set_picture(request.user, request.data.get("image"))
+        return Response({"image": ProfileImages(request).address(request.user.pk)})
+
+    def delete(self, request):
+        remove_picture(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class SidebarView(APIView):
@@ -213,15 +246,19 @@ class SidebarView(APIView):
             except PackageNotFoundError:
                 app_version = '0.1.0'
 
-        inventories = request.user.inventories.all().order_by('name')
+        access = access_of(request.user)
+        inventories = Inventory.objects.filter(pk__in=access).order_by('name')
         return Response({
-            'user': {'name': request.user.name},
-            'inventories': InventorySerializer(inventories, many=True).data,
+            'user': {'name': request.user.name, 'image': ProfileImages(request).address(request.user.pk)},
+            'inventories': [
+                {**InventorySerializer(inventory).data, **access[inventory.pk]} for inventory in inventories
+            ],
             'version': app_version,
         })
 
 
 class NotificationListView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = "read"
     permission_classes = (permissions.IsAuthenticated,)
 
     def get(self, request):
@@ -230,6 +267,7 @@ class NotificationListView(StandardOrAPIKeyAuthMixin, APIView):
 
 
 class NotificationDetailView(StandardOrAPIKeyAuthMixin, APIView):
+    api_key_scope = READ_WRITE
     permission_classes = (permissions.IsAuthenticated,)
 
     def patch(self, request, notification_uuid):
@@ -245,6 +283,13 @@ class NotificationDetailView(StandardOrAPIKeyAuthMixin, APIView):
         return Response(NotificationSerializer(notification).data)
 
 
+def invalid_scope():
+    return api_error(
+        ApiError.INVALID_API_KEY_SCOPE,
+        fields={"scope": field_error(ApiError.INVALID_API_KEY_SCOPE)},
+    )
+
+
 class APIKeyListView(APIView):
     permission_classes = (permissions.IsAuthenticated,)
 
@@ -258,6 +303,7 @@ class APIKeyListView(APIView):
             "created": key.created,
             "expiry_date": key.expiry_date,
             "revoked": key.revoked,
+            "scope": key.scope,
         }
 
     def get(self, request):
@@ -270,7 +316,11 @@ class APIKeyListView(APIView):
             raise required_parameter("name")
         if len(name) > 50:
             raise invalid_parameter("name", max_length=50)
-        api_key, key = UserAPIKey.objects.create_key(name=name, user=request.user)
+        # Without a scope the key gets "write", so that scripts that create keys keep working.
+        scope = request.data.get("scope", ApiKeyScope.WRITE)
+        if scope not in SCOPES:
+            raise invalid_scope()
+        api_key, key = UserAPIKey.objects.create_key(name=name, user=request.user, scope=scope)
         return Response({**self.serialize(api_key), "key": key}, status=status.HTTP_201_CREATED)
 
 
@@ -281,13 +331,21 @@ class APIKeyDetailView(APIView):
         return get_object_or_404(UserAPIKey, prefix=key_id, user=request.user)
 
     def patch(self, request, key_id):
-        """ Update the name of an existing API key."""
+        """ Update the name and the scope of an existing API key."""
         api_key = self.get_key(request, key_id)
-        name = str(request.data.get("name", "")).strip()
-        if not name or len(name) > 50:
-            raise invalid_parameter("name", min_length=1, max_length=50)
-        api_key.name = name
-        api_key.save(update_fields=("name",))
+        changed = []
+        if "scope" in request.data:
+            if request.data["scope"] not in SCOPES:
+                raise invalid_scope()
+            api_key.scope = request.data["scope"]
+            changed.append("scope")
+        if "name" in request.data or not changed:
+            name = str(request.data.get("name", "")).strip()
+            if not name or len(name) > 50:
+                raise invalid_parameter("name", min_length=1, max_length=50)
+            api_key.name = name
+            changed.append("name")
+        api_key.save(update_fields=changed)
         return Response(APIKeyListView.serialize(api_key))
 
     def delete(self, request, key_id):

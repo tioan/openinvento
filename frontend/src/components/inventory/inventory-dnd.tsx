@@ -1,5 +1,6 @@
 import {
   DragDropProvider,
+  useDragDropManager,
   useDraggable,
   useDroppable,
   type DragEndEvent,
@@ -13,9 +14,13 @@ import { inventoryApi, type Article } from "@/utils/api/inventory"
 import type { InventoryDndItem, InventoryDndTarget } from "@/utils/inventory-move"
 import { moveInventoryItem } from "@/utils/inventory-move"
 import { isBoxWithin } from "@/utils/boxes"
+import { useCan } from "@/hooks/use-can"
+import { useIsSelecting } from "@/hooks/use-entry-selection"
 
 type InventoryDragData = {
   inventoryItem: InventoryDndItem
+  /** Can't be dragged at the moment. */
+  stays: boolean
 }
 
 type InventoryDropData = {
@@ -61,14 +66,24 @@ export function InventoryDraggable({
   item: InventoryDndItem
   children: ReactNode
 }) {
+  const canEdit = useCan("edit")
+  const isSelecting = useIsSelecting()
+  const manager = useDragDropManager()
   const { ref, isDragging } = useDraggable<InventoryDragData>({
     id: `item:${item.kind}:${item.id}`,
-    data: { inventoryItem: item },
+    // Not disabled while selecting: that would also mark the checkbox and everything else inside as disabled.
+    data: { inventoryItem: item, stays: isSelecting },
+    disabled: !canEdit,
   })
+
+  // A touch hold picks the entry up before it starts the selection.
+  useEffect(() => {
+    if (isSelecting && isDragging) void manager?.actions.stop({ canceled: true })
+  }, [isSelecting, isDragging, manager])
 
   return (
     <div
-      ref={ref}
+      ref={canEdit ? ref : undefined}
       data-inventory-item={`${item.kind}:${item.id}`}
       className={`relative${isDragging ? " opacity-50" : ""}`}
     >
@@ -128,6 +143,9 @@ export function InventoryDndProvider({
             })
           : sensor
       ))}
+      onBeforeDragStart={(event) => {
+        if ((event.operation.source?.data as InventoryDragData | undefined)?.stays) event.preventDefault()
+      }}
       onDragEnd={onDragEnd}
     >
       {children}
@@ -144,8 +162,8 @@ export function InventoryDndBoundary({ children }: { children: ReactNode }) {
   const [error, setError] = useState("")
 
   const load = useCallback(() => {
-    const scopedRoute = location.pathname.match(/^\/app\/(?:areas|boxes)\/([^/]+)\/?$/)
-    // Outside an area or box page there is nothing to drag. State is set only when the request settles.
+    const scopedRoute = location.pathname.match(/^\/app\/(?:areas|shelves|boxes)\/([^/]+)\/?$/)
+    // Outside the page of an area, a shelf or a box there is nothing to drag. State is set only when the request settles.
     const entriesRequest = scopedRoute ? inventoryApi.listEntries({ within: scopedRoute[1] }) : Promise.resolve([])
     return entriesRequest.then((entries) => {
       setShelves(entries.filter((entry) => entry.type === "shelf") as Shelf[])

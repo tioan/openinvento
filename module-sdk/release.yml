@@ -1,0 +1,106 @@
+# SPDX-FileCopyrightText: 2026 tioan
+# SPDX-License-Identifier: MIT
+#
+# Builds an external module. Copy this file to .github/workflows/ in the repository of the module, which looks like
+# module-sdk/example: the folder of the backend and frontend/ at the top.
+#
+# A pull request is only built. A tag like v1.2.0 also creates a release with the ZIP file and its hash. Whoever reviews
+# the module for a catalog builds it from the source too, with the same commit of OpenInvento, and compares the hash.
+name: Module
+
+on:
+  pull_request:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  OPENINVENTO_REPOSITORY: openinvento/openinvento
+  # The full commit of OpenInvento that builds the module. The hash depends on it, so a tag isn't enough.
+  OPENINVENTO_COMMIT: ""
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check the commit of OpenInvento
+        run: |
+          [[ "$OPENINVENTO_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Set OPENINVENTO_COMMIT to a full commit."; exit 1; }
+
+      - name: Get OpenInvento
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.OPENINVENTO_REPOSITORY }}
+          ref: ${{ env.OPENINVENTO_COMMIT }}
+          persist-credentials: false
+
+      # Below module-sdk/, because style sheets import ../../theme.css.
+      - name: Get the module
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: module-sdk/module
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          # A release must not contain what another run left in a cache.
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install the build tools of OpenInvento
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Install the packages of the module
+        if: hashFiles('module-sdk/module/pnpm-lock.yaml') != ''
+        working-directory: module-sdk/module
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-workspace
+
+      - name: Build
+        run: |
+          python3 module-sdk/pack.py module-sdk/module --out dist > result.txt
+          cat result.txt
+
+      - name: Compare the version with the tag
+        if: github.ref_type == 'tag'
+        run: |
+          ls dist/*-"${GITHUB_REF_NAME#v}".zip || { echo "::error::module.json has another version than the tag."; exit 1; }
+
+      - name: Show the hash
+        run: |
+          tail -n 1 result.txt > dist/hash.txt
+          { echo "Built with OpenInvento $OPENINVENTO_COMMIT:"; echo; echo "    $(cat dist/hash.txt)"; } | tee dist/notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: module
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Only this job may write, and it runs no code of the module or of its packages.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: module
+          path: dist
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/hash.txt --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file dist/notes.md --verify-tag

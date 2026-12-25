@@ -7,22 +7,77 @@ from types import SimpleNamespace
 from django.db import transaction
 from django.db.models import Q
 
+from account_auth.roles import may, require
+from inventory.deleting import delete_entries
+from inventory.entry_events import entry_changes_by
 from inventory.models import ArticleCategory, InventoryEntry, Tag
+from inventory.pieces import locked_entries
+from inventory.quick_changes import adjust_stock_as
+from inventory.search import search_entries
 from inventory.serializers import InventoryEntrySerializer
+
+# What the user needs for each tool, see account_auth/roles.py. One that is missing here needs admin and isn't offered.
+TOOL_ACTIONS = {
+    "search_entries": "read",
+    "list_contents": "read",
+    "list_categories": "read",
+    "list_tags": "read",
+    "get_entry": "read",
+    "create_entry": "edit",
+    "create_entries": "edit",
+    "update_entry": "edit",
+    # For taking pieces. What adding needs is checked in adjust_stock_as().
+    "change_stock": "take_stock",
+    "delete_entry": "delete",
+}
+# What a role without the tools can't do, in words for the model.
+CHANGES = {
+    "create_entry": "creating entries",
+    "update_entry": "changing or moving entries",
+    "change_stock": "taking pieces out of the stock or adding some",
+    "delete_entry": "deleting entries",
+}
+
+
+def offered_tools(inventory, user):
+    """The names of the tools that the role of the user allows at the moment."""
+    allowed = {action for action in set(TOOL_ACTIONS.values()) if may(user, inventory, action)}
+    return {name for name, action in TOOL_ACTIONS.items() if action in allowed}
+
+
+def missing_tools_note(inventory, user):
+    """What the system prompt has to say about tools the role doesn't offer, or an empty text.
+
+    Otherwise a model that is asked to create something looks for a tool that isn't there, and may not answer at all.
+    """
+    offered = offered_tools(inventory, user)
+    refused = [what for name, what in CHANGES.items() if name not in offered]
+    if not refused:
+        return ""
+    return (
+        f" The role of this user in the inventory does not allow: {'; '.join(refused)}. There are no tools for that, so do not "
+        "look for one. If the user asks for it, answer right away that their role in this inventory does not allow it."
+    )
+
+
+def tool_specs_for(inventory, user):
+    offered = offered_tools(inventory, user)
+    return [spec for spec in inventory_tool_specs() if spec["function"]["name"] in offered]
 
 
 def inventory_tool_specs():
     """JSON-schema representation required by OpenAI-compatible and Gemini APIs."""
     return [
-        {"type": "function", "function": {"name": "search_entries", "description": "Find entries or locations by name or description. Use this first to find a location, then call list_contents to see everything stored inside it.", "parameters": {"type": "object", "properties": {"query": {"type": "string"}, "entry_type": {"type": "string", "enum": ["", "area", "shelf", "box", "article"]}, "limit": {"type": "integer"}}}}},
+        {"type": "function", "function": {"name": "search_entries", "description": "Find entries or locations by words in their name, description, codes or text fields. All words have to match, in any order, so use few. The words are not looked up in tags and categories: filter by those with tags and category, with names from list_tags and list_categories, and leave query empty if there is nothing else to look for. Use this first to find a location, then call list_contents to see everything stored inside it.", "parameters": {"type": "object", "properties": {"query": {"type": "string"}, "entry_type": {"type": "string", "enum": ["", "area", "shelf", "box", "article"]}, "category": {"type": "string", "description": "Only articles of this category."}, "tags": {"type": "array", "items": {"type": "string"}, "description": "Only entries that have all of these tags."}, "limit": {"type": "integer"}}}}},
         {"type": "function", "function": {"name": "list_contents", "description": "List all nested entries inside an area, shelf, or box. Use the location UUID or printed identifier returned by search_entries. Returns up to the requested limit and reports whether results were truncated.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "limit": {"type": "integer"}}, "required": ["identifier"]}}},
         {"type": "function", "function": {"name": "list_categories", "description": "List categories in this inventory.", "parameters": {"type": "object", "properties": {}}}},
         {"type": "function", "function": {"name": "list_tags", "description": "List tags in this inventory.", "parameters": {"type": "object", "properties": {}}}},
         {"type": "function", "function": {"name": "get_entry", "description": "Get an entry by UUID or printed identifier.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}}, "required": ["identifier"]}}},
-        {"type": "function", "function": {"name": "create_entry", "description": "Create an area, shelf, box, or article.", "parameters": {"type": "object", "properties": {"name": {"type": "string"}, "entry_type": {"type": "string", "enum": ["area", "shelf", "box", "article"]}, "parent": {"type": "string"}, "description": {"type": "string"}, "quantity": {"type": "integer"}}, "required": ["name", "entry_type"]}}},
+        {"type": "function", "function": {"name": "create_entry", "description": "Create one area, shelf, box, or article. To put it into an existing location, find that location with search_entries first and pass it as parent.", "parameters": {"type": "object", "properties": {"name": {"type": "string"}, "entry_type": {"type": "string", "enum": ["area", "shelf", "box", "article"]}, "parent": {"type": "string", "description": "UUID or printed identifier of an existing location, as returned by search_entries."}, "description": {"type": "string"}, "quantity": {"type": "integer"}}, "required": ["name", "entry_type"]}}},
         _create_entries_tool_spec(),
-        {"type": "function", "function": {"name": "update_entry", "description": "Update an existing entry.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "name": {"type": "string"}, "parent": {"type": "string"}, "description": {"type": "string"}, "quantity": {"type": "integer"}, "stock_tracking": {"type": "boolean"}}, "required": ["identifier"]}}},
-        {"type": "function", "function": {"name": "delete_entry", "description": "Delete an entry and all descendants. Confirm with the user before calling.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}}, "required": ["identifier"]}}},
+        {"type": "function", "function": {"name": "update_entry", "description": "Update an existing entry.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "name": {"type": "string"}, "parent": {"type": "string", "description": "UUID or printed identifier of an existing location, as returned by search_entries."}, "description": {"type": "string"}, "quantity": {"type": "integer"}, "stock_tracking": {"type": "boolean"}}, "required": ["identifier"]}}},
+        {"type": "function", "function": {"name": "change_stock", "description": "Take pieces of an article out of the stock or add some. change is relative: -2 takes two, 3 adds three. Use this instead of update_entry when the user takes, uses, adds or refills something; use update_entry with quantity only for a counted total. Refused if there are not that many.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "change": {"type": "integer"}}, "required": ["identifier", "change"]}}},
+        {"type": "function", "function": {"name": "delete_entry", "description": "Delete an entry and all descendants. Confirm with the user before calling. Refused if something of it is lent out, reserved, returned with an open problem or held for buyers: then tell the user what the error names, and only call it again with include_busy after the user agreed to lose that too.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "include_busy": {"type": "boolean"}}, "required": ["identifier"]}}},
     ]
 
 
@@ -31,7 +86,7 @@ def _create_entries_tool_spec():
         "ref": {"type": "string"},
         "name": {"type": "string"},
         "entry_type": {"type": "string", "enum": ["area", "shelf", "box", "article"]},
-        "parent": {"type": "string"},
+        "parent": {"type": "string", "description": "UUID or printed identifier of an existing location, as returned by search_entries."},
         "parent_ref": {"type": "string"},
         "description": {"type": "string"},
         "quantity": {"type": "integer"},
@@ -68,6 +123,8 @@ def _create_entries_tool_spec():
 
 
 def execute_inventory_tool(inventory, user, name, arguments):
+    # Asked every time: a model can call what it wasn't offered, and the role can change during a chat.
+    require(user, inventory, TOOL_ACTIONS.get(name, "admin"))
     result = _execute_inventory_tool(inventory, user, name, arguments)
     # DRF UUID fields and Django values can remain Python objects in serializer data.
     # Both LLM function responses and MCP tool results require plain JSON values.
@@ -142,6 +199,24 @@ def _find_entry(entries, identifier):
     return result
 
 
+def _search_filters(inventory, args):
+    """The filters of search_entries. An unknown name is an error, so that a model doesn't report that nothing has it."""
+    category, tags = args.get("category") or "", args.get("tags") or []
+    if isinstance(tags, str):
+        tags = [tags]
+    if not isinstance(category, str) or not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+        raise ValueError("category must be a name and tags a list of names.")
+    wanted = {"category": [category] if category.strip() else [], "tag": [tag for tag in tags if tag.strip()]}
+    for name, model, tool in (("category", ArticleCategory, "list_categories"), ("tag", Tag, "list_tags")):
+        if not wanted[name]:
+            continue
+        known = {value.strip().lower() for value in model.objects.filter(inventory=inventory).values_list("name", flat=True)}
+        for value in wanted[name]:
+            if value.strip().lower() not in known:
+                raise ValueError(f"There is no {name} with this name: {value[:100]}. Call {tool} for the names.")
+    return wanted
+
+
 def _execute_inventory_tool(inventory, user, name, arguments):
     args = arguments if isinstance(arguments, dict) else {}
     entries = InventoryEntry.objects.filter(inventory=inventory)
@@ -151,14 +226,15 @@ def _execute_inventory_tool(inventory, user, name, arguments):
 
     context = {"request": SimpleNamespace(user=user, headers={})}
     if name == "search_entries":
-        results = entries
-        query = str(args.get("query", ""))[:255]
-        if query:
-            results = results.filter(Q(name__icontains=query) | Q(description__icontains=query))
+        query = str(args.get("query") or "")[:255]
         if args.get("entry_type"):
-            results = results.filter(type=args["entry_type"])
+            entries = entries.filter(type=args["entry_type"])
         limit = max(1, min(int(args.get("limit", 20)), 50))
-        return InventoryEntrySerializer(results[:limit], many=True, context=context).data
+        # The same search as on the search page.
+        found, _ = search_entries(entries, query, _search_filters(inventory, args))
+        by_id = entries.in_bulk(found[:limit])
+        results = [by_id[pk] for pk in found[:limit] if pk in by_id]
+        return InventoryEntrySerializer(results, many=True, context=context).data
     if name == "list_contents":
         location = find_entry(str(args.get("identifier", "")))
         if location.type not in ("area", "shelf", "box"):
@@ -195,7 +271,8 @@ def _execute_inventory_tool(inventory, user, name, arguments):
     if name == "delete_entry":
         item = find_entry(str(args.get("identifier", "")))
         item_name = item.name
-        item.delete()
+        with entry_changes_by(user):
+            delete_entries([item.pk], include_busy=args.get("include_busy") is True)
         return {"deleted": True, "name": item_name}
     if name == "update_entry":
         item = find_entry(str(args.get("identifier", "")))
@@ -204,7 +281,21 @@ def _execute_inventory_tool(inventory, user, name, arguments):
             data["parent"] = find_entry(str(data["parent"])).uuid if data["parent"] else None
         serializer = InventoryEntrySerializer(item, data=data, partial=True, context=context)
         serializer.is_valid(raise_exception=True)
+        if serializer.validated_data.get("inventory", inventory) != inventory:
+            # As in the view: for the members here, it is as if the entry was deleted.
+            require(user, inventory, "delete")
         return InventoryEntrySerializer(serializer.save(), context=context).data
+    if name == "change_stock":
+        item = find_entry(str(args.get("identifier", "")))
+        change = args.get("change")
+        # Gemini sends whole numbers as floats.
+        if isinstance(change, bool) or not isinstance(change, (int, float)) or change != int(change):
+            raise ValueError("change must be a whole number.")
+        with entry_changes_by(user), locked_entries([item.pk]) as locked:
+            if item.pk not in locked:
+                raise ValueError("The entry no longer exists.")
+            adjust_stock_as(user, locked[item.pk], int(change))
+        return InventoryEntrySerializer(entries.get(pk=item.pk), context=context).data
     if name == "create_entry":
         data = {**args, "inventory": str(inventory.uuid)}
         data["type"] = data.pop("entry_type", "")

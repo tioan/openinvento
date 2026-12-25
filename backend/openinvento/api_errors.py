@@ -43,6 +43,19 @@ class ApiError(Enum):
     LAST_ADMIN_REQUIRED = (400, "The instance must keep at least one administrator.")
     INVALID_MODULE_LIST = (400, "Provide a list of module names.")
     MODULE_UNAVAILABLE = (400, "One or more modules are unavailable.")
+    MODULE_INCOMPATIBLE = (400, "One or more modules don't fit this version of OpenInvento.")
+    MODULE_CATALOG_NOT_CONFIGURED = (404, "This instance has no module catalog.")
+    MODULE_CATALOG_INVALID = (502, "The module catalog can't be trusted.")
+    MODULE_CATALOG_OUTDATED = (502, "The module catalog is older than the one seen before.")
+    MODULE_DOWNLOAD_FAILED = (502, "The module catalog or a module could not be downloaded.")
+    MODULE_PACKAGE_INVALID = (400, "The file of the module can't be installed.")
+    MODULE_NOT_IN_CATALOG = (404, "The catalog doesn't have this version.")
+    MODULE_OLDER_VERSION = (400, "A newer version of the module is installed.")
+    MODULE_TRIAL_FAILED = (400, "The module doesn't run on this instance.")
+    MODULE_BUSY = (409, "Another module is being installed.")
+    MODULE_RESTART_UNAVAILABLE = (409, "OpenInvento can't restart itself here. Restart it yourself.")
+    MODULE_STILL_ENABLED = (400, "Disable the module first.")
+    MODULE_NOT_LOADED = (400, "The data can only be deleted while the module is loaded.")
     RELEASE_INFO_UNAVAILABLE = (503, "Could not fetch release information.")
 
     # Requests of the inventory API
@@ -69,14 +82,188 @@ class ApiError(Enum):
     LABEL_NOT_PRINTABLE = (400, "The label cannot be printed.")
     LABEL_NAME_UNPRINTABLE = (400, "The label font cannot print some characters of the name.")
 
+    # API keys
+    INVALID_API_KEY_SCOPE = (400, "The scope must be one of: read, write, admin.")
+    API_KEY_SCOPE_INSUFFICIENT = (403, "The scope of this API key does not allow the request.")
+
+    # Roles of the members of an inventory
+    ROLE_INSUFFICIENT = (403, "Your role in this inventory does not allow this.")
+    LAST_INVENTORY_ADMIN = (400, "The inventory must keep at least one administrator while it has other members.")
+    INVENTORY_HAS_ADMIN = (409, "This inventory has an administrator.")
+
+    # Pieces with their own serial number
+    PIECE_NOT_FOUND = (400, "This article has no such piece.")
+    PIECE_ALREADY_GONE = (400, "This piece is no longer in stock already.")
+    PIECE_ALREADY_IN_STOCK = (400, "This piece is in stock already.")
+    PIECE_INCOMPLETE = (400, "A piece needs a serial number or a note.")
+    PIECES_ONLY_FOR_ARTICLES = (400, "Only articles can have pieces.")
+    MORE_PIECES_THAN_STOCK = (400, "There would be more pieces than the article has in stock.")
+    SERIAL_NUMBER_EXISTS = (400, "This article already has a piece with this serial number.")
+    SERIAL_NUMBER_TOO_LONG = (400, "The serial number in the category field is too long for a piece. Shorten it first.")
+    SERIAL_NUMBER_IN_FIELD = (400, "The article has a serial number in its category field, which has to be taken over.")
+    SERIAL_NUMBER_IN_PIECES = (400, "The serial numbers of this article belong to its pieces.")
+
+    # Taking, adding and moving after a scan
+    STOCK_ONLY_FOR_ARTICLES = (400, "Only articles have a stock.")
+    NOT_ENOUGH_STOCK = (409, "There are not that many in stock.")
+    PARENT_NOT_ALLOWED = (400, "This entry can't be put there.")
+    ENTRIES_NOT_ALLOWED_THERE = (400, "Some of the entries can't be put there.")
+    ENTRIES_WITHOUT_FIELD = (400, "Some of the entries don't have this field.")
+    ENTRIES_OF_SEVERAL_INVENTORIES = (400, "All entries have to be in the same inventory.")
+    ENTRY_MOVED_MEANWHILE = (409, "The entry is somewhere else by now.")
+
+    # Copies and templates
+    TOO_MANY_NEW_ENTRIES = (400, "That would create too many entries at once.")
+    TEMPLATE_NAME_TAKEN = (400, "This inventory already has a template with this name.")
+
     # Inventories and uploads
     INVITES_DISABLED = (403, "Inventory user invites are disabled.")
     MANAGED_MEMBERS_FORBIDDEN = (403, "Members of this inventory are managed by single sign-on.")
+    MANAGED_ROLE_FORBIDDEN = (403, "The role of this member comes from a single sign-on group.")
     FILE_TOO_LARGE = (400, "The file is too large.")
+    # With the names in params["uses"], see inventory/deleting.py.
+    ENTRIES_CHANGED_MEANWHILE = (409, "Something was put there or taken away in the meantime. Nothing was deleted.")
+    ENTRIES_IN_USE = (409, "Nothing was deleted, because this is still in use.")
+    ENTRY_IN_USE_CANT_MOVE = (409, "This can't move to another inventory, because it is still in use.")
+    ENTRIES_IDENTIFIER_TAKEN = (409, "The other inventory has entries with the same identifiers already.")
+    # With what it is in params["lost"], see inventory/bulk_inventory.py.
+    ENTRIES_WOULD_LOSE_VALUES = (409, "Some values have no place in the other inventory and would be lost.")
+
+    # Loans and reservations
+    ENTRY_NOT_AVAILABLE = (409, "The item is not available in this period.")
+    ENTRIES_NOT_AVAILABLE = (409, "Some of the items are not available in this period.")
+    ENTRY_RESERVED = (409, "The item is reserved in this period.")
+    RESERVATION_NOT_DUE = (409, "The reservation has not started yet.")
+    RESERVATION_CLOSED = (409, "The reservation was cancelled, already lent out or is over.")
+    KIT_ITEM_NOT_AVAILABLE = (409, "An item of the kit is not available in this period.")
+    KIT_EMPTY = (409, "The kit has no items.")
+    ENTRY_HELD = (409, "The item was returned with a problem that is not resolved yet.")
+    ENTRY_HELD_FOR_BUYER = (409, "The item is held for a buyer.")
+    LOAN_HAS_PROBLEM = (409, "The loan has a problem that is not resolved yet.")
+    CHECKLIST_INCOMPLETE = (409, "Required items of the checklist are open.")
+    CHECKLIST_CHANGED = (409, "The checklist was changed in the meantime.")
+    CHECKLIST_EXISTS = (409, "There already is a checklist for this.")
+    LOAN_ENTRY_FIXED = (409, "The item of this loan can't be changed because of a checklist or a return note.")
+    LOAN_NOT_RETURNED = (409, "The loan is not returned yet.")
+    LOAN_TOO_MANY_PHOTOS = (409, "The loan has the highest number of photos already.")
+    LOAN_REQUESTS_DISABLED = (409, "Members can't ask for something in this inventory.")
+    LOAN_REQUESTS_FULL = (409, "You have too many open requests in this inventory.")
+    LOAN_REQUEST_CLOSED = (409, "The request was already decided or its days are over.")
+    LOAN_REQUEST_ALL_OR_NOTHING = (409, "The member needs everything together.")
+    LOAN_REQUEST_NOT_BOOKABLE = (409, "Something in the request is no longer in this inventory.")
 
     # Targets of outgoing requests
     TARGET_NOT_ALLOWED = (400, "The target address is not allowed.")
     TARGET_UNRESOLVABLE = (400, "The host name of the target cannot be resolved.")
+
+    # Collections module
+    COLLECTION_OWNER_ONLY = (403, "Only the owner of the collection can do this.")
+    COLLECTION_READ_ONLY = (
+        403,
+        "Only the owner can change this collection. Without an owner, a member has to take it over first.",
+    )
+    COLLECTION_ENTRY_NOT_FOUND = (400, "One of the entries doesn't exist or isn't accessible.")
+    COLLECTION_KIT_NOT_FOUND = (400, "One of the kits doesn't exist, is empty or belongs to another inventory.")
+    COLLECTION_ENTRY_WRONG_INVENTORY = (400, "Entries must belong to the collection's inventory.")
+    COLLECTION_ENTRY_TYPE = (400, "Only articles and boxes can be in a collection.")
+    COLLECTION_OWNER_NOT_MEMBER = (400, "The new owner must be a member of the inventory.")
+    COLLECTION_HAS_OWNER = (409, "The collection already has an owner.")
+    COLLECTION_DECIDERS_ONLY = (403, "Only the people who decide on requests can do this.")
+    COLLECTION_REQUESTS_UNAVAILABLE = (409, "Requests need a public collection and the loans module.")
+    COLLECTION_REQUESTS_FULL = (409, "This collection can't take any more requests at the moment.")
+    COLLECTION_REQUEST_PERIOD_TAKEN = (409, "Not free in this period.")
+    COLLECTION_REQUEST_ALL_OR_NOTHING = (409, "The visitor needs everything together.")
+    COLLECTION_REQUEST_CLOSED = (409, "The request was already decided or is over.")
+    COLLECTION_REQUEST_NOT_BOOKABLE = (409, "The entry is no longer in the inventory, or the loans module is disabled.")
+    COLLECTION_REQUEST_NOT_FINISHED = (409, "Only finished requests can be deleted.")
+    COLLECTION_PARENT_WRONG_INVENTORY = (400, "A collection can only be part of one from the same inventory.")
+    COLLECTION_PARENT_READ_ONLY = (403, "You can't change the collection that this one should be part of.")
+    COLLECTION_PARENT_LOOP = (400, "A collection can't be part of itself or of a collection below it.")
+    COLLECTION_TOO_DEEP = (400, "Collections can be nested at most 5 levels deep.")
+    COLLECTION_TAG_WRONG_INVENTORY = (400, "The tags of the rule must belong to the collection's inventory.")
+    COLLECTION_ENTRIES_BY_RULE = (409, "Some of the entries are in the collection because of their tags.")
+    COLLECTION_ENTRY_BY_RULE = (409, "The entry is in the collection because of its tag. Remove the tag from the entry instead.")
+
+    # Sales module
+    SALES_ARTICLES_ONLY = (400, "Only articles can be for sale.")
+    SALES_CURRENCY_REQUIRED = (400, "Choose a currency for the prices of this inventory first.")
+    SALES_NOT_OFFERED = (409, "This article is not for sale.")
+    SALES_NOT_ENOUGH_PIECES = (409, "Not that many pieces are for sale.")
+    SALES_PIECES_LENT_OUT = (409, "Some of these pieces are lent out or reserved.")
+    SALES_PIECES_HELD = (409, "Some of these pieces are held for someone else.")
+    SALES_TOO_MANY_PIECES_CHOSEN = (400, "More recorded pieces were chosen than sold.")
+    SALES_OFFER_HAS_HOLDS = (409, "Some of it is still held for buyers.")
+    SALES_ONLY_IN_KITS = (409, "This article is only for sale as part of a kit.")
+    SALES_OWNER_ONLY = (403, "Only the owner of the sales page can do this.")
+    SALES_MEMBERS_CANT_OFFER = (403, "Only the owner of the sales page offers and sells here.")
+    SALES_HAS_OWNER = (409, "The sales page has an owner, or never had one.")
+    SALES_OWNER_NOT_MEMBER = (400, "The new owner of the sales page must be a member of the inventory.")
+    SALES_DECIDERS_ONLY = (403, "You can't see or answer the requests of buyers.")
+    SALES_REQUESTS_UNAVAILABLE = (409, "Requests need a public sales page.")
+    SALES_REQUESTS_FULL = (409, "This page can't take any more requests at the moment.")
+    SALES_REQUEST_OFFER_GONE = (409, "Some of it is no longer for sale.")
+    SALES_AMOUNT_REQUIRED = (400, "Name an amount for everything without a price.")
+    SALES_REQUEST_ALL_OR_NOTHING = (409, "The buyer needs everything together.")
+    SALES_REQUEST_CLOSED = (409, "The request was already answered or has expired.")
+    SALES_REQUEST_NOT_AVAILABLE = (409, "Not everything can be held for this buyer.")
+    SALES_REQUEST_NOT_FINISHED = (409, "Only a finished request of a buyer can be deleted.")
+    SALES_COSTS_HIDDEN = (403, "You can't see what things had cost in this inventory.")
+    SALES_COST_ARTICLE_GONE = (409, "The article is no longer in this inventory, so its cost can't be calculated again.")
+    SALES_KIT_HAS_BOX = (400, "A kit with a box in it can't be for sale.")
+
+    # Purchases module
+    PURCHASES_ACCESS_REQUIRED = (403, "You can't see the purchases of this inventory.")
+    PURCHASES_RECORD_REQUIRED = (403, "You can't record or change purchases of this inventory.")
+    PURCHASES_OWNER_REQUIRED = (403, "Only the owner of the purchases can do this.")
+    PURCHASES_ALREADY_SET_UP = (409, "Someone else has set up purchases for this inventory already.")
+    PURCHASES_CANNOT_TAKE_OVER = (409, "The purchases of this inventory have an owner.")
+    PURCHASES_ARTICLE_UNAVAILABLE = (400, "An article isn't in this inventory any more.")
+    PURCHASES_DISCOUNT_TOO_HIGH = (400, "The discount is higher than the prices and the postage together.")
+    PURCHASES_RETURN_TOO_MANY = (400, "More pieces than this purchase still has can't be returned.")
+    PURCHASES_REFUND_TOO_HIGH = (400, "The refunds are higher than the total of the purchase.")
+    PURCHASES_PIECES_TAKEN = (409, "Some of these pieces are lent out, reserved or held for a buyer.")
+    PURCHASES_TOO_MANY_PIECES = (400, "These are more recorded pieces than the number they belong to.")
+    PURCHASES_PIECE_LISTED = (400, "This piece is in the purchase already.")
+    PURCHASES_PIECE_RETURNED = (400, "This piece was returned to the shop. Delete the return first.")
+    PURCHASES_PIECE_DISPOSED = (400, "This piece is in another disposal already.")
+    PURCHASES_PIECE_SOLD = (400, "This piece was sold. Undo the sale first.")
+    PURCHASES_ARTICLE_GONE = (409, "The article isn't in this inventory any more.")
+    PURCHASES_CANCELLED = (409, "This purchase is cancelled and can't be changed any more.")
+    PURCHASES_CANCEL_INSTEAD = (409, "A commercial purchase can't be deleted. Cancel it instead.")
+    PURCHASES_NOT_COMMERCIAL = (409, "This is only for purchases of a commercial inventory.")
+    PURCHASES_RECEIPT_KEPT = (409, "A receipt of a commercial purchase can't be deleted. Mark it as replaced instead.")
+    PURCHASES_INVENTORY_KEPT = (
+        409,
+        "This inventory has commercial purchases, so it can't be deleted. Their owner can switch the purchases to private first.",
+    )
+
+    # Stocktake module
+    STOCKTAKE_FINISHED = (409, "This stocktake is finished.")
+    STOCKTAKE_OVERLAPS = (409, "Another stocktake is running for this place or a part of it.")
+    STOCKTAKE_ENTRY_NOT_FOUND = (400, "This isn't in the inventory of the stocktake.")
+    STOCKTAKE_UNDO_FIRST = (409, "It was moved, counted or marked as lost. Undo that first.")
+    STOCKTAKE_LOSS_RECORDED = (409, "Only somebody who may record losses can take this one back.")
+    STOCKTAKE_COUNTED_MEANWHILE = (409, "Somebody else has counted this meanwhile.")
+    STOCKTAKE_STOCK_CHANGED = (409, "The stock has changed meanwhile.")
+
+    # Notifications outside the app
+    EMAIL_NOT_CONFIGURED = (400, "This instance has no mail server.")
+    ACCOUNT_WITHOUT_EMAIL = (400, "Your account has no email address.")
+    CHANNEL_EXISTS = (400, "You already get notifications by email.")
+    UNKNOWN_SERVICE = (400, "This is not the URL of a supported service.")
+    SENDER_NOT_RUNNING = (503, "Nothing is sent at the moment, because the task scheduler isn't running.")
+    TOO_MANY_TESTS = (429, "Wait a minute before the next test.")
+    INVALID_WEBHOOK_URL = (400, "Enter an address that starts with https:// or http://.")
+    TOO_MANY_WEBHOOKS = (400, "You can't add more webhooks to this inventory.")
+    TOO_MANY_CHANNELS = (400, "You can't add more channels.")
+    OWN_TARGETS_DISABLED = (403, "Adding services and webhooks is switched off on this instance.")
+
+    # Label printers module
+    PRINTING_NOT_RUNNING = (503, "Nothing is printed at the moment, because the task scheduler isn't running.")
+    PRINTER_QUEUE_FULL = (409, "Too many print jobs are waiting for this printer.")
+    PRINTER_ADDRESS_REFUSED = (400, "Printers need an address in the own network, without a port.")
+    PRINT_JOB_NOT_WAITING = (409, "This print job doesn't wait any more.")
+    PRINT_JOB_RUNNING = (409, "This print job isn't finished yet.")
 
     def __init__(self, status, detail):
         self.status = status

@@ -1,0 +1,5 @@
+{
+  "name": "Purchases",
+  "description": "Records what was bought, where and for how much, with receipts. Only members who are allowed to can see it.",
+  "uses": ["entry-card", "dashboard-card", "page", "setting-page"]
+}

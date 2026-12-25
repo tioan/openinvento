@@ -1,14 +1,30 @@
 import re
 import uuid
-from urllib.parse import urlsplit
+from collections.abc import Mapping
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from rest_framework import serializers
+from rest_framework.exceptions import NotFound
+from rest_framework.fields import get_error_detail
 from rest_framework.reverse import reverse
 
+from account_auth.role_views import declared_action
+from account_auth.roles import inventories_for, require
+from openinvento.api_errors import ApiError, api_error, field_error
+from openinvento.changed_fields import ChangedFieldsMixin, save_changed
+
 from .barcodes import BarcodeKind, detect_kind, is_valid, normalize
+from .deleting import require_unused
+from .duplicate import CONTENTS_CHOICES, MAX_COPIES, NO_CONTENTS
+from .entry_events import (
+    entry_changes_by,
+    publish_entry_created,
+    track_entry_changes,
+)
 from .models import (
     CATEGORY_PREFIX_MAX_LENGTH,
     CODE_CHARACTERS,
@@ -17,14 +33,29 @@ from .models import (
     ArticleFieldValue,
     Barcode,
     CategoryField,
+    EntryPhoto,
+    EntryTemplate,
     Inventory,
     InventoryEntry,
     InventoryEntryType,
+    Piece,
+    SavedFilter,
     Tag,
+    clean_attachment_name,
+    prepare_image,
 )
+from .pieces import (
+    MAX_PIECES_PER_REQUEST,
+    SERIAL_NUMBER_KEY,
+    change_stock,
+    locked_entries,
+)
+from .stock import is_low_stock
+from .stored_files import copy_main_photo, files_deleted_on_error
+from .templates import fill_in
 
 
-def _trusted_media_url(request, media_path):
+def trusted_media_url(request, media_path):
     configured_origins = set(getattr(settings, "APP_URLS", []))
     if getattr(settings, "APP_URL", ""):
         configured_origins.add(settings.APP_URL)
@@ -35,7 +66,30 @@ def _trusted_media_url(request, media_path):
     return media_path
 
 
-class InventorySerializer(serializers.ModelSerializer):
+class InventoryField(serializers.PrimaryKeyRelatedField):
+    """The inventory something is created in or moves to. The role of the user has to allow what the view declares.
+
+    Without a view, as in the tools of the AI chat, it has to allow editing.
+    """
+
+    def __init__(self, **kwargs):
+        super().__init__(queryset=Inventory.objects.none(), **kwargs)
+
+    def get_queryset(self):
+        request = self.context.get("request")
+        return inventories_for(request.user) if request and request.user.is_authenticated else Inventory.objects.none()
+
+    def to_internal_value(self, data):
+        inventory = super().to_internal_value(data)
+        view, request = self.context.get("view"), self.context["request"]
+        require(
+            request.user, inventory,
+            declared_action(view, request.method, getattr(view, "action", None)) if view else "edit",
+        )
+        return inventory
+
+
+class InventorySerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     # Members come from the OpenID provider; the members page shows a hint instead of invite/remove.
     oidc_managed = serializers.BooleanField(read_only=True)
 
@@ -77,11 +131,12 @@ class ProtectedImageField(serializers.ImageField):
         if not value:
             return None
         media_path = reverse("media", kwargs={"path": value.name})
-        return _trusted_media_url(self.context.get("request"), media_path)
+        return trusted_media_url(self.context.get("request"), media_path)
 
 
 class InventoryEntrySerializer(serializers.ModelSerializer):
     """ Serializer for InventoryEntry model, including validation for parent-child relationships and field values. """
+    inventory = InventoryField()
     type = serializers.ChoiceField(choices=InventoryEntryType.choices)
     parent = serializers.PrimaryKeyRelatedField(queryset=InventoryEntry.objects.none(), required=False, allow_null=True)
     category = serializers.PrimaryKeyRelatedField(queryset=ArticleCategory.objects.none(), required=False, allow_null=True)
@@ -96,34 +151,51 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     # Replaces all barcodes of the entry: [{"kind": "ean" | "isbn" | "pzn" | "other" | "", "value": "..."}].
     # An empty kind is detected from the value.
     barcodes_input = serializers.JSONField(required=False, write_only=True, source="_barcodes")
+    # Pieces that are gone with this change of the quantity, as a list of their UUIDs. Both are saved together.
+    gone_pieces = serializers.JSONField(required=False, write_only=True, source="_gone_pieces")
+    # Only for a new entry: whatever the request doesn't send comes from this template (templates.py).
+    template = serializers.PrimaryKeyRelatedField(
+        queryset=EntryTemplate.objects.none(), required=False, allow_null=True, write_only=True,
+    )
     # The fixed code on printed labels, or null until the entry is first printed with it.
     label_code = serializers.SerializerMethodField()
+    # Whether an article with stock tracking has no more than its minimum quantity left. Read only.
+    low_stock = serializers.SerializerMethodField()
 
     class Meta:
         model = InventoryEntry
-        fields = ("uuid", "identifier", "label_code", "inventory", "created_at", "updated_at", "name", "type", "parent",
+        fields = ("uuid", "identifier", "label_code", "low_stock", "inventory", "created_at", "updated_at", "name", "type", "parent",
                   "description", "quantity", "stock_tracking", "image", "icon", "category", "field_values", "field_values_input",
-                  "category_fields", "barcodes", "barcodes_input", "field_values_remove_input", "tags", "tag_details")
+                  "category_fields", "barcodes", "barcodes_input", "field_values_remove_input", "gone_pieces", "tags", "tag_details", "template")
         read_only_fields = ("uuid", "created_at", "updated_at")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         request = self.context.get("request")
-        inventories = request.user.inventories.all() if request and request.user.is_authenticated else Inventory.objects.none()
-        self.fields["inventory"].queryset = inventories
+        inventories = inventories_for(request.user) if request and request.user.is_authenticated else Inventory.objects.none()
         self.fields["parent"].queryset = InventoryEntry.objects.filter(inventory__in=inventories)
         self.fields["category"].queryset = ArticleCategory.objects.filter(inventory__in=inventories)
+        self.fields["template"].queryset = EntryTemplate.objects.filter(inventory__in=inventories)
+
+    def to_internal_value(self, data):
+        if self.instance is None and isinstance(data, Mapping):
+            self.fields["name"].required = not data.get("template")
+        attrs = super().to_internal_value(data)
+        template = attrs.pop("template", None)
+        if template is not None:
+            if self.instance is not None:
+                raise serializers.ValidationError({"template": "Only a new entry can start with a template."})
+            fill_in(attrs, template, data)
+        return attrs
 
     def validate(self, attrs):
-        """Validate the inventory entry, ensuring that the parent and type are consistent with the inventory and that field values are valid for articles."""
+        """Validate the inventory entry, ensuring that the parent and type are consistent with the inventory and that field values are valid."""
         if self.instance is not None: # self.instance is the current db object
             if "type" in attrs and attrs["type"] != self.instance.type:
                 raise serializers.ValidationError({"type": "The entry type cannot be changed."})
-            if "inventory" in attrs and attrs["inventory"].pk != self.instance.inventory_id:
-                if self.instance.children.exists():
-                    raise serializers.ValidationError({"inventory": "Entries with children cannot change inventory."})
-                if self.instance.field_values.exists():
-                    raise serializers.ValidationError({"inventory": "Entries with field values cannot change inventory."})
+            # Remembered for update(), because the candidate below is the instance itself.
+            self._checked_inventory_id = self.instance.inventory_id
+            self._require_movable(self.instance, attrs)
         inventory = attrs.get("inventory", getattr(self.instance, "inventory", None))
         if inventory is None:
             raise serializers.ValidationError({"inventory": "Inventory is required."})
@@ -172,8 +244,6 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"field_values_input": "Expected a JSON list."})
             if fields_to_remove is not None and not isinstance(fields_to_remove, list):
                 raise serializers.ValidationError({"field_values_remove_input": "Expected a JSON list."})
-            if entry_type_key != "article":
-                raise serializers.ValidationError({"field_values_input": "Only articles can have field values."})
             fields = {str(field.pk): field for field in CategoryField.objects.filter(inventory=inventory)}
             seen_fields = set()
             for value in values or []:
@@ -187,6 +257,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
                 if not isinstance(notify, bool) or (notify and field.field_type != "date"):
                     raise serializers.ValidationError({"field_values_input": "Invalid date notification setting."})
                 seen_fields.add(field_id)
+                self._refuse_serial_number_next_to_pieces(field, value.get("value"))
             for field_id in fields_to_remove or []:
                 field_id = str(field_id)
                 if field_id not in fields or field_id in seen_fields:
@@ -195,8 +266,40 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
 
         if attrs.get("_barcodes") is not None:
             attrs["_barcodes"] = self._clean_barcodes(attrs["_barcodes"])
+        if "_gone_pieces" in attrs:
+            attrs["_gone_pieces"] = self._clean_gone_pieces(attrs["_gone_pieces"])
 
         return attrs
+
+    @staticmethod
+    def _require_movable(entry, attrs):
+        if "inventory" not in attrs or attrs["inventory"].pk == entry.inventory_id:
+            return
+        if entry.children.exists():
+            raise serializers.ValidationError({"inventory": "Entries with children cannot change inventory."})
+        if entry.field_values.exists():
+            raise serializers.ValidationError({"inventory": "Entries with field values cannot change inventory."})
+
+    def _clean_gone_pieces(self, values):
+        if self.instance is None:
+            raise serializers.ValidationError({"gone_pieces": "A new article has no pieces yet."})
+        if not isinstance(values, list):
+            raise serializers.ValidationError({"gone_pieces": "Expected a JSON list of piece UUIDs."})
+        try:
+            return [uuid.UUID(str(value)) for value in values]
+        except ValueError as exc:
+            raise serializers.ValidationError({"gone_pieces": "Each piece must be a valid UUID."}) from exc
+
+    def _refuse_serial_number_next_to_pieces(self, field, value):
+        """An article with pieces has its serial numbers there. A value that is stored already is no new one."""
+        if field.key != SERIAL_NUMBER_KEY or value in (None, "") or self.instance is None:
+            return
+        if not self.instance.pieces.exists() or self.instance.field_values.filter(field=field, value=value).exists():
+            return
+        raise api_error(
+            ApiError.SERIAL_NUMBER_IN_PIECES,
+            fields={"field_values_input": field_error(ApiError.SERIAL_NUMBER_IN_PIECES)},
+        )
 
     @staticmethod
     def _clean_barcodes(values):
@@ -228,6 +331,9 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         except ObjectDoesNotExist:
             return None
 
+    def get_low_stock(self, obj):
+        return is_low_stock(obj)
+
     def get_barcodes(self, obj):
         return [{"kind": barcode.kind, "value": barcode.value} for barcode in obj.barcodes.all()]
 
@@ -237,11 +343,9 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     def get_field_values(self, obj):
         return [{"field": str(row.field_id), "key": row.field.key, "value": row.value,
                  "notify_on_date": row.notify_on_date}
-                for row in obj.field_values.all()] if obj.type == "article" else []
+                for row in obj.field_values.all()]
 
     def get_category_fields(self, obj):
-        if obj.type != "article":
-            return []
         fields = getattr(obj.inventory, "_category_fields", None)
         if fields is None:
             fields = CategoryField.objects.filter(inventory=obj.inventory)
@@ -253,32 +357,90 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         return CategoryFieldSerializer(fields, many=True).data
 
     def create(self, validated_data):
-        """Save field values for an article entry. This method is called during create operations."""
+        """Save field values for an entry. This method is called during create operations."""
         values = validated_data.pop("_field_values", None)
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
         tags = validated_data.pop("tags", None)
-        entry = super().create(validated_data)
-        if tags is not None:
-            entry.tags.set(tags)
-        self._save_field_values(entry, values)
-        self._remove_field_values(entry, fields_to_remove)
-        self._save_barcodes(entry, barcodes)
+        photo_of = validated_data.pop("_photo_of", None)
+        self._prepare_image(validated_data)
+        with files_deleted_on_error() as stored_files, transaction.atomic(), entry_changes_by(self._user()):
+            entry = super().create(validated_data)
+            self._save_related(entry, tags, values, fields_to_remove, barcodes)
+            if photo_of is not None:
+                copy_main_photo(photo_of, entry, stored_files)
+            publish_entry_created(entry)
         return entry
 
     def update(self, instance, validated_data):
-        """Save field values for an article entry. This method is called during update operations."""
+        """Write what was submitted, and nothing else, to the entry as it is stored now.
+
+        The instance was loaded before the lock, so something can have changed since, like the stock by a sale. If two
+        requests change the same field, the later one wins. That goes for the quantity too: it is what somebody has
+        counted, so it isn't added to a sale at the same moment, and the history shows both changes. A change by some
+        pieces goes through quick_changes.py. Tags and barcodes are lists that are replaced as a whole, field values
+        are changed one by one.
+        """
         values = validated_data.pop("_field_values", None)
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
         tags = validated_data.pop("tags", None)
-        entry = super().update(instance, validated_data)
+        gone_pieces = validated_data.pop("_gone_pieces", None)
+        compared = {
+            "tags": tags is not None,
+            "barcodes": barcodes is not None,
+            "field_values": values is not None or fields_to_remove is not None,
+            "pieces": bool(gone_pieces),
+        }
+        self._prepare_image(validated_data)
+        with entry_changes_by(self._user()), locked_entries([instance.pk]) as locked:
+            entry = locked.get(instance.pk)
+            if entry is None:
+                raise NotFound
+            if entry.inventory_id != self._checked_inventory_id:
+                # The role, the tags and the fields were checked for the inventory it was in before.
+                raise api_error(ApiError.ENTRY_MOVED_MEANWHILE)
+            self._require_movable(entry, validated_data)
+            if validated_data.get("inventory", entry.inventory) != entry.inventory:
+                require_unused([entry.pk], ApiError.ENTRY_IN_USE_CANT_MOVE)
+            with track_entry_changes(entry, [name for name, given in compared.items() if given]):
+                if gone_pieces:
+                    change_stock(entry, gone=gone_pieces)
+                self._save_columns(entry, validated_data)
+                self._save_related(entry, tags, values, fields_to_remove, barcodes)
+        return entry
+
+    def _save_columns(self, entry, values):
+        for name, value in values.items():
+            field = entry._meta.get_field(name)
+            if field.is_relation and value is not None:
+                # Read again as well: the new parent can have moved or be gone since it was checked.
+                pk, value = value.pk, field.related_model.objects.filter(pk=value.pk).first()
+                if value is None:
+                    message = self.fields[name].error_messages["does_not_exist"].format(pk_value=pk)
+                    raise serializers.ValidationError({name: message})
+            setattr(entry, name, value)
+        try:
+            # save() makes an identifier for an entry without one.
+            save_changed(entry, values if entry.identifier else {*values, "identifier"})
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(get_error_detail(exc)) from exc
+
+    def _user(self):
+        return getattr(self.context.get("request"), "user", None)
+
+    @staticmethod
+    def _prepare_image(validated_data):
+        """Before the transaction, so that nobody waits for the database while a photo is scaled down."""
+        if validated_data.get("image"):
+            validated_data["image"] = prepare_image(validated_data["image"])
+
+    def _save_related(self, entry, tags, values, fields_to_remove, barcodes):
         if tags is not None:
             entry.tags.set(tags)
         self._save_field_values(entry, values)
         self._remove_field_values(entry, fields_to_remove)
         self._save_barcodes(entry, barcodes)
-        return entry
 
     @staticmethod
     def _save_barcodes(entry, barcodes):
@@ -288,11 +450,9 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         Barcode.objects.bulk_create(Barcode(entry=entry, kind=kind, value=value) for kind, value in barcodes)
 
     def _save_field_values(self, entry, values):
-        """Save field values for an article entry. This method is called during create and update operations."""
+        """Save field values for an entry. This method is called during create and update operations."""
         if values is None:
             return
-        if entry.type != "article":
-            raise serializers.ValidationError({"field_values_input": "Only articles can have field values."})
         allowed = {str(field.uuid): field for field in CategoryField.objects.filter(inventory=entry.inventory)}
         seen = set()
         for item in values:
@@ -316,15 +476,15 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         ArticleFieldValue.objects.filter(entry=entry, field_id__in=fields_to_remove).delete()
 
 
-class InventoryScopedSerializer(serializers.ModelSerializer):
+class InventoryScopedSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     """ Base serializer for models that are scoped to a specific inventory.  (Handle inventory + authentication) """
-    inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
+    inventory = InventoryField()
 
     def _accessible_inventories(self):
         request = self.context.get("request")
         if request is None or not request.user.is_authenticated:
             return Inventory.objects.none()
-        return request.user.inventories.all()
+        return inventories_for(request.user)
 
     def _inventory_queryset(self, model):
         return model.objects.filter(inventory__in=self._accessible_inventories())
@@ -333,10 +493,6 @@ class InventoryScopedSerializer(serializers.ModelSerializer):
         if not self._accessible_inventories().filter(pk=inventory.pk).exists():
             raise serializers.ValidationError({"inventory": "You do not have access to this inventory."})
         return inventory
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["inventory"].queryset = self._accessible_inventories()
 
     def validate(self, attrs):
         """Validate access and ownership for submitted and existing relations."""
@@ -360,6 +516,53 @@ class InventoryScopedSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class PieceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Piece
+        fields = ("uuid", "entry", "serial_number", "note", "gone_at", "created_at")
+        read_only_fields = ("uuid", "entry", "gone_at", "created_at")
+
+    def validate(self, attrs):
+        values = [attrs.get(name, getattr(self.instance, name, "")) for name in ("serial_number", "note")]
+        if not any(values):
+            raise api_error(ApiError.PIECE_INCOMPLETE)
+        return attrs
+
+
+class AddPiecesSerializer(serializers.Serializer):
+    pieces = PieceSerializer(many=True, max_length=MAX_PIECES_PER_REQUEST, default=list)
+    raise_stock = serializers.BooleanField(default=False)
+    take_field = serializers.BooleanField(default=False)
+
+    def validate(self, attrs):
+        if not attrs["pieces"] and not attrs["take_field"]:
+            raise api_error(ApiError.PARAMETER_REQUIRED, params={"parameter": "pieces"})
+        return attrs
+
+
+class StockChangeSerializer(serializers.Serializer):
+    change = serializers.IntegerField()
+    gone = serializers.ListField(child=serializers.UUIDField(), max_length=MAX_PIECES_PER_REQUEST, default=list)
+    back = serializers.ListField(child=serializers.UUIDField(), max_length=MAX_PIECES_PER_REQUEST, default=list)
+
+
+class MoveSerializer(serializers.Serializer):
+    parent = serializers.UUIDField(allow_null=True)
+    expected_parent = serializers.UUIDField(allow_null=True, required=False)
+
+
+class DuplicateEntrySerializer(serializers.Serializer):
+    # The name of the copy, or the one that several copies count on from. Without it, " (copy)" is added to the name of
+    # the original, unless it ends in a number.
+    name = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    count = serializers.IntegerField(min_value=1, max_value=MAX_COPIES, default=1)
+    contents = serializers.ChoiceField(choices=CONTENTS_CHOICES, default=NO_CONTENTS)
+    # Whether the copies get the further photos too. The image always comes along.
+    photos = serializers.BooleanField(default=False)
+    # Answers what would be created, and creates nothing.
+    check_only = serializers.BooleanField(default=False)
+
+
 class ArticleCategorySerializer(InventoryScopedSerializer):
     category_fields = serializers.SerializerMethodField()
     # Declared here so lowercase input is accepted and stored in uppercase (validate_prefix).
@@ -367,7 +570,7 @@ class ArticleCategorySerializer(InventoryScopedSerializer):
 
     class Meta:
         model = ArticleCategory
-        fields = ("uuid", "identifier", "inventory", "created_at", "updated_at", "name", "prefix", "category_fields")
+        fields = ("uuid", "identifier", "inventory", "created_at", "updated_at", "name", "prefix", "icon", "category_fields")
         read_only_fields = ("uuid", "identifier", "created_at", "updated_at")
 
     def validate_prefix(self, value):
@@ -402,22 +605,97 @@ class TagSerializer(InventoryScopedSerializer):
         return value.lower()
 
 
-class ArticleAttachmentSerializer(serializers.ModelSerializer):
+class EntryPhotoSerializer(serializers.ModelSerializer):
+    image = ProtectedImageField(read_only=True)
+    image_small = ProtectedImageField(read_only=True)
+
+    class Meta:
+        model = EntryPhoto
+        fields = ("uuid", "entry", "image", "image_small", "position", "is_public", "created_at")
+        read_only_fields = ("uuid", "entry", "position", "created_at")
+
+
+class EntryPhotosChangeSerializer(serializers.Serializer):
+    """A change to all further photos of an entry: their order, and whether visitors may see them."""
+    order = serializers.ListField(child=serializers.UUIDField(), required=False)
+    is_public = serializers.BooleanField(required=False)
+
+    def validate_order(self, order):
+        if sorted(order) != sorted(photo.pk for photo in self.context["photos"]):
+            raise serializers.ValidationError("List every photo of the entry once.")
+        return order
+
+
+class SavedFilterSerializer(InventoryScopedSerializer):
+    is_own = serializers.SerializerMethodField()
+    owner_name = serializers.CharField(source="owner.username", read_only=True)
+    # Shared, but the person who created it is no longer a member, so any member may delete it.
+    is_orphaned = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SavedFilter
+        fields = ("uuid", "inventory", "name", "query", "is_shared", "is_own", "owner_name", "is_orphaned", "created_at")
+        read_only_fields = ("uuid", "created_at")
+
+    def get_is_own(self, obj):
+        return obj.owner_id == self.context["request"].user.pk
+
+    def get_is_orphaned(self, obj):
+        return not obj.has_member_owner
+
+    def validate_query(self, value):
+        try:
+            parameters = parse_qsl(value.removeprefix("?"), keep_blank_values=True, strict_parsing=True, max_num_fields=200)
+        except ValueError:
+            raise serializers.ValidationError("Not the parameters of an address.") from None
+        return urlencode(parameters)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if self.instance is not None and attrs.get("inventory", self.instance.inventory) != self.instance.inventory:
+            raise serializers.ValidationError({"inventory": "The inventory cannot be changed."})
+        # The owner isn't a field of the request, so DRF doesn't check the constraint.
+        same = SavedFilter.objects.filter(
+            inventory=attrs.get("inventory") or self.instance.inventory,
+            owner=self.instance.owner if self.instance else self.context["request"].user,
+            name=attrs.get("name") or self.instance.name,
+        )
+        if same.exclude(pk=self.instance.pk if self.instance else None).exists():
+            raise serializers.ValidationError({"name": "You already have a filter with this name."})
+        return attrs
+
+
+class ArticleAttachmentSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
-    size = serializers.IntegerField(source="file.size", read_only=True)
-    is_image = serializers.SerializerMethodField()
+    size = serializers.SerializerMethodField()
+    # The former name of the field, for clients that still read it.
+    original_name = serializers.CharField(source="name", read_only=True)
 
     class Meta:
         model = ArticleAttachment
-        fields = ("id", "original_name", "url", "size", "is_image", "created_at")
-        read_only_fields = fields
+        fields = ("id", "name", "original_name", "kind", "link", "url", "size", "extension", "is_image", "created_at")
+        # Another link is another attachment, like another file.
+        read_only_fields = ("id", "link", "extension", "is_image", "created_at")
+
+    def validate_name(self, value):
+        name = clean_attachment_name(value)
+        if not name and self.instance is not None and self.instance.link:
+            raise serializers.ValidationError("A link needs a name.")
+        return name
+
+    def get_size(self, obj):
+        try:
+            return obj.file.size if obj.file else None
+        except FileNotFoundError:
+            # One file that is gone must not hide the others.
+            return None
 
     def get_url(self, obj):
+        """Where to open the attachment: the file on this server, or the link."""
+        if obj.link:
+            return obj.link
         media_path = reverse("media", kwargs={"path": obj.file.name})
-        return _trusted_media_url(self.context.get("request"), media_path)
-
-    def get_is_image(self, obj):
-        return obj.file.name.lower().endswith((".jpg", ".jpeg", ".png"))
+        return trusted_media_url(self.context.get("request"), media_path)
 
 
 class CategoryFieldSerializer(InventoryScopedSerializer):
@@ -441,3 +719,9 @@ class CategoryFieldSerializer(InventoryScopedSerializer):
     def validate(self, attrs):
         attrs = super().validate(attrs)
         return attrs
+
+    def update(self, instance, validated_data):
+        if validated_data.keys() & {"inventory", "category"}:
+            # save() makes another key if the new category has this one already.
+            validated_data["key"] = instance.key
+        return super().update(instance, validated_data)

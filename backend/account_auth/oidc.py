@@ -5,6 +5,7 @@ The library is extended with:
 - issuer, audience and azp checks of the ID token (OpenID Connect Core 1.0, section 3.1.3.7),
 - user lookup by issuer + subject instead of the email address,
 - allowed groups, admin group and inventory sync from the groups claim (oidc_groups.py),
+- profile pictures from the provider (oidc_pictures.py),
 - a redirect URI built from OIDC_REDIRECT_URI or APP_URL, so it stays correct behind a TLS-terminating proxy,
 - a custom CA bundle for providers with a private certificate,
 - the hardening listed in the requirement catalog of the pull request: token_type, iss
@@ -15,6 +16,7 @@ import logging
 import os
 import re
 import time
+from contextlib import closing
 from urllib.parse import quote_plus, urljoin, urlsplit
 
 import jwt
@@ -39,8 +41,11 @@ from requests.auth import HTTPBasicAuth
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
+from openinvento.api_errors import ApiException
+
 from .models import CustomUser, OIDCIdentity
 from .oidc_groups import apply_group_claims, get_groups, login_allowed
+from .oidc_pictures import PictureError, require_provider_origin, take_picture
 from .services import create_user_inventory
 
 logger = logging.getLogger(__name__)
@@ -181,8 +186,8 @@ def require_https(url, name):
     raise OIDCConfigurationError(f"{name} must use https (or set OIDC_ALLOW_INSECURE_HTTP): {url}")
 
 
-def provider_get(url, name, **kwargs):
-    """GET from the provider, following redirects only as long as every hop keeps https.
+def provider_get(url, name, check=require_https, **kwargs):
+    """GET from the provider, following redirects only as long as every hop keeps https, or passes another check.
 
     requests follows redirects to http as well; an attacker on that leg could swap the
     discovery document, the JWKS or the UserInfo claims. requests runs response hooks on
@@ -192,7 +197,7 @@ def provider_get(url, name, **kwargs):
 
     def check_redirect_target(response, *args, **kwargs):
         if response.is_redirect:
-            require_https(urljoin(response.url, response.headers["location"]), name)
+            check(urljoin(response.url, response.headers["location"]), name)
 
     response = requests.get(
         url,
@@ -204,6 +209,22 @@ def provider_get(url, name, **kwargs):
     )
     response.raise_for_status()
     return response
+
+
+def fetch_picture(address):
+    """The file at an address of the provider: no more than an upload may have, and without waiting for long."""
+    require_provider_origin(address, "The picture")
+    require_https(address, "The picture")
+    deadline = time.monotonic() + settings.OIDC_TIMEOUT
+    content = bytearray()
+    with closing(provider_get(address, "The picture", check=require_provider_origin, stream=True)) as response:
+        for chunk in response.iter_content(64 * 1024):
+            content += chunk
+            if len(content) > settings.MAX_FILE_SIZE:
+                raise PictureError("The picture is too large")
+            if time.monotonic() > deadline:
+                raise PictureError("The picture takes too long")
+    return bytes(content)
 
 
 def uses_discovery():
@@ -421,8 +442,9 @@ class OIDCBackend(OIDCAuthenticationBackend):
             self.update_user(user, claims)
             apply_group_claims(user, groups)
 
-            return user
-
+        # After the transaction, so that nobody waits for the database while the provider answers.
+        self.update_picture(user, subject, claims)
+        return user
 
     def get_or_link_user(self, claims, subject):
         """Return the account linked to issuer + subject, linking or creating one on the first login."""
@@ -510,6 +532,19 @@ class OIDCBackend(OIDCAuthenticationBackend):
         if update_fields:
             user.save(update_fields=update_fields)
         return user
+
+
+    def update_picture(self, user, subject, claims):
+        """Take over the picture of the provider, if the instance wants that. No login fails because of a picture."""
+        if not settings.OIDC_PICTURE_CLAIM or not user.is_active:
+            return
+        address = claims.get(settings.OIDC_PICTURE_CLAIM)
+        try:
+            take_picture(user, subject, fetch_picture(address) if address else None)
+        except (OSError, ValueError, ApiException) as error:
+            # Only the kind of error: the text of some contains the address, which can be personal.
+            reason = error if isinstance(error, PictureError) else type(error).__name__
+            logger.warning("No picture from the OIDC provider for user %s: %s.", user.pk, reason)
 
 
 @method_decorator(login_not_required, name="dispatch")

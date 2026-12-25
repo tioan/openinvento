@@ -38,4 +38,9 @@ await i18n
     },
   });
 
+// Screen readers and the browser's own translation go by this.
+const markLanguage = () => { document.documentElement.lang = i18n.resolvedLanguage ?? "en"; };
+markLanguage();
+i18n.on("languageChanged", markLanguage);
+
 export default i18n;

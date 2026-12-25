@@ -1,5 +1,6 @@
 """ Utilities for parsing and validating environment variables for OpenInvento settings. """
 
+import ipaddress
 import json
 import os
 import uuid
@@ -41,8 +42,55 @@ def usable_cache_directory(preferred, fallback, logger=None):
     )
 
 
+def _flag_env(name):
+    return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def smtp_mailer_env():
+    """The entry of settings.MAILERS for the mail server in the EMAIL_* variables."""
+    use_tls, use_ssl = _flag_env("EMAIL_USE_TLS"), _flag_env("EMAIL_USE_SSL")
+    if use_tls and use_ssl:
+        raise ImproperlyConfigured(
+            "Set either EMAIL_USE_TLS (STARTTLS, usually port 587) or EMAIL_USE_SSL (usually port 465), not both."
+        )
+    options = {
+        "host": os.getenv("EMAIL_HOST", "").strip(),
+        "username": os.getenv("EMAIL_HOST_USER", "").strip(),
+        "password": os.getenv("EMAIL_HOST_PASSWORD", ""),
+        "use_tls": use_tls,
+        "use_ssl": use_ssl,
+        "timeout": 10,
+    }
+    port = os.getenv("EMAIL_PORT", "").strip()
+    if port:
+        if not port.isdecimal() or not 0 < int(port) < 65536:
+            raise ImproperlyConfigured(f"EMAIL_PORT must be a port number, not {port!r}.")
+        options["port"] = int(port)
+    return {"BACKEND": "django.core.mail.backends.smtp.EmailBackend", "OPTIONS": options}
+
+
+def networks_env(name):
+    """Parse a comma-separated list of IP networks. A typo stops the start instead of being ignored."""
+    networks = []
+    for value in os.getenv(name, "").split(","):
+        if not value.strip():
+            continue
+        try:
+            networks.append(ipaddress.ip_network(value.strip()))
+        except ValueError as exc:
+            raise ImproperlyConfigured(f"{name}: {value.strip()!r} is not a network like 192.168.1.0/24.") from exc
+    return tuple(networks)
+
+
+# The names of the roles in an inventory. The settings can't import the models (account_auth.models.ROLE_NAMES).
+INVENTORY_ROLES = ("viewer", "borrower", "editor", "admin")
+
+
 def group_inventories_env(name):
-    """Parse the explicit group mapping, a JSON object {"<group>": "<inventory uuid>"}.
+    """Parse the explicit group mapping: a JSON object {"<group>": "<inventory uuid>"}.
+
+    A group can also give its members a role: {"<group>": {"inventory": "<uuid>", "role": "borrower"}}.
+    Returns ({group: inventory uuid}, {group: role}), the second one only with the groups that have a role.
 
     JSON because group names may contain commas, "=" or ":". Any invalid entry stops the start:
     dropping it would release the inventory it protects, and a typo must never bind an
@@ -50,25 +98,43 @@ def group_inventories_env(name):
     """
     raw_value = os.getenv(name, "").strip()
     if not raw_value:
-        return {}
+        return {}, {}
     try:
         value = json.loads(raw_value, object_pairs_hook=lambda pairs: _reject_repeated_keys(name, pairs))
     except json.JSONDecodeError as exc:
         raise ImproperlyConfigured(f"{name} is not valid JSON: {exc}") from exc
     if not isinstance(value, dict):
         raise ImproperlyConfigured(f"{name} must be a JSON object of group names to inventory UUIDs.")
-    mapping, inventories = {}, set()
-    for group, inventory in value.items():
+    mapping, roles = {}, {}
+    for group, target in value.items():
+        inventory, role = _inventory_and_role(name, group, target)
         try:
-            inventory = str(uuid.UUID(str(inventory)))
+            mapping[group] = str(uuid.UUID(str(inventory)))
         except ValueError as exc:
             raise ImproperlyConfigured(f"{name}: {inventory!r} for group {group!r} is not an inventory UUID.") from exc
-        # Two groups for one inventory would rebind it on every login.
-        if inventory in inventories:
-            raise ImproperlyConfigured(f"{name} maps inventory {inventory} to more than one group ({group!r}).")
-        inventories.add(inventory)
-        mapping[group] = inventory
-    return mapping
+        if role is not None:
+            roles[group] = role
+    with_role = {mapping[group] for group in roles}
+    for group, inventory in mapping.items():
+        # Otherwise it would be unclear who decides about the role of somebody who is in both groups.
+        if group not in roles and inventory in with_role:
+            raise ImproperlyConfigured(
+                f"{name}: another group of inventory {inventory} has a role, so group {group!r} needs one, too."
+            )
+    return mapping, roles
+
+
+def _inventory_and_role(name, group, target):
+    if not isinstance(target, dict):
+        return target, None
+    unknown = sorted(set(target) - {"inventory", "role"})
+    if unknown:
+        raise ImproperlyConfigured(f"{name}: unknown key {unknown[0]!r} for group {group!r}.")
+    if "role" in target and target["role"] not in INVENTORY_ROLES:
+        raise ImproperlyConfigured(
+            f"{name}: {target['role']!r} for group {group!r} is not a role. Use one of {', '.join(INVENTORY_ROLES)}."
+        )
+    return target.get("inventory"), target.get("role")
 
 
 def _reject_repeated_keys(name, pairs):
@@ -127,3 +193,30 @@ def _host_from_url(value):
     if ":" in hostname:
         return f"[{hostname}]"
     return hostname
+
+
+def _list_env(name):
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+def allowed_modules_env(name):
+    """External modules that may run without a signature, as (module, hash)."""
+    from modules.external import parse_allowed
+
+    try:
+        return parse_allowed(_list_env(name))
+    except ValueError as error:
+        raise ImproperlyConfigured(f"{name}: {error}") from None
+
+
+def catalog_keys_env(name):
+    """The public keys that signed entries of external modules are checked with."""
+    from modules.signing import CATALOG_KEYS, load_public_key
+
+    keys = _list_env(name)
+    for key in keys:
+        try:
+            load_public_key(key)
+        except ValueError:
+            raise ImproperlyConfigured(f"{name}: {key!r} is not an Ed25519 public key in base64.") from None
+    return tuple(keys) or CATALOG_KEYS

@@ -14,7 +14,11 @@ from .settings_utils import (
     _host_from_url,
     _normalize_app_url,
     _normalize_scan_base_url,
+    allowed_modules_env,
+    catalog_keys_env,
     group_inventories_env,
+    networks_env,
+    smtp_mailer_env,
     usable_cache_directory,
 )
 
@@ -75,7 +79,8 @@ DATABASE_PATH = Path(
 # per gunicorn worker and forget everything on restart, so use a file cache that all workers share.
 # The directory is excluded from the instance backup.
 CACHE_DIR = Path(os.getenv("CACHE_DIR") or DATA_DIR / "cache")
-USE_LOCAL_CACHE = DEBUG or os.name == "nt" or sys.argv[1:2] == ["test"]
+IS_TEST_RUN = sys.argv[1:2] == ["test"]
+USE_LOCAL_CACHE = DEBUG or os.name == "nt" or IS_TEST_RUN
 if USE_LOCAL_CACHE:
     # Local, Windows, and test runs should not depend on writable shared cache files.
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
@@ -141,7 +146,25 @@ INSTALLED_APPS = [
 # example OPENINVENTO_MODULES=loans,other_module. The environment variable can
 # override the default AI assistant and MCP modules and modules can register
 # models, migrations, signals, admin, and optional URLs.
+from modules.external import load_external_modules
 from modules.registry import get_available_modules, get_enabled_modules
+
+# Modules from outside of the image, see modules/external.py. What may run is only decided by the environment and the
+# image, never by anything in the data directory.
+EXTERNAL_MODULES_ENABLED = os.getenv("EXTERNAL_MODULES", "true").strip().lower() in {"1", "true", "yes", "on"}
+EXTERNAL_MODULES_DIR = DATA_DIR / "modules"
+CORE_APPS = tuple(INSTALLED_APPS)
+EXTERNAL_MODULES_ALLOWED = allowed_modules_env("EXTERNAL_MODULES_ALLOWED")
+MODULE_CATALOG_KEYS = catalog_keys_env("MODULE_CATALOG_KEYS")
+# The signed index of a catalog. Without one, modules are only installed on the command line.
+MODULE_CATALOG_URL = os.getenv("MODULE_CATALOG_URL", "").strip()
+load_external_modules(
+    EXTERNAL_MODULES_DIR,
+    enabled=EXTERNAL_MODULES_ENABLED,
+    allowed=EXTERNAL_MODULES_ALLOWED,
+    keys=MODULE_CATALOG_KEYS,
+    core_apps=CORE_APPS,
+)
 
 # Both modules also have a migration file in their module directory, so they are activated for existing installations too
 DEFAULT_ENABLED_MODULE_NAMES = ("ai_assistant", "mcp")
@@ -151,6 +174,10 @@ DEFAULT_ENABLED_MODULES = get_enabled_modules(
 AVAILABLE_MODULES = get_available_modules()
 # Install all discovered modules so instance admins can activate them without a restart.
 INSTALLED_APPS.extend(module.app_config for module in AVAILABLE_MODULES)
+
+# External modules have to let the database delete their rows, also for entries, whose own foreign keys leave that to
+# Django. Django refuses every mix of the two; modules/checks.py only refuses the ones that lose or block something.
+SILENCED_SYSTEM_CHECKS = ["fields.E323"] if any(module.external for module in AVAILABLE_MODULES) else []
 
 if HAS_CORSHEADERS:
     INSTALLED_APPS.append("corsheaders")
@@ -162,6 +189,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'modules.middleware.EnabledModuleMiddleware',
+    'inventory.entry_events.request_middleware',
     'django.contrib.auth.middleware.LoginRequiredMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -240,6 +268,9 @@ OIDC_OP_JWKS_ENDPOINT = os.getenv("OIDC_JWKS_ENDPOINT", "").strip()
 OIDC_USERNAME_CLAIM = os.getenv("OIDC_USERNAME_CLAIM", "preferred_username").strip()
 OIDC_NAME_CLAIM = os.getenv("OIDC_NAME_CLAIM", "name").strip()
 OIDC_EMAIL_CLAIM = os.getenv("OIDC_EMAIL_CLAIM", "email").strip()
+# Claim with the address of the user's picture, usually "picture". Empty (default): no pictures from the provider.
+# Only addresses with the origin of OIDC_ISSUER are fetched (account_auth/oidc_pictures.py).
+OIDC_PICTURE_CLAIM = os.getenv("OIDC_PICTURE_CLAIM", "").strip()
 OIDC_CREATE_USERS = _env_flag("OIDC_CREATE_USERS", True)
 # Off by default: linking by email lets whoever controls that address at the provider take over the account.
 OIDC_LINK_EXISTING_BY_EMAIL = _env_flag("OIDC_LINK_EXISTING_BY_EMAIL", False)
@@ -272,7 +303,8 @@ OIDC_ALLOWED_GROUPS = _csv_env("OIDC_ALLOWED_GROUPS", [])
 OIDC_ADMIN_GROUP = os.getenv("OIDC_ADMIN_GROUP", "").strip()
 
 
-OIDC_GROUP_INVENTORIES = group_inventories_env("OIDC_GROUP_INVENTORIES")
+# OIDC_GROUP_ROLES has the groups that also give their members a role in the inventory.
+OIDC_GROUP_INVENTORIES, OIDC_GROUP_ROLES = group_inventories_env("OIDC_GROUP_INVENTORIES")
 
 if OIDC_ENABLED and not (OIDC_ISSUER and OIDC_RP_CLIENT_ID):
     logger.warning("OIDC_ENABLED is set, but OIDC_ISSUER or OIDC_CLIENT_ID is missing. OIDC login stays disabled.")
@@ -369,7 +401,23 @@ REST_AUTH = {
     'REGISTER_SERIALIZER': 'auth.serializers.CustomRegisterSerializer',
 }
 
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+# Mail server of the instance. Without EMAIL_HOST nothing can be sent by email.
+EMAIL_CONFIGURED = bool(os.getenv("EMAIL_HOST", "").strip())
+if EMAIL_CONFIGURED:
+    MAILERS = {"default": smtp_mailer_env()}
+else:
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
+DEFAULT_FROM_EMAIL = os.getenv("EMAIL_FROM", "").strip() or "openinvento@localhost"
+if EMAIL_CONFIGURED and not os.getenv("EMAIL_FROM", "").strip():
+    logger.warning("EMAIL_HOST is set without EMAIL_FROM. Most mail servers refuse messages without a real sender.")
+
+# Notifications only go to public addresses. This permits single networks as well, for example
+# 192.168.1.0/24 for an ntfy server at home.
+NOTIFICATIONS_ALLOWED_NETWORKS = networks_env("NOTIFICATIONS_ALLOWED_NETWORKS")
+
+# Label printers may only have private addresses. This names the networks instead, for example only
+# 192.168.20.0/24. The server itself and link-local addresses have to be in a network of their own.
+LABEL_PRINTERS_ALLOWED_NETWORKS = networks_env("LABEL_PRINTERS_ALLOWED_NETWORKS")
 
 
 TEMPLATES = [
@@ -398,6 +446,14 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': DATABASE_PATH,
+        'OPTIONS': {
+            # Several processes write to the database. If a transaction reads first and wants to write while another one
+            # does, SQLite refuses at once with "database is locked", whatever the timeout. IMMEDIATE takes the write
+            # lock at the start, where waiting for the others is possible.
+            'transaction_mode': 'IMMEDIATE',
+            # Seconds to wait for the lock, instead of 5.
+            'timeout': 20,
+        },
     }
 }
 

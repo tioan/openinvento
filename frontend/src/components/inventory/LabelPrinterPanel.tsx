@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router"
 import { ChevronDown, Download } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import Slot from "@/slots/Slot"
 import { inventoryApi, type CodePdfOptions, type LabelCodeGrouping, type LabelLayout, type LabelOptions, type QrCodeSettings } from "@/utils/api/inventory"
 import { codeErrorMessage } from "@/utils/code-errors"
 import { LABEL_CODE_GROUPINGS, groupingPattern } from "@/utils/label-code"
@@ -28,6 +29,7 @@ type Props = {
 	onSettingsChange: (settings: LabelSettings) => void
 	labelOptions: LabelOptions
 	selectedIds: Set<string>
+	inventoryUuid: string | null
 	// The first selected entry, whose real label the preview shows.
 	previewItem: PreviewItem | undefined
 	content: CodePdfOptions["content"]
@@ -45,14 +47,19 @@ type Props = {
 }
 
 // The options and the download of labels for dedicated label printers (P-touch tape and similar).
-export default function LabelPrinterPanel({ settings, onSettingsChange, labelOptions, selectedIds, previewItem, content, grouping, selectedGrouping, defaultGrouping, onGroupingChange, qrSettings, isGenerating, onGeneratingChange, onError, onCodesCreated }: Props) {
+export default function LabelPrinterPanel({ settings, onSettingsChange, labelOptions, selectedIds, inventoryUuid, previewItem, content, grouping, selectedGrouping, defaultGrouping, onGroupingChange, qrSettings, isGenerating, onGeneratingChange, onError, onCodesCreated }: Props) {
 	const { t } = useTranslation()
 	const { mediaId: labelMediaId, layout: labelLayout, printName } = settings
 	const [labelPreview, setLabelPreview] = useState<{ key: string; labels: Partial<Record<LabelLayout, LabelPreview>> } | null>(null)
 
-	const labelMedia = labelOptions?.media.find((media) => media.id === (labelMediaId || labelOptions.default_media)) ?? labelOptions?.media[0]
+	// The label size of the printer that is chosen in the slot below. It wins over the choice on this page.
+	const [printerMediaId, setPrinterMediaId] = useState<string | null>(null)
+	const printerMedia = labelOptions.media.find((media) => media.id === printerMediaId)
+	const labelMedia = printerMedia ?? labelOptions?.media.find((media) => media.id === (labelMediaId || labelOptions.default_media)) ?? labelOptions?.media[0]
 	// A layout picked for another tape falls back to the first one that fits this tape.
 	const activeLayout = labelMedia && !labelMedia.layouts.includes(labelLayout) ? labelMedia.layouts[0] : labelLayout
+
+	const entryUuids = useMemo(() => [...selectedIds], [selectedIds])
 
 	// The preview shows the real label of the first selected entry in each layout of the tape.
 	const previewUuid = previewItem?.uuid
@@ -127,7 +134,7 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 
 	return (
 		<>
-			{labelOptions && labelMedia && (
+			{labelOptions && labelMedia && !printerMedia && (
 				<label className="grid gap-1.5 text-sm font-medium">
 					{t("manageCodes.labelMedia")}
 					<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={labelMedia.id} onChange={(event) => onSettingsChange({ ...settings, mediaId: event.target.value })}>
@@ -215,6 +222,16 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 				</Collapsible>
 			)}
 			<div className="grid gap-2 pt-2">
+				{inventoryUuid && (
+					<Slot
+						name="print-actions"
+						entryUuids={entryUuids}
+						inventoryUuid={inventoryUuid}
+						options={{ layout: activeLayout, name: printName, content, grouping: selectedGrouping }}
+						onMediaChange={setPrinterMediaId}
+						onPrinted={onCodesCreated}
+					/>
+				)}
 				<Button variant="outline" onClick={() => void downloadLabels()} disabled={isGenerating || selectedIds.size === 0 || !labelMedia}>
 					<Download /> {t("manageCodes.downloadLabels")}
 				</Button>

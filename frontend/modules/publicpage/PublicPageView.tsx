@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
+import { VisitorLanguage } from "@/components/language-select"
+import PoweredBy from "@/components/powered-by"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
 import { publicPageApi, type PublicEntry, type PublicScan } from "./api"
+import PublicPagePhotos from "./PublicPagePhotos"
 
 type PublicPageViewProps = {
   scan: PublicScan
@@ -37,17 +40,12 @@ export default function PublicPageView({ scan, entry }: PublicPageViewProps) {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-6 px-6 py-10">
+      <VisitorLanguage />
       <header className="grid gap-2 text-center">
         <h1 className="text-2xl font-bold">{t("publicpage.view.title")}</h1>
         {entry.name && <p className="text-lg font-medium">{entry.name}</p>}
       </header>
-      {entry.has_photo && (
-        <img
-          src={publicPageApi.photoUrl(scan)}
-          alt={entry.name ?? t("publicpage.view.photo")}
-          className="mx-auto max-h-64 rounded-xl border object-contain"
-        />
-      )}
+      <PublicPagePhotos scan={scan} entry={entry} />
       {entry.note && <p className="whitespace-pre-line rounded-xl border bg-muted/20 p-4 text-sm">{entry.note}</p>}
       {sent ? (
         <p role="status" className="rounded-xl bg-primary/10 p-4 text-center text-sm">{t("publicpage.view.sent")}</p>
@@ -67,6 +65,7 @@ export default function PublicPageView({ scan, entry }: PublicPageViewProps) {
           <Button type="submit" disabled={sending || !message.trim()}>{t("publicpage.view.send")}</Button>
         </form>
       ) : <div></div>}
+      <PoweredBy />
     </main>
   )
 }

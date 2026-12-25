@@ -6,6 +6,7 @@ import { useLocation } from "react-router"
 import { NavFavorites } from "@/components/nav-favorites"
 import { NavAreasList } from "@/components/nav-areas-list"
 import { NavMain } from "@/components/nav-main"
+import { NavSavedFilters } from "@/components/nav-saved-filters"
 import { NavSecondary } from "@/components/nav-secondary"
 import { AccountSidebarManager } from "@/components/inventory-switch-sidebar"
 import {
@@ -17,12 +18,20 @@ import {
 import { SearchIcon, HomeIcon, DoorClosedIcon, Settings2Icon, MessageCircleQuestionIcon, QrCodeIcon, TextSearchIcon, WarehouseIcon } from "lucide-react"
 import { FAVORITES_CHANGED_EVENT, getFavorites, removeFavorite, type Favorite } from "@/utils/favorites"
 import i18n from "@/i18n"
+import { ROLE_REFUSED_EVENT } from "@/utils/api/base"
 import { getSidebarData, type SidebarData } from "@/utils/api/general"
-import { inventoryApi, setAvailableInventories, type Area } from "@/utils/api/inventory"
+import { inventoryApi, isSelectedInventoryUnknown, setAvailableInventories, type Area, type InventoryAction } from "@/utils/api/inventory"
 import { getModulesUsing, MODULES_CHANGED_EVENT } from "@/utils/api/modules"
 import { getPageRegistrations } from "@/slots/slot-manager"
+import { useAccess } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { PROFILE_IMAGE_CHANGED_EVENT } from "@/utils/profile-image"
 import { useAIAssistantEnabled } from "../../modules/ai_assistant/use-ai-assistant-enabled"
+
+// The entries that not every role may open. The page for codes is also there to scan, which everybody may.
+const NAV_ACTIONS: Record<string, InventoryAction> = {
+  "/app/manage-categories-and-fields": "admin",
+}
 
 // This is sample data.
 const data = {
@@ -108,7 +117,7 @@ const data = {
       icon: <WarehouseIcon />,
     },
     {
-      title: "Help",
+      title: i18n.t("sidebar.help"),
       url: "https://openinvento.github.io/docs/",
       icon: (
         <MessageCircleQuestionIcon
@@ -183,6 +192,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   // Enabled modules that list "page" in their module.json.
   const [enabledModules, setEnabledModules] = React.useState<string[]>([])
   const { selectedInventory } = useSelectedInventory()
+  const can = useAccess()
   const aiChatEnabled = useAIAssistantEnabled(selectedInventory?.uuid)
 
   React.useEffect(() => {
@@ -193,11 +203,24 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   }, [])
 
   React.useEffect(() => {
-    void getSidebarData().then((nextSidebar) => {
+    const loadSidebar = () => void getSidebarData().then((nextSidebar) => {
       setSidebar(nextSidebar)
       // Update available inventories in the global state
       setAvailableInventories(nextSidebar.inventories)
     }).catch(() => setSidebar(null))
+    const loadNewInventories = () => {
+      if (isSelectedInventoryUnknown()) loadSidebar()
+    }
+    loadSidebar()
+    window.addEventListener("storage", loadNewInventories)
+    // The role may have changed while a page was open.
+    window.addEventListener(ROLE_REFUSED_EVENT, loadSidebar)
+    window.addEventListener(PROFILE_IMAGE_CHANGED_EVENT, loadSidebar)
+    return () => {
+      window.removeEventListener("storage", loadNewInventories)
+      window.removeEventListener(ROLE_REFUSED_EVENT, loadSidebar)
+      window.removeEventListener(PROFILE_IMAGE_CHANGED_EVENT, loadSidebar)
+    }
   }, [])
 
   React.useEffect(() => {
@@ -221,13 +244,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   /* Auto set isActive based on the current URL location */
   // Sidebar entries of enabled modules follow the areas entry.
   const modulePages = getPageRegistrations()
-    .filter(({ module, sidebar }) => sidebar && enabledModules.includes(module))
+    .filter(({ module, sidebar, action = "read" }) => sidebar && enabledModules.includes(module) && can(action))
     .map(({ path, titleKey, sidebar }) => {
       const Icon = sidebar!.icon
       return { title: i18n.t(titleKey), url: `/app/${path}`, icon: <Icon />, isActive: false }
     })
   const areasIndex = data.navMain.findIndex((item) => item.url === "/app/areas")
   const dynamicNavMain = [...data.navMain.slice(0, areasIndex + 1), ...modulePages.filter((item) => item.url !== "/app/ai-chat" || aiChatEnabled), ...data.navMain.slice(areasIndex + 1)]
+    .filter((item) => !(item.url in NAV_ACTIONS) || can(NAV_ACTIONS[item.url]))
     .map((item) => ({
     ...item,
     isActive: location.pathname === item.url || (item.url === "/app" && location.pathname === "/app/dashboard")
@@ -236,10 +260,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar className="border-r-0" {...props}>
       <SidebarHeader>
-        {sidebar && <AccountSidebarManager userName={sidebar.user.name} inventories={sidebar.inventories} />}
+        {sidebar && <AccountSidebarManager userName={sidebar.user.name} userImage={sidebar.user.image} inventories={sidebar.inventories} />}
         <NavMain items={dynamicNavMain} />
       </SidebarHeader>
       <SidebarContent>
+        {selectedInventory && <NavSavedFilters inventory={selectedInventory.uuid} />}
         <NavFavorites favorites={favorites} onRemove={removeFavorite} />
         <NavAreasList areas={areas} />
         {/* Readding this later */}

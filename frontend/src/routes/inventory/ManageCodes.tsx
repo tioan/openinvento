@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useNavigate } from "react-router"
-import { ScanBarcode, ScanLine } from "lucide-react"
+import { Link, useLocation, useNavigate } from "react-router"
+import { ListChecks, ScanBarcode, ScanLine } from "lucide-react"
 
-import Scanner from "@/components/qr-bar-code/Scanner"
-import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
-import ExternalBarcodeScannerModal from "@/components/qr-bar-code/ExternalBarcodeScannerModal"
+import ScanFlow from "@/components/scan/ScanFlow"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type QrCodeSettings } from "@/utils/api/inventory"
-import { lookupScannedCode, openInventoryOfEntry } from "@/utils/scan-code"
+import type { PrintRequest, ScanRequest } from "@/utils/scan-actions"
+import { openInventoryOfEntry } from "@/utils/scan-code"
 import { formatLabelCode, groupingPattern } from "@/utils/label-code"
 import CodeSheetPanel, { type CodeSheetOptions } from "@/components/inventory/CodeSheetPanel"
 import LabelPrinterPanel, { type LabelSettings } from "@/components/inventory/LabelPrinterPanel"
 import { useLabelPrinterOptions } from "@/hooks/use-label-printer-options"
+import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useTranslation } from "react-i18next"
 import { Input } from "@/components/ui/input"
@@ -50,6 +50,8 @@ type Output = "sheet" | "tape"
 export default function ManageCodes() {
     const { t } = useTranslation()
 	const navigate = useNavigate()
+	// Everybody scans. Printing codes is for those who may edit.
+	const canPrint = useCan("edit")
 
 	const [items, setItems] = useState<CodeItem[]>([])
 	const [searchQuery, setSearchQuery] = useState("")
@@ -58,7 +60,8 @@ export default function ManageCodes() {
 		const query = searchQuery.trim().toLowerCase()
 		return query ? items.filter((item) => item.name.toLowerCase().includes(query)) : items
 	}, [items, searchQuery])
-	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+	const request = useLocation().state as ScanRequest | PrintRequest | null
+	const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set(request && "printCodesOf" in request ? request.printCodesOf : []))
 	const [options, setOptions] = useState<CodeSheetOptions>({
 		code_type: "qr",
 		size: "a4",
@@ -76,8 +79,9 @@ export default function ManageCodes() {
 	const labelOptions = useLabelPrinterOptions()
 	const [labelSettings, setLabelSettings] = useState<LabelSettings>({ mediaId: "", layout: "large", printName: false })
 
-	const [isScannerOpen, setIsScannerOpen] = useState(false)
-	const [matchChoices, setMatchChoices] = useState<CodeLookupMatch[] | null>(null)
+	// The page of a scanned entry sends the entry here to scan its new place, or to scan what goes into it.
+	const scanRequest = request && !("printCodesOf" in request) ? request : null
+	const [isScannerOpen, setIsScannerOpen] = useState(scanRequest !== null)
 
 	// A barcode scanner in keyboard (HID) mode types into the field of this dialog, like a person would.
 	const [useExternalBarcodeScanner, setUseExternalBarcodeScanner] = useState(false)
@@ -90,14 +94,10 @@ export default function ManageCodes() {
 	// The grouping can suit the label size, so it can be changed per print job without changing the default.
 	const grouping = options.grouping ?? defaultGrouping
 
-	// Camera and external scanner both end up here, with a bare identifier, a scan URL or a product barcode.
-	async function handleCodeDetected(code: string) {
-		const { matches } = await lookupScannedCode(code.trim(), selectedInventory)
-		if (matches.length === 1) return openMatch(matches[0])
-		// The same product can be stored in several places, so opening the first match could pick the wrong one.
+	function closeScanner() {
 		setIsScannerOpen(false)
-		setUseExternalBarcodeScanner(false)
-		setMatchChoices(matches)
+		// Opening the scanner again, or reloading the page, starts without the entry.
+		if (scanRequest) void navigate(".", { replace: true, state: null })
 	}
 
 	async function openMatch(match: CodeLookupMatch) {
@@ -109,9 +109,10 @@ export default function ManageCodes() {
 	}
 
 	useEffect(() => {
+		if (!canPrint) return
 		// Only for the hint before printing, so a failure just leaves it out.
 		inventoryApi.getQrCodeSettings().then(setQrSettings).catch(() => setQrSettings(null))
-	}, [])
+	}, [canPrint])
 		
 
 	// Also after printing with label codes, so codes created for the print show up in the list.
@@ -127,8 +128,8 @@ export default function ManageCodes() {
 	}, [t])
 
 	useEffect(() => {
-		void reloadItems()
-	}, [reloadItems])
+		if (canPrint) void reloadItems()
+	}, [canPrint, reloadItems])
 
 	// The entry the tape preview shows: the first selected one.
 	const firstSelectedId = selectedIds.values().next().value
@@ -150,8 +151,8 @@ export default function ManageCodes() {
 	return (
 		<BaseScreen
 			fullWidth
-			title={t("manageCodes.title")}
-			description={t("manageCodes.description")}
+			title={t(canPrint ? "manageCodes.title" : "manageCodes.scan")}
+			description={canPrint ? t("manageCodes.description") : undefined}
 		>
             <div className="mb-6 flex items-center justify-center gap-3">
                 <Button className="flex-1 py-6 mb-5" onClick={() => setIsScannerOpen(true)}>
@@ -163,10 +164,13 @@ export default function ManageCodes() {
 				>
 					<ScanBarcode className="h-5 w-5 text-muted-foreground" />
 				</Button>
+				<Button variant="outline" className="py-6 mb-5" nativeButton={false} render={<Link to="/app/selection" />}>
+					<ListChecks /> {t("collected.open")}
+				</Button>
             </div>
 			{isScannerOpen ? (
-				<Scanner onClose={() => setIsScannerOpen(false)} onCodeDetected={handleCodeDetected} />
-			) : (
+				<ScanFlow input="camera" selectedInventory={selectedInventory} request={scanRequest} onOpen={openMatch} onClose={closeScanner} />
+			) : canPrint && (
 				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
 					<section className="min-w-0 rounded-xl border bg-card">
 						<div className="flex flex-wrap items-center justify-between gap-3 p-4 pb-0">
@@ -233,6 +237,7 @@ export default function ManageCodes() {
 									settings={labelSettings}
 									onSettingsChange={setLabelSettings}
 									labelOptions={labelOptions}
+									inventoryUuid={selectedInventory}
 									selectedIds={selectedIds}
 									previewItem={previewItem}
 									content={options.content}
@@ -265,10 +270,8 @@ export default function ManageCodes() {
 			)}
 			
 			{useExternalBarcodeScanner && (
-				<ExternalBarcodeScannerModal onClose={() => setUseExternalBarcodeScanner(false)} onSubmit={handleCodeDetected} />
+				<ScanFlow input="external" selectedInventory={selectedInventory} onOpen={openMatch} onClose={() => setUseExternalBarcodeScanner(false)} />
 			)}
-
-			{matchChoices && <ScanMatchesModal matches={matchChoices} onClose={() => setMatchChoices(null)} onSelect={openMatch} />}
 		</BaseScreen>
 	)
 }
