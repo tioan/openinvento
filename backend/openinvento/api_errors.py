@@ -121,6 +121,9 @@ class ApiError(Enum):
     ENTRIES_CHANGED_MEANWHILE = (409, "Something was put there or taken away in the meantime. Nothing was deleted.")
     ENTRIES_IN_USE = (409, "Nothing was deleted, because this is still in use.")
     ENTRY_IN_USE_CANT_MOVE = (409, "This can't move to another inventory, because it is still in use.")
+    ENTRIES_IDENTIFIER_TAKEN = (409, "The other inventory has entries with the same identifiers already.")
+    # With what it is in params["lost"], see inventory/bulk_inventory.py.
+    ENTRIES_WOULD_LOSE_VALUES = (409, "Some values have no place in the other inventory and would be lost.")
 
     # Loans and reservations
     ENTRY_NOT_AVAILABLE = (409, "The item is not available in this period.")

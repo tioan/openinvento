@@ -32,12 +32,15 @@ MAX_ENTRIES = 500
 MAX_NAMES = 20
 
 
-def refusal(error, entries):
-    """An error about some of the entries. Its params have the IDs of all and the first names."""
+def refusal(error, entries, uuids=None):
+    """An error about some of the entries. Its params have the first names and the IDs of all.
+
+    uuids are what has to leave the selection, if that isn't the entries themselves.
+    """
     entries = sorted(entries, key=lambda entry: (entry.name.casefold(), str(entry.pk)))
     names = [{"uuid": str(entry.pk), "name": entry.name} for entry in entries[:MAX_NAMES]]
     return api_error(error, params={
-        "count": len(entries), "entries": names, "uuids": [str(entry.pk) for entry in entries],
+        "count": len(entries), "entries": names, "uuids": uuids or [str(entry.pk) for entry in entries],
     })
 
 
@@ -51,12 +54,12 @@ def _result(entries, changed, **more):
 
 # region Moving
 
-def _parents(inventory_id):
+def parents_of_all(inventory_id):
     """{ID: ID of the parent} of the whole inventory, with one query for any depth."""
     return dict(InventoryEntry.objects.filter(inventory=inventory_id).order_by().values_list("pk", "parent"))
 
 
-def _places_above(pk, parents):
+def places_above(pk, parents):
     """The IDs of everything the entry is in, from the inside out."""
     seen = {pk}
     while (pk := parents.get(pk)) is not None and pk not in seen:
@@ -73,10 +76,10 @@ def move(entries, parent):
     inventory_id = _inventory_of(entries)
     if parent is not None and parent.inventory_id != inventory_id:
         raise invalid_parameter("parent")
-    parents = _parents(inventory_id)
-    moving = {pk: entry for pk, entry in entries.items() if entries.keys().isdisjoint(_places_above(pk, parents))}
-    inside = set() if parent is None else {parent.pk, *_places_above(parent.pk, parents)}
-    refused = [entry for pk, entry in moving.items() if pk in inside or not _allowed(entry, parent)]
+    parents = parents_of_all(inventory_id)
+    moving = {pk: entry for pk, entry in entries.items() if entries.keys().isdisjoint(places_above(pk, parents))}
+    inside = set() if parent is None else {parent.pk, *places_above(parent.pk, parents)}
+    refused = [entry for pk, entry in moving.items() if pk in inside or not fits_in(entry.type, parent)]
     if refused:
         raise refusal(ApiError.ENTRIES_NOT_ALLOWED_THERE, refused)
     changed = [pk for pk, entry in moving.items() if entry.parent_id != (parent and parent.pk)]
@@ -85,13 +88,13 @@ def move(entries, parent):
     return _result(entries, changed, carried=len(entries) - len(moving))
 
 
-def _allowed(entry, parent):
-    config = INVENTORY_ENTRY_TYPE_CONFIG[entry.type]
+def fits_in(entry_type, parent):
+    config = INVENTORY_ENTRY_TYPE_CONFIG[entry_type]
     if parent is None:
         return config["allow_root"]
     return (
         parent.type in config["allowed_parent_types"]
-        and entry.type in INVENTORY_ENTRY_TYPE_CONFIG[parent.type]["allowed_child_types"]
+        and entry_type in INVENTORY_ENTRY_TYPE_CONFIG[parent.type]["allowed_child_types"]
     )
 
 # endregion Moving
@@ -299,10 +302,10 @@ def delete(entries, expected_count, keep_box_contents=False, include_busy=False)
             raise api_error(ApiError.ENTRIES_CHANGED_MEANWHILE, params={"count": len(going)})
         staying = {}
         if keep_box_contents:
-            parents = _parents(_inventory_of(entries))
+            parents = parents_of_all(_inventory_of(entries))
             children = InventoryEntry.objects.filter(parent__in=going).exclude(pk__in=going)
             for pk in children.values_list("pk", flat=True):
-                place = next((above for above in _places_above(pk, parents) if above not in going), None)
+                place = next((above for above in places_above(pk, parents) if above not in going), None)
                 staying.setdefault(place, []).append(pk)
         moved = [pk for pks in staying.values() for pk in pks]
         with track_many(moved):
