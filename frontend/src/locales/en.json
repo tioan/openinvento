@@ -44,7 +44,9 @@
     "entryInUseCantMove": "This can't move to another inventory while it is lent out, reserved, held for a buyer or has an open problem.",
     "entriesNotAllowedThere": "These entries can't be put there. Nothing was moved.",
     "entriesOfSeveralInventories": "All entries have to be in the same inventory.",
-    "inaccessibleItems": "Some of the entries don't exist any more, or you have no access to them."
+    "inaccessibleItems": "Some of the entries don't exist any more, or you have no access to them.",
+    "entriesWithoutField": "These entries don't have this field, because it belongs to another category. Nothing was changed.",
+    "stockOnlyForArticles": "Only articles have a stock."
   },
   "areas": {
     "areaName": "Area name",
@@ -518,6 +520,39 @@
       "none": "This inventory has no tags yet.",
       "add": "Add {{name}}",
       "remove": "Remove {{name}}"
+    },
+    "change": "Change",
+    "category": {
+      "title": "Change category",
+      "description_one": "{{count}} entry goes into another category. Its icon and its identifier stay.",
+      "description_other": "{{count}} entries go into another category. Their icons and identifiers stay.",
+      "label": "Category",
+      "choose": "Choose a category",
+      "none": "No category"
+    },
+    "field": {
+      "title": "Set a field",
+      "description_one": "For {{count}} entry.",
+      "description_other": "The same value for {{count}} entries.",
+      "label": "Field",
+      "choose": "Choose a field",
+      "mode": "What to do",
+      "set": "Set a value",
+      "remove": "Remove the field",
+      "empty": "Enter a value."
+    },
+    "stock": {
+      "title": "Change stock settings",
+      "description_one": "For {{count}} article. The number in stock stays.",
+      "description_other": "For {{count}} articles. The numbers in stock stay.",
+      "tracking": "Stock tracking",
+      "minimum": "Minimum quantity",
+      "keep": "Leave as it is",
+      "on": "On",
+      "off": "Off",
+      "set": "Set a number",
+      "remove": "Remove",
+      "new": "New minimum quantity"
     }
   },
   "categoriesAndFields": {
@@ -591,6 +626,13 @@
       "failed": "The entries could not be added.",
       "none": "There is no collection in this inventory that you can change.",
       "title": "Add to collection"
+    },
+    "removeSelected": {
+      "title": "Remove from collection",
+      "description_one": "{{count}} entry. It stays in the inventory.",
+      "description_other": "{{count}} entries. They stay in the inventory.",
+      "submit": "Remove",
+      "failed": "The entries could not be removed."
     },
     "articles": "Articles",
     "back": "Back to the collections",
@@ -668,7 +710,8 @@
       "takeOver": "The collection could not be taken over.",
       "too_many_requests": "Too many requests from your connection. Try again in an hour.",
       "transfer": "The collection could not be passed on.",
-      "withdraw": "The request could not be withdrawn."
+      "withdraw": "The request could not be withdrawn.",
+      "collection_entries_by_rule": "These entries are in the collection because of their tags. Remove the tag from them instead. Nothing was changed."
     },
     "filters": {
       "hint": "Everyone with the link sees the names you choose here, and which entries have them. If you rename one later, the new name is public. New categories and tags stay private until you choose them.",

@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { getRefusedEntries, type BulkResult, type RefusedEntries } from "@/utils/api/bulk"
-import type { BulkActionProps } from "./actions"
+import type { ListActionProps, ListActionResult } from "@/slots/slot-manager"
+import { getRefusedEntries, type RefusedEntries } from "@/utils/api/bulk"
 
-type Props = Omit<BulkActionProps, "entries"> & {
+type Props = Omit<ListActionProps, "entries"> & {
   title: string
   description: string
   submitLabel: string
@@ -15,28 +15,30 @@ type Props = Omit<BulkActionProps, "entries"> & {
   disabled: boolean
   /** Whether the selection ends afterwards, because the entries are somewhere else. */
   endsSelection?: boolean
-  submit: () => Promise<BulkResult>
+  submit: (form: HTMLFormElement) => Promise<ListActionResult>
+  /** For errors that only a module can translate. */
+  errorMessage?: (reason: unknown) => string
   children: ReactNode
 }
 
 /** The frame of an action for selected entries: sends it, and names the entries the server refuses. */
-export function BulkDialog({ title, description, submitLabel, loadError, disabled, endsSelection = false, submit, onClose, onDeselect, children }: Props) {
+export function BulkDialog({ title, description, submitLabel, loadError, disabled, endsSelection = false, submit, errorMessage, onClose, onDeselect, children }: Props) {
   const { t } = useTranslation()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const [refused, setRefused] = useState<RefusedEntries | null>(null)
 
-  async function send(event: FormEvent) {
+  async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSaving(true)
     setError("")
     setRefused(null)
     try {
-      const result = await submit()
+      const result = await submit(event.currentTarget)
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
       onClose(endsSelection, result)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("bulk.failed"))
+      setError(errorMessage?.(reason) ?? (reason instanceof Error ? reason.message : t("bulk.failed")))
       setRefused(getRefusedEntries(reason))
       setSaving(false)
     }

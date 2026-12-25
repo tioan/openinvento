@@ -1,19 +1,22 @@
-import type { ListActionEntry } from "@/slots/slot-manager"
+import type { ListActionEntry, ListActionResult } from "@/slots/slot-manager"
 import { ApiError, postData } from "@/utils/api/base"
+import type { ArticleFieldValue } from "@/utils/api/inventory"
 
 /** The most entries one request can change (MAX_ENTRIES in backend/inventory/bulk.py). */
 export const MAX_BULK_ENTRIES = 500
 
-/** `carried`: entries that moved along inside of a selected box. */
-export type BulkResult = { changed: number; unchanged: number; carried?: number }
-
 const change = (action: string, entries: ListActionEntry[], data: Record<string, unknown>) =>
-  postData<BulkResult>(`/api/entries/bulk/${action}/`, { entries: entries.map(({ uuid }) => uuid), ...data })
+  postData<ListActionResult>(`/api/entries/bulk/${action}/`, { entries: entries.map(({ uuid }) => uuid), ...data })
 
 /** Changes of many entries at once. All of them change or none. */
 export const bulkApi = {
   move: (entries: ListActionEntry[], parent: string | null) => change("move", entries, { parent }),
   changeTags: (entries: ListActionEntry[], add: string[], remove: string[]) => change("tags", entries, { add, remove }),
+  changeCategory: (entries: ListActionEntry[], category: string | null) => change("category", entries, { category }),
+  setField: (entries: ListActionEntry[], { field, value, notify_on_date }: ArticleFieldValue) => change("field", entries, { field, value, notify_on_date }),
+  removeField: (entries: ListActionEntry[], field: string) => change("field", entries, { field, remove: true }),
+  /** Only what is given changes. A minimum quantity of null removes it. */
+  changeStock: (entries: ListActionEntry[], settings: { stock_tracking?: boolean; minimum_quantity?: number | null }) => change("stock", entries, settings),
 }
 
 export type RefusedEntries = { uuids: string[]; names: string[] }

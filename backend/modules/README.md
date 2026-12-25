@@ -712,10 +712,13 @@ registerListAction({
 })
 ```
 
-The button is in the bar that shows up while entries are being selected. The
-component gets the selected `entries` and `onClose(done)`: `true` ends the
-selection, `false` keeps it. Only entries of the types in `entryTypes` can be
-selected, and without a registered action there is no selection at all.
+The action is in the menu "More" of the bar that shows up while entries are
+being selected, on a phone in the sheet "Actions". The component gets the
+selected `entries` and `onClose(done, result)`: `true` ends the selection,
+`false` keeps it, and with a `result` of `{ changed, unchanged }` the bar says
+how many entries changed. `onDeselect(uuids)` takes entries out of the
+selection, for example those the server refused. While an entry of a type
+outside `entryTypes` is selected, the action is off and says why.
 A module from outside lists `list-actions` under `requires`, too.
 
 The slot `scan-actions` is for buttons that do something with an entry whose

@@ -115,6 +115,8 @@ function getTranslatedMessage(payload: unknown) {
   if (code === "entry_in_use_cant_move") return i18n.t("apiErrors.entryInUseCantMove")
   if (code === "managed_role_forbidden") return i18n.t("apiErrors.managedRoleForbidden")
   if (code === "entries_not_allowed_there") return i18n.t("apiErrors.entriesNotAllowedThere")
+  if (code === "entries_without_field") return i18n.t("apiErrors.entriesWithoutField")
+  if (code === "stock_only_for_articles") return i18n.t("apiErrors.stockOnlyForArticles")
   if (code === "entries_of_several_inventories") return i18n.t("apiErrors.entriesOfSeveralInventories")
   if (code === "inaccessible_items") return i18n.t("apiErrors.inaccessibleItems")
   if (code !== "role_insufficient") return null
