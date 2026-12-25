@@ -15,6 +15,7 @@ from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
 from . import bulk
+from .bulk_inventory import check_move_to_inventory, move_to_inventory
 from .entry_columns import csv_response, is_column
 from .entry_events import entry_batch, entry_changes_by
 from .models import InventoryEntry
@@ -193,3 +194,34 @@ class BulkDeleteView(BulkView):
         if expected_count is None:
             raise invalid_parameter("expected_count")
         return bulk.delete(entries, expected_count, keep_box_contents, include_busy)
+
+
+class NewInventorySerializer(serializers.Serializer):
+    parent = serializers.UUIDField(allow_null=True, default=None)
+    inventory = serializers.UUIDField()
+    drop_unmatched = serializers.BooleanField(default=False)
+    check_only = serializers.BooleanField(default=False)
+
+
+class BulkInventoryView(BulkView):
+    """Move entries to another inventory with everything in them: {"inventory": <uuid>, "parent": <uuid or null>}.
+
+    It takes the right to delete in the old inventory and to edit in the new one. With {"check_only": true} nothing
+    moves, and the answer is ``count``, ``nested`` (how many of them are only contents), ``new_tags`` and ``lost``: the
+    categories and fields that the new inventory doesn't have, with the number of entries. If there are any, it takes
+    ``drop_unmatched`` to move.
+    """
+    required_action = "delete"
+    serializer_class = NewInventorySerializer
+
+    def change(self, entries, inventory, parent, drop_unmatched, check_only):
+        target = self.get_accessible_inventories().filter(pk=inventory).first()
+        if target is None:
+            raise invalid_parameter("inventory")
+        self.require_role(target, "edit")
+        if check_only:
+            return check_move_to_inventory(entries, target)
+        place = self.accessible_entries().filter(pk=parent).first() if parent else None
+        if parent and place is None:
+            raise invalid_parameter("parent")
+        return move_to_inventory(entries, target, place, drop_unmatched)
