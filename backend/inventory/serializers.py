@@ -14,6 +14,7 @@ from account_auth.roles import inventories_for, require
 from openinvento.api_errors import ApiError, api_error, field_error
 
 from .barcodes import BarcodeKind, detect_kind, is_valid, normalize
+from .duplicate import CONTENTS_CHOICES, MAX_COPIES, NO_CONTENTS
 from .entry_events import (
     entry_changes_by,
     publish_entry_created,
@@ -483,10 +484,15 @@ class MoveSerializer(serializers.Serializer):
 
 
 class DuplicateEntrySerializer(serializers.Serializer):
-    # The name of the copy. Without it, " (copy)" is added to the name of the original.
+    # The name of the copy, or the one that several copies count on from. Without it, " (copy)" is added to the name of
+    # the original, unless it ends in a number.
     name = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
-    # Whether the copy gets the further photos too. The image always comes along.
+    count = serializers.IntegerField(min_value=1, max_value=MAX_COPIES, default=1)
+    contents = serializers.ChoiceField(choices=CONTENTS_CHOICES, default=NO_CONTENTS)
+    # Whether the copies get the further photos too. The image always comes along.
     photos = serializers.BooleanField(default=False)
+    # Answers what would be created, and creates nothing.
+    check_only = serializers.BooleanField(default=False)
 
 
 class ArticleCategorySerializer(InventoryScopedSerializer):
