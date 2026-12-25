@@ -251,3 +251,23 @@ class RuleTests(CollectionTestCase):
             response = client.post("/api/entries/bulk/tags/", {**data, **changes}, format="json")
             self.assertEqual(response.status_code, 200, response.data)
             self.assertEqual(self.names(), names)
+
+    def test_taking_out_many_entries_at_once(self):
+        tent, stove, lamp = (
+            InventoryEntry.objects.create(name=name, inventory=self.inventory, type="article") for name in ("Tent", "Stove", "Lamp")
+        )
+        ids = {"entries": [str(entry.pk) for entry in (tent, stove, lamp)]}
+        client = self.as_user(self.owner)
+        client.post(self.url(self.collection, "entries/"), {"entries": ids["entries"][:2]}, format="json")
+        response = client.post(self.url(self.collection, "entries/remove/"), ids, format="json")
+        self.assertEqual((response.status_code, response.data), (200, {"changed": 2, "unchanged": 1}))
+        self.assertEqual(self.names(), [])
+
+        # One that is there by the rule keeps all of them there.
+        client.post(self.url(self.collection, "entries/"), {"entries": ids["entries"][:1]}, format="json")
+        self.set_rule(self.camping)
+        stove.tags.add(self.camping)
+        response = self.as_user(self.owner).post(self.url(self.collection, "entries/remove/"), ids, format="json")
+        self.assert_code(response, 409, "collection_entries_by_rule")
+        self.assertEqual(response.data["params"]["entries"], [{"uuid": str(stove.pk), "name": "Stove"}])
+        self.assertEqual(self.names(), ["Stove", "Tent"])
