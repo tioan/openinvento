@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react"
 import { ArrowLeft, TagsIcon } from "lucide-react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { useTranslation } from "react-i18next"
@@ -9,11 +9,14 @@ import { BarcodeListField } from "@/components/inventory/barcode-list-field"
 import { CategoryFields } from "@/components/inventory/category-fields"
 import { ArticleLocationPicker } from "@/components/inventory/article-location-picker"
 import { SearchableOptionPicker } from "@/components/inventory/searchable-option-picker"
+import { TemplatePicker } from "@/components/inventory/template-picker"
 import { barcodesPayload, type BarcodeDraft } from "@/utils/barcodes"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { getSelectedInventoryUuid, inventoryApi, type Area, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
+import { getSelectedInventoryUuid, inventoryApi, type Area, type ArticleCategory, type CategoryField, type Box, type EntryTemplate, type Shelf } from "@/utils/api/inventory"
+import { getMediaUrl } from "@/utils/api/base"
+import { useEntryTemplates } from "@/hooks/use-entry-templates"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { fieldInputName, reminderInputName } from "@/utils/field-values"
 import { getCategoryLabel } from "@/utils/i18n-labels"
@@ -22,6 +25,9 @@ import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import AIQuickCreation from "../../../modules/ai_assistant/AIQuickCreation"
 import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
+
+// What the form starts with, besides the values of the fields.
+const EMPTY = { name: "", description: "", quantity: "1", stockTracking: false, category: "", icon: null as string | null, tags: [] as string[] }
 
 export default function ArticleCreateScreen() {
   const { areaId } = useParams()
@@ -58,6 +64,13 @@ export default function ArticleCreateScreen() {
   const [barcodes, setBarcodes] = useState<BarcodeDraft[]>([])
   const [tags, setTags] = useState<Awaited<ReturnType<typeof inventoryApi.listTags>>>([])
   const [selectedTags, setSelectedTags] = useState<string[]>([])
+  const templates = useEntryTemplates("article")
+  const [requestedTemplate, setRequestedTemplate] = useState(() => searchParams.get("template"))
+  const [template, setTemplate] = useState<EntryTemplate | null>(null)
+  const [start, setStart] = useState(EMPTY)
+  // Whether the article gets the photo of the template. Another photo or none can take its place.
+  const [templatePhoto, setTemplatePhoto] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
 
@@ -100,6 +113,13 @@ export default function ArticleCreateScreen() {
     return () => { active = false }
   }, [area, t])
 
+  // The address can name a template. It fills in the form once everything it refers to is there.
+  if (requestedTemplate && catalogLoaded && templates) {
+    setRequestedTemplate(null)
+    const requested = templates.find(({ uuid }) => uuid === requestedTemplate)
+    if (requested) startWith(requested)
+  }
+
   const visibleShelves = area ? shelves : []
 
   const articleFields = useMemo(() => {
@@ -109,6 +129,54 @@ export default function ArticleCreateScreen() {
   }, [fields, selectedCategory])
   const stockFields = articleFields.filter((field) => field.key === "minimum_quantity" || field.key === "stock_level")
   const otherFields = articleFields.filter((field) => field.key !== "minimum_quantity" && field.key !== "stock_level")
+
+  function startWith(chosen: EntryTemplate | null) {
+    const next = chosen ? {
+      name: chosen.entry_name,
+      description: chosen.description,
+      quantity: String(chosen.quantity),
+      stockTracking: chosen.stock_tracking,
+      category: chosen.category ?? "",
+      icon: chosen.icon || null,
+      tags: chosen.tag_details.map(({ uuid }) => uuid),
+    } : EMPTY
+    setTemplate(chosen)
+    setStart(next)
+    setArticleName(next.name)
+    setDescription(next.description)
+    setQuantity(next.quantity)
+    setStockTracking(next.stockTracking)
+    setSelectedCategory(next.category)
+    setPickedIcon(next.icon)
+    setSelectedTags(next.tags)
+    setGeneratedFieldValues((chosen?.field_values ?? []).flatMap(({ field, key, value }) => value === null ? [] : [{ field, key, value, notify_on_date: false }]))
+    setFieldGeneration((generation) => generation + 1)
+    setTemplatePhoto(Boolean(chosen?.image))
+    if (chosen?.image) {
+      setImage(null)
+      setImagePreview(null)
+    }
+  }
+
+  /** Whether something in the form is neither from the template nor empty, and a template would replace it. */
+  function hasOwnValues() {
+    const current = { name: articleName, description, quantity, stockTracking, category: selectedCategory, icon: pickedIcon, tags: selectedTags }
+    if (JSON.stringify(current) !== JSON.stringify(start)) return true
+    const form = formRef.current
+    if (!form) return false
+    const data = new FormData(form)
+    return articleFields.some((field) => {
+      if (!form.elements.namedItem(fieldInputName(field))) return false
+      const preset = generatedFieldValues.find((value) => value.field === field.uuid)?.value ?? ""
+      const typed = data.get(fieldInputName(field))?.toString() ?? ""
+      return field.field_type === "boolean" ? (typed === "true") !== (preset === true) : typed !== String(preset)
+    })
+  }
+
+  function chooseTemplate(chosen: EntryTemplate | null) {
+    if ((hasOwnValues() || (image && chosen?.image)) && !window.confirm(t("templates.confirmReplace"))) return
+    startWith(chosen)
+  }
 
   function applyQuickCreation(result: AIQuickCreationResult) {
     const applicableFields = [
@@ -178,6 +246,8 @@ export default function ArticleCreateScreen() {
       payload.append("tags", JSON.stringify(selectedTags))
       payload.append("barcodes_input", barcodesPayload(barcodes))
       if (image) payload.append("image", image)
+      // Everything else of it is in the form.
+      else if (template && templatePhoto) payload.append("template", template.uuid)
 
       const article = await inventoryApi.create<{ area: string }>("articles", payload)
       navigate(article.area ? `/app/areas/${article.area}` : "/app/areas")
@@ -214,10 +284,14 @@ export default function ArticleCreateScreen() {
         <ArrowLeft className="size-4" /> {t("areas.detail.allAreas")}
       </Link>
       <form
+        ref={formRef}
         id="article-create-form"
         className="grid grid-cols-1 gap-6 lg:grid-cols-2"
         onSubmit={save}
       >
+        {Boolean(templates?.length) && <div className="lg:col-span-2">
+          <TemplatePicker templates={templates} value={template?.uuid ?? ""} onChange={chooseTemplate} />
+        </div>}
         <section className="grid content-start gap-5 rounded-xl border bg-muted/15 p-5">
           <h2 className="text-sm font-semibold">{t("articles.page.headings.general")}</h2>
           <Field label={t("areas.detail.fields.name")}><Input name="name" autoFocus required value={articleName} onChange={(event) => setArticleName(event.target.value)} /></Field>
@@ -231,14 +305,14 @@ export default function ArticleCreateScreen() {
           </Field>
           <Field label={t("articles.page.fields.image")}>
             <ImageUploadField
-              imageSrc={imagePreview}
+              imageSrc={imagePreview ?? (templatePhoto ? getMediaUrl(template?.image) : null)}
               fileName={image?.name}
               alt={t("articles.page.fields.image")}
               chooseLabel={t("articles.page.fields.chooseImage")}
               replaceLabel={t("articles.page.fields.replaceImage")}
               removeLabel={t("articles.page.fields.removeImage")}
               onChange={(event) => void chooseImage(event)}
-              onRemove={() => { setImage(null); setImagePreview(null) }}
+              onRemove={() => { setImage(null); setImagePreview(null); setTemplatePhoto(false) }}
             />
           </Field>
         </section>

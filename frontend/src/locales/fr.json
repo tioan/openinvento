@@ -3865,5 +3865,47 @@
     "confirmDeleteCopy": "Supprimer la copie « {{name}} » ? Son contenu est supprimé aussi.",
     "title": "Dupliquer {{name}}",
     "names": "Noms : de {{first}} à {{last}}"
+  },
+  "templates": {
+    "title": "Modèles",
+    "settingsDescription": "Valeurs préremplies pour les nouvelles entrées. Modifier un modèle ne change aucune entrée.",
+    "template": "Modèle",
+    "none": "Aucun modèle",
+    "search": "Rechercher des modèles…",
+    "notFound": "Aucun modèle trouvé.",
+    "saveAs": "Enregistrer comme modèle",
+    "saveAsHint": "L’emplacement, le contenu, les codes-barres, les numéros de série, les autres photos et les pièces jointes ne sont pas repris.",
+    "saved": "Modèle enregistré",
+    "savedText": "Les nouvelles entrées peuvent maintenant partir du modèle « {{name}} ».",
+    "manage": "Gérer les modèles",
+    "moreCopying": "Autres façons de copier",
+    "name": "Nom du modèle",
+    "type": "Pour",
+    "entryName": "Nom proposé pour l’entrée (facultatif)",
+    "new": "Nouveau modèle",
+    "editTitle": "Modifier le modèle",
+    "edit": "Modifier le modèle {{name}}",
+    "delete": "Supprimer le modèle {{name}}",
+    "confirmDelete": "Supprimer le modèle « {{name}} » ? Les entrées créées avec lui restent inchangées.",
+    "empty": "Aucun modèle pour l’instant. Créez-en un ici ou enregistrez une entrée comme modèle sur sa page.",
+    "createArticle": "Nouvel article",
+    "iconOfCategory": "Icône de la catégorie",
+    "alsoIncluded": "Également repris : {{extras}}",
+    "confirmReplace": "Remplacer votre saisie par le modèle ?",
+    "extras": {
+      "description": "description",
+      "category": "catégorie",
+      "fields_one": "{{count}} champ",
+      "fields_other": "{{count}} champs",
+      "tags_one": "{{count}} étiquette",
+      "tags_other": "{{count}} étiquettes",
+      "photo": "photo"
+    },
+    "errors": {
+      "load": "Impossible de charger les modèles.",
+      "save": "Impossible d’enregistrer le modèle.",
+      "delete": "Impossible de supprimer le modèle.",
+      "nameTaken": "Il existe déjà un modèle portant ce nom."
+    }
   }
 }

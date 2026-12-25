@@ -7,6 +7,7 @@ import { EntryListFilter } from "@/components/inventory/EntryListFilter"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { NewContainerFields } from "@/components/inventory/new-container-fields"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Area, type Article } from "@/utils/api/inventory"
@@ -46,12 +47,13 @@ export default function AreasPage() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const name = new FormData(event.currentTarget).get("name")?.toString().trim()
+    const form = new FormData(event.currentTarget)
+    const name = form.get("name")?.toString().trim()
     if (!name || !inventory) return
     setSaving(true)
     try {
       if (modal?.area) await inventoryApi.update("areas", modal.area.uuid, { name })
-      else await inventoryApi.create("areas", { name, inventory: inventory.uuid })
+      else await inventoryApi.create("areas", { name, inventory: inventory.uuid, template: form.get("template") ?? undefined })
       setModal(null); 
       await load()
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
@@ -158,7 +160,7 @@ export default function AreasPage() {
         onClose={() => setModal(null)} 
         onSubmit={save}
       >
-        <label className="grid gap-1.5 text-sm font-medium">
+        {modal && !modal.area ? <NewContainerFields type="area" label={t("areas.areaName")} placeholder={t("areas.namePlaceholder")} /> : <label className="grid gap-1.5 text-sm font-medium">
           {t("areas.areaName")}
           <input 
             autoFocus 
@@ -168,7 +170,7 @@ export default function AreasPage() {
             placeholder={t("areas.namePlaceholder")}
             required
           />
-        </label>
+        </label>}
       </InventoryModal>
     </BaseScreen>
   );

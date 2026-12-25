@@ -146,6 +146,25 @@ export type SearchFilters = {
   modules: { name: string; choices: { value: string; name: string }[] }[]
 }
 
+/** What new entries of a type can start with. */
+export type EntryTemplate = {
+  uuid: string
+  inventory: string
+  name: string
+  type: InventoryEntry["type"]
+  // The suggested name of the entry. Empty if there is none.
+  entry_name: string
+  description: string
+  quantity: number
+  stock_tracking: boolean
+  icon: string
+  category: string | null
+  image: string | null
+  image_small: string | null
+  tag_details: Tag[]
+  field_values: Pick<ArticleFieldValue, "field" | "key" | "value">[]
+}
+
 /** A search that was stored under a name. */
 export type SavedFilter = {
   uuid: string
@@ -595,6 +614,14 @@ export const inventoryApi = {
     const result = await postData<EntryRecord>(entryEndpoint(kind), toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T
   },
+  listTemplates: (inventory: string, type?: InventoryEntry["type"]) =>
+    fetchData<EntryTemplate[]>(`/api/entry-templates/?${new URLSearchParams({ inventory, ...(type && { type }) })}`),
+  // Forms, because they can have a photo. tags and field_values_input are JSON and replace what is stored.
+  createTemplate: (payload: FormData) => postData<EntryTemplate>("/api/entry-templates/", payload),
+  updateTemplate: (uuid: string, payload: FormData) => patchData<EntryTemplate>(`/api/entry-templates/${uuid}/`, payload),
+  deleteTemplate: (uuid: string) => deleteData<void>(`/api/entry-templates/${uuid}/`),
+  saveAsTemplate: (entry: string, name: string) =>
+    postData<EntryTemplate>("/api/entry-templates/", { from_entry: entry, name }),
   duplicateEntry: (uuid: string, options: DuplicateOptions) =>
     postData<{ uuid: string; copies: EntryCopy[] }>(`/api/entries/${uuid}/duplicate/`, options),
   // Asks what the copies would be, and creates nothing.

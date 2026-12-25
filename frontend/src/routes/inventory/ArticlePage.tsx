@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
-import { ArrowLeft, Copy, Info, Plus, Tags } from "lucide-react"
+import { ArrowLeft, ChevronDown, Copy, Info, LayoutTemplate, Plus, Tags } from "lucide-react"
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover"
@@ -29,6 +29,8 @@ import type { PiecesState, Tag } from "@/utils/api/inventory"
 import { ArticlePieces } from "@/components/inventory/article-pieces"
 import { ArticleFacts } from "@/components/inventory/article-facts"
 import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
+import { SaveAsTemplateDialog } from "@/components/inventory/save-as-template-dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { GonePiecesDialog } from "@/components/inventory/gone-pieces-dialog"
 import { pieceErrorMessage, piecesInStock, SERIAL_NUMBER_KEY } from "@/utils/pieces"
 import { getBoxOptions } from "@/utils/boxes"
@@ -60,6 +62,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [duplicateOpen, setDuplicateOpen] = useState(false)
+  const [templateOpen, setTemplateOpen] = useState(false)
   const [stockTracking, setStockTracking] = useState(false)
 
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
@@ -340,10 +343,10 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
     setUnsavedChanges(true)
   }
 
-  function duplicate() {
-    // The copy is made from the saved article, and the blocker would keep us from opening it.
+  function copySaved(open: () => void) {
+    // Copies and templates are made from the saved article, and the blocker would keep us from opening a copy.
     if (unsavedChanges) setError(t("articles.page.errors.unsavedChanges"))
-    else setDuplicateOpen(true)
+    else open()
   }
 
   async function remove() {
@@ -411,9 +414,21 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             {canDelete && <Button className="flex-1 sm:flex-none px-4 py-4" variant="destructive" onClick={() => void remove()}>
               {t(duplicatedFrom ? "articles.page.deleteCopy" : "articles.page.delete")}
             </Button>}
-            {canEdit && <Button className="flex-1 sm:flex-none px-4 py-4" variant="outline" onClick={duplicate}>
-              <Copy /> {t("articles.page.duplicate")}
-            </Button>}
+            {canEdit && <div className="flex flex-1 sm:flex-none">
+              <Button className="flex-1 rounded-r-none px-4 py-4" variant="outline" onClick={() => copySaved(() => setDuplicateOpen(true))}>
+                <Copy /> {t("articles.page.duplicate")}
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button className="-ml-px rounded-l-none px-2 py-4" variant="outline" aria-label={t("templates.moreCopying")} />}>
+                  <ChevronDown />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-auto">
+                  <DropdownMenuItem onClick={() => copySaved(() => setTemplateOpen(true))}>
+                    <LayoutTemplate /> {t("templates.saveAs")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>}
           </div>}
         </div>
 
@@ -682,6 +697,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
           </fieldset>
         )}
         <DuplicateDialog entry={duplicateOpen ? article : null} onClose={() => setDuplicateOpen(false)} />
+        <SaveAsTemplateDialog entry={templateOpen ? article : null} onClose={() => setTemplateOpen(false)} />
         {goneQuestion && pieces && (
           <GonePiecesDialog
             {...goneQuestion}

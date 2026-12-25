@@ -3865,5 +3865,47 @@
     "confirmDeleteCopy": "Delete the copy “{{name}}”? What is in it is deleted too.",
     "title": "Duplicate {{name}}",
     "names": "Names: {{first}} to {{last}}"
+  },
+  "templates": {
+    "title": "Templates",
+    "settingsDescription": "Prefilled values for new entries. Changing a template changes no entry.",
+    "template": "Template",
+    "none": "No template",
+    "search": "Search templates…",
+    "notFound": "No templates found.",
+    "saveAs": "Save as template",
+    "saveAsHint": "Place, contents, barcodes, serial numbers, further photos and attachments don't come along.",
+    "saved": "Template saved",
+    "savedText": "New entries can start with the template “{{name}}” now.",
+    "manage": "Manage templates",
+    "moreCopying": "More ways to copy",
+    "name": "Name of the template",
+    "type": "For",
+    "entryName": "Suggested name of the entry (optional)",
+    "new": "New template",
+    "editTitle": "Edit template",
+    "edit": "Edit template {{name}}",
+    "delete": "Delete template {{name}}",
+    "confirmDelete": "Delete the template “{{name}}”? Entries created with it stay as they are.",
+    "empty": "No templates yet. Create one here, or save an entry as template on its page.",
+    "createArticle": "New article",
+    "iconOfCategory": "Icon of the category",
+    "alsoIncluded": "Also included: {{extras}}",
+    "confirmReplace": "Replace what you have entered with the template?",
+    "extras": {
+      "description": "description",
+      "category": "category",
+      "fields_one": "{{count}} field",
+      "fields_other": "{{count}} fields",
+      "tags_one": "{{count}} tag",
+      "tags_other": "{{count}} tags",
+      "photo": "photo"
+    },
+    "errors": {
+      "load": "Could not load the templates.",
+      "save": "Could not save the template.",
+      "delete": "Could not delete the template.",
+      "nameTaken": "There is already a template with this name."
+    }
   }
 }

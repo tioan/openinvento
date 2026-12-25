@@ -13,9 +13,11 @@ type CategoryFieldsProps = {
   values?: ArticleFieldValue[]
   className?: string
   onRemoveField?: (field: CategoryField) => void
+  /** Whether date fields have the switch for a reminder. */
+  reminders?: boolean
 }
 
-export function CategoryFields({ fields, values = [], className, onRemoveField }: CategoryFieldsProps) {
+export function CategoryFields({ fields, values = [], className, onRemoveField, reminders = true }: CategoryFieldsProps) {
   const { t } = useTranslation()
 
   if (fields.length === 0) return null
@@ -33,6 +35,7 @@ export function CategoryFields({ fields, values = [], className, onRemoveField }
             selectLabel={t("articles.page.fields.selectValue")}
             value={value}
             onRemove={onRemoveField ? () => onRemoveField(field) : undefined}
+            reminder={reminders}
           />
         )
       })}
@@ -46,6 +49,7 @@ function CategoryFieldInput({
   selectLabel,
   value,
   onRemove,
+  reminder,
   className,
 }: {
   field: CategoryField
@@ -53,6 +57,7 @@ function CategoryFieldInput({
   selectLabel: string
   value?: ArticleFieldValue
   onRemove?: () => void
+  reminder: boolean
   className?: string
 }) {
   const { t } = useTranslation()
@@ -93,7 +98,7 @@ function CategoryFieldInput({
       ) : field.field_type === "date" ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Input id={inputName} name={inputName} type="date" defaultValue={currentValue} className="min-w-40 flex-1" />
-          <span className="flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs font-normal whitespace-nowrap">
+          {reminder && <span className="flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs font-normal whitespace-nowrap">
             <span>{t("categoriesAndFields.dateNotifications")}</span>
             <Switch
               name={reminderInputName(field)}
@@ -101,7 +106,7 @@ function CategoryFieldInput({
               defaultChecked={value?.notify_on_date ?? false}
               aria-label={t("categoriesAndFields.dateNotifications")}
             />
-          </span>
+          </span>}
         </div>
       ) : (
         <Input

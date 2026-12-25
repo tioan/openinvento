@@ -3865,5 +3865,47 @@
     "confirmDeleteCopy": "Die Kopie „{{name}}“ löschen? Was darin ist, wird mitgelöscht.",
     "title": "{{name}} duplizieren",
     "names": "Namen: {{first}} bis {{last}}"
+  },
+  "templates": {
+    "title": "Vorlagen",
+    "settingsDescription": "Vorausgefüllte Werte für neue Einträge. Eine geänderte Vorlage ändert keinen Eintrag.",
+    "template": "Vorlage",
+    "none": "Keine Vorlage",
+    "search": "Vorlagen suchen…",
+    "notFound": "Keine Vorlagen gefunden.",
+    "saveAs": "Als Vorlage speichern",
+    "saveAsHint": "Ort, Inhalt, Barcodes, Seriennummern, weitere Fotos und Anhänge kommen nicht mit.",
+    "saved": "Vorlage gespeichert",
+    "savedText": "Neue Einträge können jetzt mit der Vorlage „{{name}}“ beginnen.",
+    "manage": "Vorlagen verwalten",
+    "moreCopying": "Weitere Möglichkeiten zum Kopieren",
+    "name": "Name der Vorlage",
+    "type": "Für",
+    "entryName": "Vorgeschlagener Name des Eintrags (optional)",
+    "new": "Neue Vorlage",
+    "editTitle": "Vorlage bearbeiten",
+    "edit": "Vorlage {{name}} bearbeiten",
+    "delete": "Vorlage {{name}} löschen",
+    "confirmDelete": "Die Vorlage „{{name}}“ löschen? Damit angelegte Einträge bleiben, wie sie sind.",
+    "empty": "Noch keine Vorlagen. Lege hier eine an oder speichere einen Eintrag auf seiner Seite als Vorlage.",
+    "createArticle": "Neuer Artikel",
+    "iconOfCategory": "Symbol der Kategorie",
+    "alsoIncluded": "Kommt auch mit: {{extras}}",
+    "confirmReplace": "Deine Eingaben durch die Vorlage ersetzen?",
+    "extras": {
+      "description": "Beschreibung",
+      "category": "Kategorie",
+      "fields_one": "{{count}} Feld",
+      "fields_other": "{{count}} Felder",
+      "tags_one": "{{count}} Schlagwort",
+      "tags_other": "{{count}} Schlagwörter",
+      "photo": "Foto"
+    },
+    "errors": {
+      "load": "Die Vorlagen konnten nicht geladen werden.",
+      "save": "Die Vorlage konnte nicht gespeichert werden.",
+      "delete": "Die Vorlage konnte nicht gelöscht werden.",
+      "nameTaken": "Es gibt schon eine Vorlage mit diesem Namen."
+    }
   }
 }
