@@ -8,7 +8,9 @@ import {
 } from "@/components/inventory/inventory-dnd"
 import type { Article, Box, Shelf } from "@/utils/api/inventory"
 import { getBoxSummary } from "@/utils/boxes"
+import { SelectionCheckbox } from "@/components/bulk/SelectionCheckbox"
 import { useCan } from "@/hooks/use-can"
+import { useCardSelection } from "@/hooks/use-entry-selection"
 import { entryListClass, type InventoryViewMode } from "@/hooks/use-inventory-view-mode"
 
 type ShelfSectionProps = {
@@ -60,6 +62,7 @@ export function ShelfSection({
   const { t } = useTranslation()
   const canEdit = useCan("edit")
   const canDelete = useCan("delete")
+  const selection = useCardSelection(shelf.uuid, "shelf")
   const sectionBoxes = boxes.filter((box) => box.shelf === shelf.uuid && box.parent_box === null)
   const sectionArticles = articles.filter(
     (article) => article.shelf === shelf.uuid && article.box === null,
@@ -72,7 +75,8 @@ export function ShelfSection({
       <InventoryDropTarget target={{ kind: "shelf", id: shelf.uuid }}>
         <div className="rounded-2xl border bg-muted/15">
           {/* The actions sit next to the toggle, not inside it: a button can't contain other buttons. */}
-          <div className="flex items-center gap-1 pr-4">
+          <div className={`flex items-center gap-1 pr-4 ${selection ? "pl-4" : ""}`}>
+            {selection && <SelectionCheckbox selection={selection} name={shelf.name} />}
             <button
               type="button"
               className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left"

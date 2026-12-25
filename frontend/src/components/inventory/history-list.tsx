@@ -21,6 +21,7 @@ export function HistoryList<Row extends HistoryRow>({ rows, entryOf }: { rows: R
             <span>
               <time dateTime={row.at}>{new Date(row.at).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })}</time>
               {" · "}{authorText(row, t)}
+              {row.together_with > 0 && <>{" · "}{t("history.togetherWith", { count: row.together_with })}</>}
             </span>
           </p>
         </li>

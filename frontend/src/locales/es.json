@@ -596,7 +596,17 @@
       "count_other": "{{count}} seleccionados",
       "label": "Acciones para las entradas seleccionadas",
       "start": "Seleccionar",
-      "stop": "Terminar la selección"
+      "stop": "Terminar la selección",
+      "actions": "Acciones",
+      "more": "Más",
+      "notFor": "No es posible para {{types}}",
+      "tooMany": "{{max}} entradas como máximo",
+      "types": {
+        "area": "áreas",
+        "shelf": "estantes",
+        "box": "cajas",
+        "article": "artículos"
+      }
     },
     "view": {
       "grid": "Vista de cuadrícula",
@@ -3651,7 +3661,10 @@
     "roleInsufficient": "Tu rol no lo permite. Hace falta: {{role}}.",
     "lastInventoryAdmin": "El inventario necesita al menos un administrador mientras tenga otros miembros. Nombra primero a otra persona.",
     "managedRoleForbidden": "El rol de este miembro procede de un grupo de inicio de sesión único. Cambia los grupos en el proveedor de identidad.",
-    "entryInUseCantMove": "No se puede mover a otro inventario mientras esté prestado, reservado, apartado para un comprador o tenga un problema sin resolver."
+    "entryInUseCantMove": "No se puede mover a otro inventario mientras esté prestado, reservado, apartado para un comprador o tenga un problema sin resolver.",
+    "entriesNotAllowedThere": "Estas entradas no se pueden poner ahí. No se ha movido nada.",
+    "entriesOfSeveralInventories": "Todas las entradas deben estar en el mismo inventario.",
+    "inaccessibleItems": "Algunas de las entradas ya no existen o no tienes acceso a ellas."
   },
   "inventoryMove": {
     "errors": {
@@ -3662,6 +3675,39 @@
   },
   "breadcrumb": {
     "label": "Ruta de navegación"
+  },
+  "bulk": {
+    "changed_one": "{{count}} entrada cambiada.",
+    "changed_other": "{{count}} entradas cambiadas.",
+    "unchanged_one": "{{count}} ya estaba así.",
+    "unchanged_other": "{{count}} ya estaban así.",
+    "deselect_one": "Quitar esta entrada de la selección",
+    "deselect_other": "Quitar estas {{count}} entradas de la selección",
+    "failed": "No ha funcionado.",
+    "loading": "Cargando…",
+    "move": {
+      "action": "Mover",
+      "title": "Mover entradas",
+      "description_one": "{{count}} entrada pasa a otro lugar.",
+      "description_other": "{{count}} entradas pasan a otro lugar.",
+      "submit": "Mover",
+      "place": "Nuevo lugar",
+      "search": "Buscar lugares…",
+      "none": "Ningún lugar sirve para todas las entradas seleccionadas.",
+      "choose": "Elegir un lugar",
+      "noPlace": "Sin lugar",
+      "contents": "Lo que hay en una caja o en un estante se mueve con ellos."
+    },
+    "tags": {
+      "action": "Etiquetas",
+      "title": "Cambiar etiquetas",
+      "description_one": "Para {{count}} entrada. Las etiquetas sin elección se quedan como están.",
+      "description_other": "Para {{count}} entradas. Las etiquetas sin elección se quedan como están.",
+      "submit": "Cambiar etiquetas",
+      "none": "Este inventario aún no tiene etiquetas.",
+      "add": "Añadir {{name}}",
+      "remove": "Quitar {{name}}"
+    }
   },
   "photoViewer": {
     "open": "Abrir {{name}}",
@@ -3782,7 +3828,9 @@
       "mcp": "MCP"
     },
     "title": "Historial",
-    "yes": "Sí"
+    "yes": "Sí",
+    "togetherWith_one": "junto con {{count}} más",
+    "togetherWith_other": "junto con {{count}} más"
   },
   "roles": {
     "role": "Rol",

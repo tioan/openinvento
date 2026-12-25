@@ -1,5 +1,6 @@
 import {
   DragDropProvider,
+  useDragDropManager,
   useDraggable,
   useDroppable,
   type DragEndEvent,
@@ -14,6 +15,7 @@ import type { InventoryDndItem, InventoryDndTarget } from "@/utils/inventory-mov
 import { moveInventoryItem } from "@/utils/inventory-move"
 import { isBoxWithin } from "@/utils/boxes"
 import { useCan } from "@/hooks/use-can"
+import { useIsSelecting } from "@/hooks/use-entry-selection"
 
 type InventoryDragData = {
   inventoryItem: InventoryDndItem
@@ -63,11 +65,18 @@ export function InventoryDraggable({
   children: ReactNode
 }) {
   const canEdit = useCan("edit")
+  const isSelecting = useIsSelecting()
+  const manager = useDragDropManager()
   const { ref, isDragging } = useDraggable<InventoryDragData>({
     id: `item:${item.kind}:${item.id}`,
     data: { inventoryItem: item },
-    disabled: !canEdit,
+    disabled: !canEdit || isSelecting,
   })
+
+  // A touch hold picks the entry up before it starts the selection.
+  useEffect(() => {
+    if (isSelecting && isDragging) void manager?.actions.stop({ canceled: true })
+  }, [isSelecting, isDragging, manager])
 
   return (
     <div

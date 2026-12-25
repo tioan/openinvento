@@ -41,7 +41,10 @@
     "roleInsufficient": "Your role doesn't allow this. It needs {{role}}.",
     "lastInventoryAdmin": "The inventory needs at least one Admin while it has other members. Make somebody else Admin first.",
     "managedRoleForbidden": "The role of this member comes from a single sign-on group. Change the groups at the identity provider.",
-    "entryInUseCantMove": "This can't move to another inventory while it is lent out, reserved, held for a buyer or has an open problem."
+    "entryInUseCantMove": "This can't move to another inventory while it is lent out, reserved, held for a buyer or has an open problem.",
+    "entriesNotAllowedThere": "These entries can't be put there. Nothing was moved.",
+    "entriesOfSeveralInventories": "All entries have to be in the same inventory.",
+    "inaccessibleItems": "Some of the entries don't exist any more, or you have no access to them."
   },
   "areas": {
     "areaName": "Area name",
@@ -483,6 +486,39 @@
   },
   "breadcrumb": {
     "label": "Breadcrumb"
+  },
+  "bulk": {
+    "changed_one": "{{count}} entry changed.",
+    "changed_other": "{{count}} entries changed.",
+    "unchanged_one": "{{count}} already was like that.",
+    "unchanged_other": "{{count}} already were like that.",
+    "deselect_one": "Take this entry out of the selection",
+    "deselect_other": "Take these {{count}} entries out of the selection",
+    "failed": "That didn't work.",
+    "loading": "Loading…",
+    "move": {
+      "action": "Move",
+      "title": "Move entries",
+      "description_one": "{{count}} entry goes to another place.",
+      "description_other": "{{count}} entries go to another place.",
+      "submit": "Move",
+      "place": "New place",
+      "search": "Search places…",
+      "none": "No place fits all selected entries.",
+      "choose": "Choose a place",
+      "noPlace": "No place",
+      "contents": "What is in a box or on a shelf moves along with it."
+    },
+    "tags": {
+      "action": "Tags",
+      "title": "Change tags",
+      "description_one": "For {{count}} entry. Tags without a choice stay as they are.",
+      "description_other": "For {{count}} entries. Tags without a choice stay as they are.",
+      "submit": "Change tags",
+      "none": "This inventory has no tags yet.",
+      "add": "Add {{name}}",
+      "remove": "Remove {{name}}"
+    }
   },
   "categoriesAndFields": {
     "addCategory": "Add category",
@@ -983,7 +1019,9 @@
       "mcp": "MCP"
     },
     "title": "History",
-    "yes": "Yes"
+    "yes": "Yes",
+    "togetherWith_one": "together with {{count}} other",
+    "togetherWith_other": "together with {{count}} others"
   },
   "imagePreview": {
     "close": "Close the full-screen preview",
@@ -1034,7 +1072,17 @@
       "count_other": "{{count}} selected",
       "label": "Actions for the selected entries",
       "start": "Select",
-      "stop": "End selection"
+      "stop": "End selection",
+      "actions": "Actions",
+      "more": "More",
+      "notFor": "Not possible for {{types}}",
+      "tooMany": "{{max}} entries at most",
+      "types": {
+        "area": "areas",
+        "shelf": "shelves",
+        "box": "boxes",
+        "article": "articles"
+      }
     },
     "view": {
       "compact": "Compact",

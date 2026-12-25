@@ -19,10 +19,12 @@ MAX_NAMES = 20
 
 
 def refusal(error, entries):
-    """An error about some of the entries. Its params name them."""
+    """An error about some of the entries. Its params have the IDs of all and the first names."""
     entries = sorted(entries, key=lambda entry: (entry.name.casefold(), str(entry.pk)))
     names = [{"uuid": str(entry.pk), "name": entry.name} for entry in entries[:MAX_NAMES]]
-    return api_error(error, params={"count": len(entries), "entries": names})
+    return api_error(error, params={
+        "count": len(entries), "entries": names, "uuids": [str(entry.pk) for entry in entries],
+    })
 
 
 def _result(entries, changed, **more):

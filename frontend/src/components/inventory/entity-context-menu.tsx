@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react"
 import { Images, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useTranslation } from "react-i18next"
@@ -6,22 +6,42 @@ import { useTranslation } from "react-i18next"
 type Props = {
   children: ReactNode
   label: string
+  /** What a touch hold does instead of opening the menu, which then only the button opens. */
+  onHold?: () => void
   onPhotos?: () => void
   onRename?: () => void
   onDelete?: () => void
 }
 
+// A finger is never quite still. Further than this it scrolls or drags.
+const HOLD_TOLERANCE = 10
+
 /** Context actions work with a right click, the button, or a 550 ms touch hold. */
-export function EntityContextMenu({ children, label, onPhotos, onRename, onDelete }: Props) {
+export function EntityContextMenu({ children, label, onHold, onPhotos, onRename, onDelete }: Props) {
   const [open, setOpen] = useState(false)
   const hold = useRef<number | undefined>(undefined)
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const held = useRef(false)
   const hasActions = onPhotos || onRename || onDelete
   const { t } = useTranslation()
 
   useEffect(() => () => window.clearTimeout(hold.current), [])
 
+  function startHold(event: TouchEvent) {
+    clearHold()
+    held.current = false
+    if (!onHold && !hasActions) return
+    touch.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }
+    hold.current = window.setTimeout(() => {
+      held.current = true
+      if (onHold) onHold()
+      else setOpen(true)
+    }, 550)
+  }
+
   function clearHold() {
     window.clearTimeout(hold.current)
+    touch.current = null
   }
 
   return (
@@ -29,9 +49,20 @@ export function EntityContextMenu({ children, label, onPhotos, onRename, onDelet
       className="relative"
       onContextMenu={(event) => {
         if (event.target instanceof Element && event.target.closest("[data-floating-create-button]")) return
-        if (hasActions) { event.preventDefault(); setOpen(true) }
+        // Android sends this during a touch hold, which has its own action.
+        if (onHold && (touch.current || held.current)) event.preventDefault()
+        else if (hasActions) { event.preventDefault(); setOpen(true) }
       }}
-      onTouchStart={() => { hold.current = window.setTimeout(() => setOpen(true), 550) }}
+      // The click at the end of a hold would open the entry or undo what the hold did.
+      onClickCapture={(event) => {
+        if (held.current) { event.preventDefault(); event.stopPropagation() }
+        held.current = false
+      }}
+      onTouchStart={startHold}
+      onTouchMove={(event) => {
+        const { clientX, clientY } = event.touches[0]
+        if (touch.current && Math.hypot(clientX - touch.current.x, clientY - touch.current.y) > HOLD_TOLERANCE) clearHold()
+      }}
       onTouchEnd={clearHold}
       onTouchCancel={clearHold}
     >

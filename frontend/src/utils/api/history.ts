@@ -35,6 +35,8 @@ export type HistoryRow = HistoryAuthor & {
   entry_type: "area" | "shelf" | "box" | "article"
   kind: HistoryKind
   changes: HistoryChange[]
+  /** How many other entries of the inventory changed in the same action. */
+  together_with: number
 }
 
 export type InventoryHistoryRow = HistoryRow & { exists: boolean; parent: string | null }
