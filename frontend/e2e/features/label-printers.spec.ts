@@ -2,9 +2,9 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { backendDirectory, has, outputDirectory, python, t } from '../support.ts'
+import { backendDirectory, has, hasText, outputDirectory, python, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnBoth } from './helpers.ts'
+import { button, expectFitsOnBoth, look } from './helpers.ts'
 import { openAsMember } from './members.ts'
 
 test.skip(!has('modules/label_printers/index.ts'), 'no label printers')
@@ -175,6 +175,49 @@ test('the button is on the pages of areas, shelves and boxes too', async ({ page
     await expect(button(page, 'labelPrinters.printLabel')).toBeVisible()
     await expectFitsOnBoth(page)
   }
+})
+
+test('the contents of a box are printed from their dialog, with the tape of the printer', async ({ page }) => {
+  test.skip(!hasText('printContents.outputs.tape'), 'no contents on tape')
+  await newPrinter(page, { media: 'tze-24-360' })
+  await printerSays({ width_mm: 24 })
+  const box = await newBox('Printed camping box')
+  for (const name of ['Tent', 'Stove', 'Säge Ä']) await fixtures.entry(name, { parent: box })
+  await page.goto(`/app/boxes/${box}`)
+  // What is chosen for the label of the box itself stays as it is.
+  const dialog = page.getByRole('dialog')
+  const printLabel = dialog.getByRole('button', { name: text('print'), exact: true })
+  await button(page, 'labelPrinters.printLabel').click()
+  await dialog.getByLabel(t('manageCodes.labelLayout')).selectOption('narrow')
+  await printLabel.click()
+  await expect(dialog.getByText(sent)).toBeVisible({ timeout: 15_000 })
+  await dialog.getByRole('button', { name: text('close'), exact: true }).first().click()
+
+  const choice = (name: string) => dialog.locator('label').filter({ hasText: new RegExp(`^${name}`) }).getByRole('combobox')
+  await button(page, 'printContents.action').click()
+  await expect(button(page, 'labelPrinters.printOn', { printer: 'Taper' })).toHaveCount(0)
+  await choice(t('manageCodes.output')).selectOption('tape')
+  await expect(button(page, 'labelPrinters.printOn', { printer: 'Taper' })).toBeVisible()
+  await expect(choice(t('manageCodes.labelMedia'))).toHaveCount(0)
+  await choice(text('printer')).selectOption({ label: text('onlyDownload') })
+  await expect(choice(t('manageCodes.labelMedia'))).toBeVisible()
+  await choice(text('printer')).selectOption({ label: 'Taper (24 mm)' })
+  await expect(choice(t('manageCodes.labelMedia'))).toHaveCount(0)
+  await look(page, 'print-contents-printer')
+  await expectFitsOnBoth(page)
+
+  const before = printed()
+  await button(page, 'labelPrinters.printOn', { printer: 'Taper' }).click()
+  await expect(dialog.getByText(sent)).toBeVisible({ timeout: 15_000 })
+  expect(printed()).toBe(before + 1)
+  const options = { media: 'tze-24-360', layout: 'large', name: true }
+  await expectSameAsDownload(page, box, before + 1, { ...options, contents: true })
+  await expectFitsOnBoth(page)
+  await dialog.getByRole('button', { name: t('actions.cancel'), exact: true }).click()
+
+  await button(page, 'labelPrinters.printLabel').click()
+  await expect(dialog.getByLabel(t('manageCodes.labelLayout'))).toHaveValue('narrow')
+  await expect(dialog.getByLabel(t('manageCodes.printName'))).not.toBeChecked()
 })
 
 async function chooseOnCodesPage(page: Page, names: string[]) {
