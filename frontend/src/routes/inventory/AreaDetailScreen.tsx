@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Plus, Printer } from "lucide-react"
+import { ArrowLeft, Copy, Plus, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
@@ -8,6 +8,8 @@ import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { ShelfSection } from "@/components/inventory/ShelfSection"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
+import { CopyNotice } from "@/components/inventory/copy-notice"
+import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
 import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
 import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
 import { Button } from "@/components/ui/button"
@@ -47,6 +49,7 @@ export default function AreaDetailScreen() {
   const { selectedInventory: inventory } = useSelectedInventory()
   const canEdit = useCan("edit")
   const { viewMode, setViewMode } = useInventoryViewMode()
+  const [duplicateOpen, setDuplicateOpen] = useState(false)
   const [printContainer, setPrintContainer] = useState<Area | Shelf | null>(null)
   const [showTags, setShowTags] = useState(() => window.localStorage.getItem("openinvento:inventory-show-tags") === "true")
   const [showStockCount, setShowStockCount] = useState(() => window.localStorage.getItem("openinvento:inventory-show-stock-count") !== "false")
@@ -210,6 +213,7 @@ export default function AreaDetailScreen() {
       
       {canEdit && <>
       <Button className="p-4" variant="outline" onClick={() => setPrintContainer(area)}><Printer /> {t("printContents.action")}</Button>
+      <Button className="p-4" variant="outline" onClick={() => setDuplicateOpen(true)}><Copy /> {t("articles.page.duplicate")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
       <Slot name="print-actions" entryUuids={[area.uuid]} inventoryUuid={area.inventory} className="contents" />
@@ -217,6 +221,7 @@ export default function AreaDetailScreen() {
       </div>
     </div>
 
+    <CopyNotice entry={area} />
     <EntryListFilter state={listFilter} />
     {listFilter.active && listFilter.found.size === 0 && (
       <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
@@ -393,8 +398,9 @@ export default function AreaDetailScreen() {
     </div>}
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
     {area && <EntryHistoryCard entryUuid={area.uuid} createdAt={area.created_at} updatedAt={area.updated_at} className="mt-4" />}
-    {area && !modal && !printContainer && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
+    {area && !modal && !printContainer && !duplicateOpen && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
 
+    <DuplicateDialog entry={duplicateOpen ? area : null} onClose={() => setDuplicateOpen(false)} />
     <PrintContentsDialog container={printContainer} onClose={() => setPrintContainer(null)} />
   </section>)
 }

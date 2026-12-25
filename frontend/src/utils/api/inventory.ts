@@ -233,6 +233,29 @@ export type CodePdfOptions = {
 }
 
 // The printed contents of a box, shelf or area.
+export type DuplicateContents = "none" | "containers" | "all"
+
+export type DuplicateOptions = {
+  // Of a single copy. Several count on from it.
+  name: string
+  count: number
+  contents: DuplicateContents
+  // Whether the copies get the further photos too.
+  photos: boolean
+}
+
+export type EntryCopy = { uuid: string; name: string }
+
+export type DuplicatePreview = {
+  names: string[]
+  // How many entries it creates with everything in them, and how many are allowed.
+  entries: number
+  max_entries: number
+  contents: Record<Exclude<DuplicateContents, "none">, number>
+  // The further photos of everything that is copied.
+  photos: number
+}
+
 export type ContentsPdfOptions = {
   size: "a4" | "a5" | "letter"
   first_level_only: boolean
@@ -572,9 +595,11 @@ export const inventoryApi = {
     const result = await postData<EntryRecord>(entryEndpoint(kind), toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T
   },
-  // photos: whether the copy gets the further photos too.
-  duplicateArticle: (uuid: string, name: string, photos: boolean) =>
-    postData<{ uuid: string }>(`/api/entries/${uuid}/duplicate/`, { name, photos }),
+  duplicateEntry: (uuid: string, options: DuplicateOptions) =>
+    postData<{ uuid: string; copies: EntryCopy[] }>(`/api/entries/${uuid}/duplicate/`, options),
+  // Asks what the copies would be, and creates nothing.
+  checkDuplicate: (uuid: string, options: DuplicateOptions) =>
+    postData<DuplicatePreview>(`/api/entries/${uuid}/duplicate/`, { ...options, check_only: true }),
   createThirdPartyProvider: (payload: {
     inventory: string
     provider: string

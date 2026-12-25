@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Pencil, Printer } from "lucide-react"
+import { ArrowLeft, Copy, Pencil, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
+import { CopyNotice } from "@/components/inventory/copy-notice"
+import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryFields } from "@/components/inventory/entry-fields"
 import { EntryHistoryCard } from "@/components/inventory/entry-history"
@@ -40,6 +42,7 @@ export default function ShelfPage() {
   const [error, setError] = useState("")
   const [editOpen, setEditOpen] = useState(false)
   const [printOpen, setPrintOpen] = useState(false)
+  const [duplicateOpen, setDuplicateOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   // While the list is filtered, the boxes of what was found stay, to show where it is.
   const contents = [...boxes, ...articles]
@@ -126,10 +129,12 @@ export default function ShelfPage() {
           <div className="flex flex-wrap items-center gap-2">
             <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
             {canEdit && <Button variant="outline" onClick={() => setPrintOpen(true)}><Printer />{t("printContents.action")}</Button>}
+            {canEdit && <Button variant="outline" onClick={() => setDuplicateOpen(true)}><Copy />{t("articles.page.duplicate")}</Button>}
             {canEdit && <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("shelves.edit")}</Button>}
             {canEdit && <Slot name="print-actions" entryUuids={[shelf.uuid]} inventoryUuid={shelf.inventory} className="contents" />}
           </div>
         </div>
+        <CopyNotice entry={shelf} />
         <EntryListFilter state={listFilter} />
         <EntrySelection key={shelf.uuid} entries={[...directBoxes, ...directArticles]} matching={listFilter.found}>
         {directBoxes.length + directArticles.length === 0 ? (
@@ -168,7 +173,7 @@ export default function ShelfPage() {
         </div>
         <Slot name="entry-details" entryUuid={shelf.uuid} entryType="shelf" className="mt-8" />
         <EntryHistoryCard entryUuid={shelf.uuid} createdAt={shelf.created_at} updatedAt={shelf.updated_at} className="mt-4" />
-        {!editOpen && !printOpen && <FloatingCreateButton areaId={shelf.area} articleTo={`/app/areas/${shelf.area}/articles/new?shelf=${shelf.uuid}`} />}
+        {!editOpen && !printOpen && !duplicateOpen && <FloatingCreateButton areaId={shelf.area} articleTo={`/app/areas/${shelf.area}/articles/new?shelf=${shelf.uuid}`} />}
         <InventoryModal title={t("shelves.edit")} open={editOpen} submitting={saving} onClose={() => setEditOpen(false)} onSubmit={update}>
           <label className="grid gap-1.5 text-sm font-medium">
             {t("areas.detail.fields.name")}
@@ -181,6 +186,7 @@ export default function ShelfPage() {
             </select>
           </label>
         </InventoryModal>
+        <DuplicateDialog entry={duplicateOpen ? shelf : null} onClose={() => setDuplicateOpen(false)} />
         <PrintContentsDialog container={printOpen ? shelf : null} onClose={() => setPrintOpen(false)} />
       </>}
     </section>

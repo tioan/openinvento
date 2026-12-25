@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Pencil, Plus, Printer } from "lucide-react"
+import { ArrowLeft, Copy, Pencil, Plus, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
@@ -7,6 +7,8 @@ import { EntryListFilter } from "@/components/inventory/EntryListFilter"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
+import { CopyNotice } from "@/components/inventory/copy-notice"
+import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
 import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
 import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
 import { Button } from "@/components/ui/button"
@@ -56,6 +58,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   const [location, setLocation] = useState<BoxLocation | null>(null)
   const [boxPendingDeletion, setBoxPendingDeletion] = useState<Box | null>(null)
   const [printOpen, setPrintOpen] = useState(false)
+  const [duplicateOpen, setDuplicateOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [tags, setTags] = useState<Tag[]>([])
   const [selectedTags, setSelectedTags] = useState<string[]>([])
@@ -200,6 +203,10 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
               <Printer />
               {t("printContents.action")}
             </Button>
+            <Button variant="outline" onClick={() => setDuplicateOpen(true)}>
+              <Copy />
+              {t("articles.page.duplicate")}
+            </Button>
             <Button variant="outline" onClick={() => setIdentifierOpen(true)}>
               <Pencil /> 
               {t("boxes.editIdentifier")}
@@ -212,6 +219,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
             </>}
           </div>
         </div>
+        <CopyNotice entry={box} />
         <EntryListFilter state={listFilter} />
         <EntrySelection key={box.uuid} entries={[...innerBoxes, ...directArticles]} matching={listFilter.found}>
         {innerBoxes.length > 0 && (
@@ -264,7 +272,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
         <EntryHistoryCard entryUuid={box.uuid} createdAt={box.created_at} updatedAt={box.updated_at} className="mt-4" />
       </>}
-      {box?.area && !identifierOpen && !createOpen && !printOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
+      {box?.area && !identifierOpen && !createOpen && !printOpen && !duplicateOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
       {box && (
         <InventoryModal
           title={t("boxes.identifierTitle")}
@@ -344,6 +352,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
         </InventoryModal>
       )}
 
+      <DuplicateDialog entry={duplicateOpen ? box : null} onClose={() => setDuplicateOpen(false)} />
       <PrintContentsDialog container={printOpen ? box : null} onClose={() => setPrintOpen(false)} />
     </section>
   )

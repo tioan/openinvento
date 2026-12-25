@@ -6,7 +6,7 @@ import ScanFlow from "@/components/scan/ScanFlow"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type QrCodeSettings } from "@/utils/api/inventory"
-import type { ScanRequest } from "@/utils/scan-actions"
+import type { PrintRequest, ScanRequest } from "@/utils/scan-actions"
 import { openInventoryOfEntry } from "@/utils/scan-code"
 import { formatLabelCode, groupingPattern } from "@/utils/label-code"
 import CodeSheetPanel, { type CodeSheetOptions } from "@/components/inventory/CodeSheetPanel"
@@ -60,7 +60,8 @@ export default function ManageCodes() {
 		const query = searchQuery.trim().toLowerCase()
 		return query ? items.filter((item) => item.name.toLowerCase().includes(query)) : items
 	}, [items, searchQuery])
-	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+	const request = useLocation().state as ScanRequest | PrintRequest | null
+	const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set(request && "printCodesOf" in request ? request.printCodesOf : []))
 	const [options, setOptions] = useState<CodeSheetOptions>({
 		code_type: "qr",
 		size: "a4",
@@ -79,7 +80,7 @@ export default function ManageCodes() {
 	const [labelSettings, setLabelSettings] = useState<LabelSettings>({ mediaId: "", layout: "large", printName: false })
 
 	// The page of a scanned entry sends the entry here to scan its new place, or to scan what goes into it.
-	const scanRequest = useLocation().state as ScanRequest | null
+	const scanRequest = request && !("printCodesOf" in request) ? request : null
 	const [isScannerOpen, setIsScannerOpen] = useState(scanRequest !== null)
 
 	// A barcode scanner in keyboard (HID) mode types into the field of this dialog, like a person would.

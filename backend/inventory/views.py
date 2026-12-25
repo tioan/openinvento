@@ -554,7 +554,8 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
         with entry_changes_by(request.user):
             copies = duplicate_entries(entry, **options)
         # The first copy with all details, as when there was only one.
-        return Response({**self.get_serializer(copies[0]).data, "copies": [copy.pk for copy in copies]}, status=201)
+        names = [{"uuid": copy.pk, "name": copy.name} for copy in copies]
+        return Response({**self.get_serializer(copies[0]).data, "copies": names}, status=201)
 
 
 class ArticleCategoryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):

@@ -236,17 +236,8 @@
       "delete": "Delete",
       "deleteCopy": "Delete copy",
       "duplicate": "Duplicate",
-      "duplicatePhotos": {
-        "description": "This article has further photos. The main photo always comes along.",
-        "title": "Duplicate {{name}}",
-        "with": "Copy the further photos",
-        "withHint": "They aren't public in the copy until you show them.",
-        "without": "Leave out the further photos",
-        "withoutHint": "For photos that show only this piece, such as scratches, a serial number or a receipt."
-      },
       "errors": {
         "delete": "Could not delete article.",
-        "duplicate": "Could not duplicate article.",
         "load": "Could not load article.",
         "noInventory": "Select an inventory before saving the article.",
         "save": "Could not save article.",
@@ -3851,5 +3842,28 @@
     },
     "fromGroups": "Their roles come from their groups, too, and are set again at every login.",
     "pageRefused": "Your role doesn't allow this page."
+  },
+  "duplicate": {
+    "count": "How many",
+    "countOnHint": "Several copies count on from this name and leave out names that are taken here.",
+    "contents": "Contents",
+    "none": "Without the contents",
+    "containers": "With the shelves and boxes in it ({{amount}})",
+    "all": "With everything in it ({{amount}})",
+    "contentsHint": "Label codes, barcodes and serial numbers are never copied.",
+    "photos": "Copy the further photos",
+    "photosHint": "The main photo always comes along. Leave out further photos that show only this piece, such as scratches, a serial number or a receipt. In the copy they aren't public until you show them.",
+    "tooMany": "That would be {{entries}} new entries. At most {{max}} are possible at once.",
+    "creating": "Duplicating…",
+    "error": "Could not create the copies.",
+    "done": "{{count}} copies created",
+    "printLabels": "Print labels",
+    "deleteCopies": "Delete copies",
+    "confirmDelete": "Delete these {{count}} copies? What is in them is deleted too.",
+    "deleteError": "Could not delete all copies. The ones left are listed here.",
+    "notice": "This is the copy. The original hasn't changed.",
+    "confirmDeleteCopy": "Delete the copy “{{name}}”? What is in it is deleted too.",
+    "title": "Duplicate {{name}}",
+    "names": "Names: {{first}} to {{last}}"
   }
 }

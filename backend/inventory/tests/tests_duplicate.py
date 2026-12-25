@@ -68,9 +68,11 @@ class DuplicateTestCase(TestCase):
 	def copies(self, **kwargs):
 		response = self.duplicate(**kwargs)
 		self.assertEqual(response.status_code, 201, response.content)
-		self.assertEqual(response.data["uuid"], str(response.data["copies"][0]))
-		found = InventoryEntry.objects.in_bulk(response.data["copies"])
-		return [found[pk] for pk in response.data["copies"]]
+		self.assertEqual(response.data["uuid"], str(response.data["copies"][0]["uuid"]))
+		found = InventoryEntry.objects.in_bulk([copy["uuid"] for copy in response.data["copies"]])
+		copies = [found[copy["uuid"]] for copy in response.data["copies"]]
+		self.assertEqual([copy.name for copy in copies], [copy["name"] for copy in response.data["copies"]])
+		return copies
 
 	def check(self, entry=None, **options):
 		response = self.duplicate(entry, {**options, "check_only": True})

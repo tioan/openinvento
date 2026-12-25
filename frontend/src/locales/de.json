@@ -236,17 +236,8 @@
       "delete": "Löschen",
       "deleteCopy": "Kopie löschen",
       "duplicate": "Duplizieren",
-      "duplicatePhotos": {
-        "description": "Dieser Artikel hat weitere Fotos. Das Hauptfoto kommt immer mit.",
-        "title": "{{name}} duplizieren",
-        "with": "Weitere Fotos mitkopieren",
-        "withHint": "In der Kopie sind sie erst öffentlich, wenn du sie zeigst.",
-        "without": "Weitere Fotos weglassen",
-        "withoutHint": "Für Fotos, die nur dieses Stück zeigen, zum Beispiel Kratzer, eine Seriennummer oder einen Kassenbon."
-      },
       "errors": {
         "delete": "Artikel konnte nicht gelöscht werden.",
-        "duplicate": "Artikel konnte nicht dupliziert werden.",
         "load": "Artikel konnte nicht geladen werden.",
         "noInventory": "Wähle ein Inventar aus, bevor du den Artikel speicherst.",
         "save": "Artikel konnte nicht gespeichert werden.",
@@ -3851,5 +3842,28 @@
     },
     "fromGroups": "Auch ihre Rollen kommen aus den Gruppen und werden bei jeder Anmeldung neu gesetzt.",
     "pageRefused": "Deine Rolle erlaubt diese Seite nicht."
+  },
+  "duplicate": {
+    "count": "Anzahl der Kopien",
+    "countOnHint": "Mehrere Kopien zählen ab diesem Namen weiter und lassen Namen aus, die es hier schon gibt.",
+    "contents": "Inhalt",
+    "none": "Ohne Inhalt",
+    "containers": "Mit den Regalen und Boxen darin ({{amount}})",
+    "all": "Mit allem, was darin ist ({{amount}})",
+    "contentsHint": "Label-Codes, Barcodes und Seriennummern werden nie kopiert.",
+    "photos": "Weitere Fotos mitkopieren",
+    "photosHint": "Das Hauptfoto kommt immer mit. Lass weitere Fotos weg, die nur dieses Stück zeigen, zum Beispiel Kratzer, eine Seriennummer oder einen Kassenbon. In der Kopie sind sie erst öffentlich, wenn du sie zeigst.",
+    "tooMany": "Das wären {{entries}} neue Einträge. Höchstens {{max}} sind auf einmal möglich.",
+    "creating": "Wird dupliziert…",
+    "error": "Die Kopien konnten nicht erstellt werden.",
+    "done": "{{count}} Kopien erstellt",
+    "printLabels": "Labels drucken",
+    "deleteCopies": "Kopien löschen",
+    "confirmDelete": "Diese {{count}} Kopien löschen? Was darin ist, wird mitgelöscht.",
+    "deleteError": "Nicht alle Kopien konnten gelöscht werden. Die übrigen stehen hier.",
+    "notice": "Das ist die Kopie. Das Original ist unverändert.",
+    "confirmDeleteCopy": "Die Kopie „{{name}}“ löschen? Was darin ist, wird mitgelöscht.",
+    "title": "{{name}} duplizieren",
+    "names": "Namen: {{first}} bis {{last}}"
   }
 }
