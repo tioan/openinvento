@@ -107,6 +107,8 @@ class ApiError(Enum):
     STOCK_ONLY_FOR_ARTICLES = (400, "Only articles have a stock.")
     NOT_ENOUGH_STOCK = (409, "There are not that many in stock.")
     PARENT_NOT_ALLOWED = (400, "This entry can't be put there.")
+    ENTRIES_NOT_ALLOWED_THERE = (400, "Some of the entries can't be put there.")
+    ENTRIES_OF_SEVERAL_INVENTORIES = (400, "All entries have to be in the same inventory.")
     ENTRY_MOVED_MEANWHILE = (409, "The entry is somewhere else by now.")
 
     # Inventories and uploads
