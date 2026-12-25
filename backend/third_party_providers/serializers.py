@@ -1,12 +1,13 @@
 from rest_framework import serializers
 
 from inventory.serializers import InventoryField
+from openinvento.changed_fields import ChangedFieldsMixin
 
 from .catalog import get_provider_configuration
 from .models import ThirdPartyProvider
 
 
-class ThirdPartyProviderSerializer(serializers.ModelSerializer):
+class ThirdPartyProviderSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     provider = serializers.CharField(max_length=40)
     type = serializers.CharField(max_length=40)
     api_key = serializers.CharField(write_only=True, required=False, allow_blank=False)
@@ -54,9 +55,7 @@ class ThirdPartyProviderSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         api_key = validated_data.pop("api_key", None)
-        for field, value in validated_data.items():
-            setattr(instance, field, value)
         if api_key is not None:
             instance.api_key = api_key
-        instance.save()
-        return instance
+            validated_data["encrypted_api_key"] = instance.encrypted_api_key
+        return super().update(instance, validated_data)

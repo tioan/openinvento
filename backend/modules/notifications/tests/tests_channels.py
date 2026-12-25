@@ -8,7 +8,7 @@ from account_auth.models import CustomUser, UserAPIKey
 from modules.module_settings import store_values
 from modules.notify import get_notification_kinds
 from openinvento.settings_utils import networks_env, smtp_mailer_env
-from test_support import CREDENTIAL
+from test_support import CREDENTIAL, meanwhile
 from third_party_providers.secrets import decrypt_secret
 
 from ..models import Channel, Delivery
@@ -64,6 +64,13 @@ class ChannelTests(TestCase):
         self.assertEqual(self.patch(pk, kinds=["nonsense"]).status_code, 400)
         self.assertEqual(self.client.delete(f"{URL}{pk}/").status_code, 204)
         self.assertEqual(Channel.objects.count(), 0)
+
+    def test_a_new_name_keeps_what_changes_meanwhile(self):
+        pk = self.add().json()["id"]
+        with meanwhile(lambda: Channel.objects.update(enabled=False, suppressed=3)):
+            self.assertFalse(self.patch(pk, name="Mail").json()["enabled"])
+        channel = Channel.objects.get()
+        self.assertEqual((channel.name, channel.enabled, channel.suppressed), ("Mail", False, 3))
 
     def test_the_kinds_of_a_disabled_module_are_kept(self):
         self.assertIn("publicpage", {kind.kind for kind in get_notification_kinds()})

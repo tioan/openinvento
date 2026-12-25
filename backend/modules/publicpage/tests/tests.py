@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 
 from account_auth.models import CustomUser, InstanceSettings, Notification
 from inventory.models import EntryPhoto, Inventory, InventoryEntry, Label
-from test_support import CREDENTIAL
+from test_support import CREDENTIAL, meanwhile
 
 from ..models import PublicPage
 
@@ -333,6 +333,17 @@ class OwnerSettingsTests(PublicPageTestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertFalse(response.data["allow_contact"])
         self.assertFalse(self.client.get(self.public_url("DRILL")).json()["allow_contact"])
+
+    def test_a_change_keeps_what_somebody_else_changes_and_does_not_turn_the_page_on_again(self):
+        pages = PublicPage.objects.filter(entry=self.drill)
+        PublicPage.objects.create(entry=self.drill, note="Reward")
+        self.client.force_authenticate(self.owner)
+        with meanwhile(lambda: pages.update(show_name=False)):
+            response = self.client.put(self.url(self.drill), {"note": "Call me"}, format="json")
+        self.assertEqual((response.data["show_name"], response.data["note"]), (False, "Call me"))
+        with meanwhile(pages.delete):
+            self.assertEqual(self.client.put(self.url(self.drill), {"note": ""}, format="json").status_code, 404)
+        self.assertFalse(pages.exists())
 
     def test_delete_turns_the_page_off(self):
         PublicPage.objects.create(entry=self.drill)

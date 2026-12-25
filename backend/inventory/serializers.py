@@ -14,7 +14,7 @@ from rest_framework.reverse import reverse
 from account_auth.role_views import declared_action
 from account_auth.roles import inventories_for, require
 from openinvento.api_errors import ApiError, api_error, field_error
-from openinvento.changed_fields import save_changed
+from openinvento.changed_fields import ChangedFieldsMixin, save_changed
 
 from .barcodes import BarcodeKind, detect_kind, is_valid, normalize
 from .deleting import require_unused
@@ -83,7 +83,7 @@ class InventoryField(serializers.PrimaryKeyRelatedField):
         return inventory
 
 
-class InventorySerializer(serializers.ModelSerializer):
+class InventorySerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     # Members come from the OpenID provider; the members page shows a hint instead of invite/remove.
     oidc_managed = serializers.BooleanField(read_only=True)
 
@@ -443,7 +443,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         ArticleFieldValue.objects.filter(entry=entry, field_id__in=fields_to_remove).delete()
 
 
-class InventoryScopedSerializer(serializers.ModelSerializer):
+class InventoryScopedSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     """ Base serializer for models that are scoped to a specific inventory.  (Handle inventory + authentication) """
     inventory = InventoryField()
 
@@ -627,7 +627,7 @@ class SavedFilterSerializer(InventoryScopedSerializer):
         return attrs
 
 
-class ArticleAttachmentSerializer(serializers.ModelSerializer):
+class ArticleAttachmentSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
     size = serializers.SerializerMethodField()
     # The former name of the field, for clients that still read it.
@@ -681,3 +681,9 @@ class CategoryFieldSerializer(InventoryScopedSerializer):
     def validate(self, attrs):
         attrs = super().validate(attrs)
         return attrs
+
+    def update(self, instance, validated_data):
+        if validated_data.keys() & {"inventory", "category"}:
+            # save() makes another key if the new category has this one already.
+            validated_data["key"] = instance.key
+        return super().update(instance, validated_data)

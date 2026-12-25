@@ -28,3 +28,17 @@ def save_changed(instance, names):
         instance.refresh_from_db()
     except (type(instance).NotUpdated, type(instance).DoesNotExist) as error:
         raise NotFound from error
+
+
+class ChangedFieldsMixin:
+    """For a ModelSerializer: an update saves only the fields that were sent."""
+
+    def update(self, instance, validated_data):
+        many_to_many = {field.name for field in instance._meta.many_to_many}
+        for name, value in validated_data.items():
+            if name not in many_to_many:
+                setattr(instance, name, value)
+        save_changed(instance, validated_data)
+        for name in many_to_many & validated_data.keys():
+            getattr(instance, name).set(validated_data[name])
+        return instance

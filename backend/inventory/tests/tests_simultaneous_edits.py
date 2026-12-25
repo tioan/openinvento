@@ -13,7 +13,16 @@ from modules.ai_assistant.inventory_tools import execute_inventory_tool
 from test_support import meanwhile
 
 from ..entry_events import MOVED, QUANTITY_CHANGED, UPDATED
-from ..models import CategoryField, InventoryEntry, Piece, Tag
+from ..models import (
+    ArticleAttachment,
+    ArticleCategory,
+    CategoryField,
+    Inventory,
+    InventoryEntry,
+    Piece,
+    SavedFilter,
+    Tag,
+)
 from ..serializers import InventoryEntrySerializer
 from .tests_quick_changes import QuickChangesTestCase
 
@@ -232,3 +241,52 @@ class EntryImageTests(QuickChangesTestCase):
             self.upload("lime")
         self.assertEqual(self.color(), (0, 255, 0))
         self.assert_quantity(3)
+
+
+class OtherEditTests(QuickChangesTestCase):
+    def patch(self, path, status=200, **data):
+        response = self.client.patch(f"/api/{path}/", data, format="json")
+        self.assertEqual(response.status_code, status, response.content)
+        return response.json()
+
+    def test_the_name_of_an_inventory_leaves_the_group_it_is_bound_to(self):
+        inventories = Inventory.objects.filter(pk=self.inventory.pk)
+        with meanwhile(lambda: inventories.update(oidc_group="workshop", label_code_grouping="none")):
+            answer = self.patch(f"inventories/{self.inventory.pk}", name="House")
+        self.assertEqual((answer["name"], answer["label_code_grouping"]), ("House", "none"))
+        self.assertEqual(inventories.get().oidc_group, "workshop")
+
+    def test_a_category(self):
+        with meanwhile(lambda: ArticleCategory.objects.filter(pk=self.electronics.pk).update(prefix="EL")):
+            answer = self.patch(f"article-categories/{self.electronics.pk}", name="Devices")
+        self.assertEqual((answer["name"], answer["prefix"]), ("Devices", "EL"))
+
+    def test_a_deleted_category_stays_deleted(self):
+        with meanwhile(lambda: ArticleCategory.objects.filter(pk=self.electronics.pk).delete()):
+            self.patch(f"article-categories/{self.electronics.pk}", status=404, name="Devices")
+        self.assertFalse(ArticleCategory.objects.filter(pk=self.electronics.pk).exists())
+
+    def test_a_field(self):
+        with meanwhile(lambda: CategoryField.objects.filter(pk=self.field.pk).update(options=["a"])):
+            answer = self.patch(f"category-fields/{self.field.pk}", label="Number")
+        self.assertEqual((answer["label"], answer["options"], answer["key"]), ("Number", ["a"], "serial_number"))
+
+    def test_a_field_gets_another_key_in_a_category_that_has_it_already(self):
+        other = ArticleCategory.objects.create(inventory=self.inventory, name="Other")
+        CategoryField.objects.create(inventory=self.inventory, category=other, key="serial_number", label="Number")
+        self.patch(f"category-fields/{self.field.pk}", category=str(other.pk))
+        self.field.refresh_from_db()
+        self.assertEqual((self.field.category, self.field.key), (other, "serial_number-1"))
+
+    def test_a_saved_filter(self):
+        saved = SavedFilter.objects.create(inventory=self.inventory, owner=self.user, name="Loud", query="a=1", is_shared=True)
+        with meanwhile(lambda: SavedFilter.objects.filter(pk=saved.pk).update(is_shared=False)):
+            answer = self.patch(f"saved-filters/{saved.pk}", name="Quiet")
+        self.assertEqual((answer["name"], answer["is_shared"]), ("Quiet", False))
+
+    def test_an_attachment(self):
+        attachment = ArticleAttachment.objects.create(entry=self.radio, name="Plan", link="https://example.org")
+        attachments = ArticleAttachment.objects.filter(pk=attachment.pk)
+        with meanwhile(lambda: attachments.update(kind="manual")):
+            answer = self.client.patch(f"/api/article-attachments/?id={attachment.pk}", {"name": "Manual"}, format="json").json()
+        self.assertEqual((answer["name"], answer["kind"]), ("Manual", "manual"))

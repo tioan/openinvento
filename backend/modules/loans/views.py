@@ -564,12 +564,14 @@ class LoanSettingsView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView)
         return Response(LoanSettingsSerializer(self.get_settings(request, inventory_uuid)).data)
 
     def patch(self, request, inventory_uuid):
-        serializer = LoanSettingsSerializer(
-            self.get_settings(request, inventory_uuid), data=request.data, partial=True,
-        )
+        settings = self.get_settings(request, inventory_uuid)
+        serializer = LoanSettingsSerializer(settings, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(serializer.data)
+        # Only what the request names, so that two Admins don't undo each other's change.
+        settings, _ = LoanSettings.objects.update_or_create(
+            inventory=settings.inventory, defaults=serializer.validated_data,
+        )
+        return Response(LoanSettingsSerializer(settings).data)
 
 
 class KitViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.ModelViewSet):

@@ -13,7 +13,7 @@ from account_auth.models import CustomUser, UserAPIKey
 from inventory.entry_events import ENTRY_EVENT_KINDS
 from inventory.models import Inventory, InventoryEntry
 from modules.module_settings import store_values
-from test_support import CREDENTIAL
+from test_support import CREDENTIAL, meanwhile
 
 from .. import outbox, webhooks
 from ..models import Channel, Delivery, Webhook
@@ -183,6 +183,13 @@ class WebhookAPITests(OutboxTestCase):
         changed = self.client.post(f"{self.url}{data['id']}/key/").json()["signing_key"]
         self.assertNotIn(changed, (None, data["signing_key"]))
         self.assertIsNone(self.patch(data["id"], url="https://example.com").json()["signing_key"])
+
+    def test_a_new_name_keeps_a_new_key(self):
+        pk = self.add().json()["id"]
+        with meanwhile(lambda: Webhook.objects.update(signing_key="new key", suppressed=3)):
+            self.patch(pk, name="New")
+        hook = Webhook.objects.get()
+        self.assertEqual((hook.name, hook.signing_key, hook.suppressed), ("New", "new key", 3))
 
     def test_a_new_url_after_a_new_secret_key_brings_a_new_signing_key(self):
         pk = self.add().json()["id"]

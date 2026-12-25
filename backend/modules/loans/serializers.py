@@ -7,6 +7,7 @@ from account_auth.roles import inventories_for
 from inventory.models import ArticleCategory, Inventory, InventoryEntry
 from inventory.serializers import InventoryField
 from openinvento.api_errors import ApiError, api_error
+from openinvento.changed_fields import ChangedFieldsMixin
 
 from .availability import DAY_TOLERANCE, today
 from .calendar import REQUEST
@@ -82,7 +83,7 @@ class LoanPhotoSerializer(serializers.ModelSerializer):
         return reverse("loan-photo", args=(photo.pk,))
 
 
-class LoanSerializer(LendableEntrySerializer):
+class LoanSerializer(ChangedFieldsMixin, LendableEntrySerializer):
     # The loans of one kit share its kit_loan.
     kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
     checks = LoanCheckSerializer(many=True, read_only=True)
@@ -110,7 +111,7 @@ class KitItemSerializer(LendableEntrySerializer):
         fields = ("entry", "entry_name", "entry_type", "quantity")
 
 
-class KitSerializer(serializers.ModelSerializer):
+class KitSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     inventory = InventoryField()
     items = KitItemSerializer(many=True, allow_empty=False)
 
@@ -399,7 +400,7 @@ class ChecklistItemSerializer(serializers.ModelSerializer):
         fields = ("id", "text", "required", "blocks_lending")
 
 
-class ChecklistSerializer(serializers.ModelSerializer):
+class ChecklistSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     """A checklist with its items. Where it applies is chosen once; the items are always sent as a whole."""
 
     MAX_ITEMS = 30

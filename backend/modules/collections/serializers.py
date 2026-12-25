@@ -10,6 +10,7 @@ from inventory.serializers import InventoryField, ProtectedImageField
 from modules import lending
 from modules.public_filters import PublicFiltersValidationMixin, filter_choices
 from modules.public_offers import has_public_offers
+from openinvento.changed_fields import ChangedFieldsMixin
 
 from .administration import describe_user
 from .kits import collection_kits, kit_contents
@@ -37,25 +38,6 @@ def collection_permissions(collection, user):
         "can_take_over": may_edit and not has_current_owner(collection),
         "can_decide": is_owner or (may_edit and collection.members_decide and has_current_owner(collection)),
     }
-
-
-class ChangedFieldsMixin:
-    """Saves only the fields that were sent.
-
-    A full save would write back values read earlier, and could so undo an owner switching the public
-    view off at the same moment.
-    """
-
-    def update(self, instance, validated_data):
-        many_to_many = {field.name for field in instance._meta.many_to_many}
-        for field, value in validated_data.items():
-            if field in many_to_many:
-                getattr(instance, field).set(value)
-            else:
-                setattr(instance, field, value)
-        validated_data = [field for field in validated_data if field not in many_to_many]
-        instance.save(update_fields=(*validated_data, "updated_at"))
-        return instance
 
 
 class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):

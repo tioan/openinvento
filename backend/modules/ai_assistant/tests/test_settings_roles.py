@@ -4,6 +4,7 @@ from rest_framework.test import APIClient
 from account_auth.models import CustomUser, InstanceSettings, InventoryRole
 from account_auth.roles import add_member
 from inventory.models import Inventory
+from test_support import meanwhile
 
 from ..models import AIAssistantSettings
 
@@ -61,3 +62,10 @@ class SettingsRoleTests(TestCase):
         for value in (True, False):
             self.switch(value)
             self.assertEqual(stranger.get(self.url).status_code, 404)
+
+    def test_another_setting_keeps_the_switch(self):
+        AIAssistantSettings.objects.create(inventory=self.inventory, members_see_settings=True)
+        with meanwhile(lambda: AIAssistantSettings.objects.update(members_see_settings=False)):
+            response = self.clients[InventoryRole.ADMIN].patch(self.url, {"enabled": False}, format="json")
+        self.assertEqual((response.status_code, response.json()["members_see_settings"]), (200, False))
+        self.assertFalse(AIAssistantSettings.objects.get().members_see_settings)

@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 from account_auth.models import CustomUser, InstanceSettings, InventoryRole
 from account_auth.roles import change_role
 from inventory.models import Label
+from test_support import meanwhile
 
 from ..addresses import PRIVATE_NETWORKS
 from ..models import LabelPrinter, PrintJob
@@ -241,6 +242,11 @@ class AdministrationTests(PrinterTestCase):
         self.assertEqual(self.call("patch", one, {"name": "Tape 2"}, user=self.admin)["last_error"], "wrong_label")
         changed = self.call("patch", one, {"media": "tze-24-360"}, user=self.admin)
         self.assertEqual((changed["last_error"], changed["tells_state"]), ("", None))
+
+    def test_a_new_name_keeps_what_the_printer_has_told_meanwhile(self):
+        with meanwhile(lambda: LabelPrinter.objects.update(last_error="wrong_label", tells_state=True)):
+            changed = self.call("patch", f"{self.path}{self.printer.pk}/", {"name": "Tape 2"}, user=self.admin)
+        self.assertEqual((changed["name"], changed["last_error"], changed["tells_state"]), ("Tape 2", "wrong_label", True))
 
     def test_a_look_at_the_printer(self):
         one = f"{self.path}{self.printer.pk}/look/"

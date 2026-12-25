@@ -17,12 +17,13 @@ from account_auth.services import notify_users
 from inventory.models import Inventory, InventoryEntry
 from inventory.public_images import public_entry_image_response, public_photo_response
 from inventory.views import CodeLookupView
+from openinvento.changed_fields import ChangedFieldsMixin
 from openinvento.throttling import AnonRateThrottle
 
 from .models import PublicPage
 
 
-class PublicPageSerializer(serializers.ModelSerializer):
+class PublicPageSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = PublicPage
         fields = ("show_name", "show_photo", "allow_contact", "note")

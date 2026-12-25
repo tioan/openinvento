@@ -3,6 +3,8 @@ from django.contrib.auth import password_validation
 from django.db import transaction
 from rest_framework import serializers
 
+from openinvento.changed_fields import ChangedFieldsMixin
+
 from .models import CustomUser, InstanceSettings, Notification
 from .oidc import changes_break_glass_username
 from .profile_images import images_in
@@ -46,7 +48,7 @@ def users_have_email():
     return InstanceSettings.get_solo().allow_email_login or settings.EMAIL_CONFIGURED
 
 
-class AdminUserSerializer(serializers.ModelSerializer):
+class AdminUserSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     """ AdminUserSerializer is used for admin operations on CustomUser instances. It allows for the creation and updating of users, including setting passwords and superuser status. The serializer also handles validation for unique usernames and emails, as well as password strength requirements."""
     name = serializers.CharField(max_length=35, required=False)
     password = serializers.CharField(write_only=True, required=False, min_length=8)
@@ -105,18 +107,14 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         password = validated_data.pop('password', None)
-        is_superuser = validated_data.pop('is_superuser', instance.is_superuser)
-        for field, value in validated_data.items():
-            if field == 'email':
-                value = value or None
-            setattr(instance, field, value)
-        instance.is_superuser = is_superuser
-        instance.is_staff = is_superuser
+        if 'email' in validated_data:
+            validated_data['email'] = validated_data['email'] or None
+        if 'is_superuser' in validated_data:
+            validated_data['is_staff'] = validated_data['is_superuser']
         if password:
             instance.set_password(password)
-            instance.require_reset = True
-        instance.save()
-        return instance
+            validated_data |= {'password': instance.password, 'require_reset': True}
+        return super().update(instance, validated_data)
 
 
 class SignupSerializer(serializers.ModelSerializer):
@@ -185,7 +183,7 @@ class CredentialResetSerializer(serializers.Serializer):
         return user
 
 
-class InstanceSettingsSerializer(serializers.ModelSerializer):
+class InstanceSettingsSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = InstanceSettings
         fields = ('allow_email_login', 'qr_codes_include_url', 'entry_history', 'history_keeps_names',

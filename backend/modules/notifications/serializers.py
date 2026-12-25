@@ -4,6 +4,7 @@ from inventory.entry_events import ENTRY_EVENT_KINDS
 from modules.module_settings import get_module_setting
 from modules.notify import get_notification_kinds
 from openinvento.api_errors import ApiError, api_error, field_error, required_parameter
+from openinvento.changed_fields import save_changed
 
 from .models import Channel, Delivery, Webhook
 from .services import UnknownServiceError
@@ -109,7 +110,7 @@ class ChannelSerializer(TargetSerializer):
                 raise api_error(
                     ApiError.UNKNOWN_SERVICE, fields={"url": field_error(ApiError.UNKNOWN_SERVICE)},
                 ) from None
-        channel.save()
+        save_changed(channel, {*validated_data, *(() if url is None else ("url", "service", "host"))})
         return channel
 
 
@@ -138,19 +139,22 @@ class WebhookSerializer(TargetSerializer):
 
     def update(self, webhook, validated_data):
         url = validated_data.pop("url", None)
+        changed = set(validated_data)
         for name, value in validated_data.items():
             setattr(webhook, name, value)
         if url is not None:
+            changed |= {"url", "host"}
             try:
                 # A new webhook needs a key, and one whose key can't be read any more as well.
                 if webhook.needs_url:
                     webhook.new_key = webhook.set_new_signing_key()
+                    changed.add("signing_key")
                 webhook.set_url(url)
             except InvalidURLError:
                 raise api_error(
                     ApiError.INVALID_WEBHOOK_URL, fields={"url": field_error(ApiError.INVALID_WEBHOOK_URL)},
                 ) from None
-        webhook.save()
+        save_changed(webhook, changed)
         return webhook
 
 

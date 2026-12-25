@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from inventory.models import Inventory
 from openinvento.api_errors import ApiError, api_error
+from openinvento.changed_fields import ChangedFieldsMixin
 
 from .addresses import is_allowed
 from .brother_pt import SUPPORTED_MEDIA
@@ -22,7 +23,7 @@ def printer_data(printer):
     }
 
 
-class PrinterSerializer(serializers.ModelSerializer):
+class PrinterSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     """For the administration."""
 
     media = serializers.ChoiceField(choices=SUPPORTED_MEDIA)
@@ -47,7 +48,7 @@ class PrinterSerializer(serializers.ModelSerializer):
     def update(self, printer, validated_data):
         if any(field in validated_data and validated_data[field] != getattr(printer, field) for field in ("host", "media")):
             # What was known is about another printer or another tape.
-            printer.last_error, printer.tells_state = "", None
+            validated_data |= {"last_error": "", "tells_state": None}
         return super().update(printer, validated_data)
 
 
