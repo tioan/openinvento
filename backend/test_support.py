@@ -2,6 +2,8 @@ import re
 from contextlib import contextmanager
 from unittest.mock import patch
 
+from rest_framework.serializers import BaseSerializer
+
 from modules import notify
 
 CREDENTIAL = "StrongPassword!123"
@@ -32,3 +34,20 @@ def notification_events():
 def without_times(text):
     """The text without times of day. Otherwise a test that looks for an amount such as 12.34 also finds 19:42:12.340176."""
     return re.sub(r"\d\d:\d\d:\d\d(\.\d+)?", "", text)
+
+
+@contextmanager
+def meanwhile(change):
+    """Call change() in the middle of the next request: after it has read and checked its data, before it saves."""
+    is_valid, changes = BaseSerializer.is_valid, [change]
+
+    def then_change(serializer, **kwargs):
+        valid = is_valid(serializer, **kwargs)
+        if changes:
+            changes.pop()()
+        return valid
+
+    with patch.object(BaseSerializer, "is_valid", then_change):
+        yield
+    if changes:
+        raise AssertionError("No serializer has checked any data.")

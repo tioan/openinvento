@@ -156,7 +156,7 @@ class MoveTests(QuickChangesTestCase):
         self.assertEqual(self.parent_of(self.radio), self.box)
 
     def test_a_move_keeps_a_quantity_changed_since_the_page_was_loaded(self):
-        # Through the entry API the same move writes the whole entry, as it was when it was read.
+        # Also through the entry API, which gets an entry that was read before.
         stale = InventoryEntry.objects.get(pk=self.radio.pk)
         self.post(self.radio, "stock", {"change": -1})
         self.post(self.radio, "move", {"parent": str(self.box.pk)})
@@ -165,7 +165,8 @@ class MoveTests(QuickChangesTestCase):
         serializer.fields["parent"].queryset = InventoryEntry.objects.all()
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        self.assert_quantity(4)
+        self.assert_quantity(3)
+        self.assertEqual(self.parent_of(self.radio), self.shelf)
 
 
 class StockToolTests(QuickChangesTestCase):

@@ -7,11 +7,14 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import serializers
+from rest_framework.exceptions import NotFound
+from rest_framework.fields import get_error_detail
 from rest_framework.reverse import reverse
 
 from account_auth.role_views import declared_action
 from account_auth.roles import inventories_for, require
 from openinvento.api_errors import ApiError, api_error, field_error
+from openinvento.changed_fields import save_changed
 
 from .barcodes import BarcodeKind, detect_kind, is_valid, normalize
 from .deleting import require_unused
@@ -168,11 +171,9 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         if self.instance is not None: # self.instance is the current db object
             if "type" in attrs and attrs["type"] != self.instance.type:
                 raise serializers.ValidationError({"type": "The entry type cannot be changed."})
-            if "inventory" in attrs and attrs["inventory"].pk != self.instance.inventory_id:
-                if self.instance.children.exists():
-                    raise serializers.ValidationError({"inventory": "Entries with children cannot change inventory."})
-                if self.instance.field_values.exists():
-                    raise serializers.ValidationError({"inventory": "Entries with field values cannot change inventory."})
+            # Remembered for update(), because the candidate below is the instance itself.
+            self._checked_inventory_id = self.instance.inventory_id
+            self._require_movable(self.instance, attrs)
         inventory = attrs.get("inventory", getattr(self.instance, "inventory", None))
         if inventory is None:
             raise serializers.ValidationError({"inventory": "Inventory is required."})
@@ -247,6 +248,15 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
             attrs["_gone_pieces"] = self._clean_gone_pieces(attrs["_gone_pieces"])
 
         return attrs
+
+    @staticmethod
+    def _require_movable(entry, attrs):
+        if "inventory" not in attrs or attrs["inventory"].pk == entry.inventory_id:
+            return
+        if entry.children.exists():
+            raise serializers.ValidationError({"inventory": "Entries with children cannot change inventory."})
+        if entry.field_values.exists():
+            raise serializers.ValidationError({"inventory": "Entries with field values cannot change inventory."})
 
     def _clean_gone_pieces(self, values):
         if self.instance is None:
@@ -337,7 +347,14 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         return entry
 
     def update(self, instance, validated_data):
-        """Save field values for an entry. This method is called during update operations."""
+        """Write what was submitted, and nothing else, to the entry as it is stored now.
+
+        The instance was loaded before the lock, so something can have changed since, like the stock by a sale. If two
+        requests change the same field, the later one wins. That goes for the quantity too: it is what somebody has
+        counted, so it isn't added to a sale at the same moment, and the history shows both changes. A change by some
+        pieces goes through quick_changes.py. Tags and barcodes are lists that are replaced as a whole, field values
+        are changed one by one.
+        """
         values = validated_data.pop("_field_values", None)
         fields_to_remove = validated_data.pop("_field_values_remove", None)
         barcodes = validated_data.pop("_barcodes", None)
@@ -349,25 +366,38 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
             "field_values": values is not None or fields_to_remove is not None,
             "pieces": bool(gone_pieces),
         }
-        with (
-            entry_changes_by(self._user()),
-            locked_entries([instance.pk]) as locked,
-            track_entry_changes(instance, [name for name, given in compared.items() if given]),
-        ):
-            # Not instance.inventory: validate() has already set the new one there.
-            stored = locked[instance.pk].inventory
-            if validated_data.get("inventory", stored) != stored:
-                require_unused([instance.pk], ApiError.ENTRY_IN_USE_CANT_MOVE)
-            if gone_pieces:
-                with locked_entries([instance.pk]) as entries:
-                    stored = entries[instance.pk]
-                    change_stock(stored, gone=gone_pieces)
-                    validated_data.setdefault("quantity", stored.quantity)
-                    entry = super().update(instance, validated_data)
-            else:
-                entry = super().update(instance, validated_data)
-            self._save_related(entry, tags, values, fields_to_remove, barcodes)
+        with entry_changes_by(self._user()), locked_entries([instance.pk]) as locked:
+            entry = locked.get(instance.pk)
+            if entry is None:
+                raise NotFound
+            if entry.inventory_id != self._checked_inventory_id:
+                # The role, the tags and the fields were checked for the inventory it was in before.
+                raise api_error(ApiError.ENTRY_MOVED_MEANWHILE)
+            self._require_movable(entry, validated_data)
+            if validated_data.get("inventory", entry.inventory) != entry.inventory:
+                require_unused([entry.pk], ApiError.ENTRY_IN_USE_CANT_MOVE)
+            with track_entry_changes(entry, [name for name, given in compared.items() if given]):
+                if gone_pieces:
+                    change_stock(entry, gone=gone_pieces)
+                self._save_columns(entry, validated_data)
+                self._save_related(entry, tags, values, fields_to_remove, barcodes)
         return entry
+
+    def _save_columns(self, entry, values):
+        for name, value in values.items():
+            field = entry._meta.get_field(name)
+            if field.is_relation and value is not None:
+                # Read again as well: the new parent can have moved or be gone since it was checked.
+                pk, value = value.pk, field.related_model.objects.filter(pk=value.pk).first()
+                if value is None:
+                    message = self.fields[name].error_messages["does_not_exist"].format(pk_value=pk)
+                    raise serializers.ValidationError({name: message})
+            setattr(entry, name, value)
+        try:
+            # save() makes an identifier for an entry without one.
+            save_changed(entry, values if entry.identifier else {*values, "identifier"})
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(get_error_detail(exc)) from exc
 
     def _user(self):
         return getattr(self.context.get("request"), "user", None)

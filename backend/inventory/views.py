@@ -523,7 +523,7 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 
     def perform_update(self, serializer):
         # Not serializer.instance.inventory: checking the data has already set the new one there.
-        stored = Inventory.objects.get(entries=serializer.instance.pk)
+        stored = get_object_or_404(Inventory, entries=serializer.instance.pk)
         if serializer.validated_data.get("inventory", stored) != stored:
             # The entry disappears for the members of the old inventory, as if it was deleted.
             self.require_role(stored, "delete")
