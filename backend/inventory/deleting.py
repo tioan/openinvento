@@ -51,21 +51,24 @@ def uses_by_name(entry_ids):
     }
 
 
-def _refusal(error, uses):
+def _refusal(error, uses, params):
     # The names are in the text as well, because the AI chat and MCP clients only get that.
     parts = []
     for use, found in uses.items():
         names = ", ".join(entry["name"] for entry in found["entries"])
         more = found["count"] - len(found["entries"])
         parts.append(f"{_USE_TEXTS[use]}: {names}" + (f" and {more} more" if more else ""))
-    return api_error(error, f"{error.value[1]} {'; '.join(parts)}.", params={"uses": uses})
+    return api_error(error, f"{error.value[1]} {'; '.join(parts)}.", params={"uses": uses, **params})
 
 
-def require_unused(entry_ids, error=ApiError.ENTRIES_IN_USE):
-    """Refuse if one of these entries is in use. Call it with the entries locked, and with_contents() if they go too."""
+def require_unused(entry_ids, error=ApiError.ENTRIES_IN_USE, **params):
+    """Refuse if one of these entries is in use. Call it with the entries locked, and with_contents() if they go too.
+
+    The error has params next to the uses.
+    """
     uses = uses_by_name(entry_ids)
     if uses:
-        raise _refusal(error, uses)
+        raise _refusal(error, uses, params)
 
 
 @contextmanager
