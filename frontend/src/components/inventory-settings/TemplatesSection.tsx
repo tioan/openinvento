@@ -120,6 +120,8 @@ function TemplateForm({ inventoryUuid, template, catalog, onClose, onSaved }: {
   const [stockTracking, setStockTracking] = useState(template?.stock_tracking ?? false)
   // Null leaves the stored photo as it is, "none" removes it.
   const [photo, setPhoto] = useState<{ file: File; preview: string } | "none" | null>(null)
+  // Scaling down a photo takes a moment. Saving meanwhile would leave it out.
+  const [preparingPhoto, setPreparingPhoto] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
@@ -133,6 +135,7 @@ function TemplateForm({ inventoryUuid, template, catalog, onClose, onSaved }: {
   async function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
+    setPreparingPhoto(true)
     try {
       const compressed = await compressArticleImage(file)
       setPhoto({ file: compressed, preview: URL.createObjectURL(compressed) })
@@ -140,6 +143,8 @@ function TemplateForm({ inventoryUuid, template, catalog, onClose, onSaved }: {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("imageUpload.processError"))
       event.target.value = ""
+    } finally {
+      setPreparingPhoto(false)
     }
   }
 
@@ -184,7 +189,14 @@ function TemplateForm({ inventoryUuid, template, catalog, onClose, onSaved }: {
   }
 
   return (
-    <InventoryModal title={t(template ? "templates.editTitle" : "templates.new")} open submitting={saving} onClose={onClose} onSubmit={save}>
+    <InventoryModal
+      title={t(template ? "templates.editTitle" : "templates.new")}
+      open
+      submitting={saving || preparingPhoto}
+      submittingLabel={t(saving ? "saving" : "save")}
+      onClose={onClose}
+      onSubmit={save}
+    >
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <Field label={t("templates.name")}><Input autoFocus name="name" required maxLength={100} defaultValue={template?.name} /></Field>
       <Field label={t("templates.type")}>

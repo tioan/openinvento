@@ -13,6 +13,7 @@ from .models import (
     EntryTemplateValue,
     InventoryEntry,
     Tag,
+    prepare_image,
 )
 from .serializers import (
     InventoryScopedSerializer,
@@ -118,8 +119,14 @@ class EntryTemplateSerializer(InventoryScopedSerializer):
     def update(self, instance, validated_data):
         return self._save(lambda data: super(EntryTemplateSerializer, self).update(instance, data), validated_data)
 
-    @transaction.atomic
     def _save(self, save, validated_data):
+        # Before the transaction, so that nobody waits for the database while a photo is scaled down.
+        if validated_data.get("image"):
+            validated_data["image"] = prepare_image(validated_data["image"])
+        with transaction.atomic():
+            return self._save_prepared(save, validated_data)
+
+    def _save_prepared(self, save, validated_data):
         tags = validated_data.pop("tags", None)
         values = validated_data.pop("field_values_input", None)
         try:

@@ -825,14 +825,18 @@ class EntryTemplate(InventoryComponent):
         stored = type(self).objects.filter(pk=self.pk).only("image", "image_small").first()
         if self.image and (stored is None or self.image.name != stored.image.name):
             try:
-                self.image = strip_image_metadata(self.image, MAX_PUBLIC_IMAGE_SIZE)
-                self.image_small = small_version(self.image)
+                prepared = prepare_image(self.image)
+                self.image, self.image_small = prepared, prepared.small
             except (OSError, SyntaxError, ValueError) as error:
                 raise ValidationError({"image": "Invalid image file."}) from error
         elif not self.image:
             self.image_small = None
+        update_fields = kwargs.get("update_fields")
+        saves_image = update_fields is None or "image" in update_fields
+        if update_fields is not None and saves_image:
+            kwargs["update_fields"] = {*update_fields, "image_small"}
         super().save(*args, **kwargs)
-        if stored is not None and stored.image and stored.image.name != self.image.name:
+        if saves_image and stored is not None and stored.image and stored.image.name != self.image.name:
             delete_after_commit(stored.image, stored.image_small)
 
 

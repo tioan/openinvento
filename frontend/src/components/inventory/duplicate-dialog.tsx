@@ -8,6 +8,7 @@ import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type DuplicateContents, type DuplicatePreview, type EntryCopy, type InventoryEntry } from "@/utils/api/inventory"
 import { ENTRY_PATHS } from "@/utils/entry-path"
 import type { PrintRequest } from "@/utils/scan-actions"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
 
 const NAME_MAX_LENGTH = 255
 const MAX_COPIES = 50
@@ -186,10 +187,18 @@ function CopiesDialog({ type, created, onClose }: { type: Original["type"]; crea
     let left = copies
     try {
       for (const { uuid } of copies) {
-        await inventoryApi.remove(ENTRY_PATHS[type], uuid, { delete_contents: true })
-        left = left.filter((copy) => copy.uuid !== uuid)
+        const deleted = await deleteOrConfirm((confirmed) => (
+          inventoryApi.remove(ENTRY_PATHS[type], uuid, { delete_contents: true, ...confirmed })
+        ))
+        if (deleted) left = left.filter((copy) => copy.uuid !== uuid)
       }
-      onClose()
+      if (left.length) {
+        // Still in use, and the user wants to keep them.
+        setCopies(left)
+        setDeleting(false)
+      } else {
+        onClose()
+      }
     } catch {
       setCopies(left)
       setError(t("duplicate.deleteError"))

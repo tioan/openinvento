@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type InventoryEntry } from "@/utils/api/inventory"
 import { ENTRY_PATHS } from "@/utils/entry-path"
+import { deleteOrConfirm } from "@/utils/delete-in-use"
 
 /** On the page of an area, shelf or box that was just created as a copy: says so, and lets people take it back. */
 export function CopyNotice({ entry }: { entry: Pick<InventoryEntry, "uuid" | "name" | "type"> }) {
@@ -22,7 +23,13 @@ export function CopyNotice({ entry }: { entry: Pick<InventoryEntry, "uuid" | "na
     setDeleting(true)
     setError("")
     try {
-      await inventoryApi.remove(ENTRY_PATHS[entry.type], entry.uuid, { delete_contents: true })
+      const deleted = await deleteOrConfirm((confirmed) => (
+        inventoryApi.remove(ENTRY_PATHS[entry.type], entry.uuid, { delete_contents: true, ...confirmed })
+      ))
+      if (!deleted) {
+        setDeleting(false)
+        return
+      }
       navigate(`/app/${ENTRY_PATHS[entry.type]}/${duplicatedFrom}`, { replace: true })
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     } catch (reason) {
