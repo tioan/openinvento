@@ -14,7 +14,7 @@ import { lastChoice, rememberChoice } from "./use-printers"
 // As on the server.
 const MAX_LABELS = 200
 
-/** Next to the download on the codes page. The printer decides the label size there. */
+/** Next to the download on the codes page and in the dialog for contents. The printer decides the label size there. */
 export default function SelectionPrint({ entryUuids, inventoryUuid, options, onMediaChange, onPrinted, printers }: PrintActionProps & {
   options: NonNullable<PrintActionProps["options"]>
   printers: Printers
@@ -37,7 +37,8 @@ export default function SelectionPrint({ entryUuids, inventoryUuid, options, onM
   async function print() {
     if (!printer) return
     const order: PrintOrder = { printer: printer.uuid, inventory: inventoryUuid, uuids: entryUuids, copies, ...options }
-    rememberChoice(inventoryUuid, { printer: printer.uuid, layout: options.layout, name: options.name })
+    // A list of contents isn't what is chosen for the next label of an entry.
+    rememberChoice(inventoryUuid, { printer: printer.uuid, ...(options.contents ? {} : { layout: options.layout, name: options.name }) })
     await start(order, (uuid) => labelPrintersApi.print(uuid, order))
     onPrinted?.()
   }

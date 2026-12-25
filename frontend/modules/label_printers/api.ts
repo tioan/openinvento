@@ -32,7 +32,7 @@ export type PrintOrder = {
   inventory: string
   uuids: string[]
   copies: number
-} & Pick<CodeLabelOptions, "layout" | "name" | "content" | "grouping">
+} & Pick<CodeLabelOptions, "layout" | "name" | "content" | "grouping" | "contents">
 
 export type PrinterSetup = {
   uuid: string

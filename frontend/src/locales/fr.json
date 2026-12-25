@@ -984,12 +984,21 @@
   "printContents": {
     "action": "Imprimer le contenu",
     "description": "Crée un PDF avec le nom et le code QR, suivis de tout ce qui est rangé ici.",
+    "downloadLabel": "Télécharger l'étiquette",
     "error": "Impossible de créer la liste du contenu.",
     "firstLevelOnly": "Premier niveau uniquement",
     "firstLevelOnlyHint": "Liste les boîtes et les étagères, mais pas leur contenu.",
     "generating": "Création…",
+    "images": "Avec photos",
+    "imagesHint": "Affiche la photo principale de chaque entrée. La liste s'allonge.",
+    "outputs": {
+      "paper": "Papier (PDF)",
+      "tape": "Ruban d'étiquettes (PNG)"
+    },
+    "preview": "Aperçu de l'étiquette",
     "shelf": "Imprimer le contenu de {{name}}",
     "submit": "Créer le PDF",
+    "tapeDescription": "Crée une étiquette avec le code QR et les noms de ce qui se trouve directement ici. Ce qui ne tient pas est compté à la fin, par exemple +12.",
     "title": "Imprimer le contenu : {{name}}"
   },
   "publicpage": {
