@@ -4084,6 +4084,7 @@
       "areaContents": "Contents of the areas",
       "keep": "Move up to where the box was",
       "keepInArea": "Move up to where the area was",
+      "areasCannotKeep": "Shelves and boxes would end up at the top level, so none of the selected areas can keep its contents: everything in all of them is deleted. To keep something, move it first or delete the areas one by one.",
       "withContents": "Delete them too",
       "count": "This goes: {{types}}.",
       "nested_one": "{{count}} of them isn't selected but in something that is.",

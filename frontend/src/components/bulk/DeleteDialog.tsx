@@ -13,7 +13,8 @@ const TYPES: EntryType[] = ["area", "shelf", "box", "article"]
 export function DeleteDialog({ entries, onClose, onDeselect }: ListActionProps) {
   const { t } = useTranslation()
   const hasBoxes = entries.some(({ type }) => type === "box")
-  const hasAreas = entries.some(({ type }) => type === "area")
+  const areaCount = entries.filter(({ type }) => type === "area").length
+  const hasAreas = areaCount > 0
   const [keepsBoxContents, setKeepsBoxContents] = useState(hasBoxes)
   const [wantsAreaContents, setWantsAreaContents] = useState(hasAreas)
   // Not at the top level with shelves or boxes in it. The check says so.
@@ -73,7 +74,7 @@ export function DeleteDialog({ entries, onClose, onDeselect }: ListActionProps) 
           <option value="keep">{t("bulk.delete.keepInArea")}</option>
           <option value="delete">{t("bulk.delete.withContents")}</option>
         </SelectField>
-        : <p className="text-sm text-muted-foreground">{t("areas.deleteDialog.cannotKeep")}</p>)}
+        : <p className="text-sm text-muted-foreground">{t(areaCount > 1 ? "bulk.delete.areasCannotKeep" : "areas.deleteDialog.cannotKeep")}</p>)}
       {hasBoxes && <SelectField label={t("bulk.delete.contents")} value={keepsBoxContents ? "keep" : "delete"} onChange={(value) => setKeepsBoxContents(value === "keep")}>
         <option value="keep">{t("bulk.delete.keep")}</option>
         <option value="delete">{t("bulk.delete.withContents")}</option>

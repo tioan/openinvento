@@ -4084,6 +4084,7 @@
       "areaContents": "Inhalt der Bereiche",
       "keep": "Kommt dorthin, wo die Kiste war",
       "keepInArea": "Kommt dorthin, wo der Bereich war",
+      "areasCannotKeep": "Regale und Kisten kämen auf die oberste Ebene, daher kann keiner der ausgewählten Bereiche seinen Inhalt behalten: Alles in allen wird gelöscht. Um etwas zu behalten, zuerst verschieben oder die Bereiche einzeln löschen.",
       "withContents": "Auch löschen",
       "count": "Gelöscht wird: {{types}}.",
       "nested_one": "{{count}} davon ist nicht ausgewählt, liegt aber in etwas Ausgewähltem.",

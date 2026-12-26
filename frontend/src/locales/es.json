@@ -4084,6 +4084,7 @@
       "areaContents": "Contenido de las áreas",
       "keep": "Pasa al lugar donde estaba la caja",
       "keepInArea": "Pasa al lugar donde estaba el área",
+      "areasCannotKeep": "Los estantes y las cajas quedarían en el nivel superior, así que ninguna de las áreas seleccionadas puede conservar su contenido: se elimina todo lo que hay en todas. Para conservar algo, muévelo antes o elimina las áreas una por una.",
       "withContents": "Eliminarlo también",
       "count": "Se elimina: {{types}}.",
       "nested_one": "{{count}} de ellas no está seleccionada, pero está dentro de algo que sí.",

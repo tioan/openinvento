@@ -4084,6 +4084,7 @@
       "areaContents": "Contenu des zones",
       "keep": "Va là où était la boîte",
       "keepInArea": "Va là où était la zone",
+      "areasCannotKeep": "Des étagères et des boîtes se retrouveraient au niveau supérieur, aucune des zones sélectionnées ne peut donc conserver son contenu : tout ce qu’elles contiennent est supprimé. Pour garder quelque chose, déplacez-le d’abord ou supprimez les zones une par une.",
       "withContents": "Le supprimer aussi",
       "count": "Sera supprimé : {{types}}.",
       "nested_one": "{{count}} d'entre elles n'est pas sélectionnée, mais se trouve dans un élément qui l'est.",
