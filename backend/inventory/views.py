@@ -77,6 +77,7 @@ from .models import (
     Label,
     LabelCodeGrouping,
     Tag,
+    allows_parent,
 )
 from .params import validate_inventory_uuid_param
 from .permissions import IsInventoryMember
@@ -406,12 +407,21 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
-        if instance.type == "box":
-            delete_contents = request.query_params.get("delete_contents", "false").lower() in ("true", "1", "on")
-            if not delete_contents:
-                instance.children.update(parent_id=instance.parent_id)
+        if instance.type in ("area", "box"):
+            # Without the parameter an area takes its contents with it and a box leaves them behind.
+            default = "true" if instance.type == "area" else "false"
+            if request.query_params.get("delete_contents", default).lower() not in ("true", "1", "on"):
+                self._move_contents_up(instance)
         self.perform_destroy(instance)
         return Response(status=204)
+
+    @staticmethod
+    def _move_contents_up(entry):
+        """Move what is directly in an entry to its parent, or refuse if not all of it may be there."""
+        parent_type = entry.parent.type if entry.parent_id else None
+        if not all(allows_parent(child_type, parent_type) for child_type in entry.children.values_list("type", flat=True)):
+            raise api_error(ApiError.CONTENTS_CANNOT_BE_KEPT)
+        entry.children.update(parent_id=entry.parent_id)
 
 
 class ArticleCategoryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):

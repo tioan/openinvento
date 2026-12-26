@@ -36,8 +36,8 @@ class MCPServerTests(TestCase):
                 json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
             )
 
-    async def call_tool(self, name, **arguments):
-        response = await self.request("tools/call", {"name": name, "arguments": arguments})
+    async def call_tool(self, tool, /, **arguments):
+        response = await self.request("tools/call", {"name": tool, "arguments": arguments})
         self.assertEqual(response.status_code, 200, response.text)
         result = response.json()["result"]
         self.assertFalse(result.get("isError"), result)
@@ -57,6 +57,24 @@ class MCPServerTests(TestCase):
         response = await self.request("tools/list", {}, secret=self.secret + "x")
 
         self.assertEqual(response.status_code, 401)
+
+    async def test_tools_create_an_area_inside_an_area(self):
+        [hack] = await self.call_tool("create_entry", name="Hack", entry_type="area", parent=self.area.identifier)
+        _, bench = await self.call_tool("create_entries", entries=[
+            {"ref": "electronics", "name": "Electronics", "entry_type": "area", "parent": hack["uuid"]},
+            {"ref": "bench", "name": "Bench", "entry_type": "area", "parent_ref": "electronics"},
+        ])
+
+        self.assertEqual(hack["parent"], str(self.area.uuid))
+        stored = await sync_to_async(InventoryEntry.objects.get)(uuid=bench["uuid"])
+        self.assertEqual((stored.type, stored.name), ("area", "Bench"))
+
+    async def test_tool_descriptions_say_that_areas_can_be_nested(self):
+        response = await self.request("tools/list", {})
+        descriptions = {tool["name"]: tool["description"] for tool in response.json()["result"]["tools"]}
+
+        for name in ("create_entry", "create_entries"):
+            self.assertIn("inside another area", descriptions[name])
 
     async def test_tools_create_and_list_nested_boxes(self):
         outer, inner, article = await self.call_tool("create_entries", entries=[

@@ -698,9 +698,10 @@ def _quantity(value):
 def _entry_type(is_location, parent):
     """Map a HomeBox entity onto the entry types OpenInvento allows at this place in the tree.
 
-    HomeBox nests locations freely, while an OpenInvento area can't have a parent and only
-    articles may sit inside articles. So a top-level location becomes an area, a location inside
-    another location a box (boxes nest to any depth), and everything below an item an article.
+    HomeBox nests locations freely. OpenInvento areas can be nested too, but a location inside
+    another one is usually a cabinet or a drawer. So a top-level location becomes an area, a location
+    inside another location a box (boxes nest to any depth), and everything below an item an article,
+    because only articles may sit inside articles.
     """
     if parent is not None and parent.type == "article":
         return "article"
