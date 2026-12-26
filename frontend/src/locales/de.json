@@ -33,11 +33,24 @@
   },
   "areas": {
     "areaName": "Bereichsname",
-    "confirmDelete": "{{name}} löschen? Der Inventarinhalt könnte ebenfalls gelöscht werden.",
     "createArea": "Bereich erstellen",
+    "deleteDialog": {
+      "title": "{{name}} löschen",
+      "submit": "Bereich löschen",
+      "empty": "In diesem Bereich liegt nichts.",
+      "contains": "Darin: {{contents}}",
+      "choice": "Löschumfang auswählen",
+      "keepContents": "Nur den Bereich löschen",
+      "keepInParentDescription": "Was direkt darin liegt, in den übergeordneten Bereich verschieben.",
+      "keepAtTopDescription": "Was direkt darin liegt, auf die oberste Ebene verschieben.",
+      "withContents": "Bereich und Inhalt löschen",
+      "withContentsDescription": "Alles darin dauerhaft löschen, auch Unterbereiche.",
+      "cannotKeep": "Regale und Kisten können nicht auf der obersten Ebene stehen, daher wird alles darin mit dem Bereich gelöscht. Um sie zu behalten, zuerst in einen anderen Bereich verschieben."
+    },
     "description": "Ordne deine Dinge nach Zimmer, Garage, Büro oder einem anderen Ort.",
     "detail": {
       "actions": {
+        "area": "Bereich",
         "article": "Artikel",
         "box": "Kiste",
         "shelf": "Regal"
@@ -47,6 +60,7 @@
       "articleCount_one": "{{count}} Artikel",
       "articleCount_other": "{{count}} Artikel",
       "articles": "Artikel",
+      "backTo": "Zurück zu {{name}}",
       "confirmDelete": "{{name}} löschen?",
       "deleteBox": "Kiste löschen",
       "deleteBoxChoice": "Löschumfang auswählen",
@@ -93,13 +107,17 @@
       "otherItems": "Weitere Elemente",
       "renameShelf": "Regal umbenennen",
       "stockFields": "Bestandsschwellenwerte",
+      "subAreas": "Unterbereiche",
       "summaryArticles_one": "{{count}} Artikel",
       "summaryArticles_other": "{{count}} Artikel",
       "summaryBoxes_one": "{{count}} Kiste",
       "summaryBoxes_other": "{{count}} Kisten",
       "summaryShelves_one": "{{count}} Regal",
-      "summaryShelves_other": "{{count}} Regale"
+      "summaryShelves_other": "{{count}} Regale",
+      "summarySubAreas_one": "{{count}} Unterbereich",
+      "summarySubAreas_other": "{{count}} Unterbereiche"
     },
+    "editArea": "Bereich bearbeiten",
     "empty": {
       "noAreas": {
         "text": "Beginne mit dem Ort, an dem du deine Dinge aufbewahrst.",
@@ -118,7 +136,8 @@
     "inventoryFallback": "Dein Inventar",
     "namePlaceholder": "z. B. Küche",
     "newArea": "Neuer Bereich",
-    "renameArea": "Bereich umbenennen",
+    "noParentArea": "Keiner (oberste Ebene)",
+    "parentArea": "Übergeordneter Bereich",
     "title": "Bereiche"
   },
   "articleBarcodeImport": {

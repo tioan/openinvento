@@ -22,6 +22,7 @@ import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
 import { getBoxOptions } from "@/utils/boxes"
+import { getAreaOptions } from "@/utils/areas"
 
 export default function ArticlePage() {
   const { articleId } = useParams()
@@ -414,9 +415,9 @@ export default function ArticlePage() {
                   }}
                 >
                   <option value="">{t("articles.page.noArea")}</option>
-                  {areas.map((area) => (
+                  {getAreaOptions(areas).map(({ area, label }) => (
                     <option key={area.uuid} value={area.uuid}>
-                      {area.name}
+                      {label}
                     </option>
                   ))}
                 </select>

@@ -33,11 +33,24 @@
   },
   "areas": {
     "areaName": "Area name",
-    "confirmDelete": "Delete {{name}}? Its inventory contents may be deleted too.",
     "createArea": "Create area",
+    "deleteDialog": {
+      "title": "Delete {{name}}",
+      "submit": "Delete area",
+      "empty": "Nothing is stored in this area.",
+      "contains": "Inside: {{contents}}",
+      "choice": "Choose what to delete",
+      "keepContents": "Delete only the area",
+      "keepInParentDescription": "Move what is directly in it to the parent area.",
+      "keepAtTopDescription": "Move what is directly in it to the top level.",
+      "withContents": "Delete the area and its contents",
+      "withContentsDescription": "Permanently delete everything inside, including sub-areas.",
+      "cannotKeep": "Shelves and boxes can't be at the top level, so everything inside is deleted with the area. To keep them, move them to another area first."
+    },
     "description": "Organize your things by room, garage, office, or any other place.",
     "detail": {
       "actions": {
+        "area": "Area",
         "article": "Article",
         "box": "Box",
         "shelf": "Shelf"
@@ -47,6 +60,7 @@
       "articleCount_one": "{{count}} article",
       "articleCount_other": "{{count}} articles",
       "articles": "Articles",
+      "backTo": "Back to {{name}}",
       "confirmDelete": "Delete {{name}}?",
       "deleteBox": "Delete box",
       "deleteBoxChoice": "Choose what to delete",
@@ -93,13 +107,17 @@
       "otherItems": "Other items",
       "renameShelf": "Rename shelf",
       "stockFields": "Stock thresholds",
+      "subAreas": "Sub-areas",
       "summaryArticles_one": "{{count}} article",
       "summaryArticles_other": "{{count}} articles",
       "summaryBoxes_one": "{{count}} box",
       "summaryBoxes_other": "{{count}} boxes",
       "summaryShelves_one": "{{count}} shelf",
-      "summaryShelves_other": "{{count}} shelves"
+      "summaryShelves_other": "{{count}} shelves",
+      "summarySubAreas_one": "{{count}} sub-area",
+      "summarySubAreas_other": "{{count}} sub-areas"
     },
+    "editArea": "Edit area",
     "empty": {
       "noAreas": {
         "text": "Start with the place where you keep your things.",
@@ -118,7 +136,8 @@
     "inventoryFallback": "Your inventory",
     "namePlaceholder": "e.g. Kitchen",
     "newArea": "New area",
-    "renameArea": "Rename area",
+    "noParentArea": "None (top level)",
+    "parentArea": "Parent area",
     "title": "Areas"
   },
   "articleBarcodeImport": {

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type CodeLookupMatch, type CodePdfOptions, type QrCodeSettings } from "@/utils/api/inventory"
 import { lookupScannedCode, openInventoryOfEntry } from "@/utils/scan-code"
+import { getAreaOptions } from "@/utils/areas"
 import { formatLabelCode, groupingPattern } from "@/utils/label-code"
 import CodeSheetPanel, { type CodeSheetOptions } from "@/components/inventory/CodeSheetPanel"
 import LabelPrinterPanel, { type LabelSettings } from "@/components/inventory/LabelPrinterPanel"
@@ -38,7 +39,8 @@ async function loadCodeItems(): Promise<CodeItem[]> {
 		inventoryApi.listArticles(),
 	])
 	return [
-		...areas.map((item) => ({ ...item, type: "area" as const })),
+		// Areas by their path, sorted by it.
+		...getAreaOptions(areas).map(({ area, label }) => ({ ...area, name: label, type: "area" as const })),
 		...shelves.map((item) => ({ ...item, type: "shelf" as const })),
 		...boxes.map((item) => ({ ...item, type: "box" as const })),
 		...articles.map((item) => ({ ...item, type: "article" as const })),

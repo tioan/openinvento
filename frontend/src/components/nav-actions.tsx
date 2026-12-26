@@ -4,6 +4,8 @@ import { BellDotIcon, BellIcon, MoreHorizontalIcon, PencilIcon, QrCodeIcon, Star
 
 import { Button } from "@/components/ui/button"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { AreaDialog } from "@/components/inventory/area-dialog"
+import { DeleteAreaDialog } from "@/components/inventory/delete-area-dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { inventoryApi, setSelectedInventory, type Area, type Box } from "@/utils/api/inventory"
 import { isFavorite, toggleFavorite, type Favorite } from "@/utils/favorites"
@@ -26,6 +28,8 @@ export function NavActions() {
   const [favorited, setFavorited] = React.useState(false)
   const [renameOpen, setRenameOpen] = React.useState(false)
   const [identifierOpen, setIdentifierOpen] = React.useState(false)
+  const [editedArea, setEditedArea] = React.useState<{ area: Area; areas: Area[] } | null>(null)
+  const [areaPendingDeletion, setAreaPendingDeletion] = React.useState<PageEntity | null>(null)
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState("")
@@ -104,6 +108,17 @@ export function NavActions() {
       setError(reason instanceof Error ? reason.message : t("navActions.errors.rename"))
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function editArea(uuid: string) {
+    try {
+      // Loaded when the dialog opens, so it offers the areas there are now.
+      const areas = await inventoryApi.listAreas()
+      const area = areas.find((item) => item.uuid === uuid)
+      if (area) setEditedArea({ area, areas })
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("navActions.errors.rename"))
     }
   }
 
@@ -199,19 +214,22 @@ export function NavActions() {
         </PopoverTrigger>
         <PopoverContent className="w-56 p-1 text-base md:w-48 md:text-sm" align="end">
           {entity ? <div className="grid gap-1">
-            <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setRenameOpen(true) }}>
+            <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); if (entity.kind === "areas") void editArea(entity.uuid); else setRenameOpen(true) }}>
               <PencilIcon /> {t("navActions.rename")}
             </Button>
             {entity.kind === "areas" && <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setIdentifierOpen(true) }}>
               <QrCodeIcon /> {t("navActions.editIdentifier")}
             </Button>}
-            <Button variant="ghost" className="justify-start text-destructive hover:text-destructive" onClick={() => { setMenuOpen(false); void remove() }}>
+            <Button variant="ghost" className="justify-start text-destructive hover:text-destructive" onClick={() => { setMenuOpen(false); if (entity.kind === "areas") setAreaPendingDeletion(entity); else void remove() }}>
               <Trash2Icon /> {t("navActions.delete")}
             </Button>
           </div> : <p className="px-2 py-1 text-base text-muted-foreground md:text-sm">{t("navActions.noActions")}</p>}
         </PopoverContent>
       </Popover>
-      <InventoryModal title={t("navActions.renameTitle", { kind: entity?.kind === "areas" ? t("navActions.area") : t("navActions.box") })}
+      <AreaDialog target={editedArea} areas={editedArea?.areas ?? []} onClose={() => setEditedArea(null)} onSaved={() => window.location.reload()} />
+      <DeleteAreaDialog area={areaPendingDeletion} onClose={() => setAreaPendingDeletion(null)}
+        onDeleted={(parent) => navigate(parent ? `/app/areas/${parent}` : "/app/areas", { replace: true })} />
+      <InventoryModal title={t("navActions.renameTitle", { kind: t("navActions.box") })}
         open={renameOpen} submitting={saving} onClose={() => setRenameOpen(false)} onSubmit={rename}>
         {error && <p role="alert" className="text-base text-destructive md:text-sm">{error}</p>}
         <label className="grid gap-1.5 text-base font-medium md:text-sm">

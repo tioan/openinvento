@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { inventoryApi, type Area, type Box, type Shelf } from "@/utils/api/inventory"
+import { getAreaOptions } from "@/utils/areas"
 import { getBoxOptions, isBoxWithin } from "@/utils/boxes"
 
 export type BoxLocation = Pick<Box, "area" | "shelf" | "parent_box">
@@ -24,7 +25,8 @@ export function BoxLocationFields({ box, areas, value, onChange }: {
       inventoryApi.listBoxes({ within: area }),
     ]).then(([shelves, boxes]) => {
       if (!active) return
-      setLoaded({ area, shelves, boxes })
+      // Without what is in areas inside this one: those are chosen as the area.
+      setLoaded({ area, shelves: shelves.filter((shelf) => shelf.area === area), boxes: boxes.filter((item) => item.area === area) })
       setFailedArea(null)
     }, () => {
       if (active) setFailedArea(area)
@@ -50,7 +52,7 @@ export function BoxLocationFields({ box, areas, value, onChange }: {
           onChange={(event) => onChange({ area: event.target.value, shelf: null, parent_box: null })}
           className={selectClassName}
         >
-          {areas.map((option) => <option key={option.uuid} value={option.uuid}>{option.name}</option>)}
+          {getAreaOptions(areas).map((option) => <option key={option.area.uuid} value={option.area.uuid}>{option.label}</option>)}
         </select>
       </label>
       <label className="grid gap-1.5 text-sm font-medium">

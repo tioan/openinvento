@@ -18,11 +18,24 @@
   },
   "areas": {
     "areaName": "Nombre del área",
-    "confirmDelete": "¿Eliminar {{name}}? También se podría eliminar el contenido de su inventario.",
     "createArea": "Crear área",
+    "deleteDialog": {
+      "title": "Eliminar {{name}}",
+      "submit": "Eliminar área",
+      "empty": "No hay nada guardado en esta área.",
+      "contains": "Dentro: {{contents}}",
+      "choice": "Elegir qué eliminar",
+      "keepContents": "Eliminar solo el área",
+      "keepInParentDescription": "Mover lo que está directamente dentro al área superior.",
+      "keepAtTopDescription": "Mover lo que está directamente dentro al nivel superior.",
+      "withContents": "Eliminar el área y su contenido",
+      "withContentsDescription": "Eliminar permanentemente todo lo que contiene, incluidas las subáreas.",
+      "cannotKeep": "Los estantes y las cajas no pueden estar en el nivel superior, así que todo el contenido se elimina con el área. Para conservarlos, muévelos antes a otra área."
+    },
     "description": "Organiza tus cosas por habitación, garaje, oficina o cualquier otro lugar.",
     "detail": {
       "actions": {
+        "area": "Área",
         "article": "Artículo",
         "box": "Caja",
         "shelf": "Estante"
@@ -32,6 +45,7 @@
       "articleCount_one": "{{count}} artículo",
       "articleCount_other": "{{count}} artículos",
       "articles": "Artículos",
+      "backTo": "Volver a {{name}}",
       "confirmDelete": "¿Eliminar {{name}}?",
       "deleteShelf": "Eliminar estante",
       "deleteBox": "Eliminar caja",
@@ -78,13 +92,17 @@
       "otherItems": "Otros artículos",
       "renameShelf": "Renombrar estante",
       "stockFields": "Umbrales de existencias",
+      "subAreas": "Subáreas",
       "summaryArticles_one": "{{count}} artículo",
       "summaryArticles_other": "{{count}} artículos",
       "summaryBoxes_one": "{{count}} caja",
       "summaryBoxes_other": "{{count}} cajas",
       "summaryShelves_one": "{{count}} estante",
-      "summaryShelves_other": "{{count}} estantes"
+      "summaryShelves_other": "{{count}} estantes",
+      "summarySubAreas_one": "{{count}} subárea",
+      "summarySubAreas_other": "{{count}} subáreas"
     },
+    "editArea": "Editar área",
     "empty": {
       "noAreas": {
         "text": "Empieza por el lugar donde guardas tus cosas.",
@@ -103,7 +121,8 @@
     "inventoryFallback": "Tu inventario",
     "namePlaceholder": "p. ej., cocina",
     "newArea": "Nueva área",
-    "renameArea": "Renombrar área",
+    "noParentArea": "Ninguna (nivel superior)",
+    "parentArea": "Área superior",
     "title": "áreas"
   },
   "articleBarcodeImport": {
