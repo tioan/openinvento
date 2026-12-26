@@ -142,7 +142,7 @@ function OpenDuplicateDialog({ entry, onClose }: { entry: Original; onClose: () 
           {choices.map((choice) => (
             <label key={choice} className="flex cursor-pointer gap-3 rounded-lg border p-3 text-sm has-checked:border-primary has-checked:bg-primary/5">
               <input type="radio" name="contents" value={choice} checked={contents === choice} onChange={() => setContents(choice)} />
-              {t(`duplicate.${choice}`, { amount: choice === "none" ? 0 : preview?.contents[choice] })}
+              {t(choice === "containers" && entry.type === "area" ? "duplicate.containersOfArea" : `duplicate.${choice}`, { amount: choice === "none" ? 0 : preview?.contents[choice] })}
             </label>
           ))}
           <p className="text-xs text-muted-foreground">{t("duplicate.contentsHint")}</p>

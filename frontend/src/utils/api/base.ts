@@ -118,6 +118,7 @@ function getTranslatedMessage(payload: unknown) {
   if (code === "entries_identifier_taken") return i18n.t("apiErrors.entriesIdentifierTaken")
   if (code === "entries_would_lose_values") return i18n.t("apiErrors.entriesWouldLoseValues")
   if (code === "entries_changed_meanwhile") return i18n.t("apiErrors.entriesChangedMeanwhile")
+  if (code === "contents_cannot_be_kept") return i18n.t("apiErrors.contentsCannotBeKept")
   if (code === "entries_in_use") return i18n.t("apiErrors.entriesInUse")
   if (code === "entries_without_field") return i18n.t("apiErrors.entriesWithoutField")
   if (code === "stock_only_for_articles") return i18n.t("apiErrors.stockOnlyForArticles")

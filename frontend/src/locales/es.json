@@ -1487,6 +1487,7 @@
       "noAnswer": "El servidor no ha respondido. Comprueba si el cambio ha llegado antes de volver a intentarlo.",
       "noAnswerQuantity": "El servidor no ha respondido. Existencias actuales de {{name}}: {{quantity}}. Compruébalo antes de volver a intentarlo.",
       "noPlace": "{{entry}} no se puede poner en {{name}}. Escanea una caja o un estante adecuado.",
+      "noPlaceForArea": "{{entry}} es un área y no se puede poner en {{name}}. Escanea otra área.",
       "notAllowed": "La entrada no se puede poner ahí.",
       "notEnough": "No hay tantas, solo {{quantity}}.",
       "otherInventory": "{{name}} está en otro inventario. {{entry}} no puede ir allí.",
@@ -3726,6 +3727,7 @@
     "entriesWithoutField": "Estas entradas no tienen este campo porque pertenece a otra categoría. No se ha cambiado nada.",
     "stockOnlyForArticles": "Solo los artículos tienen existencias.",
     "entriesChangedMeanwhile": "Mientras tanto se ha puesto o quitado algo. No se ha borrado nada. Mira los nuevos números.",
+    "contentsCannotBeKept": "No se puede conservar el contenido: los estantes y las cajas no pueden estar en el nivel superior.",
     "entriesInUse": "Algo de esto sigue en uso. No se ha borrado nada.",
     "entriesIdentifierTaken": "El nuevo inventario ya tiene entradas con los mismos identificadores.",
     "entriesWouldLoseValues": "Algunos valores no tienen lugar en el nuevo inventario y se perderían."
@@ -3947,6 +3949,7 @@
     "contents": "Contenido",
     "none": "Sin el contenido",
     "containers": "Con las estanterías y cajas que contiene ({{amount}})",
+    "containersOfArea": "Con las subáreas, estanterías y cajas que contiene ({{amount}})",
     "all": "Con todo lo que contiene ({{amount}})",
     "contentsHint": "Los códigos de etiqueta, los códigos de barras y los números de serie nunca se copian.",
     "photos": "Copiar las demás fotos",
@@ -4026,7 +4029,7 @@
       "none": "Ningún lugar sirve para todas las entradas seleccionadas.",
       "choose": "Elegir un lugar",
       "noPlace": "Sin lugar",
-      "contents": "Lo que hay en una caja o en un estante se mueve con ellos."
+      "contents": "Lo que hay en un área, en una caja o en un estante se mueve con ellos."
     },
     "tags": {
       "action": "Etiquetas",
@@ -4078,7 +4081,9 @@
       "submit_one": "Eliminar {{count}} entrada",
       "submit_other": "Eliminar {{count}} entradas",
       "contents": "Contenido de las cajas",
+      "areaContents": "Contenido de las áreas",
       "keep": "Pasa al lugar donde estaba la caja",
+      "keepInArea": "Pasa al lugar donde estaba el área",
       "withContents": "Eliminarlo también",
       "count": "Se elimina: {{types}}.",
       "nested_one": "{{count}} de ellas no está seleccionada, pero está dentro de algo que sí.",

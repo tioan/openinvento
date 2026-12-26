@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useSearchFilters } from "@/hooks/use-search-filters"
 import type { Inventory, SearchChoice } from "@/utils/api/inventory"
+import { getAreaOptions } from "@/utils/areas"
 import { removeMoreFilters, moreFilters } from "@/utils/entry-search"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 
@@ -94,9 +95,9 @@ export default function MoreFilters({ params, inventory, inventories, types, onC
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {choice("within", t("search.more.area"), areas.map((area) => [
+        {choice("within", t("search.more.area"), getAreaOptions(areas).map(({ area, label }) => [
           area.uuid,
-          inventory === "all" ? `${area.name} (${inventories.find(({ uuid }) => uuid === area.inventory)?.name ?? ""})` : area.name,
+          inventory === "all" ? `${label} (${inventories.find(({ uuid }) => uuid === area.inventory)?.name ?? ""})` : label,
         ]))}
         {choice("place", t("search.more.place"), (["no_box", "direct", "none"] as const).map((value) => [value, t(`search.more.places.${value}`)]))}
         {choice("stock", t("search.more.stock"), (["low", "zero", "tracked", "untracked", "unnumbered"] as const).map((value) => [value, t(`search.more.stocks.${value}`)]))}

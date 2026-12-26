@@ -48,6 +48,7 @@
     "entriesWithoutField": "Diese Einträge haben das Feld nicht, weil es zu einer anderen Kategorie gehört. Es wurde nichts geändert.",
     "stockOnlyForArticles": "Nur Artikel haben einen Bestand.",
     "entriesChangedMeanwhile": "In der Zwischenzeit kam etwas dazu oder weg. Es wurde nichts gelöscht. Sieh dir die neuen Zahlen an.",
+    "contentsCannotBeKept": "Der Inhalt kann nicht behalten werden: Regale und Kisten können nicht auf der obersten Ebene stehen.",
     "entriesInUse": "Davon ist noch etwas in Gebrauch. Es wurde nichts gelöscht.",
     "entriesIdentifierTaken": "Im neuen Inventar gibt es schon Einträge mit denselben Kennungen.",
     "entriesWouldLoseValues": "Einige Werte haben im neuen Inventar keinen Platz und gingen verloren."
@@ -2888,6 +2889,7 @@
       "noAnswer": "Der Server hat nicht geantwortet. Prüfe, ob die Änderung angekommen ist, bevor du es noch einmal versuchst.",
       "noAnswerQuantity": "Der Server hat nicht geantwortet. Von {{name}} sind jetzt {{quantity}} auf Lager. Prüfe das, bevor du es noch einmal versuchst.",
       "noPlace": "{{entry}} passt nicht in {{name}}. Scanne eine passende Kiste oder ein Regal.",
+      "noPlaceForArea": "{{entry}} ist ein Bereich und passt nicht in {{name}}. Scanne einen anderen Bereich.",
       "notAllowed": "Dorthin lässt sich der Eintrag nicht verschieben.",
       "notEnough": "So viele sind nicht da, nur {{quantity}}.",
       "otherInventory": "{{name}} gehört zu einem anderen Inventar. {{entry}} kann nicht dorthin.",
@@ -3947,6 +3949,7 @@
     "contents": "Inhalt",
     "none": "Ohne Inhalt",
     "containers": "Mit den Regalen und Boxen darin ({{amount}})",
+    "containersOfArea": "Mit den Unterbereichen, Regalen und Boxen darin ({{amount}})",
     "all": "Mit allem, was darin ist ({{amount}})",
     "contentsHint": "Label-Codes, Barcodes und Seriennummern werden nie kopiert.",
     "photos": "Weitere Fotos mitkopieren",
@@ -4026,7 +4029,7 @@
       "none": "Kein Ort passt für alle ausgewählten Einträge.",
       "choose": "Ort wählen",
       "noPlace": "Kein Ort",
-      "contents": "Was in einer Kiste oder einem Regal ist, zieht mit um."
+      "contents": "Was in einem Bereich, einer Kiste oder einem Regal ist, zieht mit um."
     },
     "tags": {
       "action": "Schlagwörter",
@@ -4078,7 +4081,9 @@
       "submit_one": "{{count}} Eintrag löschen",
       "submit_other": "{{count}} Einträge löschen",
       "contents": "Inhalt der Kisten",
+      "areaContents": "Inhalt der Bereiche",
       "keep": "Kommt dorthin, wo die Kiste war",
+      "keepInArea": "Kommt dorthin, wo der Bereich war",
       "withContents": "Auch löschen",
       "count": "Gelöscht wird: {{types}}.",
       "nested_one": "{{count}} davon ist nicht ausgewählt, liegt aber in etwas Ausgewähltem.",

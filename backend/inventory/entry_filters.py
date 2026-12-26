@@ -260,7 +260,8 @@ def available_filters(user, inventories):
         shown["categories"].add(categories.get(field.category_id))
     areas = InventoryEntry.objects.filter(inventory__in=inventories, type="area").order_by("name", "pk")
     return {
-        "areas": list(areas.values("uuid", "name", "inventory")),
+        # With the parent, to show and sort the areas by their path.
+        "areas": list(areas.values("uuid", "name", "inventory", "parent")),
         "fields": [
             # A field for all categories needs no names of categories.
             {**field, "categories": [] if None in field["categories"] else sorted(field["categories"])}

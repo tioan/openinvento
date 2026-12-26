@@ -99,7 +99,8 @@ export default function ScanFlow({ input, selectedInventory, request, onOpen, on
     const places = matches.filter((match) => canMoveTo(entry, match))
     if (places.length === 0) {
       const elsewhere = matches.every((match) => match.inventory.uuid !== entry.inventory.uuid)
-      throw new Error(t(elsewhere ? "scanActions.errors.otherInventory" : "scanActions.errors.noPlace", { name: matches[0].name, entry: entry.name }))
+      const noPlace = entry.type === "area" ? "scanActions.errors.noPlaceForArea" : "scanActions.errors.noPlace"
+      throw new Error(t(elsewhere ? "scanActions.errors.otherInventory" : noPlace, { name: matches[0].name, entry: entry.name }))
     }
     const target = await chooseMatch(places)
     if (!target) return

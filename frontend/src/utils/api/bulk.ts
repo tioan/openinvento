@@ -6,8 +6,16 @@ import type { EntryUses } from "@/utils/delete-in-use"
 /** The most entries one request can change (MAX_ENTRIES in backend/inventory/bulk.py). */
 export const MAX_BULK_ENTRIES = 500
 
-/** What deleting would do: `count` entries go, `nested` of them only because of what they are in. */
-export type DeletionCheck = { count: number; nested: number; by_type: Partial<Record<EntryType, number>>; uses: EntryUses }
+/**
+ * What deleting would do: `count` entries go, `nested` of them only because of what they are in. With areas in the
+ * selection, `can_keep_area_contents` says whether everything directly in them may move to the place they are in.
+ */
+export type DeletionCheck = {
+  count: number; nested: number; by_type: Partial<Record<EntryType, number>>; uses: EntryUses; can_keep_area_contents?: boolean
+}
+
+/** Whether the contents of the selected boxes and areas move up instead of being deleted with them. */
+export type KeptContents = { boxes: boolean; areas: boolean }
 
 type Lost = { name: string; count: number }[]
 
@@ -35,11 +43,11 @@ export const bulkApi = {
     fetchData<Pick<InventoryEntry, "uuid" | "name" | "type" | "parent">[]>(`/api/entries/?inventory=${encodeURIComponent(inventory)}&type=${type}`)))).flat(),
   exportCsv: (entries: ListActionEntry[], columns: string[]) =>
     downloadFileWith("/api/entries/bulk/export/", { entries: entries.map(({ uuid }) => uuid), columns }, "entries.csv"),
-  checkDeletion: (entries: string[], keepBoxContents: boolean) =>
-    postData<DeletionCheck>("/api/entries/bulk/delete/", { entries, keep_box_contents: keepBoxContents, check_only: true }),
+  checkDeletion: (entries: string[], keep: KeptContents) =>
+    postData<DeletionCheck>("/api/entries/bulk/delete/", { entries, keep_box_contents: keep.boxes, keep_area_contents: keep.areas, check_only: true }),
   /** `count` is the one of the check. The server refuses if it is another one by now. */
-  remove: (entries: ListActionEntry[], count: number, keepBoxContents: boolean, includeBusy: boolean) =>
-    change("delete", entries, { expected_count: count, keep_box_contents: keepBoxContents, include_busy: includeBusy }),
+  remove: (entries: ListActionEntry[], count: number, keep: KeptContents, includeBusy: boolean) =>
+    change("delete", entries, { expected_count: count, keep_box_contents: keep.boxes, keep_area_contents: keep.areas, include_busy: includeBusy }),
 }
 
 /** `uuids` have to leave the selection, so that the rest goes through. `names` are the first ones it is about, with `more` after them. */

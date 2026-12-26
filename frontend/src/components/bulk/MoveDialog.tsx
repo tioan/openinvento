@@ -22,7 +22,10 @@ export function MoveDialog({ entries, onClose, onDeselect }: ListActionProps) {
 
   const options = useMemo(() => {
     const found = placeOptions(places ?? [], entries.map(({ type }) => type), new Set(entries.map(({ uuid }) => uuid)))
-    return entries.every(({ type }) => type === "article") ? [{ id: NO_PLACE, label: t("bulk.move.noPlace") }, ...found] : found
+    // Only articles can have no place, and areas can be at the top level.
+    if (!entries.every(({ type }) => type === "article" || type === "area")) return found
+    const label = entries.every(({ type }) => type === "area") ? t("areas.noParentArea") : t("bulk.move.noPlace")
+    return [{ id: NO_PLACE, label }, ...found]
   }, [entries, places, t])
   const isChosen = options.some(({ id }) => id === chosen)
 

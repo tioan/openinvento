@@ -5,7 +5,7 @@ export type Place = Pick<InventoryEntry, "uuid" | "name" | "type" | "parent">
 
 /** Where entries of a type can be (INVENTORY_ENTRY_TYPE_CONFIG in the backend). Articles can also have no place. */
 const PLACES: Record<EntryType, EntryType[]> = {
-  area: [],
+  area: ["area"],
   shelf: ["area"],
   box: ["area", "shelf", "box"],
   article: ["area", "shelf", "box"],

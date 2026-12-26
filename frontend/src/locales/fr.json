@@ -1487,6 +1487,7 @@
       "noAnswer": "Le serveur n’a pas répondu. Vérifiez si la modification est arrivée avant de réessayer.",
       "noAnswerQuantity": "Le serveur n’a pas répondu. Stock actuel de {{name}} : {{quantity}}. Vérifiez-le avant de réessayer.",
       "noPlace": "{{entry}} ne peut pas aller dans {{name}}. Scannez une boîte ou une étagère qui convient.",
+      "noPlaceForArea": "{{entry}} est une zone et ne peut pas aller dans {{name}}. Scannez une autre zone.",
       "notAllowed": "L’entrée ne peut pas être placée là.",
       "notEnough": "Il n’y en a pas autant, seulement {{quantity}}.",
       "otherInventory": "{{name}} est dans un autre inventaire. {{entry}} ne peut pas y aller.",
@@ -3726,6 +3727,7 @@
     "entriesWithoutField": "Ces entrées n'ont pas ce champ, car il appartient à une autre catégorie. Rien n'a été modifié.",
     "stockOnlyForArticles": "Seuls les articles ont un stock.",
     "entriesChangedMeanwhile": "Entre-temps, quelque chose a été ajouté ou retiré. Rien n'a été supprimé. Regardez les nouveaux nombres.",
+    "contentsCannotBeKept": "Le contenu ne peut pas être conservé : les étagères et les boîtes ne peuvent pas être au niveau supérieur.",
     "entriesInUse": "Une partie est encore utilisée. Rien n'a été supprimé.",
     "entriesIdentifierTaken": "Le nouvel inventaire a déjà des entrées avec les mêmes identifiants.",
     "entriesWouldLoseValues": "Certaines valeurs n’ont pas de place dans le nouvel inventaire et seraient perdues."
@@ -3947,6 +3949,7 @@
     "contents": "Contenu",
     "none": "Sans le contenu",
     "containers": "Avec les étagères et boîtes à l'intérieur ({{amount}})",
+    "containersOfArea": "Avec les sous-zones, étagères et boîtes à l'intérieur ({{amount}})",
     "all": "Avec tout ce qu'il y a à l'intérieur ({{amount}})",
     "contentsHint": "Les codes d'étiquette, les codes-barres et les numéros de série ne sont jamais copiés.",
     "photos": "Copier les autres photos",
@@ -4026,7 +4029,7 @@
       "none": "Aucun endroit ne convient à toutes les entrées sélectionnées.",
       "choose": "Choisir un endroit",
       "noPlace": "Aucun endroit",
-      "contents": "Ce qui est dans une boîte ou sur une étagère est déplacé avec elle."
+      "contents": "Ce qui est dans une zone, dans une boîte ou sur une étagère est déplacé avec elle."
     },
     "tags": {
       "action": "Étiquettes",
@@ -4078,7 +4081,9 @@
       "submit_one": "Supprimer {{count}} entrée",
       "submit_other": "Supprimer {{count}} entrées",
       "contents": "Contenu des boîtes",
+      "areaContents": "Contenu des zones",
       "keep": "Va là où était la boîte",
+      "keepInArea": "Va là où était la zone",
       "withContents": "Le supprimer aussi",
       "count": "Sera supprimé : {{types}}.",
       "nested_one": "{{count}} d'entre elles n'est pas sélectionnée, mais se trouve dans un élément qui l'est.",

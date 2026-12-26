@@ -176,6 +176,7 @@ class BulkExportView(BulkView):
 
 class DeletionSerializer(serializers.Serializer):
     keep_box_contents = serializers.BooleanField(default=False)
+    keep_area_contents = serializers.BooleanField(default=False)
     check_only = serializers.BooleanField(default=False)
     expected_count = serializers.IntegerField(required=False)
     include_busy = serializers.BooleanField(default=False)
@@ -186,17 +187,19 @@ class BulkDeleteView(BulkView):
 
     {"check_only": true} deletes nothing and answers with ``count``, ``nested`` (how many of them are only contents),
     ``by_type`` and ``uses`` (see deleting.py). To delete, repeat the count as ``expected_count``. If something is in use,
-    it takes ``include_busy`` as well. With ``keep_box_contents``, the contents of the selected boxes move up.
+    it takes ``include_busy`` as well. With ``keep_box_contents``, the contents of the selected boxes move up, with
+    ``keep_area_contents`` those of the selected areas. If areas are selected, the check also has
+    ``can_keep_area_contents``: whether everything directly in them may be where it would move to.
     """
     required_action = "delete"
     serializer_class = DeletionSerializer
 
-    def change(self, entries, keep_box_contents, check_only, include_busy, expected_count=None):
+    def change(self, entries, keep_box_contents, keep_area_contents, check_only, include_busy, expected_count=None):
         if check_only:
-            return bulk.check_deletion(entries, keep_box_contents)
+            return bulk.check_deletion(entries, keep_box_contents, keep_area_contents)
         if expected_count is None:
             raise invalid_parameter("expected_count")
-        return bulk.delete(entries, expected_count, keep_box_contents, include_busy)
+        return bulk.delete(entries, expected_count, keep_box_contents, include_busy, keep_area_contents)
 
 
 class NewInventorySerializer(serializers.Serializer):

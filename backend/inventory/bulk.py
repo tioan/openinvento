@@ -22,6 +22,7 @@ from .models import (
     CategoryField,
     InventoryEntry,
     Tag,
+    allows_parent,
 )
 from .pieces import SERIAL_NUMBER_KEY
 from .stock import MINIMUM_QUANTITY_KEY
@@ -277,44 +278,74 @@ def _new_minimum_quantities(entries, stored, minimum):
 
 # region Deleting
 
-def _deleted_with(entries, keep_box_contents):
-    """The IDs of everything that goes. Only boxes can keep their contents, and not if the place they are in goes too."""
-    if not keep_box_contents:
+def _keeping(keep_box_contents, keep_area_contents):
+    """The types whose entries keep their contents."""
+    return {entry_type for entry_type, keeps in (("box", keep_box_contents), ("area", keep_area_contents)) if keeps}
+
+
+def _deleted_with(entries, keeping):
+    """The IDs of everything that goes. Only areas and boxes can keep their contents, and not if the place they are in
+    goes with what is in it.
+    """
+    if not keeping:
         return with_contents(entries)
-    return with_contents(pk for pk, entry in entries.items() if entry.type != "box") | entries.keys()
+    return with_contents(pk for pk, entry in entries.items() if entry.type not in keeping) | entries.keys()
 
 
-def check_deletion(entries, keep_box_contents=False):
+def _moving_up(entries, going):
+    """What stays although it is in something that goes, as {ID of the place it moves to: [(ID, type)]}."""
+    parents = parents_of_all(_inventory_of(entries))
+    staying = {}
+    children = InventoryEntry.objects.filter(parent__in=going).exclude(pk__in=going)
+    for pk, entry_type in children.values_list("pk", "type"):
+        place = next((above for above in places_above(pk, parents) if above not in going), None)
+        staying.setdefault(place, []).append((pk, entry_type))
+    return staying
+
+
+def _all_allowed(staying):
+    """Whether everything that moves up can be where it ends up. At the top level only areas and articles can."""
+    types = dict(InventoryEntry.objects.filter(pk__in=[place for place in staying if place]).values_list("pk", "type"))
+    return all(
+        allows_parent(entry_type, types.get(place)) for place, moving in staying.items() for _, entry_type in moving
+    )
+
+
+def check_deletion(entries, keep_box_contents=False, keep_area_contents=False):
     """What delete() would do, for the dialog that asks first."""
-    going = _deleted_with(entries, keep_box_contents)
+    going = _deleted_with(entries, _keeping(keep_box_contents, keep_area_contents))
     types = InventoryEntry.objects.filter(pk__in=going).order_by().values_list("type", flat=True)
-    return {
+    result = {
         "count": len(going),
         "nested": len(going) - len(entries),
         "by_type": Counter(types),
         "uses": uses_by_name(going),
     }
+    if any(entry.type == "area" for entry in entries.values()):
+        # Whether the dialog can offer it, with this choice for the boxes.
+        left = _deleted_with(entries, _keeping(keep_box_contents, True))
+        result["can_keep_area_contents"] = _all_allowed(_moving_up(entries, left))
+    return result
 
 
-def delete(entries, expected_count, keep_box_contents=False, include_busy=False):
-    """Delete entries with their contents. What is in a box that keeps its contents moves to the nearest place that stays.
+def delete(entries, expected_count, keep_box_contents=False, include_busy=False, keep_area_contents=False):
+    """Delete entries with their contents. What is in an area or box that keeps its contents moves to the nearest place
+    that stays. Refused if something can't be there.
 
     ``expected_count`` is the count that check_deletion() gave, so that nothing goes that nobody was asked about.
     """
     with locked_with_contents(entries):
-        going = _deleted_with(entries, keep_box_contents)
+        keeping = _keeping(keep_box_contents, keep_area_contents)
+        going = _deleted_with(entries, keeping)
         if len(going) != expected_count:
             raise api_error(ApiError.ENTRIES_CHANGED_MEANWHILE, params={"count": len(going)})
-        staying = {}
-        if keep_box_contents:
-            parents = parents_of_all(_inventory_of(entries))
-            children = InventoryEntry.objects.filter(parent__in=going).exclude(pk__in=going)
-            for pk in children.values_list("pk", flat=True):
-                place = next((above for above in places_above(pk, parents) if above not in going), None)
-                staying.setdefault(place, []).append(pk)
-        moved = [pk for pks in staying.values() for pk in pks]
+        staying = _moving_up(entries, going) if keeping else {}
+        if not _all_allowed(staying):
+            raise api_error(ApiError.CONTENTS_CANNOT_BE_KEPT)
+        moved = [pk for moving in staying.values() for pk, _ in moving]
         with track_many(moved):
-            for place, pks in staying.items():
+            for place, moving in staying.items():
+                pks = [pk for pk, _ in moving]
                 InventoryEntry.objects.filter(pk__in=pks).update(parent=place, updated_at=timezone.now())
         delete_entries(going, include_busy=include_busy)
     return {"changed": len(going), "unchanged": 0, "moved": len(moved)}

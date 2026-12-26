@@ -23,7 +23,7 @@ export type ScannedState = { scanned: CodeLookupMatch }
 // Like INVENTORY_ENTRY_TYPE_CONFIG of the server, which has the last word. It also allows articles in articles,
 // which nothing in the app uses, so scanning another article is more likely a mistake than a place.
 const PLACES: Record<InventoryEntry["type"], InventoryEntry["type"][]> = {
-  area: [],
+  area: ["area"],
   shelf: ["area"],
   box: ["area", "shelf", "box"],
   article: ["area", "shelf", "box"],

@@ -13,7 +13,12 @@ const TYPES: EntryType[] = ["area", "shelf", "box", "article"]
 export function DeleteDialog({ entries, onClose, onDeselect }: ListActionProps) {
   const { t } = useTranslation()
   const hasBoxes = entries.some(({ type }) => type === "box")
-  const [keepsContents, setKeepsContents] = useState(hasBoxes)
+  const hasAreas = entries.some(({ type }) => type === "area")
+  const [keepsBoxContents, setKeepsBoxContents] = useState(hasBoxes)
+  const [wantsAreaContents, setWantsAreaContents] = useState(hasAreas)
+  // Not at the top level with shelves or boxes in it. The check says so.
+  const [areasCanKeep, setAreasCanKeep] = useState(true)
+  const keepsAreaContents = wantsAreaContents && areasCanKeep
   const [check, setCheck] = useState<DeletionCheck | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [confirmed, setConfirmed] = useState(false)
@@ -23,18 +28,26 @@ export function DeleteDialog({ entries, onClose, onDeselect }: ListActionProps) 
   const key = entries.map(({ uuid }) => uuid).join()
   useEffect(() => {
     let active = true
-    bulkApi.checkDeletion(key.split(","), keepsContents).then(
-      (loaded) => { if (active) { setCheck(loaded); setError("") } },
+    bulkApi.checkDeletion(key.split(","), { boxes: keepsBoxContents, areas: keepsAreaContents }).then(
+      (loaded) => {
+        if (!active) return
+        const possible = loaded.can_keep_area_contents !== false
+        setAreasCanKeep(possible)
+        // Asked again without keeping them, so these numbers don't count.
+        if (keepsAreaContents && !possible) return
+        setCheck(loaded)
+        setError("")
+      },
       (reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : t("bulk.failed")) },
     )
     return () => { active = false; setCheck(null); setConfirmed(false) }
-  }, [key, keepsContents, attempt, t])
+  }, [key, keepsBoxContents, keepsAreaContents, attempt, t])
 
   const uses = check ? entryUseLines(check.uses) : []
   async function submit() {
     if (!check) throw new Error(t("bulk.failed"))
     try {
-      return await bulkApi.remove(entries, check.count, keepsContents, confirmed)
+      return await bulkApi.remove(entries, check.count, { boxes: keepsBoxContents, areas: keepsAreaContents }, confirmed)
     } catch (reason) {
       // Something changed since the check, so the numbers are new.
       setAttempt((current) => current + 1)
@@ -55,7 +68,13 @@ export function DeleteDialog({ entries, onClose, onDeselect }: ListActionProps) 
       onClose={onClose}
       onDeselect={onDeselect}
     >
-      {hasBoxes && <SelectField label={t("bulk.delete.contents")} value={keepsContents ? "keep" : "delete"} onChange={(value) => setKeepsContents(value === "keep")}>
+      {hasAreas && (areasCanKeep
+        ? <SelectField label={t("bulk.delete.areaContents")} value={keepsAreaContents ? "keep" : "delete"} onChange={(value) => setWantsAreaContents(value === "keep")}>
+          <option value="keep">{t("bulk.delete.keepInArea")}</option>
+          <option value="delete">{t("bulk.delete.withContents")}</option>
+        </SelectField>
+        : <p className="text-sm text-muted-foreground">{t("areas.deleteDialog.cannotKeep")}</p>)}
+      {hasBoxes && <SelectField label={t("bulk.delete.contents")} value={keepsBoxContents ? "keep" : "delete"} onChange={(value) => setKeepsBoxContents(value === "keep")}>
         <option value="keep">{t("bulk.delete.keep")}</option>
         <option value="delete">{t("bulk.delete.withContents")}</option>
       </SelectField>}

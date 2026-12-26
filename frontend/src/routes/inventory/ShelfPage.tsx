@@ -25,6 +25,7 @@ import Slot from "@/slots/Slot"
 import { inventoryApi, type Area, type Article, type Box, type Shelf } from "@/utils/api/inventory"
 import { getBoxSummary } from "@/utils/boxes"
 import { deleteOrConfirm } from "@/utils/delete-in-use"
+import { getAreaOptions } from "@/utils/areas"
 import { changedOnly } from "@/utils/form-changes"
 
 // The server decides whether the stock is low (field low_stock), the same rule as for the notifications.
@@ -186,8 +187,8 @@ export default function ShelfPage() {
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
             {t("areas.detail.fields.area")}
-            <select name="area" defaultValue={shelf.area} className="h-10 rounded-lg border bg-background px-3 font-normal">
-              {areas.map((area) => <option key={area.uuid} value={area.uuid}>{area.name}</option>)}
+            <select name="area" defaultValue={shelf.area} className="h-10 min-w-0 rounded-lg border bg-background px-3 font-normal">
+              {getAreaOptions(areas).map(({ area, label }) => <option key={area.uuid} value={area.uuid}>{label}</option>)}
             </select>
           </label>
         </InventoryModal>

@@ -48,6 +48,7 @@
     "entriesWithoutField": "These entries don't have this field, because it belongs to another category. Nothing was changed.",
     "stockOnlyForArticles": "Only articles have a stock.",
     "entriesChangedMeanwhile": "Something was put there or taken away in the meantime. Nothing was deleted. Look at the new numbers.",
+    "contentsCannotBeKept": "The contents can't be kept: shelves and boxes can't be at the top level.",
     "entriesInUse": "Some of this is still in use. Nothing was deleted.",
     "entriesIdentifierTaken": "The new inventory already has entries with the same identifiers.",
     "entriesWouldLoseValues": "Some values have no place in the new inventory and would be lost."
@@ -2888,6 +2889,7 @@
       "noAnswer": "The server didn't answer. Check whether the change arrived before you try again.",
       "noAnswerQuantity": "The server didn't answer. {{name}} now has {{quantity}} in stock. Check that before you try again.",
       "noPlace": "{{entry}} can't be put into {{name}}. Scan a box or shelf that fits.",
+      "noPlaceForArea": "{{entry}} is an area and can't be put into {{name}}. Scan another area.",
       "notAllowed": "It can't be put there.",
       "notEnough": "Not that many are there, only {{quantity}}.",
       "otherInventory": "{{name}} is in another inventory, so {{entry}} can't go there.",
@@ -3947,6 +3949,7 @@
     "contents": "Contents",
     "none": "Without the contents",
     "containers": "With the shelves and boxes in it ({{amount}})",
+    "containersOfArea": "With the sub-areas, shelves and boxes in it ({{amount}})",
     "all": "With everything in it ({{amount}})",
     "contentsHint": "Label codes, barcodes and serial numbers are never copied.",
     "photos": "Copy the further photos",
@@ -4026,7 +4029,7 @@
       "none": "No place fits all selected entries.",
       "choose": "Choose a place",
       "noPlace": "No place",
-      "contents": "What is in a box or on a shelf moves along with it."
+      "contents": "What is in an area or box, or on a shelf, moves along with it."
     },
     "tags": {
       "action": "Tags",
@@ -4078,7 +4081,9 @@
       "submit_one": "Delete {{count}} entry",
       "submit_other": "Delete {{count}} entries",
       "contents": "Contents of the boxes",
+      "areaContents": "Contents of the areas",
       "keep": "Move up to where the box was",
+      "keepInArea": "Move up to where the area was",
       "withContents": "Delete them too",
       "count": "This goes: {{types}}.",
       "nested_one": "{{count}} of them isn't selected but in something that is.",

@@ -22,7 +22,7 @@ export type BulkAction = Omit<ListActionRegistration, "module"> & {
 
 /** What OpenInvento itself can do with selected entries, in the order of the bar. Modules register theirs. */
 export const bulkActions: BulkAction[] = [
-  { id: "move", labelKey: "bulk.move.action", icon: FolderInput, entryTypes: ["shelf", "box", "article"], primary: true, component: MoveDialog },
+  { id: "move", labelKey: "bulk.move.action", icon: FolderInput, entryTypes: ["area", "shelf", "box", "article"], primary: true, component: MoveDialog },
   { id: "tags", labelKey: "bulk.tags.action", icon: Tags, entryTypes: ["area", "shelf", "box", "article"], primary: true, component: TagsDialog },
   { id: "labels", labelKey: "bulk.labels.action", icon: QrCode, entryTypes: ["area", "shelf", "box", "article"], primary: true, component: PrintLabels },
   { id: "delete", labelKey: "actions.delete", icon: Trash2, entryTypes: ["area", "shelf", "box", "article"], action: "delete", primary: true, destructive: true, component: DeleteDialog },

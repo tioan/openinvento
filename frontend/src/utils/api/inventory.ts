@@ -140,7 +140,7 @@ export type SearchPageResult = {
 // A field to filter by. Without categories, all entries have it.
 export type SearchField = Pick<CategoryField, "key" | "label" | "options"> & { field_type: string; categories: string[] }
 export type SearchFilters = {
-  areas: { uuid: string; name: string; inventory: string }[]
+  areas: { uuid: string; name: string; inventory: string; parent: string | null }[]
   fields: SearchField[]
   // All fields, as columns of the table.
   columns: Pick<CategoryField, "key" | "label">[]
