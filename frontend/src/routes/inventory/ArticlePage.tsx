@@ -38,6 +38,7 @@ import { getBoxOptions } from "@/utils/boxes"
 import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { deleteOrConfirm } from "@/utils/delete-in-use"
+import { getAreaOptions } from "@/utils/areas"
 
 // A link can lead from one article to another. The key starts over then, because the form keeps its values otherwise.
 export default function ArticlePage() {
@@ -450,7 +451,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
         {!canEdit && (
           <ArticleFacts
             article={article}
-            area={areas.find(({ uuid }) => uuid === article.area)?.name}
+            area={getAreaOptions(areas).find((option) => option.area.uuid === article.area)?.label}
             shelf={shelves.find(({ uuid }) => uuid === article.shelf)?.name}
             boxes={boxes}
             category={categories.find(({ uuid }) => uuid === article.category)?.name}
@@ -526,9 +527,9 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
                   }}
                 >
                   <option value="">{t("articles.page.noArea")}</option>
-                  {areas.map((area) => (
+                  {getAreaOptions(areas).map(({ area, label }) => (
                     <option key={area.uuid} value={area.uuid}>
-                      {area.name}
+                      {label}
                     </option>
                   ))}
                 </select>

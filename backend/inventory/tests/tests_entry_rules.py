@@ -69,7 +69,7 @@ class ParentsAndChildrenTests(EntryRulesTestCase):
     # Parent (None: no parent) and what may be right below it.
     ALLOWED = {  # noqa: RUF012
         None: {"area", "article"},
-        "area": {"shelf", "box", "article"},
+        "area": {"area", "shelf", "box", "article"},
         "shelf": {"box", "article"},
         "box": {"box", "article"},
         "article": {"article"},

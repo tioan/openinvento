@@ -27,11 +27,24 @@
   },
   "areas": {
     "areaName": "Nom de la zone",
-    "confirmDelete": "Supprimer {{name}} ? Son contenu peut également être supprimé.",
     "createArea": "Créer une zone",
+    "deleteDialog": {
+      "title": "Supprimer {{name}}",
+      "submit": "Supprimer la zone",
+      "empty": "Rien n’est rangé dans cette zone.",
+      "contains": "Contenu : {{contents}}",
+      "choice": "Choisir quoi supprimer",
+      "keepContents": "Supprimer uniquement la zone",
+      "keepInParentDescription": "Déplacer ce qui s’y trouve directement vers la zone parente.",
+      "keepAtTopDescription": "Déplacer ce qui s’y trouve directement au niveau supérieur.",
+      "withContents": "Supprimer la zone et son contenu",
+      "withContentsDescription": "Supprimer définitivement tout ce qu’elle contient, y compris les sous-zones.",
+      "cannotKeep": "Les étagères et les boîtes ne peuvent pas être au niveau supérieur, tout le contenu est donc supprimé avec la zone. Pour les conserver, déplacez-les d’abord dans une autre zone."
+    },
     "description": "Organisez vos affaires par pièce, garage, bureau ou tout autre lieu.",
     "detail": {
       "actions": {
+        "area": "Zone",
         "article": "Article",
         "box": "Boîte",
         "shelf": "Étagère"
@@ -41,6 +54,7 @@
       "articleCount_one": "{{count}} article",
       "articleCount_other": "{{count}} articles",
       "articles": "Articles",
+      "backTo": "Retour à {{name}}",
       "confirmDelete": "Supprimer {{name}} ?",
       "deleteShelf": "Supprimer l’étagère",
       "deleteBox": "Supprimer la boîte",
@@ -87,13 +101,17 @@
       "otherItems": "Autres articles",
       "renameShelf": "Renommer l’étagère",
       "stockFields": "Seuils de stock",
+      "subAreas": "Sous-zones",
       "summaryArticles_one": "{{count}} article",
       "summaryArticles_other": "{{count}} articles",
       "summaryBoxes_one": "{{count}} boîte",
       "summaryBoxes_other": "{{count}} boîtes",
       "summaryShelves_one": "{{count}} étagère",
-      "summaryShelves_other": "{{count}} étagères"
+      "summaryShelves_other": "{{count}} étagères",
+      "summarySubAreas_one": "{{count}} sous-zone",
+      "summarySubAreas_other": "{{count}} sous-zones"
     },
+    "editArea": "Modifier la zone",
     "empty": {
       "noAreas": {
         "text": "Commencez par le lieu où vous rangez vos affaires.",
@@ -112,7 +130,8 @@
     "inventoryFallback": "Votre inventaire",
     "namePlaceholder": "Ex. : cuisine",
     "newArea": "Nouvelle zone",
-    "renameArea": "Renommer la zone",
+    "noParentArea": "Aucune (niveau supérieur)",
+    "parentArea": "Zone parente",
     "title": "Zones"
   },
   "articleBarcodeImport": {

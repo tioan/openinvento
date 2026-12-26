@@ -3,7 +3,10 @@ from rest_framework.exceptions import ValidationError
 
 from account_auth.models import CustomUser
 from inventory.models import ArticleCategory, Inventory, InventoryEntry, Tag
-from modules.ai_assistant.inventory_tools import execute_inventory_tool
+from modules.ai_assistant.inventory_tools import (
+    execute_inventory_tool,
+    inventory_tool_specs,
+)
 
 
 class InventoryToolTests(TestCase):
@@ -126,6 +129,45 @@ class InventoryToolTests(TestCase):
             {"String of lights", "LED snowman", "Christmas tree"},
         )
         self.assertEqual(result[1]["parent"], str(box.uuid))
+
+    def test_tools_create_and_move_areas_inside_areas(self):
+        space = InventoryEntry.objects.create(inventory=self.inventory, name="Space", type="area")
+
+        hack = execute_inventory_tool(
+            self.inventory,
+            self.user,
+            "create_entry",
+            {"name": "Hack", "entry_type": "area", "parent": space.identifier},
+        )
+        electronics, bench = execute_inventory_tool(
+            self.inventory,
+            self.user,
+            "create_entries",
+            {
+                "entries": [
+                    {"ref": "electronics", "name": "Electronics", "entry_type": "area", "parent": hack["uuid"]},
+                    {"ref": "bench", "name": "Bench", "entry_type": "area", "parent_ref": "electronics"},
+                ],
+            },
+        )
+
+        self.assertEqual(hack["parent"], str(space.uuid))
+        self.assertEqual(electronics["parent"], hack["uuid"])
+        self.assertEqual(bench["parent"], electronics["uuid"])
+        with self.assertRaises(ValidationError):
+            execute_inventory_tool(
+                self.inventory, self.user, "update_entry", {"identifier": hack["uuid"], "parent": bench["uuid"]},
+            )
+        moved = execute_inventory_tool(
+            self.inventory, self.user, "update_entry", {"identifier": hack["uuid"], "parent": ""},
+        )
+        self.assertIsNone(moved["parent"])
+
+    def test_tool_descriptions_say_that_areas_can_be_nested(self):
+        descriptions = {spec["function"]["name"]: spec["function"]["description"] for spec in inventory_tool_specs()}
+
+        for name in ("create_entry", "create_entries"):
+            self.assertIn("inside another area", descriptions[name])
 
     def test_create_entries_rolls_back_the_batch_when_an_entry_is_invalid(self):
         with self.assertRaises(ValidationError):

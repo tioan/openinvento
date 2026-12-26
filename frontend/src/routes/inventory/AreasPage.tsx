@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Plus, Warehouse } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -6,8 +6,8 @@ import { AreaCard, ArticleCard } from "@/components/inventory/entity-cards"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
-import { InventoryModal } from "@/components/inventory/inventory-modal"
-import { NewContainerFields } from "@/components/inventory/new-container-fields"
+import { AreaDialog } from "@/components/inventory/area-dialog"
+import { DeleteAreaDialog } from "@/components/inventory/delete-area-dialog"
 import { Button } from "@/components/ui/button"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Area, type Article } from "@/utils/api/inventory"
@@ -16,6 +16,7 @@ import { useCan } from "@/hooks/use-can"
 import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { deleteOrConfirm } from "@/utils/delete-in-use"
+import { getAreaOptions } from "@/utils/areas"
 
 export default function AreasPage() {
   const { t } = useTranslation()
@@ -26,10 +27,12 @@ export default function AreasPage() {
   const [areas, setAreas] = useState<Area[]>([])
   const [articlesWithoutArea, setArticlesWithoutArea] = useState<Article[]>([])
   const [modal, setModal] = useState<{ area?: Area } | null>(null)
+  const [areaPendingDeletion, setAreaPendingDeletion] = useState<Area | null>(null)
   const [error, setError] = useState("")
-  const [saving, setSaving] = useState(false)
-  const listFilter = useEntryListFilter([...areas, ...articlesWithoutArea])
-  const shownAreas = areas.filter(({ uuid }) => listFilter.found.has(uuid))
+  // Areas inside another area are on its page.
+  const topAreas = getAreaOptions(areas).filter((option) => option.depth === 0).map((option) => option.area)
+  const listFilter = useEntryListFilter([...topAreas, ...articlesWithoutArea])
+  const shownAreas = topAreas.filter(({ uuid }) => listFilter.found.has(uuid))
   const shownArticles = articlesWithoutArea.filter(({ uuid }) => listFilter.found.has(uuid))
 
   // State is set only when the requests settle, never synchronously in the effect. The error is cleared
@@ -50,28 +53,6 @@ export default function AreasPage() {
     return () => window.removeEventListener("openinvento:inventory-moved", load)
   }, [load])
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const name = form.get("name")?.toString().trim()
-    if (!name || !inventory) return
-    setSaving(true)
-    try {
-      if (modal?.area) await inventoryApi.update("areas", modal.area.uuid, { name })
-      else await inventoryApi.create("areas", { name, inventory: inventory.uuid, template: form.get("template") ?? undefined })
-      setModal(null); 
-      window.dispatchEvent(new Event("openinvento:inventory-moved"))
-    } catch (reason) { setError(reason instanceof Error ? reason.message : t("areas.errors.save")) }
-    finally { setSaving(false) }
-  }
-  async function remove(area: Area) {
-    if (!window.confirm(t("areas.confirmDelete", { name: area.name }))) return
-    try {
-      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove("areas", area.uuid, confirmed))) return
-      window.dispatchEvent(new Event("openinvento:inventory-moved"))
-    }
-    catch (reason) { setError(reason instanceof Error ? reason.message : t("areas.errors.delete")) }
-  }
   async function removeArticle(article: Article) {
     if (!window.confirm(t("areas.detail.confirmDelete", { name: article.name }))) return
     try {
@@ -107,7 +88,7 @@ export default function AreasPage() {
           title={t("areas.empty.noInventory.title")}
           text={t("areas.empty.noInventory.text")}
         />
-      ) : areas.length === 0 ? (
+      ) : topAreas.length === 0 ? (
         <Empty
           title={t("areas.empty.noAreas.title")}
           text={canEdit ? t("areas.empty.noAreas.text") : ""}
@@ -123,7 +104,7 @@ export default function AreasPage() {
               image={area.image}
               onOpen={() => navigate(`/app/areas/${area.uuid}`)} 
               onRename={() => setModal({ area })} 
-              onDelete={() => void remove(area)} 
+              onDelete={() => setAreaPendingDeletion(area)} 
             />
           ))}
         </div>
@@ -156,25 +137,8 @@ export default function AreasPage() {
 
       </EntrySelection>
 
-      <InventoryModal 
-        title={modal?.area ? t("areas.renameArea") : t("areas.newArea")}
-        open={modal !== null} 
-        submitting={saving} 
-        onClose={() => setModal(null)} 
-        onSubmit={save}
-      >
-        {modal && !modal.area ? <NewContainerFields type="area" label={t("areas.areaName")} placeholder={t("areas.namePlaceholder")} /> : <label className="grid gap-1.5 text-sm font-medium">
-          {t("areas.areaName")}
-          <input 
-            autoFocus 
-            name="name" 
-            defaultValue={modal?.area?.name} 
-            className="h-10 rounded-lg border bg-background px-3 font-normal outline-none focus:ring-2 focus:ring-ring" 
-            placeholder={t("areas.namePlaceholder")}
-            required
-          />
-        </label>}
-      </InventoryModal>
+      <AreaDialog target={modal} areas={areas} onClose={() => setModal(null)} onSaved={load} />
+      <DeleteAreaDialog area={areaPendingDeletion} onClose={() => setAreaPendingDeletion(null)} onDeleted={load} />
     </BaseScreen>
   );
 }

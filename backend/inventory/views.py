@@ -119,6 +119,7 @@ from .models import (
     Piece,
     SavedFilter,
     Tag,
+    allows_parent,
     clean_attachment_name,
 )
 from .params import validate_inventory_uuid_param
@@ -458,9 +459,10 @@ class ImportInventoryView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 # endregion Inventory Settings/ Management Views
 
 
-def query_flag(request, name):
-    """An optional boolean in the address that is off by default."""
-    return request.query_params.get(name, "false").lower() in ("true", "1", "on")
+def query_flag(request, name, default=False):
+    """An optional boolean in the address, off by default."""
+    value = request.query_params.get(name)
+    return default if value is None else value.lower() in ("true", "1", "on")
 
 
 class DashboardView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
@@ -531,24 +533,30 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
 
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
-        """The contents of a box move up unless ``delete_contents`` is set, those of areas and shelves always go.
+        """An area takes its contents with it, a box leaves them behind, unless ``delete_contents`` says otherwise.
+        Those of shelves always go.
 
         If something of it is lent out, reserved or held, it takes ``include_busy`` as well (see deleting.py).
         """
         instance = self.get_object()
-        if instance.type == "box" and not query_flag(request, "delete_contents"):
+        if instance.type in ("area", "box") and not query_flag(request, "delete_contents", instance.type == "area"):
             self._move_contents_up(instance)
         with entry_changes_by(request.user):
             delete_entries([instance.pk], include_busy=query_flag(request, "include_busy"))
         return Response(status=204)
 
-    def _move_contents_up(self, box):
+    def _move_contents_up(self, entry):
+        """Move what is directly in an entry to its parent, or refuse if not all of it may be there."""
+        parent_type = entry.parent.type if entry.parent_id else None
+        children = list(entry.children.select_related("inventory"))
+        if not all(allows_parent(child.type, parent_type) for child in children):
+            raise api_error(ApiError.CONTENTS_CANNOT_BE_KEPT)
         with entry_changes_by(self.request.user):
-            for child in box.children.select_related("inventory"):
+            for child in children:
                 with track_entry_changes(child):
-                    child.parent = box.parent
+                    child.parent = entry.parent
                     # Not save(): it would check the entry, and one that isn't valid any more has to move too.
-                    InventoryEntry.objects.filter(pk=child.pk).update(parent=box.parent)
+                    InventoryEntry.objects.filter(pk=child.pk).update(parent=entry.parent)
 
     @action(detail=True, methods=("post",))
     def duplicate(self, request, pk=None):

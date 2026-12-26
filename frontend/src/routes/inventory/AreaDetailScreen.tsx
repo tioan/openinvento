@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { ArrowLeft, Copy, LayoutTemplate, Plus, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
-import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
+import { AreaCard, ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { ShelfSection } from "@/components/inventory/ShelfSection"
@@ -14,6 +14,8 @@ import { CopyNotice } from "@/components/inventory/copy-notice"
 import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
 import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
 import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
+import { AreaDialog } from "@/components/inventory/area-dialog"
+import { DeleteAreaDialog } from "@/components/inventory/delete-area-dialog"
 import { Button } from "@/components/ui/button"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { InventoryDisplayOptions } from "@/components/inventory/InventoryDisplayOptions"
@@ -34,6 +36,7 @@ import { EntryHistoryCard } from "@/components/inventory/entry-history"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryFields } from "@/components/inventory/entry-fields"
 import { EntryPhotos } from "@/components/inventory/entry-photos"
+import { getAreaContents, getAreaOptions } from "@/utils/areas"
 import Slot from "@/slots/Slot"
 import { useCan } from "@/hooks/use-can"
 import { deleteOrConfirm } from "@/utils/delete-in-use"
@@ -46,8 +49,13 @@ function getLowStockBadge(article: Article, label: string) {
   return article.low_stock ? label : undefined
 }
 
+// The key gives every area a page of its own, so nothing of one stays when another one is opened.
 export default function AreaDetailScreen() {
   const { areaId } = useParams()
+  return <AreaContents key={areaId} areaId={areaId} />
+}
+
+function AreaContents({ areaId }: { areaId: string | undefined }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { selectedInventory: inventory } = useSelectedInventory()
@@ -71,18 +79,25 @@ export default function AreaDetailScreen() {
   const [allAreas, setAllAreas] = useState<Area[]>([])
   const [editAreaId, setEditAreaId] = useState("")
   const [boxLocation, setBoxLocation] = useState<BoxLocation | null>(null)
-  const [shelves, setShelves] = useState<Shelf[]>([])
-  const [boxes, setBoxes] = useState<Box[]>([])
-  const [articles, setArticles] = useState<Article[]>([])
+  // The area and everything in it, also what is in the areas inside it.
+  const [entries, setEntries] = useState<Awaited<ReturnType<typeof inventoryApi.listEntries>>>([])
+  const [areaDialog, setAreaDialog] = useState<{ area?: Area; parent?: string } | null>(null)
+  const [areaPendingDeletion, setAreaPendingDeletion] = useState<Area | null>(null)
   const [modal, setModal] = useState<{ kind: CreateKind; item?: Shelf | Box } | null>(null)
   const [boxPendingDeletion, setBoxPendingDeletion] = useState<Box | null>(null)
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [openShelves, setOpenShelves] = useState<Record<string, boolean>>({})
+  // What is in an area inside this one is on that area's page. The areas themselves are listed here.
+  const subAreas = getAreaOptions(allAreas).map((option) => option.area).filter((item) => item.parent === areaId)
+  const shelves = entries.filter((item) => item.type === "shelf" && item.area === areaId) as Shelf[]
+  const boxes = entries.filter((item) => item.type === "box" && item.area === areaId) as Box[]
+  const articles = entries.filter((item) => item.type === "article" && item.area === areaId) as Article[]
   // While the list is filtered, the shelves and boxes of what was found stay, to show where it is.
-  const contents = [...shelves, ...boxes, ...articles]
+  const contents = [...subAreas, ...shelves, ...boxes, ...articles]
   const listFilter = useEntryListFilter(contents)
   const shown = withAncestors(contents, listFilter.found)
+  const shownSubAreas = subAreas.filter(({ uuid }) => shown.has(uuid))
   const shownShelves = shelves.filter(({ uuid }) => shown.has(uuid))
   const shownBoxes = boxes.filter(({ uuid }) => shown.has(uuid))
   const shownArticles = articles.filter(({ uuid }) => shown.has(uuid))
@@ -98,9 +113,7 @@ export default function AreaDetailScreen() {
       setError("")
       setArea(allAreas.find((item) => item.uuid === areaId) ?? null)
       setAllAreas(allAreas)
-      setShelves(scopedEntries.filter((item) => item.type === "shelf") as Shelf[])
-      setBoxes(scopedEntries.filter((item) => item.type === "box") as Box[])
-      setArticles(scopedEntries.filter((item) => item.type === "article") as Article[])
+      setEntries(scopedEntries)
     }, (reason: unknown) => {
       setError(reason instanceof Error ? reason.message : t("areas.detail.errors.load"))
     })
@@ -188,7 +201,9 @@ export default function AreaDetailScreen() {
   // The entries with a card of their own: not what is inside a box or a closed shelf.
   const listedEntries = [...shownArticles.filter(({ box }) => box === null), ...shownBoxes.filter(({ parent_box }) => parent_box === null)]
     .filter(({ shelf }) => shelf === null || listFilter.active || openShelves[shelf] !== false)
-  const selectableEntries = [...shownShelves, ...listedEntries]
+  const selectableEntries = [...shownSubAreas, ...shownShelves, ...listedEntries]
+  const counts = getAreaContents(areaId ?? "", entries)
+  const parentArea = allAreas.find((item) => item.uuid === area?.parent)
 
   if (!area && !error) {
     return <p className="text-muted-foreground">{t("areas.detail.loading")}</p>
@@ -196,9 +211,9 @@ export default function AreaDetailScreen() {
   return (
   <section className="w-full">
     {/* Area navigation */}
-    <Link to="/app/areas" className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+    <Link to={parentArea ? `/app/areas/${parentArea.uuid}` : "/app/areas"} className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
       <ArrowLeft className="size-4" />
-      {t("areas.detail.allAreas")}
+      {parentArea ? t("areas.detail.backTo", { name: parentArea.name }) : t("areas.detail.allAreas")}
     </Link>
     {error && <p className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
     {area && 
@@ -208,9 +223,10 @@ export default function AreaDetailScreen() {
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">{area.name}</h1>
         <p className="mt-2 text-muted-foreground">{[
-          t("areas.detail.summaryArticles", { count: articles.length }),
-          t("areas.detail.summaryBoxes", { count: boxes.length }),
-          t("areas.detail.summaryShelves", { count: shelves.length }),
+          t("areas.detail.summaryArticles", { count: counts.articles }),
+          t("areas.detail.summaryBoxes", { count: counts.boxes }),
+          t("areas.detail.summaryShelves", { count: counts.shelves }),
+          ...(counts.areas > 0 ? [t("areas.detail.summarySubAreas", { count: counts.areas })] : []),
         ].join(" · ")}</p>
       </div>
     
@@ -222,6 +238,7 @@ export default function AreaDetailScreen() {
       <Button className="p-4" variant="outline" onClick={() => setPrintContainer(area)}><Printer /> {t("printContents.action")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setDuplicateOpen(true)}><Copy /> {t("articles.page.duplicate")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setTemplateOpen(true)}><LayoutTemplate /> {t("templates.saveAs")}</Button>
+      <Button className="p-4" variant="outline" onClick={() => setAreaDialog({ parent: areaId })}><Plus /> {t("areas.detail.actions.area")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
       <Slot name="print-actions" entryUuids={[area.uuid]} inventoryUuid={area.inventory} className="contents" />
@@ -235,6 +252,25 @@ export default function AreaDetailScreen() {
       <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
     )}
     <EntrySelection key={areaId} entries={selectableEntries} matching={listFilter.found}>
+    {shownSubAreas.length > 0 && (
+      <div className="mb-6">
+        <h2 className="mb-3 text-lg font-semibold">{t("areas.detail.subAreas")}</h2>
+        <div className={entryListClass(viewMode)}>
+          {shownSubAreas.map((subArea) => (
+            <AreaCard
+              key={subArea.uuid}
+              uuid={subArea.uuid}
+              viewMode={viewMode}
+              name={subArea.name}
+              image={subArea.image}
+              onOpen={() => navigate(`/app/areas/${subArea.uuid}`)}
+              onRename={() => setAreaDialog({ area: subArea })}
+              onDelete={() => setAreaPendingDeletion(subArea)}
+            />
+          ))}
+        </div>
+      </div>
+    )}
     <InventoryDropTarget target={{ kind: "area", id: areaId ?? "" }}>
 
     <div className="space-y-6">
@@ -372,9 +408,9 @@ export default function AreaDetailScreen() {
           onChange={(event) => {
             setEditAreaId(event.target.value)
           }} 
-          className="h-10 rounded-lg border bg-background px-3 font-normal">
+          className="h-10 min-w-0 rounded-lg border bg-background px-3 font-normal">
           
-          {allAreas.map((option) => <option key={option.uuid} value={option.uuid}>{option.name}</option>)}
+          {getAreaOptions(allAreas).map((option) => <option key={option.area.uuid} value={option.area.uuid}>{option.label}</option>)}
         </select>
       </label>}
 
@@ -398,6 +434,8 @@ export default function AreaDetailScreen() {
     </InventoryModal>
 
     <DeleteBoxDialog box={boxPendingDeletion} onClose={() => setBoxPendingDeletion(null)} onDeleted={load} />
+    <AreaDialog target={areaDialog} areas={allAreas} onClose={() => setAreaDialog(null)} onSaved={load} />
+    <DeleteAreaDialog area={areaPendingDeletion} onClose={() => setAreaPendingDeletion(null)} onDeleted={load} />
 
     {area && <div className="mt-8 grid gap-4">
       <EntryFields key={`fields-${area.uuid}`} entry={area.uuid} />
@@ -406,7 +444,7 @@ export default function AreaDetailScreen() {
     </div>}
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
     {area && <EntryHistoryCard entryUuid={area.uuid} createdAt={area.created_at} updatedAt={area.updated_at} className="mt-4" />}
-    {area && !modal && !printContainer && !duplicateOpen && !templateOpen && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
+    {area && !modal && !areaDialog && !printContainer && !duplicateOpen && !templateOpen && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
 
     <DuplicateDialog entry={duplicateOpen ? area : null} onClose={() => setDuplicateOpen(false)} />
     <SaveAsTemplateDialog entry={templateOpen ? area : null} onClose={() => setTemplateOpen(false)} />

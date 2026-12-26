@@ -94,7 +94,7 @@ def create_server(token):
     async def create_entry(name: str, entry_type: str, parent: str = "", description: str = "", quantity: int = 1,
                      stock_tracking: bool = False, category: str = "", tags: list[str] | None = None,
                      icon: str = "") -> dict:
-        """Create an area, shelf, box, or article. For shelf/box, supply the UUID or printed identifier of a compatible parent; articles may be root entries. Find an existing parent with search_entries first."""
+        """Create an area, shelf, box, or article. For shelf/box, supply the UUID or printed identifier of a compatible parent; articles may be root entries, and an area can be at the top level or inside another area. Find an existing parent with search_entries first."""
         return await run_tool("create_entry", {
             "name": name, "entry_type": entry_type, "parent": parent, "description": description,
             "quantity": quantity, "stock_tracking": stock_tracking, "category": category,
@@ -103,7 +103,7 @@ def create_server(token):
 
     @tool
     async def create_entries(entries: list[EntryBatchItem]) -> list[dict]:
-        """Create related entries in one operation. Each entry needs a unique ref; use parent for an existing location and parent_ref to link to an earlier entry's ref."""
+        """Create related entries in one operation. Each entry needs a unique ref; use parent for an existing location and parent_ref to link to an earlier entry's ref. An area can be at the top level or inside another area."""
         return await run_tool(
             "create_entries",
             {"entries": [entry.model_dump(exclude_unset=True, exclude_none=True) for entry in entries]},

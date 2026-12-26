@@ -23,6 +23,7 @@ import { getCategoryLabel } from "@/utils/i18n-labels"
 import { compressArticleImage } from "@/utils/article-image"
 import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
+import { getAreaOptions } from "@/utils/areas"
 import AIQuickCreation from "../../../modules/ai_assistant/AIQuickCreation"
 import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
 
@@ -106,8 +107,9 @@ export default function ArticleCreateScreen() {
           inventoryApi.listBoxes({ within: area }),
         ])
         if (!active) return
-        setShelves(fetchedShelves)
-        setBoxes(fetchedBoxes)
+        // Without what is in areas inside this one: those are chosen as the area.
+        setShelves(fetchedShelves.filter((shelf) => shelf.area === area))
+        setBoxes(fetchedBoxes.filter((box) => box.area === area))
       } catch (reason) {
         if (active) setError(reason instanceof Error ? reason.message : t("areas.detail.errors.load"))
       }
@@ -123,6 +125,8 @@ export default function ArticleCreateScreen() {
   }
 
   const visibleShelves = area ? shelves : []
+  const areaOptions = getAreaOptions(areas)
+  const areaPath = areaOptions.find((option) => option.area.uuid === area)?.label
 
   const articleFields = useMemo(() => {
     const globalFields = fields.filter((field) => field.category === null)
@@ -280,7 +284,7 @@ export default function ArticleCreateScreen() {
   return (
     <BaseScreen
       title={t("areas.detail.modal.new", { kind: t("areas.detail.actions.article") })}
-      description={areas.find((item) => item.uuid === area)?.name ?? ""}
+      description={areaPath ?? ""}
       actions={
         <AIQuickCreation inventoryUuid={catalogLoaded ? inventory?.uuid : undefined} onApply={applyQuickCreation} />
       }
@@ -340,12 +344,12 @@ export default function ArticleCreateScreen() {
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder={t("articles.page.noArea")}>
-                    {selectedArea ? areas.find((item) => item.uuid === selectedArea)?.name ?? selectedArea : t("articles.page.noArea")}
+                    {selectedArea ? areaPath ?? selectedArea : t("articles.page.noArea")}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">{t("articles.page.noArea")}</SelectItem>
-                  {areas.map((item) => <SelectItem key={item.uuid} value={item.uuid}>{item.name}</SelectItem>)}
+                  {areaOptions.map((option) => <SelectItem key={option.area.uuid} value={option.area.uuid}>{option.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>

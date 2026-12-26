@@ -12,6 +12,7 @@
     "test": "node --test scripts/*.test.js",
     "i18n:test": "node --test scripts/check-translations.test.js",
     "sso-login:test": "node --test scripts/sso-login.test.js",
+    "areas:test": "node --test scripts/areas.test.js",
     "preview": "vite preview",
     "license:check": "node scripts/check-licenses.js",
     "license:generate": "node scripts/generate-license-file.js"

@@ -73,7 +73,7 @@ def inventory_tool_specs():
         {"type": "function", "function": {"name": "list_categories", "description": "List categories in this inventory.", "parameters": {"type": "object", "properties": {}}}},
         {"type": "function", "function": {"name": "list_tags", "description": "List tags in this inventory.", "parameters": {"type": "object", "properties": {}}}},
         {"type": "function", "function": {"name": "get_entry", "description": "Get an entry by UUID or printed identifier.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}}, "required": ["identifier"]}}},
-        {"type": "function", "function": {"name": "create_entry", "description": "Create one area, shelf, box, or article. To put it into an existing location, find that location with search_entries first and pass it as parent.", "parameters": {"type": "object", "properties": {"name": {"type": "string"}, "entry_type": {"type": "string", "enum": ["area", "shelf", "box", "article"]}, "parent": {"type": "string", "description": "UUID or printed identifier of an existing location, as returned by search_entries."}, "description": {"type": "string"}, "quantity": {"type": "integer"}}, "required": ["name", "entry_type"]}}},
+        {"type": "function", "function": {"name": "create_entry", "description": "Create one area, shelf, box, or article. To put it into an existing location, find that location with search_entries first and pass it as parent. An area can be at the top level or inside another area.", "parameters": {"type": "object", "properties": {"name": {"type": "string"}, "entry_type": {"type": "string", "enum": ["area", "shelf", "box", "article"]}, "parent": {"type": "string", "description": "UUID or printed identifier of an existing location, as returned by search_entries."}, "description": {"type": "string"}, "quantity": {"type": "integer"}}, "required": ["name", "entry_type"]}}},
         _create_entries_tool_spec(),
         {"type": "function", "function": {"name": "update_entry", "description": "Update an existing entry.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "name": {"type": "string"}, "parent": {"type": "string", "description": "UUID or printed identifier of an existing location, as returned by search_entries."}, "description": {"type": "string"}, "quantity": {"type": "integer"}, "stock_tracking": {"type": "boolean"}}, "required": ["identifier"]}}},
         {"type": "function", "function": {"name": "change_stock", "description": "Take pieces of an article out of the stock or add some. change is relative: -2 takes two, 3 adds three. Use this instead of update_entry when the user takes, uses, adds or refills something; use update_entry with quantity only for a counted total. Refused if there are not that many.", "parameters": {"type": "object", "properties": {"identifier": {"type": "string"}, "change": {"type": "integer"}}, "required": ["identifier", "change"]}}},
@@ -102,7 +102,8 @@ def _create_entries_tool_spec():
             "description": (
                 "Create multiple related entries in one operation. Process entries in order; "
                 "each needs a unique ref. Use parent for an existing entry UUID/identifier and "
-                "parent_ref for the ref of an earlier entry. Use this to create a box and its contents together."
+                "parent_ref for the ref of an earlier entry. Use this to create a box and its contents together. "
+                "An area can be at the top level or inside another area."
             ),
             "parameters": {
                 "type": "object",

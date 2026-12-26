@@ -28,8 +28,8 @@ ATTACHMENT_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png"}
 INVENTORY_ENTRY_TYPE_CONFIG = {
     "area": {
         "name": "Area",
-        "allowed_parent_types": [],
-        "allowed_child_types": ["shelf", "box", "article"],
+        "allowed_parent_types": ["area"],
+        "allowed_child_types": ["area", "shelf", "box", "article"],
         "allow_root": True, # Areas can be root entries in the inventory tree
     },
     "shelf": {
@@ -51,6 +51,14 @@ INVENTORY_ENTRY_TYPE_CONFIG = {
         "allow_root": True,
     },
 }
+
+
+def allows_parent(entry_type, parent_type):
+    """Whether an entry of this type may be in a parent of that type. A parent_type of None is the top level."""
+    if parent_type is None:
+        return INVENTORY_ENTRY_TYPE_CONFIG[entry_type]["allow_root"]
+    return (parent_type in INVENTORY_ENTRY_TYPE_CONFIG[entry_type]["allowed_parent_types"]
+            and entry_type in INVENTORY_ENTRY_TYPE_CONFIG[parent_type]["allowed_child_types"])
 
 
 def validate_image_pixel_count(image):
@@ -371,10 +379,7 @@ class InventoryEntry(models.Model):
         if self.parent_id:
             if self.parent.inventory_id != self.inventory_id:
                 raise ValidationError({"parent": "Parent must belong to the same inventory."})
-            type_config = INVENTORY_ENTRY_TYPE_CONFIG[self.type]
-            parent_config = INVENTORY_ENTRY_TYPE_CONFIG[self.parent.type]
-            if (self.parent.type not in type_config["allowed_parent_types"]
-                    or self.type not in parent_config["allowed_child_types"]):
+            if not allows_parent(self.type, self.parent.type):
                 raise ValidationError({"parent": "This parent type is not allowed for this entry."})
             node = self.parent
             seen = set()
@@ -383,7 +388,7 @@ class InventoryEntry(models.Model):
                     raise ValidationError({"parent": "An entry cannot be its own ancestor."})
                 seen.add(node.pk)
                 node = node.parent
-        elif not INVENTORY_ENTRY_TYPE_CONFIG[self.type]["allow_root"]:
+        elif not allows_parent(self.type, None):
             raise ValidationError({"parent": "This entry type requires a parent."})
         if self.category_id and self.category.inventory_id != self.inventory_id:
             raise ValidationError({"category": "Category must belong to the same inventory."})
