@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 
-import { SSO_LOGIN_REQUIRED_EVENT, fetchWithSsoLogin, initSsoLogin, startSsoLogin } from "../src/utils/api/sso-login.ts";
+import { SSO_LOGIN_REQUIRED_EVENT, SsoLoginRequiredError, fetchWithSsoLogin, initSsoLogin, startSsoLogin } from "../src/utils/api/sso-login.ts";
 
 const ORIGIN = "https://inventory.example";
 const networkError = new TypeError("Failed to fetch");
@@ -99,6 +99,36 @@ test("does not probe after an aborted request", async () => {
   globalThis.fetch = mock.fn(async () => { throw aborted; });
   await assert.rejects(fetchWithSsoLogin("/api/modules/"), aborted);
   assert.equal(globalThis.fetch.mock.callCount(), 1);
+});
+
+test("asks when input starts while the service worker is being unregistered", async () => {
+  let unregistered;
+  navigator.serviceWorker.getRegistration = async () => ({ unregister: () => new Promise((resolve) => { unregistered = resolve; }) });
+  const calls = ["/api/modules/", "/api/sidebar/"].map((path) => assert.rejects(fetchWithSsoLogin(path), SsoLoginRequiredError));
+  await settle();
+  window.dispatchEvent(new Event("input"));
+  unregistered(true);
+  await Promise.all(calls);
+  assert.deepEqual(page.steps, []);
+  assert.ok(page.asked > 0);
+  navigator.serviceWorker.getRegistration = async () => undefined;
+  await startSsoLogin();
+  assert.deepEqual(page.steps, ["reload"]);
+});
+
+test("does nothing when the request is aborted during the probe", async () => {
+  const controller = new AbortController();
+  globalThis.fetch = mock.fn((_url, init) => init.redirect !== "manual" ? Promise.reject(networkError) : new Promise((resolve, reject) => {
+    init.signal?.addEventListener("abort", () => reject(init.signal.reason));
+    setTimeout(() => resolve(redirected), 5);
+  }));
+  const call = assert.rejects(fetchWithSsoLogin("/api/modules/", { signal: controller.signal }), { name: "AbortError" });
+  await new Promise((resolve) => setTimeout(resolve, 1));
+  controller.abort();
+  await call;
+  await settle();
+  assert.deepEqual(page.steps, []);
+  assert.equal(page.asked, 0);
 });
 
 test("does not probe an API on another origin", async () => {
