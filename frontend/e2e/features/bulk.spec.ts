@@ -175,6 +175,14 @@ test('actions say what they are not for', async ({ page }) => {
   await button(page, 'inventory.selection.start').click()
   await heading(page, 'Shed').click()
   const problem = t('inventory.selection.notFor', { types: t('inventory.selection.types.area') })
+  // Once areas can be inside areas, they can be moved too. The stock settings stay only for articles.
+  if (has('src/utils/areas.ts')) {
+    await expect(selectionBar(page).getByRole('button', { name: t('bulk.move.action'), exact: true })).toBeEnabled()
+    const stock = await openSelectionAction(page, t('bulk.stock.title'))
+    await expect(stock).toBeDisabled()
+    await expect(stock).toContainText(problem)
+    return
+  }
   await expect(selectionBar(page).getByRole('button', { name: t('bulk.move.action'), exact: true })).toBeDisabled()
   await expect(selectionBar(page).getByText(`${t('bulk.move.action')}: ${problem}`)).toBeVisible()
   await expect(selectionBar(page).getByRole('button', { name: t('bulk.tags.action'), exact: true })).toBeEnabled()

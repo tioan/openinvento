@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, sessionFile, t } from '../support.ts'
+import { has, hasText, sessionFile, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { button, expectFitsOnBoth, expectFitsOnPhone, look } from './helpers.ts'
 import { addMember, signInAs, type Role } from './members.ts'
@@ -92,7 +92,8 @@ test('a Viewer sees places without buttons to change them', async () => {
   for (const [path, name] of [[`areas/${area}`, 'Role room'], [`shelves/${shelf}`, 'Role shelf'], [`boxes/${box}`, 'Role box']]) {
     await viewer.goto(`/app/${path}`)
     await expect(main(viewer).getByRole('heading', { name, level: 1 })).toBeVisible()
-    for (const key of ['areas.detail.actions.shelf', 'areas.detail.actions.box', 'shelves.edit', 'boxes.editBox', 'boxes.editIdentifier', 'areas.detail.addArticleToShelf', 'areas.detail.renameShelf', 'areas.detail.deleteShelf']) {
+    // The first one is only there once areas can be inside areas.
+    for (const key of ['areas.detail.actions.area', 'areas.detail.actions.shelf', 'areas.detail.actions.box', 'shelves.edit', 'boxes.editBox', 'boxes.editIdentifier', 'areas.detail.addArticleToShelf', 'areas.detail.renameShelf', 'areas.detail.deleteShelf'].filter(hasText)) {
       await expect(button(viewer, key), `${key} on ${path}`).toHaveCount(0)
     }
     // With the export, everybody can select. bulk-search.spec.ts checks that a Viewer gets no other action.
