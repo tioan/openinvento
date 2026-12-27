@@ -91,7 +91,8 @@ class SettingsView(SalesView):
                 raise api_error(ApiError.SALES_CURRENCY_REQUIRED)
         # Only what was sent: a full save could undo what someone else changes at the same moment.
         changes = dict(serializer.validated_data)
-        lists = {field: changes.pop(field) for field in ("public_categories", "public_tags") if field in changes}
+        fields = ("public_categories", "public_tags", "public_areas")
+        lists = {field: changes.pop(field) for field in fields if field in changes}
         for field, value in changes.items():
             setattr(sales, field, value)
         with transaction.atomic():

@@ -16,7 +16,7 @@ from rest_framework.response import Response
 from inventory.models import EntryPhoto, InventoryEntry
 from inventory.public_images import public_entry_image_response, public_photo_response
 from modules.availability import Availability, get_availability
-from modules.public_filters import released_values
+from modules.public_filters import released_areas, released_values
 from modules.public_groups import public_groups
 from modules.public_links import PublicView
 from modules.public_offers import PublicOffers
@@ -107,12 +107,14 @@ class PublicOfferSerializer(serializers.ModelSerializer):
     manufacturer = serializers.SerializerMethodField()
     category = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
+    # The id of one of the areas of the page, the nearest released one above the article, or null.
+    area = serializers.SerializerMethodField()
 
     class Meta:
         model = Offer
         fields = (
             "id", "name", "photos", "price", "negotiable", "note", "only_in_kits", "pieces", "state", "kits",
-            "manufacturer", "category", "tags",
+            "manufacturer", "category", "tags", "area",
         )
         read_only_fields = fields
 
@@ -144,6 +146,10 @@ class PublicOfferSerializer(serializers.ModelSerializer):
 
     def get_tags(self, offer):
         return self.context["tags"].get(offer.pk, [])
+
+    def get_area(self, offer):
+        # Collections show offers without their rooms, see offers_for_collections().
+        return self.context.get("rooms", {}).get(offer.pk)
 
 
 class PublicKitSerializer(serializers.ModelSerializer):
@@ -245,7 +251,11 @@ def _visible(sales):
 def public_page(sales):
     """What the public sales page shows."""
     offers, kits, context = _visible(sales)
+    # Only what is on the page counts, so no area is named for what is sold out.
+    shown = InventoryEntry.objects.filter(pk__in=[offer.pk for offer in offers])
+    areas, context["rooms"] = released_areas(sales, shown)
     return {
+        "areas": areas,
         "description": sales.description,
         "currency": sales.currency,
         # How long a browser keeps photos once the visitor switches that on.

@@ -73,6 +73,7 @@ class PublicPageTests(PublicTestCase):
                 "id": str(offer.public_id), "name": "Clamp", "photos": [], "price": "5.00", "negotiable": False,
                 "note": "Hardly used", "only_in_kits": False, "pieces": 7, "state": "available",
                 "kits": [{"id": str(kit.public_id), "name": "Bench"}], "manufacturer": None, "category": None, "tags": [],
+                "area": None,
             }],
             "kits": [{
                 "id": str(kit.public_id), "name": "Bench", "price": "40.00", "negotiable": False, "note": "", "pieces": 3,
@@ -83,6 +84,7 @@ class PublicPageTests(PublicTestCase):
             }],
             "collections": [],
             "requests": None,
+            "areas": [],
         })
         body = self.view().content.decode()
         for secret in ("SECRET", "seller", str(self.article.pk), str(self.inventory.pk), "Workshop"):

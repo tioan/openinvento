@@ -26,6 +26,7 @@ from .serializers import (
     CollectionSerializer,
     CoverSerializer,
     FilterSettingsSerializer,
+    ViewSettingsSerializer,
     collection_permissions,
 )
 
@@ -253,6 +254,16 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
         serializer.save()
         return self.respond_with(collection)
 
+    @action(detail=True, methods=("patch",), url_path="public/view")
+    def view_settings(self, request, pk=None):
+        """How the public page starts: {"start_view": "cards" or "table"}."""
+        collection = self.get_object()
+        self.check_is_owner(collection)
+        serializer = ViewSettingsSerializer(collection, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.respond_with(collection)
+
     @action(detail=True, methods=("post",))
     def transfer(self, request, pk=None):
         """Passes the collection on to another member of its inventory: {"owner": <user uuid>}."""
@@ -281,6 +292,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, viewsets.
                 raise api_error(ApiError.COLLECTION_HAS_OWNER)
             collection.public_categories.clear()
             collection.public_tags.clear()
+            collection.public_areas.clear()
         return self.respond_with(collection)
 
     @action(detail=True, methods=("get", "put", "delete"))

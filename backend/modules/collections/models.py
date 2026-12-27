@@ -47,6 +47,13 @@ class PeriodInfo(models.TextChoices):
     CALENDAR = "calendar", "Calendar of taken days"
 
 
+class StartView(models.TextChoices):
+    """How the public page shows the entries at first. Visitors can switch."""
+
+    CARDS = "cards", "Cards"
+    TABLE = "table", "Table"
+
+
 class Collection(OwnedPublicLink, PublicFilters):
     """A group of articles and boxes of one inventory, wherever they are stored.
 
@@ -76,6 +83,7 @@ class Collection(OwnedPublicLink, PublicFilters):
     # Names the collection in links to other public pages. Never leads to the public link, and stays the same with a
     # new one. uuid is the field above here, not the module.
     public_id = models.UUIDField(default=uuid4, unique=True, editable=False)
+    start_view = models.CharField(max_length=5, choices=StartView.choices, default=StartView.CARDS)
     # Whether visitors of the public view also see what is for sale, see modules/public_offers.py.
     show_offers = models.BooleanField(default=False)
     # Whether visitors of the public view can ask to borrow entries, see accepts_requests() in loan_requests.py.
