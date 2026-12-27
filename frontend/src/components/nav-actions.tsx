@@ -45,6 +45,8 @@ export function NavActions() {
     setDialogPage(location.pathname)
     setRenameOpen(false)
     setIdentifierOpen(false)
+    setEditedArea(null)
+    setAreaPendingDeletion(null)
     setError("")
   }
 
