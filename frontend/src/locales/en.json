@@ -640,6 +640,13 @@
     "urlHint": "These QR codes link to {{url}}. If the instance moves to another address, printed labels stop opening their entries. Administrators can turn the links off in the instance settings.",
     "useExternalBarcodeScanner": "External Barcode Scanner"
   },
+  "markdown": {
+    "edit": "Edit",
+    "hint": "Markdown is supported.",
+    "preview": "Preview",
+    "previewEmpty": "Nothing to preview.",
+    "write": "Write"
+  },
   "modules": {
     "ai_assistant": {
       "description": "Provides AI Chat and AI Quick Creation for inventory articles, powered by a configured LLM.",

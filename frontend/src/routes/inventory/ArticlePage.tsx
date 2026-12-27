@@ -22,6 +22,7 @@ import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
 import { getBoxOptions } from "@/utils/boxes"
+import { MarkdownField } from "@/components/ui/markdown-field"
 
 export default function ArticlePage() {
   const { articleId } = useParams()
@@ -485,9 +486,14 @@ export default function ArticlePage() {
 
           {/* Additional Details */}
           <div className="grid gap-5 rounded-xl border p-4 sm:p-5">
-            <Field label={t("articles.page.fields.description")}>
-              <textarea name="description" rows={5} defaultValue={article.description ?? ""} />
-            </Field>
+            <MarkdownField
+              key={article.uuid}
+              name="description"
+              rows={5}
+              label={t("articles.page.fields.description")}
+              defaultValue={article.description ?? ""}
+              showRendered
+            />
 
             <BarcodeListField
               value={barcodes}

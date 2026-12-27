@@ -619,6 +619,13 @@
     "layoutVertical": "Vertical",
     "layoutHorizontal": "Horizontal"
   },
+  "markdown": {
+    "edit": "Editar",
+    "hint": "Se admite Markdown.",
+    "preview": "Vista previa",
+    "previewEmpty": "No hay nada que previsualizar.",
+    "write": "Escribir"
+  },
   "modules": {
     "ai_assistant": { "name": "Asistente de IA", "description": "Ofrece chat de IA y creación rápida de artículos con un LLM configurado." },
     "mcp": { "name": "MCP", "description": "Activa integraciones de Model Context Protocol para este inventario." },

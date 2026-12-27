@@ -19,6 +19,7 @@ import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { getCategoryLabel } from "@/utils/i18n-labels"
 import { compressArticleImage } from "@/utils/article-image"
 import { TagSelector } from "@/components/inventory/tag-selector"
+import { MarkdownField } from "@/components/ui/markdown-field"
 import AIQuickCreation from "../../../modules/ai_assistant/AIQuickCreation"
 import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
 
@@ -294,7 +295,7 @@ export default function ArticleCreateScreen() {
           />
         </section>
         <section className="grid gap-5 rounded-xl border p-5 lg:col-span-2">
-          <Field label={t("areas.detail.fields.description")}><textarea name="description" rows={5} value={description} onChange={(event) => setDescription(event.target.value)} className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></Field>
+          <MarkdownField name="description" rows={5} label={t("areas.detail.fields.description")} value={description} onChange={(event) => setDescription(event.target.value)} />
           <BarcodeListField value={barcodes} onChange={setBarcodes} />
           <TagSelector
             tags={tags}

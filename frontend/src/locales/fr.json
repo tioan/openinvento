@@ -619,6 +619,13 @@
     "layoutVertical": "Portrait",
     "layoutHorizontal": "Paysage"
   },
+  "markdown": {
+    "edit": "Modifier",
+    "hint": "Markdown est pris en charge.",
+    "preview": "Aperçu",
+    "previewEmpty": "Rien à prévisualiser.",
+    "write": "Rédiger"
+  },
   "modules": {
     "ai_assistant": { "name": "Assistant IA", "description": "Fournit un chat IA et la création rapide d’articles avec un LLM configuré." },
     "mcp": { "name": "MCP", "description": "Active les intégrations Model Context Protocol pour cet inventaire." },
