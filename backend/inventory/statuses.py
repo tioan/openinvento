@@ -13,7 +13,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from modules.entry_uses import EntryUse
+from modules.entry_uses import EntryUse, entry_uses
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
 from .bulk import fits_in, parents_of_all, places_above, refusal
@@ -88,6 +88,11 @@ class _Change:
     def different_from(self, state):
         return [pk for pk in self.changing if _state(self._all[pk]) != state]
 
+    def selected_around(self, ids):
+        """What has to leave the selection, so that these entries stay as they are."""
+        around = {above for pk in ids for above in (pk, *places_above(pk, self._parents))}
+        return [str(pk) for pk in self.entries if pk in around]
+
 
 def check_status(entries, status, contents=MOVE_UP):
     """What change_status() would do, for the dialog that asks first.
@@ -125,7 +130,9 @@ def change_status(entries, status, date=None, note="", contents=MOVE_UP, include
             raise invalid_parameter("parent")
     with locked_with_contents(entries):
         change = _Change(entries, status, contents)
-        require_unused(change.leaving, ApiError.ENTRIES_PROMISED, only=PROMISES)
+        promised = {pk for use, found in entry_uses(change.leaving).items() if use in PROMISES for pk in found}
+        if promised:
+            require_unused(promised, ApiError.ENTRIES_PROMISED, only=PROMISES, uuids=change.selected_around(promised))
         if not include_busy:
             require_unused(change.leaving, ApiError.ENTRIES_IN_USE_CANT_ARCHIVE)
         moves, refused = change.moves(place)

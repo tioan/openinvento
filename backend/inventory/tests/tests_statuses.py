@@ -258,6 +258,8 @@ class UseTests(StatusTestCase):
                 self.assertEqual(list(self.check("sold", entry, contents="along")["promises"]), [use])
                 params = self.refuse_status("sold", entry, contents="along", include_busy=True, code="entries_promised")
                 self.assertEqual(list(params["uses"]), [use])
+                # What has to leave the selection is the box, not what is promised in it.
+                self.assertEqual(params["uuids"], [str(entry.pk)])
         # Its contents stay, so nothing is promised of what goes.
         self.set("sold", self.box)
 

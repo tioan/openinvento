@@ -60,7 +60,8 @@ export function StatusDialog({ entries, initial, current, onClose, onDeselect }:
   const check = loaded?.request === request ? loaded.check : null
   const error = failed?.request === request ? failed.message : ""
   const uses = check ? entryUseLines(check.uses) : []
-  const promises = check ? entryUseLines(check.promises) : []
+  // With several entries the server says which ones have to leave the selection.
+  const promises = check && entries.length === 1 ? entryUseLines(check.promises) : []
   const isConfirmed = confirmed === request
   const needsPlace = (check?.need_place.length ?? 0) > 0
 
@@ -85,8 +86,7 @@ export function StatusDialog({ entries, initial, current, onClose, onDeselect }:
       description={entries.length === 1 ? entries[0].name : t("entryStatus.description", { count: entries.length })}
       submitLabel={t(archives ? "entryStatus.archive" : "actions.save")}
       loadError={error}
-      // With several entries the server says which ones have to leave the selection.
-      disabled={!check || (promises.length > 0 && entries.length === 1) || (uses.length > 0 && !isConfirmed) || (needsPlace && !place)}
+      disabled={!check || promises.length > 0 || (uses.length > 0 && !isConfirmed) || (needsPlace && !place)}
       endsSelection
       submit={submit}
       onClose={onClose}
