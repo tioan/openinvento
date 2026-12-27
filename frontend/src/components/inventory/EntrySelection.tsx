@@ -38,14 +38,20 @@ function idsBetween(from: string, to: string) {
  *
  * `without` is the ID of an action of OpenInvento that makes no sense here.
  *
+ * `lead` is the key of a module action that the list is mainly for, such as "collections:remove": it comes first and
+ * has a button of its own, and the bar is wider for it. With `deleteLast`, deleting has none and comes last, where it is not taken for such an
+ * action.
+ *
  * `found` is for the results of a search: how many there are, and how to load all of them into the list.
  */
-export function EntrySelection({ entries, matching, places = false, preselected, without, found, children }: {
+export function EntrySelection({ entries, matching, places = false, preselected, without, lead, deleteLast = false, found, children }: {
   entries: ListActionEntry[]
   matching?: ReadonlySet<string>
   places?: boolean
   preselected?: ReadonlySet<string>
   without?: string
+  lead?: string
+  deleteLast?: boolean
   found?: { count: number; loadAll: (max: number) => Promise<ListActionEntry[]> }
   children: ReactNode
 }) {
@@ -89,12 +95,15 @@ export function EntrySelection({ entries, matching, places = false, preselected,
   }
   const actions: SelectionAction[] = [
     ...coreActions.map(({ id, labelKey, icon, entryTypes, primary = false, destructive = false }) => ({
-      key: id, label: t(labelKey), icon, primary, destructive, problem: problemOf(entryTypes, MAX_BULK_ENTRIES), run: () => setRunning(id),
+      key: id, label: t(labelKey), icon, primary: primary && !(deleteLast && destructive), destructive, problem: problemOf(entryTypes, MAX_BULK_ENTRIES), run: () => setRunning(id),
     })),
     ...moduleActions.map(({ module, id, labelKey, icon, entryTypes }) => ({
-      key: `${module}:${id}`, label: t(labelKey), icon, primary: false, destructive: false, problem: problemOf(entryTypes), run: () => setRunning(`${module}:${id}`),
+      key: `${module}:${id}`, label: t(labelKey), icon, primary: `${module}:${id}` === lead, destructive: false, problem: problemOf(entryTypes), run: () => setRunning(`${module}:${id}`),
     })),
   ]
+  // Sorting keeps the order of the others.
+  const rank = ({ key, destructive }: SelectionAction) => key === lead ? 0 : deleteLast && destructive ? 2 : 1
+  actions.sort((first, second) => rank(first) - rank(second))
   // The buttons have no room for it, the menu shows it with the action.
   const problems = actions.filter(({ primary, problem }) => primary && problem)
   const Action = (coreActions.find(({ id }) => id === running) ?? moduleActions.find(({ module, id }) => `${module}:${id}` === running))?.component
@@ -167,7 +176,7 @@ export function EntrySelection({ entries, matching, places = false, preselected,
       {active && <>
         {/* Keeps the last cards clear of the bar. */}
         <div className="h-28" aria-hidden="true" />
-        <div data-entry-selection role="toolbar" aria-label={t("inventory.selection.label")} className="fixed inset-x-3 bottom-3 z-40 mx-auto grid max-w-3xl gap-2 rounded-xl border bg-popover p-3 shadow-lg">
+        <div data-entry-selection role="toolbar" aria-label={t("inventory.selection.label")} className={`fixed inset-x-3 bottom-3 z-40 mx-auto grid gap-2 rounded-xl border bg-popover p-3 shadow-lg ${lead ? "max-w-4xl" : "max-w-3xl"}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <Button type="button" variant="ghost" size="icon-sm" aria-label={t("inventory.selection.stop")} title={t("inventory.selection.stop")} onClick={stop}><X /></Button>

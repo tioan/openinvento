@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useMatch } from "react-router"
 
 import { BulkDialog } from "@/components/bulk/BulkDialog"
 import { SelectField } from "@/components/bulk/SelectField"
@@ -12,12 +13,15 @@ import { inTreeOrder, pathName } from "./tree"
 /** Takes the entries that somebody selected in a list out of one of the collections of their inventory. */
 export default function RemoveSelectedDialog({ entries, onClose, onDeselect }: ListActionProps) {
   const { t } = useTranslation()
-  const [chosen, setChosen] = useState("")
+  const [picked, setPicked] = useState("")
+  // On the page of a collection, that one is meant.
+  const shown = useMatch("/app/collections/:collectionId")?.params.collectionId
   // All entries of a list are in the same inventory.
   const firstEntry = entries[0].uuid
   const load = useCallback(() => collectionsApi.forEntry(firstEntry), [firstEntry])
   const { data, error } = useLoaded(load)
   const collections = data && inTreeOrder(data).filter(({ collection }) => collection.permissions.can_edit)
+  const chosen = picked || (collections?.find(({ collection }) => collection.uuid === shown)?.collection.uuid ?? "")
 
   return (
     <BulkDialog
@@ -33,7 +37,7 @@ export default function RemoveSelectedDialog({ entries, onClose, onDeselect }: L
     >
       {collections?.length === 0
         ? <p className="text-sm text-muted-foreground">{t("collections.addSelected.none")}</p>
-        : <SelectField label={t("collections.addSelected.collection")} value={chosen} onChange={setChosen} disabled={!collections}>
+        : <SelectField label={t("collections.addSelected.collection")} value={chosen} onChange={setPicked} disabled={!collections}>
           <option value="" disabled>{t(collections || error ? "collections.addSelected.choose" : "collections.loading")}</option>
           {collections?.map((node) => <option key={node.collection.uuid} value={node.collection.uuid}>{pathName(node)}</option>)}
         </SelectField>}

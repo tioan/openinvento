@@ -396,7 +396,7 @@ function CollectionView({ uuid }: { uuid: string }) {
           )}
           {canEdit && current.is_public && <p className="text-sm text-muted-foreground">{t("collections.public.addHint")}</p>}
           {/* The actions work with the places, tags and fields of the open inventory. */}
-          {current.inventory === selectedInventory ? <div><EntrySelection entries={current.entries}>{entryList}</EntrySelection></div> : entryList}
+          {current.inventory === selectedInventory ? <div><EntrySelection entries={current.entries} lead={canEdit ? "collections:remove" : undefined} deleteLast>{entryList}</EntrySelection></div> : entryList}
         </section>
 
         <KitsSection collection={current} busy={busy} run={run} />
