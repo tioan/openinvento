@@ -19,6 +19,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='collection',
             name='start_view',
-            field=models.CharField(choices=[('cards', 'Cards'), ('table', 'Table')], default='cards', max_length=5),
+            field=models.CharField(choices=[('cards', 'Cards'), ('table', 'Table')], db_default='cards', default='cards', max_length=5),
         ),
     ]
