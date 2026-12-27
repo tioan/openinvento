@@ -14,7 +14,8 @@ import { useEntryActions } from "./use-entry-actions"
 /** On top of the page of an entry that was opened by scanning its label with the camera of the phone. */
 export function ScannedEntryBar() {
   const scanned = (useLocation().state as Partial<ScannedState> | null)?.scanned
-  return scanned ? <Bar key={scanned.uuid} entry={scanned} /> : null
+  // The page says itself what became of something archived, and offers the way back.
+  return scanned && !scanned.archived ? <Bar key={scanned.uuid} entry={scanned} /> : null
 }
 
 function Bar({ entry }: { entry: CodeLookupMatch }) {

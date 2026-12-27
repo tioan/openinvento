@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
 import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
 import { ImageUploadField } from "@/components/inventory/image-upload-field"
+import { BarcodesHadBefore } from "@/components/inventory/entry-status"
 import { BarcodeListField } from "@/components/inventory/barcode-list-field"
 import { CategoryFields } from "@/components/inventory/category-fields"
 import { ArticleLocationPicker } from "@/components/inventory/article-location-picker"
@@ -380,6 +381,7 @@ export default function ArticleCreateScreen() {
         <section className="grid gap-5 rounded-xl border p-5 lg:col-span-2">
           <Field label={t("areas.detail.fields.description")}><textarea name="description" rows={5} value={description} onChange={(event) => setDescription(event.target.value)} className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" /></Field>
           <BarcodeListField value={barcodes} onChange={setBarcodes} />
+          {inventory && <BarcodesHadBefore barcodes={barcodes.map(({ value }) => value.trim())} inventory={inventory.uuid} />}
           <TagSelector
             tags={tags}
             value={selectedTags}

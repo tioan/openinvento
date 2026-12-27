@@ -7,7 +7,7 @@ import { StatusDialog } from "@/components/bulk/StatusDialog"
 import { Button } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
 import { useLoaded } from "@/hooks/use-loaded"
-import { inventoryApi, type InventoryEntry } from "@/utils/api/inventory"
+import { inventoryApi, type CodeLookupMatch, type InventoryEntry } from "@/utils/api/inventory"
 import { ENTRY_PATHS } from "@/utils/entry-path"
 import { dayText, isArchivedStatus, type EntryStatus } from "@/utils/entry-status"
 
@@ -27,14 +27,16 @@ export function EntryStatusDialog({ entry: uuid, initial, onClose }: DialogProps
 }
 
 /** On the page of an entry that isn't active: what became of it, and the way back. */
-export function StatusNotice({ entry, onOpen, onChanged }: {
-  entry: InventoryEntry
+export function StatusNotice({ entry, readOnly = false, onOpen, onChanged }: {
+  entry: Pick<InventoryEntry, "uuid" | "status" | "status_on" | "archived"> & { status_note?: string }
+  /** For an entry of another inventory, whose places can't be offered. */
+  readOnly?: boolean
   /** Runs before the dialog opens. Without true, it stays closed. */
   onOpen?: () => boolean
   onChanged?: () => void
 }) {
   const { t, i18n } = useTranslation()
-  const canEdit = useCan("edit")
+  const canEdit = useCan("edit") && !readOnly
   const [open, setOpen] = useState(false)
   if (entry.status === "active") return null
 
@@ -42,7 +44,7 @@ export function StatusNotice({ entry, onOpen, onChanged }: {
   const text = entry.status_on ? t("entryStatus.since", { status, date: dayText(entry.status_on, i18n.language) }) : status
   const Icon = entry.archived ? Archive : Wrench
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-3 text-sm">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-3 text-sm in-data-[slot=sheet-content]:mb-0">
       <div role="status" className="flex min-w-0 items-start gap-2 wrap-anywhere">
         <Icon className="mt-0.5 size-4 shrink-0" />
         <p>
@@ -87,4 +89,43 @@ export function ArchivedContents({ place }: { place: string | null }) {
       </ul>
     </details>
   )
+}
+
+/** For a new article: that something with its barcode is archived. */
+export function HadBefore({ matches }: { matches: CodeLookupMatch[] }) {
+  const { t, i18n } = useTranslation()
+  const archived = matches.filter((match) => match.archived)
+  if (archived.length === 0) return null
+  return (
+    <p role="status" className="text-xs wrap-anywhere text-muted-foreground">
+      {t("entryStatus.hadBefore")}{" "}
+      {archived.map(({ uuid, type, name, status, status_on }, index) => {
+        const names = t(`entryStatus.names.${status}`)
+        return <span key={uuid}>
+          {index > 0 && ", "}
+          {type in ENTRY_PATHS ? <Link className="underline" to={`/app/${ENTRY_PATHS[type as keyof typeof ENTRY_PATHS]}/${uuid}`}>{name}</Link> : name}
+          {" · "}{status_on ? t("entryStatus.since", { status: names, date: dayText(status_on, i18n.language) }) : names}
+        </span>
+      })}
+    </p>
+  )
+}
+
+/** The same for the barcodes of a form, which are looked up here. */
+export function BarcodesHadBefore({ barcodes, inventory }: { barcodes: string[]; inventory: string }) {
+  const [found, setFound] = useState<{ request: string; matches: CodeLookupMatch[] } | null>(null)
+  const request = JSON.stringify(barcodes)
+  useEffect(() => {
+    // Not every character that is typed. The shortest barcodes have eight digits.
+    const codes = (JSON.parse(request) as string[]).filter((code) => code.length >= 8)
+    if (codes.length === 0) return
+    let active = true
+    // Only a hint, so nothing is said if it can't be looked up. An unknown code is the usual case.
+    const timer = setTimeout(() => void Promise.all(codes.map((code) => inventoryApi.lookupCode(code, inventory).then(({ matches }) => matches, () => []))).then((all) => {
+      const matches = new Map(all.flat().filter((match) => match.matched_by === "barcode" && match.inventory.uuid === inventory).map((match) => [match.uuid, match]))
+      if (active) setFound({ request, matches: [...matches.values()] })
+    }), 300)
+    return () => { active = false; clearTimeout(timer) }
+  }, [request, inventory])
+  return found?.request === request ? <HadBefore matches={found.matches} /> : null
 }

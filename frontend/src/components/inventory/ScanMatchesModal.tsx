@@ -42,6 +42,7 @@ export default function ScanMatchesModal({ matches, onClose, onSelect }: ScanMat
 								<span className="font-medium">{match.name}</span>
 								<span className="text-xs text-muted-foreground">
 									{t(`manageCodes.types.${match.type}`, { defaultValue: match.type })} · {match.inventory.name}
+									{match.status && match.status !== "active" && ` · ${t(`entryStatus.names.${match.status}`)}`}
 								</span>
 								{match.serial_number && (
 									<span className="text-xs wrap-anywhere text-muted-foreground">

@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router"
 import Scanner from "@/components/qr-bar-code/Scanner"
 import { BarcodeInputForm } from "@/components/qr-bar-code/BarcodeInputForm"
 import ThirdPartyProviderSelector from "@/components/inventory/ThirdPartyProviderSelector"
+import { HadBefore } from "@/components/inventory/entry-status"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -221,10 +222,10 @@ export default function BarcodeArticleImportPage() {
                 )}
                 {article.lookupError && <p className="text-xs text-muted-foreground">{article.lookupError} {t("articleBarcodeImport.enterName")}</p>}
                 {article.existingCheckFailed && <p className="text-xs text-muted-foreground">{t("articleBarcodeImport.existingCheckFailed")}</p>}
-                {article.existing.length > 0 && (
+                {article.existing.some((match) => !match.archived) && (
                   <p className="text-xs text-amber-700 dark:text-amber-400">
                     {t("articleBarcodeImport.alreadyStored")}{" "}
-                    {article.existing.map((match, index) => (
+                    {article.existing.filter((match) => !match.archived).map((match, index) => (
                       <span key={match.uuid}>
                         {index > 0 && ", "}
                         {match.type === "article" ? <Link className="underline" to={`/app/articles/${match.uuid}`}>{match.name}</Link> : match.name}
@@ -232,6 +233,7 @@ export default function BarcodeArticleImportPage() {
                     ))}
                   </p>
                 )}
+                <HadBefore matches={article.existing} />
               </div>
               {article.added ?
                 <Check className="mt-1 size-5 text-green-600" aria-label={t("articleBarcodeImport.added")} />

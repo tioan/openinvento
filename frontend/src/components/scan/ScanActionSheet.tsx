@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { ArrowRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { StatusNotice } from "@/components/inventory/entry-status"
+import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import Slot from "@/slots/Slot"
 import type { ScanActionResult } from "@/slots/slot-manager"
@@ -33,6 +36,11 @@ export function ScanActionSheet({ entry, otherInventory, keep, onStock, onMove, 
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  // What was archived has only one action, until it is active again.
+  const [reloads, setReloads] = useState(0)
+  const [isBack, setIsBack] = useState(false)
+  const isArchived = entry.archived && !isBack
+  const shown = useMemo(() => isBack ? { ...entry, status: "active" as const, status_on: null, archived: false } : entry, [entry, isBack])
 
   useEffect(() => {
     let active = true
@@ -43,7 +51,7 @@ export function ScanActionSheet({ entry, otherInventory, keep, onStock, onMove, 
       setLoading(false)
     })
     return () => { active = false }
-  }, [entry])
+  }, [entry, reloads])
 
   async function run(action: () => Promise<ActionOutcome | void>) {
     setBusy(true)
@@ -81,10 +89,16 @@ export function ScanActionSheet({ entry, otherInventory, keep, onStock, onMove, 
         </SheetHeader>
         <div className="grid gap-3 px-4">
           {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm wrap-anywhere text-destructive">{error}</p>}
-          <EntryActions
+          {!loading && <StatusNotice
+            entry={isBack ? shown : details?.entry ?? shown} readOnly={otherInventory}
+            onChanged={() => { setIsBack(true); setReloads((number) => number + 1) }}
+          />}
+          {isArchived ? <Button type="button" className="h-11" variant="ghost" disabled={busy} onClick={() => void run(onOpen)}>
+            {t("scanActions.open")} <ArrowRight />
+          </Button> : <EntryActions
             // The order depends on the details, and a button must not move away under a finger.
             key={loading ? "loading" : "ready"}
-            entry={entry}
+            entry={shown}
             stockTracking={details?.entry.stock_tracking ?? false}
             busy={busy || loading}
             onStock={(change, back) => void run(() => onStock(change, back))}
@@ -92,8 +106,8 @@ export function ScanActionSheet({ entry, otherInventory, keep, onStock, onMove, 
             onPutIn={onPutIn}
             onOpen={() => void run(onOpen)}
           >
-            {!loading && <Slot name="scan-actions" entry={entry} busy={busy} keep={keep} onDone={onModuleDone} />}
-          </EntryActions>
+            {!loading && <Slot name="scan-actions" entry={shown} busy={busy} keep={keep} onDone={onModuleDone} />}
+          </EntryActions>}
         </div>
         {children}
       </SheetContent>
