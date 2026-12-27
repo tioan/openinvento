@@ -84,6 +84,19 @@ class MemberDayTests(ReservationTestCase):
             self.free(BERLIN)
             self.assertEqual(member_day.today(), date(2026, 12, 26))
 
+    def test_overdue_from_the_day_after_the_due_date(self):
+        self.lent(lent_at=december(20), due_at=december(27))
+        for moment, zone, names in (
+            (december(27, 10), BERLIN, []),
+            (december(27, 23, 5), BERLIN, ["Projector"]),
+            (december(27, 23, 5), None, []),
+            (december(28), None, ["Projector"]),
+            # Still the 27th there.
+            (december(28, 2), NEW_YORK, []),
+        ):
+            with self.subTest(moment=moment, zone=zone), clock(moment):
+                self.assertEqual(self.found(zone, loan="overdue"), names)
+
     def test_reserved_filter_uses_the_members_day(self):
         self.reserved(26, 26)
         with clock(AFTER_MIDNIGHT):

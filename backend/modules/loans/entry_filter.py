@@ -1,5 +1,6 @@
+from datetime import UTC, datetime, time
+
 from django.db.models import F
-from django.utils import timezone
 
 from modules.entry_filters import EntryFilter
 from modules.member_day import today
@@ -11,7 +12,8 @@ def _find(user, inventories, value):
     loans = Loan.objects.filter(entry__inventory__in=inventories, returned_at=None)
     if value == "overdue":
         # Until when something is lent out is only shown to the person who lent it.
-        loans = loans.filter(lent_by=user, due_at__lt=timezone.now())
+        # Overdue from the day after the due date, see availability.due_day().
+        loans = loans.filter(lent_by=user, due_at__lt=datetime.combine(today(), time.min, tzinfo=UTC))
     return set(loans.values_list("entry", flat=True))
 
 
