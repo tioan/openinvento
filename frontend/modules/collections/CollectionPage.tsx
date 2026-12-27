@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
-import { ArchiveIcon, BoxIcon, EyeIcon, EyeOffIcon, ImageIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
+import { EyeIcon, EyeOffIcon, ImageIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
 
 import { Avatar } from "@/components/avatar"
-import CardPhoto from "@/components/card-photo"
+import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import TakeOverButton from "@/components/public-link/TakeOverButton"
 import { Button } from "@/components/ui/button"
@@ -12,10 +12,11 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useCan } from "@/hooks/use-can"
 import BaseScreen from "@/layouts/BaseScreen"
-import { ApiError, getSmallPhotoUrl } from "@/utils/api/base"
+import { ApiError } from "@/utils/api/base"
 import { inventoryApi, type InventoryUser, type Tag } from "@/utils/api/inventory"
 
 import { collectionErrorMessage, collectionsApi, type Candidate, type Collection, type CollectionDetail, type EditMode, type LoanRequest } from "./api"
+import CollectionEntryRow from "./CollectionEntryRow"
 import CollectionsBelow from "./CollectionsBelow"
 import EntryPicker from "./EntryPicker"
 import KitsSection from "./KitsSection"
@@ -23,6 +24,7 @@ import PublicViewSection from "./PublicViewSection"
 import RequestsSection from "./RequestsSection"
 import RuleSection from "./RuleSection"
 import { descendantsOf, inTreeOrder, pathName } from "./tree"
+import { useSelectedInventoryUuid } from "./useSelectedInventory"
 
 const selectClass = "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
 
@@ -72,6 +74,17 @@ function CollectionView({ uuid }: { uuid: string }) {
     return () => { active = false }
   }, [uuid, attempt])
 
+  // An action for selected entries has changed them.
+  useEffect(() => {
+    function reload() {
+      setAttempt((count) => count + 1)
+      setCandidatesAttempt((count) => count + 1)
+    }
+    window.addEventListener("openinvento:inventory-moved", reload)
+    return () => window.removeEventListener("openinvento:inventory-moved", reload)
+  }, [])
+
+  const selectedInventory = useSelectedInventoryUuid()
   const canEdit = collection?.permissions.can_edit ?? false
   const isOwner = collection?.permissions.is_owner ?? false
   const inventory = collection?.inventory
@@ -263,6 +276,39 @@ function CollectionView({ uuid }: { uuid: string }) {
   }
 
   const ownerName = current.owner ? (current.owner.name || current.owner.username) : null
+  const entryList = current.entries.length === 0 ? (
+    <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.noEntries")}</div>
+  ) : (
+    <div className="overflow-hidden rounded-xl border">
+      {current.entries.map((entry) => (
+        <CollectionEntryRow key={entry.uuid} entry={entry}>
+          {entry.from_collection ? (
+            <Link to={`/app/collections/${entry.from_collection.uuid}`} className="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground underline-offset-4 hover:underline">
+              {t("collections.fromCollection", { name: entry.from_collection.name })}
+            </Link>
+          ) : (
+            <span className="flex shrink-0">
+              {isOwner && (canPublish || !entry.hidden) && (
+                <Button
+                  type="button" variant="ghost" size="icon" disabled={busy}
+                  title={t(entry.hidden ? "collections.public.show" : "collections.public.hide", { name: entry.name })}
+                  aria-label={t(entry.hidden ? "collections.public.show" : "collections.public.hide", { name: entry.name })}
+                  onClick={() => void run(() => collectionsApi.setHidden(current.uuid, entry.uuid, !entry.hidden), "collections.errors.hide")}
+                >
+                  {entry.hidden ? <EyeOffIcon /> : <EyeIcon />}
+                </Button>
+              )}
+              {canEdit && entry.manual && (
+                <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("collections.removeEntry", { name: entry.name })} onClick={() => void removeEntry(entry.uuid)}>
+                  <XIcon />
+                </Button>
+              )}
+            </span>
+          )}
+        </CollectionEntryRow>
+      ))}
+    </div>
+  )
 
   return (
     <BaseScreen
@@ -349,54 +395,8 @@ function CollectionView({ uuid }: { uuid: string }) {
             </div>
           )}
           {canEdit && current.is_public && <p className="text-sm text-muted-foreground">{t("collections.public.addHint")}</p>}
-          {current.entries.length === 0 ? (
-            <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.noEntries")}</div>
-          ) : (
-            <div className="overflow-hidden rounded-xl border">
-              {current.entries.map((entry) => (
-                <div key={entry.uuid} className="flex items-center justify-between gap-4 border-b p-3 last:border-b-0">
-                  <Link to={entry.type === "box" ? `/app/boxes/${entry.uuid}` : `/app/articles/${entry.uuid}`} className="flex min-w-0 items-center gap-3 hover:text-primary">
-                    {entry.image ? (
-                      <CardPhoto src={getSmallPhotoUrl(entry.image) ?? ""} className="size-10 shrink-0 rounded-md object-cover" />
-                    ) : (
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/40">
-                        {entry.type === "box" ? <BoxIcon className="size-4 text-muted-foreground" /> : <ArchiveIcon className="size-4 text-muted-foreground" />}
-                      </span>
-                    )}
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{entry.name}</span>
-                      <span className="block truncate text-sm text-muted-foreground">{entry.location.length ? entry.location.join(" › ") : t("collections.noLocation")}</span>
-                      {entry.through_tags.length > 0 && <span className="block truncate text-xs text-muted-foreground">{t("collections.rule.through", { tags: entry.through_tags.join(", ") })}</span>}
-                      {entry.hidden && <span className="block text-xs text-muted-foreground">{t("collections.public.hidden")}</span>}
-                    </span>
-                  </Link>
-                  {entry.from_collection ? (
-                    <Link to={`/app/collections/${entry.from_collection.uuid}`} className="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground underline-offset-4 hover:underline">
-                      {t("collections.fromCollection", { name: entry.from_collection.name })}
-                    </Link>
-                  ) : (
-                    <span className="flex shrink-0">
-                      {isOwner && (canPublish || !entry.hidden) && (
-                        <Button
-                          type="button" variant="ghost" size="icon" disabled={busy}
-                          title={t(entry.hidden ? "collections.public.show" : "collections.public.hide", { name: entry.name })}
-                          aria-label={t(entry.hidden ? "collections.public.show" : "collections.public.hide", { name: entry.name })}
-                          onClick={() => void run(() => collectionsApi.setHidden(current.uuid, entry.uuid, !entry.hidden), "collections.errors.hide")}
-                        >
-                          {entry.hidden ? <EyeOffIcon /> : <EyeIcon />}
-                        </Button>
-                      )}
-                      {canEdit && entry.manual && (
-                        <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("collections.removeEntry", { name: entry.name })} onClick={() => void removeEntry(entry.uuid)}>
-                          <XIcon />
-                        </Button>
-                      )}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+          {/* The actions work with the places, tags and fields of the open inventory. */}
+          {current.inventory === selectedInventory ? <div><EntrySelection entries={current.entries}>{entryList}</EntrySelection></div> : entryList}
         </section>
 
         <KitsSection collection={current} busy={busy} run={run} />
