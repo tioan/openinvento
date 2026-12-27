@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router"
 
 import Scanner from "@/components/qr-bar-code/Scanner"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { lookupScannedCode } from "@/utils/scan-code"
 
@@ -97,7 +98,7 @@ export default function StartForm({ inventory }: { inventory: string }) {
           <p>{t("stocktake.start.overlaps")}</p>
           <div className="flex flex-wrap gap-2 *:h-auto *:min-h-9 *:whitespace-normal">
             {overlaps.map((other) => (
-              <Link key={other.uuid} to={`/app/stocktake/${other.uuid}`} className={buttonVariants()}>{t("stocktake.start.join", { name: other.name })}</Link>
+              <Link key={other.uuid} to={`/app/stocktake/${other.uuid}`} className={cn(buttonVariants())}>{t("stocktake.start.join", { name: other.name })}</Link>
             ))}
             <Button type="button" variant="outline" disabled={busy} onClick={() => void start(true)}>{t("stocktake.start.anyway")}</Button>
           </div>

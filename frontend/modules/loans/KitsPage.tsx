@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router"
 import { ArrowLeftIcon, HandCoinsIcon, PackageIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
@@ -22,7 +23,7 @@ export default function KitsPage() {
     <BaseScreen
       title={t("loans.kits.title")}
       description={t("loans.kits.description")}
-      actions={<Link to="/app/loans" className={buttonVariants({ variant: "outline" })}><ArrowLeftIcon />{t("loans.title")}</Link>}
+      actions={<Link to="/app/loans" className={cn(buttonVariants({ variant: "outline" }))}><ArrowLeftIcon />{t("loans.title")}</Link>}
     >
       {selectedInventoryUuid && <InventoryKits key={selectedInventoryUuid} inventory={selectedInventoryUuid} />}
     </BaseScreen>

@@ -12,6 +12,7 @@ import EntryPicker, { type Option } from "./EntryPicker"
 import GoingPieces from "./GoingPieces"
 import { today } from "./money"
 import { dialogClass, errorClass, selectClass } from "./styles"
+import { cn } from "@/lib/utils"
 import { useArticleDetails } from "./useArticleDetails"
 
 type Props = {
@@ -152,7 +153,7 @@ export default function DisposalDialog({ inventory, currency, article, disposal,
           </div>
           <label className="grid gap-1.5 font-medium">
             {t("purchases.fields.note")}
-            <textarea className={`${selectClass} h-20 py-2`} maxLength={2000} value={fields.note} disabled={busy} onChange={(event) => change({ note: event.target.value })} />
+            <textarea className={cn(selectClass, "h-20 py-2")} maxLength={2000} value={fields.note} disabled={busy} onChange={(event) => change({ note: event.target.value })} />
           </label>
           {error && <p role="alert" className={errorClass}>{error}</p>}
           <DialogFooter>
