@@ -63,7 +63,15 @@ export function EntityContextMenu({ children, label, onHold, onPhotos, onRename,
         const { clientX, clientY } = event.touches[0]
         if (touch.current && Math.hypot(clientX - touch.current.x, clientY - touch.current.y) > HOLD_TOLERANCE) clearHold()
       }}
-      onTouchEnd={clearHold}
+      onTouchEnd={(event) => {
+        // The browser would click what is under the finger now, which is something else if the hold moved the list,
+        // as the start of a selection does.
+        if (held.current) {
+          event.preventDefault()
+          held.current = false
+        }
+        clearHold()
+      }}
       onTouchCancel={clearHold}
     >
       {children}
