@@ -8,6 +8,7 @@ from django.db.models import F
 from django.http import Http404
 
 from inventory.pieces import change_stock
+from inventory.present import require_present
 from modules.sold import sold_pieces
 from openinvento.api_errors import ApiError, api_error
 
@@ -80,6 +81,7 @@ def dispose(settings, entry_id, fields, remove_stock, piece_ids, user):
         entry = lock_articles(settings.inventory_id, [entry_id]).get(entry_id)
         if entry is None:
             raise api_error(ApiError.PURCHASES_ARTICLE_GONE)
+        require_present(entry)
         pieces = _chosen_pieces(entry, piece_ids, fields["quantity"])
         going = [piece.pk for piece in pieces if piece.gone_at is None]
         leaving = fields["quantity"] - (len(pieces) - len(going)) if remove_stock else 0

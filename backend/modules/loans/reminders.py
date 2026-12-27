@@ -9,6 +9,7 @@ from django.utils.text import Truncator
 from account_auth.models import InstanceSettings
 from account_auth.roles import user_may
 from account_auth.services import notify_users
+from inventory.lifecycle import not_deleted
 
 from .availability import due_day, today
 from .models import Loan, LoanSettings, ReminderDays, Reservation
@@ -63,7 +64,7 @@ def send_reminders():
 def _of_members(queryset, field):
     """Without those whose member has left the inventory or can't sign in any more."""
     return queryset.filter(
-        user_may("read", user=field, inventory="entry__inventory"), **{f"{field}__is_active": True},
+        not_deleted("entry__"), user_may("read", user=field, inventory="entry__inventory"), **{f"{field}__is_active": True},
     ).select_related("entry__inventory", "kit_loan", field).order_by("entry__name", "pk")
 
 

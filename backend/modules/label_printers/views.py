@@ -143,7 +143,7 @@ class PrintJobViewSet(InventoryAccessMixin, StandardOrAPIKeyAuthMixin, viewsets.
         wanted = [str(validate_inventory_uuid_param(value, field="uuids")) for value in uuids]
         found = {
             str(entry.pk): entry
-            for entry in InventoryEntry.objects.filter(pk__in=set(wanted) - {"None"}, inventory=inventory)
+            for entry in InventoryEntry.with_archived.filter(pk__in=set(wanted) - {"None"}, inventory=inventory)
             .select_related("inventory")
         }
         if missing := [uuid for uuid in wanted if uuid not in found]:
@@ -181,7 +181,7 @@ class PrintJobViewSet(InventoryAccessMixin, StandardOrAPIKeyAuthMixin, viewsets.
         labels = [job.labels[position] for position in sorted(positions)]
         # The entries may be gone or moved to an inventory that the user can't see.
         entries = {label["entry"] for label in labels}
-        if InventoryEntry.objects.filter(pk__in=entries, inventory=job.inventory_id).count() != len(entries):
+        if InventoryEntry.with_archived.filter(pk__in=entries, inventory=job.inventory_id).count() != len(entries):
             raise api_error(ApiError.INACCESSIBLE_ITEMS)
         new = create_job(printer, request.user, labels, job.layout, uuid=values["uuid"], inventory=job.inventory)
         return Response(job_data(new, ProfileImages(request)), status=201)

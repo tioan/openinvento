@@ -38,7 +38,7 @@ class PublicPageSettingsView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, AP
 
     def get_entry(self, request, entry_uuid):
         inventories = self.get_accessible_inventories()
-        return self.require_role(get_object_or_404(InventoryEntry, uuid=entry_uuid, inventory__in=inventories))
+        return self.require_role(get_object_or_404(InventoryEntry.with_archived, uuid=entry_uuid, inventory__in=inventories))
 
     def get(self, request, entry_uuid):
         page = get_object_or_404(PublicPage, entry=self.get_entry(request, entry_uuid))
@@ -68,7 +68,9 @@ def get_public_entry(inventory=None, identifier=None, code=None):
         entry = CodeLookupView.find_by_label_code(code, Inventory.objects.all())
     else:
         entry = CodeLookupView.find_by_inventory_and_identifier(identifier, inventory, Inventory.objects.all())
-    page = PublicPage.objects.filter(entry=entry).select_related("entry__inventory").first() if entry else None
+    if entry is None or not entry.is_present:
+        raise Http404
+    page = PublicPage.objects.filter(entry=entry).select_related("entry__inventory").first()
     if page is None:
         raise Http404
     return page

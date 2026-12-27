@@ -16,9 +16,11 @@ from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.role_views import READ_EDIT, InventoryAccessMixin, publishing_action
 from account_auth.roles import may, memberships_for, user_may
 from inventory.bulk import refusal
+from inventory.lifecycle import not_deleted
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from inventory.permissions import IsInventoryMember
+from inventory.present import require_present
 from modules import lending
 from modules.module_settings import get_module_setting
 from modules.public_links import TakeOverSerializer, TransferSerializer
@@ -105,7 +107,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
             queryset = queryset.filter(inventory_id=inventory_uuid)
         entry_param = self.request.query_params.get("entry")
         if entry_param:
-            entry = InventoryEntry.objects.filter(
+            entry = InventoryEntry.with_archived.filter(
                 pk=parse_uuid(entry_param, "entry"), inventory__in=inventories,
             ).first()
             if entry is None:
@@ -240,7 +242,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
         serializer = EntryListSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         wanted = set(serializer.validated_data["entries"])
-        found = list(InventoryEntry.objects.filter(pk__in=wanted, inventory__in=self.get_accessible_inventories()))
+        found = list(InventoryEntry.with_archived.filter(pk__in=wanted, inventory__in=self.get_accessible_inventories()))
         if len(found) != len(wanted):
             raise api_error(ApiError.COLLECTION_ENTRY_NOT_FOUND)
         for entry in found:
@@ -248,6 +250,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
                 raise api_error(ApiError.COLLECTION_ENTRY_WRONG_INVENTORY)
             if entry.type not in COLLECTABLE_TYPES:
                 raise api_error(ApiError.COLLECTION_ENTRY_TYPE)
+        require_present(*found)
         rows = collection.items.filter(entry__in=found)
         with transaction.atomic():
             drop_unmatched(rows)
@@ -270,9 +273,11 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
         serializer = EntryListSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         wanted = set(serializer.validated_data["entries"])
-        rows = collection.items.filter(entry__in=wanted, entry__inventory__in=self.get_accessible_inventories())
+        rows = collection.items.filter(
+            not_deleted("entry__"), entry__in=wanted, entry__inventory__in=self.get_accessible_inventories(),
+        )
         with transaction.atomic():
-            if by_rule := list(rows.current().filter(manual=False).select_related("entry")):
+            if by_rule := list(rows.current(archived=True).filter(manual=False).select_related("entry")):
                 raise refusal(ApiError.COLLECTION_ENTRIES_BY_RULE, [row.entry for row in by_rule])
             changed = rows.filter(manual=True).update(manual=False, added_by=None)
             drop_unmatched(rows)
@@ -285,8 +290,8 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
         """Takes out an entry that was added by hand. If the rule matches it too, it stays by the rule."""
         collection = self.get_object()
         self.check_can_edit(collection)
-        rows = collection.items.filter(entry_id=parse_uuid(entry_uuid, "entry"))
-        if rows.current().filter(manual=False).exists():
+        rows = collection.items.filter(not_deleted("entry__"), entry_id=parse_uuid(entry_uuid, "entry"))
+        if rows.current(archived=True).filter(manual=False).exists():
             raise api_error(ApiError.COLLECTION_ENTRY_BY_RULE)
         with transaction.atomic():
             changed = rows.filter(manual=True).update(manual=False, added_by=None)
@@ -305,7 +310,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
         serializer.is_valid(raise_exception=True)
         if not serializer.validated_data["hidden"]:
             self.require_role(collection, "publish")
-        updated = collection.visible_items().filter(entry_id=parse_uuid(entry_uuid, "entry")).update(
+        updated = collection.items.current(archived=True).filter(entry_id=parse_uuid(entry_uuid, "entry")).update(
             hidden=serializer.validated_data["hidden"],
         )
         if not updated:

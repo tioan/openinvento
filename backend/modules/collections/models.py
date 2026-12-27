@@ -10,6 +10,7 @@ from django.db import models
 from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 
+from inventory.lifecycle import not_deleted, visible
 from inventory.models import InventoryEntry, validate_file_size, validate_pure_image
 from modules.public_filters import PublicFilters
 from modules.public_links import OwnedPublicLink, PublicLinkQuerySet
@@ -136,9 +137,11 @@ def has_rule_tag():
 
 
 class CollectionEntryQuerySet(models.QuerySet):
-    def current(self):
-        """Without entries that were moved to another inventory or no longer have a tag of the rule they came in by."""
-        return self.filter(Q(manual=True) | has_rule_tag(), entry__inventory=F("collection__inventory"))
+    def current(self, archived=False):
+        """Without entries that were moved to another inventory, archived or deleted, or no longer have a tag of the rule
+        they came in by. Those come back once they are active again, so with ``archived`` they can still be changed.
+        """
+        return self.filter(not_deleted("entry__") if archived else visible("entry__"), Q(manual=True) | has_rule_tag(), entry__inventory=F("collection__inventory"))
 
 
 class CollectionEntry(models.Model):

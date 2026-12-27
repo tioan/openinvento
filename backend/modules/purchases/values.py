@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import StrEnum
 
+from inventory.lifecycle import visible
 from inventory.models import InventoryEntry, Piece
 from modules.costs import Cost
 
@@ -166,7 +167,7 @@ def load_values(settings, entry=None):
         only = None
     prices = article_prices(inventory_id, only)
 
-    pieces = Piece.objects.filter(entry__inventory=inventory_id, gone_at=None)
+    pieces = Piece.objects.filter(visible("entry__"), entry__inventory=inventory_id, gone_at=None)
     replacements = ReplacementValue.objects.filter(inventory=inventory_id)
     if only is not None:
         pieces, replacements = pieces.filter(entry__in=only), replacements.filter(entry__in=only)

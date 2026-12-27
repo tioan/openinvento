@@ -117,7 +117,7 @@ def needed_pieces(request, item):
     if item.kit is not None:
         return [(found.entry, found.quantity) for found in item.kit.current_items()]
     entry = item.entry
-    if entry is None or entry.inventory_id != request.inventory_id or entry.type not in LENDABLE_TYPES:
+    if entry is None or entry.inventory_id != request.inventory_id or not entry.is_present or entry.type not in LENDABLE_TYPES:
         return []
     return [(entry, item.quantity)]
 
@@ -186,7 +186,7 @@ class ReservationRequestItemSerializer(serializers.ModelSerializer):
 
     def get_entry(self, item):
         """Not for an entry that is in another inventory now."""
-        is_here = item.entry is not None and item.entry.inventory_id == item.request.inventory_id
+        is_here = item.entry is not None and item.entry.is_in(item.request.inventory_id)
         return item.entry_id if is_here else None
 
 

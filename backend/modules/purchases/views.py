@@ -18,6 +18,7 @@ from rest_framework.views import APIView
 from account_auth.profile_images import ProfileImages
 from account_auth.role_views import READ_EDIT, InventoryAccessMixin
 from account_auth.roles import members_who_may, note_asked
+from inventory.lifecycle import not_deleted
 from inventory.models import Inventory, InventoryEntry
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
@@ -332,7 +333,7 @@ class PurchaseListView(PurchasesView):
         if query := parameters.get("search", "").strip():
             lines = PurchaseLine.objects.filter(
                 # The name in another inventory is none of the members' business here.
-                Q(entry_name__icontains=query) | Q(entry__name__icontains=query, entry__inventory=inventory)
+                Q(entry_name__icontains=query) | Q(not_deleted("entry__"), entry__name__icontains=query, entry__inventory=inventory)
                 # What was remembered: the same as on the piece, unless that is in another inventory now.
                 | Q(pieces__serial_number__icontains=query),
             )
@@ -516,7 +517,7 @@ class EntryView(PurchasesView):
 
     def get(self, request, entry_uuid):
         entry = get_object_or_404(
-            InventoryEntry.objects.select_related("inventory"),
+            InventoryEntry.with_archived.select_related("inventory"),
             uuid=entry_uuid, type="article", inventory__in=self.get_accessible_inventories(),
         )
         data = access_data(request.user, entry.inventory, settings_of(entry.inventory))
@@ -618,7 +619,7 @@ class ValuedArticlesView(PurchasesView):
         entry = None
         if entry_uuid := request.query_params.get("entry"):
             try:
-                entry = InventoryEntry.objects.filter(uuid=entry_uuid, inventory=inventory).first()
+                entry = InventoryEntry.with_archived.filter(uuid=entry_uuid, inventory=inventory).first()
             except ValidationError:
                 raise invalid_parameter("entry") from None
             if entry is None:
@@ -703,7 +704,7 @@ class EntryValueView(PurchasesView):
 
     def get_entry(self, entry_uuid, **filters):
         return get_object_or_404(
-            InventoryEntry.objects.select_related("inventory"),
+            InventoryEntry.with_archived.select_related("inventory"),
             uuid=entry_uuid, inventory__in=self.get_accessible_inventories(), **filters,
         )
 

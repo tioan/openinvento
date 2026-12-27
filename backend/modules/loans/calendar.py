@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from django.db.models import Q
 from django.utils import timezone
 
+from inventory.lifecycle import not_deleted
 from inventory.models import InventoryEntry
 
 from .availability import DAY_TOLERANCE, due_day, today
@@ -57,11 +58,11 @@ def calendar_items(inventory, first, last=None):
 
     Reservations that passed without being used are left out: nothing was lent on those days.
     """
-    loans = Loan.objects.filter(entry__inventory=inventory).select_related("entry__inventory", "lent_by").filter(
+    loans = Loan.objects.filter(not_deleted("entry__"), entry__inventory=inventory).select_related("entry__inventory", "lent_by").filter(
         Q(returned_at__isnull=True) | Q(returned_at__gte=datetime.combine(first, time.min, tzinfo=UTC)),
     )
     reservations = Reservation.objects.open().filter(
-        entry__inventory=inventory, ends_on__gte=max(first, today() - DAY_TOLERANCE),
+        not_deleted("entry__"), entry__inventory=inventory, ends_on__gte=max(first, today() - DAY_TOLERANCE),
     ).select_related("entry__inventory", "reserved_by")
     items = [_loan_item(loan) for loan in loans] + [
         CalendarItem(

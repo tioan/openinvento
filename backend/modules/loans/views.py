@@ -21,6 +21,7 @@ from account_auth.role_views import (
     READ_EDIT,
     InventoryAccessMixin,
 )
+from inventory.lifecycle import not_deleted
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from inventory.permissions import IsInventoryMember
@@ -59,6 +60,7 @@ from .models import (
     LoanPhoto,
     LoanSettings,
     Reservation,
+    of_known_entry,
 )
 from .notices import CANCELLED, HANDED_OUT, RETURNED, tell_owners
 from .photos import clean_photo
@@ -151,7 +153,7 @@ class LoanAccessMixin(InventoryAccessMixin):
     def member_loans(self):
         """The loans of all members in the inventories of the user."""
         return Loan.objects.filter(
-            entry__inventory__in=self.get_accessible_inventories(),
+            of_known_entry(), entry__inventory__in=self.get_accessible_inventories(),
         ).select_related("entry__inventory", "lent_by", "kit_loan")
 
     def own_loans(self):
@@ -369,7 +371,7 @@ class ReservationViewSet(
 
     def get_queryset(self):
         reservations = Reservation.objects.open().filter(
-            entry__inventory__in=self.get_accessible_inventories(), ends_on__gte=today() - DAY_TOLERANCE,
+            not_deleted("entry__"), entry__inventory__in=self.get_accessible_inventories(), ends_on__gte=today() - DAY_TOLERANCE,
         )
         inventory = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
         if inventory:
@@ -402,7 +404,7 @@ class ReservationViewSet(
     def get_reservation(self, pk):
         """The reservation, read again under the lock."""
         return get_object_or_404(
-            Reservation.objects.select_related("entry__inventory", "reserved_by", "kit_loan"),
+            Reservation.objects.filter(not_deleted("entry__")).select_related("entry__inventory", "reserved_by", "kit_loan"),
             pk=pk, entry__inventory__in=self.get_accessible_inventories(),
         )
 
@@ -421,7 +423,7 @@ class ReservationViewSet(
 
     def lock_of(self, *pks):
         return locked_entries(Reservation.objects.filter(
-            pk__in=pks, entry__inventory__in=self.get_accessible_inventories(),
+            not_deleted("entry__"), pk__in=pks, entry__inventory__in=self.get_accessible_inventories(),
         ).values_list("entry_id", flat=True))
 
     def get_lendable(self, pk):
@@ -527,7 +529,7 @@ class EntryLoansView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
 
     def get(self, request, entry_uuid):
         entry = get_object_or_404(
-            InventoryEntry.objects.select_related("inventory"),
+            InventoryEntry.with_archived.select_related("inventory"),
             pk=entry_uuid, inventory__in=self.get_accessible_inventories(), type__in=LENDABLE_TYPES,
         )
         loans = Loan.objects.filter(entry=entry, returned_at__isnull=True)
@@ -643,7 +645,7 @@ class LoanPhotoView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
 
     def get_photo(self, pk):
         return get_object_or_404(
-            LoanPhoto.objects.select_related("loan__entry__inventory"),
+            LoanPhoto.objects.filter(of_known_entry("loan__")).select_related("loan__entry__inventory"),
             pk=pk, loan__entry__inventory__in=self.get_accessible_inventories(),
         )
 
@@ -683,7 +685,8 @@ class ChecklistViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets
         if inventory:
             inventories = inventories.filter(pk=inventory)
         return Checklist.objects.filter(
-            Q(inventory__in=inventories) | Q(category__inventory__in=inventories) | Q(entry__inventory__in=inventories),
+            Q(inventory__in=inventories) | Q(category__inventory__in=inventories)
+            | Q(not_deleted("entry__"), entry__inventory__in=inventories),
         ).select_related("inventory", "category__inventory", "entry__inventory").prefetch_related("items")
 
     def check_object_permissions(self, request, checklist):
@@ -717,7 +720,7 @@ class ApplicableChecklistView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIVie
             chosen = [loan.entry for loan in self.loans_of_kit(params["kit_loan"]) if not loan.is_returned]
             targets = [(entry, None) for entry in {entry.pk: entry for entry in chosen}.values()]
         else:
-            entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories())
+            entries = InventoryEntry.with_archived.filter(inventory__in=self.get_accessible_inventories())
             kits = Kit.objects.filter(inventory__in=self.get_accessible_inventories()).prefetch_related("items__entry")
             chosen = self.found(entries, params.get("entry", ()))
             for kit in self.found(kits, params.get("kit", ())):
@@ -764,7 +767,7 @@ class ProblemViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, mixins.ListMode
 
     def get_queryset(self):
         checks = LoanCheck.objects.filter(
-            state=LoanCheck.State.PROBLEM, loan__entry__inventory__in=self.get_accessible_inventories(),
+            not_deleted("loan__entry__"), state=LoanCheck.State.PROBLEM, loan__entry__inventory__in=self.get_accessible_inventories(),
         )
         return checks.select_related("loan__entry__inventory", "recorded_by").prefetch_related("loan__photos").order_by("-recorded_at", "position")
 

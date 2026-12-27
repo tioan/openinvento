@@ -61,7 +61,7 @@ def on_tags_changed(sender, instance, action, reverse, pk_set, **kwargs):
     elif action in ("pre_add", "post_add", "post_remove", "post_clear"):
         entry_ids = list(pk_set) if reverse else [instance.pk]
         if action == "post_add":
-            inventories = InventoryEntry.objects.filter(pk__in=entry_ids).values("inventory")
+            inventories = InventoryEntry.everything.filter(pk__in=entry_ids).values("inventory")
             add_matching(Collection.objects.filter(inventory__in=inventories), entry_ids)
         else:
             # Also before a tag is added: a row left over from a tag that went away without a signal would count again,

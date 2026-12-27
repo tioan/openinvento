@@ -22,6 +22,7 @@ from account_auth.role_views import InventoryAccessMixin
 from account_auth.roles import members_who_may
 from account_auth.services import notify_users
 from inventory.models import InventoryEntry
+from inventory.present import RecordedEntryField
 from modules import lending, visitor_requests
 from modules.visitor_requests import (
     AcceptSerializer,
@@ -105,7 +106,7 @@ def _item_state(purchase_request, item):
 def _hold_counts(held, inventory_id):
     """Not after its article was moved to another inventory."""
     if held.offer:
-        return inventory_id == held.offer.inventory_id == held.offer.entry.inventory_id
+        return inventory_id == held.offer.inventory_id and held.offer.entry.is_in(inventory_id)
     return held.kit_offer.inventory_id == inventory_id
 
 
@@ -333,6 +334,7 @@ def load_numbers(inventory_id, items):
 
 
 class PurchaseRequestItemSerializer(serializers.ModelSerializer):
+    entry = RecordedEntryField()
     state = serializers.CharField()
     # The pieces that are still held, and since when.
     held_quantity = serializers.IntegerField(source="hold.quantity", default=None)
@@ -427,7 +429,7 @@ def _lock_stock(items):
     if kit_ids:
         KitOffer.objects.filter(pk__in=kit_ids).update(name=F("name"))
         entry_ids += [entry.pk for kit in lending.kits(pks=kit_ids) for entry, _ in kit.items]
-    InventoryEntry.objects.filter(pk__in=entry_ids).update(quantity=F("quantity"))
+    InventoryEntry.everything.filter(pk__in=entry_ids).update(quantity=F("quantity"))
 
 
 def _hold_item(item, inventory_id, user):

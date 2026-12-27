@@ -34,7 +34,7 @@ def _correcting(stocktake, entry_id, user, tick=True):
     with running(stocktake) as now, locked_entries([entry_id]) as locked:
         entry = locked.get(entry_id)
         if (
-            entry is None or entry.inventory_id != stocktake.inventory_id
+            entry is None or not entry.is_in(stocktake.inventory_id)
             or entry.type not in CHECKED_TYPES or entry.pk == stocktake.place_id
         ):
             raise api_error(ApiError.STOCKTAKE_ENTRY_NOT_FOUND)

@@ -6,8 +6,9 @@ article_prices() reads them for any number of articles with the same few queries
 from dataclasses import dataclass, field
 from fractions import Fraction
 
-from django.db.models import F, Prefetch
+from django.db.models import Case, F, Prefetch, When
 
+from inventory.lifecycle import not_deleted
 from modules.costs import Basis, Cost, Prices
 
 from .access import Level, level_of, settings_of
@@ -72,7 +73,7 @@ def article_prices(inventory_id, entry_ids=None):
     if entry_ids is not None:
         purchases = purchases.filter(pk__in=PurchaseLine.objects.filter(entry__in=entry_ids).values("purchase"))
     # All lines, because they share the postage.
-    lines = PurchaseLine.objects.annotate(entry_inventory=F("entry__inventory"))
+    lines = PurchaseLine.objects.annotate(entry_inventory=Case(When(not_deleted("entry__"), then=F("entry__inventory"))))
     result = {}
     for purchase in purchases.prefetch_related(Prefetch("lines", lines), "lines__returns", "lines__pieces"):
         for line, price in _line_prices(purchase):

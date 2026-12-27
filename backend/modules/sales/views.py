@@ -12,6 +12,7 @@ from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.role_views import READ_EDIT, InventoryAccessMixin, publishing_action
 from inventory.models import InventoryEntry
 from inventory.pieces import locked_entries
+from inventory.present import require_present
 from modules import lending
 from modules.public_filters import all_values
 from modules.public_links import TakeOverSerializer, TransferSerializer
@@ -91,10 +92,13 @@ class SalesView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
 
     def get_article(self, entry_uuid):
         entry = self.require_role(
-            get_object_or_404(InventoryEntry, uuid=entry_uuid, inventory__in=self.get_accessible_inventories()),
+            get_object_or_404(InventoryEntry.with_archived, uuid=entry_uuid, inventory__in=self.get_accessible_inventories()),
         )
         if entry.type != "article":
             raise api_error(ApiError.SALES_ARTICLES_ONLY)
+        if self.request.method in ("POST", "PUT"):
+            # What was offered of it can still be read and taken off sale.
+            require_present(entry)
         return entry
 
 

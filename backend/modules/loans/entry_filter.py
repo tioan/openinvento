@@ -1,13 +1,14 @@
 from django.db.models import F
 from django.utils import timezone
 
+from inventory.lifecycle import not_deleted
 from modules.entry_filters import EntryFilter
 
 from .models import KitItem, Loan, Reservation
 
 
 def _find(user, inventories, value):
-    loans = Loan.objects.filter(entry__inventory__in=inventories, returned_at=None)
+    loans = Loan.objects.filter(not_deleted("entry__"), entry__inventory__in=inventories, returned_at=None)
     if value == "overdue":
         # Until when something is lent out is only shown to the person who lent it.
         loans = loans.filter(lent_by=user, due_at__lt=timezone.now())
@@ -22,7 +23,7 @@ loan_filter = EntryFilter(
 
 
 def _find_reserved(user, inventories, value):
-    reservations = Reservation.objects.open().filter(entry__inventory__in=inventories, ends_on__gte=timezone.localdate())
+    reservations = Reservation.objects.open().filter(not_deleted("entry__"), entry__inventory__in=inventories, ends_on__gte=timezone.localdate())
     return set(reservations.values_list("entry", flat=True))
 
 
@@ -34,7 +35,7 @@ reservation_filter = EntryFilter(
 
 def _find_in_kit(user, inventories, value):
     # An entry that was moved to another inventory dropped out of the kit.
-    items = KitItem.objects.filter(entry__inventory__in=inventories, kit__inventory=F("entry__inventory"))
+    items = KitItem.objects.filter(not_deleted("entry__"), entry__inventory__in=inventories, kit__inventory=F("entry__inventory"))
     return set(items.values_list("entry", flat=True))
 
 

@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from account_auth.profile_images import images_in
 from inventory.models import Piece
+from inventory.present import RecordedEntryField
 from inventory.serializers import ProtectedImageField
 from modules.public_filters import PublicFiltersValidationMixin, filter_choices
 
@@ -260,6 +261,7 @@ class ArticleCostSerializer(serializers.Serializer):
 
 
 class SaleItemSerializer(serializers.ModelSerializer):
+    entry = RecordedEntryField()
     pieces = SalePieceSerializer(many=True, read_only=True)
 
     class Meta:
@@ -273,6 +275,7 @@ class SaleSerializer(serializers.ModelSerializer):
     What it had cost is only there with can_see_costs in the context, see may_see_costs().
     """
 
+    entry = RecordedEntryField()
     can_restore = serializers.BooleanField(read_only=True)
     # Only of kits.
     items = SaleItemSerializer(many=True, read_only=True)

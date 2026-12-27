@@ -69,7 +69,7 @@ def stocktake_data(stocktake, counts, can_finish, images):
         "name": stocktake.name,
         "scope": stocktake.scope,
         # Empty for the whole inventory, and after the place was deleted.
-        "place": str(stocktake.place_id) if stocktake.place_id else None,
+        "place": str(stocktake.place_id) if stocktake.place and stocktake.place.trashed_at is None else None,
         "place_name": stocktake.place_name,
         "started_at": stocktake.started_at,
         "started_by": shown(stocktake.started_by),

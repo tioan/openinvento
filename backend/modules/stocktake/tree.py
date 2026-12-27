@@ -4,11 +4,19 @@ from inventory.models import InventoryEntry
 
 
 class Tree:
+    """With archived entries, because a stocktake can have archived them itself. It expects only the others."""
+
     def __init__(self, inventory_id):
-        entries = InventoryEntry.objects.filter(inventory=inventory_id).order_by("name", "pk")
-        self.entries = {
-            entry.pk: entry for entry in entries.only("name", "type", "identifier", "parent_id", "quantity", "stock_tracking", "inventory_id", "created_at", "updated_at")
-        }
+        rows = InventoryEntry.everything.filter(inventory=inventory_id).order_by("name", "pk").only(
+            "name", "type", "identifier", "parent_id", "quantity", "stock_tracking", "inventory_id",
+            "created_at", "updated_at", "status", "trashed_at",
+        )
+        self.entries, self.trashed = {}, set()
+        for entry in rows:
+            if entry.trashed_at is None:
+                self.entries[entry.pk] = entry
+            else:
+                self.trashed.add(entry.pk)
 
     def get(self, pk):
         return self.entries.get(pk)

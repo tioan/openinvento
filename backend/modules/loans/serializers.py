@@ -5,6 +5,7 @@ from rest_framework import serializers
 from account_auth.profile_images import images_in
 from account_auth.roles import inventories_for
 from inventory.models import ArticleCategory, Inventory, InventoryEntry
+from inventory.present import PresentEntryField
 from inventory.serializers import InventoryField
 from openinvento.api_errors import ApiError, api_error
 from openinvento.changed_fields import ChangedFieldsMixin
@@ -45,7 +46,7 @@ def visible_image(context, entry, user):
 class LendableEntrySerializer(serializers.ModelSerializer):
     """The entry of a loan or reservation: an article or box of an inventory of the user."""
 
-    entry = serializers.PrimaryKeyRelatedField(queryset=InventoryEntry.objects.none())
+    entry = PresentEntryField()
     entry_name = serializers.CharField(source="entry.name", read_only=True)
     entry_type = serializers.CharField(source="entry.type", read_only=True)
 
@@ -54,7 +55,7 @@ class LendableEntrySerializer(serializers.ModelSerializer):
         fields = super().get_fields()
         request = self.context.get("request")
         if request is not None and request.user.is_authenticated:
-            fields["entry"].queryset = InventoryEntry.objects.filter(
+            fields["entry"].queryset = InventoryEntry.with_archived.filter(
                 inventory__in=inventories_for(request.user),
             ).select_related("inventory")
         return fields
@@ -410,9 +411,7 @@ class ChecklistSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     category = serializers.PrimaryKeyRelatedField(
         queryset=ArticleCategory.objects.none(), required=False, allow_null=True,
     )
-    entry = serializers.PrimaryKeyRelatedField(
-        queryset=InventoryEntry.objects.none(), required=False, allow_null=True,
-    )
+    entry = PresentEntryField(required=False, allow_null=True)
     category_name = serializers.CharField(source="category.name", read_only=True, default=None)
     entry_name = serializers.CharField(source="entry.name", read_only=True, default=None)
     items = ChecklistItemSerializer(many=True, max_length=MAX_ITEMS)
@@ -428,7 +427,7 @@ class ChecklistSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
         inventories = inventories_for(self.context["request"].user)
         self.fields["inventory"].queryset = inventories
         self.fields["category"].queryset = ArticleCategory.objects.filter(inventory__in=inventories)
-        self.fields["entry"].queryset = InventoryEntry.objects.filter(inventory__in=inventories, type__in=LENDABLE_TYPES)
+        self.fields["entry"].queryset = InventoryEntry.with_archived.filter(inventory__in=inventories, type__in=LENDABLE_TYPES)
 
     def validate_items(self, items):
         # Like every field, the text may be missing in a PATCH, but the items replace the old ones as a whole.

@@ -308,7 +308,7 @@ def calculate_costs_again(sale):
     for pk, entry_id in Piece.objects.filter(pk__in=sale.pieces.values("piece")).values_list("pk", "entry"):
         pieces.setdefault(entry_id, []).append(pk)
     rows = [sale] if sale.kit_id is None else list(sale.items.select_related("entry"))
-    rows = [row for row in rows if row.entry is not None and row.entry.inventory_id == sale.inventory_id]
+    rows = [row for row in rows if row.entry is not None and row.entry.is_in(sale.inventory_id)]
     if not rows:
         raise api_error(ApiError.SALES_COST_ARTICLE_GONE)
     questions = [CostQuestion(row.entry_id, row.quantity, tuple(pieces.get(row.entry_id, ()))) for row in rows]
@@ -353,5 +353,5 @@ def _undo(sale, items, entries):
         raise Http404  # Someone else was faster.
     for item in items:
         entry = entries.get(item.entry_id)
-        if entry is not None and entry.inventory_id == sale.inventory_id:
+        if entry is not None and entry.is_in(sale.inventory_id):
             _put_back(entry, item, back.get(entry.pk, []))

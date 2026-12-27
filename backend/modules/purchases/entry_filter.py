@@ -1,5 +1,6 @@
 from django.db.models import F
 
+from inventory.lifecycle import not_deleted
 from inventory.models import InventoryEntry
 from modules.entry_filters import EntryFilter
 
@@ -21,12 +22,12 @@ def _choices(user, inventories):
 def _find(user, inventories, value):
     visible = _visible(user, inventories)
     lines = PurchaseLine.objects.filter(
-        entry__inventory__in=visible, purchase__inventory=F("entry__inventory"), purchase__cancelled_at=None,
+        not_deleted("entry__"), entry__inventory__in=visible, purchase__inventory=F("entry__inventory"), purchase__cancelled_at=None,
     )
     recorded = set(lines.values_list("entry", flat=True))
     if value == "recorded":
         return recorded
-    articles = InventoryEntry.objects.filter(inventory__in=visible, type="article")
+    articles = InventoryEntry.with_archived.filter(inventory__in=visible, type="article")
     return set(articles.values_list("pk", flat=True)) - recorded
 
 

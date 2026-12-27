@@ -74,7 +74,7 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets
     def get_queryset(self):
         return (
             Stocktake.objects.filter(inventory__in=self.get_accessible_inventories())
-            .select_related("inventory", "started_by", "finished_by")
+            .select_related("inventory", "place", "started_by", "finished_by")
         )
 
     def get_object(self):
@@ -309,7 +309,7 @@ class EntryChecksView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):
 
     def get(self, request, entry_uuid):
         entry = get_object_or_404(
-            InventoryEntry.objects.select_related("inventory"), pk=entry_uuid, inventory__in=self.get_accessible_inventories(),
+            InventoryEntry.with_archived.select_related("inventory"), pk=entry_uuid, inventory__in=self.get_accessible_inventories(),
         )
         checked = missing = running = None
         if entry.type in CHECKED_TYPES and (line := last_found(entry)):

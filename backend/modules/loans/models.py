@@ -13,6 +13,7 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 from account_auth.roles import user_may
+from inventory.lifecycle import not_deleted
 from modules.visitor_requests import DecidableRequest
 
 # The server counts its days in one time zone (UTC). For a member it may already be the next day or still
@@ -34,8 +35,8 @@ class Kit(models.Model):
         ordering = ("name", "pk")
 
     def current_items(self):
-        """Its items that are still in its inventory; an entry moved to another inventory drops out."""
-        return [item for item in self.items.all() if item.entry.inventory_id == self.inventory_id]
+        """Its items that are still in its inventory. Whatever was moved to another one, archived or deleted drops out."""
+        return [item for item in self.items.all() if item.entry.inventory_id == self.inventory_id and item.entry.is_present]
 
     def __str__(self):
         return self.name
@@ -122,6 +123,11 @@ def loan_photo_path(photo, filename):
     # Without the uploaded name, which can tell something about the person.
     extension = "png" if filename.lower().endswith(".png") else "jpg"
     return f"loan-photos/{uuid.uuid4()}.{extension}"
+
+
+def of_known_entry(prefix=""):
+    """The condition for loans that people still see. What is lent has to come back, also if its entry is in the trash."""
+    return not_deleted(f"{prefix}entry__") | Q(**{f"{prefix}returned_at": None})
 
 
 class LoanPhoto(models.Model):

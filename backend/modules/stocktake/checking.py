@@ -9,9 +9,11 @@ from django.http import Http404
 from django.utils import timezone
 
 from inventory.models import Inventory
+from inventory.present import require_present
 from modules.availability import Availability, get_availability
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
+from .checks import is_expected
 from .models import CHECKED_TYPES, Line, Stocktake
 from .tree import Tree
 
@@ -61,6 +63,8 @@ def start(inventory, place_id, name, user, anyway=False):
         place = tree.get(place_id) if place_id else None
         if place_id and (place is None or place.type == "article"):
             raise invalid_parameter("place")
+        if place:
+            require_present(place)
         overlapping = [] if anyway else _overlapping(inventory, place, tree)
         if overlapping:
             raise api_error(ApiError.STOCKTAKE_OVERLAPS, params={
@@ -76,7 +80,7 @@ def start(inventory, place_id, name, user, anyway=False):
             new_line(stocktake, entry, tree, now, expected=True)
             for entry in tree.inside(place and place.pk)
             # Nobody can find an article without any stock.
-            if entry.type == "box" or (entry.type == "article" and entry.quantity > 0)
+            if is_expected(entry)
         ), batch_size=500)
         return stocktake
 
@@ -105,7 +109,7 @@ def states(stocktake, lines, tree):
         around = tree.around(line.entry_id) if entry else []
         if line.lost_at is not None:
             result[line.pk] = Line.Outcome.LOST.value
-        elif line.entry_id is None:
+        elif line.entry_id is None or line.entry_id in tree.trashed:
             result[line.pk] = Line.Outcome.DELETED.value
         elif entry is None or (
             stocktake.scope == Stocktake.Scope.PLACE

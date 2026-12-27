@@ -20,6 +20,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from inventory.models import InventoryEntry
+from inventory.present import require_present
 from modules.holds import held_for_buyers
 from openinvento.api_errors import ApiError, api_error
 
@@ -66,6 +67,9 @@ def due_day(loan):
 
 
 def capacity(entry):
+    """How many pieces can be out at most. What is archived or deleted can't be lent or reserved any more."""
+    if not entry.is_present:
+        return 0
     return max(entry.quantity, 0) if entry.type == "article" else 1
 
 
@@ -77,8 +81,8 @@ def locked_entries(entry_ids):
     could both see a free entry and both reserve it. SQLite locks the database, PostgreSQL the rows.
     """
     with transaction.atomic():
-        InventoryEntry.objects.filter(pk__in=entry_ids).update(quantity=F("quantity"))
-        yield {entry.pk: entry for entry in InventoryEntry.objects.filter(pk__in=entry_ids)}
+        InventoryEntry.everything.filter(pk__in=entry_ids).update(quantity=F("quantity"))
+        yield {entry.pk: entry for entry in InventoryEntry.everything.filter(pk__in=entry_ids)}
 
 
 def held_loans(entry_ids):
@@ -148,6 +152,7 @@ def unreserved(entry, items):
 
 def require_available(entry, start, end, quantity, **without):
     """Refuse a reservation, or the loan it becomes, when the entry doesn't have enough free pieces."""
+    require_present(entry)
     items = usages(entry, **without)
     free = available(entry, start, end, items)
     if quantity > free:

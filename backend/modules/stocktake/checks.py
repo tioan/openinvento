@@ -10,6 +10,7 @@ from datetime import timedelta
 from django.db.models import F, Max
 from django.utils import timezone
 
+from inventory.lifecycle import not_deleted
 from inventory.models import InventoryEntry
 from modules.entry_filters import EntryFilter
 
@@ -17,7 +18,7 @@ from .models import CHECKED_TYPES, Line, Stocktake
 
 
 def _own_lines(**wanted):
-    return Line.objects.filter(stocktake__inventory=F("entry__inventory"), **wanted)
+    return Line.objects.filter(not_deleted("entry__"), stocktake__inventory=F("entry__inventory"), **wanted)
 
 
 # region One entry
@@ -65,7 +66,7 @@ class PlaceChecks:
 
     def has_content(self, entry_id):
         """Whether there is something in a place that a stocktake would look for."""
-        return any(_is_expected(child) or self.has_content(child.pk) for child in self.children[entry_id])
+        return any(is_expected(child) or self.has_content(child.pk) for child in self.children[entry_id])
 
     def last(self, entry_id):
         """The last finished stocktake of everything in a place, or None.
@@ -73,7 +74,7 @@ class PlaceChecks:
         If a place only consists of areas and shelves that were checked one by one, it is the oldest of theirs.
         """
         found = self._including(self.finished, entry_id)
-        parts = [child for child in self.children[entry_id] if _is_expected(child) or self.has_content(child.pk)]
+        parts = [child for child in self.children[entry_id] if is_expected(child) or self.has_content(child.pk)]
         if parts and all(part.type not in CHECKED_TYPES for part in parts):
             of_parts = [self.last(part.pk) for part in parts]
             if all(of_parts):
@@ -81,8 +82,8 @@ class PlaceChecks:
         return max(found, key=lambda stocktake: stocktake.finished_at, default=None)
 
 
-def _is_expected(entry):
-    return entry.type == "box" or (entry.type == "article" and entry.quantity > 0)
+def is_expected(entry):
+    return entry.is_present and (entry.type == "box" or (entry.type == "article" and entry.quantity > 0))
 
 # endregion One entry
 
@@ -107,7 +108,7 @@ def _find(user, inventories, value):
     if value in _NOT_FOR:
         since = timezone.now() - timedelta(days=_NOT_FOR[value])
         found = {entry for entry, at in found.items() if at >= since}
-    entries = InventoryEntry.objects.filter(inventory__in=inventories, type__in=CHECKED_TYPES)
+    entries = InventoryEntry.with_archived.filter(inventory__in=inventories, type__in=CHECKED_TYPES)
     return {
         pk for pk, type_, quantity in entries.values_list("pk", "type", "quantity")
         if pk not in found and (type_ == "box" or quantity > 0)

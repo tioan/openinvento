@@ -9,6 +9,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from account_auth.roles import may
+from inventory.lifecycle import visible
 from inventory.models import SERIAL_NUMBER_MAX_LENGTH
 from modules.costs import Basis
 from modules.public_filters import PublicFilters
@@ -92,8 +93,8 @@ class StockMode(models.TextChoices):
 
 class OfferQuerySet(models.QuerySet):
     def current(self):
-        """Without the offers of articles that were moved to another inventory."""
-        return self.filter(entry__inventory_id=F("inventory_id"))
+        """Without the offers of articles that were moved to another inventory, archived or deleted."""
+        return self.filter(visible("entry__"), entry__inventory_id=F("inventory_id"))
 
 
 class Offer(models.Model):
@@ -298,7 +299,7 @@ class Sale(SavedCost):
     def can_restore(self):
         """Whether an article is still there, in the same inventory, to get its pieces back."""
         entries = [self.entry] if self.kit_id is None else [item.entry for item in self.items.all()]
-        return any(entry is not None and entry.inventory_id == self.inventory_id for entry in entries)
+        return any(entry is not None and entry.is_in(self.inventory_id) for entry in entries)
 
     def __str__(self):
         return f"{self.quantity} x {self.entry_name}"

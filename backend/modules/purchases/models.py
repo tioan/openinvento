@@ -168,7 +168,7 @@ class PurchaseLine(models.Model):
     @property
     def current_entry(self):
         """The article, or None if it is deleted or in another inventory, where other people decide who sees it."""
-        if self.entry is not None and self.entry.inventory_id == self.purchase.inventory_id:
+        if self.entry is not None and self.entry.is_in(self.purchase.inventory_id):
             return self.entry
         return None
 
@@ -301,7 +301,7 @@ class Disposal(models.Model):
     @property
     def current_entry(self):
         """The article, or None if it is deleted or in another inventory."""
-        if self.entry is not None and self.entry.inventory_id == self.inventory_id:
+        if self.entry is not None and self.entry.is_in(self.inventory_id):
             return self.entry
         return None
 

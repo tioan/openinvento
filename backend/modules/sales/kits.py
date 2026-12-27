@@ -68,7 +68,7 @@ def kit_lines(items, entries):
 def kit_stock(offer, lines):
     """How many kits its articles allow."""
     if not lines or offer.ended_at or any(
-        line.entry.type != "article" or line.entry.inventory_id != offer.inventory_id for line in lines
+        line.entry.type != "article" or line.entry.inventory_id != offer.inventory_id or not line.entry.is_present for line in lines
     ):
         return KitStock()
     return KitStock(

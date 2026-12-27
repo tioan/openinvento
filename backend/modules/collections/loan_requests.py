@@ -25,6 +25,7 @@ from rest_framework.response import Response
 from account_auth.role_views import publishing_action
 from account_auth.roles import members_who_may
 from account_auth.services import notify_users
+from inventory.present import RecordedEntryField
 from modules import lending
 from modules.visitor_requests import (
     AcceptSerializer,
@@ -329,6 +330,7 @@ class RequestStatusSerializer(SingleItemMixin, serializers.ModelSerializer):
 
 
 class LoanRequestItemSerializer(serializers.ModelSerializer):
+    entry = RecordedEntryField()
     state = serializers.CharField()
     can_accept = serializers.BooleanField()
     free_pieces = serializers.IntegerField()
@@ -389,7 +391,8 @@ def is_bookable(loan_request, item):
     """Whether the entry or kit is still in the collection's inventory, its period not over, and a module there that lends."""
     target = item.entry if item.kit_id is None else item.kit
     in_inventory = target is not None and target.inventory_id == loan_request.collection.inventory_id
-    return in_inventory and not item.is_over() and lending.can_book()
+    is_there = in_inventory and (item.kit_id is not None or target.is_present)
+    return is_there and not item.is_over() and lending.can_book()
 
 
 class LoanRequestActions:

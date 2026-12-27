@@ -12,6 +12,7 @@ from fractions import Fraction
 from django.db.models import Count, F, Sum
 from django.db.models.functions import Coalesce
 
+from inventory.lifecycle import visible
 from inventory.models import InventoryEntry
 from inventory.pieces import serial_numbers_in_stock
 from modules.costs import Basis
@@ -239,7 +240,8 @@ class _Details:
             .values("line").annotate(pieces=Count("pk")).values_list("line", "pieces")
         )
         lines = (
-            PurchaseLine.objects.filter(purchase__inventory=inventory, purchase__cancelled_at=None, entry__inventory=inventory)
+            PurchaseLine.objects
+            .filter(visible("entry__"), purchase__inventory=inventory, purchase__cancelled_at=None, entry__inventory=inventory)
             .annotate(returned=Coalesce(Sum("returns__quantity"), 0)).filter(returned__lt=F("quantity"))
             .order_by(F("purchase__purchased_on").desc(nulls_last=True), "-purchase__created_at", "purchase", "position")
         )

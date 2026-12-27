@@ -7,6 +7,7 @@ from datetime import date
 from django.db.models import F, Sum
 from django.utils import timezone
 
+from inventory.lifecycle import visible
 from inventory.models import Piece
 from modules import lending
 from modules.entry_uses import EntryUse
@@ -18,7 +19,7 @@ def held_for_buyers(entry_ids):
     """Answers modules/holds.py. In another inventory, neither the offer of an article nor what is held of it counts."""
     single = Hold.objects.filter(offer__in=Offer.objects.current().filter(entry__in=entry_ids))
     held = dict(single.order_by().values_list("offer").annotate(Sum("quantity")))
-    in_kits = HoldItem.objects.filter(entry__in=entry_ids, hold__kit_offer__inventory=F("entry__inventory"))
+    in_kits = HoldItem.objects.filter(visible("entry__"), entry__in=entry_ids, hold__kit_offer__inventory=F("entry__inventory"))
     for pk, pieces in in_kits.order_by().values_list("entry").annotate(pieces=Sum(F("quantity") * F("hold__quantity"))):
         held[pk] = held.get(pk, 0) + pieces
     return {pk: pieces for pk, pieces in held.items() if pieces}

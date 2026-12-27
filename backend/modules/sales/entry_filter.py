@@ -1,5 +1,6 @@
 from django.db.models import F
 
+from inventory.lifecycle import visible
 from inventory.models import InventoryEntry
 from modules.entry_filters import EntryFilter
 
@@ -9,8 +10,8 @@ from .models import Hold, HoldItem, Offer
 
 def _held(inventories):
     # Without what was moved to another inventory, where the hold doesn't count.
-    own = Hold.objects.filter(offer__entry__inventory__in=inventories, offer__inventory=F("offer__entry__inventory"))
-    in_kits = HoldItem.objects.filter(entry__inventory__in=inventories, hold__kit_offer__inventory=F("entry__inventory"))
+    own = Hold.objects.filter(visible("offer__entry__"), offer__entry__inventory__in=inventories, offer__inventory=F("offer__entry__inventory"))
+    in_kits = HoldItem.objects.filter(visible("entry__"), entry__inventory__in=inventories, hold__kit_offer__inventory=F("entry__inventory"))
     return {*own.values_list("offer", flat=True), *in_kits.values_list("entry", flat=True)}
 
 
@@ -26,7 +27,7 @@ def _find(user, inventories, value):
         offered |= set(kits_by_entry(kit for kit in listed_kits(inventory.pk) if kit.is_offered()))
     if value == "offered":
         return offered
-    articles = InventoryEntry.objects.filter(inventory__in=inventories, type="article")
+    articles = InventoryEntry.with_archived.filter(inventory__in=inventories, type="article")
     return set(articles.values_list("pk", flat=True)) - offered
 
 
