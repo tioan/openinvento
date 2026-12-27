@@ -3,7 +3,7 @@ import re
 from rest_framework import serializers
 
 from inventory.models import Inventory
-from openinvento.api_errors import ApiError, api_error
+from openinvento.api_errors import ApiError, api_error, invalid_parameter
 from openinvento.changed_fields import ChangedFieldsMixin
 
 from .addresses import is_allowed
@@ -59,6 +59,15 @@ class NewJobSerializer(serializers.Serializer):
     printer = serializers.UUIDField()
     inventory = serializers.UUIDField()
     copies = serializers.IntegerField(min_value=1, max_value=MAX_COPIES, default=1)
+    # Instead of entries: the free codes of a batch, from ``after`` on (inventory/label_batches.py).
+    batch = serializers.UUIDField(required=False)
+    after = serializers.IntegerField(min_value=0, required=False)
+
+    def validate(self, attrs):
+        if "batch" in attrs and attrs["copies"] != 1:
+            # Two labels with the same code would end up on two things.
+            raise invalid_parameter("copies", max_items=1)
+        return attrs
 
 
 class RepeatSerializer(serializers.Serializer):
