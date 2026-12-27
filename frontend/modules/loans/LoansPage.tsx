@@ -4,6 +4,7 @@ import { Link } from "react-router"
 import { ArchiveIcon, CalendarDaysIcon, PackageIcon, HandCoinsIcon, ListChecksIcon, MessageSquarePlusIcon, RotateCcwIcon } from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import SwitchField from "@/components/visitor-requests/SwitchField"
@@ -259,9 +260,9 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   return (
     <BaseScreen title={t("loans.title")} actions={
       <div className="flex flex-wrap gap-2">
-        <Link to="/app/loans/kits" className={buttonVariants({ variant: "outline" })}><PackageIcon />{t("loans.kits.title")}</Link>
-        {isAdmin && <Link to="/app/loans/checklists" className={buttonVariants({ variant: "outline" })}><ListChecksIcon />{t("loans.checklists.title")}</Link>}
-        <Link to="/app/loans/calendar" className={buttonVariants({ variant: "outline" })}><CalendarDaysIcon />{t("loans.calendar.title")}</Link>
+        <Link to="/app/loans/kits" className={cn(buttonVariants({ variant: "outline" }))}><PackageIcon />{t("loans.kits.title")}</Link>
+        {isAdmin && <Link to="/app/loans/checklists" className={cn(buttonVariants({ variant: "outline" }))}><ListChecksIcon />{t("loans.checklists.title")}</Link>}
+        <Link to="/app/loans/calendar" className={cn(buttonVariants({ variant: "outline" }))}><CalendarDaysIcon />{t("loans.calendar.title")}</Link>
       </div>
     }>
       <div className="mx-auto flex w-full flex-col gap-8">

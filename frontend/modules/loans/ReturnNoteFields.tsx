@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { ImagePlusIcon, XIcon } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Textarea } from "@/components/ui/textarea"
 import { getMediaUrl } from "@/utils/api/base"
 
@@ -76,7 +77,7 @@ export default function ReturnNoteFields({ name, draft, disabled, onChange, onRe
         {free > 0 && (
           <>
             <input id={id} type="file" accept="image/jpeg,image/png" multiple disabled={disabled || reading} className="peer sr-only!" onChange={(event) => void handleFiles(event)} />
-            <label htmlFor={id} className={buttonVariants({ variant: "outline", className: "min-h-11 cursor-pointer peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-disabled:pointer-events-none peer-disabled:opacity-50" })}>
+            <label htmlFor={id} className={cn(buttonVariants({ variant: "outline" }), "min-h-11 cursor-pointer peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-disabled:pointer-events-none peer-disabled:opacity-50")}>
               <ImagePlusIcon />{t("loans.returnNote.addPhotos")}
             </label>
           </>

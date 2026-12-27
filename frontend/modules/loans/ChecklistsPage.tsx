@@ -4,6 +4,7 @@ import { Link } from "react-router"
 import { ArrowLeftIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -23,7 +24,7 @@ export default function ChecklistsPage() {
     <BaseScreen
       title={t("loans.checklists.title")}
       description={t("loans.checklists.description")}
-      actions={<Link to="/app/loans" className={buttonVariants({ variant: "outline" })}><ArrowLeftIcon />{t("loans.title")}</Link>}
+      actions={<Link to="/app/loans" className={cn(buttonVariants({ variant: "outline" }))}><ArrowLeftIcon />{t("loans.title")}</Link>}
     >
       {selectedInventoryUuid && <InventoryChecklists key={selectedInventoryUuid} inventory={selectedInventoryUuid} />}
     </BaseScreen>

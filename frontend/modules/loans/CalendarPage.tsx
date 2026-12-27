@@ -28,7 +28,7 @@ export default function CalendarPage() {
     <BaseScreen
       title={t("loans.calendar.title")}
       description={t("loans.calendar.description")}
-      actions={<Link to="/app/loans" className={buttonVariants({ variant: "outline" })}><ArrowLeftIcon />{t("loans.title")}</Link>}
+      actions={<Link to="/app/loans" className={cn(buttonVariants({ variant: "outline" }))}><ArrowLeftIcon />{t("loans.title")}</Link>}
     >
       {selectedInventoryUuid && <InventoryCalendar key={selectedInventoryUuid} inventory={selectedInventoryUuid} />}
     </BaseScreen>
