@@ -117,6 +117,23 @@ class DeletingTests(TrashTestCase):
         self.assertEqual(self.exist(self.nails, self.box, self.screws), [False] * 3)
         self.assertEqual(self.content()["count"], 0)
 
+    def test_keeping_the_contents_also_keeps_what_of_them_is_in_the_trash(self):
+        self.delete(self.screws)
+        address = f"/api/entries/{self.box.pk}/?permanently=true"
+        self.assertEqual(self.client.delete(address).status_code, 204)
+        self.assertEqual((self.exist(self.box, self.screws), self.parents(self.screws)), ([False, True], [self.garage]))
+        case = self.make("Case", "box", self.garage)
+        pins = self.make("Pins", "article", case)
+        self.delete(pins)
+        self.delete(case, permanently=True, keep_box_contents=True)
+        self.assertEqual((self.exist(case, pins), self.parents(pins)), ([False, True], [self.garage]))
+        # Unless the box goes with the area around it.
+        inner = self.make("Inner", "box", self.garage)
+        lost = self.make("Lost", "article", inner)
+        self.delete(lost)
+        self.delete(self.garage, inner, permanently=True, keep_box_contents=True)
+        self.assertEqual(self.exist(self.garage, inner, lost), [False] * 3)
+
     def test_archived_contents_are_counted_and_go_along(self):
         self.set("lost", self.screws)
         body = {"entries": [str(self.box.pk)], "check_only": True}
@@ -287,8 +304,10 @@ class RemovingTests(TrashTestCase):
         self.delete(self.nails)
         self.run_job(days=40, last=None)
         self.run_job(days=40, last=3)
-        # A restart on the same day.
-        self.run_job(days=40, last=0)
+        # Restarts, and midnight a few minutes after the backup was restored.
+        for days in (40, 40.01, 40.8):
+            with self.days_later(days):
+                trash.remove_overdue()
         self.assertEqual(self.exist(self.nails), [True])
         with self.days_later(41):
             trash.remove_overdue()

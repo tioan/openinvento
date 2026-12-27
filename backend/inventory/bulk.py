@@ -13,7 +13,13 @@ from django.utils import timezone
 
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
-from .deleting import delete_entries, locked_with_contents, uses_by_name, with_contents
+from .deleting import (
+    delete_entries,
+    locked_with_contents,
+    move_deleted_up,
+    uses_by_name,
+    with_contents,
+)
 from .entry_events import track_many
 from .lifecycle import ARCHIVED_STATUSES
 from .models import (
@@ -312,6 +318,14 @@ def _moving_up(entries, going):
     return staying
 
 
+def _keep_deleted_contents(entries, going, keeping):
+    """What is in the trash stays there if the place it was in keeps its contents, and isn't itself in one that doesn't."""
+    parents = parents_of_all(_inventory_of(entries))
+    with_all = with_contents(pk for pk, entry in entries.items() if entry.type not in keeping)
+    for pk in entries.keys() - with_all:
+        move_deleted_up(pk, next((above for above in places_above(pk, parents) if above not in going), None))
+
+
 def _all_allowed(staying):
     """Whether everything that moves up can be where it ends up. At the top level only areas and articles can."""
     types = dict(InventoryEntry.with_archived.filter(pk__in=[place for place in staying if place]).values_list("pk", "type"))
@@ -360,6 +374,8 @@ def delete(
             for place, moving in staying.items():
                 pks = [pk for pk, _ in moving]
                 InventoryEntry.with_archived.filter(pk__in=pks).update(parent=place, updated_at=timezone.now())
+        if permanently and keeping:
+            _keep_deleted_contents(entries, going, keeping)
         delete_entries(going, include_busy=include_busy, permanently=permanently)
     return {"changed": len(going), "unchanged": 0, "moved": len(moved)}
 

@@ -31,6 +31,8 @@ logger = logging.getLogger(__name__)
 _CLEARED = {"trashed_at": None, "trashed_by": None, "trash_root": None}
 # If the job didn't run for longer than this, the database may be a restored backup, and somebody should look first.
 _PAUSE = timedelta(days=2)
+# The job runs at midnight and whenever the server starts. Less than a day, because of daylight saving time.
+_DAY = timedelta(hours=20)
 
 
 @dataclass
@@ -210,13 +212,17 @@ def overdue(found, days, now=None):
 def remove_overdue():
     """Daily job. It also runs whenever the server starts, but removes something only once a day.
 
-    After a longer pause, for example with a restored backup, it removes nothing until the next day.
+    After a longer pause, for example with a restored backup, it removes nothing for almost a day at least.
     """
-    now, settings = timezone.now(), InstanceSettings.get_solo()
-    last, settings.trash_checked_at = settings.trash_checked_at, now
-    settings.save(update_fields=["trash_checked_at"])
     free_from_hidden()
-    if last is None or now - last > _PAUSE or timezone.localdate(last) == timezone.localdate(now):
+    now, settings = timezone.now(), InstanceSettings.get_solo()
+    last = settings.trash_checked_at
+    if last is not None and now - last < _DAY:
+        # Keeps the time, so that restarting the server again and again doesn't put it off for ever.
+        return
+    settings.trash_checked_at = now
+    settings.save(update_fields=["trash_checked_at"])
+    if last is None or now - last > _PAUSE:
         return
     inventories = Inventory.objects.filter(
         pk__in=InventoryEntry.everything.filter(trashed_at__isnull=False).order_by().values("inventory"),

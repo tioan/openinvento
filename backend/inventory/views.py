@@ -70,7 +70,7 @@ from .code_utils import (
     scan_base_url,
 )
 from .contents_list import CONTAINER_TYPES, PAGE_SIZES, generate_contents_pdf
-from .deleting import delete_entries, delete_inventory
+from .deleting import delete_entries, delete_inventory, move_deleted_up
 from .duplicate import duplicate_entries, preview_copies
 from .entry_columns import column_values, csv_response, is_column, sort_by_column
 from .entry_events import (
@@ -568,6 +568,8 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
         instance = self.get_object()
         if instance.type in ("area", "box") and not query_flag(request, "delete_contents", instance.type == "area"):
             self._move_contents_up(instance)
+            if query_flag(request, "permanently"):
+                move_deleted_up(instance.pk, instance.parent_id)
         with entry_changes_by(request.user):
             delete_entries(
                 [instance.pk], include_busy=query_flag(request, "include_busy"), permanently=query_flag(request, "permanently"),

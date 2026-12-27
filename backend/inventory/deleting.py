@@ -90,6 +90,11 @@ def leave_deleted_behind(entry_ids):
     InventoryEntry.everything.filter(parent__in=entry_ids, trashed_at__isnull=False).update(parent=None)
 
 
+def move_deleted_up(place_id, parent_id):
+    """Before a place is removed at once that keeps its contents: what of them is in the trash stays there."""
+    InventoryEntry.everything.filter(parent=place_id, trashed_at__isnull=False).update(parent=parent_id)
+
+
 @contextmanager
 def locked_with_contents(entry_ids):
     """The ids of the entries and of everything in them, while nobody else can change those entries."""
