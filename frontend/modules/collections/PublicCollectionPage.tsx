@@ -122,7 +122,12 @@ function PublicCollectionView({ token }: { token: string }) {
 
   /** What is chosen is part of the address. The request that is put together stays. */
   function changeAddress(change: (params: URLSearchParams) => void, replace = false) {
-    setSearchParams((before) => { change(before); return before }, { preventScrollReset: true, replace })
+    // From the address as it is, not as last rendered: right after "reset", typing would bring back what was reset.
+    setSearchParams(() => {
+      const params = new URLSearchParams(window.location.search)
+      change(params)
+      return params
+    }, { preventScrollReset: true, replace })
     setShown(STEP)
     setRowsShown(ROW_STEP)
   }
