@@ -1,7 +1,9 @@
 import { useState, type MouseEvent } from "react"
 import { Archive, Box, DoorOpen, type LucideIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import { EntityContextMenu } from "./entity-context-menu"
 import { EntryPhotoViewer } from "./entry-photo-viewer"
+import { EntryStatusDialog } from "./entry-status"
 import { getArticleIcon } from "@/utils/article-icons"
 import CardPhoto from "@/components/card-photo"
 import { getSmallPhotoUrl } from "@/utils/api/base"
@@ -11,17 +13,35 @@ import { SelectionCheckbox } from "@/components/bulk/SelectionCheckbox"
 import { useCardSelection, useSelectionStart } from "@/hooks/use-entry-selection"
 import { useAccess } from "@/hooks/use-can"
 import type { EntryType } from "@/slots/slot-manager"
+import type { EntryStatus } from "@/utils/entry-status"
 
 type PlaceCardProps = Omit<CardProps, "icon"> & { image?: string | null }
-type CardProps = { uuid?: string; name: string; subtitle?: string | null; icon: LucideIcon; onOpen?: () => void; onRename?: () => void; onDelete?: () => void; badge?: string; viewMode?: InventoryViewMode; tags?: Tag[]; showTags?: boolean }
+type CardProps = { uuid?: string; name: string; subtitle?: string | null; icon: LucideIcon; onOpen?: () => void; onRename?: () => void; onDelete?: () => void; badge?: string; status?: EntryStatus; viewMode?: InventoryViewMode; tags?: Tag[]; showTags?: boolean }
 
 type EntityCardProps = CardProps & { type: EntryType; image?: string | null }
+type ShownCardProps = Omit<EntityCardProps, "status"> & { onStatus?: () => void }
 
 /** The menu has only what the role allows. Lists with such a menu show entries of the selected inventory. */
-function EntityCard({ onRename, onDelete, ...props }: EntityCardProps) {
+function EntityCard({ onRename, onDelete, status = "active", badge, subtitle, ...props }: EntityCardProps) {
+  const { t } = useTranslation()
   const can = useAccess()
+  const [statusOpen, setStatusOpen] = useState(false)
+  const statusName = status !== "active" && t(`entryStatus.names.${status}`)
+  // The compact list has no room for a badge.
+  const isCompact = props.viewMode === "compact"
+  const join = (...texts: (string | false | null | undefined)[]) => texts.filter(Boolean).join(" · ") || undefined
   const Card = props.viewMode === "gallery" ? GalleryCard : PlainCard
-  return <Card {...props} onRename={can("edit") ? onRename : undefined} onDelete={can("delete") ? onDelete : undefined} />
+  return <>
+    <Card
+      {...props} subtitle={join(subtitle, isCompact && statusName)} badge={join(!isCompact && statusName, badge)}
+      onRename={can("edit") ? onRename : undefined} onDelete={can("delete") ? onDelete : undefined}
+      onStatus={onRename && props.uuid && can("edit") ? () => setStatusOpen(true) : undefined}
+    />
+    {/* A card can be dragged, and React passes the events of the dialog on to it. */}
+    {statusOpen && props.uuid && <div className="contents" onPointerDown={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+      <EntryStatusDialog entry={props.uuid} onClose={() => setStatusOpen(false)} />
+    </div>}
+  </>
 }
 
 /** With the shift key, the browser would select the text up to here. */
@@ -30,7 +50,7 @@ function keepText(event: MouseEvent) {
 }
 
 /** Mostly photo. A click opens the entry, one with the shift key or the menu shows its photos. */
-function GalleryCard({ uuid, type, name, subtitle, icon: Icon, onOpen, onRename, onDelete, badge, image, tags = [], showTags = false }: EntityCardProps) {
+function GalleryCard({ uuid, type, name, subtitle, icon: Icon, onOpen, onRename, onStatus, onDelete, badge, image, tags = [], showTags = false }: ShownCardProps) {
   const [photosOpen, setPhotosOpen] = useState(false)
   const imageUrl = getSmallPhotoUrl(image)
   // While entries are being selected, a click selects the entry instead of opening it.
@@ -46,7 +66,7 @@ function GalleryCard({ uuid, type, name, subtitle, icon: Icon, onOpen, onRename,
 
   return (
     <>
-      <EntityContextMenu label={name} onHold={startSelection} onPhotos={showPhotos} onRename={selection ? undefined : onRename} onDelete={selection ? undefined : onDelete}>
+      <EntityContextMenu label={name} onHold={startSelection} onPhotos={showPhotos} onRename={selection ? undefined : onRename} onStatus={selection ? undefined : onStatus} onDelete={selection ? undefined : onDelete}>
         <article onClick={click} onMouseDown={keepText} className={`${selection?.selected ? "ring-2 ring-primary " : ""}group relative cursor-pointer overflow-hidden rounded-2xl border bg-card transition hover:border-foreground/20`}>
           {selection && <SelectionCheckbox selection={selection} name={name} className="absolute top-3 right-3 z-10" />}
           <div className="grid aspect-square place-items-center bg-primary/10 text-primary">
@@ -65,7 +85,7 @@ function GalleryCard({ uuid, type, name, subtitle, icon: Icon, onOpen, onRename,
   )
 }
 
-function PlainCard({ uuid, type, name, subtitle = null, icon: Icon, onOpen, onRename, onDelete, badge, image, viewMode = "grid", tags = [], showTags = false }: EntityCardProps) {
+function PlainCard({ uuid, type, name, subtitle = null, icon: Icon, onOpen, onRename, onStatus, onDelete, badge, image, viewMode = "grid", tags = [], showTags = false }: ShownCardProps) {
   const imageUrl = getSmallPhotoUrl(image)
   const compact = viewMode === "compact"
   const list = viewMode !== "grid"
@@ -74,7 +94,7 @@ function PlainCard({ uuid, type, name, subtitle = null, icon: Icon, onOpen, onRe
   const startSelection = useSelectionStart(uuid, type)
 
   return (
-    <EntityContextMenu label={name} onHold={startSelection} onRename={selection ? undefined : onRename} onDelete={selection ? undefined : onDelete}>
+    <EntityContextMenu label={name} onHold={startSelection} onRename={selection ? undefined : onRename} onStatus={selection ? undefined : onStatus} onDelete={selection ? undefined : onDelete}>
       <article onClick={selection ? (event) => selection.toggle(event.shiftKey) : onOpen} onMouseDown={selection ? keepText : undefined} className={`${selection?.selected ? "ring-2 ring-primary " : ""}group relative cursor-pointer transition ${compact ? "flex min-h-12 items-center gap-3 border-b px-2 py-2 last:border-b-0 hover:bg-muted/50" : list ? "flex min-h-16 items-center gap-3 rounded-2xl border bg-card p-3 hover:border-foreground/20" : "min-h-32 rounded-2xl border bg-card p-4 hover:border-foreground/20"}`}>
         <div className={list ? "flex shrink-0 items-center" : "mb-5 flex items-start justify-between"}>
           <span className={`grid place-items-center overflow-hidden bg-primary/10 text-primary ${compact ? "size-8 rounded-lg" : "size-10 rounded-xl"}`}>

@@ -8,6 +8,7 @@ import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger }
 import { useCardSelection, useIsSelecting } from "@/hooks/use-entry-selection"
 import { COLUMNS } from "@/hooks/use-table-columns"
 import type { SearchFilters, SearchResult } from "@/utils/api/inventory"
+import { dayText } from "@/utils/entry-status"
 import { fieldValueText } from "@/utils/field-values"
 import { getCategoryLabel, getFieldLabel } from "@/utils/i18n-labels"
 
@@ -44,6 +45,8 @@ export function EntryTable({ entries, columns, fields, sort, onSort, onOpen }: T
     if (typeof value === "boolean") return t(value ? "search.more.yes" : "search.more.no")
     if (Array.isArray(value)) return value.join(", ")
     if (column === "type") return t(`search.types.${String(value)}`)
+    if (column === "status") return t(`entryStatus.names.${String(value)}`)
+    if (column === "status_on") return dayText(String(value), i18n.language)
     if (column === "category") return getCategoryLabel(String(value))
     if (column === "created" || column === "updated") return new Date(String(value)).toLocaleDateString(i18n.language)
     if (column.startsWith("field.")) return fieldValueText(value, t, i18n.language)
@@ -86,11 +89,13 @@ export function EntryTable({ entries, columns, fields, sort, onSort, onOpen }: T
 
 /** While entries are being selected, a click anywhere in the row selects the entry. */
 function EntryRow({ entry, onOpen, children }: { entry: SearchResult; onOpen: (entry: SearchResult) => void; children: ReactNode }) {
+  const { t } = useTranslation()
   const selection = useCardSelection(entry.uuid, entry.type)
+  const status = entry.status !== "active" && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal">{t(`entryStatus.names.${entry.status}`)}</span>
   if (!selection) return (
     <tr className="hover:bg-muted/50">
       <th scope="row" className="min-w-40 px-3 py-2 font-medium">
-        <button type="button" className="text-left hover:underline" onClick={() => onOpen(entry)}>{entry.name}</button>
+        <button type="button" className="text-left hover:underline" onClick={() => onOpen(entry)}>{entry.name}</button>{status}
       </th>
       {children}
     </tr>
@@ -101,7 +106,7 @@ function EntryRow({ entry, onOpen, children }: { entry: SearchResult; onOpen: (e
       onMouseDown={(event) => { if (event.shiftKey) event.preventDefault() }} onClick={(event) => selection.toggle(event.shiftKey)}
     >
       <td className="pl-3"><SelectionCheckbox selection={selection} name={entry.name} className="block" /></td>
-      <th scope="row" className="min-w-40 px-3 py-2 font-medium">{entry.name}</th>
+      <th scope="row" className="min-w-40 px-3 py-2 font-medium">{entry.name}{status}</th>
       {children}
     </tr>
   )

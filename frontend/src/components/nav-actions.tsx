@@ -1,11 +1,12 @@
 import * as React from "react"
 import { useLocation, useNavigate } from "react-router"
-import { BellDotIcon, BellIcon, MoreHorizontalIcon, PencilIcon, QrCodeIcon, StarIcon, StarOffIcon, Trash2Icon } from "lucide-react"
+import { ArchiveIcon, BellDotIcon, BellIcon, MoreHorizontalIcon, PencilIcon, QrCodeIcon, StarIcon, StarOffIcon, Trash2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { AreaDialog } from "@/components/inventory/area-dialog"
 import { DeleteAreaDialog } from "@/components/inventory/delete-area-dialog"
+import { EntryStatusDialog } from "@/components/inventory/entry-status"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { inventoryApi, setSelectedInventory, type Area, type Box, type Shelf } from "@/utils/api/inventory"
 import { isFavorite, toggleFavorite, type Favorite } from "@/utils/favorites"
@@ -34,6 +35,7 @@ export function NavActions() {
   const [identifierOpen, setIdentifierOpen] = React.useState(false)
   const [editedArea, setEditedArea] = React.useState<{ area: Area; areas: Area[] } | null>(null)
   const [areaPendingDeletion, setAreaPendingDeletion] = React.useState<PageEntity | null>(null)
+  const [statusEntry, setStatusEntry] = React.useState<string | null>(null)
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState("")
@@ -226,12 +228,16 @@ export function NavActions() {
             {canEdit && entity.kind === "areas" && <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setIdentifierOpen(true) }}>
               <QrCodeIcon /> {t("navActions.editIdentifier")}
             </Button>}
+            {canEdit && <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setStatusEntry(entity.uuid) }}>
+              <ArchiveIcon /> {t("entryStatus.change")}
+            </Button>}
             {canDelete && <Button variant="ghost" className="justify-start text-destructive hover:text-destructive" onClick={() => { setMenuOpen(false); if (entity.kind === "areas") setAreaPendingDeletion(entity); else void remove() }}>
               <Trash2Icon /> {t("navActions.delete")}
             </Button>}
           </div> : <p className="px-2 py-1 text-base text-muted-foreground md:text-sm">{t("navActions.noActions")}</p>}
         </PopoverContent>
       </Popover>
+      {statusEntry && <EntryStatusDialog entry={statusEntry} onClose={() => setStatusEntry(null)} />}
       <AreaDialog target={editedArea} areas={editedArea?.areas ?? []} onClose={() => setEditedArea(null)} onSaved={() => window.location.reload()} />
       <DeleteAreaDialog area={areaPendingDeletion} onClose={() => setAreaPendingDeletion(null)}
         onDeleted={(parent) => navigate(parent ? `/app/areas/${parent}` : "/app/areas", { replace: true })} />

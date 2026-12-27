@@ -1,7 +1,7 @@
 import { useState } from "react"
 
 // Columns of the search API that aren't category fields. The name is always the first one.
-export const COLUMNS = ["type", "location", "category", "quantity", "tags", "identifier", "label_code", "barcodes", "description", "inventory", "created", "updated"] as const
+export const COLUMNS = ["type", "location", "category", "quantity", "tags", "identifier", "label_code", "barcodes", "description", "inventory", "created", "updated", "status", "status_on", "status_note"] as const
 
 const STORAGE_KEY = "openinvento:search-table-columns"
 const DEFAULT = ["type", "location", "category", "quantity", "tags"]

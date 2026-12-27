@@ -5,14 +5,10 @@ import { SearchableOptionPicker } from "@/components/inventory/searchable-option
 import { useLoaded } from "@/hooks/use-loaded"
 import type { ListActionProps } from "@/slots/slot-manager"
 import { bulkApi } from "@/utils/api/bulk"
-import { inventoryApi } from "@/utils/api/inventory"
 import { BulkDialog } from "./BulkDialog"
-import { placeOptions, type Place } from "./places"
+import { loadPlaces, placeOptions } from "./places"
 
 const NO_PLACE = "none"
-
-const loadPlaces = async (): Promise<Place[]> =>
-  (await Promise.all([inventoryApi.listAreas(), inventoryApi.listShelves(), inventoryApi.listBoxes()])).flat()
 
 /** Moves the selected entries to one place. What is in a selected box or shelf stays in it. */
 export function MoveDialog({ entries, onClose, onDeselect }: ListActionProps) {

@@ -17,6 +17,7 @@ type Props = {
   inventory: string
   inventories: Inventory[]
   types: SearchChoice[]
+  statuses: SearchChoice[]
   onChange: (update: (params: URLSearchParams) => void) => void
 }
 
@@ -35,7 +36,7 @@ type RangeFilter = {
 const SELECT = "h-8 w-full min-w-0 rounded-lg border bg-background px-2 text-sm"
 
 /** The filters without counts: type, place, stock, photo, attachments, dates, fields and those of modules. */
-export default function MoreFilters({ params, inventory, inventories, types, onChange }: Props) {
+export default function MoreFilters({ params, inventory, inventories, types, statuses, onChange }: Props) {
   const { t } = useTranslation()
   const { filters, error } = useSearchFilters(inventory)
   // Filters that were added but have no value yet, so they aren't in the address.
@@ -59,9 +60,23 @@ export default function MoreFilters({ params, inventory, inventories, types, onC
       )}
     </Labeled>
   )
+  const several = (name: string, label: string, choices: SearchChoice[], textOf: (key: string) => string) => {
+    const chosen = params.getAll(name)
+    return (
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
+        {choices.map(({ key, count }) => (
+          <Button
+            key={key} type="button" size="sm" variant={chosen.includes(key) ? "default" : "outline"} aria-pressed={chosen.includes(key)}
+            onClick={() => set(name, chosen.includes(key) ? chosen.filter((other) => other !== key) : [...chosen, key])}
+          >
+            {textOf(key)} ({count})
+          </Button>
+        ))}
+      </div>
+    )
+  }
   const yesOrNo: [string, string][] = [["true", t("search.more.with")], ["false", t("search.more.without")]]
 
-  const kinds = params.getAll("kind")
   const chosen = moreFilters(params)
   // Two fields can have the same key in different categories. The address only has the key.
   const byKey = [...new Map(fields.map((field) => [field.key, field])).values()]
@@ -82,18 +97,9 @@ export default function MoreFilters({ params, inventory, inventories, types, onC
 
   return (
     <div className="grid gap-4 rounded-xl border p-4 text-sm">
-      {types.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("search.more.type")}>
-          {types.map(({ key, count }) => (
-            <Button
-              key={key} type="button" size="sm" variant={kinds.includes(key) ? "default" : "outline"} aria-pressed={kinds.includes(key)}
-              onClick={() => set("kind", kinds.includes(key) ? kinds.filter((other) => other !== key) : [...kinds, key])}
-            >
-              {t(`search.types.${key}`, { defaultValue: key })} ({count})
-            </Button>
-          ))}
-        </div>
-      )}
+      {types.length > 0 && several("kind", t("search.more.type"), types, (key) => t(`search.types.${key}`, { defaultValue: key }))}
+      {/* As long as everything is active, there is nothing to choose. */}
+      {statuses.some(({ key }) => key !== "active") && several("status", t("entryStatus.status"), statuses, (key) => t(`entryStatus.names.${key}`, { defaultValue: key }))}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {choice("within", t("search.more.area"), getAreaOptions(areas).map(({ area, label }) => [
           area.uuid,

@@ -51,7 +51,11 @@
     "contentsCannotBeKept": "Der Inhalt kann nicht behalten werden: Regale und Kisten können nicht auf der obersten Ebene stehen.",
     "entriesInUse": "Davon ist noch etwas in Gebrauch. Es wurde nichts gelöscht.",
     "entriesIdentifierTaken": "Im neuen Inventar gibt es schon Einträge mit denselben Kennungen.",
-    "entriesWouldLoseValues": "Einige Werte haben im neuen Inventar keinen Platz und gingen verloren."
+    "entriesWouldLoseValues": "Einige Werte haben im neuen Inventar keinen Platz und gingen verloren.",
+    "entriesInUseCantArchive": "Davon ist noch etwas in Gebrauch. Es wurde nichts geändert.",
+    "entriesPromised": "Das ist jemandem zugesagt. Sag das erst ab.",
+    "entriesNeedPlace": "Der Ort dieser Einträge ist archiviert oder gelöscht. Wähle einen anderen.",
+    "entryArchived": "Das geht mit einem archivierten Eintrag nicht. Setze ihn erst auf aktiv."
   },
   "areas": {
     "areaName": "Bereichsname",
@@ -335,7 +339,8 @@
       "searchBoxesPlaceholder": "Kisten suchen...",
       "searchCategoriesPlaceholder": "Kategorien suchen...",
       "searchShelvesPlaceholder": "Regale suchen...",
-      "stockFields": "Bestandsschwellenwerte"
+      "stockFields": "Bestandsschwellenwerte",
+      "moreActions": "Mehr zu diesem Artikel"
     },
     "pieces": {
       "add": "Hinzufügen",
@@ -963,7 +968,10 @@
       "quantity": "Menge",
       "stock_tracking": "Bestandsüberwachung",
       "tags": "Tags",
-      "type": "Art"
+      "type": "Art",
+      "status": "Status",
+      "status_on": "Datum des Status",
+      "status_note": "Notiz zum Status"
     },
     "filterKind": "Änderung",
     "filterPerson": "Person",
@@ -980,7 +988,8 @@
       "entry_deleted": "Gelöscht",
       "entry_moved": "Verschoben",
       "entry_quantity_changed": "Menge geändert",
-      "entry_updated": "Geändert"
+      "entry_updated": "Geändert",
+      "entry_status_changed": "Status geändert"
     },
     "lastChangedBy": "Zuletzt geändert von {{name}}, {{date}}",
     "leftInventory": "In ein anderes Inventar verschoben",
@@ -1682,7 +1691,8 @@
         "reservation_cancelled": "Jemand anderes hat deine Reservierung storniert",
         "reservation_requested": "Ein Mitglied möchte etwas ausleihen",
         "reservation_request_decided": "Deine Ausleihanfrage wurde beantwortet",
-        "loan_handed_out": "Dir wurde etwas ausgegeben"
+        "loan_handed_out": "Dir wurde etwas ausgegeben",
+        "entry_status_changed": "Status geändert"
       },
       "kindsTitle": "Was du hier bekommst",
       "lastFailed": "Die letzte Benachrichtigung konnte nicht gesendet werden: {{error}}",
@@ -3070,7 +3080,10 @@
         "quantity": "Menge",
         "tags": "Tags",
         "type": "Typ",
-        "updated": "Geändert"
+        "updated": "Geändert",
+        "status": "Status",
+        "status_on": "Status seit",
+        "status_note": "Notiz zum Status"
       },
       "export": "CSV exportieren",
       "exportHint": "Erst suchen oder filtern. Alles exportieren kannst du in den Inventareinstellungen."
@@ -3979,7 +3992,6 @@
     "saved": "Vorlage gespeichert",
     "savedText": "Neue Einträge können jetzt mit der Vorlage „{{name}}“ beginnen.",
     "manage": "Vorlagen verwalten",
-    "moreCopying": "Weitere Möglichkeiten zum Kopieren",
     "name": "Name der Vorlage",
     "type": "Für",
     "entryName": "Vorgeschlagener Name des Eintrags (optional)",
@@ -4145,5 +4157,49 @@
     "empty": "Noch nichts gescannt.",
     "remove": "{{name}} aus der Liste nehmen",
     "clear": "Liste leeren"
+  },
+  "entryStatus": {
+    "status": "Status",
+    "change": "Status ändern",
+    "choose": "Status wählen",
+    "archive": "Archivieren",
+    "setActive": "Auf aktiv setzen",
+    "description_one": "Für {{count}} Eintrag",
+    "description_other": "Für {{count}} Einträge",
+    "names": {
+      "active": "Aktiv",
+      "broken": "Defekt",
+      "lost": "Verloren",
+      "sold": "Verkauft",
+      "given_away": "Verschenkt",
+      "disposed": "Entsorgt"
+    },
+    "hints": {
+      "active": "Es ist da und taucht überall auf.",
+      "broken": "Es bleibt in allen Listen.",
+      "archived": "Archivierte Einträge sind ausgeblendet. Du findest sie über den Statusfilter der Suche oder mit einem Scan ihres Etiketts."
+    },
+    "date": "Seit",
+    "note": "Notiz",
+    "notePlaceholder": "Zum Beispiel: online, für 40 €",
+    "since": "{{status}} seit {{date}}",
+    "archivedAs": "Archiviert: {{status}}",
+    "confirm": "Trotzdem archivieren",
+    "needPlace": "Diese brauchen einen neuen Ort, weil der alte archiviert oder gelöscht ist: {{names}}",
+    "contents": {
+      "label_one": "Inhalt ({{count}} Eintrag)",
+      "label_other": "Inhalt ({{count}} Einträge)",
+      "labelBack_one": "Zusammen damit archiviert ({{count}} Eintrag)",
+      "labelBack_other": "Zusammen damit archiviert ({{count}} Einträge)",
+      "moveUp": "Eine Ebene nach oben verschieben",
+      "leave": "So lassen, wie es ist",
+      "along": "Den gleichen Status geben",
+      "onlyAlong_one": "{{count}} Eintrag darin bekommt den gleichen Status, weil er sonst nirgends sein kann.",
+      "onlyAlong_other": "{{count}} Einträge darin bekommen den gleichen Status, weil einige davon sonst nirgends sein können."
+    },
+    "archivedHere_one": "{{count}} archiviert",
+    "archivedHere_other": "{{count}} archiviert",
+    "archivedMatch_one": "{{count}} archivierter Eintrag passt auch",
+    "archivedMatch_other": "{{count}} archivierte Einträge passen auch"
   }
 }

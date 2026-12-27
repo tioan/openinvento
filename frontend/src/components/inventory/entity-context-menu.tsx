@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react"
-import { Images, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
+import { Archive, Images, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useTranslation } from "react-i18next"
 
@@ -10,6 +10,7 @@ type Props = {
   onHold?: () => void
   onPhotos?: () => void
   onRename?: () => void
+  onStatus?: () => void
   onDelete?: () => void
 }
 
@@ -17,12 +18,12 @@ type Props = {
 const HOLD_TOLERANCE = 10
 
 /** Context actions work with a right click, the button, or a 550 ms touch hold. */
-export function EntityContextMenu({ children, label, onHold, onPhotos, onRename, onDelete }: Props) {
+export function EntityContextMenu({ children, label, onHold, onPhotos, onRename, onStatus, onDelete }: Props) {
   const [open, setOpen] = useState(false)
   const hold = useRef<number | undefined>(undefined)
   const touch = useRef<{ x: number; y: number } | null>(null)
   const held = useRef(false)
-  const hasActions = onPhotos || onRename || onDelete
+  const hasActions = onPhotos || onRename || onStatus || onDelete
   const { t } = useTranslation()
 
   useEffect(() => () => window.clearTimeout(hold.current), [])
@@ -80,7 +81,7 @@ export function EntityContextMenu({ children, label, onHold, onPhotos, onRename,
       {hasActions && open && (
         <>
           <button className="fixed inset-0 z-20 cursor-default" aria-label={t("actions.closeActions")} onClick={() => setOpen(false)} />
-          <div className="absolute top-10 right-2 z-30 w-36 rounded-lg border bg-popover p-1 shadow-lg">
+          <div className="absolute top-10 right-2 z-30 w-40 rounded-lg border bg-popover p-1 shadow-lg">
             {onPhotos &&
             <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted" onClick={() => { setOpen(false); onPhotos() }}>
               <Images className="size-3.5" />
@@ -90,6 +91,11 @@ export function EntityContextMenu({ children, label, onHold, onPhotos, onRename,
             <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted" onClick={() => { setOpen(false); onRename() }}>
               <Pencil className="size-3.5" /> 
               {t("actions.rename")}
+            </button>}
+            {onStatus &&
+            <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => { setOpen(false); onStatus() }}>
+              <Archive className="size-3.5 shrink-0" />
+              {t("entryStatus.change")}
             </button>}
             {onDelete && 
             <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10" onClick={() => { setOpen(false); onDelete() }}>

@@ -8,7 +8,7 @@ export const ALL_INVENTORIES = "all"
 
 export const API_NAMES: Record<FilterParam, "manufacturer" | "category" | "tag"> = { manufacturer: "manufacturer", type: "category", tag: "tag" }
 
-const isMoreFilter = (name: string) => ["kind", "within", "place", "stock", "image", "attachment"].includes(name) || /^(field|module|created|updated|quantity)\./.test(name)
+const isMoreFilter = (name: string) => ["kind", "status", "within", "place", "stock", "image", "attachment"].includes(name) || /^(field|module|created|updated|quantity)\./.test(name)
 
 /** The names of the chosen filters that have no counts. From and to are one filter. */
 export const moreFilters = (page: URLSearchParams) =>

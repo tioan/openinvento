@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { CopyNotice } from "@/components/inventory/copy-notice"
+import { ArchivedContents, StatusNotice } from "@/components/inventory/entry-status"
 import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryFields } from "@/components/inventory/entry-fields"
@@ -141,6 +142,7 @@ export default function ShelfPage() {
           </div>
         </div>
         <CopyNotice entry={shelf} />
+        <StatusNotice entry={shelf} />
         <EntryListFilter state={listFilter} />
         <EntrySelection key={shelf.uuid} entries={[...directBoxes, ...directArticles]} matching={listFilter.found}>
         {directBoxes.length + directArticles.length === 0 ? (
@@ -150,7 +152,7 @@ export default function ShelfPage() {
             {directBoxes.map((box) => (
               <InventoryDraggable key={box.uuid} item={{ kind: "box", id: box.uuid }}>
                 <InventoryDropTarget target={{ kind: "box", id: box.uuid }}>
-                  <BoxCard uuid={box.uuid} viewMode={viewMode} name={box.name} image={box.image}
+                  <BoxCard uuid={box.uuid} viewMode={viewMode} name={box.name} image={box.image} status={box.status}
                     subtitle={getBoxSummary(t, box.uuid, shownBoxes, shownArticles)}
                     onOpen={() => navigate(`/app/boxes/${box.uuid}`)}
                     onRename={() => navigate(`/app/boxes/${box.uuid}`)}
@@ -160,7 +162,7 @@ export default function ShelfPage() {
             ))}
             {directArticles.map((article) => (
               <InventoryDraggable key={article.uuid} item={{ kind: "article", id: article.uuid }}>
-                <ArticleCard uuid={article.uuid} viewMode={viewMode} name={article.name} articleIcon={article.icon} articleImage={article.image}
+                <ArticleCard uuid={article.uuid} viewMode={viewMode} name={article.name} articleIcon={article.icon} articleImage={article.image} status={article.status}
                   subtitle={t("areas.detail.inStock", { count: article.quantity })}
                   badge={getLowStockBadge(article, t("areas.detail.lowStock"))}
                   onOpen={() => navigate(`/app/articles/${article.uuid}`)}
@@ -172,6 +174,7 @@ export default function ShelfPage() {
           </div>
         )}
         </EntrySelection>
+        <ArchivedContents place={shelf.uuid} />
         <div className="mt-8 grid gap-4">
           <EntryFields key={`fields-${shelf.uuid}`} entry={shelf.uuid} />
           <EntryPhotos key={`photos-${shelf.uuid}`} entry={shelf.uuid} name={shelf.name} main={shelf.image} onMainChange={(image) => setShelf((current) => current && { ...current, image })} />

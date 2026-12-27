@@ -1,6 +1,6 @@
 import { fetchData } from "./base"
 
-export const HISTORY_KINDS = ["entry_created", "entry_updated", "entry_moved", "entry_quantity_changed", "entry_deleted"] as const
+export const HISTORY_KINDS = ["entry_created", "entry_updated", "entry_moved", "entry_quantity_changed", "entry_status_changed", "entry_deleted"] as const
 export type HistoryKind = (typeof HISTORY_KINDS)[number]
 
 /** null before or after: there was nothing, or it belongs to another inventory. */

@@ -10,6 +10,7 @@ import { NewContainerFields } from "@/components/inventory/new-container-fields"
 import { SaveAsTemplateDialog } from "@/components/inventory/save-as-template-dialog"
 import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
 import { CopyNotice } from "@/components/inventory/copy-notice"
+import { ArchivedContents, StatusNotice } from "@/components/inventory/entry-status"
 import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
 import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
 import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
@@ -234,6 +235,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
           </div>
         </div>
         <CopyNotice entry={box} />
+        <StatusNotice entry={box} />
         <EntryListFilter state={listFilter} />
         <EntrySelection key={box.uuid} entries={[...innerBoxes, ...directArticles]} matching={listFilter.found}>
         {innerBoxes.length > 0 && (
@@ -248,6 +250,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
                       viewMode={viewMode}
                       name={innerBox.name}
                       image={innerBox.image}
+                      status={innerBox.status}
                       subtitle={getBoxSummary(t, innerBox.uuid, shownBoxes, shownArticles)}
                       onOpen={() => navigate(`/app/boxes/${innerBox.uuid}`)}
                       onRename={() => openEditor(innerBox)}
@@ -264,7 +267,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
           <div className={listClassName}>
             {directArticles.map((article) => 
             <InventoryDraggable key={article.uuid} item={{ kind: "article", id: article.uuid }}>
-                <ArticleCard uuid={article.uuid} viewMode={viewMode} name={article.name} articleIcon={article.icon} articleImage={article.image}
+                <ArticleCard uuid={article.uuid} viewMode={viewMode} name={article.name} articleIcon={article.icon} articleImage={article.image} status={article.status}
                   subtitle={t("areas.detail.inStock", { count: article.quantity })} 
                   badge={getLowStockBadge(article, t("areas.detail.lowStock"))} 
                   onOpen={() => navigate(`/app/articles/${article.uuid}`)} 
@@ -278,6 +281,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
         {innerBoxes.length === 0 && directArticles.length === 0 && (
           <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t(contents.length === 0 ? "boxes.empty" : "search.empty")}</p>
         )}
+        <ArchivedContents place={box.uuid} />
         <div className="mt-8 grid gap-4">
           <EntryFields key={`fields-${box.uuid}`} entry={box.uuid} />
           <EntryPhotos key={`photos-${box.uuid}`} entry={box.uuid} name={box.name} main={box.image} onMainChange={(image) => setBox((current) => current && { ...current, image })} />

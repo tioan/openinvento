@@ -22,6 +22,7 @@ import { useTableColumns } from "@/hooks/use-table-columns"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, setSelectedInventory, type SearchResult } from "@/utils/api/inventory"
 import { ALL_INVENTORIES, API_NAMES, isSearch, moreFilters, removeMoreFilters, searchRequest, searchView, type SearchView } from "@/utils/entry-search"
+import { ENTRY_STATUSES } from "@/utils/entry-status"
 import { openInventoryOfEntry } from "@/utils/scan-code"
 import { queryToSave } from "@/utils/saved-filters"
 
@@ -103,6 +104,7 @@ export default function SearchPage() {
       const target = await openInventoryOfEntry({
         uuid: entry.uuid, identifier: entry.identifier, name: entry.name, type: entry.type,
         inventory: { uuid: entry.inventory, name: "" }, matched_by: "identifier",
+        status: entry.status, status_on: entry.status_on, archived: entry.archived,
         // A single match is what was looked for, so the page marks it.
         serial_number: entry.serial_numbers.length === 1 ? entry.serial_numbers[0] : undefined,
       })
@@ -192,6 +194,11 @@ export default function SearchPage() {
               <SlidersHorizontalIcon />{chosenMore > 0 ? `${t("search.more.title")} (${chosenMore})` : t("search.more.title")}
             </Button>
             <p className="text-muted-foreground" role="status">{!loading && t("filteredList.found", { count: found.count })}</p>
+            {!loading && found.archived > 0 && (
+              <Button type="button" variant="link" className="h-auto p-0 whitespace-normal" onClick={() => change((params) => {
+                for (const status of ENTRY_STATUSES) params.append("status", status)
+              })}>{t("entryStatus.archivedMatch", { count: found.archived })}</Button>
+            )}
             <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
               {searches && <Button type="button" variant="outline" onClick={() => setSaving(true)}><BookmarkIcon />{t("search.saved.save")}</Button>}
               {table && <ColumnChooser columns={columns} fields={fieldColumns} onChange={setColumns} />}
@@ -208,7 +215,7 @@ export default function SearchPage() {
             </div>
           </div>
           <div id={moreId} hidden={!moreOpen}>
-            {moreOpen && inventory && <MoreFilters params={searchParams} inventory={inventory} inventories={inventories} types={found.filters.type} onChange={change} />}
+            {moreOpen && inventory && <MoreFilters params={searchParams} inventory={inventory} inventories={inventories} types={found.filters.type} statuses={found.filters.status} onChange={change} />}
           </div>
           {/* The actions work with the places, tags and fields of the open inventory. */}
           {inventory !== selectedInventoryUuid && found.count > 0 && <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -282,8 +289,8 @@ function ResultCard({ entry, view, inventoryName, onOpen }: { entry: SearchResul
     inventoryName,
   ].filter(Boolean).join(" · ")
   if (entry.type === "article") {
-    return <ArticleCard uuid={entry.uuid} viewMode={view} name={entry.name} subtitle={subtitle} articleIcon={entry.icon} articleImage={entry.image} onOpen={onOpen} />
+    return <ArticleCard uuid={entry.uuid} viewMode={view} name={entry.name} subtitle={subtitle} articleIcon={entry.icon} articleImage={entry.image} status={entry.status} onOpen={onOpen} />
   }
   const Card = { area: AreaCard, shelf: ShelfCard, box: BoxCard }[entry.type]
-  return <Card uuid={entry.uuid} viewMode={view} name={entry.name} subtitle={subtitle} onOpen={onOpen} />
+  return <Card uuid={entry.uuid} viewMode={view} name={entry.name} subtitle={subtitle} status={entry.status} onOpen={onOpen} />
 }

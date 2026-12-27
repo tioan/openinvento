@@ -305,7 +305,8 @@
         "remove": "Quitar la foto {{number}}",
         "retry": "Reintentar",
         "titleAll": "Fotos"
-      }
+      },
+      "moreActions": "Más para este artículo"
     },
     "pieces": {
       "add": "Añadir",
@@ -1243,7 +1244,8 @@
         "reservation_cancelled": "Otra persona canceló tu reserva",
         "reservation_requested": "Un miembro quiere tomar algo prestado",
         "reservation_request_decided": "Respondieron a tu solicitud de préstamo",
-        "loan_handed_out": "Te entregaron algo"
+        "loan_handed_out": "Te entregaron algo",
+        "entry_status_changed": "Estado cambiado"
       },
       "kindsTitle": "Lo que recibes aquí",
       "lastFailed": "No se pudo enviar la última notificación: {{error}}",
@@ -1668,7 +1670,10 @@
         "quantity": "Cantidad",
         "tags": "Etiquetas",
         "type": "Tipo",
-        "updated": "Modificado"
+        "updated": "Modificado",
+        "status": "Estado",
+        "status_on": "Estado desde",
+        "status_note": "Nota del estado"
       },
       "export": "Exportar CSV",
       "exportHint": "Primero busca o filtra. En los ajustes del inventario puedes exportar todo."
@@ -3730,7 +3735,11 @@
     "contentsCannotBeKept": "No se puede conservar el contenido: los estantes y las cajas no pueden estar en el nivel superior.",
     "entriesInUse": "Algo de esto sigue en uso. No se ha borrado nada.",
     "entriesIdentifierTaken": "El nuevo inventario ya tiene entradas con los mismos identificadores.",
-    "entriesWouldLoseValues": "Algunos valores no tienen lugar en el nuevo inventario y se perderían."
+    "entriesWouldLoseValues": "Algunos valores no tienen lugar en el nuevo inventario y se perderían.",
+    "entriesInUseCantArchive": "Algo de esto todavía está en uso. No se ha cambiado nada.",
+    "entriesPromised": "Esto está prometido a alguien. Cancélalo primero.",
+    "entriesNeedPlace": "El lugar de estos elementos está archivado o eliminado. Elige otro.",
+    "entryArchived": "Eso no es posible con un elemento archivado. Ponlo primero como activo."
   },
   "inventoryMove": {
     "errors": {
@@ -3812,7 +3821,10 @@
       "quantity": "Cantidad",
       "stock_tracking": "Control de existencias",
       "tags": "Etiquetas",
-      "type": "Tipo"
+      "type": "Tipo",
+      "status": "Estado",
+      "status_on": "Fecha del estado",
+      "status_note": "Nota del estado"
     },
     "filterKind": "Cambio",
     "filterPerson": "Persona",
@@ -3829,7 +3841,8 @@
       "entry_deleted": "Eliminado",
       "entry_moved": "Movido",
       "entry_quantity_changed": "Cantidad cambiada",
-      "entry_updated": "Cambiado"
+      "entry_updated": "Cambiado",
+      "entry_status_changed": "Estado cambiado"
     },
     "lastChangedBy": "Último cambio de {{name}}, {{date}}",
     "leftInventory": "Movido a otro inventario",
@@ -3979,7 +3992,6 @@
     "saved": "Plantilla guardada",
     "savedText": "Las entradas nuevas ya pueden empezar con la plantilla «{{name}}».",
     "manage": "Gestionar plantillas",
-    "moreCopying": "Más formas de copiar",
     "name": "Nombre de la plantilla",
     "type": "Para",
     "entryName": "Nombre sugerido de la entrada (opcional)",
@@ -4145,5 +4157,49 @@
     "empty": "Todavía no se ha escaneado nada.",
     "remove": "Quitar {{name}} de la lista",
     "clear": "Vaciar la lista"
+  },
+  "entryStatus": {
+    "status": "Estado",
+    "change": "Cambiar estado",
+    "choose": "Elegir un estado",
+    "archive": "Archivar",
+    "setActive": "Poner como activo",
+    "description_one": "Para {{count}} elemento",
+    "description_other": "Para {{count}} elementos",
+    "names": {
+      "active": "Activo",
+      "broken": "Averiado",
+      "lost": "Perdido",
+      "sold": "Vendido",
+      "given_away": "Regalado",
+      "disposed": "Desechado"
+    },
+    "hints": {
+      "active": "Está disponible y aparece en todas partes.",
+      "broken": "Permanece en todas las listas.",
+      "archived": "Los elementos archivados están ocultos. Los encuentras con el filtro de estado de la búsqueda o escaneando su etiqueta."
+    },
+    "date": "Desde",
+    "note": "Nota",
+    "notePlaceholder": "Por ejemplo: en línea, por 40 €",
+    "since": "{{status}} desde el {{date}}",
+    "archivedAs": "Archivado: {{status}}",
+    "confirm": "Archivar de todos modos",
+    "needPlace": "Estos necesitan un lugar nuevo, porque el anterior está archivado o eliminado: {{names}}",
+    "contents": {
+      "label_one": "Contenido ({{count}} elemento)",
+      "label_other": "Contenido ({{count}} elementos)",
+      "labelBack_one": "Archivado junto con ello ({{count}} elemento)",
+      "labelBack_other": "Archivados junto con ello ({{count}} elementos)",
+      "moveUp": "Mover al lugar donde está",
+      "leave": "Dejar como está",
+      "along": "Darle el mismo estado",
+      "onlyAlong_one": "{{count}} elemento que contiene recibe el mismo estado, porque no puede estar en otro lugar.",
+      "onlyAlong_other": "{{count}} elementos que contiene reciben el mismo estado, porque algunos no pueden estar en otro lugar."
+    },
+    "archivedHere_one": "{{count}} archivado",
+    "archivedHere_other": "{{count}} archivados",
+    "archivedMatch_one": "{{count}} elemento archivado también coincide",
+    "archivedMatch_other": "{{count}} elementos archivados también coinciden"
   }
 }

@@ -2,6 +2,7 @@ import type { EntryType, ListActionEntry, ListActionResult } from "@/slots/slot-
 import { ApiError, downloadFileWith, fetchData, postData } from "@/utils/api/base"
 import type { ArticleFieldValue, InventoryEntry } from "@/utils/api/inventory"
 import type { EntryUses } from "@/utils/delete-in-use"
+import type { EntryStatus } from "@/utils/entry-status"
 
 /** The most entries one request can change (MAX_ENTRIES in backend/inventory/bulk.py). */
 export const MAX_BULK_ENTRIES = 500
@@ -22,6 +23,19 @@ type Lost = { name: string; count: number }[]
 /** What moving to another inventory would do: `nested` go along because of what they are in. What is `lost` needs a confirmation. */
 export type InventoryCheck = { count: number; nested: number; top_types: EntryType[]; new_tags: string[]; lost: { categories: Lost; fields: Lost } }
 
+/** What happens to the contents of a place that gets archived, or that comes back: they stay (and move up), or get the same status. */
+export type StatusContents = "move_up" | "along"
+
+/**
+ * What another status would do. `inside` counts the contents that the choice is about. `uses` needs a confirmation,
+ * `promises` refuses it. What is in `need_place` was in something that is hidden by now.
+ */
+export type StatusCheck = {
+  inside: number; uses: EntryUses; promises: EntryUses; can_move_up: boolean; need_place: { uuid: string; name: string; type: EntryType }[]
+}
+
+export type StatusChange = { status: EntryStatus; date?: string | null; note?: string; contents: StatusContents; include_busy: boolean; parent?: string }
+
 const change = (action: string, entries: ListActionEntry[], data: Record<string, unknown>) =>
   postData<ListActionResult>(`/api/entries/bulk/${action}/`, { entries: entries.map(({ uuid }) => uuid), ...data })
 
@@ -34,6 +48,9 @@ export const bulkApi = {
   removeField: (entries: ListActionEntry[], field: string) => change("field", entries, { field, remove: true }),
   /** Only what is given changes. A minimum quantity of null removes it. */
   changeStock: (entries: ListActionEntry[], settings: { stock_tracking?: boolean; minimum_quantity?: number | null }) => change("stock", entries, settings),
+  checkStatus: (entries: string[], status: EntryStatus, contents: StatusContents) =>
+    postData<StatusCheck>("/api/entries/bulk/status/", { entries, status, contents, check_only: true }),
+  changeStatus: (entries: ListActionEntry[], data: StatusChange) => change("status", entries, data),
   checkInventory: (entries: string[], inventory: string) =>
     postData<InventoryCheck>("/api/entries/bulk/inventory/", { entries, inventory, check_only: true }),
   moveToInventory: (entries: ListActionEntry[], inventory: string, parent: string | null, dropUnmatched: boolean) =>

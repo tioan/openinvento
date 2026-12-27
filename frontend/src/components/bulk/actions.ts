@@ -1,4 +1,4 @@
-import { ArrowRightLeft, FileDown, FolderInput, Gauge, ListPlus, QrCode, ScanLine, Shapes, Tags, Trash2 } from "lucide-react"
+import { Archive, ArrowRightLeft, FileDown, FolderInput, Gauge, ListPlus, QrCode, ScanLine, Shapes, Tags, Trash2 } from "lucide-react"
 
 import type { ListActionRegistration } from "@/slots/slot-manager"
 import { CategoryDialog } from "./CategoryDialog"
@@ -9,6 +9,7 @@ import { InventoryDialog } from "./InventoryDialog"
 import { MoveDialog } from "./MoveDialog"
 import { PrintLabels } from "./PrintLabels"
 import { ScanMore } from "./ScanMore"
+import { StatusDialog } from "./StatusDialog"
 import { StockDialog } from "./StockDialog"
 import { TagsDialog } from "./TagsDialog"
 
@@ -26,6 +27,7 @@ export const bulkActions: BulkAction[] = [
   { id: "tags", labelKey: "bulk.tags.action", icon: Tags, entryTypes: ["area", "shelf", "box", "article"], primary: true, component: TagsDialog },
   { id: "labels", labelKey: "bulk.labels.action", icon: QrCode, entryTypes: ["area", "shelf", "box", "article"], primary: true, component: PrintLabels },
   { id: "delete", labelKey: "actions.delete", icon: Trash2, entryTypes: ["area", "shelf", "box", "article"], action: "delete", primary: true, destructive: true, component: DeleteDialog },
+  { id: "status", labelKey: "entryStatus.change", icon: Archive, entryTypes: ["area", "shelf", "box", "article"], component: StatusDialog },
   { id: "category", labelKey: "bulk.category.title", icon: Shapes, entryTypes: ["area", "shelf", "box", "article"], component: CategoryDialog },
   { id: "field", labelKey: "bulk.field.title", icon: ListPlus, entryTypes: ["area", "shelf", "box", "article"], component: FieldDialog },
   { id: "stock", labelKey: "bulk.stock.title", icon: Gauge, entryTypes: ["article"], component: StockDialog },

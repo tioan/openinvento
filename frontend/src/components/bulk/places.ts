@@ -1,5 +1,5 @@
 import type { EntryType } from "@/slots/slot-manager"
-import type { InventoryEntry } from "@/utils/api/inventory"
+import { inventoryApi, type InventoryEntry } from "@/utils/api/inventory"
 
 export type Place = Pick<InventoryEntry, "uuid" | "name" | "type" | "parent">
 
@@ -10,6 +10,10 @@ const PLACES: Record<EntryType, EntryType[]> = {
   box: ["area", "shelf", "box"],
   article: ["area", "shelf", "box"],
 }
+
+/** All places of the open inventory. */
+export const loadPlaces = async (): Promise<Place[]> =>
+  (await Promise.all([inventoryApi.listAreas(), inventoryApi.listShelves(), inventoryApi.listBoxes()])).flat()
 
 /** The place and those it is in, from the outside in. */
 function chainOf(place: Place, byId: Map<string, Place>) {

@@ -1,4 +1,5 @@
 import { deleteData, downloadFile, fetchData, patchData, postData } from "./base"
+import type { EntryStatus } from "@/utils/entry-status"
 
 // type defintions
 
@@ -79,6 +80,12 @@ export type InventoryEntry = EntityBase & {
   field_values?: ArticleFieldValue[]
   category_fields?: CategoryField[]
   barcodes?: Barcode[]
+  status: EntryStatus
+  // When it was lost, sold and so on, which can be earlier than the change.
+  status_on: string | null
+  status_note: string
+  // Set by the server: hidden in lists because of its status.
+  archived: boolean
 }
 
 export type BarcodeKind = "ean" | "isbn" | "pzn" | "other"
@@ -135,7 +142,9 @@ export type SearchChoice = { key: string; name: string; count: number }
 export type SearchPageResult = {
   count: number
   results: SearchResult[]
-  filters: Record<"manufacturer" | "category" | "tag" | "type", SearchChoice[]>
+  filters: Record<"manufacturer" | "category" | "tag" | "type" | "status", SearchChoice[]>
+  // How many archived entries fit, but are left out because no status was chosen.
+  archived: number
 }
 // A field to filter by. Without categories, all entries have it.
 export type SearchField = Pick<CategoryField, "key" | "label" | "options"> & { field_type: string; categories: string[] }
@@ -318,6 +327,9 @@ export type CodeLookupMatch = {
   type: "article" | "area" | "shelf" | "box" | "category" | "field"
   inventory: { uuid: string; name: string }
   matched_by: "label_code" | "identifier" | "barcode" | "serial_number"
+  status: EntryStatus
+  status_on: string | null
+  archived: boolean
   // Only for a match by serial number.
   serial_number?: SerialNumberMatch
 }
@@ -396,6 +408,8 @@ type EntryQuery = {
   ids?: string[]
   includeAncestors?: boolean
   root?: boolean
+  // Archived entries are left out without it.
+  archived?: "include" | "only"
 }
 
 const SELECTED_INVENTORY_KEY = "selectedInventoryUuid" // key for localStorage to store the selected inventory UUID
@@ -554,6 +568,7 @@ function entriesPath(query: EntryQuery = {}) {
   if (query.ids?.length) params.set("ids", query.ids.join(","))
   if (query.includeAncestors) params.set("include_ancestors", "true")
   if (query.root) params.set("root", "true")
+  if (query.archived) params.set("archived", query.archived)
   return `${entryPath}?${params.toString()}`
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
-import { ArrowLeft, ChevronDown, Copy, Info, LayoutTemplate, Plus, Tags } from "lucide-react"
+import { Archive, ArrowLeft, ChevronDown, Copy, Info, LayoutTemplate, Plus, Tags } from "lucide-react"
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover"
@@ -28,6 +28,7 @@ import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { PiecesState, Tag } from "@/utils/api/inventory"
 import { ArticlePieces } from "@/components/inventory/article-pieces"
+import { EntryStatusDialog, StatusNotice } from "@/components/inventory/entry-status"
 import { ArticleFacts } from "@/components/inventory/article-facts"
 import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
 import { SaveAsTemplateDialog } from "@/components/inventory/save-as-template-dialog"
@@ -67,6 +68,9 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   // Scaling down a photo takes a moment. Saving meanwhile would leave it out.
   const [preparingPhoto, setPreparingPhoto] = useState(false)
   const [duplicateOpen, setDuplicateOpen] = useState(false)
+  const [statusOpen, setStatusOpen] = useState(false)
+  // Loads the page again, because an article that is active again can have another place.
+  const [loads, setLoads] = useState(0)
   const [templateOpen, setTemplateOpen] = useState(false)
   const [stockTracking, setStockTracking] = useState(false)
 
@@ -181,7 +185,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
     }
     catch (reason) {
       setError(reason instanceof Error ? reason.message : translate("articles.page.errors.load")) } })()
-    }, [articleId])
+    }, [articleId, loads])
   
   
   function save(event: FormEvent<HTMLFormElement>) {
@@ -353,10 +357,15 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
     setUnsavedChanges(true)
   }
 
-  function copySaved(open: () => void) {
-    // Copies and templates are made from the saved article, and the blocker would keep us from opening a copy.
+  // Copies and templates are made from the saved article, and the blocker would keep us from opening a copy.
+  // Another status loads the page again.
+  function isSaved() {
     if (unsavedChanges) setError(t("articles.page.errors.unsavedChanges"))
-    else open()
+    return !unsavedChanges
+  }
+
+  function copySaved(open: () => void) {
+    if (isSaved()) open()
   }
 
   async function remove() {
@@ -429,12 +438,15 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
                 <Copy /> {t("articles.page.duplicate")}
               </Button>
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button className="-ml-px rounded-l-none px-2 py-4" variant="outline" aria-label={t("templates.moreCopying")} />}>
+                <DropdownMenuTrigger render={<Button className="-ml-px rounded-l-none px-2 py-4" variant="outline" aria-label={t("articles.page.moreActions")} />}>
                   <ChevronDown />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-auto">
                   <DropdownMenuItem onClick={() => copySaved(() => setTemplateOpen(true))}>
                     <LayoutTemplate /> {t("templates.saveAs")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => copySaved(() => setStatusOpen(true))}>
+                    <Archive /> {t("entryStatus.change")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -447,6 +459,9 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             {t(canDelete ? "articles.page.copyHint" : "articles.page.copyHintKeep")}
           </p>
         )}
+
+        <StatusNotice entry={article} onOpen={isSaved} onChanged={() => setLoads((number) => number + 1)} />
+        {statusOpen && <EntryStatusDialog entry={article.uuid} onClose={(changed) => { setStatusOpen(false); if (changed) setLoads((number) => number + 1) }} />}
 
         {!canEdit && (
           <ArticleFacts

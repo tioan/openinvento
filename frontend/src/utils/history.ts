@@ -57,6 +57,10 @@ export function changeText(change: HistoryChange, t: TFunction, language: string
       piece: change.label, before: valueText(before, t, language), after: valueText(after, t, language),
     })
   }
+  if (field === "status") {
+    const name = (value: unknown) => t(`entryStatus.names.${String(value)}`)
+    return t("history.changed", { field: t("history.fields.status"), before: name(before), after: name(after) })
+  }
   if (field === "reminder") return t(after ? "history.reminderOn" : "history.reminderOff", { field: change.label })
   return t("history.changed", {
     field: field === "field_value" ? change.label : t(`history.fields.${field}`, { defaultValue: field }),

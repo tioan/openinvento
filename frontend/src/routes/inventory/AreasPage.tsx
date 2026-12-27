@@ -5,6 +5,7 @@ import { useNavigate } from "react-router"
 import { AreaCard, ArticleCard } from "@/components/inventory/entity-cards"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
+import { ArchivedContents } from "@/components/inventory/entry-status"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
 import { AreaDialog } from "@/components/inventory/area-dialog"
 import { DeleteAreaDialog } from "@/components/inventory/delete-area-dialog"
@@ -136,6 +137,7 @@ export default function AreasPage() {
       )}
 
       </EntrySelection>
+      <ArchivedContents place={null} />
 
       <AreaDialog target={modal} areas={areas} onClose={() => setModal(null)} onSaved={load} />
       <DeleteAreaDialog area={areaPendingDeletion} onClose={() => setAreaPendingDeletion(null)} onDeleted={load} />

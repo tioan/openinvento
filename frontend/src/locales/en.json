@@ -51,7 +51,11 @@
     "contentsCannotBeKept": "The contents can't be kept: shelves and boxes can't be at the top level.",
     "entriesInUse": "Some of this is still in use. Nothing was deleted.",
     "entriesIdentifierTaken": "The new inventory already has entries with the same identifiers.",
-    "entriesWouldLoseValues": "Some values have no place in the new inventory and would be lost."
+    "entriesWouldLoseValues": "Some values have no place in the new inventory and would be lost.",
+    "entriesInUseCantArchive": "Some of this is still in use. Nothing was changed.",
+    "entriesPromised": "This is promised to somebody. Cancel that first.",
+    "entriesNeedPlace": "The place of these entries is archived or deleted. Choose another one.",
+    "entryArchived": "That isn't possible with an archived entry. Set it to active first."
   },
   "areas": {
     "areaName": "Area name",
@@ -335,7 +339,8 @@
       "searchBoxesPlaceholder": "Search boxes...",
       "searchCategoriesPlaceholder": "Search categories...",
       "searchShelvesPlaceholder": "Search shelves...",
-      "stockFields": "Stock thresholds"
+      "stockFields": "Stock thresholds",
+      "moreActions": "More for this article"
     },
     "pieces": {
       "add": "Add",
@@ -963,7 +968,10 @@
       "quantity": "Quantity",
       "stock_tracking": "Stock tracking",
       "tags": "Tags",
-      "type": "Type"
+      "type": "Type",
+      "status": "Status",
+      "status_on": "Date of the status",
+      "status_note": "Note on the status"
     },
     "filterKind": "Change",
     "filterPerson": "Person",
@@ -980,7 +988,8 @@
       "entry_deleted": "Deleted",
       "entry_moved": "Moved",
       "entry_quantity_changed": "Quantity changed",
-      "entry_updated": "Changed"
+      "entry_updated": "Changed",
+      "entry_status_changed": "Status changed"
     },
     "lastChangedBy": "Last changed by {{name}}, {{date}}",
     "leftInventory": "Moved to another inventory",
@@ -1682,7 +1691,8 @@
         "reservation_cancelled": "Your reservation was cancelled by somebody else",
         "reservation_requested": "A member asks to borrow something",
         "reservation_request_decided": "Your request to borrow something was answered",
-        "loan_handed_out": "Something was handed out to you"
+        "loan_handed_out": "Something was handed out to you",
+        "entry_status_changed": "Status changed"
       },
       "kindsTitle": "What you get here",
       "lastFailed": "The last notification couldn't be sent: {{error}}",
@@ -3070,7 +3080,10 @@
         "quantity": "Quantity",
         "tags": "Tags",
         "type": "Type",
-        "updated": "Changed"
+        "updated": "Changed",
+        "status": "Status",
+        "status_on": "Status since",
+        "status_note": "Note on the status"
       },
       "export": "Export CSV",
       "exportHint": "Search or filter first. The inventory settings export everything."
@@ -3979,7 +3992,6 @@
     "saved": "Template saved",
     "savedText": "New entries can start with the template “{{name}}” now.",
     "manage": "Manage templates",
-    "moreCopying": "More ways to copy",
     "name": "Name of the template",
     "type": "For",
     "entryName": "Suggested name of the entry (optional)",
@@ -4145,5 +4157,49 @@
     "empty": "Nothing scanned yet.",
     "remove": "Take {{name}} off the list",
     "clear": "Empty the list"
+  },
+  "entryStatus": {
+    "status": "Status",
+    "change": "Change status",
+    "choose": "Choose a status",
+    "archive": "Archive",
+    "setActive": "Set to active",
+    "description_one": "For {{count}} entry",
+    "description_other": "For {{count}} entries",
+    "names": {
+      "active": "Active",
+      "broken": "Broken",
+      "lost": "Lost",
+      "sold": "Sold",
+      "given_away": "Given away",
+      "disposed": "Disposed of"
+    },
+    "hints": {
+      "active": "It is there and shows up everywhere.",
+      "broken": "It stays in all lists.",
+      "archived": "Archived entries are hidden. You find them with the status filter of the search or by scanning their label."
+    },
+    "date": "Since",
+    "note": "Note",
+    "notePlaceholder": "For example: online, for 40 €",
+    "since": "{{status}} since {{date}}",
+    "archivedAs": "Archived: {{status}}",
+    "confirm": "Archive it anyway",
+    "needPlace": "These need a new place, because the old one is archived or deleted: {{names}}",
+    "contents": {
+      "label_one": "Contents ({{count}} entry)",
+      "label_other": "Contents ({{count}} entries)",
+      "labelBack_one": "Archived together with it ({{count}} entry)",
+      "labelBack_other": "Archived together with it ({{count}} entries)",
+      "moveUp": "Move up to where it is",
+      "leave": "Leave as it is",
+      "along": "Give it the same status",
+      "onlyAlong_one": "{{count}} entry in it gets the same status, because it can't be anywhere else.",
+      "onlyAlong_other": "{{count}} entries in it get the same status, because some of them can't be anywhere else."
+    },
+    "archivedHere_one": "{{count}} archived",
+    "archivedHere_other": "{{count}} archived",
+    "archivedMatch_one": "{{count}} archived entry matches too",
+    "archivedMatch_other": "{{count}} archived entries match too"
   }
 }

@@ -11,6 +11,7 @@ import { NewContainerFields } from "@/components/inventory/new-container-fields"
 import { SaveAsTemplateDialog } from "@/components/inventory/save-as-template-dialog"
 import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
 import { CopyNotice } from "@/components/inventory/copy-notice"
+import { ArchivedContents, StatusNotice } from "@/components/inventory/entry-status"
 import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
 import { DeleteBoxDialog } from "@/components/inventory/delete-box-dialog"
 import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
@@ -247,6 +248,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
     </div>
 
     <CopyNotice entry={area} />
+    <StatusNotice entry={area} />
     <EntryListFilter state={listFilter} />
     {listFilter.active && listFilter.found.size === 0 && (
       <p className="rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-sm text-muted-foreground">{t("search.empty")}</p>
@@ -378,6 +380,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
         </div>
       )}
     </div></InventoryDropTarget></EntrySelection></>}
+    {area && <ArchivedContents place={area.uuid} />}
 
     {/* Create and edit inventory modal */}
     <InventoryModal
