@@ -237,7 +237,7 @@ def track_many(entry_ids, relations=()):
         changed = [pk for pk in entry_ids if pk in before and pk in after and before[pk] != after[pk]]
         entries = {}
         for some in _chunks(changed):
-            entries.update(InventoryEntry.objects.select_related("inventory", "parent", "category").in_bulk(some))
+            entries.update(InventoryEntry.everything.select_related("inventory", "parent", "category").in_bulk(some))
         for pk in changed:
             _publish_changes(entries[pk], before[pk], after[pk])
 
@@ -333,7 +333,7 @@ def _stored_values(entry_ids, relations):
 
     found = {}
     for some in _chunks(entry_ids):
-        for entry in InventoryEntry.objects.filter(pk__in=some).select_related("inventory", "parent", "category"):
+        for entry in InventoryEntry.everything.filter(pk__in=some).select_related("inventory", "parent", "category"):
             found[entry.pk] = {
                 "inventory": _reference(entry.inventory),
                 "parent": _reference(entry.parent),

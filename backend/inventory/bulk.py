@@ -57,7 +57,7 @@ def _result(entries, changed, **more):
 
 def parents_of_all(inventory_id):
     """{ID: ID of the parent} of the whole inventory, with one query for any depth."""
-    return dict(InventoryEntry.objects.filter(inventory=inventory_id).order_by().values_list("pk", "parent"))
+    return dict(InventoryEntry.everything.filter(inventory=inventory_id).order_by().values_list("pk", "parent"))
 
 
 def places_above(pk, parents):
@@ -90,7 +90,7 @@ def move(entries, parent):
         raise refusal(ApiError.ENTRIES_NOT_ALLOWED_THERE, refused)
     changed = [pk for pk, entry in moving.items() if entry.parent_id != (parent and parent.pk)]
     with track_many(changed):
-        InventoryEntry.objects.filter(pk__in=changed).update(parent=parent, updated_at=timezone.now())
+        InventoryEntry.with_archived.filter(pk__in=changed).update(parent=parent, updated_at=timezone.now())
     return _result(entries, changed, carried=len(entries) - len(moving))
 
 
@@ -124,11 +124,11 @@ def change_tags(entries, add=(), remove=()):
         # From the side of the tag and not on the rows, because modules follow these signals (m2m_changed).
         for tag_id in sorted(remove):
             if gone := [pk for pk in changed if tag_id in has[pk]]:
-                tags[tag_id].entries.remove(*gone)
+                tags[tag_id].entries(manager="everything").remove(*gone)
         for tag_id in sorted(add):
             if new := [pk for pk in changed if tag_id not in has[pk]]:
                 tags[tag_id].entries.add(*new)
-        InventoryEntry.objects.filter(pk__in=changed).update(updated_at=timezone.now())
+        InventoryEntry.with_archived.filter(pk__in=changed).update(updated_at=timezone.now())
     return _result(entries, changed)
 
 
@@ -138,7 +138,7 @@ def change_category(entries, category_id):
         raise invalid_parameter("category")
     changed = [pk for pk, entry in entries.items() if entry.category_id != category_id]
     with track_many(changed):
-        InventoryEntry.objects.filter(pk__in=changed).update(category=category_id, updated_at=timezone.now())
+        InventoryEntry.with_archived.filter(pk__in=changed).update(category=category_id, updated_at=timezone.now())
     return _result(entries, changed)
 
 
@@ -199,7 +199,7 @@ def set_field(entries, field_id, value, notify_on_date=False):
     changed = [pk for pk in entries if stored.get(pk) != (value, notify_on_date)]
     with track_many(changed, ["field_values"]):
         _store_values((pk, field.pk, value, notify_on_date) for pk in changed)
-        InventoryEntry.objects.filter(pk__in=changed).update(updated_at=timezone.now())
+        InventoryEntry.with_archived.filter(pk__in=changed).update(updated_at=timezone.now())
     return _result(entries, changed)
 
 
@@ -210,7 +210,7 @@ def remove_field(entries, field_id):
     changed = list(values.values_list("entry", flat=True))
     with track_many(changed, ["field_values"]):
         values.delete()
-        InventoryEntry.objects.filter(pk__in=changed).update(updated_at=timezone.now())
+        InventoryEntry.with_archived.filter(pk__in=changed).update(updated_at=timezone.now())
     return _result(entries, changed)
 
 
@@ -243,7 +243,7 @@ def change_stock_settings(entries, stock_tracking=None, **minimum):
         ).delete()
         _store_values((pk, field, value, False) for pk in given for field, value in wanted[pk].items())
         InventoryEntry.objects.filter(pk__in=switched).update(stock_tracking=stock_tracking)
-        InventoryEntry.objects.filter(pk__in=changed).update(updated_at=timezone.now())
+        InventoryEntry.with_archived.filter(pk__in=changed).update(updated_at=timezone.now())
     return _result(entries, changed)
 
 
@@ -296,7 +296,7 @@ def _moving_up(entries, going):
     """What stays although it is in something that goes, as {ID of the place it moves to: [(ID, type)]}."""
     parents = parents_of_all(_inventory_of(entries))
     staying = {}
-    children = InventoryEntry.objects.filter(parent__in=going).exclude(pk__in=going)
+    children = InventoryEntry.with_archived.filter(parent__in=going).exclude(pk__in=going)
     for pk, entry_type in children.values_list("pk", "type"):
         place = next((above for above in places_above(pk, parents) if above not in going), None)
         staying.setdefault(place, []).append((pk, entry_type))
@@ -305,7 +305,7 @@ def _moving_up(entries, going):
 
 def _all_allowed(staying):
     """Whether everything that moves up can be where it ends up. At the top level only areas and articles can."""
-    types = dict(InventoryEntry.objects.filter(pk__in=[place for place in staying if place]).values_list("pk", "type"))
+    types = dict(InventoryEntry.with_archived.filter(pk__in=[place for place in staying if place]).values_list("pk", "type"))
     return all(
         allows_parent(entry_type, types.get(place)) for place, moving in staying.items() for _, entry_type in moving
     )
@@ -314,7 +314,7 @@ def _all_allowed(staying):
 def check_deletion(entries, keep_box_contents=False, keep_area_contents=False):
     """What delete() would do, for the dialog that asks first."""
     going = _deleted_with(entries, _keeping(keep_box_contents, keep_area_contents))
-    types = InventoryEntry.objects.filter(pk__in=going).order_by().values_list("type", flat=True)
+    types = InventoryEntry.with_archived.filter(pk__in=going).order_by().values_list("type", flat=True)
     result = {
         "count": len(going),
         "nested": len(going) - len(entries),
@@ -346,7 +346,7 @@ def delete(entries, expected_count, keep_box_contents=False, include_busy=False,
         with track_many(moved):
             for place, moving in staying.items():
                 pks = [pk for pk, _ in moving]
-                InventoryEntry.objects.filter(pk__in=pks).update(parent=place, updated_at=timezone.now())
+                InventoryEntry.with_archived.filter(pk__in=pks).update(parent=place, updated_at=timezone.now())
         delete_entries(going, include_busy=include_busy)
     return {"changed": len(going), "unchanged": 0, "moved": len(moved)}
 

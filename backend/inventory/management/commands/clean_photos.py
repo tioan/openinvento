@@ -28,7 +28,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, apply, **options):
         todo = Q(image_is_clean=False) | WITHOUT_SMALL_VERSION
-        entries = InventoryEntry.objects.filter(todo).exclude(image="").exclude(image=None)
+        entries = InventoryEntry.everything.filter(todo).exclude(image="").exclude(image=None)
         if not apply:
             self.stdout.write(f"{entries.count()} photos would be cleaned. Make a backup, then run it with --apply.")
             return
@@ -76,7 +76,7 @@ class Command(BaseCommand):
         entry.image_small.save(small.name, small, save=False)
         # Not save(): the entry itself doesn't change. Not if it got another photo or
         # a small version meanwhile.
-        updated = InventoryEntry.objects.filter(WITHOUT_SMALL_VERSION, pk=entry.pk, image=entry.image.name).update(
+        updated = InventoryEntry.everything.filter(WITHOUT_SMALL_VERSION, pk=entry.pk, image=entry.image.name).update(
             image_is_clean=True, image_small=entry.image_small.name,
         )
         if not updated:

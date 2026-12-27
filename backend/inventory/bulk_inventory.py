@@ -15,7 +15,7 @@ from modules.entry_uses import entry_uses
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
 from .bulk import fits_in, outermost, parents_of_all, places_above, refusal
-from .deleting import locked_with_contents, require_unused
+from .deleting import leave_deleted_behind, locked_with_contents, require_unused
 from .entry_events import track_many
 from .models import (
     ArticleCategory,
@@ -60,12 +60,13 @@ def move_to_inventory(entries, inventory, parent, drop_unmatched=False):
             # Modules follow the tags. The old ones go while the entry is still in the old inventory, the new ones come
             # once it is in the new one.
             matches.remove_tags()
-            moving = InventoryEntry.objects.filter(pk__in=going)
+            moving = InventoryEntry.with_archived.filter(pk__in=going)
             moving.update(inventory=inventory, updated_at=timezone.now())
             moving.filter(pk__in=top).update(parent=parent)
             matches.change_categories()
             matches.change_values()
             matches.add_tags()
+        leave_deleted_behind(going)
     return {"changed": len(going), "unchanged": 0}
 
 
@@ -82,8 +83,8 @@ def _require_movable(entries, going, inventory):
 
     if used := set().union(*entry_uses(going).values()):
         require_unused(going, ApiError.ENTRY_IN_USE_CANT_MOVE, uuids=selected_around(used))
-    there = InventoryEntry.objects.filter(inventory=inventory).values("identifier")
-    if taken := InventoryEntry.objects.filter(pk__in=going, identifier__in=there).in_bulk():
+    there = InventoryEntry.everything.filter(inventory=inventory).values("identifier")
+    if taken := InventoryEntry.with_archived.filter(pk__in=going, identifier__in=there).in_bulk():
         raise refusal(ApiError.ENTRIES_IDENTIFIER_TAKEN, taken.values(), selected_around(taken))
     return parents
 
@@ -117,7 +118,7 @@ class _Matches:
     # region Categories
 
     def _match_categories(self):
-        entries = InventoryEntry.objects.filter(pk__in=self.entry_ids, category__isnull=False)
+        entries = InventoryEntry.with_archived.filter(pk__in=self.entry_ids, category__isnull=False)
         self._category_of = dict(entries.order_by().values_list("pk", "category"))
         old = ArticleCategory.objects.filter(inventory__entries__in=self.entry_ids).distinct()
         there = _by_name(ArticleCategory.objects.filter(inventory=self.inventory))
@@ -133,7 +134,7 @@ class _Matches:
         for pk, category in self._category_of.items():
             entries.setdefault(self._categories[category], []).append(pk)
         for category, pks in entries.items():
-            InventoryEntry.objects.filter(pk__in=pks).update(category=category)
+            InventoryEntry.with_archived.filter(pk__in=pks).update(category=category)
 
     # endregion Categories
 
@@ -153,7 +154,8 @@ class _Matches:
 
     def remove_tags(self):
         for tag, pks in self._tagged.items():
-            self._tags[tag].entries.remove(*pks)
+            # The default manager would leave out what is archived.
+            self._tags[tag].entries(manager="everything").remove(*pks)
 
     def add_tags(self):
         for tag in self.missing_tags():

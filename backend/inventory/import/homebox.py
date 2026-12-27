@@ -852,7 +852,7 @@ def _run_import_inventory(inventory, base_url, token):
             asset_id = str(merged.get("assetId") or "").strip()[:30]
             # The asset ID becomes the identifier unless this inventory already uses it, e.g. after
             # a second import; then it is kept in a field instead of being lost.
-            use_asset_id = bool(asset_id) and not InventoryEntry.objects.filter(
+            use_asset_id = bool(asset_id) and not InventoryEntry.everything.filter(
                 inventory=inventory, identifier__iexact=asset_id
             ).exists()
             entry = InventoryEntry(

@@ -104,6 +104,7 @@ from .labels import (
     render_label,
     unprintable_characters,
 )
+from .lifecycle import not_deleted
 from .member_views import requested_role
 from .models import (
     ArticleAttachment,
@@ -136,6 +137,7 @@ from .pieces import (
     same_numbers_elsewhere,
     serial_numbers_of,
 )
+from .present import require_present
 from .quick_changes import ANYWHERE, adjust_stock_as, move_entry
 from .search import FILTERS, Words, search_entries
 from .serializers import (
@@ -189,10 +191,13 @@ class InventoryScopedViewSet(InventoryAccessMixin, viewsets.ModelViewSet):
     prefetch_related_fields = ()
     ordering = ("name",)
 
+    def get_base_queryset(self):
+        return super().get_queryset()
+
     def get_queryset(self):
         """ Get the queryset for the viewset, filtered by accessible inventories and optional query parameters. """
         # Basic scoping for GET, PUT, PATCH, DELETE
-        queryset = super().get_queryset().filter(inventory__in=self.get_accessible_inventories())
+        queryset = self.get_base_queryset().filter(inventory__in=self.get_accessible_inventories())
         inventory_uuid = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
         if inventory_uuid:
             queryset = queryset.filter(inventory__uuid=inventory_uuid)
@@ -523,6 +528,11 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     )
     ordering = ("name",)
 
+    def get_base_queryset(self):
+        # Whoever names an entry gets it, also if it is archived. Only lists leave those out.
+        named = self.detail or self.request.query_params.get("ids")
+        return InventoryEntry.with_archived.all() if named else super().get_base_queryset()
+
     def perform_update(self, serializer):
         # Not serializer.instance.inventory: checking the data has already set the new one there.
         stored = get_object_or_404(Inventory, entries=serializer.instance.pk)
@@ -548,7 +558,7 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     def _move_contents_up(self, entry):
         """Move what is directly in an entry to its parent, or refuse if not all of it may be there."""
         parent_type = entry.parent.type if entry.parent_id else None
-        children = list(entry.children.select_related("inventory"))
+        children = list(entry.children(manager="with_archived").select_related("inventory"))
         if not all(allows_parent(child.type, parent_type) for child in children):
             raise api_error(ApiError.CONTENTS_CANNOT_BE_KEPT)
         with entry_changes_by(self.request.user):
@@ -556,7 +566,7 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
                 with track_entry_changes(child):
                     child.parent = entry.parent
                     # Not save(): it would check the entry, and one that isn't valid any more has to move too.
-                    InventoryEntry.objects.filter(pk=child.pk).update(parent=entry.parent)
+                    InventoryEntry.with_archived.filter(pk=child.pk).update(parent=entry.parent)
 
     @action(detail=True, methods=("post",))
     def duplicate(self, request, pk=None):
@@ -652,7 +662,7 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if not entry_uuid:
             return None
         return self.require_role(get_object_or_404(
-            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories()), uuid=entry_uuid,
+            InventoryEntry.with_archived.filter(inventory__in=self.get_accessible_inventories()), uuid=entry_uuid,
         ))
 
     def get(self, request):
@@ -691,7 +701,8 @@ class ArticleAttachmentsView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if not attachment_id:
             raise required_parameter("id")
         attachment = get_object_or_404(
-            ArticleAttachment.objects.filter(entry__inventory__in=self.get_accessible_inventories()).select_related("entry"),
+            ArticleAttachment.objects.filter(not_deleted("entry__"), entry__inventory__in=self.get_accessible_inventories())
+            .select_related("entry"),
             pk=attachment_id,
         )
         self.require_role(attachment.entry)
@@ -720,7 +731,7 @@ class EntryPhotoBaseView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
     def get_entry(self, entry_uuid):
         return self.require_role(get_object_or_404(
-            InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories()), uuid=entry_uuid,
+            InventoryEntry.with_archived.filter(inventory__in=self.get_accessible_inventories()), uuid=entry_uuid,
         ))
 
     def photo_data(self, photos, many=False):
@@ -848,7 +859,7 @@ class EntryHistoryView(HistoryAPIView):
     """The history of one entry, with who created it and who changed it last."""
 
     def get(self, request, entry_uuid):
-        entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories())
+        entries = InventoryEntry.with_archived.filter(inventory__in=self.get_accessible_inventories())
         self.require_role(get_object_or_404(entries, uuid=entry_uuid))
         # It can have been in other inventories before.
         rows = visible_history(self.get_accessible_inventories("history")).filter(entry_uuid=entry_uuid)
@@ -870,7 +881,7 @@ class InventoryHistoryView(HistoryAPIView):
             rows = rows.filter(user__uuid=user)
         page = self.page(rows)
         # Which of these entries still have a page, and where a shelf is shown.
-        found = InventoryEntry.objects.filter(pk__in={row["entry"] for row in page["results"]}, inventory=inventory_uuid)
+        found = InventoryEntry.with_archived.filter(pk__in={row["entry"] for row in page["results"]}, inventory=inventory_uuid)
         existing = {str(pk): str(parent) if parent else None for pk, parent in found.values_list("pk", "parent")}
         for row in page["results"]:
             row["exists"] = row["entry"] in existing
@@ -894,11 +905,13 @@ class PiecesAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     required_action = READ_EDIT
 
     def get_entry_id(self, entry_uuid):
-        entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories(), type="article")
+        entries = InventoryEntry.with_archived.filter(inventory__in=self.get_accessible_inventories(), type="article")
         return self.require_role(get_object_or_404(entries, uuid=entry_uuid)).pk
 
     def get_piece(self, piece_uuid):
-        piece = get_object_or_404(Piece, uuid=piece_uuid, entry__inventory__in=self.get_accessible_inventories())
+        piece = get_object_or_404(
+            Piece, not_deleted("entry__"), uuid=piece_uuid, entry__inventory__in=self.get_accessible_inventories(),
+        )
         self.require_role(piece.entry)
         return piece
 
@@ -937,7 +950,7 @@ class PiecesAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
 class EntryPiecesView(PiecesAPIView):
     def get(self, request, entry_uuid):
-        return self.state(InventoryEntry.objects.get(pk=self.get_entry_id(entry_uuid)))
+        return self.state(InventoryEntry.with_archived.get(pk=self.get_entry_id(entry_uuid)))
 
     def post(self, request, entry_uuid):
         entry_id = self.get_entry_id(entry_uuid)
@@ -970,6 +983,7 @@ class PieceGoneView(PiecesAPIView):
         change = self.flag("change_stock")
         entry_id = self.get_piece(piece_uuid).entry_id
         with self.locked_entry(entry_id) as entry:
+            require_present(entry)
             mark_gone(entry, piece_uuid, lower_stock=change)
             return self.state(entry)
 
@@ -979,6 +993,7 @@ class PieceBackView(PiecesAPIView):
         change = self.flag("change_stock")
         entry_id = self.get_piece(piece_uuid).entry_id
         with self.locked_entry(entry_id) as entry:
+            require_present(entry)
             mark_back(entry, piece_uuid, raise_stock=change)
             return self.state(entry)
 
@@ -1000,6 +1015,7 @@ class EntryStockView(PiecesAPIView):
         serializer = StockChangeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         with entry_changes_by(request.user), self.locked_entry(entry_id) as entry:
+            require_present(entry)
             adjust_stock_as(request.user, entry, **serializer.validated_data)
             return self.state(entry)
 
@@ -1017,12 +1033,13 @@ class EntryMoveView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         serializer = MoveSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         target = serializer.validated_data["parent"]
-        entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories())
+        entries = InventoryEntry.with_archived.filter(inventory__in=self.get_accessible_inventories())
         # Before the lock, which writes, and again behind it, because the entry can be in another inventory by then.
         self.require_role(get_object_or_404(entries, pk=entry_uuid))
         with entry_changes_by(request.user), locked_entries([entry_uuid]):
             entry = self.require_role(get_object_or_404(entries, pk=entry_uuid))
-            parent = entries.filter(pk=target).first() if target else None
+            require_present(entry)
+            parent = InventoryEntry.objects.filter(pk=target, inventory__in=self.get_accessible_inventories()).first() if target else None
             if target and parent is None:
                 raise invalid_parameter("parent")
             previous = entry.parent_id
@@ -1131,7 +1148,7 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         # SQLite allows a limited number of values in a query.
         for start in range(0, len(ids), 500):
             entries.update(
-                InventoryEntry.objects.filter(pk__in=ids[start:start + 500])
+                InventoryEntry.with_archived.filter(pk__in=ids[start:start + 500])
                 .select_related(*viewset.select_related_fields).prefetch_related(*viewset.prefetch_related_fields)
                 .in_bulk()
             )
@@ -1258,7 +1275,7 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if code is None:
             return None
         label = (
-            Label.objects.filter(code=code, entry__inventory__in=accessible_inventories)
+            Label.objects.filter(not_deleted("entry__"), code=code, entry__inventory__in=accessible_inventories)
             .select_related("entry__inventory")
             .first()
         )
@@ -1266,7 +1283,7 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
     @classmethod
     def find_by_inventory_and_identifier(cls, code, inventory_identifier, accessible_inventories):
-        entries = InventoryEntry.objects.filter(inventory__in=accessible_inventories).select_related("inventory")
+        entries = InventoryEntry.with_archived.filter(inventory__in=accessible_inventories).select_related("inventory")
         item = entries.filter(inventory__identifier=inventory_identifier, identifier=code).first()
         if item is not None:
             return item
@@ -1275,7 +1292,7 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
     @classmethod
     def find_by_bare_identifier(cls, code, accessible_inventories, preferred_inventory):
-        entries = InventoryEntry.objects.filter(inventory__in=accessible_inventories).select_related("inventory")
+        entries = InventoryEntry.with_archived.filter(inventory__in=accessible_inventories).select_related("inventory")
         exact = entries.filter(identifier=code)
         loose = entries.filter(identifier__iexact=code)
         if preferred_inventory:
@@ -1295,13 +1312,13 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     def find_by_barcode(cls, code, accessible_inventories, preferred_inventory):
         # Barcodes are stored normalized per type, so try every normalized form of the scanned code.
         candidates = {code} | {normalize(kind, code) for kind in BarcodeKind.values}
-        entries = InventoryEntry.objects.filter(inventory__in=accessible_inventories, barcodes__value__in=candidates)
+        entries = InventoryEntry.with_archived.filter(inventory__in=accessible_inventories, barcodes__value__in=candidates)
         return cls.preferred_first(entries.distinct(), preferred_inventory)
 
     @classmethod
     def find_by_serial_number(cls, code, accessible_inventories, preferred_inventory):
         found = find_serial_numbers(accessible_inventories, code)
-        entries = cls.preferred_first(InventoryEntry.objects.filter(pk__in=found), preferred_inventory)
+        entries = cls.preferred_first(InventoryEntry.with_archived.filter(pk__in=found), preferred_inventory)
         return [
             {**cls.serialize_match(entry, "serial_number"), "serial_number": found[entry.pk][0]} for entry in entries
         ]
@@ -1353,7 +1370,7 @@ class SelectedEntriesMixin:
                 invalid_uuids.append(str(raw_uuid))
                 continue
 
-            match = InventoryEntry.objects.filter(
+            match = InventoryEntry.with_archived.filter(
                 uuid=item_uuid,
                 inventory__in=accessible,
             ).select_related("inventory").first()
@@ -1476,7 +1493,7 @@ class ContentsPdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             raise invalid_parameter("images")
 
         container = get_object_or_404(
-            InventoryEntry.objects.select_related("inventory"),
+            InventoryEntry.with_archived.select_related("inventory"),
             uuid=entry_uuid,
             type__in=CONTAINER_TYPES,
             inventory__in=self.get_accessible_inventories(),

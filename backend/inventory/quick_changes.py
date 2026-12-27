@@ -97,5 +97,5 @@ def move_entry(entry, parent, expected_parent=ANYWHERE):
 
 def _store_parent(entry):
     # Only these columns: saving the whole entry could undo what someone else changes at the same moment.
-    InventoryEntry.objects.filter(pk=entry.pk).update(parent=entry.parent, updated_at=timezone.now())
+    InventoryEntry.with_archived.filter(pk=entry.pk).update(parent=entry.parent, updated_at=timezone.now())
     return True

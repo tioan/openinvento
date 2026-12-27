@@ -195,7 +195,7 @@ def protected_media_view(request, path):
         raise Http404("File not found")
 
     inventories = inventories_for(request.user)
-    accessible_inventories = InventoryEntry.objects.filter(inventory__in=inventories)
+    accessible_inventories = InventoryEntry.with_archived.filter(inventory__in=inventories)
     # Check if the file is an inventory image, a further photo, an article attachment or the photo of a template related
     # to accessible inventories, or the picture of a user
     if (

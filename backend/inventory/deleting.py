@@ -27,7 +27,7 @@ def with_contents(entry_ids):
     found = set(entry_ids)
     level = found
     while level:
-        level = set(InventoryEntry.objects.filter(parent__in=level).values_list("pk", flat=True)) - found
+        level = set(InventoryEntry.with_archived.filter(parent__in=level).values_list("pk", flat=True)) - found
         found |= level
     return found
 
@@ -41,7 +41,7 @@ def uses_by_name(entry_ids):
     if not uses:
         return {}
     ids = set().union(*uses.values())
-    names = list(InventoryEntry.objects.filter(pk__in=ids).order_by("name", "pk").values_list("pk", "name"))
+    names = list(InventoryEntry.everything.filter(pk__in=ids).order_by("name", "pk").values_list("pk", "name"))
     return {
         str(use): {
             "count": len(used),
@@ -80,13 +80,18 @@ def _locked(entries):
         yield
 
 
+def leave_deleted_behind(entry_ids):
+    """After entries have moved to another inventory. What is in the trash stays in the old one, without its place."""
+    InventoryEntry.everything.filter(parent__in=entry_ids, trashed_at__isnull=False).update(parent=None)
+
+
 @contextmanager
 def locked_with_contents(entry_ids):
     """The ids of the entries and of everything in them, while nobody else can change those entries."""
     entry_ids = list(entry_ids)
-    with _locked(InventoryEntry.objects.filter(pk__in=entry_ids)):
+    with _locked(InventoryEntry.everything.filter(pk__in=entry_ids)):
         found = with_contents(entry_ids)
-        InventoryEntry.objects.filter(pk__in=found).update(quantity=F("quantity"))
+        InventoryEntry.everything.filter(pk__in=found).update(quantity=F("quantity"))
         yield found
 
 
@@ -99,14 +104,14 @@ def delete_entries(entry_ids, include_busy=False):
         if not include_busy:
             require_unused(found)
         # A queryset, so that all of them publish their deletion (see entry_events.publish_entry_deleted).
-        InventoryEntry.objects.filter(pk__in=found).delete()
+        InventoryEntry.everything.filter(pk__in=found).delete()
     return len(found)
 
 
 def delete_inventory(inventory, include_busy=False):
     """Delete an inventory with all its entries. Refuses like delete_entries()."""
-    with _locked(InventoryEntry.objects.filter(inventory=inventory)):
+    with _locked(InventoryEntry.everything.filter(inventory=inventory)):
         if not include_busy:
-            require_unused(InventoryEntry.objects.filter(inventory=inventory).values_list("pk", flat=True))
+            require_unused(InventoryEntry.everything.filter(inventory=inventory).values_list("pk", flat=True))
         # The instance and not a queryset, because its entries publish nothing then.
         Inventory.objects.get(pk=inventory.pk).delete()

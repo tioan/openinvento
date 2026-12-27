@@ -71,7 +71,7 @@ class Command(BaseCommand):
     def change_entries(self, apply):
         changed = 0
         for inventory in Inventory.objects.order_by("name"):
-            entries = InventoryEntry.objects.filter(inventory=inventory)
+            entries = InventoryEntry.everything.filter(inventory=inventory)
             changes, skipped = plan_changes(entries.values_list("identifier", flat=True))
             self.report(f"entry in {inventory.name}", changes, skipped)
             if apply:

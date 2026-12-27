@@ -11,6 +11,7 @@ from modules.export_columns import export_columns
 from openinvento.csv_cells import defused
 
 from .history import history_data
+from .lifecycle import not_deleted
 from .models import (
     ArticleAttachment,
     ArticleCategory,
@@ -113,7 +114,7 @@ def generate_inventory_csv_export(inventory, user=None, history_names=False):
         writer.writerow(inventory_data)
         archive.writestr("inventory.csv", output.getvalue().encode("utf-8-sig"))
 
-        entries = list(InventoryEntry.objects.filter(inventory=inventory).select_related("parent", "category").order_by("created_at"))
+        entries = list(InventoryEntry.with_archived.filter(inventory=inventory).select_related("parent", "category").order_by("created_at"))
         module_columns = {
             column: lambda entry, _record, values=values: values.get(entry.pk, "")
             for column, values in export_columns(user, inventory).items()
@@ -131,16 +132,16 @@ def generate_inventory_csv_export(inventory, user=None, history_names=False):
                     excluded=("image_small", "tags", "field_values_input"),
                     extras={"image_archive_file": lambda template, _record: archive_media(template.image)})
 
-        photos = list(EntryPhoto.objects.filter(entry__inventory=inventory)
+        photos = list(EntryPhoto.objects.filter(not_deleted("entry__"), entry__inventory=inventory)
                       .order_by("entry__created_at", "entry_id", *EntryPhoto._meta.ordering))
         # Not the small version: it is made from the photo.
         write_table(archive, "photos.csv", EntryPhotoSerializer, photos, excluded=("image_small",),
                     extras={"image_archive_file": lambda photo, _record: archive_media(photo.image)})
 
         write_table(archive, "pieces.csv", PieceSerializer,
-                    list(Piece.objects.filter(entry__inventory=inventory).order_by("created_at", "uuid")))
+                    list(Piece.objects.filter(not_deleted("entry__"), entry__inventory=inventory).order_by("created_at", "uuid")))
 
-        attachments = list(ArticleAttachment.objects.filter(entry__inventory=inventory)
+        attachments = list(ArticleAttachment.objects.filter(not_deleted("entry__"), entry__inventory=inventory)
                            .select_related("entry").order_by("id"))
         write_table(
             archive,

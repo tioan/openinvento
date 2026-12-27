@@ -147,7 +147,7 @@ def _load(uuids, count):
     entries = count * len(uuids)
     if entries > MAX_NEW_ENTRIES:
         raise api_error(ApiError.TOO_MANY_NEW_ENTRIES, params={"entries": entries, "max": MAX_NEW_ENTRIES})
-    found = InventoryEntry.objects.select_related("inventory", "category").prefetch_related(
+    found = InventoryEntry.with_archived.select_related("inventory", "category").prefetch_related(
         "tags", "field_values__field", "photos",
     ).in_bulk(uuids)
     return [found[pk] for pk in uuids]

@@ -18,7 +18,7 @@ from openinvento.api_errors import ApiError, api_error, field_error
 from openinvento.changed_fields import ChangedFieldsMixin, save_changed
 
 from .barcodes import BarcodeKind, detect_kind, is_valid, normalize
-from .deleting import require_unused
+from .deleting import leave_deleted_behind, require_unused
 from .duplicate import CONTENTS_CHOICES, MAX_COPIES, NO_CONTENTS
 from .entry_events import (
     entry_changes_by,
@@ -134,11 +134,19 @@ class ProtectedImageField(serializers.ImageField):
         return trusted_media_url(self.context.get("request"), media_path)
 
 
+class PlaceField(serializers.PrimaryKeyRelatedField):
+    """The parent of an entry. An archived entry can stay in an archived place, which nobody can choose any more."""
+
+    def to_internal_value(self, data):
+        place = getattr(getattr(self.parent, "instance", None), "parent", None)
+        return place if place is not None and str(data).lower() == str(place.pk) else super().to_internal_value(data)
+
+
 class InventoryEntrySerializer(serializers.ModelSerializer):
     """ Serializer for InventoryEntry model, including validation for parent-child relationships and field values. """
     inventory = InventoryField()
     type = serializers.ChoiceField(choices=InventoryEntryType.choices)
-    parent = serializers.PrimaryKeyRelatedField(queryset=InventoryEntry.objects.none(), required=False, allow_null=True)
+    parent = PlaceField(queryset=InventoryEntry.objects.none(), required=False, allow_null=True)
     category = serializers.PrimaryKeyRelatedField(queryset=ArticleCategory.objects.none(), required=False, allow_null=True)
     tags = serializers.JSONField(required=False, write_only=True)
     tag_details = serializers.SerializerMethodField()
@@ -176,6 +184,13 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         self.fields["parent"].queryset = InventoryEntry.objects.filter(inventory__in=inventories)
         self.fields["category"].queryset = ArticleCategory.objects.filter(inventory__in=inventories)
         self.fields["template"].queryset = EntryTemplate.objects.filter(inventory__in=inventories)
+
+    def get_unique_together_validators(self):
+        validators = super().get_unique_together_validators()
+        for validator in validators:
+            # Archived and deleted entries keep their identifiers.
+            validator.queryset = InventoryEntry.everything.all()
+        return validators
 
     def to_internal_value(self, data):
         if self.instance is None and isinstance(data, Mapping):
@@ -275,7 +290,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     def _require_movable(entry, attrs):
         if "inventory" not in attrs or attrs["inventory"].pk == entry.inventory_id:
             return
-        if entry.children.exists():
+        if entry.children(manager="with_archived").exists():
             raise serializers.ValidationError({"inventory": "Entries with children cannot change inventory."})
         if entry.field_values.exists():
             raise serializers.ValidationError({"inventory": "Entries with field values cannot change inventory."})
@@ -408,12 +423,14 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
                     change_stock(entry, gone=gone_pieces)
                 self._save_columns(entry, validated_data)
                 self._save_related(entry, tags, values, fields_to_remove, barcodes)
+            if entry.inventory_id != self._checked_inventory_id:
+                leave_deleted_behind([entry.pk])
         return entry
 
     def _save_columns(self, entry, values):
         for name, value in values.items():
             field = entry._meta.get_field(name)
-            if field.is_relation and value is not None:
+            if field.is_relation and value is not None and value.pk != getattr(entry, field.attname):
                 # Read again as well: the new parent can have moved or be gone since it was checked.
                 pk, value = value.pk, field.related_model.objects.filter(pk=value.pk).first()
                 if value is None:

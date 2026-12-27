@@ -8,6 +8,8 @@ from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.validators import (
     FileExtensionValidator,
+    MaxValueValidator,
+    MinValueValidator,
     RegexValidator,
     URLValidator,
 )
@@ -20,6 +22,13 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from openinvento.api_errors import ApiError
 
 from .barcodes import BarcodeKind
+from .lifecycle import (
+    ARCHIVED_STATUSES,
+    AllEntries,
+    EntriesWithArchived,
+    EntryStatus,
+    PresentEntries,
+)
 from .public_images import MAX_PUBLIC_IMAGE_SIZE, SMALL_IMAGE_SIZE, rgb_profile
 
 MAX_IMAGE_PIXELS = 40_000_000
@@ -207,6 +216,9 @@ def is_prefix_group(group):
     return bool(prefix) and len(group) > len(prefix) and group.startswith(prefix)
 
 
+MAX_TRASH_DAYS = 365
+
+
 class LabelCodeGrouping(models.TextChoices):
     """How label codes are printed for people to read. Scans always contain the code without separators."""
     GROUPS_OF_FOUR = "4-4", "XXXX-XXXX"
@@ -225,6 +237,10 @@ class Inventory(models.Model):
     # Applies to every entry currently in this inventory, also to entries moved here later.
     label_code_grouping = models.CharField(
         max_length=10, choices=LabelCodeGrouping.choices, default=LabelCodeGrouping.GROUPS_OF_FOUR
+    )
+    # How long deleted entries can be restored. The database default lets an older version still add inventories.
+    trash_days = models.PositiveSmallIntegerField(
+        default=30, db_default=30, validators=[MinValueValidator(1), MaxValueValidator(MAX_TRASH_DAYS)],
     )
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -323,9 +339,32 @@ class InventoryEntry(models.Model):
     icon = models.CharField(max_length=40, blank=True, null=True)
     category = models.ForeignKey("ArticleCategory", on_delete=models.SET_NULL, null=True, blank=True)
     tags = models.ManyToManyField("Tag", blank=True, related_name="entries")
+    # What the entry is, see lifecycle.py. The database defaults are for an older version of OpenInvento, which can still
+    # add entries to a database that already has these columns.
+    status = models.CharField(
+        max_length=20, choices=EntryStatus.choices, default=EntryStatus.ACTIVE, db_default=EntryStatus.ACTIVE,
+    )
+    # When it went, which can be earlier than the day it was recorded.
+    status_on = models.DateField(null=True, blank=True)
+    status_note = models.CharField(max_length=500, blank=True, default="", db_default="")
+    # Since when the entry is in the trash.
+    trashed_at = models.DateTimeField(null=True, blank=True, editable=False, db_index=True)
+    # Without a constraint, because an older version wouldn't know that it has to clear this before deleting a user.
+    trashed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name="+",
+        db_constraint=False,
+    )
+    # The entry that was deleted. Its contents have the same one, so they come back together.
+    trash_root = models.UUIDField(null=True, blank=True, editable=False)
+
+    # The first one is the default manager, which the relations use as well (inventory.entries, entry.children).
+    objects = PresentEntries()
+    with_archived = EntriesWithArchived()
+    everything = AllEntries()
 
     class Meta:
         ordering = ("name",)
+        indexes = (models.Index(fields=("inventory", "status"), name="inventory_entry_status"),)
         constraints = (
             models.UniqueConstraint(
                 fields=("identifier", "inventory"),
@@ -334,7 +373,7 @@ class InventoryEntry(models.Model):
         )
     
     def save(self, *args, **kwargs):
-        stored = type(self).objects.filter(pk=self.pk).only("image", "image_is_clean", "image_small").first() if self.pk else None
+        stored = type(self).everything.filter(pk=self.pk).only("image", "image_is_clean", "image_small").first() if self.pk else None
         if self.image and (stored is None or self.image.name != stored.image.name):
             prepared = prepare_image(self.image)
             self.image, self.image_small, self.image_is_clean = prepared, prepared.small, True
@@ -360,7 +399,7 @@ class InventoryEntry(models.Model):
             # label codes first, so a generated identifier must never be a valid one.
             if is_valid_label_code(code):
                 continue
-            if not InventoryEntry.objects.filter(inventory_id=self.inventory_id, identifier=code).exists():
+            if not InventoryEntry.everything.filter(inventory_id=self.inventory_id, identifier=code).exists():
                 self.identifier = code
         # Only new entries: changing a category's icon or moving an entry to another category keeps its icon.
         if self._state.adding and not self.icon and self.category_id:
@@ -392,6 +431,28 @@ class InventoryEntry(models.Model):
             raise ValidationError({"parent": "This entry type requires a parent."})
         if self.category_id and self.category.inventory_id != self.inventory_id:
             raise ValidationError({"category": "Category must belong to the same inventory."})
+
+    @property
+    def archived(self):
+        return self.status in ARCHIVED_STATUSES
+
+    @property
+    def is_present(self):
+        """Neither archived nor in the trash, the same as visible() in a query."""
+        return self.trashed_at is None and not self.archived
+
+    def is_in(self, inventory_id):
+        """Whether the members of this inventory have it: it wasn't moved to another one and isn't in the trash."""
+        return self.inventory_id == inventory_id and self.trashed_at is None
+
+    def validate_constraints(self, exclude=None):
+        """Django compares with the default manager only, but archived and deleted entries keep their identifiers too."""
+        super().validate_constraints(exclude=exclude)
+        if exclude and {"identifier", "inventory"} & set(exclude):
+            return
+        taken = type(self).everything.filter(inventory_id=self.inventory_id, identifier=self.identifier)
+        if taken.exclude(pk=self.pk).exists():
+            raise ValidationError(self.unique_error_message(type(self), ("identifier", "inventory")))
 
     def __str__(self):
         return self.name
@@ -453,7 +514,7 @@ class EntryPhoto(models.Model):
 
         The former image isn't public as a further photo, whatever it was before. The files stay as they are.
         """
-        entry = InventoryEntry.objects.select_for_update().get(pk=self.entry_id)
+        entry = InventoryEntry.with_archived.select_for_update().get(pk=self.entry_id)
         former = EntryPhoto(entry=entry, position=self.position)
         if entry.image and entry.image_is_clean and entry.image_small:
             former.image, former.image_small = entry.image.name, entry.image_small.name
@@ -466,7 +527,7 @@ class EntryPhoto(models.Model):
             former.save()
             delete_after_commit(entry.image, entry.image_small)
         # Not save() either, because the entry would take the file for a new upload.
-        InventoryEntry.objects.filter(pk=entry.pk).update(
+        InventoryEntry.with_archived.filter(pk=entry.pk).update(
             image=self.image.name, image_small=self.image_small.name, image_is_clean=True,
         )
         # Deletes only the row: the entry uses the files now.

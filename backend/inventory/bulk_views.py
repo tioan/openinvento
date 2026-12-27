@@ -18,8 +18,10 @@ from . import bulk
 from .bulk_inventory import check_move_to_inventory, move_to_inventory
 from .entry_columns import csv_response, is_column
 from .entry_events import entry_batch, entry_changes_by
+from .lifecycle import visible
 from .models import InventoryEntry
 from .pieces import locked_entries
+from .present import require_present
 from .quick_changes import MAX_QUANTITY
 from .views import InventoryScopedAPIView
 
@@ -29,6 +31,8 @@ class BulkView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     api_key_scope = READ_WRITE
     required_action = "edit"
     serializer_class = serializers.Serializer
+    # Whether it makes sense for entries that are archived.
+    for_archived = True
 
     def post(self, request):
         entry_ids, data = self.requested_ids(request.data), self.requested_data(request.data)
@@ -55,7 +59,7 @@ class BulkView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         return entry_ids
 
     def accessible_entries(self):
-        return InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories())
+        return InventoryEntry.with_archived.filter(inventory__in=self.get_accessible_inventories())
 
     def find(self, entry_ids):
         """{ID: entry} in the order of the request. The role has to allow the action in their inventory."""
@@ -66,6 +70,8 @@ class BulkView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if len(inventories) > 1:
             raise api_error(ApiError.ENTRIES_OF_SEVERAL_INVENTORIES)
         self.require_role(next(iter(inventories.values())))
+        if not self.for_archived:
+            require_present(*found.values())
         return {pk: found[pk] for pk in entry_ids}
 
     def change(self, entries, **data):
@@ -79,9 +85,10 @@ class PlaceSerializer(serializers.Serializer):
 class BulkMoveView(BulkView):
     """Move entries: {"parent": <uuid or null>}. ``carried`` counts those that are in a selected box and stay in it."""
     serializer_class = PlaceSerializer
+    for_archived = False
 
     def change(self, entries, parent):
-        place = self.accessible_entries().filter(pk=parent).first() if parent else None
+        place = self.accessible_entries().filter(visible(), pk=parent).first() if parent else None
         if parent and place is None:
             raise invalid_parameter("parent")
         return bulk.move(entries, place)
@@ -145,6 +152,7 @@ class StockSettingsSerializer(serializers.Serializer):
 class BulkStockView(BulkView):
     """Articles only: {"stock_tracking": true, "minimum_quantity": <number or null>}, one of them or both."""
     serializer_class = StockSettingsSerializer
+    for_archived = False
 
     def change(self, entries, **data):
         if not data:
@@ -162,7 +170,7 @@ class BulkExportView(BulkView):
         entry_ids, columns = self.requested_ids(request.data), self.requested_columns(request.data)
         entry = next(iter(self.find(entry_ids).values()))
         # All of the inventory, because the location has the names of the places.
-        return csv_response(InventoryEntry.objects.filter(inventory=entry.inventory_id), entry_ids, columns)
+        return csv_response(InventoryEntry.with_archived.filter(inventory=entry.inventory_id), entry_ids, columns)
 
     def requested_columns(self, data):
         columns = data.get("columns")
@@ -219,6 +227,7 @@ class BulkInventoryView(BulkView):
     """
     required_action = "delete"
     serializer_class = NewInventorySerializer
+    for_archived = False
 
     def change(self, entries, inventory, parent, drop_unmatched, check_only):
         target = self.get_accessible_inventories().filter(pk=inventory).first()
@@ -227,7 +236,7 @@ class BulkInventoryView(BulkView):
         self.require_role(target, "edit")
         if check_only:
             return check_move_to_inventory(entries, target)
-        place = self.accessible_entries().filter(pk=parent).first() if parent else None
+        place = self.accessible_entries().filter(visible(), pk=parent).first() if parent else None
         if parent and place is None:
             raise invalid_parameter("parent")
         return move_to_inventory(entries, target, place, drop_unmatched)

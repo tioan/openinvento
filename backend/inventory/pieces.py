@@ -19,6 +19,7 @@ from django.utils import timezone
 from openinvento.api_errors import ApiError, api_error, field_error
 
 from .entry_events import track_entry_changes
+from .lifecycle import not_deleted, visible
 from .models import (
     SERIAL_NUMBER_MAX_LENGTH,
     ArticleFieldValue,
@@ -39,8 +40,8 @@ def locked_entries(entry_ids):
     The update changes nothing, it takes the write lock before the first read.
     """
     with transaction.atomic():
-        InventoryEntry.objects.filter(pk__in=entry_ids).update(quantity=F("quantity"))
-        yield {entry.pk: entry for entry in InventoryEntry.objects.filter(pk__in=entry_ids)}
+        InventoryEntry.with_archived.filter(pk__in=entry_ids).update(quantity=F("quantity"))
+        yield {entry.pk: entry for entry in InventoryEntry.with_archived.filter(pk__in=entry_ids)}
 
 
 def change_stock(entry, change=0, gone=(), back=()):
@@ -67,7 +68,7 @@ def change_stock(entry, change=0, gone=(), back=()):
         if change:
             # Only these columns: saving the whole entry could undo what someone else changes at the same moment.
             entry.quantity += change
-            InventoryEntry.objects.filter(pk=entry.pk).update(quantity=entry.quantity, updated_at=now)
+            InventoryEntry.with_archived.filter(pk=entry.pk).update(quantity=entry.quantity, updated_at=now)
 
 
 def mark_gone(entry, piece_id, lower_stock=True):
@@ -221,7 +222,7 @@ def find_serial_numbers(inventories, text, exact=True):
         return {}
     lookup = "exact" if exact else "contains"
     matches = {}
-    pieces = Piece.objects.filter(entry__inventory__in=inventories, **{f"serial_number_key__{lookup}": key})
+    pieces = Piece.objects.filter(not_deleted("entry__"), entry__inventory__in=inventories, **{f"serial_number_key__{lookup}": key})
     for piece in pieces.order_by(F("gone_at").asc(nulls_first=True), "created_at"):
         matches.setdefault(piece.entry_id, []).append(_match(piece.serial_number, piece))
     # The column holds JSON, which writes other letters than ASCII as codes that differ between "ä" and "Ä". So the
@@ -229,7 +230,7 @@ def find_serial_numbers(inventories, text, exact=True):
     part = max(re.split(r"[^\x00-\x7f]+", text.strip()), key=len)
     field_values = (
         _visible_field_values()
-        .filter(entry__inventory__in=inventories)
+        .filter(not_deleted("entry__"), entry__inventory__in=inventories)
         .annotate(json=Cast("value", TextField()))
         .filter(json__icontains=json.dumps(part)[1:-1])
     )
@@ -260,14 +261,14 @@ def same_numbers_elsewhere(entry, pieces):
     if not keys:
         return {}
     others = (
-        Piece.objects.filter(serial_number_key__in=keys, entry__inventory=entry.inventory_id)
+        Piece.objects.filter(not_deleted("entry__"), serial_number_key__in=keys, entry__inventory=entry.inventory_id)
         .exclude(entry=entry)
         .select_related("entry")
         .order_by("entry__name", "entry_id")
     )
     in_fields = _with_serial_number(
         _visible_field_values()
-        .filter(entry__inventory=entry.inventory_id)
+        .filter(not_deleted("entry__"), entry__inventory=entry.inventory_id)
         .exclude(entry=entry)
         .select_related("entry")
         .order_by("entry__name", "entry_id")
@@ -284,13 +285,13 @@ def same_numbers_elsewhere(entry, pieces):
 
 def serial_numbers_in_stock(inventory):
     """The serial numbers of all articles that have one, by the id of the article: of pieces in stock or in the field."""
-    pieces = Piece.objects.filter(entry__inventory=inventory)
+    pieces = Piece.objects.filter(visible("entry__"), entry__inventory=inventory)
     numbers, with_pieces = {}, set()
     for entry_id, number, gone_at in pieces.order_by("created_at", "pk").values_list("entry_id", "serial_number", "gone_at"):
         with_pieces.add(entry_id)
         if number and gone_at is None:
             numbers.setdefault(entry_id, []).append(number)
-    for value in _with_serial_number(_visible_field_values().filter(entry__inventory=inventory)):
+    for value in _with_serial_number(_visible_field_values().filter(visible("entry__"), entry__inventory=inventory)):
         # As soon as an article has pieces, only they count.
         if value.entry_id not in with_pieces:
             numbers.setdefault(value.entry_id, []).append(value.serial_number)

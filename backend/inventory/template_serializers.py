@@ -154,7 +154,7 @@ class SaveAsTemplateSerializer(serializers.Serializer):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["from_entry"].queryset = InventoryEntry.objects.filter(
+        self.fields["from_entry"].queryset = InventoryEntry.with_archived.filter(
             inventory__in=self.context["view"].get_accessible_inventories(),
         ).select_related("inventory", "category")
 

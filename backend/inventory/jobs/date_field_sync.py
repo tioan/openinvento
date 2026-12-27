@@ -1,6 +1,7 @@
 from django.utils import timezone
 
 from account_auth.services import inventory_recipients, notify_users
+from inventory.lifecycle import visible
 from inventory.models import ArticleFieldValue
 
 ENTRY_PAGES = {"area": "areas", "shelf": "shelves", "box": "boxes", "article": "articles"}
@@ -10,6 +11,7 @@ def sync_date_field_notifications():
     """Create reminders for enabled date fields due today."""
     today = timezone.localdate().isoformat()
     field_values = ArticleFieldValue.objects.filter(
+        visible("entry__"),
         field__field_type="date",
         notify_on_date=True,
         value=today,
