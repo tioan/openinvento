@@ -4207,7 +4207,7 @@
     "description": "Imprime etiquetas antes de saber para qué son. Al escanear una por primera vez, eliges su entrada.",
     "paper": "Imprimir en",
     "papers": {
-      "sheet": "Hoja de etiquetas, rollo o papel normal (PDF)",
+      "sheet": "Hoja, rollo o papel (PDF)",
       "tape": "Cinta para impresoras de etiquetas (PNG)"
     },
     "unit": "Cuántas",

@@ -4207,7 +4207,7 @@
     "description": "Print labels before you know what they are for. The first time you scan one, you choose its entry.",
     "paper": "Print on",
     "papers": {
-      "sheet": "Sticker sheet, roll or plain paper (PDF)",
+      "sheet": "Sheet, roll or paper (PDF)",
       "tape": "Tape for label printers (PNG)"
     },
     "unit": "How many",

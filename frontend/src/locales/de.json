@@ -4207,7 +4207,7 @@
     "description": "Drucke Etiketten, bevor du weißt, wofür. Beim ersten Scannen wählst du den Eintrag dazu.",
     "paper": "Drucken auf",
     "papers": {
-      "sheet": "Etikettenbogen, Rolle oder normales Papier (PDF)",
+      "sheet": "Bogen, Rolle oder Papier (PDF)",
       "tape": "Band für Etikettendrucker (PNG)"
     },
     "unit": "Wie viele",

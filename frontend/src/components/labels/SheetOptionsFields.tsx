@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { FileDown } from "lucide-react"
 
@@ -22,7 +22,14 @@ export default function SheetOptionsFields({ sheet }: { sheet: SheetChoice }) {
   const { t, i18n } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
-  const { formats, format, perPage } = sheet
+  const { formats, format, perPage, attempts } = sheet
+  const fields = useRef<HTMLDivElement>(null)
+
+  // On a phone, the button is so far below the fields that nothing would seem to happen.
+  useEffect(() => {
+    if (attempts > 0) fields.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus()
+  }, [attempts])
+
   const own = format === null
   const number = (value: number) => value.toLocaleString(i18n.language)
   const size = (sheetFormat: SheetFormat) => t("labelBatches.sheet.size", { width: number(sheetFormat.label_width), height: number(sheetFormat.label_height) })
@@ -47,7 +54,7 @@ export default function SheetOptionsFields({ sheet }: { sheet: SheetChoice }) {
   if (!formats) return <p className="text-sm text-muted-foreground">{t("labelBatches.sheet.loading")}</p>
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <div ref={fields} className="grid min-w-0 gap-4">
       <div className="grid gap-1.5">
         <label className="grid gap-1.5 text-sm font-medium">
           {t("labelBatches.sheet.format")}

@@ -43,6 +43,7 @@ export function useSheetChoice() {
   // Fields that are still empty are only marked once somebody wants to print.
   const [checked, setChecked] = useState(false)
   const [refused, setRefused] = useState<ReturnType<typeof refusedField>>(null)
+  const [attempts, setAttempts] = useState(0)
 
   const formats = data ?? NOTHING_YET
   const format = chosen === OWN_FORMAT ? null : formats.formats.find(({ id }) => id === chosen) ?? formats.formats[0] ?? null
@@ -102,6 +103,8 @@ export function useSheetChoice() {
     setShift,
     setOwn,
     problemOf,
+    /** How often printing stopped at a field, so that the form can show it. */
+    attempts,
     valid,
     /** What to send. Only use it while valid, or take the answer of check(). */
     options,
@@ -109,12 +112,15 @@ export function useSheetChoice() {
     check(): SheetOptions | null {
       setChecked(true)
       setRefused(null)
-      return valid ? options : null
+      if (valid) return options
+      setAttempts((current) => current + 1)
+      return null
     },
     /** Marks the field the server refused. Returns false if the error is about something else. */
     refuse(reason: unknown) {
       const field = refusedField(reason)
       setRefused(field)
+      if (field) setAttempts((current) => current + 1)
       return field !== null
     },
   }

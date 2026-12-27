@@ -4207,7 +4207,7 @@
     "description": "Imprimez des étiquettes avant de savoir à quoi elles serviront. Au premier scan, vous choisissez leur entrée.",
     "paper": "Imprimer sur",
     "papers": {
-      "sheet": "Planche d’étiquettes, rouleau ou papier ordinaire (PDF)",
+      "sheet": "Planche, rouleau ou papier (PDF)",
       "tape": "Ruban pour imprimantes d’étiquettes (PNG)"
     },
     "unit": "Combien",
