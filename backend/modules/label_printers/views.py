@@ -13,14 +13,16 @@ from account_auth.permissions import IsInstanceAdmin
 from account_auth.profile_images import ProfileImages
 from account_auth.role_views import READ_EDIT, InventoryAccessMixin
 from account_auth.roles import note_asked
+from inventory.label_batches import free_labels
 from inventory.label_contents import (
+    code_content,
     label_error,
     make_labels,
     read_label_options,
     read_label_uuids,
 )
 from inventory.labels import MAX_LABELS, MEDIA, LabelError
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import Inventory, InventoryEntry, LabelBatch
 from inventory.params import validate_inventory_uuid_param
 from openinvento.api_errors import (
     ApiError,
@@ -30,7 +32,16 @@ from openinvento.api_errors import (
 )
 
 from .brother_pt import SUPPORTED_MEDIA
-from .jobs import check_ready, create_job, find_repeated, label_data, test_label
+from .jobs import (
+    batch_label_data,
+    check_ready,
+    create_job,
+    find_repeated,
+    label_data,
+    next_after,
+    still_wanted,
+    test_label,
+)
 from .models import LabelPrinter, PrintJob
 from .queue import worker_running
 from .sending import look
@@ -119,23 +130,42 @@ class PrintJobViewSet(InventoryAccessMixin, StandardOrAPIKeyAuthMixin, viewsets.
             raise api_error(ApiError.INVENTORY_NOT_ACCESSIBLE)
         self.require_role(inventory)
         if job := find_repeated(values["uuid"], request.user):
-            return Response(job_data(job, ProfileImages(request)))
+            return Response(self.new_job_data(job, values))
         printer = self.printer(values["printer"], inventory)
         options = read_label_options(request.data, media=printer.media)
-        entries = self.entries(read_label_uuids(request.data), inventory)
-        if len(entries) * values["copies"] > MAX_LABELS:
-            raise invalid_parameter("copies", max_items=MAX_LABELS)
-        check_ready(printer)
-        try:
-            contents = make_labels(entries, options, InstanceSettings.get_solo().qr_codes_include_url)
-        except LabelError as error:
-            raise label_error(error) from error
-        labels = [
-            label_data(entry, label)
-            for entry, label in zip(entries, contents, strict=True) for _ in range(values["copies"])
-        ]
+        use_urls = InstanceSettings.get_solo().qr_codes_include_url
+        if "batch" in values:
+            check_ready(printer)
+            labels = self.batch_labels(values, inventory, options, use_urls)
+        else:
+            entries = self.entries(read_label_uuids(request.data), inventory)
+            if len(entries) * values["copies"] > MAX_LABELS:
+                raise invalid_parameter("copies", max_items=MAX_LABELS)
+            check_ready(printer)
+            try:
+                contents = make_labels(entries, options, use_urls)
+            except LabelError as error:
+                raise label_error(error) from error
+            labels = [
+                label_data(entry, label)
+                for entry, label in zip(entries, contents, strict=True) for _ in range(values["copies"])
+            ]
         job = create_job(printer, request.user, labels, options.layout, uuid=values["uuid"], inventory=inventory)
-        return Response(job_data(job, ProfileImages(request)), status=201)
+        return Response(self.new_job_data(job, values), status=201)
+
+    def new_job_data(self, job, values):
+        data = job_data(job, ProfileImages(self.request))
+        # Also for a repeated request, whose first answer may have got lost.
+        return {**data, "next_after": next_after(job)} if "batch" in values and "batch" in job.labels[-1] else data
+
+    @staticmethod
+    def batch_labels(values, inventory, options, use_urls):
+        batch = LabelBatch.objects.filter(pk=values["batch"], inventory=inventory).first()
+        labels = free_labels(batch, values.get("after"), MAX_LABELS)[0] if batch else ()
+        if not labels:
+            raise invalid_parameter("after" if batch else "batch")
+        grouping = options.grouping or inventory.label_code_grouping
+        return [batch_label_data(batch, label, code_content(label.code, grouping, use_urls)) for label in labels]
 
     @staticmethod
     def entries(uuids, inventory):
@@ -178,11 +208,7 @@ class PrintJobViewSet(InventoryAccessMixin, StandardOrAPIKeyAuthMixin, viewsets.
             raise invalid_parameter("labels")
         printer = self.printer(job.printer_id, job.inventory_id)
         check_ready(printer)
-        labels = [job.labels[position] for position in sorted(positions)]
-        # The entries may be gone or moved to an inventory that the user can't see.
-        entries = {label["entry"] for label in labels}
-        if InventoryEntry.objects.filter(pk__in=entries, inventory=job.inventory_id).count() != len(entries):
-            raise api_error(ApiError.INACCESSIBLE_ITEMS)
+        labels = still_wanted([job.labels[position] for position in sorted(positions)], job.inventory_id)
         new = create_job(printer, request.user, labels, job.layout, uuid=values["uuid"], inventory=job.inventory)
         return Response(job_data(new, ProfileImages(request)), status=201)
 

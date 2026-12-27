@@ -13,11 +13,12 @@ const WATCH_SENT_MS = 60_000
  * One print job and its state, which is loaded again until nothing can change any more.
  *
  * start() gets the request and what it is about. If no answer comes back, nobody knows whether the job was created. So the
- * same request again uses the same uuid, for which the server creates only one job.
+ * same request again uses the same uuid, for which the server creates only one job. With created, it follows a job that
+ * exists already.
  */
-export function usePrintJob() {
+export function usePrintJob(created: PrintJob | null = null) {
   const { t } = useTranslation()
-  const [job, setJob] = useState<PrintJob | null>(null)
+  const [job, setJob] = useState(created)
   const [error, setError] = useState("")
   const [starting, setStarting] = useState(false)
   const unanswered = useRef<{ about: string; uuid: string } | null>(null)
@@ -34,10 +35,10 @@ export function usePrintJob() {
     const uuid = unanswered.current?.about === key ? unanswered.current.uuid : newUuid()
     unanswered.current = { about: key, uuid }
     try {
-      const created = await request(uuid)
+      const started = await request(uuid)
       unanswered.current = null
-      setJob(created)
-      return created
+      setJob(started)
+      return started
     } catch (reason) {
       if (!isUnanswered(reason)) unanswered.current = null
       setError(requestErrorText(t, reason))

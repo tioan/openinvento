@@ -15,3 +15,4 @@ function entryChange(type: string) {
 
 export const photosChange = entryChange("openinvento:entry-photos-changed")
 export const attachmentsChange = entryChange("openinvento:entry-attachments-changed")
+export const labelChange = entryChange("openinvento:entry-label-changed")

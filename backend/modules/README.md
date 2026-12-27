@@ -543,7 +543,8 @@ Attachments and further photos are in `changes` as `attachments` and `photos`, b
 only those that are new, gone or different. The name of an attachment can be personal:
 don't pass it on, and don't store it without asking. Pieces are there in the same way as
 `pieces`, with `serial_number`, `note` and `in_stock`. If the quantity changed together with
-them, they are part of that event.
+them, they are part of that event. `label_code` is there when a label that was printed in
+advance is assigned to the entry or detached from it, not when a first print creates one.
 
 Core stores these events as the history of the entry, which members see from Editor
 up, or all of them if the inventory allows it. A module whose data not every
@@ -560,9 +561,9 @@ with track_entry_changes(entry):
     entry.save()
 ```
 
-Tags, barcodes, field values, attachments, further photos and pieces are only compared if
-they are named: `track_entry_changes(entry, ["attachments"])`. A module from outside that
-names `pieces` lists `entry-event-pieces` under `requires`. The functions in
+Tags, barcodes, field values, attachments, further photos, pieces and the label code are
+only compared if they are named: `track_entry_changes(entry, ["attachments"])`. A module
+from outside that names `pieces` lists `entry-event-pieces` under `requires`. The functions in
 `inventory/pieces.py` do it themselves.
 
 A change of many entries at once goes into `track_many(ids, relations)`, which needs the
@@ -765,6 +766,15 @@ what is inside. A module sends it to `read_label_options()` with the other
 options, otherwise it prints the label without the names. One that stores labels
 also keeps `lines` and `more` of `LabelContent`. A module from outside that
 does this lists `print-contents` under `requires`.
+
+Labels that are printed in advance don't belong to an entry yet. The dialog that
+prints them shows the slot with `batch`, its `uuid` and how many codes are free
+(`unassigned`), and with an empty `entryUuids`. A module prints each free code
+once, without copies: `free_labels(batch, after, limit)` in
+`inventory/label_batches.py` gives them in parts, and `code_content()` in
+`inventory/label_contents.py` makes the label of a code. One that doesn't know `batch`
+has nothing to print there. A module from outside that does this lists
+`print-label-batches` under `requires`.
 
 The labels come from core, so every printer prints the same ones:
 

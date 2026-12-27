@@ -1,4 +1,5 @@
 import { deleteData, downloadFile, fetchData, patchData, postData } from "./base"
+import type { SheetOptions } from "./label-batches"
 
 // type defintions
 
@@ -66,6 +67,8 @@ export type InventoryEntry = EntityBase & {
   parent: string | null // parent entry uuid
   // The fixed code on printed labels, or null until the entry is first printed with it.
   label_code?: string | null
+  // Whether the label was printed in advance, so that it can be detached again.
+  label_from_batch?: boolean
   image: string | null
   description?: string | null
   quantity?: number
@@ -250,6 +253,8 @@ export type CodePdfOptions = {
   grouping?: LabelCodeGrouping
   // Print the entry's name above the code, shortened to fit. Always sent, so the server's default never decides.
   name: boolean
+  // A sticker sheet, roll or own format instead of the grid. size, layout and error_correction don't count then.
+  sheet?: SheetOptions
 }
 
 // The printed contents of a box, shelf or area.
@@ -743,6 +748,12 @@ export const inventoryApi = {
   // For a label code scan URL (/i/{code}): label codes are unique in the instance, so no inventory is needed.
   lookupLabelCode: (labelCode: string) =>
     postData<CodeLookupResult>("/api/codes/lookup/", { label_code: labelCode }),
+  // For labels that were printed in advance. A new entry takes its label with label_code_input instead.
+  assignLabel: (labelCode: string, entry: string) =>
+    postData<CodeLookupMatch>(`/api/codes/labels/${encodeURIComponent(labelCode)}/assign/`, { entry }),
+  /** Only off this entry: somebody can have put the label on something else in the meantime. */
+  unassignLabel: (labelCode: string, entry: string) =>
+    postData<void>(`/api/codes/labels/${encodeURIComponent(labelCode)}/unassign/`, { entry }),
   magicImport: (inventory: string, image: File, provider: string | null) => {
     const payload = new FormData()
     payload.append("inventory", inventory)

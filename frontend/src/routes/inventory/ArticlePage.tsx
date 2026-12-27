@@ -15,6 +15,7 @@ import { barcodesPayload, toBarcodeDrafts, type BarcodeDraft } from "@/utils/bar
 import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryPhotos } from "@/components/inventory/entry-photos"
+import { LabelFromBatch } from "@/components/inventory/label-from-batch"
 import { inventoryApi, type Area, type Article, type ArticleCategory, type CategoryField, type Box, type Shelf } from "@/utils/api/inventory"
 import { fieldInputName, isFieldValueChanged, readFieldValue } from "@/utils/field-values"
 import { changedLocation, changedOnly, changedTags } from "@/utils/form-changes"
@@ -690,6 +691,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             }}
           />
           <EntryAttachments key={`attachments-${article.uuid}`} entry={article.uuid} />
+          <LabelFromBatch key={`label-${article.uuid}`} entry={article} onDetached={(change) => setArticle((current) => current && { ...current, ...change })} />
         </div>
         {pieces && (
           // While the form is saved, a piece could change the stock and the form would overwrite it.

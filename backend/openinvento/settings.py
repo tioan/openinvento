@@ -237,8 +237,8 @@ if HAS_CORSHEADERS:
         [],
     )
     # Downloads read the server's filename from this header, e.g. the date of an instance backup.
-    # The code page shows the error correction that a tape label got.
-    CORS_EXPOSE_HEADERS = ["Content-Disposition", "X-Label-Error-Correction"]
+    # The code page shows the error correction that a tape label got, and asks for the next part of a batch of labels.
+    CORS_EXPOSE_HEADERS = ["Content-Disposition", "X-Label-Error-Correction", "X-Next-After"]
 
 # A failed CSRF check answers with JSON below /api/.
 CSRF_FAILURE_VIEW = 'openinvento.api_errors.csrf_failure'

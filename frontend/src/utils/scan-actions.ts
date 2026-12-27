@@ -9,10 +9,10 @@ import { pieceError, pieceErrorMessage } from "@/utils/pieces"
 export type KeptAction = { kind: "stock"; change: number } | { kind: "move"; target: CodeLookupMatch } | { kind: "module"; action: KeptModuleAction }
 
 /**
- * Handed over to the scanner page in the state of the history: this entry waits for its new place, or the next
- * codes go to this place.
+ * Handed over to the scanner page in the state of the history: this entry waits for its new place, the next codes go
+ * to this place, or the scanner just opens. With external, it waits for a barcode scanner instead of the camera.
  */
-export type ScanRequest = { moving: CodeLookupMatch } | { target: CodeLookupMatch }
+export type ScanRequest = ({ moving: CodeLookupMatch } | { target: CodeLookupMatch } | { next: true }) & { external?: boolean }
 
 /** Handed over to the page of the codes, which starts with these entries selected. */
 export type PrintRequest = { printCodesOf: string[] }
@@ -28,6 +28,8 @@ const PLACES: Record<InventoryEntry["type"], InventoryEntry["type"][]> = {
   box: ["area", "shelf", "box"],
   article: ["area", "shelf", "box"],
 }
+
+export const fitsInto = (type: InventoryEntry["type"], place: InventoryEntry["type"]) => PLACES[type].includes(place)
 
 const placesFor = (entry: CodeLookupMatch) => PLACES[entry.type as InventoryEntry["type"]] ?? []
 

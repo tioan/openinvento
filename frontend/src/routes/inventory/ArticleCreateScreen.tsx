@@ -9,12 +9,13 @@ import { BarcodeListField } from "@/components/inventory/barcode-list-field"
 import { CategoryFields } from "@/components/inventory/category-fields"
 import { ArticleLocationPicker } from "@/components/inventory/article-location-picker"
 import { SearchableOptionPicker } from "@/components/inventory/searchable-option-picker"
+import { NewLabelNotice } from "@/components/inventory/new-label-notice"
 import { TemplatePicker } from "@/components/inventory/template-picker"
 import { barcodesPayload, type BarcodeDraft } from "@/utils/barcodes"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { getSelectedInventoryUuid, inventoryApi, type Area, type ArticleCategory, type CategoryField, type Box, type EntryTemplate, type Shelf } from "@/utils/api/inventory"
+import { getSelectedInventoryUuid, inventoryApi, type Area, type Article, type ArticleCategory, type CategoryField, type Box, type EntryTemplate, type Shelf } from "@/utils/api/inventory"
 import { getMediaUrl } from "@/utils/api/base"
 import { useEntryTemplates } from "@/hooks/use-entry-templates"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
@@ -24,6 +25,8 @@ import { compressArticleImage } from "@/utils/article-image"
 import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import { getAreaOptions } from "@/utils/areas"
+import { assignedState, assignLabelPath, createWithLabel, labelErrorMessage, readSeries } from "@/utils/label-assignment"
+import { formatLabelCode } from "@/utils/label-code"
 import AIQuickCreation from "../../../modules/ai_assistant/AIQuickCreation"
 import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
 
@@ -32,7 +35,10 @@ const EMPTY = { name: "", description: "", quantity: "1", stockTracking: false, 
 
 export default function ArticleCreateScreen() {
   const { areaId } = useParams()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  // A label that was printed in advance and was just scanned. The new article gets it.
+  const labelCode = searchParams.get("label")
+  const labelPath = labelCode && assignLabelPath(labelCode, readSeries(searchParams))
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { selectedInventory: inventory } = useSelectedInventory()
@@ -208,6 +214,15 @@ export default function ArticleCreateScreen() {
     setFieldGeneration((generation) => generation + 1)
   }
 
+  function dropLabel() {
+    setError("")
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete("label")
+      return next
+    }, { replace: true })
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     // The list of inventories may still be loading. The selection of the last visit is known before.
@@ -255,10 +270,13 @@ export default function ArticleCreateScreen() {
       // Everything else of it is in the form.
       else if (template && templatePhoto) payload.append("template", template.uuid)
 
-      const article = await inventoryApi.create<{ area: string }>("articles", payload)
-      navigate(article.area ? `/app/areas/${article.area}` : "/app/areas")
+      if (labelCode) payload.append("label_code_input", labelCode)
+
+      const article = await createWithLabel(labelCode, { name, type: "article" }, () => inventoryApi.create<Article>("articles", payload))
+      if (labelPath) navigate(labelPath, { replace: true, state: assignedState(article) })
+      else navigate(article.area ? `/app/areas/${article.area}` : "/app/areas")
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("areas.detail.errors.save"))
+      setError(labelErrorMessage(t, reason, t("areas.detail.errors.save")))
     } finally {
       setSaving(false)
     }
@@ -289,8 +307,8 @@ export default function ArticleCreateScreen() {
         <AIQuickCreation inventoryUuid={catalogLoaded ? inventory?.uuid : undefined} onApply={applyQuickCreation} />
       }
     >
-      <Link to={areaId ? `/app/areas/${areaId}` : "/app/areas"} className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> {t("areas.detail.allAreas")}
+      <Link to={labelPath || (areaId ? `/app/areas/${areaId}` : "/app/areas")} className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> {t(labelPath ? "assignLabel.back" : "areas.detail.allAreas")}
       </Link>
       <form
         ref={formRef}
@@ -298,6 +316,9 @@ export default function ArticleCreateScreen() {
         className="grid grid-cols-1 gap-6 lg:grid-cols-2"
         onSubmit={save}
       >
+        {labelCode && <div className="lg:col-span-2">
+          <NewLabelNotice label={{ code: labelCode, shown: formatLabelCode(labelCode, inventory?.label_code_grouping), onDrop: dropLabel }} />
+        </div>}
         {Boolean(templates?.length) && <div className="lg:col-span-2">
           <TemplatePicker templates={templates} value={template?.uuid ?? ""} onChange={chooseTemplate} />
         </div>}

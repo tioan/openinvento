@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from account_auth.models import InstanceSettings
 from account_auth.roles import may
+from inventory.label_batches import still_free
 
 from . import problems
 from .models import LabelPrinter, PrintJob
@@ -144,7 +145,7 @@ def _claim_next(busy):
 
 
 def _why_not(job):
-    """Between the request and printing, somebody can take away the printer, or the role of the person.
+    """Between the request and printing, somebody can take away the printer, the role of the person or free codes.
 
     Returns the code of the problem, or None.
     """
@@ -152,7 +153,11 @@ def _why_not(job):
         return None
     if not job.printer.enabled or not job.printer.assignments.filter(inventory=job.inventory_id).exists():
         return problems.NOT_AVAILABLE
-    return None if may(job.created_by_id, job.inventory_id, "edit") else problems.NOT_ALLOWED
+    if not may(job.created_by_id, job.inventory_id, "edit"):
+        return problems.NOT_ALLOWED
+    # A code that is on something by now would exist twice, and one of a void batch would never work.
+    codes = {label["code"] for label in job.labels if "code" in label}
+    return problems.CODES_NOT_FREE if codes - still_free(codes, job.inventory_id) else None
 
 
 def _fail(jobs, code, params=None):

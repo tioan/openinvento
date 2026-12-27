@@ -3,6 +3,7 @@ import type { TFunction } from "i18next"
 import { deleteData, downloadFile, fetchData, patchData, postData } from "@/utils/api/base"
 import { pieceError } from "@/utils/pieces"
 import { isUnanswered, scanErrorMessage } from "@/utils/scan-actions"
+import { getNotFoundReason } from "@/utils/scan-code"
 
 export type Person = { uuid: string; name: string }
 export type PersonWithImage = Person & { image: string | null }
@@ -163,6 +164,7 @@ export function overlappingStocktakes(reason: unknown) {
 export function stocktakeErrorMessage(t: TFunction, reason: unknown) {
   if (isUnanswered(reason)) return t("stocktake.errors.noAnswer")
   const { code, params } = pieceError(reason)
+  if (getNotFoundReason(reason)?.kind === "unknown") return t("stocktake.errors.codeUnknown")
   switch (code) {
     case "stocktake_finished":
     case "stocktake_entry_not_found":
@@ -177,8 +179,6 @@ export function stocktakeErrorMessage(t: TFunction, reason: unknown) {
     case "parent_not_allowed":
     case "entry_moved_meanwhile":
       return scanErrorMessage(t, reason)
-    case "code_not_found":
-      return t("stocktake.errors.codeUnknown")
     default:
       return reason instanceof Error ? reason.message : t("stocktake.errors.failed")
   }

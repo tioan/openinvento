@@ -10,10 +10,10 @@ import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import BaseScreen from "@/layouts/BaseScreen"
 import { readBarcodeImportOptions, writeBarcodeImportOptions, type BarcodeImportOptions } from "@/utils/barcode-import-options"
-import { ApiError } from "@/utils/api/base"
 import { inventoryApi, type ArticleCategory, type BarcodeProduct, type CodeLookupMatch, type ThirdPartyProvider } from "@/utils/api/inventory"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { getCategoryLabel } from "@/utils/i18n-labels"
+import { getNotFoundReason, lookupScannedCode, parseScanUrl } from "@/utils/scan-code"
 
 type ScannedArticle = BarcodeProduct & {
   id: string
@@ -70,7 +70,7 @@ export default function BarcodeArticleImportPage() {
   const handleCodeDetected = useCallback(async (barcode: string) => {
     if (!inventory) throw new Error(t("articleBarcodeImport.errors.selectInventory"))
     setError("")
-    const [lookup, existing] = await Promise.all([
+    const [lookup, existing] = await Promise.allSettled([
       // lookup item via the 3rd party provider
       inventoryApi.lookupBarcodeProduct(barcode, inventory.uuid, providerId || null)
         .then((product) => {
@@ -86,19 +86,26 @@ export default function BarcodeArticleImportPage() {
         }),
       options.checkExisting
         // lookup item in the inventory to search for existing entries with the same barcode
-        ? inventoryApi.lookupCode(barcode, inventory.uuid)
+        ? (parseScanUrl(barcode) ? lookupScannedCode(barcode, inventory.uuid) : inventoryApi.lookupCode(barcode, inventory.uuid))
           .then(({ matches }) => ({
             existing: matches.filter((match) => match.matched_by === "barcode" && match.inventory.uuid === inventory.uuid),
             existingCheckFailed: false,
           }))
-          // 404 means the barcode isn't stored anywhere yet; anything else means the check didn't happen.
-          .catch((reason: unknown) => ({ existing: [] as CodeLookupMatch[], existingCheckFailed: !(reason instanceof ApiError && reason.status === 404) }))
+          .catch((error: unknown) => {
+            const reason = getNotFoundReason(error)
+            // This is no product but a label for an entry.
+            if (reason?.kind === "label_unassigned") throw error
+            // Unknown means the barcode isn't stored anywhere yet; without a reason, the check didn't happen.
+            return { existing: [] as CodeLookupMatch[], existingCheckFailed: reason === null }
+          })
         : Promise.resolve({ existing: [] as CodeLookupMatch[], existingCheckFailed: false }),
     ])
+    if (existing.status === "rejected") throw existing.reason
+    if (lookup.status === "rejected") throw lookup.reason
 
     setArticles((current) => current.some((item) => item.barcode === barcode)
       ? current
-      : [...current, { ...lookup.product, lookupError: lookup.lookupError, ...existing, categoryId: "", id: crypto.randomUUID(), added: false }])
+      : [...current, { ...lookup.value.product, lookupError: lookup.value.lookupError, ...existing.value, categoryId: "", id: crypto.randomUUID(), added: false }])
   
     }, [inventory, providerId, options.addWithoutCatalog, options.checkExisting, t])
 

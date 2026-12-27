@@ -24,6 +24,7 @@ import { SessionGuard } from './components/auth/session-guard.tsx'
 import SsoLoginDialog from './components/auth/sso-login-dialog.tsx'
 import { initSsoLogin } from './utils/api/sso-login.ts'
 import ManageCategoriesAndFieldsPage from './routes/inventory/ManageCategoriesAndFields.tsx'
+import AssignLabelPage from './routes/inventory/AssignLabelPage.tsx'
 import CollectedEntriesPage from './routes/inventory/CollectedEntriesPage.tsx'
 import ManageCodes from './routes/inventory/ManageCodes.tsx'
 import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
@@ -130,6 +131,11 @@ const coreAppRoutes: RouteObject[] = [
       {
         path: "codemanagement", 
         element: <ManageCodes />,
+      },
+      {
+        // Asks what a label that was printed in advance is on. Parameters: src/utils/label-assignment.ts
+        path: "assign-label/:code",
+        element: <AssignLabelPage />,
       },
       {
         path: "selection",

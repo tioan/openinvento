@@ -27,6 +27,8 @@ from inventory.models import (
     EntryTemplate,
     Inventory,
     InventoryEntry,
+    Label,
+    LabelBatch,
     Piece,
     SavedFilter,
     Tag,
@@ -80,6 +82,8 @@ WITHOUT_ROLE = {
     "APIRootView": "a list of addresses",
     "LabelPrinterOptionsView": "the tapes that OpenInvento knows",
     "QrCodeSettingsView": "a setting of the instance",
+    "SheetFormatsView": "the sheets of labels that OpenInvento knows",
+    "SheetTestView": "a test page without data of an inventory",
     # Plain functions, which can't declare anything
     "protected_media_view": "asks roles.py itself",
     "health_view": "no data",
@@ -298,6 +302,17 @@ def core_cases(world, user):
         "SearchExportView.GET": Case("read", "get", f"/api/search/export/{here}&q=drill&columns=name", for_everybody=True),
         "SearchFiltersView.GET": Case("read", "get", f"/api/search/filters/{here}", for_everybody=True),
         "CodeLookupView.POST": Case("read", "post", "/api/codes/lookup/", {"identifier": world.article.identifier}),
+        "LabelBatchesView.GET": Case("read", "get", f"/api/codes/batches/{here}", for_everybody=True),
+        "LabelBatchesView.POST": Case("edit", "post", "/api/codes/batches/", {"inventory": str(inventory), "count": 2}),
+        "LabelBatchView.DELETE": Case("edit", "delete", f"/api/codes/batches/{world.label.batch_id}/"),
+        "LabelBatchSheetView.POST": Case(
+            "edit", "post", f"/api/codes/batches/{world.label.batch_id}/sheet/", {"paper": "tape"},
+        ),
+        "AssignLabelView.POST": Case("edit", "post", f"/api/codes/labels/{world.label.code}/assign/", {"entry": str(article)}),
+        "UnassignLabelView.POST": Case("edit", "post", f"/api/codes/labels/{world.assigned_label.code}/unassign/"),
+        "InventoryEntryViewSet.create with a label": Case(
+            "edit", "post", "/api/entries/", {**new, "type": "article", "label_code_input": world.label.code},
+        ),
         "CodePdfView.POST": Case("edit", "post", "/api/codes/pdf/", codes),
         "LabelPrinterView.POST": Case("edit", "post", "/api/codes/label-printer/", codes),
         "BarcodeProductLookupView.POST": Case(
@@ -354,6 +369,9 @@ class World(TestCase):
         create = InventoryEntry.objects.create
         cls.area = create(inventory=cls.inventory, type="area", name="Shed")
         cls.article = create(inventory=cls.inventory, type="article", name="Drill", quantity=5, stock_tracking=True)
+        batch = LabelBatch.objects.create(inventory=cls.inventory, count=2)
+        cls.label = Label.objects.create(batch=batch, code="G65JJKSJ")
+        cls.assigned_label = Label.objects.create(batch=batch, code="7GQ2MX43", entry=cls.area)
         cls.piece = Piece.objects.create(entry=cls.article, serial_number="SN-1")
         cls.gone_piece = Piece.objects.create(entry=cls.article, serial_number="SN-0", gone_at="2026-01-01T00:00Z")
         cls.photo = EntryPhoto(entry=cls.article, image=ContentFile(png(), name="photo.png"), position=0)

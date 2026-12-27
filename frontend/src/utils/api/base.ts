@@ -1,5 +1,6 @@
 import { fetchWithSsoLogin } from "./sso-login"
 import i18n from "@/i18n"
+import { formatLabelCode } from "@/utils/label-code"
 
 type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
 
@@ -110,7 +111,7 @@ export function getErrorCode(reason: unknown) {
 /** The errors that can come from any page, in the language of the user. */
 function getTranslatedMessage(payload: unknown) {
   if (!payload || typeof payload !== "object") return null
-  const { code, params } = payload as { code?: unknown; params?: { required?: string } }
+  const { code, params } = payload as { code?: unknown; params?: { required?: string; code?: string; max?: number; unassigned?: number } }
   if (code === "last_inventory_admin") return i18n.t("apiErrors.lastInventoryAdmin")
   if (code === "entry_in_use_cant_move") return i18n.t("apiErrors.entryInUseCantMove")
   if (code === "managed_role_forbidden") return i18n.t("apiErrors.managedRoleForbidden")
@@ -124,6 +125,13 @@ function getTranslatedMessage(payload: unknown) {
   if (code === "stock_only_for_articles") return i18n.t("apiErrors.stockOnlyForArticles")
   if (code === "entries_of_several_inventories") return i18n.t("apiErrors.entriesOfSeveralInventories")
   if (code === "inaccessible_items") return i18n.t("apiErrors.inaccessibleItems")
+  if (code === "code_not_found") return i18n.t("apiErrors.codeNotFound")
+  if (code === "label_unassigned") return i18n.t("apiErrors.labelUnassigned", { code: formatLabelCode(params?.code ?? "") })
+  if (code === "label_already_used") return i18n.t("apiErrors.labelAlreadyUsed")
+  if (code === "entry_has_label") return i18n.t("apiErrors.entryHasLabel")
+  if (code === "label_not_from_batch") return i18n.t("apiErrors.labelNotFromBatch")
+  if (code === "label_batch_elsewhere") return i18n.t("apiErrors.labelBatchElsewhere")
+  if (code === "too_many_labels") return i18n.t("apiErrors.tooManyLabels", { max: params?.max, unassigned: params?.unassigned })
   if (code !== "role_insufficient") return null
   window.dispatchEvent(new Event(ROLE_REFUSED_EVENT))
   return i18n.t("apiErrors.roleInsufficient", { role: i18n.t(`roles.${params?.required ?? "admin"}.name`) })

@@ -25,6 +25,7 @@ from .entry_events import (
     publish_entry_created,
     track_entry_changes,
 )
+from .label_batches import find_label, take_label
 from .models import (
     CATEGORY_PREFIX_MAX_LENGTH,
     CODE_CHARACTERS,
@@ -159,12 +160,18 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     )
     # The fixed code on printed labels, or null until the entry is first printed with it.
     label_code = serializers.SerializerMethodField()
+    # Whether that code can be detached: it was printed in advance, and the entry is still in that inventory.
+    label_from_batch = serializers.SerializerMethodField()
+    # Only for a new entry: a free code from a batch (label_batches.py).
+    label_code_input = serializers.CharField(
+        required=False, allow_blank=True, allow_null=True, write_only=True, source="_label_code",
+    )
     # Whether an article with stock tracking has no more than its minimum quantity left. Read only.
     low_stock = serializers.SerializerMethodField()
 
     class Meta:
         model = InventoryEntry
-        fields = ("uuid", "identifier", "label_code", "low_stock", "inventory", "created_at", "updated_at", "name", "type", "parent",
+        fields = ("uuid", "identifier", "label_code", "label_code_input", "label_from_batch", "low_stock", "inventory", "created_at", "updated_at", "name", "type", "parent",
                   "description", "quantity", "stock_tracking", "image", "icon", "category", "field_values", "field_values_input",
                   "category_fields", "barcodes", "barcodes_input", "field_values_remove_input", "gone_pieces", "tags", "tag_details", "template")
         read_only_fields = ("uuid", "created_at", "updated_at")
@@ -196,6 +203,8 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
             # Remembered for update(), because the candidate below is the instance itself.
             self._checked_inventory_id = self.instance.inventory_id
             self._require_movable(self.instance, attrs)
+            if attrs.pop("_label_code", None):
+                raise serializers.ValidationError({"label_code_input": "Only a new entry can start with a label code."})
         inventory = attrs.get("inventory", getattr(self.instance, "inventory", None))
         if inventory is None:
             raise serializers.ValidationError({"inventory": "Inventory is required."})
@@ -331,6 +340,13 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         except ObjectDoesNotExist:
             return None
 
+    def get_label_from_batch(self, obj):
+        try:
+            batch = obj.label.batch
+        except ObjectDoesNotExist:
+            return False
+        return batch is not None and batch.inventory_id == obj.inventory_id
+
     def get_low_stock(self, obj):
         return is_low_stock(obj)
 
@@ -363,9 +379,14 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         barcodes = validated_data.pop("_barcodes", None)
         tags = validated_data.pop("tags", None)
         photo_of = validated_data.pop("_photo_of", None)
+        label_code = validated_data.pop("_label_code", None)
         self._prepare_image(validated_data)
         with files_deleted_on_error() as stored_files, transaction.atomic(), entry_changes_by(self._user()):
             entry = super().create(validated_data)
+            if label_code:
+                if entry.image:
+                    stored_files += [(file.storage, file.name) for file in (entry.image, entry.image_small)]
+                take_label(find_label(label_code, inventories_for(self._user())), entry)
             self._save_related(entry, tags, values, fields_to_remove, barcodes)
             if photo_of is not None:
                 copy_main_photo(photo_of, entry, stored_files)

@@ -1,3 +1,4 @@
+import { ApiError, getErrorCode } from "@/utils/api/base"
 import {
   getSelectedInventoryUuid,
   inventoryApi,
@@ -48,6 +49,26 @@ export async function lookupScannedCode(code: string, selectedInventory: string 
   return "labelCode" in target
     ? inventoryApi.lookupLabelCode(target.labelCode)
     : inventoryApi.lookupCodeInInventory(target.identifier, target.inventoryIdentifier)
+}
+
+/** A label that was printed in advance and doesn't belong to an entry yet. */
+export type FreeLabel = { code: string; inventory: CodeLookupMatch["inventory"] }
+
+/** Why no entry was found for a code. */
+export type NotFoundReason = { kind: "unknown" } | ({ kind: "label_unassigned" } & FreeLabel)
+
+/** The reason, or null if the lookup failed for another one, for example because the server didn't answer. */
+export function getNotFoundReason(reason: unknown): NotFoundReason | null {
+  switch (getErrorCode(reason)) {
+    case "code_not_found":
+      return { kind: "unknown" }
+    case "label_unassigned": {
+      const { params } = (reason as ApiError).payload as { params: FreeLabel }
+      return { kind: "label_unassigned", code: params.code, inventory: params.inventory }
+    }
+    default:
+      return null
+  }
 }
 
 /**

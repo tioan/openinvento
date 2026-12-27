@@ -36,6 +36,7 @@ import { EntryHistoryCard } from "@/components/inventory/entry-history"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryFields } from "@/components/inventory/entry-fields"
 import { EntryPhotos } from "@/components/inventory/entry-photos"
+import { LabelFromBatch } from "@/components/inventory/label-from-batch"
 import { getAreaContents, getAreaOptions } from "@/utils/areas"
 import Slot from "@/slots/Slot"
 import { useCan } from "@/hooks/use-can"
@@ -441,6 +442,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
       <EntryFields key={`fields-${area.uuid}`} entry={area.uuid} />
       <EntryPhotos key={`photos-${area.uuid}`} entry={area.uuid} name={area.name} main={area.image} onMainChange={(image) => setArea((current) => current && { ...current, image })} />
       <EntryAttachments key={`attachments-${area.uuid}`} entry={area.uuid} />
+      <LabelFromBatch key={`label-${area.uuid}`} entry={area} onDetached={(change) => setArea((current) => current && { ...current, ...change })} />
     </div>}
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
     {area && <EntryHistoryCard entryUuid={area.uuid} createdAt={area.created_at} updatedAt={area.updated_at} className="mt-4" />}

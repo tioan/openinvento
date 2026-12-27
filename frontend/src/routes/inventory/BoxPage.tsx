@@ -26,6 +26,7 @@ import { EntryHistoryCard } from "@/components/inventory/entry-history"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryFields } from "@/components/inventory/entry-fields"
 import { EntryPhotos } from "@/components/inventory/entry-photos"
+import { LabelFromBatch } from "@/components/inventory/label-from-batch"
 import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
@@ -282,6 +283,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
           <EntryFields key={`fields-${box.uuid}`} entry={box.uuid} />
           <EntryPhotos key={`photos-${box.uuid}`} entry={box.uuid} name={box.name} main={box.image} onMainChange={(image) => setBox((current) => current && { ...current, image })} />
           <EntryAttachments key={`attachments-${box.uuid}`} entry={box.uuid} />
+          <LabelFromBatch key={`label-${box.uuid}`} entry={box} onDetached={(change) => setBox((current) => current && { ...current, ...change })} />
         </div>
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
         <EntryHistoryCard entryUuid={box.uuid} createdAt={box.created_at} updatedAt={box.updated_at} className="mt-4" />

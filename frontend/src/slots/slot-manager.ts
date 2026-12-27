@@ -47,8 +47,13 @@ export type ScanActionProps = {
 }
 
 export type PrintActionProps = {
-  /** One label for each of these entries, in this order. They all belong to the inventory. */
+  /** One label for each of these entries, in this order. They all belong to the inventory. Empty with batch. */
   entryUuids: string[]
+  /**
+   * Labels printed in advance: the codes of this batch that belong to nothing yet, each once. Always with options.
+   * modules/contract.py has the name print-label-batches for it.
+   */
+  batch?: { uuid: string; unassigned: number }
   inventoryUuid: string
   /**
    * What is chosen on the codes page, or in the dialog for the contents of a box, shelf or area: that one sets contents.
