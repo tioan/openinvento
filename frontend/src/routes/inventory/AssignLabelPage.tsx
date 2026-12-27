@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { Archive, ArrowRight, Box as BoxIcon, DoorOpen, LoaderCircle, MapPin, Package, ScanLine } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
@@ -19,7 +19,7 @@ import {
   assignedState, assignLabelPath, labelErrorMessage, locationIn, newArticlePath, readSeries, type AssignedState,
 } from "@/utils/label-assignment"
 import { formatLabelCode } from "@/utils/label-code"
-import { fitsInto, type ScannedState, type ScanRequest } from "@/utils/scan-actions"
+import { fitsInto, scanErrorMessage, type ScannedState, type ScanRequest } from "@/utils/scan-actions"
 import { getNotFoundReason, openInventoryOfEntry, type FreeLabel } from "@/utils/scan-code"
 
 type EntryType = InventoryEntry["type"]
@@ -94,16 +94,29 @@ function FreeLabelInInventory({ label }: { label: FreeLabel }) {
   const { uuid, name } = label.inventory
   const own = inventories.find((inventory) => inventory.uuid === uuid)
   const elsewhere = own !== undefined && selectedInventoryUuid !== uuid
+  // Whether its inventory was selected already. Then somebody has chosen another one since, maybe in another tab.
+  const [arrived, setArrived] = useState(false)
+  if (own && !elsewhere && !arrived) setArrived(true)
 
-  useEffect(() => {
-    if (!elsewhere) return
+  const select = useCallback(() => {
     setSelectedInventory(uuid)
     // Like the inventory switcher. The address keeps what the page needs.
     void navigate(0)
-  }, [elsewhere, navigate, uuid])
+  }, [navigate, uuid])
+
+  // Only on arrival. Otherwise two tabs with labels of two inventories would reload each other for ever.
+  useEffect(() => {
+    if (elsewhere && !arrived) select()
+  }, [arrived, elsewhere, select])
 
   // The role comes with the inventories.
-  if (inventories.length === 0 || elsewhere) return <Loading />
+  if (inventories.length === 0 || (elsewhere && !arrived)) return <Loading />
+  if (elsewhere) return (
+    <BaseScreen title={t("assignLabel.title")}>
+      <p className="mb-6 text-sm wrap-anywhere">{t("assignLabel.otherInventory", { inventory: name })}</p>
+      <Button type="button" className="h-auto min-h-11 whitespace-normal" onClick={select}>{t("assignLabel.switchInventory", { inventory: name })}</Button>
+    </BaseScreen>
+  )
   const shown = formatLabelCode(label.code, own?.label_code_grouping)
   const canEdit = can("edit", uuid)
   return (
@@ -144,6 +157,7 @@ function LabelAssignment({ label, shown }: { label: FreeLabel; shown: string }) 
   if (!entries) return <Loading />
 
   const areas = entries.filter(({ type }) => type === "area") as Area[]
+  const byId = new Map<string, InventoryEntry>(entries.map((entry) => [entry.uuid, entry]))
   const place = entries.find(({ uuid, type }) => uuid === series.place && type !== "article") ?? null
   const types = TYPES.filter((type) => !place || fitsInto(type, place.type))
   const newLabel: NewLabel | undefined = withLabel ? { code: label.code, shown, onDrop: () => setWithLabel(false) } : undefined
@@ -214,12 +228,12 @@ function LabelAssignment({ label, shown }: { label: FreeLabel; shown: string }) 
           onCreated={finishNew}
         />
       )}
-      {chosen && <ConfirmDialog code={label.code} shown={shown} entry={chosen} onClose={() => setChosen(null)} onAssigned={() => finish(chosen)} />}
+      {chosen && <ConfirmDialog code={label.code} shown={shown} entry={chosen} place={canGoInto(chosen, place, byId) ? place : null} onClose={() => setChosen(null)} onAssigned={() => finish(chosen)} />}
     </div>
   )
 }
 
-/** The names of the places around an entry, from the outermost to the one it is in. */
+/** The places around an entry, from the outermost to the one it is in. */
 function placesOf(entry: InventoryEntry, byId: Map<string, InventoryEntry>) {
   const places: InventoryEntry[] = []
   let place = byId.get(entry.parent ?? "")
@@ -227,8 +241,13 @@ function placesOf(entry: InventoryEntry, byId: Map<string, InventoryEntry>) {
     places.unshift(place)
     place = byId.get(place.parent ?? "")
   }
-  return places.map(({ name }) => name).join(" / ")
+  return places
 }
+
+/** Whether an entry can be put into a place that it isn't in yet. */
+const canGoInto = (entry: InventoryEntry, place: InventoryEntry | null, byId: Map<string, InventoryEntry>) =>
+  place !== null && entry.parent !== place.uuid && fitsInto(entry.type, place.type)
+  && ![...placesOf(place, byId), place].some(({ uuid }) => uuid === entry.uuid)
 
 /** The entries without a label, to choose one from. */
 function EntryChoice({ entries, onChoose }: { entries: ListedEntry[]; onChoose: (entry: InventoryEntry) => void }) {
@@ -248,7 +267,7 @@ function EntryChoice({ entries, onChoose }: { entries: ListedEntry[]; onChoose: 
         <ul className="divide-y overflow-hidden rounded-lg border">
           {found.slice(0, limit).map((entry) => {
             const Icon = ICONS[entry.type]
-            const places = placesOf(entry, byId)
+            const places = placesOf(entry, byId).map(({ name }) => name).join(" / ")
             return (
               <li key={entry.uuid}>
                 <button type="button" data-entry={entry.uuid} className="flex min-h-14 w-full items-center gap-3 p-3 text-left transition-colors hover:bg-muted/50" onClick={() => onChoose(entry)}>
@@ -270,15 +289,20 @@ function EntryChoice({ entries, onChoose }: { entries: ListedEntry[]; onChoose: 
   )
 }
 
-function ConfirmDialog({ code, shown, entry, onClose, onAssigned }: {
+function ConfirmDialog({ code, shown, entry, place, onClose, onAssigned }: {
   code: string
   shown: string
   entry: InventoryEntry
+  // Where everything goes, if the entry can go there and isn't there yet.
+  place: InventoryEntry | null
   onClose: () => void
   onAssigned: () => void
 }) {
   const { t } = useTranslation()
+  const [move, setMove] = useState(true)
   const [saving, setSaving] = useState(false)
+  // Moving comes second and can fail alone.
+  const [assigned, setAssigned] = useState(false)
   const [error, setError] = useState("")
 
   async function assign(event: FormEvent<HTMLFormElement>) {
@@ -286,18 +310,33 @@ function ConfirmDialog({ code, shown, entry, onClose, onAssigned }: {
     setSaving(true)
     setError("")
     try {
+      // Once more after an error changes nothing.
       await inventoryApi.assignLabel(code, entry.uuid)
-      onAssigned()
     } catch (reason) {
       setError(labelErrorMessage(t, reason, t("scanActions.errors.failed")))
+      setSaving(false)
+      return
+    }
+    setAssigned(true)
+    try {
+      if (place && move) await inventoryApi.moveEntry(entry.uuid, { parent: place.uuid })
+      onAssigned()
+    } catch (reason) {
+      setError(t("assignLabel.notMoved", { reason: scanErrorMessage(t, reason) }))
       setSaving(false)
     }
   }
 
   return (
-    <InventoryModal title={t("assignLabel.confirmTitle")} open submitting={saving} submitLabel={t("assignLabel.assign")} onClose={onClose} onSubmit={assign}>
+    <InventoryModal title={t("assignLabel.confirmTitle")} open submitting={saving} submitLabel={t(assigned ? "labelBatches.tryAgain" : "assignLabel.assign")} onClose={assigned ? onAssigned : onClose} onSubmit={assign}>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <p className="text-sm wrap-anywhere">{t("assignLabel.confirm", { code: shown, name: entry.name })}</p>
+      {place && (
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input type="checkbox" name="move" className="size-4 shrink-0" checked={move} onChange={(event) => setMove(event.target.checked)} />
+          <span className="min-w-0 wrap-anywhere">{t("assignLabel.moveToo", { place: place.name })}</span>
+        </label>
+      )}
     </InventoryModal>
   )
 }
@@ -308,20 +347,21 @@ function AssignedLabel({ code, entry }: { code: string; entry: AssignedState["as
   const [params] = useSearchParams()
   const { place: placeUuid, external } = readSeries(params)
   const { selectedInventory: inventory } = useSelectedInventory()
-  const [place, setPlace] = useState<InventoryEntry | "gone" | null>(null)
-  const waiting = !inventory || (placeUuid !== undefined && place === null)
+  const [place, setPlace] = useState<InventoryEntry | "gone" | "failed" | null>(null)
+  // Without the place, a scan would go on with something else.
+  const waiting = !inventory || (placeUuid !== undefined && (place === null || place === "failed"))
 
   useEffect(() => {
-    if (!placeUuid) return
+    if (!placeUuid || place !== null) return
     let active = true
     inventoryApi.getEntry<InventoryEntry>(placeUuid).then(
       (found) => { if (active) setPlace(found ?? "gone") },
-      () => { if (active) setPlace("gone") },
+      () => { if (active) setPlace("failed") },
     )
     return () => { active = false }
-  }, [placeUuid])
+  }, [place, placeUuid])
 
-  const target: CodeLookupMatch | null = place && place !== "gone" && inventory ? {
+  const target: CodeLookupMatch | null = place && typeof place === "object" && inventory ? {
     uuid: place.uuid, identifier: place.identifier, name: place.name, type: place.type,
     inventory: { uuid: inventory.uuid, name: inventory.name }, matched_by: "identifier",
   } : null
@@ -332,6 +372,12 @@ function AssignedLabel({ code, entry }: { code: string; entry: AssignedState["as
         <ScanNext request={target ? { target, external } : { next: true, external }} disabled={waiting}>
           {target && <p className="text-sm wrap-anywhere text-muted-foreground">{t("assignLabel.nextGoesInto", { place: target.name })}</p>}
           {place === "gone" && <p className="text-sm text-muted-foreground">{t("assignLabel.placeGone")}</p>}
+          {place === "failed" && (
+            <div role="alert" className="grid justify-items-start gap-2 text-sm">
+              <p>{t("assignLabel.placeFailed")}</p>
+              <Button type="button" size="sm" variant="outline" onClick={() => setPlace(null)}>{t("labelBatches.tryAgain")}</Button>
+            </div>
+          )}
         </ScanNext>
         <Button className="h-11" variant="outline" nativeButton={false} render={<Link to={entryPagePath(entry.type, entry.uuid)} />}>
           {t("assignLabel.open")} <ArrowRight />

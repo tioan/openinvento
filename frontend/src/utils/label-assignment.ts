@@ -1,6 +1,8 @@
 import type { TFunction } from "i18next"
 
-import type { InventoryEntry } from "@/utils/api/inventory"
+import { getErrorCode } from "@/utils/api/base"
+import { inventoryApi, type InventoryEntry } from "@/utils/api/inventory"
+import { isUnanswered } from "@/utils/scan-actions"
 import { getNotFoundReason } from "@/utils/scan-code"
 
 /** What a series of scans goes on with after a label got its entry. It is in the address, so it survives a reload. */
@@ -12,7 +14,9 @@ export type LabelSeries = {
 }
 
 /** Handed over to the page of a label once it has its entry. */
-export type AssignedState = { assigned: Pick<InventoryEntry, "uuid" | "name" | "type"> }
+export type AssignedState = { assigned: LabelledEntry }
+
+export type LabelledEntry = Pick<InventoryEntry, "uuid" | "name" | "type">
 
 export const assignedState = ({ uuid, name, type }: AssignedState["assigned"]): AssignedState => ({ assigned: { uuid, name, type } })
 
@@ -47,9 +51,27 @@ export function newArticlePath(code: string, place: Place | null, series: LabelS
   return `/app/${area ? `areas/${area}/` : ""}articles/new${writeSeries(params, series)}`
 }
 
+/**
+ * Creates an entry that gets this label. If no answer arrives, nobody knows whether it exists now. But its label knows,
+ * so that trying again doesn't create it twice. Without a label, it only creates the entry.
+ */
+export async function createWithLabel<T extends LabelledEntry>(
+  code: string | null | undefined, { name, type }: Omit<LabelledEntry, "uuid">, create: () => Promise<T>,
+): Promise<LabelledEntry & Partial<T>> {
+  try {
+    return await create()
+  } catch (reason) {
+    if (!code || !(isUnanswered(reason) || getErrorCode(reason) === "label_already_used")) throw reason
+    const match = await inventoryApi.lookupLabelCode(code).then(({ matches }) => matches[0], () => undefined)
+    if (match?.name !== name || match.type !== type) throw reason
+    return { uuid: match.uuid, name, type } as LabelledEntry & Partial<T>
+  }
+}
+
 /** Why an entry wasn't created with a label, or didn't get one. */
 export function labelErrorMessage(t: TFunction, reason: unknown, fallback: string) {
   // The label was free a moment ago, so somebody has voided it since.
   if (getNotFoundReason(reason)?.kind === "unknown") return t("assignLabel.gone")
+  if (isUnanswered(reason)) return t("scanActions.errors.noAnswer")
   return reason instanceof Error ? reason.message : fallback
 }

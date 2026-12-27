@@ -25,7 +25,7 @@ import { compressArticleImage } from "@/utils/article-image"
 import { SaveBar } from "@/components/inventory/save-bar"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import { getAreaOptions } from "@/utils/areas"
-import { assignLabelPath, labelErrorMessage, readSeries, assignedState } from "@/utils/label-assignment"
+import { assignedState, assignLabelPath, createWithLabel, labelErrorMessage, readSeries } from "@/utils/label-assignment"
 import { formatLabelCode } from "@/utils/label-code"
 import AIQuickCreation from "../../../modules/ai_assistant/AIQuickCreation"
 import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
@@ -272,7 +272,7 @@ export default function ArticleCreateScreen() {
 
       if (labelCode) payload.append("label_code_input", labelCode)
 
-      const article = await inventoryApi.create<Article>("articles", payload)
+      const article = await createWithLabel(labelCode, { name, type: "article" }, () => inventoryApi.create<Article>("articles", payload))
       if (labelPath) navigate(labelPath, { replace: true, state: assignedState(article) })
       else navigate(article.area ? `/app/areas/${article.area}` : "/app/areas")
     } catch (reason) {

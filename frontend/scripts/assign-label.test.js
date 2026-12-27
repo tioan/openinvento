@@ -129,10 +129,10 @@ test("without a label nothing about one is sent", async () => {
 
 test("assigning and detaching name the label in the address", async () => {
   await inventoryApi.assignLabel("G65JJKSJ", "drill");
-  await inventoryApi.unassignLabel("G65JJKSJ");
+  await inventoryApi.unassignLabel("G65JJKSJ", "drill");
   assert.deepEqual(requests.map(({ url, method, body }) => [method, url, body]), [
     ["POST", "/api/codes/labels/G65JJKSJ/assign/", '{"entry":"drill"}'],
-    ["POST", "/api/codes/labels/G65JJKSJ/unassign/", "{}"],
+    ["POST", "/api/codes/labels/G65JJKSJ/unassign/", '{"entry":"drill"}'],
   ]);
 });
 
@@ -144,6 +144,29 @@ test("a voided label has a message of its own in the forms", async () => {
   answer = { status: 409, body: { code: "label_already_used", detail: "server text" } };
   const used = await inventoryApi.assignLabel("G65JJKSJ", "drill").catch((reason) => reason);
   assert.match(assignment.labelErrorMessage(t, used, "failed"), /another entry/);
+});
+
+test("an entry whose answer got lost is found by its label instead of being created twice", async () => {
+  const drill = { uuid: "drill", name: "Drill", type: "article" };
+  const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+  const create = (request, code = "G65JJKSJ") => assignment.createWithLabel(code, { name: "Drill", type: "article" }, request);
+  assert.deepEqual(await create(async () => drill), drill);
+  assert.equal(requests.length, 0);
+
+  answer = { status: 200, body: { matches: [{ ...drill, inventory, matched_by: "label_code" }] } };
+  assert.deepEqual(await create(lost), drill);
+  // The next try after an answer that got lost.
+  const used = () => Promise.reject(new ApiError("used", { code: "label_already_used" }, 409));
+  assert.deepEqual(await create(used), drill);
+  await assert.rejects(create(lost, null), TypeError);
+  await assert.rejects(create(() => Promise.reject(new ApiError("Bad name", {}, 400))), /Bad name/);
+
+  // On something else, or still free.
+  answer.body.matches[0].name = "Saw";
+  await assert.rejects(create(used), /used/);
+  answer = { status: 404, body: freeLabel };
+  const failed = await create(lost).catch((reason) => reason);
+  assert.equal(assignment.labelErrorMessage(t, failed, "failed"), "scanActions.errors.noAnswer");
 });
 
 test("the history shows label codes as they are printed", () => {

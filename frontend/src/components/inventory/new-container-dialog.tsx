@@ -7,7 +7,7 @@ import { NewContainerFields } from "@/components/inventory/new-container-fields"
 import { NewLabelNotice, type NewLabel } from "@/components/inventory/new-label-notice"
 import { inventoryApi, type Area, type Box, type Shelf } from "@/utils/api/inventory"
 import { getAreaOptions } from "@/utils/areas"
-import { labelErrorMessage } from "@/utils/label-assignment"
+import { createWithLabel, labelErrorMessage, type LabelledEntry } from "@/utils/label-assignment"
 
 /** Creates a shelf or a box from a page that isn't the one of its place, so the place is chosen here. */
 export function NewContainerDialog({ type, inventory, areas, start, label, onClose, onCreated }: {
@@ -17,7 +17,7 @@ export function NewContainerDialog({ type, inventory, areas, start, label, onClo
   start: BoxLocation
   label?: NewLabel
   onClose: () => void
-  onCreated: (created: Shelf | Box) => void
+  onCreated: (created: LabelledEntry) => void
 }) {
   const { t } = useTranslation()
   const [location, setLocation] = useState(start)
@@ -32,12 +32,12 @@ export function NewContainerDialog({ type, inventory, areas, start, label, onClo
     setSaving(true)
     setError("")
     try {
-      onCreated(await inventoryApi.create<Shelf | Box>(type === "shelf" ? "shelves" : "boxes", {
+      onCreated(await createWithLabel(label?.code, { name, type }, () => inventoryApi.create<Shelf | Box>(type === "shelf" ? "shelves" : "boxes", {
         name, inventory,
         ...(type === "shelf" ? { area: location.area } : location),
         template: form.get("template") ?? undefined,
         label_code_input: label?.code,
-      }))
+      })))
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     } catch (reason) {
       setError(labelErrorMessage(t, reason, t("areas.detail.errors.save")))

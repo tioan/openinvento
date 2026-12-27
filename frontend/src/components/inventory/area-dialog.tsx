@@ -6,7 +6,7 @@ import { NewLabelNotice, type NewLabel } from "@/components/inventory/new-label-
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { inventoryApi, type Area } from "@/utils/api/inventory"
 import { getParentAreaOptions } from "@/utils/areas"
-import { labelErrorMessage } from "@/utils/label-assignment"
+import { createWithLabel, labelErrorMessage, type LabelledEntry } from "@/utils/label-assignment"
 
 /**
  * Creates an area, or changes the name and the parent area of one. Closed while target is null. A target without an
@@ -18,7 +18,7 @@ export function AreaDialog({ target, areas, label, onClose, onSaved }: {
   areas: Area[]
   label?: NewLabel
   onClose: () => void
-  onSaved: (saved: Area) => Promise<void> | void
+  onSaved: (saved: LabelledEntry) => Promise<void> | void
 }) {
   const { t } = useTranslation()
   const { selectedInventory: inventory } = useSelectedInventory()
@@ -44,9 +44,9 @@ export function AreaDialog({ target, areas, label, onClose, onSaved }: {
       // The parent only if it was changed here, so a rename never moves the area.
       const saved = area
         ? await inventoryApi.update<Area>("areas", area.uuid, { name, ...(parent !== area.parent ? { parent } : {}) })
-        : await inventoryApi.create<Area>("areas", {
+        : await createWithLabel(label?.code, { name, type: "area" }, () => inventoryApi.create<Area>("areas", {
             name, parent, inventory: inventory.uuid, template: form.get("template") ?? undefined, label_code_input: label?.code,
-          })
+          }))
       close()
       await onSaved(saved)
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
