@@ -1,4 +1,4 @@
-import { FILTER_PARAMS, type FilterParam } from "@/components/filtered-list/filters"
+import { VALUE_PARAMS } from "@/components/filtered-list/filters"
 
 // The address of the search page has everything that was chosen. Its names are those of the search API, except that
 // "type" is the category, like on the public pages with the same filters, "kind" the type of entry, and the filters of
@@ -6,7 +6,7 @@ import { FILTER_PARAMS, type FilterParam } from "@/components/filtered-list/filt
 
 export const ALL_INVENTORIES = "all"
 
-export const API_NAMES: Record<FilterParam, "manufacturer" | "category" | "tag"> = { manufacturer: "manufacturer", type: "category", tag: "tag" }
+export const API_NAMES: Record<(typeof VALUE_PARAMS)[number], "manufacturer" | "category" | "tag"> = { manufacturer: "manufacturer", type: "category", tag: "tag" }
 
 const isMoreFilter = (name: string) => ["kind", "within", "place", "stock", "image", "attachment"].includes(name) || /^(field|module|created|updated|quantity)\./.test(name)
 
@@ -19,7 +19,7 @@ export function removeMoreFilters(page: URLSearchParams) {
 }
 
 export const isSearch = (page: URLSearchParams) =>
-  Boolean(page.get("q")?.trim()) || FILTER_PARAMS.some((param) => page.has(param)) || moreFilters(page).size > 0
+  Boolean(page.get("q")?.trim()) || VALUE_PARAMS.some((param) => page.has(param)) || moreFilters(page).size > 0
 
 export type SearchView = "grid" | "list" | "gallery" | "table"
 
@@ -33,7 +33,7 @@ export function searchRequest(page: URLSearchParams, inventory: string, columns:
   const request = new URLSearchParams({ inventory })
   const text = page.get("q")?.trim()
   if (text) request.set("q", text)
-  for (const param of FILTER_PARAMS) for (const name of page.getAll(param)) request.append(API_NAMES[param], name)
+  for (const param of VALUE_PARAMS) for (const name of page.getAll(param)) request.append(API_NAMES[param], name)
   for (const [name, value] of page) {
     if (value && isMoreFilter(name)) request.append(name === "kind" ? "type" : name.replace(/^module\./, ""), value)
   }

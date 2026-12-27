@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next"
-import { CheckIcon, CircleCheckIcon, ClockIcon, ImageIcon, PackageOpenIcon, PlusIcon } from "lucide-react"
+import { DoorOpenIcon, ImageIcon, PackageOpenIcon } from "lucide-react"
 
 import CardPhotos from "@/components/filtered-list/CardPhotos"
-import { Button } from "@/components/ui/button"
 import { getPublicOfferView } from "@/slots/slot-manager"
 
 import type { PublicCollectionEntry, PublicOffer } from "./api"
+import Availability from "./Availability"
+import RequestButton, { type Requesting } from "./RequestButton"
 import { kitContents } from "./request-items"
 
 type PublicEntryCardProps = {
@@ -14,19 +15,14 @@ type PublicEntryCardProps = {
   entries: PublicCollectionEntry[]
   // What the offers of the page have in common, missing while none are shown.
   offers: object | null
+  // Where it is, as far as the owner released it.
+  room: string
   // Missing while visitors can't ask to borrow entries.
-  requesting?: {
-    // Whether the visitor already chose something and picks more.
-    collecting: boolean
-    chosen: boolean
-    // Nothing more can be added.
-    full: boolean
-    onChange: (chosen: boolean) => void
-  }
+  requesting?: Requesting
 }
 
 /** One entry or kit on the public page of a collection. */
-export default function PublicEntryCard({ entry, entries, offers, requesting }: PublicEntryCardProps) {
+export default function PublicEntryCard({ entry, entries, offers, room, requesting }: PublicEntryCardProps) {
   const { t, i18n } = useTranslation()
   const PlaceholderIcon = entry.items ? PackageOpenIcon : ImageIcon
   const OfferView = getPublicOfferView()?.component
@@ -39,35 +35,10 @@ export default function PublicEntryCard({ entry, entries, offers, requesting }: 
       <div className="grid gap-1 p-3">
         <p className="font-medium break-words">{entry.name}</p>
         {entry.items && <p className="text-sm break-words text-muted-foreground">{t("collections.kits.contents", { items: kitContents(i18n.language, entry.items) })}</p>}
-        {entry.availability === "available" && (
-          <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400"><CircleCheckIcon className="size-4 shrink-0" />{t("collections.public.available")}</p>
-        )}
-        {entry.availability === "lent_out" && (
-          <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><ClockIcon className="size-4 shrink-0" />{t("collections.public.lentOut")}</p>
-        )}
+        {room && <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><DoorOpenIcon className="size-4 shrink-0" />{room}</p>}
+        {entry.availability && <p className="text-sm"><Availability status={entry.availability} /></p>}
       </div>
-      {requesting && (
-        <div className="mt-auto p-3 pt-0">
-          {requesting.collecting ? (
-            <Button
-              type="button"
-              variant={requesting.chosen ? "default" : "outline"}
-              size="sm"
-              className="h-auto min-h-8 w-full py-1 whitespace-normal"
-              aria-pressed={requesting.chosen}
-              aria-label={t("collections.requests.addNamed", { name: entry.name })}
-              disabled={requesting.full && !requesting.chosen}
-              onClick={() => requesting.onChange(!requesting.chosen)}
-            >
-              {requesting.chosen ? <CheckIcon /> : <PlusIcon />}{t(requesting.chosen ? "collections.requests.added" : "collections.requests.add")}
-            </Button>
-          ) : (
-            <Button type="button" variant="outline" size="sm" className="h-auto min-h-8 w-full py-1 whitespace-normal" aria-label={t("collections.requests.askFor", { name: entry.name })} onClick={() => requesting.onChange(true)}>
-              {t("collections.requests.ask")}
-            </Button>
-          )}
-        </div>
-      )}
+      {requesting && <div className="mt-auto p-3 pt-0"><RequestButton name={entry.name} requesting={requesting} className="w-full" /></div>}
       {OfferView && offers && entry.offer && <OfferView name={entry.name} page={offers} offer={entry.offer} />}
     </li>
   )

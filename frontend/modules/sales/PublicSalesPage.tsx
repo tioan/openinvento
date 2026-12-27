@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next"
 import { useParams, useSearchParams } from "react-router"
 
 import FilterFields from "@/components/filtered-list/FilterFields"
-import { filterOptions, filterTexts, kitValues, matchesFilters, NO_FILTERS, readFilters, writeFilters, type Filters } from "@/components/filtered-list/filters"
+import { countWithout, filterOptions, filterTexts, kitValues, matchesFilters, NO_FILTERS, readFilters, writeFilters, type Filters } from "@/components/filtered-list/filters"
+import { roomLabels, roomsOf, type Area } from "@/components/filtered-list/rooms"
 import { matches, SEARCH_FROM, STEP } from "@/components/filtered-list/search"
 import SearchField from "@/components/filtered-list/SearchField"
 import ShowMore from "@/components/filtered-list/ShowMore"
@@ -26,12 +27,16 @@ import PurchaseRequestDialog from "./PurchaseRequestDialog"
 
 const FIRST_STEP = { kits: STEP, articles: STEP }
 
-/** For the filters. A kit has the values of its articles on the page. */
-const valuesOf = (item: PublicArticle | PublicKit, articles: PublicArticle[]) =>
-  "items" in item ? kitValues(item.items.flatMap(({ offer }) => articles.find(({ id }) => id === offer) ?? [])) : [item]
+/** The article itself, or those of a kit that are on the page. */
+const articlesOf = (item: PublicArticle | PublicKit, articles: PublicArticle[]) =>
+  "items" in item ? item.items.flatMap(({ offer }) => articles.find(({ id }) => id === offer) ?? []) : [item]
 
-const textsOf = (item: PublicArticle | PublicKit, articles: PublicArticle[]) =>
-  [item.name, item.note, ...("items" in item ? item.items.map(({ name }) => name) : []), ...filterTexts(valuesOf(item, articles))]
+/** For the filters. A kit has the values of its articles on the page. */
+const valuesOf = (item: PublicArticle | PublicKit, articles: PublicArticle[], areas: Area[]) =>
+  kitValues(articlesOf(item, articles).map((article) => ({ ...article, rooms: roomsOf(article.area, areas) })))
+
+const textsOf = (item: PublicArticle | PublicKit, articles: PublicArticle[], areas: Area[]) =>
+  [item.name, item.note, ...("items" in item ? item.items.map(({ name }) => name) : []), ...filterTexts(valuesOf(item, articles, areas))]
 
 /** The visitor notices nothing if this fails. */
 const countView = (token: string, offer?: string) => void salesApi.countView(token, offer).catch(() => undefined)
@@ -97,18 +102,22 @@ function PublicSalesView({ token }: { token: string }) {
   }
   const articles = sales?.offers ?? []
   const everything = [...(sales?.kits ?? []), ...articles]
-  const values = (items: (PublicArticle | PublicKit)[]) => items.map((item) => valuesOf(item, articles))
-  const filters = readFilters(searchParams, values(everything))
-  const fits = (item: PublicArticle | PublicKit) => matchesFilters(valuesOf(item, articles), filters)
+  const areas = sales?.areas ?? []
+  const values = (items: (PublicArticle | PublicKit)[]) => items.map((item) => valuesOf(item, articles, areas))
+  const filters = readFilters(searchParams, values(everything), areas)
+  const fits = (item: PublicArticle | PublicKit) => matchesFilters(valuesOf(item, articles, areas), filters)
   const searched = {
-    kits: inCollection.kits.filter((kit) => matches(search, textsOf(kit, articles))),
-    articles: inCollection.articles.filter((offer) => matches(search, textsOf(offer, articles))),
+    kits: inCollection.kits.filter((kit) => matches(search, textsOf(kit, articles, areas))),
+    articles: inCollection.articles.filter((offer) => matches(search, textsOf(offer, articles, areas))),
   }
+  const labels = roomLabels(areas)
+  const roomOf = (item: PublicArticle | PublicKit) =>
+    [...new Set(articlesOf(item, articles).flatMap(({ area }) => labels.get(area ?? "") ?? []))].join(", ")
   const found = {
     kits: searched.kits.filter(fits),
     articles: searched.articles.filter(fits),
   }
-  const options = filterOptions(values([...searched.kits, ...searched.articles]), values(everything), filters)
+  const options = filterOptions(values([...searched.kits, ...searched.articles]), values(everything), filters, areas)
 
   /** Change what the address says: only one collection, or everything for "", and filters. The request that is put together stays. */
   function show(changes: { collection?: string; filters?: Filters }, flush = false) {
@@ -188,7 +197,10 @@ function PublicSalesView({ token }: { token: string }) {
           {(search || inCollection.articles.length + inCollection.kits.length >= SEARCH_FROM) && (
             <SearchField label={t("sales.search")} value={search} count={found.kits.length + found.articles.length} onChange={(value) => { setSearch(value); setShown(FIRST_STEP) }} />
           )}
-          <FilterFields options={options} filters={filters} count={search.trim() ? null : found.kits.length + found.articles.length} onChange={(next) => show({ filters: next })} />
+          <FilterFields
+            options={options} filters={filters} count={search.trim() ? null : found.kits.length + found.articles.length} onChange={(next) => show({ filters: next })}
+            roomTotal={countWithout(values([...searched.kits, ...searched.articles]), filters, "room")}
+          />
           {(["kits", "articles"] as const).map((key) => found[key].length > 0 && (
             <section key={key} className="grid gap-3" aria-labelledby={`sales-public-${key}`}>
               {/* Without kits there is only one list, which needs no heading for the eye. */}
@@ -196,7 +208,7 @@ function PublicSalesView({ token }: { token: string }) {
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {found[key].slice(0, shown[key]).map((item) => (
                   <PublicOfferCard
-                    key={item.id} item={item} sales={sales} keepPhotos={keepPhotos} onLink={showCard}
+                    key={item.id} item={item} sales={sales} keepPhotos={keepPhotos} onLink={showCard} room={roomOf(item)}
                     onOpenPhotos={() => { if (sales.counts_views) countView(token, item.id) }}
                     requesting={!sales.requests ? undefined : {
                       collecting: chosen.length > 0,

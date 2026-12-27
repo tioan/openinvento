@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next"
 
 import type { FilterChoices, FilterValues, ReleasedFilters } from "@/components/filtered-list/filters"
+import type { Area } from "@/components/filtered-list/rooms"
 import { ApiError, deleteData, fetchData, patchData, postData, putData } from "@/utils/api/base"
 import type { Piece } from "@/utils/api/inventory"
 
@@ -187,6 +188,8 @@ export type PublicItem = PriceInput & {
 }
 
 export type PublicArticle = PublicItem & FilterValues & {
+  // The id of one of the areas of the page, or null.
+  area: string | null
   // Addresses for photoUrl(), the image of the article first.
   photos: string[]
   // Then there is no price.
@@ -203,6 +206,8 @@ export type PublicKit = PublicItem & {
 export type PublicRequestInfo = { members_decide: boolean; retention_days: number }
 
 export type PublicSales = {
+  // The released areas with something on the page, parents before their children.
+  areas: Area[]
   description: string
   currency: string
   photo_cache_days: number
@@ -280,7 +285,7 @@ export type NewPurchaseRequest = Pick<PurchaseRequest, "needs_everything" | "nam
   homepage: string
 }
 
-type ChangedSettings = Partial<Pick<SalesSettings, "currency" | "description" | "members_offer" | "count_views" | "requests_enabled" | "members_decide" | "request_retention_days" | "show_manufacturer" | "public_categories" | "public_tags">>
+type ChangedSettings = Partial<Pick<SalesSettings, "currency" | "description" | "members_offer" | "count_views" | "requests_enabled" | "members_decide" | "request_retention_days" | "show_manufacturer" | "public_categories" | "public_tags" | "public_areas">>
 
 const base = "/api/sales/"
 

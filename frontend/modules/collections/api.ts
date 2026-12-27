@@ -2,6 +2,7 @@ import type { TFunction } from "i18next"
 
 import type { FilterChoices, FilterValues, ReleasedFilters } from "@/components/filtered-list/filters"
 import type { ListActionResult } from "@/slots/slot-manager"
+import type { Area } from "@/components/filtered-list/rooms"
 import { ApiError, deleteData, fetchData, getApiUrl, patchData, postData, putData } from "@/utils/api/base"
 import type { Tag } from "@/utils/api/inventory"
 
@@ -94,6 +95,7 @@ export type RequestSettings = {
 }
 
 export type CollectionDetail = Collection & {
+  start_view: ViewMode
   entries: CollectionItem[]
   // Empty while the loans module is off.
   kits: CollectionKit[]
@@ -159,6 +161,8 @@ type PublicItem = {
 }
 
 export type PublicCollectionEntry = PublicItem & FilterValues & {
+  // The id of one of the areas of the page, or null.
+  area: string | null
   // Addresses for photoUrl(), the image of the entry first.
   photos: string[]
   can_choose_quantity: boolean
@@ -185,7 +189,13 @@ export type PublicCollection = {
   requests: PublicRequestInfo | null
   // What the offers have in common, or null while the owner doesn't show them.
   offers: object | null
+  // The released areas with something on the page, parents before their children.
+  areas: Area[]
+  // How the page shows the entries until the visitor switches.
+  start_view: ViewMode
 }
+
+export type ViewMode = "cards" | "table"
 
 export type PublicRequestInfo = { members_decide: boolean; period_info: PeriodInfo; retention_days: number }
 
@@ -258,6 +268,8 @@ export const collectionsApi = {
     patchData<CollectionDetail>(`${base}${uuid}/public/requests/`, settings),
   updateFilters: (uuid: string, filters: ReleasedFilters) =>
     patchData<CollectionDetail>(`${base}${uuid}/public/filters/`, filters),
+  updateStartView: (uuid: string, start_view: ViewMode) =>
+    patchData<CollectionDetail>(`${base}${uuid}/public/view/`, { start_view }),
   requests: (uuid: string) => fetchData<LoanRequest[]>(`${base}${uuid}/requests/`),
   // The items that aren't named are declined.
   acceptRequest: (uuid: string, request: string, items: number[], answer: string) =>

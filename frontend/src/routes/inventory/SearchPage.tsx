@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from "react-router"
 
 import FilterFields from "@/components/filtered-list/FilterFields"
 import ShowMore from "@/components/filtered-list/ShowMore"
-import { FILTER_PARAMS, writeFilters, type FilterOption, type FilterParam, type Filters } from "@/components/filtered-list/filters"
+import { NO_FILTERS, VALUE_PARAMS, writeFilters, type FilterOption, type FilterParam, type Filters } from "@/components/filtered-list/filters"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { ColumnChooser, EntryTable } from "@/components/inventory/EntryTable"
 import MoreFilters from "@/components/inventory/MoreFilters"
@@ -43,9 +43,9 @@ export default function SearchPage() {
   const named = searchParams.get("inventory")
   const isKnown = named === ALL_INVENTORIES || inventories.some(({ uuid }) => uuid === named)
   const inventory = inventories.length === 0 ? null : isKnown ? named : selectedInventoryUuid
-  const filters = Object.fromEntries(
-    FILTER_PARAMS.map((param) => [param, [...new Set(searchParams.getAll(param).map((name) => name.trim().toLowerCase()))]]),
-  ) as Filters
+  const filters: Filters = { ...NO_FILTERS, ...Object.fromEntries(
+    VALUE_PARAMS.map((param) => [param, [...new Set(searchParams.getAll(param).map((name) => name.trim().toLowerCase()))]]),
+  ) }
   const chosenMore = moreFilters(searchParams).size
   // Opens when the address brings filters, and stays open when they are reset.
   const [moreOpen, setMoreOpen] = useState(chosenMore > 0)
@@ -67,9 +67,9 @@ export default function SearchPage() {
 
   const request = inventory === null ? null : searchRequest(searchParams, inventory, columns)
   const { found, error, loading, loadMore, loadAll } = useEntrySearch(request)
-  const options = Object.fromEntries(
-    FILTER_PARAMS.map((param) => [param, found?.filters[API_NAMES[param]] ?? []]),
-  ) as Record<FilterParam, FilterOption[]>
+  const options = { room: [], ...Object.fromEntries(
+    VALUE_PARAMS.map((param) => [param, found?.filters[API_NAMES[param]] ?? []]),
+  ) } as unknown as Record<FilterParam, FilterOption[]>
   const [openError, setOpenError] = useState("")
 
   const searches = isSearch(searchParams)

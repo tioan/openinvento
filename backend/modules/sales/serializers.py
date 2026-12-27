@@ -29,7 +29,7 @@ class SalesSettingsSerializer(PublicFiltersValidationMixin, serializers.ModelSer
         model = SalesSettings
         fields = (
             "currency", "description", "members_offer", "requests_enabled", "members_decide", "request_retention_days",
-            "count_views", "show_manufacturer", "public_categories", "public_tags",
+            "count_views", "show_manufacturer", "public_categories", "public_tags", "public_areas",
         )
 
     def to_representation(self, sales):
