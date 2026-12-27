@@ -6,6 +6,7 @@ import { getPublicOfferView } from "@/slots/slot-manager"
 
 import type { PublicCollectionEntry, PublicOffer } from "./api"
 import Availability from "./Availability"
+import { CountedName } from "./Pieces"
 import RequestButton, { type Requesting } from "./RequestButton"
 import { kitContents } from "./request-items"
 
@@ -33,7 +34,7 @@ export default function PublicEntryCard({ entry, entries, offers, room, requesti
         placeholder={<div className="flex aspect-square w-full items-center justify-center bg-muted/40"><PlaceholderIcon className="size-8 text-muted-foreground" /></div>}
       />
       <div className="grid gap-1 p-3">
-        <p className="font-medium break-words">{entry.name}</p>
+        <p className="font-medium break-words"><CountedName name={entry.name} entries={[entry]} /></p>
         {entry.items && <p className="text-sm break-words text-muted-foreground">{t("collections.kits.contents", { items: kitContents(i18n.language, entry.items) })}</p>}
         {room && <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><DoorOpenIcon className="size-4 shrink-0" />{room}</p>}
         {entry.availability && <p className="text-sm"><Availability status={entry.availability} /></p>}

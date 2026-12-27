@@ -15,6 +15,7 @@ import BusyCalendar from "./BusyCalendar"
 import { addDays } from "./dates"
 import { loanRequestStore } from "./loan-request-store"
 import { hasOwnPeriods, MAX_ITEMS, overlaps, withoutEntry, type Days, type DraftLine, type RequestDraft } from "./request-draft"
+import { labelled } from "./request-items"
 
 // The limits of the backend, see loan_requests.py.
 const MAX_DAYS = 90
@@ -51,7 +52,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
   const taken = lines.filter((line) => overlaps(busyPeriods[line.entry.id], daysOf(line)))
   // For all of them together, a day is taken as soon as one of them isn't free.
   const loadedPeriods = lines.flatMap((line) => busyPeriods[line.entry.id] ?? [])
-  const names = (chosen: DraftLine[]) => new Intl.ListFormat(i18n.language).format(chosen.map((line) => line.entry.name))
+  const names = (chosen: DraftLine[]) => new Intl.ListFormat(i18n.language).format(chosen.map((line) => labelled(line.entry)))
 
   const update = (change: Partial<RequestDraft>) => onChange({ ...draft, ...change })
   const updateLine = (id: string, change: Partial<DraftLine>) =>
@@ -93,7 +94,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
   const quantityField = (line: DraftLine) => line.entry.can_choose_quantity && (
     <Input
       type="number" required min={1} max={9999} value={line.quantity} className={isSingle ? undefined : "w-20"}
-      aria-label={isSingle ? undefined : t("collections.requests.quantityOf", { name: line.entry.name })}
+      aria-label={isSingle ? undefined : t("collections.requests.quantityOf", { name: labelled(line.entry) })}
       onChange={(event) => updateLine(line.entry.id, { quantity: event.target.value })}
     />
   )
@@ -106,7 +107,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
         {requestToken ? <RequestSent link={publicRequestUrl(requestToken)} token={requestToken} store={loanRequestStore} onClose={onClose} /> : (
           <>
             <DialogHeader>
-              <DialogTitle>{isSingle ? t("collections.requests.askFor", { name: lines[0].entry.name }) : t("collections.requests.askForSeveral", { count: lines.length })}</DialogTitle>
+              <DialogTitle>{isSingle ? t("collections.requests.askFor", { name: labelled(lines[0].entry) }) : t("collections.requests.askForSeveral", { count: lines.length })}</DialogTitle>
               <DialogDescription>{t("collections.requests.formHint")}</DialogDescription>
             </DialogHeader>
             <form className="grid gap-4 text-sm" onSubmit={submit}>
@@ -115,15 +116,15 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
                   {lines.map((line) => (
                     <li key={line.entry.id} className="grid gap-3 p-3">
                       <div className="flex items-center gap-2">
-                        <span className="min-w-0 flex-1 font-medium break-words">{line.entry.name}</span>
+                        <span className="min-w-0 flex-1 font-medium break-words">{labelled(line.entry)}</span>
                         {quantityField(line)}
-                        <Button type="button" variant="ghost" size="icon" aria-label={t("visitorRequests.removeItem", { name: line.entry.name })} onClick={() => onChange(withoutEntry(draft, line.entry.id))}>
+                        <Button type="button" variant="ghost" size="icon" aria-label={t("visitorRequests.removeItem", { name: labelled(line.entry) })} onClick={() => onChange(withoutEntry(draft, line.entry.id))}>
                           <XIcon />
                         </Button>
                       </div>
                       {ownPeriods && (
                         <PeriodFields
-                          name={line.entry.name} days={line} isTaken={taken.includes(line)}
+                          name={labelled(line.entry)} days={line} isTaken={taken.includes(line)}
                           periods={busyPeriods[line.entry.id]} today={info.today} folded onChange={(days) => updateLine(line.entry.id, days)}
                         />
                       )}

@@ -48,8 +48,11 @@ class PublicFiltersValidationMixin:
         return self._of_inventory(entries)
 
 
-def _manufacturers(entries):
-    """{entry id: manufacturer} for the entries that have one. The field can be global or belong to the category."""
+def manufacturers_of(entries):
+    """{entry id: manufacturer} for the entries that have one. The field can be global or belong to the category.
+
+    All of them, released or not: show a visitor only what released_values() returns.
+    """
     values = ArticleFieldValue.objects.filter(
         Q(field__category=None) | Q(field__category=F("entry__category")),
         entry__in=entries, field__key=MANUFACTURER_FIELD,
@@ -75,7 +78,7 @@ def _tags(entries, tags):
 def all_values(inventory_id, entries):
     """The same as released_values(), but everything there is. For members only."""
     categories = dict(ArticleCategory.objects.filter(inventory=inventory_id).values_list("pk", "name"))
-    return _manufacturers(entries), categories, _tags(entries, Tag.objects.filter(inventory=inventory_id))
+    return manufacturers_of(entries), categories, _tags(entries, Tag.objects.filter(inventory=inventory_id))
 
 
 def _places(inventory_id):
@@ -167,14 +170,14 @@ def released_values(settings, entries):
     """
     tags = _tags(entries, settings.public_tags.filter(inventory=settings.inventory_id))
     categories = dict(settings.public_categories.filter(inventory=settings.inventory_id).values_list("pk", "name"))
-    return _manufacturers(entries) if settings.show_manufacturer else {}, categories, tags
+    return manufacturers_of(entries) if settings.show_manufacturer else {}, categories, tags
 
 
 def filter_choices(inventory_id, entries):
     """What the owner can release, with the number of entries on the page that have it. entries is a queryset."""
     entries = entries.order_by().values("pk")
     return {
-        "manufacturers": len(set(map(str.casefold, _manufacturers(entries).values()))),
+        "manufacturers": len(set(map(str.casefold, manufacturers_of(entries).values()))),
         "categories": list(
             ArticleCategory.objects.filter(inventory=inventory_id)
             .annotate(count=Count("inventoryentry", filter=Q(inventoryentry__in=entries))).order_by("name")

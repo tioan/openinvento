@@ -12,8 +12,9 @@ import { getPublicOfferView } from "@/slots/slot-manager"
 
 import type { PublicOffer } from "./api"
 import Availability from "./Availability"
+import { CountedName, PieceName } from "./Pieces"
 import RequestButton, { type Requesting } from "./RequestButton"
-import { kitContents } from "./request-items"
+import { kitContents, labelled } from "./request-items"
 import { COLUMNS, nextSort, sortParam, type Column, type Sort, type Status, type TableRow } from "./table"
 
 export type PublicRow = TableRow & { offer: PublicOffer }
@@ -37,7 +38,8 @@ export type TableFilters = {
 }
 
 type Props = {
-  rows: PublicRow[]
+  // Each row on its own, or the ones of identical entries together.
+  groups: PublicRow[][]
   columns: Column[]
   sort: Sort
   onSort: (sort: Sort) => void
@@ -128,20 +130,27 @@ function ResetButton({ filters }: { filters: TableFilters }) {
   )
 }
 
-/** The name of a row, with what is in a kit and what it is offered for below. */
-function Name({ row, offers }: { row: PublicRow; offers: object | null }) {
+/** Whether the rows are identical entries, which are shown below a common name. */
+const isGroup = (rows: PublicRow[]) => !!rows[0].offer.group
+
+function GroupName({ rows }: { rows: PublicRow[] }) {
+  return <CountedName name={rows[0].name} entries={rows.map(({ offer }) => offer)} />
+}
+
+/** The name of a row, with what is in a kit and what it is offered for below. A piece of a group has its identifier. */
+function Name({ row, offers, piece }: { row: PublicRow; offers: object | null; piece: boolean }) {
   const { t, i18n } = useTranslation()
   const OfferView = getPublicOfferView()?.component
   return (
     <>
       <span className="flex items-center gap-1.5 font-medium break-words">
         {row.offer.items && <PackageOpenIcon className="size-4 shrink-0 text-muted-foreground" />}
-        {row.name}
+        {piece ? <PieceName entry={row.offer} /> : <span><CountedName name={row.name} entries={[row.offer]} /></span>}
       </span>
       {row.offer.items && (
         <span className="block font-normal break-words text-muted-foreground">{t("collections.kits.contents", { items: kitContents(i18n.language, row.offer.items) })}</span>
       )}
-      {OfferView && offers && row.offer.offer && <OfferView name={row.name} page={offers} offer={row.offer.offer} compact />}
+      {OfferView && offers && row.offer.offer && <OfferView name={labelled(row.offer)} page={offers} offer={row.offer.offer} compact />}
     </>
   )
 }
@@ -154,7 +163,7 @@ function Nothing() {
 }
 
 /** A table with a row of filters below the headings. */
-function WideTable({ rows, columns, sort, onSort, filters, offers, requesting }: Props) {
+function WideTable({ groups, columns, sort, onSort, filters, offers, requesting }: Props) {
   const { t } = useTranslation()
   const labelOf = useColumnLabel()
   const controls: Record<Column, ReactNode> = {
@@ -163,6 +172,15 @@ function WideTable({ rows, columns, sort, onSort, filters, offers, requesting }:
     tags: <MultiFilter className="w-48" label={t("filteredList.tag")} options={filters.tags} chosen={filters.chosenTags} onChange={filters.onTags} />,
     status: <StatusFilter filters={filters} />,
   }
+  const tableRow = (row: PublicRow, piece: boolean) => (
+    <tr key={row.id} className="align-top hover:bg-muted/50">
+      <th scope="row" className={`min-w-40 py-2 pr-3 font-normal ${piece ? "pl-7" : "pl-3"}`}><Name row={row} offers={offers} piece={piece} /></th>
+      {columns.includes("room") && <td className="px-3 py-2 break-words">{roomsOf(row)}</td>}
+      {columns.includes("tags") && <td className="px-3 py-2 break-words">{row.tags.join(", ")}</td>}
+      {columns.includes("status") && <td className="px-3 py-2 whitespace-nowrap"><Availability status={row.status} /></td>}
+      <td className="px-2 py-1.5 text-right">{requesting && <RequestButton name={labelled(row.offer)} requesting={requesting(row.offer)} />}</td>
+    </tr>
+  )
   return (
     <div className="overflow-x-auto rounded-xl border">
       <table className="w-full text-left text-sm">
@@ -185,19 +203,18 @@ function WideTable({ rows, columns, sort, onSort, filters, offers, requesting }:
             <td className="px-2 pb-2 text-right align-top whitespace-nowrap"><ResetButton filters={filters} /></td>
           </tr>
         </thead>
-        <tbody className="divide-y">
-          {rows.map((row) => (
-            <tr key={row.id} className="align-top hover:bg-muted/50">
-              <th scope="row" className="min-w-40 px-3 py-2 font-normal"><Name row={row} offers={offers} /></th>
-              {columns.includes("room") && <td className="px-3 py-2 break-words">{roomsOf(row)}</td>}
-              {columns.includes("tags") && <td className="px-3 py-2 break-words">{row.tags.join(", ")}</td>}
-              {columns.includes("status") && <td className="px-3 py-2 whitespace-nowrap"><Availability status={row.status} /></td>}
-              <td className="px-2 py-1.5 text-right">{requesting && <RequestButton name={row.name} requesting={requesting(row.offer)} />}</td>
-            </tr>
-          ))}
-        </tbody>
+        {groups.map((rows) => (
+          <tbody key={rows[0].offer.group ?? rows[0].id} className="divide-y border-t first-of-type:border-t-0">
+            {isGroup(rows) && (
+              <tr className="bg-muted/30">
+                <th scope="rowgroup" colSpan={columns.length + 1} className="px-3 py-2 font-medium break-words"><GroupName rows={rows} /></th>
+              </tr>
+            )}
+            {rows.map((row) => tableRow(row, isGroup(rows)))}
+          </tbody>
+        ))}
       </table>
-      {rows.length === 0 && <Nothing />}
+      {groups.length === 0 && <Nothing />}
     </div>
   )
 }
@@ -214,7 +231,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** For phones: a list, with the filters and the order in a sheet. */
-function CompactList({ rows, columns, sort, onSort, filters, offers, requesting }: Props) {
+function CompactList({ groups, columns, sort, onSort, filters, offers, requesting }: Props) {
   const { t } = useTranslation()
   const labelOf = useColumnLabel()
   const orders = [
@@ -226,6 +243,19 @@ function CompactList({ rows, columns, sort, onSort, filters, offers, requesting 
     }))),
   ]
   const chosen = [filters.chosenRooms.length > 0, filters.chosenTags.length > 0, filters.status !== null].filter(Boolean).length
+  const entry = (row: PublicRow, piece: boolean) => {
+    const details = [roomsOf(row), row.tags.join(", ")].filter(Boolean).join(" · ")
+    return (
+      <div className="flex items-start justify-between gap-3">
+        <div className="grid min-w-0 gap-0.5">
+          <div><Name row={row} offers={offers} piece={piece} /></div>
+          {details && <p className="break-words text-muted-foreground">{details}</p>}
+          <Availability status={row.status} />
+        </div>
+        {requesting && <RequestButton name={labelled(row.offer)} requesting={requesting(row.offer)} className="shrink-0" />}
+      </div>
+    )
+  }
   return (
     <div className="grid gap-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -258,21 +288,18 @@ function CompactList({ rows, columns, sort, onSort, filters, offers, requesting 
         </Sheet>
       </div>
       <ul className="divide-y rounded-xl border empty:hidden">
-        {rows.map((row) => {
-          const details = [roomsOf(row), row.tags.join(", ")].filter(Boolean).join(" · ")
-          return (
-            <li key={row.id} className="flex items-start justify-between gap-3 p-3">
-              <div className="grid min-w-0 gap-0.5">
-                <div><Name row={row} offers={offers} /></div>
-                {details && <p className="break-words text-muted-foreground">{details}</p>}
-                <Availability status={row.status} />
-              </div>
-              {requesting && <RequestButton name={row.name} requesting={requesting(row.offer)} className="shrink-0" />}
-            </li>
-          )
-        })}
+        {groups.map((rows) => isGroup(rows) ? (
+          <li key={rows[0].offer.group} className="grid gap-2 p-3">
+            <p className="font-medium break-words"><GroupName rows={rows} /></p>
+            <ul className="divide-y border-l pl-3">
+              {rows.map((row) => <li key={row.id} className="py-2 first:pt-0 last:pb-0">{entry(row, true)}</li>)}
+            </ul>
+          </li>
+        ) : (
+          <li key={rows[0].id} className="p-3">{entry(rows[0], false)}</li>
+        ))}
       </ul>
-      {rows.length === 0 && <Nothing />}
+      {groups.length === 0 && <Nothing />}
     </div>
   )
 }

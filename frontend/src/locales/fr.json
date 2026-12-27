@@ -3094,7 +3094,12 @@
       "cards": "Cartes",
       "table": "Tableau",
       "startView": "Affichage initial",
-      "startViewHint": "Comment la page publique montre d’abord la collection. Les visiteurs peuvent changer."
+      "startViewHint": "Comment la page publique montre d’abord la collection. Les visiteurs peuvent changer.",
+      "identifier": "Identifiant",
+      "identical": "Afficher ensemble les entrées identiques",
+      "identicalHint": "Les entrées de même nom, fabricant et catégorie apparaissent une seule fois, avec la liste de chacune. Toute personne disposant du lien voit alors leurs identifiants et les quantités de toutes les entrées.",
+      "pieces_one": "{{count}} pièce",
+      "pieces_other": "{{count}} pièces"
     },
     "requests": {
       "title": "Demandes de prêt",

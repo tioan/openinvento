@@ -21,13 +21,14 @@ from inventory.public_images import (
 )
 from modules import visitor_requests
 from modules.availability import get_availability
-from modules.public_filters import released_areas, released_values
+from modules.public_filters import manufacturers_of, released_areas, released_values
 from modules.public_links import PublicView
 from modules.public_offers import public_offers
 from modules.visitor_requests import get_request_by_token, withdraw_request
 from openinvento.api_errors import ApiError
 from openinvento.throttling import AnonRateThrottle
 
+from .identical import identical_groups
 from .kits import collection_kits
 from .loan_requests import (
     RequestStatusSerializer,
@@ -60,12 +61,18 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     tags = serializers.SerializerMethodField()
     # The id of one of the areas of the page, the nearest released one above the entry, or null.
     area = serializers.SerializerMethodField()
+    # Only while the owner lets identical entries appear once, see identical.py; otherwise all three are null.
+    quantity = serializers.SerializerMethodField()
+    # Only of an entry that has a twin, to tell them apart.
+    identifier = serializers.SerializerMethodField()
+    # The same text for identical entries, null without a twin.
+    group = serializers.SerializerMethodField()
 
     class Meta:
         model = CollectionEntry
         fields = (
             "id", "name", "photos", "availability", "can_choose_quantity", "offer", "manufacturer", "category", "tags",
-            "area",
+            "area", "quantity", "identifier", "group",
         )
         read_only_fields = fields
 
@@ -97,6 +104,15 @@ class PublicEntrySerializer(serializers.ModelSerializer):
 
     def get_area(self, item):
         return self.context["rooms"].get(item.entry_id)
+
+    def get_quantity(self, item):
+        return item.entry.quantity if self.context["groups"] is not None else None
+
+    def get_identifier(self, item):
+        return item.entry.identifier if self.get_group(item) else None
+
+    def get_group(self, item):
+        return (self.context["groups"] or {}).get(item.entry_id)
 
 
 class PublicCollectionSerializer(serializers.ModelSerializer):
@@ -143,13 +159,16 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
         photos = Prefetch("entry__photos", EntryPhoto.objects.filter(is_public=True), to_attr="public_photos")
         items = list(collection.public_items().select_related("entry").prefetch_related(photos))
         availability = get_availability(item.entry for item in items)
-        manufacturers, categories, tags = released_values(
-            collection, InventoryEntry.objects.filter(collection_items__in=collection.public_items().order_by()),
-        )
+        shown = InventoryEntry.objects.filter(collection_items__in=collection.public_items().order_by())
+        manufacturers, categories, tags = released_values(collection, shown)
+        groups = None
+        if collection.group_identical:
+            # Unreleased manufacturers tell entries apart as well; visitors don't learn them from that.
+            groups = identical_groups(items, manufacturers if collection.show_manufacturer else manufacturers_of(shown))
         context = {
             **self.context, "public_token": collection.public_token, "manufacturers": manufacturers, "categories": categories,
             "tags": tags, "availability": availability, "accepts_requests": accepts_requests(collection),
-            "offers": self._offers(collection), "rooms": self._areas(collection)[1],
+            "offers": self._offers(collection), "rooms": self._areas(collection)[1], "groups": groups,
         }
         return PublicEntrySerializer(items, many=True, context=context).data
 
