@@ -3728,7 +3728,18 @@
       "byName": "Nombre",
       "byViews": "Visitas de los últimos 30 días",
       "notice": "Esta página cuenta sus visitantes. Para contarte solo una vez al día, el servidor guarda hasta medianoche una clave calculada a partir de tu dirección y tu navegador. No se usan cookies para ello."
-    }
+    },
+    "lists": {
+      "label": "Listas de la página de ventas",
+      "offers": "Ofertas",
+      "kits": "Kits",
+      "sold": "Vendido"
+    },
+    "settings": {
+      "menuDescription": "Página de ventas pública y moneda",
+      "nothing": "Aquí no puedes cambiar nada."
+    },
+    "toSettings": "Ajustes"
   },
   "articleCreate": {
     "save": "Guardar artículo"

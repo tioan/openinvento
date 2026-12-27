@@ -2898,7 +2898,18 @@
       "again": "Calculate again",
       "againTitle": "Calculate the cost of {{name}} again",
       "againConfirm": "Calculate the cost again with the purchases as they are now? This replaces the saved cost."
-    }
+    },
+    "lists": {
+      "label": "Lists of the sales page",
+      "offers": "Offers",
+      "kits": "Kits",
+      "sold": "Sold"
+    },
+    "settings": {
+      "menuDescription": "Public sales page and currency",
+      "nothing": "There is nothing here that you can change."
+    },
+    "toSettings": "Settings"
   },
   "save": "Save",
   "saving": "Saving",

@@ -15,6 +15,7 @@ import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
 import { publicSalesUrl, salesApi, type ListedKit, type ListedOffer, type SalesSettings, type ViewTotals } from "./api"
 import CollectionLink from "./CollectionLink"
+import { hasPublicSection } from "./sections"
 import { selectClass } from "./styles"
 import ViewCount from "./ViewCount"
 
@@ -52,7 +53,7 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
     return () => { active = false }
   }, [inventory, isOwner, ownerUuid])
 
-  if (!isOwner && !(canManage && canPublish) && !canTakeOver && !settings.is_public) return null
+  if (!hasPublicSection(settings, canPublish)) return null
 
   const kits = loaded.kits.filter((kit) => kit.offer && kit.offer.pieces_for_sale > 0)
   const visible = [

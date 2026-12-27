@@ -10,12 +10,11 @@ import HoldDialog from "./HoldDialog"
 import HoldList from "./HoldList"
 import KitOfferDialog from "./KitOfferDialog"
 import { priceLabel } from "./prices"
+import { hasKitSection, isOffered, type OfferedKit } from "./sections"
 import SellDialog from "./SellDialog"
 import { selectClass } from "./styles"
 import ViewCount from "./ViewCount"
 
-type KitOffer = NonNullable<ListedKit["offer"]>
-type OfferedKit = ListedKit & { offer: KitOffer }
 type Props = {
   inventory: string
   kits: ListedKit[]
@@ -41,12 +40,10 @@ export default function KitOffers({ inventory, kits, views, currency, busy, canO
   const linked = useRef<HTMLElement | null>(null)
   useEffect(() => { linked.current?.scrollIntoView({ block: "center" }) }, [hash])
 
-  // One that is sold out stays as long as some are held.
-  const isOffered = (kit: ListedKit): kit is OfferedKit => kit.offer !== null && (!kit.offer.ended_at || kit.offer.holds.length > 0)
   const offered = kits.filter(isOffered)
   const others = kits.filter((kit) => !isOffered(kit))
 
-  if (offered.length === 0 && (!canOffer || others.length === 0)) return null
+  if (!hasKitSection(kits, canOffer)) return null
 
   function done() {
     setEditing(null)
@@ -66,7 +63,7 @@ export default function KitOffers({ inventory, kits, views, currency, busy, canO
 
   return (
     <section className="grid gap-3" aria-labelledby="sales-kits">
-      <h2 id="sales-kits" className="text-base font-semibold">{t("sales.kits.offers")}</h2>
+      <h2 id="sales-kits" className="sr-only">{t("sales.kits.offers")}</h2>
       <p className="text-muted-foreground">{t("sales.kits.hint")}</p>
       {offered.length > 0 && (
         <ul className="grid gap-2">

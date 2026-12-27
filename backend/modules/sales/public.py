@@ -318,4 +318,4 @@ class PublicImageView(PublicSalesView):
 def public_things(inventory_id):
     """The sales page with its owner while it is public, see modules/member_things.py."""
     page = SalesSettings.objects.filter(inventory=inventory_id).first()
-    return [MemberThing(page.owner_id, path="/app/sales")] if page and page.is_publicly_visible() else []
+    return [MemberThing(page.owner_id, path="/app/inventory-settings/sales")] if page and page.is_publicly_visible() else []

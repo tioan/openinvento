@@ -2,7 +2,7 @@ import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 
-import { Button } from "@/components/ui/button"
+import Choice from "@/components/choice"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { fieldValueText } from "@/utils/field-values"
@@ -36,21 +36,6 @@ export default function ReportsPage() {
         <p className="text-sm text-muted-foreground">{t("search.noInventory")}</p>
       )}
     </BaseScreen>
-  )
-}
-
-type ChoiceProps<T> = { label: string; options: readonly T[]; value: T; textOf: (option: T) => string; countOf?: (option: T) => number; onChange: (option: T) => void }
-
-function Choice<T extends string | number>({ label, options, value, textOf, countOf, onChange }: ChoiceProps<T>) {
-  return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
-      {options.map((option) => (
-        <Button key={option} type="button" variant={option === value ? "default" : "outline"} aria-pressed={option === value} onClick={() => onChange(option)}>
-          {textOf(option)}
-          {countOf && <span className="tabular-nums opacity-70">{countOf(option)}</span>}
-        </Button>
-      ))}
-    </div>
   )
 }
 
