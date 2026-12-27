@@ -251,7 +251,7 @@ class ThingsOfMembersTests(MemberTestCase):
                 "path": f"/app/collections/{Collection.objects.get(name='Camping').pk}",
             },
             {"kind": "public_page", "name": "Drill", "owner": None, "path": f"/app/articles/{self.article.pk}"},
-            {"kind": "public_sales_page", "name": "", "owner": "Editor", "path": "/app/sales"},
+            {"kind": "public_sales_page", "name": "", "owner": "Editor", "path": "/app/inventory-settings/sales"},
         ])
         self.assertEqual(answer["public_count"], 3)
 

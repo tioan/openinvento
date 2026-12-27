@@ -3728,7 +3728,18 @@
       "byName": "Nom",
       "byViews": "Vues des 30 derniers jours",
       "notice": "Cette page compte ses visiteurs. Pour ne vous compter qu’une fois par jour, le serveur garde jusqu’à minuit une clé calculée à partir de votre adresse et de votre navigateur. Aucun cookie n’est utilisé pour cela."
-    }
+    },
+    "lists": {
+      "label": "Listes de la page de vente",
+      "offers": "Offres",
+      "kits": "Kits",
+      "sold": "Vendu"
+    },
+    "settings": {
+      "menuDescription": "Page de vente publique et devise",
+      "nothing": "Vous ne pouvez rien modifier ici."
+    },
+    "toSettings": "Réglages"
   },
   "articleCreate": {
     "save": "Enregistrer l’article"

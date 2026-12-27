@@ -2898,7 +2898,18 @@
       "again": "Neu berechnen",
       "againTitle": "Kosten von {{name}} neu berechnen",
       "againConfirm": "Die Kosten mit den Einkäufen neu berechnen, wie sie jetzt sind? Das ersetzt die gespeicherten Kosten."
-    }
+    },
+    "lists": {
+      "label": "Listen der Verkaufsseite",
+      "offers": "Angebote",
+      "kits": "Kits",
+      "sold": "Verkauft"
+    },
+    "settings": {
+      "menuDescription": "Öffentliche Verkaufsseite und Währung",
+      "nothing": "Hier kannst du nichts ändern."
+    },
+    "toSettings": "Einstellungen"
   },
   "save": "Speichern",
   "saving": "Wird gespeichert",
