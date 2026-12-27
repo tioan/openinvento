@@ -52,6 +52,7 @@ class ApiError(Enum):
     INVALID_IMAGE = (400, "Upload a valid JPEG or PNG image.")
     INVENTORY_NOT_ACCESSIBLE = (400, "Select an inventory you can access.")
     INACCESSIBLE_ITEMS = (400, "Some selected items are invalid or inaccessible.")
+    CONTENTS_CANNOT_BE_KEPT = (400, "The contents can't be kept: shelves and boxes can't be at the top level.")
     CODE_NOT_FOUND = (404, "No inventory item was found for this code.")
     PRODUCT_NOT_FOUND = (404, "No product was found for this barcode.")
     PROVIDER_NOT_CONFIGURED = (503, "No suitable provider is configured in the inventory settings.")

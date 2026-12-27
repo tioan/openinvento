@@ -23,6 +23,8 @@ import { getMediaUrl } from "@/utils/api/base"
 import Slot from "@/slots/Slot"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import type { Tag } from "@/utils/api/inventory"
+import { getBoxOptions } from "@/utils/boxes"
+import { getAreaOptions } from "@/utils/areas"
 
 export default function ArticlePage() {
   const { articleId } = useParams()
@@ -117,6 +119,7 @@ export default function ArticlePage() {
       setSelectedCategory(fetchedArticle?.category ?? null)
       setSelectedShelf(fetchedArticle?.shelf ?? null)
       setSelectedBox(fetchedArticle?.box ?? null)
+      setSelectedIcon(fetchedArticle?.icon ?? null)
       setBarcodes(toBarcodeDrafts(fetchedArticle?.barcodes))
       setTags(fetchedTags)
       setSelectedTags(fetchedArticle?.tag_details?.map((tag) => tag.uuid) ?? [])
@@ -231,6 +234,7 @@ export default function ArticlePage() {
     setImage(null)
     setImagePreview(null)
     setImageChanged(true)
+    setUnsavedChanges(true)
   }
 
   async function uploadAttachment(event: ChangeEvent<HTMLInputElement>) {
@@ -300,6 +304,8 @@ export default function ArticlePage() {
   const availableGlobalFields = globalFields.filter((field) => !selectedGlobalFieldIds.has(field.uuid))
   const imageAttachments = attachments.filter((attachment) => attachment.is_image)
   const fileAttachments = attachments.filter((attachment) => !attachment.is_image)
+  // A chosen or removed image shows at once, before it is saved.
+  const shownImage = imageChanged ? imagePreview : getMediaUrl(article.image) || null
 
   return (
     <section className="w-full">
@@ -314,9 +320,9 @@ export default function ArticlePage() {
         {/* Article Header */}
         <div className="mb-8 flex flex-col gap-5 border-b pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            {imagePreview || getMediaUrl(article.image) ? (
+            {shownImage ? (
               <FullscreenImagePreview
-                imageSrc={imagePreview || getMediaUrl(article.image) || ""}
+                imageSrc={shownImage}
                 alt={article.name}
                 className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-primary/10 text-primary focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-12"
               />
@@ -331,7 +337,7 @@ export default function ArticlePage() {
             </div>
           </div>
           
-          <div className="flex gap-2 sm:shrink-0">
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
             <Button className="flex-1 sm:flex-none px-4 py-4" variant="destructive" onClick={() => void remove()}>
               {t("articles.page.delete")}
             </Button>
@@ -372,11 +378,14 @@ export default function ArticlePage() {
                 {t("articles.page.fields.stockTracking")}
               </label>
               <Field label={t("articles.page.fields.icon")}>
-                <ArticleIconPicker value={selectedIcon} onChange={setSelectedIcon} />
+                <ArticleIconPicker
+                  value={selectedIcon}
+                  onChange={(icon) => { setSelectedIcon(icon); setUnsavedChanges(true) }}
+                />
               </Field>
               <Field label={t("articles.page.fields.image")}>
                 <ImageUploadField
-                  imageSrc={imagePreview || getMediaUrl(article.image) || null}
+                  imageSrc={shownImage}
                   fileName={image?.name}
                   alt={t("articles.page.fields.image")}
                   chooseLabel={t("articles.page.fields.chooseImage")}
@@ -414,9 +423,9 @@ export default function ArticlePage() {
                   }}
                 >
                   <option value="">{t("articles.page.noArea")}</option>
-                  {areas.map((area) => (
+                  {getAreaOptions(areas).map(({ area, label }) => (
                     <option key={area.uuid} value={area.uuid}>
-                      {area.name}
+                      {label}
                     </option>
                   ))}
                 </select>
@@ -455,9 +464,9 @@ export default function ArticlePage() {
                   onChange={(event) => setSelectedBox(event.target.value || null)}
                 >
                   <option value="">{t("articles.page.noBox")}</option>
-                  {relevantBoxes.map((box) => (
+                  {getBoxOptions(relevantBoxes).map(({ box, label }) => (
                     <option key={box.uuid} value={box.uuid}>
-                      {box.name}
+                      {label}
                     </option>
                   ))}
                 </select>

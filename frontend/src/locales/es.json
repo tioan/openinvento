@@ -14,23 +14,39 @@
   "actions": {
     "delete": "Eliminar",
     "rename": "Renombrar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "closeActions": "Cerrar acciones"
   },
   "areas": {
     "areaName": "Nombre del área",
-    "confirmDelete": "¿Eliminar {{name}}? También se podría eliminar el contenido de su inventario.",
     "createArea": "Crear área",
+    "deleteDialog": {
+      "title": "Eliminar {{name}}",
+      "submit": "Eliminar área",
+      "empty": "No hay nada guardado en esta área.",
+      "contains": "Dentro: {{contents}}",
+      "choice": "Elegir qué eliminar",
+      "keepContents": "Eliminar solo el área",
+      "keepInParentDescription": "Mover lo que está directamente dentro al área superior.",
+      "keepAtTopDescription": "Mover lo que está directamente dentro al nivel superior.",
+      "withContents": "Eliminar el área y su contenido",
+      "withContentsDescription": "Eliminar permanentemente todo lo que contiene, incluidas las subáreas.",
+      "cannotKeep": "Los estantes y las cajas no pueden estar en el nivel superior, así que todo el contenido se elimina con el área. Para conservarlos, muévelos antes a otra área."
+    },
     "description": "Organiza tus cosas por habitación, garaje, oficina o cualquier otro lugar.",
     "detail": {
       "actions": {
+        "area": "Área",
         "article": "Artículo",
         "box": "Caja",
         "shelf": "Estante"
       },
+      "addArticleToShelf": "Añadir artículo",
       "allAreas": "Todas las áreas",
       "articleCount_one": "{{count}} artículo",
       "articleCount_other": "{{count}} artículos",
       "articles": "Artículos",
+      "backTo": "Volver a {{name}}",
       "confirmDelete": "¿Eliminar {{name}}?",
       "deleteShelf": "Eliminar estante",
       "deleteBox": "Eliminar caja",
@@ -46,6 +62,7 @@
         "delete": "No se pudo eliminar el elemento.",
         "load": "No se pudo cargar esta área.",
         "move": "No se pudo mover este elemento.",
+        "moveIntoInnerBox": "Una caja no se puede mover a una caja que está dentro de ella.",
         "save": "No se pudo guardar el elemento."
       },
       "fields": {
@@ -76,13 +93,17 @@
       "otherItems": "Otros artículos",
       "renameShelf": "Renombrar estante",
       "stockFields": "Umbrales de existencias",
+      "subAreas": "Subáreas",
       "summaryArticles_one": "{{count}} artículo",
       "summaryArticles_other": "{{count}} artículos",
       "summaryBoxes_one": "{{count}} caja",
       "summaryBoxes_other": "{{count}} cajas",
       "summaryShelves_one": "{{count}} estante",
-      "summaryShelves_other": "{{count}} estantes"
+      "summaryShelves_other": "{{count}} estantes",
+      "summarySubAreas_one": "{{count}} subárea",
+      "summarySubAreas_other": "{{count}} subáreas"
     },
+    "editArea": "Editar área",
     "empty": {
       "noAreas": {
         "text": "Empieza por el lugar donde guardas tus cosas.",
@@ -101,7 +122,8 @@
     "inventoryFallback": "Tu inventario",
     "namePlaceholder": "p. ej., cocina",
     "newArea": "Nueva área",
-    "renameArea": "Renombrar área",
+    "noParentArea": "Ninguna (nivel superior)",
+    "parentArea": "Área superior",
     "title": "áreas"
   },
   "articleBarcodeImport": {
@@ -128,7 +150,14 @@
       "storedInBrowser": "Estas opciones se guardan en este navegador."
     },
     "description": "Escanee el código de barras de un producto para buscarlo y agregarlo aquí",
-    "scannedArticles": "Artículos escaneados"
+    "scannedArticles": "Artículos escaneados",
+    "added": "Añadido",
+    "add": "Añadir {{name}}",
+    "errors": {
+      "loadInventory": "No se pudo cargar el inventario.",
+      "selectInventory": "Selecciona un inventario antes de escanear.",
+      "addArticle": "No se pudo añadir el artículo."
+    }
   },
   "barcodeInput": {
     "error": "No se pudo buscar este código.",
@@ -207,8 +236,14 @@
       "noArea": "Sin área",
       "noBox": "Sin caja",
       "noCategory": "Sin categoría",
+      "noBoxesFound": "No se encontraron cajas.",
+      "noCategoriesFound": "No se encontraron categorías.",
       "noShelf": "Sin estante",
+      "noShelvesFound": "No se encontraron estantes.",
       "saveChanges": "Guardar cambios",
+      "searchBoxesPlaceholder": "Buscar cajas...",
+      "searchCategoriesPlaceholder": "Buscar categorías...",
+      "searchShelvesPlaceholder": "Buscar estantes...",
       "saving": "Guardando...",
       "stockFields": "Umbrales de existencias",
       "photos": {
@@ -272,12 +307,37 @@
       "redirecting": "Redirigiendo al inicio de sesión único...",
       "configError": "No se pudieron cargar las opciones de inicio de sesión.",
       "retry": "Reintentar"
+    },
+    "login": {
+      "welcome": "Te damos la bienvenida a OpenInvento",
+      "descriptionEmail": "Inicia sesión con tu correo electrónico o tu nombre de usuario.",
+      "descriptionUsername": "Inicia sesión con tu nombre de usuario.",
+      "identifierEmail": "Correo electrónico o nombre de usuario",
+      "identifier": "Nombre de usuario",
+      "submit": "Iniciar sesión",
+      "submitting": "Iniciando sesión...",
+      "noAccount": "¿No tienes cuenta?",
+      "signUp": "Registrarse"
+    },
+    "labels": {
+      "name": "Nombre",
+      "username": "Nombre de usuario",
+      "email": "Correo electrónico",
+      "password": "Contraseña",
+      "confirmPassword": "Confirmar contraseña"
+    },
+    "signup": {
+      "title": "Crea tu cuenta de OpenInvento",
+      "description": "Regístrate para empezar a gestionar tu inventario.",
+      "submit": "Registrarse",
+      "submitting": "Creando la cuenta...",
+      "haveAccount": "¿Ya tienes una cuenta?",
+      "logIn": "Iniciar sesión"
     }
   },
   "boxes": {
-    "articleCount_one": "{{count}} artículo",
-    "articleCount_other": "{{count}} artículos",
     "backToArea": "Volver al área",
+    "backToBox": "Volver a {{name}}",
     "confirmDelete": "¿Eliminar {{name}}?",
     "editBox": "Editar caja",
     "editIdentifier": "Editar identificador",
@@ -290,7 +350,10 @@
       "load": "No se pudo cargar esta caja."
     },
     "identifierTitle": "Editar el identificador de la caja",
-    "loading": "Cargando caja..."
+    "innerBoxes": "Cajas",
+    "loading": "Cargando caja...",
+    "noParentBox": "No está en otra caja",
+    "parentBox": "Caja superior"
   },
   "categoriesAndFields": {
     "addCategory": "Añadir categoría",
@@ -1479,7 +1542,9 @@
     "nameWarningContinue": "Continuar",
     "nameWarningCancel": "Cancelar",
     "labelHint": "La imagen tiene los {{dpi}} ppp de la impresora. Imprímela al 100 % en cinta de {{width}} mm, por ejemplo con el software de la impresora.",
-    "downloadLabels": "Descargar etiquetas"
+    "downloadLabels": "Descargar etiquetas",
+    "layoutVertical": "Vertical",
+    "layoutHorizontal": "Horizontal"
   },
   "modules": {
     "collections": {
@@ -1504,7 +1569,7 @@
     },
     "ai_assistant": {
       "name": "Asistente de IA",
-      "description": "Ofrece un chat de inventario con un LLM configurado."
+      "description": "Ofrece chat de IA y creación rápida de artículos con un LLM configurado."
     },
     "mcp": {
       "name": "MCP",
@@ -1829,14 +1894,21 @@
       "selectPerson": "Selecciona una persona",
       "title": "Configuración del inventario",
       "ai": {
-        "title": "Asistente de IA",
-        "description": "Configura un chat LLM para este inventario.",
-        "menuDescription": "Activa y configura el chat de IA.",
+        "title": "Chat de IA y creación rápida con IA",
+        "description": "Configura el chat de IA y la creación rápida con IA para este inventario.",
+        "menuDescription": "Activa y configura el chat de IA y la creación rápida con IA.",
         "enable": "Activar chat de IA",
         "enableDescription": "Mostrar el chat de IA en la barra lateral.",
         "provider": "Proveedor LLM",
+        "providerRequired": "Elige un proveedor aquí para completar la configuración del chat de IA.",
         "chooseProvider": "Elige un LLM configurado",
-        "addProvider": "Añade un LLM en proveedores externos para activar el chat."
+        "addProvider": "Añade un LLM en proveedores externos para activar el chat de IA o la creación rápida.",
+        "quickCreationDescription": "Genera los detalles de un artículo a partir de una descripción.",
+        "quickCreationEnable": "Activar creación rápida con IA",
+        "quickCreationEnableDescription": "Mostrar un campo de IA en la página de creación de artículos.",
+        "quickCreationProvider": "Proveedor LLM para la creación rápida con IA",
+        "quickCreationProviderRequired": "Elige un proveedor aquí para completar la configuración de creación rápida con IA.",
+        "quickCreationTitle": "Creación rápida con IA"
       },
       "mcp": {
         "title": "MCP",
@@ -1880,6 +1952,8 @@
     "removeFavorite": "Quitar de favoritos",
     "search": "Buscar",
     "settings": "Configuración",
+    "areasRecent": "Áreas - Recientes",
+    "more": "Más",
     "aiChat": "Chat de IA"
   },
   "inventorySwitcher": {
@@ -1889,6 +1963,16 @@
     "name": "Nombre del inventario",
     "creating": "Creando…",
     "createError": "No se pudo crear el inventario."
+  },
+  "articleIconPicker": {
+    "choose": "Elegir icono",
+    "search": "Buscar iconos",
+    "hide": "Ocultar iconos"
+  },
+  "imagePreview": {
+    "open": "Abrir {{alt}} en pantalla completa",
+    "close": "Cerrar la vista a pantalla completa",
+    "title": "{{alt}} en pantalla completa"
   },
   "aiChat": {
     "title": "Chat de IA",
@@ -1901,6 +1985,17 @@
     "error": "No se pudo obtener una respuesta.",
     "notConfigured": "El chat de IA no está configurado para este inventario.",
     "disclaimer": "Las respuestas de la IA pueden ser inexactas. Revisa los detalles antes de realizar cambios."
+  },
+  "aiQuickCreation": {
+    "error": "No se pudo generar el borrador del artículo.",
+    "generate": "Completar formulario",
+    "generating": "Generando...",
+    "open": "Creación rápida con IA",
+    "promptLabel": "Describe el artículo",
+    "promptPlaceholder": "Por ejemplo: un taladro inalámbrico con dos baterías y un maletín",
+    "speechError": "No se pudo iniciar el reconocimiento de voz. Comprueba los permisos del micrófono e inténtalo de nuevo.",
+    "startListening": "Iniciar dictado",
+    "stopListening": "Detener dictado"
   },
   "photoViewer": {
     "open": "Abrir {{name}}",

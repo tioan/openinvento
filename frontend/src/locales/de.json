@@ -14,23 +14,39 @@
   "actions": {
     "delete": "Löschen",
     "rename": "Umbenennen",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "closeActions": "Aktionen schließen"
   },
   "areas": {
     "areaName": "Bereichsname",
-    "confirmDelete": "{{name}} löschen? Der Inventarinhalt könnte ebenfalls gelöscht werden.",
     "createArea": "Bereich erstellen",
+    "deleteDialog": {
+      "title": "{{name}} löschen",
+      "submit": "Bereich löschen",
+      "empty": "In diesem Bereich liegt nichts.",
+      "contains": "Darin: {{contents}}",
+      "choice": "Löschumfang auswählen",
+      "keepContents": "Nur den Bereich löschen",
+      "keepInParentDescription": "Was direkt darin liegt, in den übergeordneten Bereich verschieben.",
+      "keepAtTopDescription": "Was direkt darin liegt, auf die oberste Ebene verschieben.",
+      "withContents": "Bereich und Inhalt löschen",
+      "withContentsDescription": "Alles darin dauerhaft löschen, auch Unterbereiche.",
+      "cannotKeep": "Regale und Kisten können nicht auf der obersten Ebene stehen, daher wird alles darin mit dem Bereich gelöscht. Um sie zu behalten, zuerst in einen anderen Bereich verschieben."
+    },
     "description": "Ordne deine Dinge nach Zimmer, Garage, Büro oder einem anderen Ort.",
     "detail": {
       "actions": {
+        "area": "Bereich",
         "article": "Artikel",
         "box": "Kiste",
         "shelf": "Regal"
       },
+      "addArticleToShelf": "Artikel hinzufügen",
       "allAreas": "Alle Bereiche",
       "articleCount_one": "{{count}} Artikel",
       "articleCount_other": "{{count}} Artikel",
       "articles": "Artikel",
+      "backTo": "Zurück zu {{name}}",
       "confirmDelete": "{{name}} löschen?",
       "deleteShelf": "Regal löschen",
       "deleteBox": "Kiste löschen",
@@ -46,6 +62,7 @@
         "delete": "Element konnte nicht gelöscht werden.",
         "load": "Dieser Bereich konnte nicht geladen werden.",
         "move": "Element konnte nicht verschoben werden.",
+        "moveIntoInnerBox": "Eine Kiste kann nicht in eine Kiste verschoben werden, die in ihr liegt.",
         "save": "Element konnte nicht gespeichert werden."
       },
       "fields": {
@@ -76,13 +93,17 @@
       "otherItems": "Weitere Elemente",
       "renameShelf": "Regal umbenennen",
       "stockFields": "Bestandsschwellenwerte",
+      "subAreas": "Unterbereiche",
       "summaryArticles_one": "{{count}} Artikel",
       "summaryArticles_other": "{{count}} Artikel",
       "summaryBoxes_one": "{{count}} Kiste",
       "summaryBoxes_other": "{{count}} Kisten",
       "summaryShelves_one": "{{count}} Regal",
-      "summaryShelves_other": "{{count}} Regale"
+      "summaryShelves_other": "{{count}} Regale",
+      "summarySubAreas_one": "{{count}} Unterbereich",
+      "summarySubAreas_other": "{{count}} Unterbereiche"
     },
+    "editArea": "Bereich bearbeiten",
     "empty": {
       "noAreas": {
         "text": "Beginne mit dem Ort, an dem du deine Dinge aufbewahrst.",
@@ -101,10 +122,13 @@
     "inventoryFallback": "Dein Inventar",
     "namePlaceholder": "z. B. Küche",
     "newArea": "Neuer Bereich",
-    "renameArea": "Bereich umbenennen",
+    "noParentArea": "Keiner (oberste Ebene)",
+    "parentArea": "Übergeordneter Bereich",
     "title": "Bereiche"
   },
   "articleBarcodeImport": {
+    "add": "{{name}} hinzufügen",
+    "added": "Hinzugefügt",
     "existingCheckFailed": "Konnte nicht prüfen, ob dieser Barcode schon gespeichert ist.",
     "manualTitle": "Barcode-Scanner oder Tastatur",
     "manualHint": "Ein Barcode-Scanner im Tastaturmodus tippt in dieses Feld; du kannst auch einen Code eingeben und Enter drücken.",
@@ -112,6 +136,11 @@
     "category": "Kategorie",
     "categoryHint": "Gilt für jeden Artikel, den du in dieser Scan-Runde hinzufügst.",
     "enterName": "Gib einen Namen ein, um ihn trotzdem hinzuzufügen.",
+    "errors": {
+      "addArticle": "Der Artikel konnte nicht hinzugefügt werden.",
+      "loadInventory": "Das Inventar konnte nicht geladen werden.",
+      "selectInventory": "Wähle vor dem Scannen ein Inventar aus."
+    },
     "name": "Artikelname",
     "namePlaceholder": "Name des Artikels",
     "noCategory": "Keine Kategorie",
@@ -129,6 +158,11 @@
     },
     "description": "Scanne ein Produkt-Barcode, um es hier hinzuzufügen",
     "scannedArticles": "Gescannte Artikel"
+  },
+  "articleIconPicker": {
+    "choose": "Symbol auswählen",
+    "hide": "Symbole ausblenden",
+    "search": "Symbole suchen"
   },
   "barcodeInput": {
     "error": "Dieser Code konnte nicht nachgeschlagen werden.",
@@ -198,6 +232,9 @@
       "addGlobalField": "{{field}} hinzufügen",
       "globalFields": "Weitere Felder",
       "removeGlobalField": "{{field}} entfernen",
+      "searchBoxesPlaceholder": "Kisten suchen...",
+      "searchCategoriesPlaceholder": "Kategorien suchen...",
+      "searchShelvesPlaceholder": "Regale suchen...",
       "headings": {
         "articleDetails": "Artikeldetails",
         "general": "Allgemein",
@@ -207,7 +244,10 @@
       "noArea": "Kein Bereich",
       "noBox": "Keine Kiste",
       "noCategory": "Keine Kategorie",
+      "noBoxesFound": "Keine Kisten gefunden.",
+      "noCategoriesFound": "Keine Kategorien gefunden.",
       "noShelf": "Kein Regal",
+      "noShelvesFound": "Keine Regale gefunden.",
       "saveChanges": "Änderungen speichern",
       "saving": "Wird gespeichert...",
       "stockFields": "Bestandsschwellenwerte",
@@ -255,6 +295,24 @@
       "password": "Passwort",
       "username": "Benutzername"
     },
+    "labels": {
+      "confirmPassword": "Passwort bestätigen",
+      "email": "E-Mail",
+      "name": "Name",
+      "password": "Passwort",
+      "username": "Benutzername"
+    },
+    "login": {
+      "descriptionEmail": "Melde dich mit deiner E-Mail-Adresse oder deinem Benutzernamen an.",
+      "descriptionUsername": "Melde dich mit deinem Benutzernamen an.",
+      "identifier": "Benutzername",
+      "identifierEmail": "E-Mail oder Benutzername",
+      "noAccount": "Noch kein Konto?",
+      "signUp": "Registrieren",
+      "submit": "Anmelden",
+      "submitting": "Anmeldung läuft...",
+      "welcome": "Willkommen bei OpenInvento"
+    },
     "reset": {
       "confirmPassword": "Neues Passwort bestätigen",
       "newPassword": "Neues Passwort",
@@ -262,6 +320,14 @@
       "submit": "Zugangsdaten aktualisieren",
       "title": "Zugangsdaten aktualisieren",
       "warning": "Aus Sicherheitsgründen musst du einen neuen Benutzernamen und ein neues Passwort festlegen."
+    },
+    "signup": {
+      "description": "Registriere dich, um dein Inventar zu verwalten.",
+      "haveAccount": "Du hast schon ein Konto?",
+      "logIn": "Anmelden",
+      "submit": "Registrieren",
+      "submitting": "Konto wird erstellt...",
+      "title": "Erstelle dein OpenInvento-Konto"
     },
     "signupDisabled": "Die öffentliche Kontoerstellung ist für diese Instanz derzeit deaktiviert.",
     "sso": {
@@ -275,9 +341,8 @@
     }
   },
   "boxes": {
-    "articleCount_one": "{{count}} Artikel",
-    "articleCount_other": "{{count}} Artikel",
     "backToArea": "Zurück zum Bereich",
+    "backToBox": "Zurück zu {{name}}",
     "confirmDelete": "{{name}} löschen?",
     "editBox": "Kiste bearbeiten",
     "editIdentifier": "Kennung bearbeiten",
@@ -290,7 +355,10 @@
       "load": "Diese Kiste konnte nicht geladen werden."
     },
     "identifierTitle": "Kistenkennung bearbeiten",
-    "loading": "Kiste wird geladen..."
+    "innerBoxes": "Kisten",
+    "loading": "Kiste wird geladen...",
+    "noParentBox": "In keiner anderen Kiste",
+    "parentBox": "Übergeordnete Kiste"
   },
   "categoriesAndFields": {
     "addCategory": "Kategorie hinzufügen",
@@ -1420,6 +1488,8 @@
     },
     "inventoryItems": "Inventarelemente",
     "layout": "Anordnung",
+    "layoutHorizontal": "Querformat",
+    "layoutVertical": "Hochformat",
     "loading": "Inventarelemente werden geladen...",
     "matches": {
       "close": "Schließen",
@@ -1503,7 +1573,7 @@
       "description": "Markiert Artikel als zu verkaufen, mit Preis und der Zahl der Stücke, die bleiben, und hält fest, was verkauft wurde. Auf einer öffentlichen Seite können Leute ohne Konto die Angebote sehen und anfragen."
     },
     "ai_assistant": {
-      "description": "Stellt einen Inventar-Chat mit einem konfigurierten LLM bereit.",
+      "description": "Bietet KI-Chat und KI-Schnellerstellung für Inventarartikel mit einem konfigurierten LLM.",
       "name": "KI-Assistent"
     },
     "mcp": {
@@ -1589,6 +1659,11 @@
     "back": "Zurück zur Startseite",
     "message": "Etwas ist schiefgelaufen.",
     "title": "Fehler"
+  },
+  "imagePreview": {
+    "close": "Vollbildansicht schließen",
+    "open": "{{alt}} im Vollbild öffnen",
+    "title": "{{alt}} in der Vollbildansicht"
   },
   "save": "Speichern",
   "saving": "Wird gespeichert",
@@ -1829,14 +1904,21 @@
       "selectPerson": "Person auswählen",
       "title": "Inventareinstellungen",
       "ai": {
-        "addProvider": "Füge unter Drittanbieter einen LLM hinzu, um den Chat zu aktivieren.",
+        "addProvider": "Füge unter Drittanbieter einen LLM hinzu, um KI-Chat oder KI-Schnellerstellung zu aktivieren.",
         "chooseProvider": "Konfigurierten LLM auswählen",
-        "description": "Konfiguriere einen LLM-Chat für dieses Inventar.",
+        "description": "Konfiguriere KI-Chat und KI-Schnellerstellung für dieses Inventar.",
         "enable": "KI-Chat aktivieren",
         "enableDescription": "KI-Chat in der Inventar-Seitenleiste anzeigen.",
-        "menuDescription": "KI-Chat aktivieren und konfigurieren.",
+        "menuDescription": "KI-Chat und KI-Schnellerstellung aktivieren und konfigurieren.",
         "provider": "LLM-Anbieter",
-        "title": "KI-Assistent"
+        "providerRequired": "Wähle hier einen Anbieter aus, um die Einrichtung des KI-Chats abzuschließen.",
+        "quickCreationDescription": "Artikeldetails aus einer Textbeschreibung erstellen.",
+        "quickCreationEnable": "KI-Schnellerstellung aktivieren",
+        "quickCreationEnableDescription": "Eine KI-Eingabe auf der Artikelerstellungsseite anzeigen.",
+        "quickCreationProvider": "LLM-Anbieter für KI-Schnellerstellung",
+        "quickCreationProviderRequired": "Wähle hier einen Anbieter aus, um die Einrichtung der KI-Schnellerstellung abzuschließen.",
+        "quickCreationTitle": "KI-Schnellerstellung",
+        "title": "KI-Chat und KI-Schnellerstellung"
       },
       "mcp": {
         "description": "Konfiguriere den Model Context Protocol-Zugriff für dieses Inventar.",
@@ -1867,6 +1949,7 @@
   },
   "sidebar": {
     "areas": "Bereiche",
+    "areasRecent": "Bereiche - Zuletzt",
     "article": "Artikel",
     "categoriesAndFields": "Kategorien und Felder",
     "codeManagement": "Codeverwaltung",
@@ -1875,6 +1958,7 @@
     "home": "Startseite",
     "inventorySettings": "Inventareinstellungen",
     "loans": "Ausleihen",
+    "more": "Mehr",
     "noAreas": "Noch keine Bereiche.",
     "noFavorites": "Noch keine Favoriten.",
     "removeFavorite": "Aus Favoriten entfernen",
@@ -1901,6 +1985,17 @@
     "thinking": "Denke nach...",
     "title": "KI-Chat",
     "welcome": "Wie kann ich helfen?"
+  },
+  "aiQuickCreation": {
+    "error": "Der Artikelentwurf konnte nicht erstellt werden.",
+    "generate": "Artikelformular ausfüllen",
+    "generating": "Wird erstellt...",
+    "open": "Schnellerstellung mit KI",
+    "promptLabel": "Artikel beschreiben",
+    "promptPlaceholder": "Zum Beispiel: ein Akkuschrauber mit zwei Akkus und einem Transportkoffer",
+    "speechError": "Spracherkennung konnte nicht gestartet werden. Prüfe die Mikrofonberechtigung und versuche es erneut.",
+    "startListening": "Spracheingabe starten",
+    "stopListening": "Spracheingabe stoppen"
   },
   "photoViewer": {
     "open": "{{name}} öffnen",

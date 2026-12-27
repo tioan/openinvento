@@ -14,23 +14,39 @@
   "actions": {
     "delete": "Delete",
     "rename": "Rename",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "closeActions": "Close actions"
   },
   "areas": {
     "areaName": "Area name",
-    "confirmDelete": "Delete {{name}}? Its inventory contents may be deleted too.",
     "createArea": "Create area",
+    "deleteDialog": {
+      "title": "Delete {{name}}",
+      "submit": "Delete area",
+      "empty": "Nothing is stored in this area.",
+      "contains": "Inside: {{contents}}",
+      "choice": "Choose what to delete",
+      "keepContents": "Delete only the area",
+      "keepInParentDescription": "Move what is directly in it to the parent area.",
+      "keepAtTopDescription": "Move what is directly in it to the top level.",
+      "withContents": "Delete the area and its contents",
+      "withContentsDescription": "Permanently delete everything inside, including sub-areas.",
+      "cannotKeep": "Shelves and boxes can't be at the top level, so everything inside is deleted with the area. To keep them, move them to another area first."
+    },
     "description": "Organize your things by room, garage, office, or any other place.",
     "detail": {
       "actions": {
+        "area": "Area",
         "article": "Article",
         "box": "Box",
         "shelf": "Shelf"
       },
+      "addArticleToShelf": "Add article",
       "allAreas": "All areas",
       "articleCount_one": "{{count}} article",
       "articleCount_other": "{{count}} articles",
       "articles": "Articles",
+      "backTo": "Back to {{name}}",
       "confirmDelete": "Delete {{name}}?",
       "deleteBox": "Delete box",
       "deleteBoxChoice": "Choose what to delete",
@@ -46,6 +62,7 @@
         "delete": "Could not delete item.",
         "load": "Could not load this area.",
         "move": "Could not move this item.",
+        "moveIntoInnerBox": "A box can't be moved into a box inside it.",
         "save": "Could not save item."
       },
       "fields": {
@@ -76,13 +93,17 @@
       "otherItems": "Other items",
       "renameShelf": "Rename shelf",
       "stockFields": "Stock thresholds",
+      "subAreas": "Sub-areas",
       "summaryArticles_one": "{{count}} article",
       "summaryArticles_other": "{{count}} articles",
       "summaryBoxes_one": "{{count}} box",
       "summaryBoxes_other": "{{count}} boxes",
       "summaryShelves_one": "{{count}} shelf",
-      "summaryShelves_other": "{{count}} shelves"
+      "summaryShelves_other": "{{count}} shelves",
+      "summarySubAreas_one": "{{count}} sub-area",
+      "summarySubAreas_other": "{{count}} sub-areas"
     },
+    "editArea": "Edit area",
     "empty": {
       "noAreas": {
         "text": "Start with the place where you keep your things.",
@@ -101,10 +122,13 @@
     "inventoryFallback": "Your inventory",
     "namePlaceholder": "e.g. Kitchen",
     "newArea": "New area",
-    "renameArea": "Rename area",
+    "noParentArea": "None (top level)",
+    "parentArea": "Parent area",
     "title": "Areas"
   },
   "articleBarcodeImport": {
+    "add": "Add {{name}}",
+    "added": "Added",
     "existingCheckFailed": "Could not check whether this barcode is already stored.",
     "manualTitle": "Barcode scanner or keyboard",
     "manualHint": "A barcode scanner in keyboard mode types into this field; you can also type a code and press Enter.",
@@ -112,6 +136,11 @@
     "category": "Category",
     "categoryHint": "Applies to every article you add in this scan session.",
     "enterName": "Enter a name to add it anyway.",
+    "errors": {
+      "addArticle": "Could not add article.",
+      "loadInventory": "Could not load inventory.",
+      "selectInventory": "Select an inventory before scanning."
+    },
     "name": "Article name",
     "namePlaceholder": "Name of the article",
     "noCategory": "No category",
@@ -129,6 +158,11 @@
     },
     "description": "Scan a product barcode to look it up and add it here",
     "scannedArticles": "Scanned Articles"
+  },
+  "articleIconPicker": {
+    "choose": "Choose icon",
+    "hide": "Hide icons",
+    "search": "Search icons"
   },
   "barcodeInput": {
     "error": "Could not look up this code.",
@@ -198,6 +232,9 @@
       "addGlobalField": "Add {{field}}",
       "globalFields": "Other fields",
       "removeGlobalField": "Remove {{field}}",
+      "searchBoxesPlaceholder": "Search boxes...",
+      "searchCategoriesPlaceholder": "Search categories...",
+      "searchShelvesPlaceholder": "Search shelves...",
       "headings": {
         "articleDetails": "Article Details",
         "general": "General",
@@ -207,7 +244,10 @@
       "noArea": "No area",
       "noBox": "No box",
       "noCategory": "No category",
+      "noBoxesFound": "No boxes found.",
+      "noCategoriesFound": "No categories found.",
       "noShelf": "No shelf",
+      "noShelvesFound": "No shelves found.",
       "saveChanges": "Save changes",
       "saving": "Saving...",
       "stockFields": "Stock thresholds",
@@ -255,6 +295,24 @@
       "password": "password",
       "username": "username"
     },
+    "labels": {
+      "confirmPassword": "Confirm password",
+      "email": "Email",
+      "name": "Name",
+      "password": "Password",
+      "username": "Username"
+    },
+    "login": {
+      "descriptionEmail": "Sign in with your email address or username.",
+      "descriptionUsername": "Sign in with your username.",
+      "identifier": "Username",
+      "identifierEmail": "Email or username",
+      "noAccount": "Need an account?",
+      "signUp": "Sign up",
+      "submit": "Login",
+      "submitting": "Signing in...",
+      "welcome": "Welcome to OpenInvento"
+    },
     "reset": {
       "confirmPassword": "Confirm new password",
       "newPassword": "New password",
@@ -262,6 +320,14 @@
       "submit": "Update credentials",
       "title": "Update your credentials",
       "warning": "For security, you must choose a new username and password before continuing."
+    },
+    "signup": {
+      "description": "Sign up to start managing your inventory.",
+      "haveAccount": "Already have an account?",
+      "logIn": "Log in",
+      "submit": "Sign up",
+      "submitting": "Creating account...",
+      "title": "Create your OpenInvento account"
     },
     "signupDisabled": "Public account signup is currently disabled for this instance.",
     "sso": {
@@ -275,9 +341,8 @@
     }
   },
   "boxes": {
-    "articleCount_one": "{{count}} article",
-    "articleCount_other": "{{count}} articles",
     "backToArea": "Back to area",
+    "backToBox": "Back to {{name}}",
     "confirmDelete": "Delete {{name}}?",
     "editBox": "Edit box",
     "editIdentifier": "Edit identifier",
@@ -290,7 +355,10 @@
       "load": "Could not load this box."
     },
     "identifierTitle": "Edit box identifier",
-    "loading": "Loading box..."
+    "innerBoxes": "Boxes",
+    "loading": "Loading box...",
+    "noParentBox": "Not in another box",
+    "parentBox": "Parent box"
   },
   "categoriesAndFields": {
     "addCategory": "Add category",
@@ -1420,6 +1488,8 @@
     },
     "inventoryItems": "Inventory Items",
     "layout": "Layout",
+    "layoutHorizontal": "Horizontal",
+    "layoutVertical": "Vertical",
     "loading": "Loading inventory items...",
     "matches": {
       "close": "Close",
@@ -1503,7 +1573,7 @@
       "description": "Marks articles as for sale, with a price and how many pieces to keep, and records what was sold. On a public page, people without an account can see the offers and ask for them."
     },
     "ai_assistant": {
-      "description": "Provides an inventory assistant chat powered by a configured LLM.",
+      "description": "Provides AI Chat and AI Quick Creation for inventory articles, powered by a configured LLM.",
       "name": "AI assistant"
     },
     "mcp": {
@@ -1589,6 +1659,11 @@
     "back": "Back to the start page",
     "message": "Something went wrong.",
     "title": "Error"
+  },
+  "imagePreview": {
+    "close": "Close the full-screen preview",
+    "open": "Open {{alt}} in full screen",
+    "title": "{{alt}} in full screen"
   },
   "save": "Save",
   "saving": "Saving",
@@ -1829,14 +1904,21 @@
       "selectPerson": "Select a person",
       "title": "Inventory Settings",
       "ai": {
-        "addProvider": "Add an LLM provider in Third-party providers to enable chat.",
+        "addProvider": "Add an LLM provider in Third-party providers to enable AI Chat or AI Quick Creation.",
         "chooseProvider": "Choose a configured LLM",
-        "description": "Configure an LLM for an inventory assistant chat.",
+        "description": "Configure AI Chat and AI Quick Creation for this inventory.",
         "enable": "Enable AI Chat",
         "enableDescription": "Show AI Chat in the inventory sidebar.",
-        "menuDescription": "Enable and configure AI chat.",
+        "menuDescription": "Enable and configure AI Chat and AI Quick Creation.",
         "provider": "LLM provider",
-        "title": "AI assistant"
+        "providerRequired": "Choose a provider here to complete AI Chat setup.",
+        "quickCreationDescription": "Generate article details from a text description.",
+        "quickCreationEnable": "Enable AI Quick Creation",
+        "quickCreationEnableDescription": "Show an AI prompt on the article creation page.",
+        "quickCreationProvider": "AI Quick Creation LLM provider",
+        "quickCreationProviderRequired": "Choose a provider here to complete AI Quick Creation setup.",
+        "quickCreationTitle": "AI Quick Creation",
+        "title": "AI Chat and AI Quick Creation"
       },
       "mcp": {
         "description": "Configure Model Context Protocol access for this inventory.",
@@ -1867,6 +1949,7 @@
   },
   "sidebar": {
     "areas": "Areas",
+    "areasRecent": "Areas - Recent",
     "article": "Article",
     "categoriesAndFields": "Categories and Fields",
     "codeManagement": "Code Management",
@@ -1875,6 +1958,7 @@
     "home": "Home",
     "inventorySettings": "Inventory Settings",
     "loans": "Loans",
+    "more": "More",
     "noAreas": "No areas yet.",
     "noFavorites": "No favorites yet.",
     "removeFavorite": "Remove from Favorites",
@@ -1901,6 +1985,17 @@
     "thinking": "Thinking...",
     "title": "AI Chat",
     "welcome": "How can I help?"
+  },
+  "aiQuickCreation": {
+    "error": "Could not generate an article draft.",
+    "generate": "Fill article form",
+    "generating": "Generating...",
+    "open": "Quick creation with AI",
+    "promptLabel": "Describe the article",
+    "promptPlaceholder": "For example: a cordless drill with two batteries and a carrying case",
+    "speechError": "Could not access speech recognition. Check your microphone permissions and try again.",
+    "startListening": "Start voice input",
+    "stopListening": "Stop voice input"
   },
   "photoViewer": {
     "open": "Open {{name}}",

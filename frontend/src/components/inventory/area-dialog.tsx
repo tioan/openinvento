@@ -1,0 +1,86 @@
+import { useState, type FormEvent } from "react"
+import { useTranslation } from "react-i18next"
+import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { inventoryApi, type Area } from "@/utils/api/inventory"
+import { getParentAreaOptions } from "@/utils/areas"
+
+/**
+ * Creates an area, or changes the name and the parent area of one. Closed while target is null. A target without an
+ * area is a new one, in the parent area if one is given. areas are all areas, to choose the parent from.
+ */
+export function AreaDialog({ target, areas, onClose, onSaved }: {
+  target: { area?: Area; parent?: string } | null
+  areas: Area[]
+  onClose: () => void
+  onSaved: () => Promise<void> | void
+}) {
+  const { t } = useTranslation()
+  const { selectedInventory: inventory } = useSelectedInventory()
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+  const area = target?.area
+
+  function close() {
+    setError("")
+    onClose()
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!target || !inventory) return
+    const form = new FormData(event.currentTarget)
+    const name = form.get("name")?.toString().trim()
+    if (!name) return
+    const parent = form.get("parent")?.toString() || null
+    setSaving(true)
+    setError("")
+    try {
+      // The parent only if it was changed here, so a rename never moves the area.
+      if (area) await inventoryApi.update("areas", area.uuid, { name, ...(parent !== area.parent ? { parent } : {}) })
+      else await inventoryApi.create("areas", { name, parent, inventory: inventory.uuid })
+      close()
+      await onSaved()
+      window.dispatchEvent(new Event("openinvento:inventory-moved"))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("areas.errors.save"))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <InventoryModal
+      title={area ? t("areas.editArea") : t("areas.newArea")}
+      open={target !== null}
+      submitting={saving}
+      onClose={close}
+      onSubmit={save}
+    >
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <label className="grid gap-1.5 text-sm font-medium">
+        {t("areas.areaName")}
+        <input
+          autoFocus
+          name="name"
+          defaultValue={area?.name}
+          className="h-10 rounded-lg border bg-background px-3 font-normal outline-none focus:ring-2 focus:ring-ring"
+          placeholder={t("areas.namePlaceholder")}
+          required
+        />
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">
+        {t("areas.parentArea")}
+        {/* A long path must not make the dialog wider than it is. */}
+        <select
+          name="parent"
+          defaultValue={(area ? area.parent : target?.parent) ?? ""}
+          className="h-10 min-w-0 rounded-lg border bg-background px-3 font-normal"
+        >
+          <option value="">{t("areas.noParentArea")}</option>
+          {getParentAreaOptions(areas, area?.uuid).map((option) => <option key={option.area.uuid} value={option.area.uuid}>{option.label}</option>)}
+        </select>
+      </label>
+    </InventoryModal>
+  )
+}

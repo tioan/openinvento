@@ -71,7 +71,8 @@ export type Tag = EntityBase & { color: string }
 // Product barcodes of an entry. Saving sends the whole list as barcodes_input; an empty kind is detected by the backend.
 export type Barcode = { kind: BarcodeKind; value: string }
 
-export type Area = InventoryEntry & { type: "area" }
+// area is the area around it, null at the top level.
+export type Area = InventoryEntry & { type: "area"; area: string | null }
 export type Shelf = InventoryEntry & { type: "shelf"; area: string }
 export type Box = InventoryEntry & { type: "box"; area: string; shelf: string | null; parent_box: string | null }
 export type Article = InventoryEntry & {
@@ -334,7 +335,8 @@ function toEntryPayload(kind: string, payload: CreatePayload) {
     const parent = getParentValue(type, payload)
     data.append("type", type)
     // An article may have no location, so an empty parent has to reach the backend to clear it.
-    if (parent !== null && (parent !== "" || type === "article")) data.append("parent", String(parent))
+    // The parent of an area is given as such, so it is already copied, also an empty one.
+    if (type !== "area" && parent !== null && (parent !== "" || type === "article")) data.append("parent", String(parent))
 
     const fieldValues = payload.get("field_values")
     if (fieldValues !== null) data.append("field_values_input", fieldValues)
@@ -365,7 +367,8 @@ function getParentValue(type: EntryRecord["type"], payload: FormData | Record<st
   if (type === "shelf") return getValue("area")
   if (type === "box") return getValue("parent_box") || getValue("shelf") || getValue("area")
   if (type === "article") return getValue("box") || getValue("shelf") || getValue("area")
-  return null
+  // An area has its parent as such. Without one in the payload it keeps the parent it has.
+  return getValue("parent")
 }
 
 // API functions -> added params for backend requests
