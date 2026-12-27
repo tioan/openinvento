@@ -50,12 +50,20 @@ test('select entries of a collection and act on them', async ({ page }) => {
   await expectSelected(page, 3)
   await checkbox(page, 'Saw').click()
   await expectSelected(page, 2)
+  // Here the bar is for taking entries out of the collection. Deleting them for good is a click further, at the end.
+  const bar = selectionBar(page)
+  await expect(bar.getByRole('button', { name: t('collections.removeSelected.title'), exact: true })).toBeVisible()
+  await expect(bar.getByRole('button', { name: t('actions.delete'), exact: true })).toHaveCount(0)
+  await bar.getByRole('button', { name: t('inventory.selection.more'), exact: true }).click()
+  await expect(page.getByRole('menuitem').last()).toHaveText(t('actions.delete'))
+  await page.keyboard.press('Escape')
   await expectFitsOnBoth(page)
   await expect(page).toHaveURL(new RegExp(`/app/collections/${collection}`))
 
   await runSelectionAction(page, t('collections.removeSelected.title'))
   const dialog = page.getByRole('dialog')
-  await dialog.locator('select').selectOption({ label: `Workshop ${id}` })
+  // The collection of the page is the one to take them out of.
+  await expect(dialog.locator('select')).toHaveValue(collection)
   await dialog.locator('button[type=submit]').click()
   await expect(dialog).toHaveCount(0)
   // The page shows the change without a reload, and the rest can still be selected.
@@ -109,6 +117,16 @@ test.describe('on a phone', () => {
     await expect(checkbox(page, 'Drill')).toBeChecked()
     await expect(page).toHaveURL(new RegExp(`/app/collections/${collection}`))
     await expectFitsOnBoth(page)
+  })
+
+  test('the sheet of actions starts with taking out and ends with deleting', async ({ page }) => {
+    await page.goto(`/app/collections/${await makeCollection(page)}`)
+    await button(page, 'inventory.selection.start').click()
+    await checkbox(page, 'Drill').click()
+    await selectionBar(page).getByRole('button', { name: t('inventory.selection.actions'), exact: true }).click()
+    const actions = page.getByRole('dialog').locator('[data-slot=sheet-header] + div > button')
+    await expect(actions.first()).toHaveText(t('collections.removeSelected.title'))
+    await expect(actions.last()).toHaveText(t('actions.delete'))
   })
 
   test('a long press in a compact list selects only that entry', async ({ page }) => {
