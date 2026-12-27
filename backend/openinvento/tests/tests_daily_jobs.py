@@ -314,6 +314,7 @@ class DailySchedulerCommandTests(SimpleTestCase):
             "date field notifications": time(0, 0),
             "low stock notifications": time(0, 0),
             "delete old entry history": time(0, 0),
+            "empty the trash": time(0, 0),
             "OpenInvento update check": time(0, 0),
         })
 
@@ -327,6 +328,7 @@ class DailySchedulerCommandTests(SimpleTestCase):
             "low stock notifications": time(18, 0),
             # Without a setting: it is about old data, so the time doesn't matter.
             "delete old entry history": time(0, 0),
+            "empty the trash": time(0, 0),
             "OpenInvento update check": time(3, 15),
         })
 
