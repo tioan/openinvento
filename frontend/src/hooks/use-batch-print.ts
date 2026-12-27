@@ -39,6 +39,8 @@ export function useBatchPrint() {
 
   async function saveParts(batch: LabelBatch, tape: TapeOptions, maxLabels: number) {
     let part: Part = stopped?.batch === batch.uuid ? stopped : { batch: batch.uuid, number: 1, after: null }
+    // Not what is left of another batch.
+    setStopped(null)
     const parts = Math.max(part.number, Math.ceil(batch.unassigned / maxLabels))
     try {
       for (;;) {
@@ -62,11 +64,17 @@ export function useBatchPrint() {
   async function print(batch: LabelBatch, order: PrintOrder) {
     if (order.paper === "tape") return saveParts(batch, order.tape, tapes?.max_labels ?? batch.count)
     openPdf(await labelBatchesApi.sheet(batch.uuid, order.sheet, order.grouping), "openinvento-labels.pdf")
+    // This file has all of them.
+    setStopped(null)
   }
 
   return {
-    sheet, tapes, onTape, media, layout, grouping, progress, stopped,
+    sheet, tapes, onTape, media, layout, grouping, progress,
+    // A file for sheets has all free codes, so there it is no rest.
+    stopped: onTape ? stopped : null,
     printerDecides: printerMedia !== undefined,
+    /** Forgets where the download of the last batch stopped. */
+    startOver: () => setStopped(null),
     setPaper, setMediaId, setLayout, setGrouping, setPrinterMediaId, check, print,
   }
 }

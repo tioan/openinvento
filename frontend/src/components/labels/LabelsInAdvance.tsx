@@ -121,6 +121,7 @@ function NewBatchForm({ inventory, defaultGrouping, qrSettings, onCreated }: Pro
     setError("")
     setPrintError("")
     setCreated(null)
+    print.startOver()
     setIsBusy(true)
     try {
       const batch = await labelBatchesApi.create({ inventory, count, note: note.trim() })

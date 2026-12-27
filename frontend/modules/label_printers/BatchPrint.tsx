@@ -56,9 +56,9 @@ export default function BatchPrint({ batch, inventoryUuid, options, onMediaChang
     setStarting(true)
     setError("")
     rememberChoice(inventoryUuid, { printer: order.printer })
-    const goesOn = rest?.about === about
-    if (!goesOn) setJobs([])
-    let part: Rest = goesOn ? rest : { about, uuid: newUuid() }
+    if (!rest) setJobs([])
+    // Another printer or layout goes on with the codes that are left as well. It is another job, though.
+    let part: Rest = rest?.about === about ? rest : { about, after: rest?.after, uuid: newUuid() }
     try {
       for (;;) {
         const job = await labelPrintersApi.printBatch(part.uuid, { ...order, after: part.after })
@@ -89,7 +89,7 @@ export default function BatchPrint({ batch, inventoryUuid, options, onMediaChang
       {printer && <>
         <NotRunning running={printers.running} />
         <Button type="button" onClick={() => void print()} disabled={starting || batch.unassigned === 0 || printed === about || printers.running === false}>
-          <PrinterIcon /> {rest?.about === about && jobs.length > 0 ? t("labelPrinters.printRest") : t("labelPrinters.printOn", { printer: printer.name })}
+          <PrinterIcon /> {rest && jobs.length > 0 ? t("labelPrinters.printRest") : t("labelPrinters.printOn", { printer: printer.name })}
         </Button>
         {jobs.length > 1 && <p className="text-sm text-muted-foreground">{t("labelPrinters.severalJobs", { count: jobs.length, max: MAX_LABELS })}</p>}
         {jobs.map((job) => <CreatedJob key={job.uuid} created={job} />)}

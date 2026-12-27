@@ -20,7 +20,8 @@ export default function LabelBatchList({ batches, defaultGrouping, qrSettings, o
   const [opened, setOpened] = useState<{ action: "print" | "void"; batch: LabelBatch } | null>(null)
 
   function close() {
-    setOpened(null)
+    // Only this one: a download can finish after its dialog was closed and another one was opened.
+    setOpened((current) => current === opened ? null : current)
     onChanged()
   }
 
