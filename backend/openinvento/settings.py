@@ -97,6 +97,9 @@ else:
         }
     }
 
+# Empties the cache before every test, so that the rate limit counters do not add up over a test run.
+TEST_RUNNER = "test_support.TestRunner"
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/

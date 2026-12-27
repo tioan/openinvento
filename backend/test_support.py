@@ -1,7 +1,15 @@
 import re
+import unittest
 from contextlib import contextmanager
 from unittest.mock import patch
 
+from django.core.cache import cache
+from django.test.runner import (
+    DiscoverRunner,
+    ParallelTestSuite,
+    RemoteTestResult,
+    RemoteTestRunner,
+)
 from rest_framework.serializers import BaseSerializer
 
 from modules import notify
@@ -51,3 +59,37 @@ def meanwhile(change):
         yield
     if changes:
         raise AssertionError("No serializer has checked any data.")
+
+
+class _EmptyCacheAtStart:
+    """Result mixin: every test starts with an empty cache, so with no requests counted against the limits.
+
+    Without this the counts add up over a run, and once enough requests fall into one minute
+    a later test gets "429 Too Many Requests".
+    """
+
+    def startTest(self, test):
+        cache.clear()
+        super().startTest(test)
+
+
+class _WorkerResult(_EmptyCacheAtStart, RemoteTestResult):
+    pass
+
+
+class _WorkerRunner(RemoteTestRunner):
+    resultclass = _WorkerResult
+
+
+class _ParallelSuite(ParallelTestSuite):
+    runner_class = _WorkerRunner
+
+
+class TestRunner(DiscoverRunner):
+    """Django's test runner with _EmptyCacheAtStart, in one process and with --parallel. See TEST_RUNNER."""
+
+    parallel_test_suite = _ParallelSuite
+
+    def get_resultclass(self):
+        base = super().get_resultclass() or unittest.TextTestResult
+        return type(base.__name__, (_EmptyCacheAtStart, base), {})
