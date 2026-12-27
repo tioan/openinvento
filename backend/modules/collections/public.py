@@ -20,7 +20,7 @@ from inventory.public_images import (
 )
 from modules import visitor_requests
 from modules.availability import get_availability
-from modules.public_filters import released_values
+from modules.public_filters import released_areas, released_values
 from modules.public_links import PublicView
 from modules.public_offers import public_offers
 from modules.visitor_requests import get_request_by_token, withdraw_request
@@ -57,11 +57,14 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     manufacturer = serializers.SerializerMethodField()
     category = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
+    # The id of one of the areas of the page, the nearest released one above the entry, or null.
+    area = serializers.SerializerMethodField()
 
     class Meta:
         model = CollectionEntry
         fields = (
             "id", "name", "photos", "availability", "can_choose_quantity", "offer", "manufacturer", "category", "tags",
+            "area",
         )
         read_only_fields = fields
 
@@ -91,6 +94,9 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     def get_tags(self, item):
         return self.context["tags"].get(item.entry_id, [])
 
+    def get_area(self, item):
+        return self.context["rooms"].get(item.entry_id)
+
 
 class PublicCollectionSerializer(serializers.ModelSerializer):
     """A public collection. Everything listed here is visible to anyone with the link."""
@@ -103,10 +109,12 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
     requests = serializers.SerializerMethodField()
     # What all offers have in common, or null while there are none to show.
     offers = serializers.SerializerMethodField()
+    # The released areas with something on the page, as a tree. See modules/public_filters.py.
+    areas = serializers.SerializerMethodField()
 
     class Meta:
         model = Collection
-        fields = ("name", "description", "cover", "entries", "kits", "requests", "offers")
+        fields = ("name", "description", "cover", "entries", "kits", "requests", "offers", "areas", "start_view")
         read_only_fields = fields
 
     def get_cover(self, collection):
@@ -116,6 +124,15 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
         if not hasattr(self, "_loaded_offers"):
             self._loaded_offers = public_offers(collection.inventory_id) if collection.show_offers else None
         return self._loaded_offers
+
+    def _areas(self, collection):
+        if not hasattr(self, "_loaded_areas"):
+            shown = InventoryEntry.objects.filter(collection_items__in=collection.public_items().order_by())
+            self._loaded_areas = released_areas(collection, shown)
+        return self._loaded_areas
+
+    def get_areas(self, collection):
+        return self._areas(collection)[0]
 
     def get_offers(self, collection):
         offers = self._offers(collection)
@@ -131,7 +148,7 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
         context = {
             **self.context, "public_token": collection.public_token, "manufacturers": manufacturers, "categories": categories,
             "tags": tags, "availability": availability, "accepts_requests": accepts_requests(collection),
-            "offers": self._offers(collection),
+            "offers": self._offers(collection), "rooms": self._areas(collection)[1],
         }
         return PublicEntrySerializer(items, many=True, context=context).data
 

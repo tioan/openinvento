@@ -10,6 +10,7 @@ import { useCan } from "@/hooks/use-can"
 
 import { collectionsApi, publicCollectionUrl, type Collection, type CollectionDetail } from "./api"
 import RequestSettingsFields from "./RequestSettingsFields"
+import ViewToggle from "./ViewToggle"
 
 type PublicViewSectionProps = {
   collection: CollectionDetail
@@ -26,6 +27,8 @@ export default function PublicViewSection({ collection, collections, busy, run }
   const isOwner = collection.permissions.is_owner
   // Without this, the owner can only switch things off.
   const canPublish = useCan("publish", collection.inventory)
+  // The start view shows nothing more, so editing is enough.
+  const canEdit = useCan("edit", collection.inventory)
   const link = collection.is_public && collection.public_token ? publicCollectionUrl(collection.public_token) : null
   const above = collections.find((candidate) => candidate.uuid === collection.parent)
 
@@ -67,6 +70,18 @@ export default function PublicViewSection({ collection, collections, busy, run }
       <p className="text-muted-foreground">{t(`collections.public.${showsTakenDays ? "loanHintDays" : "loanHint"}`)}</p>
       {collection.request_settings.can_show_offers && <p className="text-muted-foreground">{t("collections.offers.nameHint")}</p>}
       {link && <PublicLink link={link} busy={busy} onReplace={isOwner && canPublish ? () => void replaceLink() : undefined} />}
+      {isOwner && canEdit && collection.is_public && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="block font-medium">{t("collections.public.startView")}</span>
+            <span className="block text-muted-foreground">{t("collections.public.startViewHint")}</span>
+          </div>
+          <ViewToggle
+            value={collection.start_view} label={t("collections.public.startView")} disabled={busy}
+            onChange={(view) => { if (view !== collection.start_view) void run(() => collectionsApi.updateStartView(collection.uuid, view), "collections.errors.public") }}
+          />
+        </div>
+      )}
       {isOwner && collection.is_public && <RequestSettingsFields collection={collection} canPublish={canPublish} busy={busy} run={run} />}
       {canPublish && collection.is_public && collection.filter_settings && (
         <div className="border-t pt-4">

@@ -97,15 +97,17 @@ class PublicViewTests(PublicTestCase):
             "cover": f"/api/collections/public/{token}/cover/",
             "entries": [
                 {"id": ids["Bits"], "name": "Bits", "photos": [], "availability": None,
-                 "can_choose_quantity": False, "offer": None, "manufacturer": None, "category": None, "tags": []},
+                 "can_choose_quantity": False, "offer": None, "manufacturer": None, "category": None, "tags": [], "area": None},
                 {"id": ids["Drill"], "name": "Drill",
                  "photos": [f"/api/collections/public/{token}/entries/{ids['Drill']}/image/"],
                  "availability": None, "can_choose_quantity": False, "offer": None,
-                 "manufacturer": None, "category": None, "tags": []},
+                 "manufacturer": None, "category": None, "tags": [], "area": None},
             ],
             "kits": [],
             "requests": None,
             "offers": None,
+            "areas": [],
+            "start_view": "cards",
         })
         body = response.content.decode()
         for private in (self.drill.uuid, self.drill.identifier, self.drill.image.name, self.inventory.uuid,

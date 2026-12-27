@@ -137,10 +137,11 @@ class CollectionDetailSerializer(CollectionSerializer):
     # The collections above it, the top one first.
     path = serializers.SerializerMethodField()
     rule_tag_details = serializers.SerializerMethodField()
+    start_view = serializers.CharField(read_only=True)
 
     class Meta(CollectionSerializer.Meta):
         fields = CollectionSerializer.Meta.fields + (
-            "entries", "kits", "path", "rule_tag_details", "request_settings", "filter_settings",
+            "entries", "kits", "path", "rule_tag_details", "request_settings", "filter_settings", "start_view",
         )
 
     def get_kits(self, collection):
@@ -180,7 +181,7 @@ class CollectionDetailSerializer(CollectionSerializer):
         shown = InventoryEntry.objects.filter(collection_items__in=collection.public_items().order_by())
         choices = filter_choices(collection.inventory_id, shown)
         # A collection often holds a small part of the inventory, so only what its entries have, or what is released.
-        for key in ("categories", "tags"):
+        for key in ("categories", "tags", "areas"):
             released = settings[f"public_{key}"]
             choices[key] = [choice for choice in choices[key] if choice["count"] or choice["uuid"] in released]
         return {**settings, "choices": choices}
@@ -251,14 +252,20 @@ class RequestSettingsSerializer(ChangedFieldsMixin, serializers.ModelSerializer)
         fields = ("requests_enabled", "members_decide", "period_info", "request_retention_days", "show_offers")
 
 
+class ViewSettingsSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
+    class Meta:
+        model = Collection
+        fields = ("start_view",)
+
+
 class FilterSettingsSerializer(PublicFiltersValidationMixin, ChangedFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = Collection
-        fields = ("show_manufacturer", "public_categories", "public_tags")
+        fields = ("show_manufacturer", "public_categories", "public_tags", "public_areas")
 
     @transaction.atomic
     def update(self, instance, validated_data):
-        for field in ("public_categories", "public_tags"):
+        for field in ("public_categories", "public_tags", "public_areas"):
             if field in validated_data:
                 getattr(instance, field).set(validated_data.pop(field))
         return super().update(instance, validated_data)

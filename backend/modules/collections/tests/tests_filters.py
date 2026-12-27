@@ -191,6 +191,7 @@ class SettingsTests(FiltersTestCase):
             "show_manufacturer": False,
             "public_categories": [],
             "public_tags": [],
+            "public_areas": [],
             "choices": {
                 "manufacturers": 1,
                 "categories": [{"uuid": str(self.tools.pk), "name": "Hand tools", "count": 1}],
@@ -198,6 +199,7 @@ class SettingsTests(FiltersTestCase):
                     {"uuid": str(self.internal.pk), "name": "Advertised", "count": 1},
                     {"uuid": str(self.boxed.pk), "name": "Original box", "count": 1},
                 ],
+                "areas": [{"uuid": str(self.area.pk), "name": "Garage", "parent": None, "count": 2}],
             },
         })
 

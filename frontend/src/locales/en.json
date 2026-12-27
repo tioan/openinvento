@@ -664,9 +664,21 @@
       "collection_entries_by_rule": "These entries are in the collection because of their tags. Remove the tag from them instead. Nothing was changed."
     },
     "filters": {
-      "hint": "Everyone with the link sees the names you choose here, and which entries have them. If you rename one later, the new name is public. New categories and tags stay private until you choose them.",
+      "hint": "Everyone with the link sees the names you choose here, and which entries have them. If you rename one later, the new name is public. New areas, categories and tags stay private until you choose them.",
       "manufacturerHint_one": "{{count}} manufacturer in the entries visitors see",
       "manufacturerHint_other": "{{count}} manufacturers in the entries visitors see"
+    },
+    "table": {
+      "name": "Name",
+      "status": "Status",
+      "request": "Request",
+      "filterName": "Filter by name",
+      "filterAndSort": "Filter and sort",
+      "sortBy": "Sort by",
+      "defaultOrder": "Default order",
+      "ascending": "{{column}}, ascending",
+      "descending": "{{column}}, descending",
+      "nothing": "Nothing matches these filters."
     },
     "fromCollection": "From {{name}}",
     "kits": {
@@ -724,7 +736,7 @@
       "confirmTitle": "Make this collection public?",
       "empty": "There is nothing in this collection right now.",
       "enable": "Share through a public link",
-      "enableHint": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry. Of the further photos, only the ones that members made public. Locations are never shown, and other details only if you release them.",
+      "enableHint": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry. Of the further photos, only the ones that members made public. Areas (as rooms) and other details only if you release them; shelves and boxes are never shown.",
       "hidden": "Hidden from the public view",
       "hide": "Hide {{name}} from the public view",
       "lentOut": "Lent out",
@@ -739,6 +751,11 @@
       "ruleOwner": "Entries that get one of these tags later stay hidden in the public view until the owner shows them.",
       "ruleShared": "Setting one of its tags on an entry also publishes the entry’s name and photo.",
       "search": "Search this collection",
+      "view": "View",
+      "cards": "Cards",
+      "table": "Table",
+      "startView": "Start view",
+      "startViewHint": "How the public page shows the collection at first. Visitors can switch.",
       "sharedWarning": "All members of the inventory can edit this collection. Any member who adds an entry makes its name and photo public.",
       "show": "Show {{name}} in the public view",
       "title": "Public view",
@@ -930,6 +947,9 @@
     "noneOf": "{{name}}: none",
     "openPhotos_one": "Open the photo of {{name}}",
     "openPhotos_other": "Open {{count}} photos of {{name}}",
+    "room": "Room",
+    "areas": "Areas",
+    "areasHint": "Visitors read “room”. An area includes the areas inside it.",
     "rangeHint": "To choose a range, click the first one and then the last one with Shift.",
     "remove": "Remove the filter {{name}}",
     "reset": "Reset filters",
@@ -2556,7 +2576,7 @@
       "withdrawRequest": "The request could not be withdrawn."
     },
     "filters": {
-      "hint": "Everyone with the link sees the names you choose here, and which offers have them. If you rename one later, the new name is public. New categories and tags stay private until you choose them.",
+      "hint": "Everyone with the link sees the names you choose here, and which offers have them. If you rename one later, the new name is public. New areas, categories and tags stay private until you choose them.",
       "manufacturerHint_one": "{{count}} manufacturer in the offers",
       "manufacturerHint_other": "{{count}} manufacturers in the offers"
     },
@@ -2683,7 +2703,7 @@
       "descriptionPlaceholder": "For example how to pick things up",
       "empty": "Nothing is for sale right now.",
       "enable": "Share what is for sale through a public link",
-      "enableHint": "Anyone with the link sees the name, photo, price, text and number of pieces of what is for sale, and whether it is reserved or lent out. The stock you keep and locations are never shown, other details only if you release them as filters.",
+      "enableHint": "Anyone with the link sees the name, photo, price, text and number of pieces of what is for sale, and whether it is reserved or lent out. The stock you keep, shelves and boxes are never shown; areas (as rooms) and other details only if you release them as filters.",
       "firstHint": "Whoever makes the page public becomes its owner.",
       "forSale": "For sale: {{price}}",
       "keepPhotos": "Keep photos in this browser",

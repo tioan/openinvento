@@ -136,6 +136,7 @@ class SettingsTests(FiltersTestCase):
                 {"uuid": str(self.internal.pk), "name": "Advertised", "count": 1},
                 {"uuid": str(self.boxed.pk), "name": "Original box", "count": 1},
             ],
+            "areas": [],
         })
         # Not what isn't for sale.
         self.client.delete(f"/api/sales/entries/{self.article.pk}/")
