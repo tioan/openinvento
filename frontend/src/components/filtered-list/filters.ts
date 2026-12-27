@@ -17,8 +17,10 @@ export type AreaChoice = FilterChoice & { parent: string | null }
 /** What the owner of a public page can release. */
 export type FilterChoices = { manufacturers: number; categories: FilterChoice[]; tags: FilterChoice[]; areas: AreaChoice[] }
 
+/** The filters by a value of the article. A list without rooms has only these. */
+export const VALUE_PARAMS = ["manufacturer", "type", "tag"] as const
 /** In the address of a page. Each can be there several times. */
-export const FILTER_PARAMS = ["room", "manufacturer", "type", "tag"] as const
+export const FILTER_PARAMS = ["room", ...VALUE_PARAMS] as const
 export type FilterParam = (typeof FILTER_PARAMS)[number]
 /** What was chosen, as keys. The key of "Not specified" is "". */
 export type Filters = Record<FilterParam, string[]>

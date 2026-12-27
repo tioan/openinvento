@@ -61,8 +61,8 @@ type FilterFieldsProps = {
   // How many items were found, or null while the search says it.
   count: number | null
   onChange: (filters: Filters) => void
-  // How many items fit everything but the rooms.
-  roomTotal: number
+  // The number on the button for all rooms. Only lists with rooms have one.
+  roomTotal?: number
   // Those the page has a control of its own for.
   hide?: FilterParam[]
   // Whether there is a button that takes all filters back.
@@ -70,7 +70,7 @@ type FilterFieldsProps = {
 }
 
 /** Filters a list by room, manufacturer, product type and tags. Those without any value aren't shown. */
-export default function FilterFields({ options, filters, count, onChange, roomTotal, hide = [], reset = true }: FilterFieldsProps) {
+export default function FilterFields({ options, filters, count, onChange, roomTotal = 0, hide = [], reset = true }: FilterFieldsProps) {
   const { t } = useTranslation()
   const active = FILTER_PARAMS.some((param) => filters[param].length > 0)
   if (FILTER_PARAMS.every((param) => hide.includes(param) || options[param].length === 0)) return null
