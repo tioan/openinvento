@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { t } from '../support.ts'
-import { button, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, hasOne, listText, offerKit, openAsVisitor, publicLinkField, takeScreenshot } from './helpers.ts'
+import { button, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, hasOne, listText, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!hasOne('modules/sales/OfferFilters.tsx', 'src/components/filtered-list/FilterFields.tsx'), 'the sales page has no filters')
 
@@ -15,7 +15,7 @@ async function call(page: Page, method: string, url: string, data?: object) {
 const created: string[] = []
 
 test.afterEach(async ({ page }) => {
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   const pageSwitch = page.getByRole('switch', { name: t('sales.public.enable') })
   await expect(pageSwitch).toBeVisible()
   if (await pageSwitch.isChecked()) await pageSwitch.click()
@@ -85,6 +85,7 @@ test('the owner releases filters, and visitors combine them', async ({ page, bro
     await button(page, listText('reset')).click()
     await expect(rows).toHaveCount(7)
   }
+  await page.goto(salesSettings)
   await page.getByRole('switch', { name: t('sales.public.enable') }).click()
   await page.getByRole('dialog').getByRole('button', { name: t('sales.public.confirm'), exact: true }).click()
   const link = await publicLinkField(page).inputValue()

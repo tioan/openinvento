@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createArticle, createCollection, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, publish, takeScreenshot } from './helpers.ts'
+import { button, createArticle, createCollection, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, publish, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('modules/sales/CollectionFilter.tsx'), 'the sales page has no filter by collection')
 
@@ -20,7 +20,7 @@ async function offerArticle(page: Page) {
 }
 
 async function publishSales(page: Page) {
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await pageSwitch(page).click()
   await page.getByRole('dialog').getByRole('button', { name: t('sales.public.confirm'), exact: true }).click()
   await expect(publicLinkField(page)).toBeVisible()
@@ -32,7 +32,7 @@ async function publishSales(page: Page) {
 
 test.afterEach(async ({ page }) => {
   // The page belongs to the inventory, so it would stay public for the next test.
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await expect(pageSwitch(page)).toBeVisible()
   if (await pageSwitch(page).isChecked()) await pageSwitch(page).click()
   await expect(publicLinkField(page)).toHaveCount(0)
@@ -99,7 +99,7 @@ test('a public collection shows prices, and interest goes on at the sales page',
   const { clamp } = await createKit(page, kit)
   await offerKit(page, kit)
   await page.locator('section[aria-labelledby=sales-kits]').getByRole('link', { name: clamp }).click()
-  await expect(page.locator('#sales-offers')).toHaveCount(0)
+  await expect(page.locator('#sales-kits')).toHaveCount(0)
   await offerArticle(page)
   const salesLink = await publishSales(page)
 

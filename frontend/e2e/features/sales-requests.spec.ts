@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, locale, t } from '../support.ts'
-import { button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, takeScreenshot, visitorText } from './helpers.ts'
+import { button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot, visitorText } from './helpers.ts'
 
 test.skip(!has('modules/sales/PurchaseRequests.tsx'), 'visitors cannot ask to buy something')
 
@@ -19,7 +19,7 @@ async function offerArticle(page: Page, price: string) {
 
 /** Make the sales page public and take requests. Returns the link. */
 async function takeRequests(page: Page) {
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   const pageSwitch = page.getByRole('switch', { name: t('sales.public.enable') })
   await expect(pageSwitch).toBeVisible()
   if (!await pageSwitch.isChecked()) {
@@ -65,7 +65,7 @@ test('a visitor asks for an article, and it is held and sold', async ({ page, br
   await expect(remembered).toBeVisible()
   await expectNoSidewaysScrolling(visitor)
 
-  await page.reload()
+  await page.goto('/app/sales')
   const requests = page.locator('section[aria-labelledby=sales-requests]')
   const request = requests.getByRole('listitem').filter({ hasText: email })
   await expect(request).toContainText('I can come any evening')
@@ -134,7 +134,7 @@ test('several things in one request, and what is sold out is declined', async ({
   await button(visitor, visitorText('done')).click()
 
   // The rug goes to someone else who came by.
-  await page.reload()
+  await page.goto('/app/sales')
   await page.getByRole('button', { name: t('sales.sellTitle', { name: single }), exact: true }).click()
   await page.getByRole('dialog').locator('button[type=submit]').click()
   const requests = page.locator('section[aria-labelledby=sales-requests]')

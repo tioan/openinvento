@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { t } from '../support.ts'
-import { button, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, hasOne, listText, offerKit, openAsVisitor, publicLinkField, takeScreenshot } from './helpers.ts'
+import { button, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, hasOne, listText, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!hasOne('modules/sales/ShowMore.tsx', 'src/components/filtered-list/ShowMore.tsx'), 'long lists of offers are shown at once')
 
@@ -22,7 +22,7 @@ const label = (number: number) => `no${String(number).padStart(2, '0')}`
 /** Many articles for sale. "Aa" puts them before everything else. */
 async function offerMany(page: Page, name: string) {
   await page.goto('/app/sales')
-  await expect(page.getByRole('switch', { name: t('sales.public.enable') })).toBeVisible()
+  await expect(page.locator('#sales-offers')).toBeAttached()
   const inventories = await call(page, 'GET', '/api/inventories/')
   const inventory = (inventories.results ?? inventories)[0].uuid
   for (let number = 1; number <= COUNT; number += 1) {
@@ -36,7 +36,7 @@ async function offerMany(page: Page, name: string) {
 }
 
 test.afterEach(async ({ page }) => {
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   const pageSwitch = page.getByRole('switch', { name: t('sales.public.enable') })
   await expect(pageSwitch).toBeVisible()
   if (await pageSwitch.isChecked()) await pageSwitch.click()
@@ -74,6 +74,7 @@ test('visitors search a long list, and links lead to what is not shown yet', asy
   const inventory = await offerMany(page, name)
   const { items } = (await call(page, 'GET', `/api/sales/inventories/${inventory}/kits/`)).find((kit: { name: string }) => kit.name === kitName)
   await call(page, 'PUT', `/api/sales/entries/${items.find((item: { entry_name: string }) => item.entry_name === clamp).entry}/`, { price: null })
+  await page.goto(salesSettings)
   await page.getByRole('switch', { name: t('sales.public.enable') }).click()
   await page.getByRole('dialog').getByRole('button', { name: t('sales.public.confirm'), exact: true }).click()
 

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, locale, t } from '../support.ts'
-import { button, createArticle, createKit, expectFitsOnPhone, offerKit, openAsVisitor, publicLinkField } from './helpers.ts'
+import { button, createArticle, createKit, expectFitsOnPhone, offerKit, openAsVisitor, publicLinkField, salesSettings, showSales } from './helpers.ts'
 import { card, field, line, money, openPurchases, price } from './purchases.ts'
 
 test.skip(!has('modules/sales/CostToSell.tsx'), 'sales do not know what things had cost')
@@ -73,7 +73,7 @@ test('the cost before the sale, the difference afterwards, and calculating it ag
   // A later purchase changes the sale only on demand.
   const article = page.url()
   await buy(page, 16)
-  await page.goto('/app/sales')
+  await page.goto('/app/sales?view=sold')
   const sale = saleOf(page, name)
   await expect(sale).toContainText(cost('average', 72))
   await expect(sale).toContainText(difference(-12))
@@ -118,6 +118,7 @@ test('a kit costs what its articles had cost', async ({ page }) => {
   await expect(costOf(page)).toContainText(t('sales.cost.unknown'))
   await expectFitsOnPhone(page)
   await dialogOf(page).locator('button[type=submit]').click()
+  await showSales(page, 'sold')
   const sale = saleOf(page, name)
   await expect(sale).toContainText(cost('atLeast', 20))
   await expect(sale).not.toContainText(t('sales.cost.difference', { difference: '' }).trim())
@@ -125,7 +126,7 @@ test('a kit costs what its articles had cost', async ({ page }) => {
 
   await open(saw)
   await buy(page, 15)
-  await page.goto('/app/sales')
+  await page.goto('/app/sales?view=sold')
   page.once('dialog', (question) => void question.accept())
   await sale.getByRole('button', { name: t('sales.cost.againTitle', { name }), exact: true }).click()
   await expect(sale).toContainText(cost('exact', 35))
@@ -142,7 +143,7 @@ test('without a price the cost is unknown, and visitors never see one', async ({
   await expect(dialogOf(page)).toHaveCount(0)
   await buy(page, 17.23)
 
-  await page.goto('/app/sales')
+  await page.goto('/app/sales?view=sold')
   const sale = saleOf(page, name)
   await expect(sale).toContainText(t('sales.cost.unknown'))
   // No question, because there is nothing to lose.
@@ -150,6 +151,7 @@ test('without a price the cost is unknown, and visitors never see one', async ({
   await expect(sale).toContainText(cost('exact', 17.23))
   await expect(sale).toContainText(difference(12.77))
 
+  await page.goto(salesSettings)
   const pageSwitch = page.getByRole('switch', { name: t('sales.public.enable') })
   await pageSwitch.click()
   await dialogOf(page).getByRole('button', { name: t('sales.public.confirm'), exact: true }).click()

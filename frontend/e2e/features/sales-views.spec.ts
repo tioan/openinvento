@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createArticle, expectFitsOnPhone, expectNoSidewaysScrolling, listText, openAsVisitor, picture, publicLinkField, takeScreenshot } from './helpers.ts'
+import { button, createArticle, expectFitsOnPhone, expectNoSidewaysScrolling, listText, openAsVisitor, picture, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('modules/sales/ViewCount.tsx'), 'views of the sales page are not counted')
 
@@ -13,7 +13,7 @@ const numbers = (views: number, visitors: number, period = 'month') => t(`sales.
 const counted = (page: Page) => page.waitForResponse((response) => response.url().endsWith('/views/') && response.request().method() === 'POST')
 
 test.afterEach(async ({ page }) => {
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await expect(pageSwitch(page)).toBeVisible()
   if (await countSwitch(page).isChecked()) {
     await countSwitch(page).click()
@@ -38,7 +38,7 @@ test('members see how often the page and an offer were looked at', async ({ page
   await button(page, 'sales.save').click()
   await expect(button(page, 'sales.save')).toBeDisabled()
 
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await expect(pageSwitch(page)).toBeVisible()
   // The tests of the requests leave it public.
   if (!await pageSwitch(page).isChecked()) {
@@ -69,9 +69,10 @@ test('members see how often the page and an offer were looked at', async ({ page
   // A signed-in member doesn't count.
   await Promise.all([counted(page), page.goto(link)])
 
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await expect(section.getByText(numbers(2, 1), { exact: true })).toBeVisible()
   await expect(section.getByText(numbers(2, 1, 'year'), { exact: true })).toBeVisible()
+  await page.goto('/app/sales')
   const offer = page.getByRole('listitem').filter({ hasText: name })
   await expect(offer.getByText(numbers(1, 1), { exact: true })).toBeVisible()
   const sort = page.getByRole('combobox', { name: t('sales.views.sort') })
@@ -79,6 +80,8 @@ test('members see how often the page and an offer were looked at', async ({ page
     await sort.selectOption('views')
     await expect(page.locator('section[aria-labelledby=sales-offers]').getByRole('listitem').first()).toContainText(name)
   }
+  await expectNoSidewaysScrolling(page)
+  await page.goto(salesSettings)
   await section.getByText(numbers(2, 1), { exact: true }).scrollIntoViewIfNeeded()
   await expectNoSidewaysScrolling(page)
   await takeScreenshot(page)

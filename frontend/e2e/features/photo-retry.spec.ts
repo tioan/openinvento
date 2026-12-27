@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, locale, t } from '../support.ts'
-import { button, createArticle, createCollection, picture, publicLinkField, publish } from './helpers.ts'
+import { button, createArticle, createCollection, picture, publicLinkField, publish, salesSettings } from './helpers.ts'
 
 test.skip(!has('src/components/card-photo.tsx'), 'a refused photo stays empty')
 
 const pageSwitch = (page: Page) => page.getByRole('switch', { name: t('sales.public.enable') })
 
 test.afterEach(async ({ page }) => {
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await expect(pageSwitch(page)).toBeVisible()
   if (await pageSwitch(page).isChecked()) await pageSwitch(page).click()
   await expect(publicLinkField(page)).toHaveCount(0)
@@ -28,7 +28,7 @@ async function publishBoth(page: Page, name: string) {
   await expect(button(page, 'sales.save')).toBeDisabled()
   await createCollection(page, `Photos ${name}`, [name])
   const collection = await publish(page)
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await pageSwitch(page).click()
   await page.getByRole('dialog').getByRole('button', { name: t('sales.public.confirm'), exact: true }).click()
   await expect(publicLinkField(page)).toBeVisible()
