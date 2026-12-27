@@ -80,14 +80,16 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   const load = useCallback(() => {
     if (!boxId) return Promise.resolve()
     return Promise.all([
+      // Its own request also finds an archived box, which lists leave out.
+      inventoryApi.getEntry<Box>(boxId),
       // With the ancestors, which have the area and the outer box.
       inventoryApi.listEntries({ within: boxId, includeAncestors: true }),
       inventoryApi.listAreas(),
       inventoryApi.listTags(),
-    ]).then(([entries, allAreas, allTags]) => {
+    ]).then(([loadedBox, entries, allAreas, allTags]) => {
       const allBoxes = entries.filter((entry) => entry.type === "box") as Box[]
       setError("")
-      setBox(allBoxes.find((item) => item.uuid === boxId) ?? null)
+      setBox(loadedBox)
       setBoxes(allBoxes)
       setArticles(entries.filter((entry) => entry.type === "article") as Article[])
       setAreas(allAreas)
@@ -206,10 +208,11 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
             <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
 
             {canEdit && <>
-            <Button variant="outline" onClick={() => { setError(""); setCreateOpen(true) }}>
+            {/* Nothing new goes into something archived. */}
+            {!box.archived && <Button variant="outline" onClick={() => { setError(""); setCreateOpen(true) }}>
               <Plus />
               {t("areas.detail.actions.box")}
-            </Button>
+            </Button>}
             <Button variant="outline" onClick={() => setPrintOpen(true)}>
               <Printer />
               {t("printContents.action")}
@@ -290,7 +293,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
         <EntryHistoryCard entryUuid={box.uuid} createdAt={box.created_at} updatedAt={box.updated_at} className="mt-4" />
       </>}
-      {box?.area && !identifierOpen && !createOpen && !printOpen && !duplicateOpen && !templateOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
+      {box?.area && !box.archived && !identifierOpen && !createOpen && !printOpen && !duplicateOpen && !templateOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
       {box && (
         <InventoryModal
           title={t("boxes.identifierTitle")}

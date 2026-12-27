@@ -108,11 +108,13 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
   const load = useCallback(() => {
     if (!areaId) return Promise.resolve()
     return Promise.all([
+      // Its own request also finds an archived area, which lists leave out.
+      inventoryApi.getEntry<Area>(areaId),
       inventoryApi.listAreas(),
       inventoryApi.listEntries({ within: areaId }),
-    ]).then(([allAreas, scopedEntries]) => {
+    ]).then(([loadedArea, allAreas, scopedEntries]) => {
       setError("")
-      setArea(allAreas.find((item) => item.uuid === areaId) ?? null)
+      setArea(loadedArea)
       setAllAreas(allAreas)
       setEntries(scopedEntries)
     }, (reason: unknown) => {
@@ -239,9 +241,12 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
       <Button className="p-4" variant="outline" onClick={() => setPrintContainer(area)}><Printer /> {t("printContents.action")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setDuplicateOpen(true)}><Copy /> {t("articles.page.duplicate")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setTemplateOpen(true)}><LayoutTemplate /> {t("templates.saveAs")}</Button>
+      {/* Nothing new goes into something archived. */}
+      {!area.archived && <>
       <Button className="p-4" variant="outline" onClick={() => setAreaDialog({ parent: areaId })}><Plus /> {t("areas.detail.actions.area")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
       <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
+      </>}
       <Slot name="print-actions" entryUuids={[area.uuid]} inventoryUuid={area.inventory} className="contents" />
       </>}
       </div>
@@ -265,6 +270,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
               viewMode={viewMode}
               name={subArea.name}
               image={subArea.image}
+              status={subArea.status}
               onOpen={() => navigate(`/app/areas/${subArea.uuid}`)}
               onRename={() => setAreaDialog({ area: subArea })}
               onDelete={() => setAreaPendingDeletion(subArea)}
@@ -291,6 +297,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
                   name={article.name}
                   articleIcon={article.icon}
                   articleImage={article.image}
+                  status={article.status}
                   subtitle={showStockCount ? t("areas.detail.inStock", { count: article.quantity }) : undefined}
                   badge={getLowStockBadge(article, t("areas.detail.lowStock"))}
                   onOpen={() => navigate(`/app/articles/${article.uuid}`)}
@@ -366,6 +373,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
                       viewMode={viewMode}
                       name={box.name}
                       image={box.image}
+                      status={box.status}
                       subtitle={getBoxSummary(t, box.uuid, shownBoxes, shownArticles)}
                       onOpen={() => navigate(`/app/boxes/${box.uuid}`)}
                       onRename={() => openBoxEditor(box)}
@@ -447,7 +455,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
     </div>}
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
     {area && <EntryHistoryCard entryUuid={area.uuid} createdAt={area.created_at} updatedAt={area.updated_at} className="mt-4" />}
-    {area && !modal && !areaDialog && !printContainer && !duplicateOpen && !templateOpen && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
+    {area && !area.archived && !modal && !areaDialog && !printContainer && !duplicateOpen && !templateOpen && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} />}
 
     <DuplicateDialog entry={duplicateOpen ? area : null} onClose={() => setDuplicateOpen(false)} />
     <SaveAsTemplateDialog entry={templateOpen ? area : null} onClose={() => setTemplateOpen(false)} />

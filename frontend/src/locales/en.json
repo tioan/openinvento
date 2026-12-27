@@ -10,7 +10,8 @@
     "delete": "Delete",
     "more": "More",
     "rename": "Rename",
-    "showPhotos": "Show photos"
+    "showPhotos": "Show photos",
+    "save": "Save"
   },
   "aiChat": {
     "clear": "Clear chat",
@@ -4179,10 +4180,10 @@
       "broken": "It stays in all lists.",
       "archived": "Archived entries are hidden. You find them with the status filter of the search or by scanning their label."
     },
-    "date": "Since",
+    "date": "Date",
     "note": "Note",
     "notePlaceholder": "For example: online, for 40 €",
-    "since": "{{status}} since {{date}}",
+    "since": "{{status}} ({{date}})",
     "archivedAs": "Archived: {{status}}",
     "confirm": "Archive it anyway",
     "needPlace": "These need a new place, because the old one is archived or deleted: {{names}}",
@@ -4200,6 +4201,8 @@
     "archivedHere_one": "{{count}} archived",
     "archivedHere_other": "{{count}} archived",
     "archivedMatch_one": "{{count}} archived entry matches too",
-    "archivedMatch_other": "{{count}} archived entries match too"
+    "archivedMatch_other": "{{count}} archived entries match too",
+    "archivedPlace": "An archived place",
+    "hadBefore": "You had this before:"
   }
 }

@@ -386,6 +386,9 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   // The role comes with the inventories. Until then it isn't clear whether to show the form.
   if (!article || !selectedInventory) return <section><Link to="/app/areas" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" /> {t("articles.page.areas")}</Link><p className="mt-6 text-muted-foreground">{error || t("articles.page.loading")}</p></section>
   
+  /** Where the article is, if that is archived: the lists of places leave it out, and the field would say that there is none. */
+  const hiddenPlace = (chosen: string | null, places: { uuid: string }[]) =>
+    chosen && !places.some(({ uuid }) => uuid === chosen) && <option value={chosen}>{t("entryStatus.archivedPlace")}</option>
   const relevantShelves = shelves.filter((shelf) => !selectedArea || shelf.area === selectedArea)
   const relevantBoxes = boxes.filter((box) => !selectedArea || box.area === selectedArea)
   // With pieces, the serial numbers are only there. A value can come back with an earlier category, though.
@@ -542,6 +545,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
                   }}
                 >
                   <option value="">{t("articles.page.noArea")}</option>
+                  {hiddenPlace(selectedArea, areas)}
                   {getAreaOptions(areas).map(({ area, label }) => (
                     <option key={area.uuid} value={area.uuid}>
                       {label}
@@ -568,6 +572,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
                   onChange={(event) => setSelectedShelf(event.target.value || null)}
                 >
                   <option value="">{t("articles.page.noShelf")}</option>
+                  {hiddenPlace(selectedShelf, shelves)}
                   {relevantShelves.map((shelf) => (
                     <option key={shelf.uuid} value={shelf.uuid}>
                       {shelf.name}
@@ -583,6 +588,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
                   onChange={(event) => setSelectedBox(event.target.value || null)}
                 >
                   <option value="">{t("articles.page.noBox")}</option>
+                  {hiddenPlace(selectedBox, boxes)}
                   {getBoxOptions(relevantBoxes).map(({ box, label }) => (
                     <option key={box.uuid} value={box.uuid}>
                       {label}

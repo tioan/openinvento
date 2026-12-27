@@ -23,7 +23,8 @@
     "close": "Cerrar",
     "more": "Más",
     "actionsFor": "Acciones para {{label}}",
-    "showPhotos": "Mostrar fotos"
+    "showPhotos": "Mostrar fotos",
+    "save": "Guardar"
   },
   "areas": {
     "areaName": "Nombre del área",
@@ -4179,10 +4180,10 @@
       "broken": "Permanece en todas las listas.",
       "archived": "Los elementos archivados están ocultos. Los encuentras con el filtro de estado de la búsqueda o escaneando su etiqueta."
     },
-    "date": "Desde",
+    "date": "Fecha",
     "note": "Nota",
     "notePlaceholder": "Por ejemplo: en línea, por 40 €",
-    "since": "{{status}} desde el {{date}}",
+    "since": "{{status}} ({{date}})",
     "archivedAs": "Archivado: {{status}}",
     "confirm": "Archivar de todos modos",
     "needPlace": "Estos necesitan un lugar nuevo, porque el anterior está archivado o eliminado: {{names}}",
@@ -4200,6 +4201,8 @@
     "archivedHere_one": "{{count}} archivado",
     "archivedHere_other": "{{count}} archivados",
     "archivedMatch_one": "{{count}} elemento archivado también coincide",
-    "archivedMatch_other": "{{count}} elementos archivados también coinciden"
+    "archivedMatch_other": "{{count}} elementos archivados también coinciden",
+    "archivedPlace": "Un lugar archivado",
+    "hadBefore": "Ya tuvo esto antes:"
   }
 }

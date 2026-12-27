@@ -10,7 +10,8 @@
     "delete": "Löschen",
     "more": "Mehr",
     "rename": "Umbenennen",
-    "showPhotos": "Fotos zeigen"
+    "showPhotos": "Fotos zeigen",
+    "save": "Speichern"
   },
   "aiChat": {
     "clear": "Chat leeren",
@@ -4179,10 +4180,10 @@
       "broken": "Es bleibt in allen Listen.",
       "archived": "Archivierte Einträge sind ausgeblendet. Du findest sie über den Statusfilter der Suche oder mit einem Scan ihres Etiketts."
     },
-    "date": "Seit",
+    "date": "Datum",
     "note": "Notiz",
     "notePlaceholder": "Zum Beispiel: online, für 40 €",
-    "since": "{{status}} seit {{date}}",
+    "since": "{{status}} ({{date}})",
     "archivedAs": "Archiviert: {{status}}",
     "confirm": "Trotzdem archivieren",
     "needPlace": "Diese brauchen einen neuen Ort, weil der alte archiviert oder gelöscht ist: {{names}}",
@@ -4200,6 +4201,8 @@
     "archivedHere_one": "{{count}} archiviert",
     "archivedHere_other": "{{count}} archiviert",
     "archivedMatch_one": "{{count}} archivierter Eintrag passt auch",
-    "archivedMatch_other": "{{count}} archivierte Einträge passen auch"
+    "archivedMatch_other": "{{count}} archivierte Einträge passen auch",
+    "archivedPlace": "Ein archivierter Ort",
+    "hadBefore": "Das hattest du schon einmal:"
   }
 }

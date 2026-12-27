@@ -149,6 +149,7 @@ export function ShelfSection({
                         viewMode={viewMode}
                         name={box.name}
                         image={box.image}
+                        status={box.status}
                         subtitle={getBoxSummary(t, box.uuid, boxes, articles)}
                         onOpen={() => onOpenBox(box)}
                         onRename={() => onEditBox(box)}
@@ -170,6 +171,7 @@ export function ShelfSection({
                       name={article.name}
                       articleIcon={article.icon}
                       articleImage={article.image}
+                      status={article.status}
                       subtitle={showStockCount ? t("areas.detail.inStock", {
                         count: article.quantity,
                       }) : undefined}

@@ -103,6 +103,7 @@ export default function AreasPage() {
               uuid={area.uuid}
               name={area.name} 
               image={area.image}
+              status={area.status}
               onOpen={() => navigate(`/app/areas/${area.uuid}`)} 
               onRename={() => setModal({ area })} 
               onDelete={() => setAreaPendingDeletion(area)} 
@@ -126,6 +127,7 @@ export default function AreasPage() {
                 name={article.name}
                 articleIcon={article.icon}
                 articleImage={article.image}
+                status={article.status}
                 subtitle={t("areas.detail.inStock", { count: article.quantity })}
                 onOpen={() => navigate(`/app/articles/${article.uuid}`)}
                 onRename={() => navigate(`/app/articles/${article.uuid}`)}

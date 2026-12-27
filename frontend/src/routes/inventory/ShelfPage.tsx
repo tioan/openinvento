@@ -182,7 +182,7 @@ export default function ShelfPage() {
         </div>
         <Slot name="entry-details" entryUuid={shelf.uuid} entryType="shelf" className="mt-8" />
         <EntryHistoryCard entryUuid={shelf.uuid} createdAt={shelf.created_at} updatedAt={shelf.updated_at} className="mt-4" />
-        {!editOpen && !printOpen && !duplicateOpen && !templateOpen && <FloatingCreateButton areaId={shelf.area} articleTo={`/app/areas/${shelf.area}/articles/new?shelf=${shelf.uuid}`} />}
+        {!shelf.archived && !editOpen && !printOpen && !duplicateOpen && !templateOpen && <FloatingCreateButton areaId={shelf.area} articleTo={`/app/areas/${shelf.area}/articles/new?shelf=${shelf.uuid}`} />}
         <InventoryModal title={t("shelves.edit")} open={editOpen} submitting={saving} onClose={() => setEditOpen(false)} onSubmit={update}>
           <label className="grid gap-1.5 text-sm font-medium">
             {t("areas.detail.fields.name")}

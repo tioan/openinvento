@@ -122,8 +122,7 @@ export function NavActions() {
   async function editArea(uuid: string) {
     try {
       // Loaded when the dialog opens, so it offers the areas there are now.
-      const areas = await inventoryApi.listAreas()
-      const area = areas.find((item) => item.uuid === uuid)
+      const [area, areas] = await Promise.all([inventoryApi.getEntry<Area>(uuid), inventoryApi.listAreas()])
       if (area) setEditedArea({ area, areas })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("navActions.errors.rename"))
