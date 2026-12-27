@@ -59,8 +59,8 @@ export function SelectionActions({ actions, disabled }: { actions: SelectionActi
             {t("inventory.selection.more")}<ChevronUp />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="top" className="w-auto max-w-80">
-            {others.map(({ key, label, icon: Icon, problem, run }) => (
-              <DropdownMenuItem key={key} disabled={problem !== ""} onClick={run}>
+            {others.map(({ key, label, icon: Icon, destructive, problem, run }) => (
+              <DropdownMenuItem key={key} variant={destructive ? "destructive" : "default"} disabled={problem !== ""} onClick={run}>
                 <Icon />
                 <span className="grid"><span>{label}</span>{problem && <span className="text-xs">{problem}</span>}</span>
               </DropdownMenuItem>
