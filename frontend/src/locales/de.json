@@ -3576,6 +3576,7 @@
       "tape_end": "Das Band ist zu Ende.",
       "wrong_label": "Im Drucker ist das falsche Band.",
       "wrong_width": "Im Drucker ist Band mit {{loaded}} mm, eingerichtet sind {{needed}} mm.",
+      "codes_not_free": "Einige dieser Etiketten sind inzwischen zugeordnet oder ungültig. Noch einmal drucken druckt nur die, die noch frei sind.",
       "cover_open": "Die Klappe des Druckers ist offen.",
       "cutter": "Der Schneider klemmt.",
       "power": "Der Akku ist schwach oder das Netzteil passt nicht.",

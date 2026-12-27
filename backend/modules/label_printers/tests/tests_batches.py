@@ -87,6 +87,25 @@ class PrintBatchTests(PrinterTestCase):
         self.batch.delete()
         self.call("post", f"jobs/{job['uuid']}/again/", {"uuid": str(uuid4())}, status=400)
 
+    def test_a_waiting_job_doesnt_print_what_is_on_something_by_now(self):
+        job = self.print_batch()
+        assign_label(self.labels[0], self.drill)
+        self.work()
+        self.assertEqual(self.printed, [])
+        after = self.call("get", f"jobs/{job['uuid']}/")
+        self.assertEqual((after["state"], after["error"]["code"]), ("failed", "codes_not_free"))
+        new = self.call("post", f"jobs/{job['uuid']}/again/", {"uuid": str(uuid4())}, status=201)
+        self.work()
+        self.assertEqual(self.call("get", f"jobs/{new['uuid']}/")["state"], "sent")
+        self.assertEqual(len(self.printed), 4)
+
+    def test_a_waiting_job_doesnt_print_a_void_batch(self):
+        job = self.print_batch()
+        self.batch.delete()
+        self.work()
+        self.assertEqual(self.printed, [])
+        self.assertEqual(self.call("get", f"jobs/{job['uuid']}/")["state"], "failed")
+
     def test_refused(self):
         other = create_batch(self.elsewhere, 1)
         self.call("post", "jobs/", {**self.batch_order(), "batch": str(other.pk)}, status=400)

@@ -98,7 +98,7 @@ export function newUuid(): string {
 
 const PROBLEMS = [
   "no_answer", "unknown_host", "address_refused", "no_tape", "tape_end", "wrong_label", "cover_open", "cutter", "power",
-  "too_hot", "printer_error", "not_drawable", "interrupted", "stopped", "expired", "not_available",
+  "too_hot", "printer_error", "not_drawable", "interrupted", "stopped", "expired", "not_available", "codes_not_free",
 ]
 
 /** What is wrong with the printer or the job, in one sentence. */

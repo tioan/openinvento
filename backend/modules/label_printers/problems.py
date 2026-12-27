@@ -22,6 +22,8 @@ EXPIRED = "expired"
 NOT_AVAILABLE = "not_available"
 # Whoever printed it lost the role for it, or left the inventory.
 NOT_ALLOWED = "not_allowed"
+# Labels printed in advance: some codes were assigned or voided while the job waited. Printing it again leaves them out.
+CODES_NOT_FREE = "codes_not_free"
 
 # Goes away on its own, so the job is tried again for a while: printers sleep.
 TEMPORARY = frozenset({NO_ANSWER, UNKNOWN_HOST, TOO_HOT})

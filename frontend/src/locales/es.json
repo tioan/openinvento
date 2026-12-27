@@ -2208,6 +2208,7 @@
       "tape_end": "La cinta se ha acabado.",
       "wrong_label": "La cinta de la impresora no es la correcta.",
       "wrong_width": "La impresora tiene cinta de {{loaded}} mm, pero está configurada para {{needed}} mm.",
+      "codes_not_free": "Algunas de estas etiquetas ya se han asignado o anulado. Al imprimir de nuevo solo salen las que siguen libres.",
       "cover_open": "La tapa de la impresora está abierta.",
       "cutter": "La cuchilla está atascada.",
       "power": "La batería está baja o el alimentador no es el adecuado.",

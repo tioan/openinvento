@@ -2,6 +2,7 @@
 
 from django.db import IntegrityError, transaction
 
+from inventory.label_batches import still_free
 from inventory.label_contents import label_error
 from inventory.labels import MAX_LABELS, MEDIA, LabelContent, LabelError, check_label
 from inventory.models import InventoryEntry, Label
@@ -47,10 +48,7 @@ def still_wanted(labels, inventory_id):
 
     The entries may be gone or moved to an inventory that the user can't see, and then nothing is printed.
     """
-    codes = {label["code"] for label in labels if "code" in label}
-    free = set(
-        Label.objects.filter(code__in=codes, entry__isnull=True, batch__inventory=inventory_id).values_list("code", flat=True)
-    )
+    free = still_free({label["code"] for label in labels if "code" in label}, inventory_id)
     wanted = [label for label in labels if "code" not in label or label["code"] in free]
     entries = {label["entry"] for label in wanted if "code" not in label}
     if not wanted or InventoryEntry.objects.filter(pk__in=entries, inventory=inventory_id).count() != len(entries):

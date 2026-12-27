@@ -58,6 +58,13 @@ def free_labels(batch, after=None, limit=None):
     return found[:limit], found[limit - 1].pk if len(found) > limit else None
 
 
+def still_free(codes, inventory_id):
+    """Which of these codes are still free in a batch of this inventory."""
+    return set(
+        Label.objects.filter(code__in=codes, entry__isnull=True, batch__inventory=inventory_id).values_list("code", flat=True)
+    )
+
+
 def find_unassigned(value, inventories):
     """The free label with this scanned or typed code in a batch of one of these inventories, or None."""
     return _find(value, Q(entry__isnull=True, batch__inventory__in=inventories))

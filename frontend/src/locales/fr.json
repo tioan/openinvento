@@ -2208,6 +2208,7 @@
       "tape_end": "Le ruban est terminé.",
       "wrong_label": "Le ruban dans l’imprimante n’est pas le bon.",
       "wrong_width": "L’imprimante contient un ruban de {{loaded}} mm, mais {{needed}} mm sont configurés.",
+      "codes_not_free": "Certaines de ces étiquettes ont été attribuées ou annulées entre-temps. Une nouvelle impression ne contient que celles encore libres.",
       "cover_open": "Le capot de l’imprimante est ouvert.",
       "cutter": "Le massicot est bloqué.",
       "power": "La batterie est faible ou l’alimentation ne convient pas.",

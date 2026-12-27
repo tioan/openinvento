@@ -3576,6 +3576,7 @@
       "tape_end": "The tape is at its end.",
       "wrong_label": "The wrong tape is in the printer.",
       "wrong_width": "The printer has tape of {{loaded}} mm, but {{needed}} mm is set up.",
+      "codes_not_free": "Some of these labels have been assigned or voided since. Print again to get the ones that are still free.",
       "cover_open": "The cover of the printer is open.",
       "cutter": "The cutter is jammed.",
       "power": "The battery is weak or the power supply doesn't fit.",
