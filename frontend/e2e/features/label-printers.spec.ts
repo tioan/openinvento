@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { backendDirectory, has, hasText, outputDirectory, python, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { button, expectFitsOnBoth, look } from './helpers.ts'
+import { assign, counted, freeCodes, newBatch, readCodes, screens } from './labels.ts'
 import { openAsMember } from './members.ts'
 
 test.skip(!has('modules/label_printers/index.ts'), 'no label printers')
@@ -258,6 +259,51 @@ test('selected entries are printed on the codes page, with the tape of the print
   await expect(job.getByText(sent)).toBeVisible()
   await expectFitsOnBoth(page)
 })
+
+for (const { name: screen, viewport } of screens) {
+  test(`the free codes of a batch are printed, with the tape of the printer (${screen})`, async ({ page }) => {
+    test.skip(!has('modules/label_printers/BatchPrint.tsx'), 'no labels in advance')
+    await page.setViewportSize(viewport)
+    await newPrinter(page, { media: 'tze-24-360' })
+    await printerSays({ width_mm: 24 })
+    const batch = await newBatch(page, fixtures.inventory, 3, 'For the printer')
+    try {
+      const codes = await freeCodes(page, batch)
+      await assign(page, codes[1], await fixtures.entry('Labelled in advance'))
+      await page.goto('/app/codemanagement')
+      const section = page.getByTestId('labels-in-advance')
+      await section.getByRole('button', { name: t('labelBatches.title'), exact: true }).click()
+      await section.getByTestId('label-batch').filter({ hasText: 'For the printer' }).getByRole('button').first().click()
+      const dialog = page.getByRole('dialog')
+      const choice = (name: string) => dialog.locator('label').filter({ hasText: new RegExp(`^${name}`) }).getByRole('combobox')
+      const print = dialog.getByRole('button', { name: text('printOn', { printer: 'Taper' }), exact: true })
+      await expect(dialog).toContainText(counted('labelBatches.printHint', 2))
+      // The printer only has tape.
+      await expect(print).toHaveCount(0)
+      await choice(t('labelBatches.paper')).selectOption('tape')
+      await expect(print).toBeVisible()
+      await expect(choice(t('manageCodes.labelMedia'))).toHaveCount(0)
+      await choice(text('printer')).selectOption({ label: text('onlyDownload') })
+      await expect(choice(t('manageCodes.labelMedia'))).toBeVisible()
+      await choice(text('printer')).selectOption({ label: 'Taper (24 mm)' })
+      await look(page, `batch-printer-${screen}`)
+      await expectFitsOnBoth(page)
+      await page.setViewportSize(viewport)
+
+      const before = printed()
+      await print.click()
+      await expect(dialog.getByText(sent)).toBeVisible({ timeout: 15_000 })
+      expect(printed()).toBe(before + 2)
+      const labels = []
+      for (const number of [before + 1, before + 2]) labels.push(...await readCodes(readFileSync(`${folder}/${String(number).padStart(3, '0')}.png`)))
+      expect(labels.sort()).toEqual([codes[0], codes[2]].sort())
+      // Another click would print every code twice.
+      await expect(print).toBeDisabled()
+    } finally {
+      await call(page, 'DELETE', `/api/codes/batches/${batch.uuid}/`)
+    }
+  })
+}
 
 test('wrong tape stops the job, and trying again prints it once', async ({ page }) => {
   await newPrinter(page)
