@@ -54,7 +54,7 @@ class PublicLoanStatusTests(PublicTestCase):
         for entry in response.json()["entries"]:
             self.assertEqual(set(entry), {
                 "id", "name", "photos", "availability", "can_choose_quantity", "offer", "manufacturer", "category", "tags",
-                "area",
+                "area", "quantity", "identifier", "group",
             })
         body = response.content.decode()
         for private in ("SECRET", "2031", "2030", self.member.username, str(self.member.uuid)):

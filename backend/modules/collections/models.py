@@ -18,7 +18,9 @@ from modules.visitor_requests import RequestRetention, VisitorRequest
 COLLECTABLE_TYPES = ("article", "box")
 
 # What a new owner has to allow again who didn't get the collection from the owner before.
-RESET_FOR_NEW_OWNER = {"requests_enabled": False, "show_offers": False, "show_manufacturer": False}
+RESET_FOR_NEW_OWNER = {
+    "requests_enabled": False, "show_offers": False, "show_manufacturer": False, "group_identical": False,
+}
 
 
 def cover_upload_path(instance, filename):
@@ -86,6 +88,9 @@ class Collection(OwnedPublicLink, PublicFilters):
     start_view = models.CharField(
         max_length=5, choices=StartView.choices, default=StartView.CARDS, db_default=StartView.CARDS,
     )
+    # Identical entries appear once on the public view, with a list of each one, see identical.py. That makes their
+    # identifiers and the quantities public. Also a default in the database, as for start_view.
+    group_identical = models.BooleanField(default=False, db_default=False)
     # Whether visitors of the public view also see what is for sale, see modules/public_offers.py.
     show_offers = models.BooleanField(default=False)
     # Whether visitors of the public view can ask to borrow entries, see accepts_requests() in loan_requests.py.

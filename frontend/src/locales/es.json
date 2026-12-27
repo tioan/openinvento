@@ -3094,7 +3094,12 @@
       "cards": "Tarjetas",
       "table": "Tabla",
       "startView": "Vista inicial",
-      "startViewHint": "Cómo muestra la página pública la colección al principio. Los visitantes pueden cambiarla."
+      "startViewHint": "Cómo muestra la página pública la colección al principio. Los visitantes pueden cambiarla.",
+      "identifier": "Identificador",
+      "identical": "Mostrar juntas las entradas idénticas",
+      "identicalHint": "Las entradas con el mismo nombre, fabricante y categoría aparecen una sola vez, con una lista de cada una. Cualquiera que tenga el enlace verá sus identificadores y las cantidades de todas las entradas.",
+      "pieces_one": "{{count}} unidad",
+      "pieces_other": "{{count}} unidades"
     },
     "requests": {
       "title": "Solicitudes de préstamo",

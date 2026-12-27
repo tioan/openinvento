@@ -3,6 +3,10 @@ import { formatDays } from "./dates"
 
 type Item = Pick<LoanRequestItem, "entry_name" | "quantity" | "starts_on" | "ends_on">
 
+/** The name of an entry or kit on the public page, with its identifier where identical ones have to be told apart. */
+export const labelled = ({ name, identifier }: { name: string; identifier?: string | null }) =>
+  identifier ? `${name} (${identifier})` : name
+
 export const itemName = ({ entry_name, quantity }: Pick<Item, "entry_name" | "quantity">) =>
   quantity > 1 ? `${entry_name} × ${quantity}` : entry_name
 

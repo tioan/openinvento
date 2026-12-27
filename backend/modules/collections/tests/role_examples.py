@@ -89,6 +89,9 @@ def cases(world, user):
             "publish", "patch", f"{about}public/filters/", {"show_manufacturer": True},
         ),
         "CollectionViewSet.view_settings": Case("edit", "patch", f"{about}public/view/", {"start_view": "table"}),
+        "CollectionViewSet.view_settings showing more": Case(
+            "publish", "patch", f"{about}public/view/", {"group_identical": True},
+        ),
         "CollectionViewSet.request_settings": Case("edit", "patch", f"{about}public/requests/", {"requests_enabled": False}),
         "CollectionViewSet.request_settings showing more": Case(
             "publish", "patch", f"{about}public/requests/", {"requests_enabled": True, "period_info": "none"},

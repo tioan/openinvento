@@ -18,6 +18,8 @@ import { ApiError, getApiUrl } from "@/utils/api/base"
 import { collectionsApi, type PublicCollection, type PublicCollectionEntry, type PublicOffer, type ViewMode } from "./api"
 import LoanRequestDialog from "./LoanRequestDialog"
 import PublicEntryCard from "./PublicEntryCard"
+import PublicGroupCard from "./PublicGroupCard"
+import { arrange, gather } from "./grouping"
 import PublicTable, { type PublicRow } from "./PublicTable"
 import type { Requesting } from "./RequestButton"
 import { readSort, readStatus, shownColumns, sortParam, sortRows, type Sort, type Status } from "./table"
@@ -35,6 +37,9 @@ const STATUS_PARAM = "status"
 const ROW_STEP = 100
 
 const readView = (value: string | null): ViewMode | null => value === "cards" || value === "table" ? value : null
+
+/** An entry that has identical ones on the page. */
+const isPiece = (offer: PublicOffer): offer is PublicCollectionEntry => !!offer.group
 
 /** The entry itself, or the ones of a kit that are on the page. */
 const entriesOf = (offer: PublicOffer, entries: PublicCollectionEntry[]) =>
@@ -62,7 +67,13 @@ function PublicCollectionView({ token }: { token: string }) {
   const busyPeriods = useBusyPeriods(token, collection?.requests?.period_info === "calendar" ? draft.lines.map((line) => line.entry) : [])
   const entries = collection?.entries ?? []
   const areas = collection?.areas ?? []
-  const offers: PublicOffer[] = [...entries, ...(collection?.kits ?? [])]
+  const labels = roomLabels(areas)
+  const paths = roomPaths(areas)
+  // Identical entries next to each other, in the order in which their group lists them.
+  const arranged = arrange(entries, i18n.language, {
+    group: (entry) => entry.group, room: (entry) => paths.get(entry.area ?? "") ?? "", code: (entry) => entry.identifier ?? "",
+  })
+  const offers: PublicOffer[] = [...arranged, ...(collection?.kits ?? [])]
   const view = readView(searchParams.get(VIEW_PARAM)) ?? collection?.start_view ?? "cards"
   // Kept here while typing: the address follows too late for a field to take its value from it.
   const [search, setSearch] = useState(() => searchParams.get(SEARCH_PARAM) ?? "")
@@ -73,15 +84,13 @@ function PublicCollectionView({ token }: { token: string }) {
   const filters = readFilters(searchParams, offers.map(valuesOf), areas)
   // The field above the cards looks at everything, the one in the table at names only.
   const isSearched = (offer: PublicOffer) => matches(search, [
-    offer.name, ...(offer.items ?? []).map((item) => item.name), ...(view === "cards" ? filterTexts(valuesOf(offer)) : []),
+    offer.name, offer.identifier ?? "", ...(offer.items ?? []).map((item) => item.name), ...(view === "cards" ? filterTexts(valuesOf(offer)) : []),
   ])
   const searched = offers.filter((offer) => isSearched(offer) && (!status || offer.availability === status))
   const found = searched.filter((offer) => matchesFilters(valuesOf(offer), filters))
   const options = filterOptions(searched.map(valuesOf), offers.map(valuesOf), filters, areas)
   const active = !!search || !!status || FILTER_PARAMS.some((param) => filters[param].length > 0)
 
-  const labels = roomLabels(areas)
-  const paths = roomPaths(areas)
   function rowOf(offer: PublicOffer): PublicRow {
     const articles = entriesOf(offer, entries)
     const inAreas = [...new Set(articles.flatMap(({ area }) => area && paths.has(area) ? [area] : []))]
@@ -169,7 +178,9 @@ function PublicCollectionView({ token }: { token: string }) {
     return { available: count("available"), lent_out: count("lent_out") }
   }
 
-  const rows = view === "table" ? sortRows(found.map(rowOf), sort, i18n.language) : []
+  // What the page shows at once: a card, or in the table a row, or a group of identical entries.
+  const cards = gather(found, (offer) => offer.group)
+  const groups = view === "table" ? gather(sortRows(found.map(rowOf), sort, i18n.language), (row) => row.offer.group) : []
 
   function discard() {
     setDraft(EMPTY_DRAFT)
@@ -227,7 +238,7 @@ function PublicCollectionView({ token }: { token: string }) {
               {view === "table" ? (
                 <>
                   <PublicTable
-                    rows={rows.slice(0, rowsShown)} columns={shownColumns(offers.map(rowOf))} sort={sort} onSort={changeSort}
+                    groups={groups.slice(0, rowsShown)} columns={shownColumns(offers.map(rowOf))} sort={sort} onSort={changeSort}
                     offers={collection.offers} requesting={requesting}
                     filters={{
                       name: search, onName: changeSearch,
@@ -237,23 +248,30 @@ function PublicCollectionView({ token }: { token: string }) {
                       active, onReset: reset,
                     }}
                   />
-                  {rows.length > rowsShown && <ShowMore key={rowsShown} onMore={() => setRowsShown(rowsShown + ROW_STEP)} />}
+                  {groups.length > rowsShown && <ShowMore key={rowsShown} onMore={() => setRowsShown(rowsShown + ROW_STEP)} />}
                 </>
               ) : (
                 <>
                   <ul className="grid grid-cols-2 gap-4 empty:hidden sm:grid-cols-3 lg:grid-cols-4">
-                    {found.slice(0, shown).map((entry) => (
-                      <PublicEntryCard
-                        key={entry.id}
-                        entry={entry}
-                        entries={entriesOf(entry, entries)}
-                        offers={collection.offers}
-                        room={roomOf(entry)}
-                        requesting={requesting?.(entry)}
-                      />
-                    ))}
+                    {cards.slice(0, shown).map((card) => {
+                      const pieces = card.filter(isPiece)
+                      if (pieces.length > 0) {
+                        return <PublicGroupCard key={pieces[0].group} pieces={pieces} offers={collection.offers} roomOf={roomOf} requesting={requesting} />
+                      }
+                      const [entry] = card
+                      return (
+                        <PublicEntryCard
+                          key={entry.id}
+                          entry={entry}
+                          entries={entriesOf(entry, entries)}
+                          offers={collection.offers}
+                          room={roomOf(entry)}
+                          requesting={requesting?.(entry)}
+                        />
+                      )
+                    })}
                   </ul>
-                  {found.length > shown && <ShowMore key={shown} onMore={() => setShown(shown + STEP)} />}
+                  {cards.length > shown && <ShowMore key={shown} onMore={() => setShown(shown + STEP)} />}
                 </>
               )}
             </>

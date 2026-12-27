@@ -392,10 +392,13 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
 
     @action(detail=True, methods=("patch",), url_path="public/view")
     def view_settings(self, request, pk=None):
-        """How the public page starts: {"start_view": "cards" or "table"}."""
+        """How the public page shows the entries: {"start_view": "cards" or "table", "group_identical": true}.
+
+        Grouping makes identifiers and quantities public, see identical.py.
+        """
         collection = self.get_object()
         self.check_is_owner(collection)
-        self.require_role(collection)
+        self.require_role(collection, publishing_action(request.data, not_public=("start_view",)))
         serializer = ViewSettingsSerializer(collection, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()

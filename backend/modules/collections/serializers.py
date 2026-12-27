@@ -138,10 +138,12 @@ class CollectionDetailSerializer(CollectionSerializer):
     path = serializers.SerializerMethodField()
     rule_tag_details = serializers.SerializerMethodField()
     start_view = serializers.CharField(read_only=True)
+    group_identical = serializers.BooleanField(read_only=True)
 
     class Meta(CollectionSerializer.Meta):
         fields = CollectionSerializer.Meta.fields + (
             "entries", "kits", "path", "rule_tag_details", "request_settings", "filter_settings", "start_view",
+            "group_identical",
         )
 
     def get_kits(self, collection):
@@ -255,7 +257,7 @@ class RequestSettingsSerializer(ChangedFieldsMixin, serializers.ModelSerializer)
 class ViewSettingsSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     class Meta:
         model = Collection
-        fields = ("start_view",)
+        fields = ("start_view", "group_identical")
 
 
 class FilterSettingsSerializer(PublicFiltersValidationMixin, ChangedFieldsMixin, serializers.ModelSerializer):

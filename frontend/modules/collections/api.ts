@@ -96,6 +96,8 @@ export type RequestSettings = {
 
 export type CollectionDetail = Collection & {
   start_view: ViewMode
+  // Identical entries appear once on the public view, with their identifiers.
+  group_identical: boolean
   entries: CollectionItem[]
   // Empty while the loans module is off.
   kits: CollectionKit[]
@@ -166,6 +168,11 @@ export type PublicCollectionEntry = PublicItem & FilterValues & {
   // Addresses for photoUrl(), the image of the entry first.
   photos: string[]
   can_choose_quantity: boolean
+  // All three are null while the owner doesn't let identical entries appear once. group is the same for identical
+  // entries, identifier only tells those apart, quantity is the number of pieces of this entry.
+  group: string | null
+  identifier: string | null
+  quantity: number | null
   items?: undefined
 }
 
@@ -173,6 +180,9 @@ export type PublicCollectionKit = PublicItem & {
   // entry is the id of the entry on the page, or null if it isn't there itself.
   items: (KitContent & { entry: string | null })[]
   can_choose_quantity?: undefined
+  group?: undefined
+  identifier?: undefined
+  quantity?: undefined
 }
 
 /** What visitors can ask for: an entry, or a kit if it has items. */
@@ -271,6 +281,8 @@ export const collectionsApi = {
     patchData<CollectionDetail>(`${base}${uuid}/public/filters/`, filters),
   updateStartView: (uuid: string, start_view: ViewMode) =>
     patchData<CollectionDetail>(`${base}${uuid}/public/view/`, { start_view }),
+  setGroupIdentical: (uuid: string, group_identical: boolean) =>
+    patchData<CollectionDetail>(`${base}${uuid}/public/view/`, { group_identical }),
   requests: (uuid: string) => fetchData<LoanRequest[]>(`${base}${uuid}/requests/`),
   // The items that aren't named are declined.
   acceptRequest: (uuid: string, request: string, items: number[], answer: string) =>

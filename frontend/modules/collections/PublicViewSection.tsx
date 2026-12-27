@@ -52,6 +52,7 @@ export default function PublicViewSection({ collection, collections, busy, run }
   }
 
   const switchId = `collection-public-${collection.uuid}`
+  const identicalId = `collection-identical-${collection.uuid}`
 
   return (
     <section className="grid gap-4 rounded-xl border bg-muted/15 p-5 text-sm">
@@ -82,6 +83,21 @@ export default function PublicViewSection({ collection, collections, busy, run }
           />
         </div>
       )}
+      {isOwner && canEdit && collection.is_public && (
+        <div className="flex items-start justify-between gap-4">
+          <label htmlFor={identicalId}>
+            <span id={`${identicalId}-title`} className="block font-medium">{t("collections.public.identical")}</span>
+            <span id={`${identicalId}-hint`} className="block text-muted-foreground">{t("collections.public.identicalHint")}</span>
+          </label>
+          <Switch
+            // The hint names the manufacturer, which is not the name of this switch.
+            aria-labelledby={`${identicalId}-title`} aria-describedby={`${identicalId}-hint`}
+            // It shows more, so switching it on is publishing.
+            id={identicalId} checked={collection.group_identical} disabled={busy || (!collection.group_identical && !canPublish)}
+            onCheckedChange={(checked) => void run(() => collectionsApi.setGroupIdentical(collection.uuid, checked), "collections.errors.public")}
+          />
+        </div>
+      )}
       {isOwner && collection.is_public && <RequestSettingsFields collection={collection} canPublish={canPublish} busy={busy} run={run} />}
       {canPublish && collection.is_public && collection.filter_settings && (
         <div className="border-t pt-4">
@@ -101,6 +117,7 @@ export default function PublicViewSection({ collection, collections, busy, run }
           <p className="text-muted-foreground">{t(`collections.public.${showsTakenDays ? "loanHintDays" : "loanHint"}`)}</p>
           {collection.request_settings.can_show_offers && <p className="text-muted-foreground">{t("collections.offers.nameHint")}</p>}
           {collection.kits.some((kit) => !kit.hidden) && <p className="text-muted-foreground">{t("collections.kits.publicHint")}</p>}
+          {collection.group_identical && <p className="text-muted-foreground">{t("collections.public.identicalHint")}</p>}
           {collection.edit_mode === "shared" && (
             <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">
               {t("collections.public.sharedWarning")}{collection.rule_tags.length > 0 && ` ${t("collections.public.ruleShared")}`}
