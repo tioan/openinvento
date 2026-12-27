@@ -232,7 +232,7 @@ def _execute_inventory_tool(inventory, user, name, arguments):
             entries = entries.filter(type=args["entry_type"])
         limit = max(1, min(int(args.get("limit", 20)), 50))
         # The same search as on the search page.
-        found, _ = search_entries(entries, query, _search_filters(inventory, args))
+        found, *_ = search_entries(entries, query, _search_filters(inventory, args))
         by_id = entries.in_bulk(found[:limit])
         results = [by_id[pk] for pk in found[:limit] if pk in by_id]
         return InventoryEntrySerializer(results, many=True, context=context).data

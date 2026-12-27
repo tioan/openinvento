@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from django.db import transaction
 from django.db.models import F
 
-from modules.entry_uses import entry_uses
+from modules.entry_uses import EntryUse, entry_uses
 from openinvento.api_errors import ApiError, api_error
 
 from .models import Inventory, InventoryEntry
@@ -32,12 +32,12 @@ def with_contents(entry_ids):
     return found
 
 
-def uses_by_name(entry_ids):
+def uses_by_name(entry_ids, only=EntryUse):
     """{use: {"count", "entries": [{"uuid", "name"}]}} of these entries, without their contents. Empty if none is in use.
 
-    The number of queries doesn't depend on the number of entries.
+    ``only`` has the uses that count. The number of queries doesn't depend on the number of entries.
     """
-    uses = entry_uses(entry_ids)
+    uses = {use: found for use, found in entry_uses(entry_ids).items() if use in only}
     if not uses:
         return {}
     ids = set().union(*uses.values())
@@ -61,12 +61,12 @@ def _refusal(error, uses, params):
     return api_error(error, f"{error.value[1]} {'; '.join(parts)}.", params={"uses": uses, **params})
 
 
-def require_unused(entry_ids, error=ApiError.ENTRIES_IN_USE, **params):
+def require_unused(entry_ids, error=ApiError.ENTRIES_IN_USE, only=EntryUse, **params):
     """Refuse if one of these entries is in use. Call it with the entries locked, and with_contents() if they go too.
 
-    The error has params next to the uses.
+    ``only`` has the uses that count. The error has params next to the uses.
     """
-    uses = uses_by_name(entry_ids)
+    uses = uses_by_name(entry_ids, only)
     if uses:
         raise _refusal(error, uses, params)
 

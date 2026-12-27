@@ -25,6 +25,7 @@ from .entry_events import (
     publish_entry_created,
     track_entry_changes,
 )
+from .lifecycle import EntryStatus
 from .models import (
     CATEGORY_PREFIX_MAX_LENGTH,
     CODE_CHARACTERS,
@@ -167,6 +168,8 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     )
     # The fixed code on printed labels, or null until the entry is first printed with it.
     label_code = serializers.SerializerMethodField()
+    # Follows from the status, which has a route of its own (statuses.py).
+    archived = serializers.BooleanField(read_only=True)
     # Whether an article with stock tracking has no more than its minimum quantity left. Read only.
     low_stock = serializers.SerializerMethodField()
 
@@ -174,8 +177,9 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         model = InventoryEntry
         fields = ("uuid", "identifier", "label_code", "low_stock", "inventory", "created_at", "updated_at", "name", "type", "parent",
                   "description", "quantity", "stock_tracking", "image", "icon", "category", "field_values", "field_values_input",
-                  "category_fields", "barcodes", "barcodes_input", "field_values_remove_input", "gone_pieces", "tags", "tag_details", "template")
-        read_only_fields = ("uuid", "created_at", "updated_at")
+                  "category_fields", "barcodes", "barcodes_input", "field_values_remove_input", "gone_pieces", "tags", "tag_details", "template",
+                  "status", "status_on", "status_note", "archived")
+        read_only_fields = ("uuid", "created_at", "updated_at", "status", "status_on", "status_note")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -195,6 +199,10 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
     def to_internal_value(self, data):
         if self.instance is None and isinstance(data, Mapping):
             self.fields["name"].required = not data.get("template")
+        if isinstance(data, Mapping):
+            stored = getattr(self.instance, "status", EntryStatus.ACTIVE)
+            if data.get("status", stored) != stored:
+                raise serializers.ValidationError({"status": "Change the status with /api/entries/<uuid>/status/."})
         attrs = super().to_internal_value(data)
         template = attrs.pop("template", None)
         if template is not None:

@@ -48,10 +48,10 @@ class SearchTestCase(TestCase):
         )
         ArticleFieldValue.objects.create(entry=entry, field=field, value=value)
 
-    def get(self, status=200, **params):
+    def get(self, expect=200, **params):
         params = {"inventory": str(self.inventory.pk), **params}
         response = self.client.get("/api/search/", {name: value for name, value in params.items() if value is not None})
-        self.assertEqual(response.status_code, status, response.data)
+        self.assertEqual(response.status_code, expect, response.data)
         return response.data
 
     def names(self, text=None, **params):
@@ -141,8 +141,8 @@ class SearchTextTests(SearchTestCase):
 
     def test_needs_a_text_a_filter_or_a_limit(self):
         for text in (None, "", "  "):
-            self.assertEqual(self.get(status=400, q=text)["params"], {"parameter": "q"})
-        self.assertEqual(self.get(status=400, inventory=None, q="x")["params"], {"parameter": "inventory"})
+            self.assertEqual(self.get(expect=400, q=text)["params"], {"parameter": "q"})
+        self.assertEqual(self.get(expect=400, inventory=None, q="x")["params"], {"parameter": "inventory"})
 
     def test_answers_in_pages(self):
         for number in range(5):
@@ -152,7 +152,7 @@ class SearchTextTests(SearchTestCase):
         self.assertEqual(self.get(q="drill", limit=2, offset=9)["results"], [])
         for name, value in (("limit", "0"), ("limit", "101"), ("limit", "x"), ("limit", ""), ("offset", "-1"), ("offset", "9" * 30)):
             with self.subTest(name=name, value=value):
-                self.assertEqual(self.get(status=400, q="drill", **{"limit": 1, name: value})["params"]["parameter"], name)
+                self.assertEqual(self.get(expect=400, q="drill", **{"limit": 1, name: value})["params"]["parameter"], name)
 
     def test_number_of_queries_does_not_grow_with_the_results(self):
         def count():

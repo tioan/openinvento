@@ -19,7 +19,7 @@ from .tests_search import SearchTestCase
 
 class EntryFilterTests(SearchTestCase):
     def refused(self, **params):
-        self.assertEqual(self.get(status=400, **params)["code"], "invalid_parameter")
+        self.assertEqual(self.get(expect=400, **params)["code"], "invalid_parameter")
 
     def test_type(self):
         self.add("Box", type="box")
@@ -40,7 +40,7 @@ class EntryFilterTests(SearchTestCase):
         self.assertEqual(self.names("lamp", within=str(box.pk), type="article"), ["Lamp"])
         # The choices only count what is below the place.
         self.assertEqual(self.choices("type", within=str(inner.pk)), [("article", 1), ("box", 1)])
-        self.get(status=400, within="x")
+        self.get(expect=400, within="x")
         foreign = self.add("Secret", type="area", inventory=self.foreign_inventory)
         self.assertEqual(self.names(within=str(foreign.pk), inventory="all"), [])
 
@@ -219,14 +219,14 @@ class ModuleFilterTests(SearchTestCase):
         self.assertEqual(self.names(loan="lent"), ["Mine", "Mine late", "Theirs late"])
         # Nobody learns until when somebody else has lent something out.
         self.assertEqual(self.names(loan="overdue"), ["Mine late"])
-        self.get(status=400, loan="x")
+        self.get(expect=400, loan="x")
         self.assertEqual(self.client.get("/api/search/filters/", {"inventory": "all"}).data["modules"][0], {
             "name": "loan", "choices": [{"value": "lent", "name": "On loan"}, {"value": "overdue", "name": "Overdue (lent by you)"}],
         })
 
     def test_a_disabled_module_has_no_filter(self):
         self.enable()
-        self.assertEqual(self.get(status=400, loan="lent")["params"], {"parameter": "loan"})
+        self.assertEqual(self.get(expect=400, loan="lent")["params"], {"parameter": "loan"})
         self.assertEqual(self.client.get("/api/search/filters/", {"inventory": "all"}).data["modules"], [])
 
     def test_only_one_module_can_have_a_filter(self):

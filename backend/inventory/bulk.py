@@ -94,6 +94,14 @@ def move(entries, parent):
     return _result(entries, changed, carried=len(entries) - len(moving))
 
 
+def nearest_shown_place(entry):
+    """What the entry is in, or the next one above that is neither archived nor in the trash. None if there is none."""
+    place = entry.parent
+    while place is not None and not place.is_present:
+        place = place.parent
+    return place
+
+
 def fits_in(entry_type, parent):
     config = INVENTORY_ENTRY_TYPE_CONFIG[entry_type]
     if parent is None:

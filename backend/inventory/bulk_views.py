@@ -7,6 +7,7 @@ The answer is {"changed", "unchanged"}, where an entry that already was as wante
 
 import uuid
 
+from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework.response import Response
 
@@ -18,12 +19,14 @@ from . import bulk
 from .bulk_inventory import check_move_to_inventory, move_to_inventory
 from .entry_columns import csv_response, is_column
 from .entry_events import entry_batch, entry_changes_by
-from .lifecycle import visible
+from .lifecycle import EntryStatus, visible
 from .models import InventoryEntry
 from .pieces import locked_entries
 from .present import require_present
 from .quick_changes import MAX_QUANTITY
-from .views import InventoryScopedAPIView
+from .serializers import InventoryEntrySerializer
+from .statuses import CONTENTS_CHOICES, MOVE_UP, change_status, check_status
+from .views import InventoryEntryViewSet, InventoryScopedAPIView
 
 
 class BulkView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
@@ -180,6 +183,51 @@ class BulkExportView(BulkView):
         ):
             raise invalid_parameter("columns")
         return list(dict.fromkeys(columns))
+
+
+class StatusSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=EntryStatus.choices)
+    date = serializers.DateField(allow_null=True, default=None)
+    note = serializers.CharField(allow_blank=True, default="", max_length=InventoryEntry._meta.get_field("status_note").max_length)
+    contents = serializers.ChoiceField(choices=CONTENTS_CHOICES, default=MOVE_UP)
+    include_busy = serializers.BooleanField(default=False)
+    parent = serializers.UUIDField(allow_null=True, default=None)
+    check_only = serializers.BooleanField(default=False)
+
+
+class BulkStatusView(BulkView):
+    """Change the status: {"status": "sold", "date": "2026-12-03", "note": "eBay, 40 €"}, see statuses.py.
+
+    ``contents`` says what happens to what is in a place that gets archived: with "move_up" it moves to where the place
+    is, with "along" it gets the same status. Going back to active, "along" takes back what was archived together with
+    the place, and ``parent`` is for entries whose place is archived or deleted. If something is lent out or came back
+    with a problem, it takes ``include_busy``. The answer also counts what went ``along`` and what ``moved``.
+
+    {"check_only": true} changes nothing and answers with ``inside``, ``can_move_up``, ``uses``, ``promises`` and
+    ``need_place``.
+    """
+    serializer_class = StatusSerializer
+
+    def change(self, entries, status, contents, check_only, **data):
+        if check_only:
+            return check_status(entries, status, contents)
+        return change_status(entries, status, contents=contents, **data)
+
+
+class EntryStatusView(BulkStatusView):
+    """The same for one entry, without ``entries``. The answer is the entry."""
+
+    def post(self, request, entry_uuid):
+        data = self.requested_data(request.data)
+        entries = self.accessible_entries().select_related("inventory")
+        # Asks for the role before the lock and again behind it, as BulkView does.
+        self.require_role(get_object_or_404(entries, pk=entry_uuid))
+        with entry_changes_by(request.user), entry_batch(), locked_entries([entry_uuid]):
+            result = self.change({entry_uuid: self.require_role(get_object_or_404(entries, pk=entry_uuid))}, **data)
+        if data["check_only"]:
+            return Response(result)
+        entry = InventoryEntry.with_archived.select_related(*InventoryEntryViewSet.select_related_fields).get(pk=entry_uuid)
+        return Response(InventoryEntrySerializer(entry, context={"request": request}).data)
 
 
 class DeletionSerializer(serializers.Serializer):

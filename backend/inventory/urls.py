@@ -8,8 +8,10 @@ from .bulk_views import (
     BulkFieldView,
     BulkInventoryView,
     BulkMoveView,
+    BulkStatusView,
     BulkStockView,
     BulkTagsView,
+    EntryStatusView,
 )
 from .member_views import InventoriesWithoutAdminView, InventoryRoleSettingsView
 from .template_views import EntryTemplateViewSet
@@ -67,6 +69,7 @@ urlpatterns = [
     path("entries/bulk/field/", BulkFieldView.as_view(), name="bulk-field"),
     path("entries/bulk/inventory/", BulkInventoryView.as_view(), name="bulk-inventory"),
     path("entries/bulk/stock/", BulkStockView.as_view(), name="bulk-stock"),
+    path("entries/bulk/status/", BulkStatusView.as_view(), name="bulk-status"),
     path("entries/bulk/tags/", BulkTagsView.as_view(), name="bulk-tags"),
     path("entries/magic-import/", MagicArticleImportView.as_view(), name="magic-article-import"),
     path("entries/<uuid:entry_uuid>/photos/", EntryPhotosView.as_view(), name="entry-photos"),
@@ -75,6 +78,7 @@ urlpatterns = [
     path("entries/<uuid:entry_uuid>/history/", EntryHistoryView.as_view(), name="entry-history"),
     path("entries/<uuid:entry_uuid>/pieces/", EntryPiecesView.as_view(), name="entry-pieces"),
     path("entries/<uuid:entry_uuid>/stock/", EntryStockView.as_view(), name="entry-stock"),
+    path("entries/<uuid:entry_uuid>/status/", EntryStatusView.as_view(), name="entry-status"),
     path("entries/<uuid:entry_uuid>/move/", EntryMoveView.as_view(), name="entry-move"),
     path("pieces/<uuid:piece_uuid>/", PieceView.as_view(), name="piece"),
     path("pieces/<uuid:piece_uuid>/gone/", PieceGoneView.as_view(), name="piece-gone"),

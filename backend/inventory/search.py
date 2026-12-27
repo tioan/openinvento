@@ -12,13 +12,14 @@ from dataclasses import dataclass, field
 from django.db.models import F, Q
 
 from .label_codes import normalize_label_code
+from .lifecycle import ARCHIVED_STATUSES, PRESENT_STATUSES
 from .models import ArticleFieldValue, Barcode, InventoryEntry
 from .pieces import serial_numbers_of
 
 # The key of the default field in category_defaults.py.
 MANUFACTURER_FIELD = "manufacturer"
 # What can be filtered by, as the names of the request parameters and of the attributes of _Entry.
-FILTERS = ("manufacturer", "category", "tag", "type")
+FILTERS = ("manufacturer", "category", "tag", "type", "status")
 
 _LETTERS = str.maketrans({"ø": "o", "æ": "ae", "œ": "oe", "ł": "l", "đ": "d"})
 _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue"})
@@ -84,6 +85,7 @@ class _Entry:
     codes: list
     category: tuple
     type: tuple
+    status: tuple
     manufacturer: tuple = ("",)
     # The names of the tags, or an empty name if there are none.
     tag: list = field(default_factory=list)
@@ -105,10 +107,12 @@ def visible_field_values(entries):
 
 
 def _load(entries, with_texts):
-    columns = entries.order_by().values_list("pk", "name", "description", "identifier", "label__code", "category__name", "type")
+    columns = entries.order_by().values_list(
+        "pk", "name", "description", "identifier", "label__code", "category__name", "type", "status",
+    )
     found = {
-        pk: _Entry(pk, name, [name, description or ""], [identifier, label_code or ""], (category or "",), (kind,))
-        for pk, name, description, identifier, label_code, category, kind in columns
+        pk: _Entry(pk, name, [name, description or ""], [identifier, label_code or ""], (category or "",), (kind,), (status,))
+        for pk, name, description, identifier, label_code, category, kind, status in columns
     }
     if with_texts:
         for pk, code in Barcode.objects.filter(entry__in=entries).order_by().values_list("entry", "value"):
@@ -136,17 +140,17 @@ def _load(entries, with_texts):
     return list(found.values())
 
 
-def _choices(name, everything, searched, filters):
+def _choices(name, everything, searched, filters, chosen):
     """What can be chosen, the most frequent first and "not specified" (the key "") last.
 
     The count is the number of entries that are left with this choice. A choice that leaves none is only there if it was
-    made, so that it can be taken back.
+    made, so that it can be taken back. ``chosen`` has the filters that the user has set, ``filters`` all that apply.
     """
     spellings = {}
     for entry in everything:
         for value in getattr(entry, name):
             spellings.setdefault(_key(value), Counter())[value.strip()] += 1
-    wanted = filters.get(name, set())
+    wanted = chosen.get(name, set())
     for key in wanted - set(spellings):
         spellings[key] = Counter([key])
     if not any(spellings):
@@ -166,18 +170,23 @@ def _choices(name, everything, searched, filters):
 
 
 def search_entries(entries, text="", filters=None, with_choices=False, only=None):
-    """The ids of the entries that fit, and the choices for each filter, or None without with_choices.
+    """The ids of the entries that fit, the choices for each filter, or None without with_choices, and how many archived
+    entries fit that are left out because no status was asked for.
 
     entries is a queryset with what the user may see. filters has a list of names for each of FILTERS; "" stands for
     entries without one. only has the ids that are left by other filters, or is None. Entries with all words in their name come first, then it goes by name.
     """
     words = Words(text)
-    filters = {name: {_key(value) for value in values} for name, values in (filters or {}).items() if values}
+    chosen = {name: {_key(value) for value in values} for name, values in (filters or {}).items() if values}
+    filters = {"status": set(PRESENT_STATUSES), **chosen}
     everything = _load(entries, bool(words))
     if only is not None:
         everything = [entry for entry in everything if entry.pk in only]
     searched = [entry for entry in everything if words.fit(entry.texts, entry.codes)] if words else everything
     found = [entry for entry in searched if all(entry.fits(filters, name) for name in FILTERS)]
+    archived = 0 if "status" in chosen else sum(
+        entry.status[0] in ARCHIVED_STATUSES and all(entry.fits(chosen, name) for name in FILTERS) for entry in searched
+    )
     found.sort(key=lambda entry: (bool(words) and not words.fit([entry.name]), sort_key(entry.name), entry.pk))
-    choices = {name: _choices(name, everything, searched, filters) for name in FILTERS} if with_choices else None
-    return [entry.pk for entry in found], choices
+    choices = {name: _choices(name, everything, searched, filters, chosen) for name in FILTERS} if with_choices else None
+    return [entry.pk for entry in found], choices, archived

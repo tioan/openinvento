@@ -144,6 +144,7 @@ USES_ALL_ENTRIES = {
     "inventory/present.py": "archived entries are refused by name",
     "inventory/quick_changes.py": "writes the entry that the caller has looked up",
     "inventory/serializers.py": "archived contents come along to another inventory",
+    "inventory/statuses.py": "archived entries get another status",
     "inventory/template_serializers.py": "an archived entry can be the source of a template",
     "inventory/views.py": "archived entries have a page and are found by their label",
     "modules/collections/rules.py": "a deleted entry keeps its tags, which decide about the rules",

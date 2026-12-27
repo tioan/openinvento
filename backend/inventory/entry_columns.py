@@ -18,7 +18,7 @@ FIELD_COLUMN = re.compile(r"field\.([-\w]+)")
 _DATABASE = {
     "name": "name", "type": "type", "identifier": "identifier", "label_code": "label__code", "category": "category__name",
     "quantity": "quantity", "description": "description", "inventory": "inventory__name", "created": "created_at",
-    "updated": "updated_at",
+    "updated": "updated_at", "status": "status", "status_on": "status_on", "status_note": "status_note",
 }
 COLUMNS = (*_DATABASE, "location", "tags", "barcodes")
 

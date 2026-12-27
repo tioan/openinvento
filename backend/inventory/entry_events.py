@@ -1,4 +1,4 @@
-"""What happens to entries: created, updated, moved, quantity changed, deleted.
+"""What happens to entries: created, updated, moved, quantity or status changed, deleted.
 
 Every place that changes entries publishes its changes here, and modules listen with register_entry_event_handler().
 The serializer does it for the API, the AI chat and the MCP tools. Code that changes entries without the serializer
@@ -32,11 +32,15 @@ CREATED = "entry_created"
 UPDATED = "entry_updated"
 MOVED = "entry_moved"
 QUANTITY_CHANGED = "entry_quantity_changed"
+STATUS_CHANGED = "entry_status_changed"
 DELETED = "entry_deleted"
-ENTRY_EVENT_KINDS = (CREATED, UPDATED, MOVED, QUANTITY_CHANGED, DELETED)
+ENTRY_EVENT_KINDS = (CREATED, UPDATED, MOVED, QUANTITY_CHANGED, STATUS_CHANGED, DELETED)
 
 # These changes have a kind of their own. All others are UPDATED.
-_KIND_OF_FIELD = {"inventory": MOVED, "parent": MOVED, "quantity": QUANTITY_CHANGED}
+_KIND_OF_FIELD = {
+    "inventory": MOVED, "parent": MOVED, "quantity": QUANTITY_CHANGED,
+    "status": STATUS_CHANGED, "status_on": STATUS_CHANGED, "status_note": STATUS_CHANGED,
+}
 
 
 class Source:
@@ -343,6 +347,9 @@ def _stored_values(entry_ids, relations):
                 "type": entry.type,
                 "description": entry.description or "",
                 "stock_tracking": entry.stock_tracking,
+                "status": entry.status,
+                "status_on": entry.status_on and entry.status_on.isoformat(),
+                "status_note": entry.status_note,
                 "image": entry.image.name or "",
                 "icon": entry.icon or "",
                 "category": _reference(entry.category),

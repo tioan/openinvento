@@ -104,7 +104,7 @@ from .labels import (
     render_label,
     unprintable_characters,
 )
-from .lifecycle import not_deleted
+from .lifecycle import ARCHIVED_STATUSES, EntryStatus, not_deleted, visible
 from .member_views import requested_role
 from .models import (
     ArticleAttachment,
@@ -204,7 +204,7 @@ class InventoryScopedViewSet(InventoryAccessMixin, viewsets.ModelViewSet):
 
         if queryset.model is InventoryEntry:
             # For InventoryEntry, we support additional filtering by parent/ancestor and type.
-            accessible_entries = InventoryEntry.objects.filter(inventory__in=self.get_accessible_inventories())
+            accessible_entries = self.get_shown_entries().filter(inventory__in=self.get_accessible_inventories())
             if inventory_uuid:
                 accessible_entries = accessible_entries.filter(inventory__uuid=inventory_uuid)
             
@@ -528,10 +528,26 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     )
     ordering = ("name",)
 
+    def get_shown_entries(self):
+        """Lists leave out archived entries, unless ``status`` (several are possible) or ``archived=include`` or
+        ``archived=only`` asks for them. Whoever names an entry gets it anyway."""
+        params = self.request.query_params
+        asked = self.detail or any(params.get(name) for name in ("ids", "status", "archived"))
+        return InventoryEntry.with_archived.all() if asked else InventoryEntry.objects.all()
+
     def get_base_queryset(self):
-        # Whoever names an entry gets it, also if it is archived. Only lists leave those out.
-        named = self.detail or self.request.query_params.get("ids")
-        return InventoryEntry.with_archived.all() if named else super().get_base_queryset()
+        entries = self.get_shown_entries()
+        if self.detail:
+            return entries
+        params = self.request.query_params
+        statuses, archived = list(filter(None, params.getlist("status"))), params.get("archived")
+        if any(status not in EntryStatus.values for status in statuses):
+            raise invalid_parameter("status")
+        if archived and archived not in ("include", "only"):
+            raise invalid_parameter("archived")
+        if statuses:
+            entries = entries.filter(status__in=statuses)
+        return entries.filter(status__in=ARCHIVED_STATUSES) if archived == "only" else entries
 
     def perform_update(self, serializer):
         # Not serializer.instance.inventory: checking the data has already set the new one there.
@@ -1057,6 +1073,8 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     - manufacturer, category, tag: names to filter by. Each can be there several times: more manufacturers or
       categories widen the choice, more tags narrow it. An empty name stands for entries without one.
     - type: area, shelf, box or article. More types widen the choice.
+    - status: active, broken, lost, sold, given_away or disposed. More statuses widen the choice. Without one, archived
+      entries are left out, and with limit the answer counts those that match as ``archived``.
     - within: the UUID of an entry. Finds it and everything below it.
     - place: articles that are in no box (no_box), directly in an area (direct) or nowhere (none).
     - stock: low, zero, tracked, untracked or unnumbered, with more in stock than there are serial numbers.
@@ -1084,27 +1102,30 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
     def get(self, request, *args, **kwargs):
         paged = "limit" in request.query_params
-        entries, found, choices = self.find(paged)
+        entries, found, choices, archived = self.find(paged)
         if not paged:
             return Response(self.serialize(entries, found))
         limit = self.get_number("limit", 1, self.MAX_LIMIT)
         offset = self.get_number("offset", 0)
         return Response({
             "count": len(found), "results": self.serialize(entries, found[offset:offset + limit]), "filters": choices,
+            "archived": archived,
         })
 
     def find(self, paged):
-        """The queryset that was searched, the ids of what was found and the choices of the filters."""
+        """The queryset that was searched, the ids of what was found, the choices of the filters and how many archived
+        entries match that are left out."""
         params = self.request.query_params
         text = params.get("q", "").strip()
         filters = {name: params.getlist(name) for name in FILTERS}
-        if any(value not in InventoryEntryType.values for value in filters["type"]):
-            raise invalid_parameter("type")
+        for name, known in (("type", InventoryEntryType.values), ("status", EntryStatus.values)):
+            if any(value not in known for value in filters[name]):
+                raise invalid_parameter(name)
         sort = params.get("sort", "")
         if sort and not is_column(sort.removeprefix("-")):
             raise invalid_parameter("sort")
         inventories = self.get_searched_inventories()
-        entries = InventoryEntry.objects.filter(inventory__in=inventories)
+        entries = InventoryEntry.with_archived.filter(inventory__in=inventories)
         only, used = filter_entries(self.request.user, inventories, entries, params)
         for name in params:
             # Without the filter of a disabled module, for example, there would be more results than asked for.
@@ -1112,10 +1133,10 @@ class SearchView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
                 raise invalid_parameter(name)
         if not text and not paged and only is None and not any(filters.values()):
             raise required_parameter("q")
-        found, choices = search_entries(entries, text, filters, with_choices=paged, only=only)
+        found, choices, archived = search_entries(entries, text, filters, with_choices=paged, only=only)
         if sort:
             found = sort_by_column(entries, found, sort.removeprefix("-"), descending=sort.startswith("-"))
-        return entries, found, choices
+        return entries, found, choices, archived
 
     def get_columns(self):
         columns = list(dict.fromkeys(self.request.query_params.getlist("columns")))
@@ -1175,7 +1196,7 @@ class SearchExportView(SearchView):
         columns = self.get_columns()
         if not columns:
             raise required_parameter("columns")
-        entries, found, _ = self.find(paged=False)
+        entries, found, *_ = self.find(paged=False)
         return csv_response(entries, found, columns)
 
 
@@ -1202,12 +1223,12 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     - inventory or inventory_uuid: for a bare code, which does not name its inventory. It's searched first,
       then all other inventories the user can access.
 
-    Response: {"matches": [{uuid, identifier, name, type, inventory: {uuid, name}, matched_by}]}, where
+    Response: {"matches": [{uuid, identifier, name, type, inventory: {uuid, name}, status, status_on, archived, matched_by}]}, where
     matched_by is "label_code", "identifier", "barcode" or "serial_number". A label code and an identifier are
     unique, so they come back alone. A barcode and a serial number can be on several entries, and one number can be
-    both, so all of them come back: barcodes first, and within each kind those of the given inventory first. A match
-    by serial number also has serial_number: {serial_number, piece, gone}, where piece is null for a number in the
-    category field. No match is a 404.
+    both, so all of them come back: archived entries last, barcodes before serial numbers, and within each kind
+    those of the given inventory first. A match by serial number also has serial_number: {serial_number, piece, gone},
+    where piece is null for a number in the category field. No match is a 404.
     """
     api_key_scope = "read"
     required_action = "read"
@@ -1245,7 +1266,7 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
                 ] + self.find_by_serial_number(code, accessible_inventories, preferred_inventory)
                 if not found:
                     raise api_error(ApiError.CODE_NOT_FOUND)
-                return Response({"matches": found})
+                return Response({"matches": sorted(found, key=lambda match: match["archived"])})
             matches = [(item, "identifier")]
 
         if not matches:
@@ -1327,8 +1348,12 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     def preferred_first(cls, entries, preferred_inventory):
         return list(
             entries.select_related("inventory")
-            .annotate(preferred=Case(When(inventory__uuid=preferred_inventory, then=0), default=1))
-            .order_by("preferred", "name", "uuid")[:cls.MAX_MATCHES]
+            .annotate(
+                preferred=Case(When(inventory__uuid=preferred_inventory, then=0), default=1),
+                # What is still there comes first.
+                is_archived=Case(When(visible(), then=0), default=1),
+            )
+            .order_by("is_archived", "preferred", "name", "uuid")[:cls.MAX_MATCHES]
         )
 
     @staticmethod
@@ -1339,6 +1364,9 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             "name": entry.name,
             "type": entry.type,
             "inventory": {"uuid": str(entry.inventory.uuid), "name": entry.inventory.name},
+            "status": entry.status,
+            "status_on": entry.status_on,
+            "archived": entry.archived,
             "matched_by": matched_by,
         }
 

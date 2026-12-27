@@ -8,6 +8,7 @@ from rest_framework.exceptions import ValidationError
 
 from openinvento.api_errors import ApiError, api_error
 
+from .bulk import fits_in, nearest_shown_place, refusal
 from .entry_events import publish_entry_created
 from .models import (
     ArticleFieldValue,
@@ -42,6 +43,8 @@ _LAST_NUMBER = re.compile(r"(.*?)([0-9]{1,18})", re.DOTALL)
 def duplicate_entries(entry, *, name="", count=1, contents=NO_CONTENTS, photos=False):
     """Create copies of an entry of any type at the same place and return them.
 
+    The copy of an archived entry is active, so it can't be in an archived place and moves up from there.
+
     A copy stands for another piece of the same thing. So it gets an identifier of its own, and everything that belongs
     to one piece is left out: label code, barcodes, serial numbers (recorded pieces, the serial number field and
     barcode fields), attachments and what modules know about the entry, like loans, purchases, sales and collections
@@ -51,8 +54,11 @@ def duplicate_entries(entry, *, name="", count=1, contents=NO_CONTENTS, photos=F
     try:
         with files_deleted_on_error() as stored_files, transaction.atomic():
             originals = _load(_with_contents(entry, contents), count)
+            place = nearest_shown_place(entry)
+            if not fits_in(entry.type, place):
+                raise refusal(ApiError.ENTRIES_NEED_PLACE, [entry])
             copies = [
-                _copy_rows(originals, copy_name)
+                _copy_rows(originals, copy_name, place)
                 for copy_name in copy_names(entry, name, count)
             ]
             for copied in copies:
@@ -99,7 +105,7 @@ def copy_names(entry, name="", count=1):
         name = entry.name if counts_on else entry.name[:NAME_MAX_LENGTH - len(COPY_SUFFIX)] + COPY_SUFFIX
     if count == 1:
         return [name]
-    neighbours = InventoryEntry.objects.filter(inventory=entry.inventory_id, parent=entry.parent_id)
+    neighbours = InventoryEntry.objects.filter(inventory=entry.inventory_id, parent=nearest_shown_place(entry))
     taken = {neighbour.casefold() for neighbour in neighbours.values_list("name", flat=True)}
     names = []
     for candidate in _counting_on(name):
@@ -153,8 +159,8 @@ def _load(uuids, count):
     return [found[pk] for pk in uuids]
 
 
-def _copy_rows(originals, name):
-    """Copy the first of the entries under this name and the others into it. Returns pairs of original and copy."""
+def _copy_rows(originals, name, place):
+    """Copy the first of the entries under this name to this place and the others into it. Returns pairs of original and copy."""
     copied = []
     copies = {}
     for original in originals:
@@ -162,7 +168,7 @@ def _copy_rows(originals, name):
             inventory=original.inventory,
             type=original.type,
             # Only the first one isn't in another copy.
-            parent=copies.get(original.parent_id) or original.parent,
+            parent=copies.get(original.parent_id, place),
             name=original.name if copied else name,
             description=original.description,
             quantity=original.quantity,

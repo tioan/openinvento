@@ -38,7 +38,7 @@ class EntryColumnTests(SearchTestCase):
         self.assertEqual(self.names(type="article", sort="-field.pages"), ["Äxte", "drill", "Zange"])
         self.assertEqual(self.names(type="article", sort="tags"), ["drill", "Äxte", "Zange"])
         for name in ("sort", "columns"):
-            self.assertEqual(self.get(status=400, q="x", **{name: "password"})["params"], {"parameter": name})
+            self.assertEqual(self.get(expect=400, q="x", **{name: "password"})["params"], {"parameter": name})
 
     def test_pages_keep_the_order(self):
         pages = [self.get(type="article", sort="-quantity", limit=1, offset=offset)["results"][0]["name"] for offset in range(3)]
