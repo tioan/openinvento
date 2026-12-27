@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import type { SlotProps } from "@/slots/slot-manager"
 
 import { stocktakeApi, type EntryChecks } from "./api"
@@ -52,7 +53,7 @@ function Checks({ entryUuid, entryType }: SlotProps["entry-details"]) {
         ) : !missing && <p className="text-muted-foreground" data-check="never">{t("stocktake.checks.never")}</p>}
       </div>
       {isPlace && (running || checks.can_start) && (
-        <Link to={running ? `/app/stocktake/${running.uuid}` : `/app/stocktake?place=${entryUuid}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+        <Link to={running ? `/app/stocktake/${running.uuid}` : `/app/stocktake?place=${entryUuid}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
           {t(running ? "stocktake.checks.running" : "stocktake.checks.start")}
         </Link>
       )}
