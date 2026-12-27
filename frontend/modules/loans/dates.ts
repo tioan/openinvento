@@ -16,6 +16,11 @@ export function formatDays(language: string, start: string, end: string) {
   return start === end ? format.format(new Date(start)) : format.formatRange(new Date(start), new Date(end))
 }
 
+/** The due date of a loan, the chosen day written as midnight UTC. In local time it can be the day before. */
+export function formatDueDate(language: string, dueAt: string) {
+  return formatDays(language, dueAt.slice(0, 10), dueAt.slice(0, 10))
+}
+
 /** The day some days later (or earlier). */
 export function addDays(day: string, days: number) {
   const date = new Date(day)

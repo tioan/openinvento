@@ -4,6 +4,7 @@ import { CheckIcon, MessageSquarePlusIcon, PackageIcon, RotateCcwIcon } from "lu
 import { Button } from "@/components/ui/button"
 
 import { quantityName, type Loan } from "./api"
+import { formatDueDate } from "./dates"
 import LoanChecks from "./LoanChecks"
 import ReturnNoteView from "./ReturnNoteView"
 import { SelectBox } from "./Selection"
@@ -71,7 +72,7 @@ export default function KitLoanGroup({ loans, selection, busy, onReturn, onRetur
           ) : <PackageIcon className="size-4 shrink-0 text-muted-foreground" />}
           <div className="min-w-0">
             <p className="font-medium break-words">{kit_name}</p>
-            <p className="text-sm text-muted-foreground">{t("loans.due")}: {due_at ? formatDate(due_at) : t("loans.noDueDate")}</p>
+            <p className="text-sm text-muted-foreground">{t("loans.due")}: {due_at ? formatDueDate(i18n.language, due_at) : t("loans.noDueDate")}</p>
             <p className="text-sm break-words text-muted-foreground">
               {missing.length === 0
                 ? t("loans.kits.complete", { count: loans.length })
