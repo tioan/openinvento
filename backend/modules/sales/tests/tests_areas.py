@@ -82,6 +82,11 @@ class AreaSettingsTests(AreasTestCase):
             {"uuid": str(self.cellar.pk), "name": "Cellar", "parent": None, "count": 0},
         ])
 
+    def test_only_the_owner_releases(self):
+        self.as_user(self.member)
+        self.release(self.studio, status=403)
+        self.assertFalse(SalesSettings.objects.get().public_areas.exists())
+
     def test_only_areas_of_the_same_inventory(self):
         theirs = InventoryEntry.objects.create(name="Theirs", inventory=self.other_inventory, type="area")
         self.release(theirs, status=400)

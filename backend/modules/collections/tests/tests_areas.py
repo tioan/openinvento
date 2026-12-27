@@ -89,6 +89,12 @@ class PublicAreaTests(AreasTestCase):
         # Parents before their children, siblings by name.
         self.assertEqual([area["name"] for area in self.page()["areas"]], ["Building", "Studio", "Garage"])
 
+    def test_an_area_inside_a_released_one_stays_private(self):
+        self.release(self.building)
+        rooms, areas = self.rooms()
+        self.assertEqual((rooms["Cable"], rooms["Lathe"], areas), ("Building", "Building", {"Building": None}))
+        self.assertNotIn("Studio", self.view().content.decode())
+
     def test_an_area_in_between_that_is_not_released_is_skipped(self):
         floor = self.entry("Floor", "area", self.building)
         lab = self.entry("Lab", "area", floor)
