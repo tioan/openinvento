@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, takeScreenshot } from './helpers.ts'
+import { button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('modules/sales/PublicSalesPage.tsx'), 'no public sales page')
 
 const pageSwitch = (page: Page) => page.getByRole('switch', { name: t('sales.public.enable') })
 
 async function publishSales(page: Page) {
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await pageSwitch(page).click()
   await expectFitsOnPhone(page)
   await page.getByRole('dialog').getByRole('button', { name: t('sales.public.confirm'), exact: true }).click()
@@ -18,7 +18,7 @@ async function publishSales(page: Page) {
 test.afterEach(async ({ page }) => {
   // The page belongs to the inventory, so it would stay public for the next test.
   await page.unrouteAll({ behavior: 'wait' })
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await expect(pageSwitch(page)).toBeVisible()
   if (await pageSwitch(page).isChecked()) await pageSwitch(page).click()
   await expect(publicLinkField(page)).toHaveCount(0)
@@ -31,7 +31,7 @@ test('visitors see what is for sale until the page is private', async ({ page, b
   await offerKit(page, name)
   await page.locator('section[aria-labelledby=sales-kits]').getByRole('link', { name: clamp }).click()
   // The old page stays until the new one is ready.
-  await expect(page.locator('#sales-offers')).toHaveCount(0)
+  await expect(page.locator('#sales-kits')).toHaveCount(0)
   const card = page.locator('section[aria-labelledby^=sales-]')
   await card.getByRole('switch').click()
   await card.locator('select').first().selectOption('free')
@@ -64,6 +64,7 @@ test('visitors see what is for sale until the page is private', async ({ page, b
   await expect(article).toBeInViewport()
 
   // Holding everything reserves it. The note stays inside the app.
+  await page.goto('/app/sales')
   const listed = page.locator('section[aria-labelledby=sales-offers] > ul > li').filter({ hasText: clamp })
   await listed.getByRole('button').nth(1).click()
   const dialog = page.getByRole('dialog')
@@ -76,6 +77,7 @@ test('visitors see what is for sale until the page is private', async ({ page, b
   await expect(visitor.getByText('Robin')).toHaveCount(0)
 
   // A new link replaces the old one, and a private page looks like one that never existed.
+  await page.goto(salesSettings)
   page.once('dialog', (question) => void question.accept())
   await button(page, 'publicLink.newLink').click()
   await expect(publicLinkField(page)).not.toHaveValue(link)
@@ -138,6 +140,7 @@ test('members who may not offer only look', async ({ page }) => {
   await expect(offer).toBeVisible()
   await expect(offer.getByRole('button')).toHaveCount(0)
   await expect(page.getByRole('main')).toContainText(t('sales.cantOfferOwner', { name: 'Kim' }))
+  await page.goto(salesSettings)
   await expect(publicLinkField(page)).toBeVisible()
   await expect(pageSwitch(page)).toHaveCount(0)
   await expectFitsOnPhone(page)

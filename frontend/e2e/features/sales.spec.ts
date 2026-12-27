@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, locale, t } from '../support.ts'
-import { button, createArticle, expectFitsOnPhone, pickEntry } from './helpers.ts'
+import { button, createArticle, expectFitsOnPhone, pickEntry, showSales } from './helpers.ts'
 
 test.skip(!has('modules/sales/OfferCard.tsx'), 'no sales module')
 
@@ -45,6 +45,7 @@ test('offer an article, keep two pieces, sell some and undo it', async ({ page }
   await page.goto('/app/sales')
   const offer = page.locator('section[aria-labelledby=sales-offers] li').filter({ hasText: name })
   await expect(offer).toContainText(t('sales.countForSale_other', { count: 5, quantity: 7 }))
+  await showSales(page, 'sold')
   const sale = page.locator('section[aria-labelledby=sales-sold] li').filter({ hasText: name })
   await expect(sale).toHaveCount(1)
   await expectFitsOnPhone(page)
@@ -52,6 +53,7 @@ test('offer an article, keep two pieces, sell some and undo it', async ({ page }
   page.once('dialog', (question) => void question.accept())
   await sale.getByRole('button', { name: t('sales.undoTitle', { name }), exact: true }).click()
   await expect(sale).toHaveCount(0)
+  await showSales(page, 'offers')
   await expect(offer).toContainText(t('sales.countForSale_other', { count: 8, quantity: 10 }))
 })
 
@@ -71,6 +73,7 @@ test('selling the last piece ends the offer', async ({ page }) => {
   await offer.getByRole('button').first().click()
   await page.getByRole('dialog').locator('button[type=submit]').click()
   await expect(offer).toHaveCount(0)
+  await showSales(page, 'sold')
   await expect(page.locator('section[aria-labelledby=sales-sold] li').filter({ hasText: name })).toContainText(t('sales.givenAway'))
 
   await page.getByRole('link', { name, exact: true }).click()

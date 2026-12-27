@@ -79,6 +79,15 @@ export async function createCollection(page: Page, name: string, entries: string
 export const publicLinkField = (page: Page) =>
   page.getByRole('textbox', { name: t(hasText('publicLink.link') ? 'publicLink.link' : 'collections.public.link') })
 
+/** The public page and the currency of sales. Older checkouts have them on the sales page itself. */
+export const salesSettings = has('modules/sales/SalesSettingsPage.tsx') ? '/app/inventory-settings/sales' : '/app/sales'
+
+/** Show another list of the sales page that is open. Older checkouts show all of them at once. */
+export async function showSales(page: Page, list: 'offers' | 'kits' | 'sold') {
+  if (!hasText('sales.lists.label')) return
+  await page.getByRole('group', { name: t('sales.lists.label') }).getByRole('button', { name: t(`sales.lists.${list}`), exact: true }).click()
+}
+
 /** The key of a text about requests of visitors. They moved once other modules used them too. */
 export const visitorText = (key: string) => hasText(`visitorRequests.${key}`) ? `visitorRequests.${key}` : `collections.requests.${key}`
 
@@ -136,7 +145,7 @@ export async function createKit(page: Page, name: string) {
 
 /** Put a kit up for sale for 40 euros. Returns its entry on the sales page. */
 export async function offerKit(page: Page, name: string) {
-  await page.goto('/app/sales')
+  await page.goto('/app/sales?view=kits')
   await page.getByLabel(t('sales.kits.choose')).selectOption({ label: name })
   await button(page, 'sales.kits.offer').click()
   const dialog = page.getByRole('dialog')

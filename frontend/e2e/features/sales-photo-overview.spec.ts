@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasText, t } from '../support.ts'
-import { addPhotos, button, createArticle, expectNoSidewaysScrolling, listText, openAsVisitor, publicLinkField, takeScreenshot } from './helpers.ts'
+import { addPhotos, button, createArticle, expectNoSidewaysScrolling, listText, openAsVisitor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!hasText('photoViewer.overview'), 'no overview of the photos')
 
 const pageSwitch = (page: Page) => page.getByRole('switch', { name: t('sales.public.enable') })
 
 test.afterEach(async ({ page }) => {
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await expect(pageSwitch(page)).toBeVisible()
   if (await pageSwitch(page).isChecked()) await pageSwitch(page).click()
   await expect(publicLinkField(page)).toHaveCount(0)
@@ -33,7 +33,7 @@ test('several photos open as tiles, a single one in full size', async ({ page, b
   const colors = ['firebrick', 'seagreen', 'royalblue', 'goldenrod', 'slategray', 'orchid', 'teal', 'sienna', 'olive', 'navy', 'salmon', 'indigo', 'peru', 'plum', 'tan']
   await offerWithPhotos(page, several, colors)
   await offerWithPhotos(page, single, ['firebrick'])
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await pageSwitch(page).click()
   await page.getByRole('dialog').getByRole('button', { name: t('sales.public.confirm'), exact: true }).click()
   await expect(publicLinkField(page)).toBeVisible()

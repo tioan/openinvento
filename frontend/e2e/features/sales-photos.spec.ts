@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasText, t } from '../support.ts'
-import { addPhotos, button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, hasOne, listText, offerKit, openAsVisitor, photoSection, picture, publicLinkField, takeScreenshot } from './helpers.ts'
+import { addPhotos, button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, hasOne, listText, offerKit, openAsVisitor, photoSection, picture, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!hasOne('modules/sales/PublicPhotos.tsx', 'src/components/filtered-list/CardPhotos.tsx'), 'one photo per offer')
 
@@ -12,14 +12,14 @@ const tile = (page: Page, name: string, number: number, count: number) => button
 
 test.afterEach(async ({ page }) => {
   // The page belongs to the inventory, so it would stay public for the next test.
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await expect(pageSwitch(page)).toBeVisible()
   if (await pageSwitch(page).isChecked()) await pageSwitch(page).click()
   await expect(publicLinkField(page)).toHaveCount(0)
 })
 
 async function publishSales(page: Page) {
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   await pageSwitch(page).click()
   await page.getByRole('dialog').getByRole('button', { name: t('sales.public.confirm'), exact: true }).click()
   await expect(publicLinkField(page)).toBeVisible()
@@ -112,7 +112,7 @@ test('a kit shows the photos of its articles, and a finger moves between them', 
   const { clamp } = await createKit(page, name)
   await offerKit(page, name)
   await page.locator('section[aria-labelledby=sales-kits]').getByRole('link', { name: clamp }).click()
-  await expect(page.locator('#sales-offers')).toHaveCount(0)
+  await expect(page.locator('#sales-kits')).toHaveCount(0)
   await addPhotos(page, ['firebrick', 'seagreen'])
   const card = page.locator('section[aria-labelledby^=sales-]')
   await card.getByRole('switch').click()

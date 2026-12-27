@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createArticle, createKit, expectFitsOnPhone, offerKit, openAsVisitor, publicLinkField, visitorText } from './helpers.ts'
+import { button, createArticle, createKit, expectFitsOnPhone, offerKit, openAsVisitor, publicLinkField, salesSettings, showSales, visitorText } from './helpers.ts'
 
 test.skip(!has('modules/sales/SoldPieces.tsx'), 'sales do not know pieces')
 
@@ -67,9 +67,10 @@ test('choose the piece that is sold, and undo it', async ({ page }) => {
   await expect(piecesCard(page)).toContainText(t('articles.pieces.recorded', { recorded: 2, quantity: 4 }))
   await expect(piecesCard(page).locator('details')).toContainText('WT-2')
 
-  await page.goto('/app/sales')
+  await page.goto('/app/sales?view=sold')
   const sale = saleOf(page, name)
   await expect(sale).toContainText(t('sales.whichSold.sold_one', { pieces: 'WT-2' }))
+  await showSales(page, 'offers')
   const offer = page.locator('section[aria-labelledby=sales-offers] li').filter({ hasText: name })
   await offer.getByRole('button', { name: t('sales.sellTitle', { name }), exact: true }).click()
   await dialogOf(page).getByRole('spinbutton').first().fill('3')
@@ -85,6 +86,7 @@ test('choose the piece that is sold, and undo it', async ({ page }) => {
   await expect(submit(page)).toBeDisabled()
   await dialogOf(page).getByRole('spinbutton').first().fill('3')
   await submit(page).click()
+  await showSales(page, 'sold')
   await expect(sale).toHaveCount(2)
   await expect(sale.first()).toContainText(t('sales.whichSold.sold_other', { pieces: 'WT-1, WT-3' }))
   await expectFitsOnPhone(page)
@@ -94,6 +96,7 @@ test('choose the piece that is sold, and undo it', async ({ page }) => {
     await sale.first().getByRole('button', { name: t('sales.undoTitle', { name }), exact: true }).click()
     await expect(sale).toHaveCount(left)
   }
+  await showSales(page, 'offers')
   await offer.getByRole('link', { name, exact: true }).click()
   await expect(piecesCard(page)).toContainText(t('articles.pieces.recorded', { recorded: 3, quantity: 5 }))
 })
@@ -139,6 +142,7 @@ test('a kit asks for the pieces of each article', async ({ page }) => {
   await choice(page, 'SW-1').check()
   await expectFitsOnPhone(page)
   await submit(page).click()
+  await showSales(page, 'sold')
   await expect(saleOf(page, name)).toContainText(t('sales.whichSold.sold_other', { pieces: `${clamp}: CL-1, CL-2; ${saw}: SW-1` }))
   await expectFitsOnPhone(page)
 })
@@ -151,7 +155,7 @@ test('the piece for a buyer is chosen at the handover, and the buyer does not se
   await record(page, 'LP-HIDDEN-1', 'LP-HIDDEN-2')
   await offerArticle(page)
 
-  await page.goto('/app/sales')
+  await page.goto(salesSettings)
   const pageSwitch = page.getByRole('switch', { name: t('sales.public.enable') })
   await expect(pageSwitch).toBeVisible()
   if (!await pageSwitch.isChecked()) {
@@ -172,13 +176,14 @@ test('the piece for a buyer is chosen at the handover, and the buyer does not se
   await expect(link).toHaveValue(/\/public\/sales\/requests\//)
   const status = await link.inputValue()
 
-  await page.reload()
+  await page.goto('/app/sales')
   const request = page.locator('section[aria-labelledby=sales-requests]').getByRole('listitem').filter({ hasText: email })
   await request.getByRole('button', { name: t(visitorText('accept')), exact: true }).click()
   await dialogOf(page).getByRole('button', { name: t(visitorText('accept')), exact: true }).click()
   await request.getByRole('button', { name: t('sales.sellTitle', { name }), exact: true }).click()
   await choice(page, 'LP-HIDDEN-2').check()
   await submit(page).click()
+  await showSales(page, 'sold')
   await expect(saleOf(page, name)).toContainText('LP-HIDDEN-2')
 
   await visitor.goto(status)
@@ -186,6 +191,7 @@ test('the piece for a buyer is chosen at the handover, and the buyer does not se
   await expect(visitor.locator('body')).not.toContainText('LP-HIDDEN')
 
   // The next tests expect a private page.
+  await page.goto(salesSettings)
   await pageSwitch.click()
   await expect(publicLinkField(page)).toHaveCount(0)
 })
