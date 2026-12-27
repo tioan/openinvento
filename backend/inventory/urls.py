@@ -12,6 +12,7 @@ from .bulk_views import (
     BulkTagsView,
 )
 from .member_views import InventoriesWithoutAdminView, InventoryRoleSettingsView
+from .sheet_views import SheetFormatsView, SheetTestView
 from .template_views import EntryTemplateViewSet
 from .views import (
     ArticleAttachmentsView,
@@ -99,5 +100,7 @@ urlpatterns = [
     path("codes/pdf/", CodePdfView.as_view(), name="code-pdf"),
     path("codes/label-printer/", LabelPrinterView.as_view(), name="code-label-printer"),
     path("codes/label-printer/options/", LabelPrinterOptionsView.as_view(), name="code-label-printer-options"),
+    path("codes/sheet-formats/", SheetFormatsView.as_view(), name="code-sheet-formats"),
+    path("codes/sheet-test/", SheetTestView.as_view(), name="code-sheet-test"),
     path("codes/qr-settings/", QrCodeSettingsView.as_view(), name="code-qr-settings"),
 ] + router.urls

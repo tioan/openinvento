@@ -39,6 +39,7 @@ from .labels import (
     printable,
 )
 from .models import InventoryEntry, Label, LabelCodeGrouping
+from .sheets import SheetOptions, check_sheet
 
 
 @dataclass(frozen=True)
@@ -125,6 +126,32 @@ def make_labels(
         for entry in entries:
             get_or_create_label(entry)
     return [_content(item, options, use_urls) for item in items]
+
+
+def make_sheet_labels(
+    entries: Iterable[InventoryEntry], sheet: SheetOptions, use_urls: bool, *, content: str, grouping: str | None, name: bool
+) -> list[LabelContent]:
+    """What the labels of entries show on a sheet. Raises LabelError before it creates codes for labels that don't fit.
+
+    A name the font can't draw doesn't stop the sheet: sheets.py leaves it out, like the PDF without a sheet.
+    """
+    entries = list(entries)
+    if content == CONTENT_LABEL_CODE:
+        # All codes have the same length, so one sample for each grouping shows whether they fit.
+        groupings = {grouping or entry.inventory.label_code_grouping for entry in entries}
+        samples = [code_content(generate_label_code(), sample, use_urls) for sample in sorted(groupings)]
+        check_sheet(samples, sheet)
+        for entry in entries:
+            get_or_create_label(entry)
+    return [
+        LabelContent(
+            qr_code_value(entry, use_urls, content),
+            printed_code(entry, content, grouping),
+            entry.name if name else "",
+            label_code=content == CONTENT_LABEL_CODE,
+        )
+        for entry in entries
+    ]
 
 
 def _name(entry, options):

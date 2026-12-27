@@ -80,6 +80,8 @@ WITHOUT_ROLE = {
     "APIRootView": "a list of addresses",
     "LabelPrinterOptionsView": "the tapes that OpenInvento knows",
     "QrCodeSettingsView": "a setting of the instance",
+    "SheetFormatsView": "the sheets of labels that OpenInvento knows",
+    "SheetTestView": "a test page without data of an inventory",
     # Plain functions, which can't declare anything
     "protected_media_view": "asks roles.py itself",
     "health_view": "no data",

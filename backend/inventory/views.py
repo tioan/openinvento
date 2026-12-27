@@ -90,6 +90,7 @@ from .label_codes import (
 from .label_contents import (
     label_error,
     make_labels,
+    make_sheet_labels,
     read_label_options,
     read_label_uuids,
 )
@@ -155,6 +156,7 @@ from .serializers import (
     StockChangeSerializer,
     TagSerializer,
 )
+from .sheets import read_sheet_options, sheet_pdf
 
 ARTICLE_LUCIDE_ICONS = frozenset(LUCIDE_ARTICLE_ICONS)
 
@@ -1373,6 +1375,8 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
     none. A name with characters the font can't draw is left out of its label.
     check_only: true returns {"unprintable": [{uuid, name, characters}]}, the entries whose names are
     left out, and creates neither label codes nor a PDF.
+    sheet: the options of a sticker sheet, a roll or paper to cut out (see sheets.py). size, layout and
+    error_correction don't count then. Only for QR codes.
     """
 
     api_key_scope = "read"
@@ -1398,6 +1402,7 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
         error_correction = request.data.get("error_correction", "M")
         name = request.data.get("name", True)
         check_only = request.data.get("check_only", False)
+        sheet = request.data.get("sheet")
 
         if not isinstance(item_uuids, list) or not item_uuids:
             raise invalid_parameter("uuids")
@@ -1406,12 +1411,17 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
                 raise invalid_parameter(option)
         if code_type not in self.code_types:
             raise invalid_parameter("code_type", allowed=list(self.code_types))
-        if page_size_name not in self.page_sizes:
-            raise invalid_parameter("size", allowed=list(self.page_sizes))
-        if layout not in self.layouts:
-            raise invalid_parameter("layout", allowed=list(self.layouts))
-        if error_correction not in self.error_corrections:
-            raise invalid_parameter("error_correction", allowed=list(self.error_corrections))
+        if sheet is not None:
+            if code_type != "qr":
+                raise invalid_parameter("code_type", allowed=["qr"])
+            sheet = read_sheet_options(sheet)
+        else:
+            if page_size_name not in self.page_sizes:
+                raise invalid_parameter("size", allowed=list(self.page_sizes))
+            if layout not in self.layouts:
+                raise invalid_parameter("layout", allowed=list(self.layouts))
+            if error_correction not in self.error_corrections:
+                raise invalid_parameter("error_correction", allowed=list(self.error_corrections))
         if content not in CONTENTS:
             raise invalid_parameter("content", allowed=list(CONTENTS))
         if grouping is not None and grouping not in LabelCodeGrouping.values:
@@ -1432,6 +1442,15 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
                     unprintable.append({"uuid": str(entry.uuid), "name": entry.name, "characters": characters})
             return Response({"unprintable": unprintable})
 
+        if sheet is not None:
+            use_urls = InstanceSettings.get_solo().qr_codes_include_url
+            try:
+                labels = make_sheet_labels(entries, sheet, use_urls, content=content, grouping=grouping, name=name)
+                pdf_buffer = sheet_pdf(labels, sheet)
+            except LabelError as error:
+                raise label_error(error) from error
+            return self.pdf_response(pdf_buffer)
+
         if content == CONTENT_LABEL_CODE:
             for entry in entries:
                 get_or_create_label(entry)
@@ -1447,6 +1466,10 @@ class CodePdfView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScop
             grouping=grouping,
             name=name,
         )
+        return self.pdf_response(pdf_buffer)
+
+    @staticmethod
+    def pdf_response(pdf_buffer):
         response = FileResponse(pdf_buffer, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="openinvento-codes.pdf"'
         return response
