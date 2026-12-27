@@ -65,7 +65,7 @@ class BulkAreaTests(SubAreaTestCase):
 
     def test_the_contents_of_areas_go_unless_they_are_kept(self):
         self.assertEqual(self.check(self.corner), {
-            "count": 7, "nested": 6, "by_type": {"area": 2, "shelf": 1, "box": 1, "article": 3}, "uses": {},
+            "count": 7, "archived": 0, "nested": 6, "by_type": {"area": 2, "shelf": 1, "box": 1, "article": 3}, "uses": {},
             "can_keep_area_contents": True,
         })
         self.assertEqual(self.delete(self.corner, count=7)["moved"], 0)

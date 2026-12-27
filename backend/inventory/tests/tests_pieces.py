@@ -399,14 +399,14 @@ class StockTests(PiecesTestCase):
         self.assertEqual(self.radio.pieces.count(), 3)
         lookup = self.client.post("/api/codes/lookup/", {"identifier": "2"}, format="json").json()
         self.assertEqual(lookup["matches"][0]["inventory"]["name"], "Workshop")
-        self.assertEqual(self.client.delete(f"/api/entries/{self.radio.pk}/").status_code, 204)
+        self.assertEqual(self.client.delete(f"/api/entries/{self.radio.pk}/?permanently=true").status_code, 204)
         self.assertFalse(Piece.objects.exists())
 
     def test_deleting_a_box_with_its_contents_and_the_inventory(self):
         area = InventoryEntry.objects.create(name="Cellar", type="area", inventory=self.inventory)
         box = InventoryEntry.objects.create(name="Box", type="box", parent=area, inventory=self.inventory)
         self.add("B-1", entry=self.article("Boxed", parent=box))
-        self.assertEqual(self.client.delete(f"/api/entries/{box.pk}/?delete_contents=true").status_code, 204)
+        self.assertEqual(self.client.delete(f"/api/entries/{box.pk}/?delete_contents=true&permanently=true").status_code, 204)
         self.assertEqual(Piece.objects.count(), 3)
         self.inventory.delete()
         self.assertFalse(Piece.objects.exists())

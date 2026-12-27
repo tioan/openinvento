@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 from inventory.history import delete_old_history
 from inventory.jobs.date_field_sync import sync_date_field_notifications
 from inventory.jobs.low_stock_sync import sync_low_stock_notifications
+from inventory.trash import remove_overdue
 from modules.daily_jobs import get_module_daily_jobs
 from modules.interval_jobs import get_module_interval_jobs
 from openinvento.daily_scheduler import DailyScheduler
@@ -43,6 +44,7 @@ class Command(BaseCommand):
         )
 
         scheduler.register_daily_job("delete old entry history", delete_old_history, time.min)
+        scheduler.register_daily_job("empty the trash", remove_overdue, time.min)
 
         check_updates = os.environ.get("ENABLE_UPDATE_CHECKER", "true").lower() in {
             "1", "true", "yes", "on",

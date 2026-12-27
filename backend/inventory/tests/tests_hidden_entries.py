@@ -55,6 +55,7 @@ SHOWS_ARCHIVED = {
 }
 # Nobody shows what is in the trash, except as the name in a record that stays.
 SHOWS_TRASHED = {
+    "TrashView.GET": "the trash itself",
     "loans.LoanViewSet.list": "what is lent has to come back, so whoever has it still sees it by name",
 }
 # These still name the pieces that were bought or sold.
@@ -146,9 +147,12 @@ USES_ALL_ENTRIES = {
     "inventory/serializers.py": "archived contents come along to another inventory",
     "inventory/statuses.py": "archived entries get another status",
     "inventory/template_serializers.py": "an archived entry can be the source of a template",
+    "inventory/trash.py": "the trash itself",
+    "inventory/trash_views.py": "the trash itself",
     "inventory/views.py": "archived entries have a page and are found by their label",
     "modules/collections/rules.py": "a deleted entry keeps its tags, which decide about the rules",
     "modules/collections/views.py": "archived entries are refused by name",
+    "modules/label_printers/queue.py": "labels of deleted entries aren't printed any more",
     "modules/label_printers/views.py": "a label of an archived entry can be printed from its page",
     "modules/loans/availability.py": "an open loan can be given back when its entry is hidden",
     "modules/loans/serializers.py": "archived entries are refused by name",

@@ -79,7 +79,7 @@ class ManagerTests(VisibilityTestCase):
 
 class HiddenEntryTests(VisibilityTestCase):
     def test_a_taken_identifier(self):
-        for hide in (self.archive, self.trash):
+        for hide, status in ((self.archive, 400), (self.trash, 409)):
             with self.subTest(hide.__name__):
                 hide(self.nails)
                 other = InventoryEntry(name="Other", type="article", inventory=self.inventory, identifier=self.nails.identifier)
@@ -88,9 +88,9 @@ class HiddenEntryTests(VisibilityTestCase):
                 response = self.client.post("/api/entries/", {
                     "name": "Other", "type": "article", "inventory": str(self.inventory.pk), "identifier": self.nails.identifier,
                 }, format="json")
-                self.assertEqual(response.status_code, 400, response.data)
+                self.assertEqual(response.status_code, status, response.data)
                 response = self.client.patch(f"/api/entries/{self.shelf.pk}/", {"identifier": self.nails.identifier}, format="json")
-                self.assertEqual(response.status_code, 400, response.data)
+                self.assertEqual(response.status_code, status, response.data)
 
     def test_an_identifier_that_a_deleted_entry_has_in_the_other_inventory(self):
         taken = self.make("Taken", "article", inventory=self.workshop, identifier=self.nails.identifier)

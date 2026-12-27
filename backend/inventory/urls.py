@@ -15,6 +15,7 @@ from .bulk_views import (
 )
 from .member_views import InventoriesWithoutAdminView, InventoryRoleSettingsView
 from .template_views import EntryTemplateViewSet
+from .trash_views import TrashRemoveView, TrashRestoreView, TrashView
 from .views import (
     ArticleAttachmentsView,
     ArticleCategoryViewSet,
@@ -70,6 +71,8 @@ urlpatterns = [
     path("entries/bulk/inventory/", BulkInventoryView.as_view(), name="bulk-inventory"),
     path("entries/bulk/stock/", BulkStockView.as_view(), name="bulk-stock"),
     path("entries/bulk/status/", BulkStatusView.as_view(), name="bulk-status"),
+    path("entries/trash/remove/", TrashRemoveView.as_view(), name="trash-remove"),
+    path("entries/trash/restore/", TrashRestoreView.as_view(), name="trash-restore"),
     path("entries/bulk/tags/", BulkTagsView.as_view(), name="bulk-tags"),
     path("entries/magic-import/", MagicArticleImportView.as_view(), name="magic-article-import"),
     path("entries/<uuid:entry_uuid>/photos/", EntryPhotosView.as_view(), name="entry-photos"),
@@ -91,6 +94,7 @@ urlpatterns = [
     path("inventories-without-admin/", InventoriesWithoutAdminView.as_view(), name="inventories-without-admin"),
     path("inventories-without-admin/<uuid:inventory_uuid>/", InventoriesWithoutAdminView.as_view(), name="inventory-name-admin"),
     path("inventories/<uuid:inventory_uuid>/", InventoryManageView.as_view(), name="inventory-manage"),
+    path("inventories/<uuid:inventory_uuid>/trash/", TrashView.as_view(), name="inventory-trash"),
     path("inventories/<uuid:inventory_uuid>/export/", ExportInventoryView.as_view(), name="inventory-export"),
     path("inventories/<uuid:inventory_uuid>/history/", InventoryHistoryView.as_view(), name="inventory-history"),
     path("inventories/<uuid:inventory_uuid>/import/", ImportInventoryView.as_view(), name="inventory-import"),

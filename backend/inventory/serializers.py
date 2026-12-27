@@ -96,7 +96,7 @@ class InventorySerializer(ChangedFieldsMixin, serializers.ModelSerializer):
 
     class Meta:
         model = Inventory
-        fields = ("uuid", "name", "identifier", "label_code_grouping", "updated_at", "oidc_managed")
+        fields = ("uuid", "name", "identifier", "label_code_grouping", "trash_days", "updated_at", "oidc_managed")
         read_only_fields = ("uuid", "identifier", "updated_at")
 
 
@@ -193,7 +193,7 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         validators = super().get_unique_together_validators()
         for validator in validators:
             # Archived and deleted entries keep their identifiers.
-            validator.queryset = InventoryEntry.everything.all()
+            validator.queryset = InventoryEntry.with_archived.all()
         return validators
 
     def to_internal_value(self, data):
@@ -210,6 +210,15 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"template": "Only a new entry can start with a template."})
             fill_in(attrs, template, data)
         return attrs
+
+    def _refuse_identifier_in_trash(self, attrs, inventory):
+        """Name the deleted entry, because nobody would find it in the inventory."""
+        identifier = attrs.get("identifier", getattr(self.instance, "identifier", ""))
+        if not identifier or not {"identifier", "inventory"} & attrs.keys():
+            return
+        deleted = InventoryEntry.everything.filter(inventory=inventory, identifier=identifier, trashed_at__isnull=False).first()
+        if deleted is not None:
+            raise api_error(ApiError.IDENTIFIER_IN_TRASH, params={"uuid": str(deleted.pk), "name": deleted.name})
 
     def validate(self, attrs):
         """Validate the inventory entry, ensuring that the parent and type are consistent with the inventory and that field values are valid."""
@@ -260,6 +269,8 @@ class InventoryEntrySerializer(serializers.ModelSerializer):
         except DjangoValidationError as exc:
             raise serializers.ValidationError(exc.message_dict) from exc
         
+        self._refuse_identifier_in_trash(attrs, inventory)
+
         values = attrs.get("_field_values")
         fields_to_remove = attrs.get("_field_values_remove")
         if values is not None or fields_to_remove is not None:

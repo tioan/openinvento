@@ -138,6 +138,8 @@ class InstanceSettings(models.Model):
     history_keeps_names = models.BooleanField(default=False)
     # Otherwise the history only shows the name an attachment has now, and none once it is deleted.
     history_keeps_attachment_names = models.BooleanField(default=False)
+    # When the job that empties the trash last ran, see inventory/trash.py.
+    trash_checked_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     @classmethod
     def get_solo(cls):

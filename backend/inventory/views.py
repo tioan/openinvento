@@ -390,8 +390,8 @@ class InventoryManageView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 
     def patch(self, request, inventory_uuid):
         inventory = self.get_inventory(request, inventory_uuid)
-        # Only these two can be changed here; the identifier is printed on labels and stays.
-        data = {key: request.data[key] for key in ("name", "label_code_grouping") if key in request.data}
+        # Only these can be changed here; the identifier is printed on labels and stays.
+        data = {key: request.data[key] for key in ("name", "label_code_grouping", "trash_days") if key in request.data}
         serializer = InventorySerializer(
             inventory,
             data=data,
@@ -562,13 +562,16 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
         """An area takes its contents with it, a box leaves them behind, unless ``delete_contents`` says otherwise.
         Those of shelves always go.
 
-        If something of it is lent out, reserved or held, it takes ``include_busy`` as well (see deleting.py).
+        It goes to the trash, or is removed at once with ``permanently``. If something of it is lent out, reserved or
+        held, it takes ``include_busy`` as well (see deleting.py).
         """
         instance = self.get_object()
         if instance.type in ("area", "box") and not query_flag(request, "delete_contents", instance.type == "area"):
             self._move_contents_up(instance)
         with entry_changes_by(request.user):
-            delete_entries([instance.pk], include_busy=query_flag(request, "include_busy"))
+            delete_entries(
+                [instance.pk], include_busy=query_flag(request, "include_busy"), permanently=query_flag(request, "permanently"),
+            )
         return Response(status=204)
 
     def _move_contents_up(self, entry):
@@ -1228,7 +1231,8 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     unique, so they come back alone. A barcode and a serial number can be on several entries, and one number can be
     both, so all of them come back: archived entries last, barcodes before serial numbers, and within each kind
     those of the given inventory first. A match by serial number also has serial_number: {serial_number, piece, gone},
-    where piece is null for a number in the category field. No match is a 404.
+    where piece is null for a number in the category field. No match is a 404, with the code entry_in_trash and the entry
+    in its params if the label is of something that was deleted.
     """
     api_key_scope = "read"
     required_action = "read"
@@ -1241,7 +1245,7 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if label_code:
             item = self.find_by_label_code(label_code, accessible_inventories)
             if item is None:
-                raise api_error(ApiError.CODE_NOT_FOUND)
+                raise self.nothing_found(label_code, accessible_inventories)
             return Response({"matches": [self.serialize_match(item, "label_code")]})
 
         code = str(request.data.get("identifier", "")).strip()
@@ -1265,13 +1269,29 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
                     for entry in self.find_by_barcode(code, accessible_inventories, preferred_inventory)
                 ] + self.find_by_serial_number(code, accessible_inventories, preferred_inventory)
                 if not found:
-                    raise api_error(ApiError.CODE_NOT_FOUND)
+                    raise self.nothing_found(code, accessible_inventories)
                 return Response({"matches": sorted(found, key=lambda match: match["archived"])})
             matches = [(item, "identifier")]
 
         if not matches:
-            raise api_error(ApiError.CODE_NOT_FOUND)
+            raise self.nothing_found(code, accessible_inventories, inventory_identifier)
         return Response({"matches": [self.serialize_match(entry, matched_by) for entry, matched_by in matches]})
+
+    def nothing_found(self, code, accessible_inventories, inventory_identifier=""):
+        """The error for a code that no entry has. Members hear if they deleted the entry, everybody else doesn't."""
+        deleted = InventoryEntry.everything.filter(inventory__in=accessible_inventories, trashed_at__isnull=False)
+        if inventory_identifier:
+            with_code = Q(identifier__iexact=code, inventory__identifier__iexact=inventory_identifier)
+        else:
+            with_code = Q(label__code=normalize_label_code(code) or "-") | Q(identifier__iexact=code)
+        entry = deleted.filter(with_code).select_related("inventory").first()
+        if entry is None:
+            return api_error(ApiError.CODE_NOT_FOUND)
+        return api_error(ApiError.ENTRY_IN_TRASH, params={
+            "uuid": str(entry.pk), "name": entry.name,
+            "inventory": {"uuid": str(entry.inventory_id), "name": entry.inventory.name},
+            "can_restore": may(self.request.user, entry.inventory, "delete"),
+        })
 
     @staticmethod
     def preferred_inventory(request):

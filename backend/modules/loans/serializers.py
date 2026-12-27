@@ -91,14 +91,20 @@ class LoanSerializer(ChangedFieldsMixin, LendableEntrySerializer):
     # Sent with the return, and can be changed later.
     return_note = serializers.CharField(max_length=MAX_RETURN_NOTE, allow_blank=True, required=False)
     photos = LoanPhotoSerializer(many=True, read_only=True)
+    # Then the entry has no page, but whoever has it still has to give it back.
+    entry_in_trash = serializers.SerializerMethodField()
 
     class Meta:
         model = Loan
         fields = (
-            "id", "entry", "entry_name", "entry_type", "lent_by", "quantity", "lent_at", "due_at", "returned_at", "notes",
+            "id", "entry", "entry_name", "entry_type", "entry_in_trash", "lent_by", "quantity", "lent_at", "due_at", "returned_at", "notes",
             "kit_loan", "kit_name", "checks", "return_note", "photos",
         )
         read_only_fields = ("id", "lent_by", "lent_at", "returned_at", "entry_name", "entry_type", "kit_loan")
+
+    @staticmethod
+    def get_entry_in_trash(loan):
+        return loan.entry.trashed_at is not None
 
     def validate_return_note(self, note):
         if note and not (self.instance and self.instance.is_returned):

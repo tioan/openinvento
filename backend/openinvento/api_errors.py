@@ -125,6 +125,10 @@ class ApiError(Enum):
     # With the names in params["uses"], see inventory/deleting.py.
     ENTRIES_CHANGED_MEANWHILE = (409, "Something was put there or taken away in the meantime. Nothing was deleted.")
     ENTRY_ARCHIVED = (409, "That isn't possible with an archived entry. Set it to active first.")
+    # With uuid, name and inventory in params, and can_restore.
+    ENTRY_IN_TRASH = (404, "This was deleted. It is in the trash and can be restored from there.")
+    # With uuid and name in params.
+    IDENTIFIER_IN_TRASH = (409, "An entry in the trash has this identifier. Restore it, or remove it for good.")
     ENTRIES_NEED_PLACE = (409, "The place of these entries is archived or deleted, so they need another one.")
     ENTRIES_PROMISED = (409, "Nothing was changed, because this is promised to somebody. Cancel that first.")
     ENTRIES_IN_USE_CANT_ARCHIVE = (409, "Nothing was changed, because this is still in use.")

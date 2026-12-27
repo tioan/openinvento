@@ -15,6 +15,7 @@ from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
 from .deleting import delete_entries, locked_with_contents, uses_by_name, with_contents
 from .entry_events import track_many
+from .lifecycle import ARCHIVED_STATUSES
 from .models import (
     INVENTORY_ENTRY_TYPE_CONFIG,
     ArticleCategory,
@@ -322,9 +323,11 @@ def _all_allowed(staying):
 def check_deletion(entries, keep_box_contents=False, keep_area_contents=False):
     """What delete() would do, for the dialog that asks first."""
     going = _deleted_with(entries, _keeping(keep_box_contents, keep_area_contents))
-    types = InventoryEntry.with_archived.filter(pk__in=going).order_by().values_list("type", flat=True)
+    rows = list(InventoryEntry.with_archived.filter(pk__in=going).order_by().values_list("type", "status"))
+    types = [entry_type for entry_type, _ in rows]
     result = {
         "count": len(going),
+        "archived": sum(status in ARCHIVED_STATUSES for _, status in rows),
         "nested": len(going) - len(entries),
         "by_type": Counter(types),
         "uses": uses_by_name(going),
@@ -336,7 +339,9 @@ def check_deletion(entries, keep_box_contents=False, keep_area_contents=False):
     return result
 
 
-def delete(entries, expected_count, keep_box_contents=False, include_busy=False, keep_area_contents=False):
+def delete(
+    entries, expected_count, keep_box_contents=False, include_busy=False, keep_area_contents=False, permanently=False,
+):
     """Delete entries with their contents. What is in an area or box that keeps its contents moves to the nearest place
     that stays. Refused if something can't be there.
 
@@ -355,7 +360,7 @@ def delete(entries, expected_count, keep_box_contents=False, include_busy=False,
             for place, moving in staying.items():
                 pks = [pk for pk, _ in moving]
                 InventoryEntry.with_archived.filter(pk__in=pks).update(parent=place, updated_at=timezone.now())
-        delete_entries(going, include_busy=include_busy)
+        delete_entries(going, include_busy=include_busy, permanently=permanently)
     return {"changed": len(going), "unchanged": 0, "moved": len(moved)}
 
 # endregion Deleting

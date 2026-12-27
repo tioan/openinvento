@@ -1,20 +1,25 @@
 """Deleting entries and inventories, and what modules still need them for (modules/entry_uses.py).
 
-Loans, reservations, open problems and what is held for buyers are deleted with the entry. So whoever deletes one that
-is in use gets the names first (ENTRIES_IN_USE) and has to confirm it with ``include_busy``. An entry in use can't move
-to another inventory at all, because all of that stays with the members of the old one.
+A deleted entry goes to the trash (trash.py) and keeps everything that belongs to it: photos, tags, loans, offers. So
+whoever restores it gets it back as it was. Loans, reservations, open problems and what is held for buyers pause until
+then, and are deleted with the entry once it is removed for good. So whoever deletes one that is in use gets the names
+first (ENTRIES_IN_USE) and has to confirm it with ``include_busy``. An entry in use can't move to another inventory at
+all, because all of that stays with the members of the old one.
 
 Code that deletes entries calls ``delete_entries()``, for one entry as well as for many.
 """
 
+from collections import defaultdict
 from contextlib import contextmanager
 
 from django.db import transaction
 from django.db.models import F
+from django.utils import timezone
 
 from modules.entry_uses import EntryUse, entry_uses
 from openinvento.api_errors import ApiError, api_error
 
+from .entry_events import current_author, publish_entries_deleted
 from .models import Inventory, InventoryEntry
 
 # How many names an error lists for each use. The count is always the full one.
@@ -95,17 +100,37 @@ def locked_with_contents(entry_ids):
         yield found
 
 
-def delete_entries(entry_ids, include_busy=False):
-    """Delete entries with everything in them. Refuses if one is in use, unless ``include_busy`` confirms that.
+def delete_entries(entry_ids, include_busy=False, permanently=False):
+    """Move entries to the trash with everything in them, or remove them at once with ``permanently``.
 
-    Whoever wants to keep the contents moves them out first, in the same transaction. Returns the number of entries.
+    Refuses if one is in use, unless ``include_busy`` confirms that. Whoever wants to keep the contents moves them out
+    first, in the same transaction. Returns the number of entries. What was in the trash before isn't counted: it keeps
+    its own time there, or is removed with its place.
     """
     with locked_with_contents(entry_ids) as found:
         if not include_busy:
             require_unused(found)
-        # A queryset, so that all of them publish their deletion (see entry_events.publish_entry_deleted).
-        InventoryEntry.everything.filter(pk__in=found).delete()
+        if permanently:
+            # A queryset, so that all of them publish their deletion (see entry_events.publish_entry_deleted).
+            InventoryEntry.everything.filter(pk__in=found).delete()
+        else:
+            _move_to_trash(found)
     return len(found)
+
+
+def _move_to_trash(entry_ids):
+    parents = dict(InventoryEntry.with_archived.filter(pk__in=entry_ids).order_by().values_list("pk", "parent"))
+    together = defaultdict(list)
+    for pk in parents:
+        root = pk
+        while parents[root] in parents:
+            root = parents[root]
+        together[root].append(pk)
+    now, user = timezone.now(), current_author().user
+    for root, some in together.items():
+        # Without updated_at: an entry that was changed after it was deleted is never removed by itself.
+        InventoryEntry.with_archived.filter(pk__in=some).update(trashed_at=now, trashed_by=user, trash_root=root)
+    publish_entries_deleted(parents)
 
 
 def delete_inventory(inventory, include_busy=False):

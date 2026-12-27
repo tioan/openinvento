@@ -1,4 +1,4 @@
-"""What happens to entries: created, updated, moved, quantity or status changed, deleted.
+"""What happens to entries: created, updated, moved, quantity or status changed, deleted, restored, removed for good.
 
 Every place that changes entries publishes its changes here, and modules listen with register_entry_event_handler().
 The serializer does it for the API, the AI chat and the MCP tools. Code that changes entries without the serializer
@@ -8,8 +8,9 @@ entries at once there are track_many() and entry_batch(), which take the same fe
 Who did it comes from the request, for a session as well as for an API key. entry_changes_by() is for what the request
 doesn't know: that it is an import or the AI chat, and MCP, whose requests don't pass Django's middleware.
 
-A deletion publishes itself, also for the contents of a deleted box and in the admin. A deleted inventory publishes
-nothing: nobody is left to tell.
+An entry is deleted when it goes to the trash. Taking it out of the database publishes itself, also for the contents of a
+box and in the admin: as removed if it was in the trash, otherwise as deleted. A deleted inventory publishes nothing:
+nobody is left to tell.
 """
 
 import copy
@@ -34,7 +35,10 @@ MOVED = "entry_moved"
 QUANTITY_CHANGED = "entry_quantity_changed"
 STATUS_CHANGED = "entry_status_changed"
 DELETED = "entry_deleted"
-ENTRY_EVENT_KINDS = (CREATED, UPDATED, MOVED, QUANTITY_CHANGED, STATUS_CHANGED, DELETED)
+RESTORED = "entry_restored"
+# For good, from the trash.
+REMOVED = "entry_removed"
+ENTRY_EVENT_KINDS = (CREATED, UPDATED, MOVED, QUANTITY_CHANGED, STATUS_CHANGED, DELETED, RESTORED, REMOVED)
 
 # These changes have a kind of their own. All others are UPDATED.
 _KIND_OF_FIELD = {
@@ -67,7 +71,7 @@ class Author:
 @dataclass(frozen=True)
 class EntryEvent:
     kind: str
-    # As it is now, if the code that changed it keeps it up to date. After a deletion it still has its values, but is no longer in the database.
+    # As it is now, if the code that changed it keeps it up to date. Once it is removed, it still has its values, but is no longer in the database.
     entry: object
     # The values before and after by the name of the field, as plain data that can be stored as JSON.
     changes: dict[str, tuple] = field(default_factory=dict)
@@ -178,7 +182,7 @@ def entry_batch():
 
 def _publish(kind, entry, changes=None, moved_from=None):
     author, batch = current_author(), _batch.get()
-    if batch is not None and kind == DELETED:
+    if batch is not None and kind in (DELETED, REMOVED):
         # Django takes the ID away from an instance once everything is deleted.
         entry = copy.copy(entry)
     event = EntryEvent(
@@ -364,11 +368,31 @@ def _stored_values(entry_ids, relations):
     return found
 
 
+def _publish_all(kind, entry_ids):
+    from .models import InventoryEntry
+
+    with entry_batch() if len(entry_ids) > 1 else transaction.atomic():
+        for some in _chunks(entry_ids):
+            entries = InventoryEntry.everything.select_related("inventory", "parent", "category").in_bulk(some)
+            for pk in some:
+                _publish(kind, entries[pk])
+
+
+def publish_entries_deleted(entry_ids):
+    """Call it once they are in the trash, in the same transaction."""
+    _publish_all(DELETED, entry_ids)
+
+
+def publish_entries_restored(entry_ids):
+    """Call it once they are back, in the same transaction."""
+    _publish_all(RESTORED, entry_ids)
+
+
 def publish_entry_deleted(sender, instance, origin=None, **kwargs):
     """Signal handler. The origin is what was deleted by the code, the instance may just be a part of it."""
     model = origin.model if isinstance(origin, QuerySet) else type(origin)
     if model is sender:
-        _publish(DELETED, instance)
+        _publish(DELETED if instance.trashed_at is None else REMOVED, instance)
 
 
 def connect():

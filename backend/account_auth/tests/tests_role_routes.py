@@ -15,6 +15,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import URLPattern, get_resolver
+from django.utils import timezone
 from PIL import Image
 from rest_framework.routers import APIRootView
 from rest_framework.test import APIClient
@@ -185,6 +186,11 @@ def core_cases(world, user):
         "InventoryMembersView.GET": Case("read", "get", f"{about}members/"),
         "InventoryMembersView.POST": Case("admin", "post", f"{about}members/", {"user_uuid": str(world.newcomer.uuid)}),
         "InventoryMembersView.PATCH": Case("admin", "patch", f"{about}members/{world.member.uuid}/", {"role": "viewer"}),
+        "TrashView.GET": Case("delete", "get", f"{about}trash/"),
+        "TrashRestoreView.POST": Case("delete", "post", "/api/entries/trash/restore/", {"entries": [str(world.deleted.pk)]}),
+        "TrashRemoveView.POST": Case(
+            "delete", "post", "/api/entries/trash/remove/", {"entries": [str(world.deleted.pk)], "check_only": True},
+        ),
         "InventoryRoleSettingsView.GET": Case("admin", "get", f"{about}role-settings/"),
         "InventoryRoleSettingsView.PATCH": Case("admin", "patch", f"{about}role-settings/", {"editors_delete": True}),
         "InventoryMembersView.DELETE": Case("read", "delete", f"{about}members/{user.uuid}/"),
@@ -356,6 +362,7 @@ class World(TestCase):
         create = InventoryEntry.objects.create
         cls.area = create(inventory=cls.inventory, type="area", name="Shed")
         cls.article = create(inventory=cls.inventory, type="article", name="Drill", quantity=5, stock_tracking=True)
+        cls.deleted = create(inventory=cls.inventory, type="article", name="Old saw", trashed_at=timezone.now())
         cls.piece = Piece.objects.create(entry=cls.article, serial_number="SN-1")
         cls.gone_piece = Piece.objects.create(entry=cls.article, serial_number="SN-0", gone_at="2026-01-01T00:00Z")
         cls.photo = EntryPhoto(entry=cls.article, image=ContentFile(png(), name="photo.png"), position=0)

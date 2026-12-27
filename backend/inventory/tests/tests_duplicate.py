@@ -196,7 +196,7 @@ class DuplicateArticleTests(DuplicateTestCase):
 		self.assertNotEqual(copy.image.name, self.article.image.name)
 
 		with self.captureOnCommitCallbacks(execute=True):
-			response = self.client.delete(f"/api/entries/{copy.pk}/")
+			response = self.client.delete(f"/api/entries/{copy.pk}/?permanently=true")
 
 		self.assertEqual(response.status_code, 204)
 		self.assertFalse(copy.image.storage.exists(copy.image.name))

@@ -27,7 +27,7 @@ class BulkDeleteTests(BulkTestCase):
     def test_the_check_counts_and_changes_nothing(self):
         before = self.state()
         self.assertEqual(self.check(self.box, self.nails), {
-            "count": 5, "nested": 3, "by_type": {"article": 3, "box": 2}, "uses": {},
+            "count": 5, "archived": 0, "nested": 3, "by_type": {"article": 3, "box": 2}, "uses": {},
         })
         # A nested one that is selected too counts once.
         self.assertEqual(self.check(self.box, self.tin, self.nails)["count"], 5)
@@ -94,7 +94,7 @@ class BulkDeleteInUseTests(DeletingTestCase):
         self.assertEqual((body["code"], body["params"]["uses"]), ("entries_in_use", uses))
         self.assertEqual(InventoryEntry.objects.count(), 4)
         self.bulk(self.box, expected_count=3, include_busy=True)
-        self.assertEqual((InventoryEntry.objects.count(), Loan.objects.count()), (1, 0))
+        self.assertEqual((InventoryEntry.objects.count(), Loan.objects.count()), (1, 1))
 
     def test_what_stays_is_not_asked_about_and_a_refusal_moves_nothing(self):
         self.lend(self.drill)
