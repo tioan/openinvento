@@ -2,6 +2,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from modules.entry_filters import EntryFilter
+from modules.member_day import today
 
 from .models import KitItem, Loan, Reservation
 
@@ -22,7 +23,7 @@ loan_filter = EntryFilter(
 
 
 def _find_reserved(user, inventories, value):
-    reservations = Reservation.objects.open().filter(entry__inventory__in=inventories, ends_on__gte=timezone.localdate())
+    reservations = Reservation.objects.open().filter(entry__inventory__in=inventories, ends_on__gte=today())
     return set(reservations.values_list("entry", flat=True))
 
 

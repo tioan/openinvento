@@ -8,9 +8,9 @@ from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.db.models import Exists, F, OuterRef, Q
-from django.utils import timezone
 
 from inventory.models import InventoryEntry, validate_file_size, validate_pure_image
+from modules.member_day import today
 from modules.public_filters import PublicFilters
 from modules.public_links import OwnedPublicLink, PublicLinkQuerySet
 from modules.visitor_requests import RequestRetention, VisitorRequest
@@ -241,7 +241,7 @@ class LoanRequestItem(models.Model):
 
     def is_over(self):
         """Whether its last day has passed, for the visitor too."""
-        return self.ends_on < timezone.localdate() - DAY_TOLERANCE
+        return self.ends_on < today() - DAY_TOLERANCE
 
     def __str__(self):
         return self.entry_name

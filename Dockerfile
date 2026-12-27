@@ -23,9 +23,10 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-# The font is for Chinese, Japanese and Korean text in PDF files (inventory/pdf_text.py).
+# The font is for Chinese, Japanese and Korean text in PDF files (inventory/pdf_text.py). tzdata-legacy has the
+# old names of time zones that browsers still send, like Asia/Calcutta (modules/member_day.py).
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y fonts-wqy-microhei gosu libcap2-bin nginx \
+    && apt-get install --no-install-recommends -y fonts-wqy-microhei gosu libcap2-bin nginx tzdata-legacy \
     && setcap 'cap_net_bind_service=+ep' /usr/sbin/nginx \
     && rm -rf /etc/nginx/sites-enabled/* /etc/nginx/sites-available/* \
     && rm -f /etc/nginx/conf.d/*.conf \

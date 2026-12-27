@@ -13,14 +13,14 @@ says, a box is one piece.
 
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date
 
 from django.db import transaction
 from django.db.models import F
-from django.utils import timezone
 
 from inventory.models import InventoryEntry
 from modules.holds import held_for_buyers
+from modules.member_day import day_of, today
 from openinvento.api_errors import ApiError, api_error
 
 from .models import DAY_TOLERANCE, Loan, LoanCheck, Reservation
@@ -52,17 +52,14 @@ class Line:
     quantity: int
 
 
-def today():
-    return timezone.localdate()
-
-
 def from_today(starts_on, ends_on):
     """The part of the period that is left. The last day can be yesterday here while it is still today for the user."""
     return min(max(starts_on, today()), ends_on), ends_on
 
 
 def due_day(loan):
-    return timezone.localdate(loan.due_at) if loan.due_at else None
+    # The chosen day is written as midnight UTC, so it is the same day wherever the member is.
+    return loan.due_at.astimezone(UTC).date() if loan.due_at else None
 
 
 def capacity(entry):
@@ -100,7 +97,7 @@ def usages_by_entry(entry_ids, *, without_loan=None, without_reservations=()):
     for loan in loans:
         due = due_day(loan)
         result[loan.entry_id].append(Usage(
-            start=timezone.localdate(loan.lent_at),
+            start=day_of(loan.lent_at),
             end=max(due, today()) if due else None,
             quantity=loan.quantity,
             reserved=False,

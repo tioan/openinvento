@@ -16,6 +16,7 @@ from inventory.pieces import add_pieces, change_stock, locked_entries
 from inventory.serializers import InventoryEntrySerializer
 from modules import lending
 from modules.holds import held_for_buyers
+from modules.member_day import today
 from openinvento.api_errors import ApiError, ApiException, api_error
 
 from .changes import changing, is_commercial, write_recorded
@@ -187,7 +188,7 @@ def free_pieces(entries):
     entries = list(entries)
     if entries and lending.can_book():
         # Pieces that are held for buyers are missing here too.
-        return lending.free_pieces_by_entry(entries, timezone.localdate(), date.max)
+        return lending.free_pieces_by_entry(entries, today(), date.max)
     held = held_for_buyers([entry.pk for entry in entries])
     return {entry.pk: max(entry.quantity - held.get(entry.pk, 0), 0) for entry in entries}
 

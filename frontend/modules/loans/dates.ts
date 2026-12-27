@@ -1,5 +1,5 @@
 // Reservations are made for whole days, sent as "2027-05-01". They are the same days in every time zone,
-// so they are never converted: only "today" depends on where the user is.
+// so they are never converted: only "today" depends on where the user is. The server is told (utils/api/base.ts).
 
 export function toDay(date: Date) {
   const pad = (value: number) => String(value).padStart(2, "0")

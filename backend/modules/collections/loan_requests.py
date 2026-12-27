@@ -26,6 +26,7 @@ from account_auth.role_views import publishing_action
 from account_auth.roles import members_who_may
 from account_auth.services import notify_users
 from modules import lending
+from modules.member_day import today
 from modules.visitor_requests import (
     AcceptSerializer,
     NewVisitorRequestSerializer,
@@ -93,7 +94,7 @@ def _item_state(status, item, bookings):
 def open_requests():
     """Requests that still wait for a decision."""
     return LoanRequest.objects.filter(Exists(LoanRequestItem.objects.filter(
-        request=OuterRef("pk"), ends_on__gte=timezone.localdate() - DAY_TOLERANCE,
+        request=OuterRef("pk"), ends_on__gte=today() - DAY_TOLERANCE,
     )), status=LoanRequest.Status.OPEN)
 
 
@@ -129,10 +130,10 @@ class NewItemSerializer(serializers.ModelSerializer):
         fields = ("quantity", "starts_on", "ends_on")
 
     def validate_starts_on(self, value):
-        today = timezone.localdate()
-        if value < today - DAY_TOLERANCE:
+        first = today()
+        if value < first - DAY_TOLERANCE:
             raise serializers.ValidationError("The first day can't be in the past.")
-        if value > today + timedelta(days=MAX_DAYS_AHEAD) + DAY_TOLERANCE:
+        if value > first + timedelta(days=MAX_DAYS_AHEAD) + DAY_TOLERANCE:
             raise serializers.ValidationError(f"The first day can be at most {MAX_DAYS_AHEAD} days ahead.")
         return value
 
@@ -278,8 +279,8 @@ def kit_busy_days(kit):
 
 
 def _busy_days(busy_periods, target):
-    today = timezone.localdate()
-    periods = busy_periods(target, today, today + timedelta(days=MAX_DAYS_AHEAD + MAX_DAYS))
+    first = today()
+    periods = busy_periods(target, first, first + timedelta(days=MAX_DAYS_AHEAD + MAX_DAYS))
     return [{"starts_on": first, "ends_on": last} for first, last in periods]
 
 
@@ -509,7 +510,7 @@ def delete_old_requests():
 
     if not lending.can_book():
         recent = LoanRequestItem.objects.filter(
-            request=OuterRef("pk"), ends_on__gte=timezone.localdate() - UNKNOWN_BOOKING_RETENTION,
+            request=OuterRef("pk"), ends_on__gte=today() - UNKNOWN_BOOKING_RETENTION,
         ).exclude(booking_reference="")
         LoanRequest.objects.filter(
             ~Exists(recent), status=LoanRequest.Status.ACCEPTED, closed_at__isnull=True,
