@@ -19,8 +19,8 @@ export const isLendable = (entry: CodeLookupMatch) => entry.type === "article" |
 export const returnable = ({ loans }: EntryLoans) => loans.filter((loan) => loan.can_change)
 
 /** The reservations the user can pick up today, or hand out to the member who asked for it. */
-export const waiting = ({ reservations }: EntryLoans) =>
-  reservations.filter((reservation) => reservation.can_lend && reservation.starts_on <= today())
+export const waiting = ({ reservations }: EntryLoans, inventory: string) =>
+  reservations.filter((reservation) => reservation.can_lend && reservation.starts_on <= today(inventory))
 
 /**
  * Lends out and returns a scanned entry. Each step first asks what is on the checklists, in the dialog that has to be

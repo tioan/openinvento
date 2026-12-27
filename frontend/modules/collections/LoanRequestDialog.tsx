@@ -12,7 +12,7 @@ import SwitchField from "@/components/visitor-requests/SwitchField"
 
 import { collectionErrorMessage, collectionsApi, publicRequestUrl, refusedItems, type BusyPeriod, type PublicRequestInfo } from "./api"
 import BusyCalendar from "./BusyCalendar"
-import { addDays, today } from "./dates"
+import { addDays } from "./dates"
 import { loanRequestStore } from "./loan-request-store"
 import { hasOwnPeriods, MAX_ITEMS, overlaps, withoutEntry, type Days, type DraftLine, type RequestDraft } from "./request-draft"
 
@@ -124,7 +124,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
                       {ownPeriods && (
                         <PeriodFields
                           name={line.entry.name} days={line} isTaken={taken.includes(line)}
-                          periods={busyPeriods[line.entry.id]} folded onChange={(days) => updateLine(line.entry.id, days)}
+                          periods={busyPeriods[line.entry.id]} today={info.today} folded onChange={(days) => updateLine(line.entry.id, days)}
                         />
                       )}
                     </li>
@@ -139,7 +139,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
                 <PeriodFields
                   days={draft} isTaken={taken.length > 0} takenNames={isSingle ? undefined : names(taken)}
                   periods={info.period_info === "calendar" && lines.every((line) => line.entry.id in busyPeriods) ? loadedPeriods : undefined}
-                  onChange={update}
+                  today={info.today} onChange={update}
                 />
               )}
               {isSingle && lines[0].entry.can_choose_quantity && (
@@ -180,23 +180,24 @@ type PeriodFieldsProps = {
   takenNames?: string
   // Shown in a calendar, if there are any.
   periods?: BusyPeriod[]
+  today: string
   // Whether the calendar has to be opened first.
   folded?: boolean
   onChange: (days: Days) => void
 }
 
 /** The first and last day, with the days on which nothing is free if the owner shows them. */
-function PeriodFields({ name, days: { startsOn, endsOn }, isTaken, takenNames, periods, folded = false, onChange }: PeriodFieldsProps) {
+function PeriodFields({ name, days: { startsOn, endsOn }, isTaken, takenNames, periods, today, folded = false, onChange }: PeriodFieldsProps) {
   const { t } = useTranslation()
   const label = (text: string) => name ? `${text}: ${name}` : undefined
-  const calendar = periods && <BusyCalendar periods={periods} startsOn={startsOn} endsOn={endsOn} />
+  const calendar = periods && <BusyCalendar periods={periods} startsOn={startsOn} endsOn={endsOn} today={today} />
   return (
     <>
       <div className={name ? "grid grid-cols-1 gap-3 min-[360px]:grid-cols-2" : "grid gap-4 sm:grid-cols-2"}>
         <label className="grid min-w-0 gap-1.5">
           {t("collections.requests.firstDay")}
           <Input
-            type="date" required value={startsOn} min={today()} max={addDays(today(), MAX_DAYS_AHEAD)} aria-label={label(t("collections.requests.firstDay"))}
+            type="date" required value={startsOn} min={today} max={addDays(today, MAX_DAYS_AHEAD)} aria-label={label(t("collections.requests.firstDay"))}
             onChange={(event) => {
               const first = event.target.value
               onChange({ startsOn: first, endsOn: endsOn && endsOn < first ? first : endsOn })
@@ -206,7 +207,7 @@ function PeriodFields({ name, days: { startsOn, endsOn }, isTaken, takenNames, p
         <label className="grid min-w-0 gap-1.5">
           {t("collections.requests.lastDay")}
           <Input
-            type="date" required value={endsOn} min={startsOn || today()} max={startsOn ? addDays(startsOn, MAX_DAYS - 1) : undefined} aria-label={label(t("collections.requests.lastDay"))}
+            type="date" required value={endsOn} min={startsOn || today} max={startsOn ? addDays(startsOn, MAX_DAYS - 1) : undefined} aria-label={label(t("collections.requests.lastDay"))}
             onChange={(event) => onChange({ startsOn, endsOn: event.target.value })}
           />
         </label>

@@ -6,10 +6,10 @@ from datetime import UTC, date, datetime, time, timedelta
 from django.db.models import Q
 from django.utils import timezone
 
+from inventory.days import day_of, today, tolerance
 from inventory.models import InventoryEntry
-from modules.member_day import day_of
 
-from .availability import DAY_TOLERANCE, due_day, today
+from .availability import due_day
 from .models import Loan, Reservation
 
 LOAN = "loan"
@@ -33,19 +33,21 @@ class CalendarItem:
 
     @property
     def overdue(self):
-        return self.kind == LOAN and not self.returned and self.end is not None and self.end < today()
+        return self.kind == LOAN and not self.returned and self.end is not None and self.end < today(self.entry.inventory)
 
     @property
     def last_day(self):
         """The last day to show: an open loan that is overdue or has no due date runs until today."""
         if self.returned or self.kind != LOAN:
             return self.end
-        return max(self.start, today()) if self.end is None else max(self.end, today())
+        now = today(self.entry.inventory)
+        return max(self.start, now) if self.end is None else max(self.end, now)
 
 
 def _loan_item(loan):
-    start = day_of(loan.lent_at)
-    end = day_of(loan.returned_at) if loan.returned_at else due_day(loan)
+    inventory = loan.entry.inventory
+    start = day_of(loan.lent_at, inventory)
+    end = day_of(loan.returned_at, inventory) if loan.returned_at else due_day(loan)
     return CalendarItem(
         kind=LOAN, pk=loan.pk, entry=loan.entry, user=loan.lent_by, quantity=loan.quantity, start=start,
         # A due date before the day of the loan is a typo, it must not end the item before it starts.
@@ -58,13 +60,13 @@ def calendar_items(inventory, first, last=None):
 
     Reservations that passed without being used are left out: nothing was lent on those days.
     """
-    # A day more than asked for, because the member's day can begin before the one in UTC.
+    # A day more than asked for, because a day can begin before the one in UTC.
     since = datetime.combine(max(first, date(1, 1, 2)) - timedelta(days=1), time.min, tzinfo=UTC)
     loans = Loan.objects.filter(entry__inventory=inventory).select_related("entry__inventory", "lent_by").filter(
         Q(returned_at__isnull=True) | Q(returned_at__gte=since),
     )
     reservations = Reservation.objects.open().filter(
-        entry__inventory=inventory, ends_on__gte=max(first, today() - DAY_TOLERANCE),
+        entry__inventory=inventory, ends_on__gte=max(first, today(inventory) - tolerance(inventory)),
     ).select_related("entry__inventory", "reserved_by")
     items = [_loan_item(loan) for loan in loans] + [
         CalendarItem(

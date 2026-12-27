@@ -3,9 +3,8 @@
 from contextlib import contextmanager
 from dataclasses import dataclass
 
-from django.utils import timezone
-
 from account_auth.models import CustomUser
+from inventory.days import today
 
 from .access import Level, level_of, settings_of
 from .disposals import dispose, undo_disposal
@@ -24,7 +23,7 @@ class _Recorder:
 
     def record(self, entry_id, quantity, piece_ids):
         fields = {
-            "quantity": quantity, "reason": DisposalReason.LOST, "disposed_on": timezone.localdate(),
+            "quantity": quantity, "reason": DisposalReason.LOST, "disposed_on": today(self.settings.inventory),
             "received_currency": self.settings.currency,
         }
         return str(dispose(self.settings, entry_id, fields, True, piece_ids, self.user).pk)

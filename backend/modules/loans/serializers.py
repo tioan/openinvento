@@ -4,12 +4,12 @@ from rest_framework import serializers
 
 from account_auth.profile_images import images_in
 from account_auth.roles import inventories_for
+from inventory.days import today, tolerance
 from inventory.models import ArticleCategory, Inventory, InventoryEntry
 from inventory.serializers import InventoryField
 from openinvento.api_errors import ApiError, api_error
 from openinvento.changed_fields import ChangedFieldsMixin
 
-from .availability import DAY_TOLERANCE, today
 from .calendar import REQUEST
 from .models import (
     LENDABLE_TYPES,
@@ -231,15 +231,15 @@ class SeveralReservationsSerializer(serializers.Serializer):
 class PeriodMixin:
     """Checks the first and the last day of a reservation."""
 
-    def validate_starts_on(self, value):
-        if value < today() - DAY_TOLERANCE:
-            raise serializers.ValidationError("The reservation can't start in the past.")
-        return value
-
     def validate(self, attrs):
         if attrs["ends_on"] < attrs["starts_on"]:
             raise serializers.ValidationError({"ends_on": "The last day must not be before the first day."})
-        return super().validate(attrs)
+        attrs = super().validate(attrs)
+        entries = [attrs["entry"]] if "entry" in attrs else [item["entry"] for item in attrs["items"]]
+        inventories = [entry.inventory for entry in entries] + [kit.inventory for kit in attrs.get("kits", [])]
+        if any(attrs["starts_on"] < today(inventory) - tolerance(inventory) for inventory in inventories):
+            raise serializers.ValidationError({"starts_on": "The reservation can't start in the past."})
+        return attrs
 
 
 class ReserveSeveralSerializer(PeriodMixin, SeveralSerializer):

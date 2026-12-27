@@ -198,7 +198,7 @@ async function ensureCsrfCookie() {
   })
 }
 
-// Whole days like reservations are counted in this time zone, see backend/modules/member_day.py.
+// Whole days like reservations are counted in this time zone, unless the inventory has one, see backend/inventory/days.py.
 function withTimeZone(init?: HeadersInit) {
   const headers = new Headers(init)
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone

@@ -385,8 +385,8 @@ class InventoryManageView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIVi
 
     def patch(self, request, inventory_uuid):
         inventory = self.get_inventory(request, inventory_uuid)
-        # Only these two can be changed here; the identifier is printed on labels and stays.
-        data = {key: request.data[key] for key in ("name", "label_code_grouping") if key in request.data}
+        # Only these can be changed here; the identifier is printed on labels and stays.
+        data = {key: request.data[key] for key in ("name", "label_code_grouping", "time_zone") if key in request.data}
         serializer = InventorySerializer(
             inventory,
             data=data,

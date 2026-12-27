@@ -4,7 +4,6 @@ from io import BytesIO
 from xml.sax.saxutils import escape
 
 import PIL.Image
-from django.utils import timezone
 from PIL import ImageOps
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, A5, LETTER
@@ -28,6 +27,7 @@ from .code_utils import (
     qr_code_value,
     qr_drawing,
 )
+from .days import today
 from .labels import normalized_name, printable, unprintable_characters
 from .models import InventoryEntry, InventoryEntryType, Label
 
@@ -213,7 +213,7 @@ def generate_contents_pdf(
     rows = contents(container, first_level_only)
     title = printable(container.name)
     code = entry_code(container)
-    as_of = texts["as_of"].format(date=timezone.localdate().isoformat())
+    as_of = texts["as_of"].format(date=today(container.inventory).isoformat())
     # "?" can also be part of a name, so the note depends on what was replaced.
     replaced = any(unprintable_characters(normalized_name(entry.name)) for entry in (container, *(row[1] for row in rows)))
 

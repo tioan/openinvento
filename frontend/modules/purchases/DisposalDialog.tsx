@@ -33,7 +33,7 @@ export default function DisposalDialog({ inventory, currency, article, disposal,
   const [fields, setFields] = useState<Omit<DisposalFields, "reason"> & { reason: DisposalReason | "" }>(() => disposal ? {
     reason: disposal.reason, disposed_on: disposal.disposed_on, recipient: disposal.recipient, note: disposal.note,
     received: Number(disposal.received) > 0 ? disposal.received : "", received_currency: disposal.received_currency,
-  } : { reason: "", disposed_on: today(), recipient: "", received: "", received_currency: currency, note: "" })
+  } : { reason: "", disposed_on: today(inventory), recipient: "", received: "", received_currency: currency, note: "" })
   const [entry, setEntry] = useState(article ?? "")
   const [quantity, setQuantity] = useState("1")
   const [removeStock, setRemoveStock] = useState(true)

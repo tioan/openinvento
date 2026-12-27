@@ -3,8 +3,9 @@
 from dataclasses import replace
 from datetime import timedelta
 
-from django.db.models import Q, Sum
+from django.db.models import Q, Sum, prefetch_related_objects
 
+from inventory.days import today, tolerance
 from inventory.models import InventoryEntry
 from modules.availability import Availability
 from modules.holds import held_for_buyers
@@ -12,7 +13,6 @@ from modules.lending import BookableKit, BookingState, KitLine
 from openinvento.api_errors import ApiError, api_error
 
 from .availability import (
-    DAY_TOLERANCE,
     Line,
     available,
     capacity,
@@ -20,7 +20,6 @@ from .availability import (
     held_loans,
     locked_entries,
     require_available,
-    today,
     unavailable_groups,
     unreserved,
     usages,
@@ -30,12 +29,16 @@ from .models import Kit, KitLoan, Loan, Reservation
 
 
 def free_pieces(entry, starts_on, ends_on):
-    return available(entry, *from_today(starts_on, ends_on), usages(entry))
+    return available(entry, *from_today(starts_on, ends_on, entry.inventory), usages(entry))
 
 
 def free_pieces_by_entry(entries, starts_on, ends_on):
     taken = usages_by_entry([entry.pk for entry in entries])
-    return {entry.pk: available(entry, *from_today(starts_on, ends_on), taken[entry.pk]) for entry in entries}
+    prefetch_related_objects(entries, "inventory")
+    return {
+        entry.pk: available(entry, *from_today(starts_on, ends_on, entry.inventory), taken[entry.pk])
+        for entry in entries
+    }
 
 
 def unreserved_pieces(entry):
@@ -111,7 +114,7 @@ def book(entry, user, starts_on, ends_on, quantity, notes):
     with locked_entries([entry.pk]) as entries:
         if entry.pk not in entries:
             raise api_error(ApiError.ENTRY_NOT_AVAILABLE, params={"available": 0})
-        starts_on, ends_on = from_today(starts_on, ends_on)
+        starts_on, ends_on = from_today(starts_on, ends_on, entries[entry.pk].inventory)
         require_available(entries[entry.pk], starts_on, ends_on, quantity)
         reservation = Reservation.objects.create(
             entry=entries[entry.pk], reserved_by=user, quantity=quantity, starts_on=starts_on, ends_on=ends_on,
@@ -122,12 +125,11 @@ def book(entry, user, starts_on, ends_on, quantity, notes):
 
 def _groups(lines):
     """The pieces each line needs. Those of a kit belong together."""
+    needed = [line.kit.items if isinstance(line, KitLine) else [(line.entry, line.quantity)] for line in lines]
+    prefetch_related_objects([entry for items in needed for entry, _ in items], "inventory")
     return [
-        [
-            Line(entry, *from_today(line.starts_on, line.ends_on), quantity)
-            for entry, quantity in (line.kit.items if isinstance(line, KitLine) else [(line.entry, line.quantity)])
-        ]
-        for line in lines
+        [Line(entry, *from_today(line.starts_on, line.ends_on, entry.inventory), quantity) for entry, quantity in items]
+        for line, items in zip(lines, needed, strict=True)
     ]
 
 
@@ -192,7 +194,7 @@ def booking_states(references):
     found = {}
     for reservation in Reservation.objects.filter(
         Q(pk__in=single) | Q(kit_loan__in=kit_loans),
-    ).select_related("loan"):
+    ).select_related("loan", "entry__inventory"):
         state = booking_state(reservation)
         found.setdefault(str(reservation.pk), set()).add(state)
         found.setdefault(f"{KIT_PREFIX}{reservation.kit_loan_id}", set()).add(state)
@@ -212,6 +214,7 @@ def booking_state(reservation):
         return BookingState.RETURNED if reservation.loan.is_returned else BookingState.LENT
     if reservation.cancelled_at is not None:
         return BookingState.CANCELLED
-    if reservation.ends_on < today() - DAY_TOLERANCE:
+    inventory = reservation.entry.inventory
+    if reservation.ends_on < today(inventory) - tolerance(inventory):
         return BookingState.EXPIRED
     return BookingState.RESERVED

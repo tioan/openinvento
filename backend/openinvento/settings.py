@@ -190,7 +190,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'modules.middleware.EnabledModuleMiddleware',
     'inventory.entry_events.request_middleware',
-    'modules.member_day.request_middleware',
+    'inventory.days.request_middleware',
     'django.contrib.auth.middleware.LoginRequiredMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -229,8 +229,6 @@ if HAS_CORSHEADERS:
 
 # CORS is only needed when frontend and backend use different origins.
 if HAS_CORSHEADERS:
-    from corsheaders.defaults import default_headers
-
     CORS_ALLOW_CREDENTIALS = True
     CORS_ALLOWED_ORIGINS = _csv_env(
         "CORS_ALLOWED_ORIGINS",
@@ -239,8 +237,10 @@ if HAS_CORSHEADERS:
     # Downloads read the server's filename from this header, e.g. the date of an instance backup.
     # The code page shows the error correction that a tape label got.
     CORS_EXPOSE_HEADERS = ["Content-Disposition", "X-Label-Error-Correction"]
-    # The web app says in which time zone its days are counted, see modules/member_day.py.
-    CORS_ALLOW_HEADERS = [*default_headers, "x-timezone"]
+    # The web app says in which time zone its days are counted, see inventory/days.py.
+    CORS_ALLOW_HEADERS = [
+        "accept", "authorization", "content-type", "user-agent", "x-csrftoken", "x-requested-with", "x-timezone",
+    ]
 
 # A failed CSRF check answers with JSON below /api/.
 CSRF_FAILURE_VIEW = 'openinvento.api_errors.csrf_failure'

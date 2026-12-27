@@ -95,7 +95,7 @@ class InventorySerializer(ChangedFieldsMixin, serializers.ModelSerializer):
 
     class Meta:
         model = Inventory
-        fields = ("uuid", "name", "identifier", "label_code_grouping", "updated_at", "oidc_managed")
+        fields = ("uuid", "name", "identifier", "label_code_grouping", "time_zone", "updated_at", "oidc_managed")
         read_only_fields = ("uuid", "identifier", "updated_at")
 
 
@@ -105,7 +105,7 @@ class InventoryCreateSerializer(serializers.ModelSerializer):
     identifier = serializers.CharField(read_only=True)
 
     def to_internal_value(self, data):
-        allowed = {"name", "label_code_grouping"}
+        allowed = {"name", "label_code_grouping", "time_zone"}
         if hasattr(data, "keys"):
             unexpected = set(data.keys()) - allowed
             if unexpected:
@@ -114,7 +114,7 @@ class InventoryCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Inventory
-        fields = ("uuid", "name", "identifier", "label_code_grouping", "updated_at", "oidc_managed")
+        fields = ("uuid", "name", "identifier", "label_code_grouping", "time_zone", "updated_at", "oidc_managed")
         read_only_fields = ("uuid", "identifier", "updated_at", "oidc_managed")
 
     def validate_name(self, value):

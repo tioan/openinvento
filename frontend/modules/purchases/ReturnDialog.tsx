@@ -18,7 +18,7 @@ export default function ReturnDialog({ line, purchase, onReturned, onClose }: Pr
   const { t } = useTranslation()
   const [quantity, setQuantity] = useState(String(line.left))
   const [refund, setRefund] = useState("")
-  const [day, setDay] = useState(today)
+  const [day, setDay] = useState(() => today())
   const [note, setNote] = useState("")
   const [removeStock, setRemoveStock] = useState(true)
   // Null until the member changes what is suggested.

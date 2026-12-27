@@ -1,6 +1,5 @@
 import os
 import uuid
-from datetime import timedelta
 from uuid import uuid4
 
 from django.conf import settings
@@ -9,19 +8,14 @@ from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.db.models import Exists, F, OuterRef, Q
 
+from inventory.days import today, tolerance
 from inventory.models import InventoryEntry, validate_file_size, validate_pure_image
-from modules.member_day import today
 from modules.public_filters import PublicFilters
 from modules.public_links import OwnedPublicLink, PublicLinkQuerySet
 from modules.visitor_requests import RequestRetention, VisitorRequest
 
 # Entry types a collection can hold.
 COLLECTABLE_TYPES = ("article", "box")
-
-# The server counts its days in one time zone (UTC). For a visitor it may already be the next day or still the
-# day before, so checks against today allow this much in either direction.
-DAY_TOLERANCE = timedelta(days=1)
-
 
 # What a new owner has to allow again who didn't get the collection from the owner before.
 RESET_FOR_NEW_OWNER = {"requests_enabled": False, "show_offers": False, "show_manufacturer": False}
@@ -212,7 +206,7 @@ class LoanRequest(VisitorRequest):
 
     def is_over(self):
         """Whether the last day of all its items has passed."""
-        return all(item.is_over() for item in self.items.all())
+        return all(item.is_over(self.collection.inventory) for item in self.items.all())
 
     def __str__(self):
         return f"Request to {self.collection}"
@@ -239,9 +233,9 @@ class LoanRequestItem(models.Model):
     class Meta:
         ordering = ("pk",)
 
-    def is_over(self):
-        """Whether its last day has passed, for the visitor too."""
-        return self.ends_on < today() - DAY_TOLERANCE
+    def is_over(self, inventory):
+        """Whether its last day has passed, for the visitor too. ``inventory`` is the one of the collection."""
+        return self.ends_on < today(inventory) - tolerance(inventory)
 
     def __str__(self):
         return self.entry_name

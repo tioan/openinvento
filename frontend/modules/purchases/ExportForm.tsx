@@ -46,7 +46,7 @@ export default function ExportForm({ inventory, withCancelled }: Props) {
       <p className="text-muted-foreground">{t("purchases.export.hint")}</p>
       <form className="grid max-w-md min-w-0 gap-4 rounded-xl border bg-card p-4" onSubmit={handleSubmit}>
         <label className="flex items-start gap-2">
-          <input type="checkbox" className="mt-1" checked={period !== null} disabled={busy} onChange={(event) => setPeriod(event.target.checked ? [`${today().slice(0, 4)}-01-01`, today()] : null)} />
+          <input type="checkbox" className="mt-1" checked={period !== null} disabled={busy} onChange={(event) => setPeriod(event.target.checked ? [`${today(inventory).slice(0, 4)}-01-01`, today(inventory)] : null)} />
           <span>
             {t("purchases.export.period")}
             <span className="block text-muted-foreground">{t("purchases.export.periodHint")}</span>

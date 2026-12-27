@@ -9,7 +9,6 @@ from django.db.models import F, Sum
 from inventory.models import Piece
 from modules import lending
 from modules.entry_uses import EntryUse
-from modules.member_day import today
 
 from .models import Hold, HoldItem, Offer, SalePiece
 
@@ -55,7 +54,7 @@ def free_now(entries):
     entries = list(entries)
     if not entries or not lending.can_book():
         return {}
-    return lending.free_pieces_by_entry(entries, today(), date.max)
+    return lending.free_pieces_by_entry(entries, date.min, date.max)
 
 
 def sellable(entry, unheld, free=None):

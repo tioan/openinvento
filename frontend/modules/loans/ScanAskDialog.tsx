@@ -23,7 +23,7 @@ export default function ScanAskDialog({ entry, onDone, onClose }: ScanAskDialogP
   const { ask, errorMessage } = useEntryLoans(entry)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [amount, setAmount] = useState("1")
-  const [startsOn, setStartsOn] = useState(today)
+  const [startsOn, setStartsOn] = useState(() => today(entry.inventory.uuid))
   const [endsOn, setEndsOn] = useState("")
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
@@ -60,11 +60,11 @@ export default function ScanAskDialog({ entry, onDone, onClose }: ScanAskDialogP
           )}
           <label className="grid gap-1.5">
             {t("loans.reservations.startsOn")}
-            <Input name="starts" className="h-11" type="date" min={today()} required disabled={busy} value={startsOn} onChange={(event) => setStartsOn(event.target.value)} />
+            <Input name="starts" className="h-11" type="date" min={today(entry.inventory.uuid)} required disabled={busy} value={startsOn} onChange={(event) => setStartsOn(event.target.value)} />
           </label>
           <label className="grid gap-1.5">
             {t("loans.reservations.endsOn")}
-            <Input name="ends" className="h-11" type="date" min={startsOn || today()} required disabled={busy} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} />
+            <Input name="ends" className="h-11" type="date" min={startsOn || today(entry.inventory.uuid)} required disabled={busy} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} />
           </label>
           <label className="grid gap-1.5">
             {t("visitorRequests.message")}

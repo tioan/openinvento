@@ -140,7 +140,9 @@ class RequestSettingsTests(LoanRequestTestCase):
 
         data = self.view().json()
 
-        self.assertEqual(data["requests"], {"members_decide": True, "period_info": "none", "retention_days": 90})
+        self.assertEqual(data["requests"], {
+            "members_decide": True, "period_info": "none", "retention_days": 90, "today": self.today.isoformat(),
+        })
         self.assertEqual(
             {entry["name"]: entry["can_choose_quantity"] for entry in data["entries"]}, {"Drill": True, "Bits": False},
         )

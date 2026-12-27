@@ -2001,6 +2001,9 @@
       "dangerMenuDescription": "Supprimez cet inventaire et son contenu.",
       "sectionNotFound": "Cette page de paramètres est introuvable.",
       "general": "Général",
+      "timeZone": "Fuseau horaire",
+      "timeZoneOfMember": "Le jour de chaque membre",
+      "timeZoneHint": "Détermine quel jour est « aujourd’hui » pour les prêts, les réservations, les échéances, les dates d’expiration et les rappels. Sans fuseau, chacun compte dans le sien.",
       "inventoryId": "ID de l’inventaire",
       "invitesDisabled": "L’ajout de personnes est désactivé pour cette instance.",
       "labelCodes": {

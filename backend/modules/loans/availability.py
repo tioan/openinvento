@@ -18,12 +18,12 @@ from datetime import UTC, date
 from django.db import transaction
 from django.db.models import F
 
+from inventory.days import UNKNOWN_DAY_TOLERANCE, day_of, today
 from inventory.models import InventoryEntry
 from modules.holds import held_for_buyers
-from modules.member_day import day_of, today
 from openinvento.api_errors import ApiError, api_error
 
-from .models import DAY_TOLERANCE, Loan, LoanCheck, Reservation
+from .models import Loan, LoanCheck, Reservation
 
 
 @dataclass(frozen=True)
@@ -52,9 +52,25 @@ class Line:
     quantity: int
 
 
-def from_today(starts_on, ends_on):
-    """The part of the period that is left. The last day can be yesterday here while it is still today for the user."""
-    return min(max(starts_on, today()), ends_on), ends_on
+def from_today(starts_on, ends_on, inventory):
+    """The part of the period that is left. Where the day isn't known, the last day can be yesterday here."""
+    return min(max(starts_on, today(inventory)), ends_on), ends_on
+
+
+def same_days(start, end):
+    """The same first and last day for every entry."""
+    return lambda entry: (start, end)
+
+
+def loan_period(due):
+    """The first and last day of a loan made now that is due on ``due``, for an entry. Without one, no last day."""
+
+    def period(entry):
+        start = today(entry.inventory)
+        # A due date in the past still takes the pieces today.
+        return start, max(due, start) if due else None
+
+    return period
 
 
 def due_day(loan):
@@ -75,7 +91,7 @@ def locked_entries(entry_ids):
     """
     with transaction.atomic():
         InventoryEntry.objects.filter(pk__in=entry_ids).update(quantity=F("quantity"))
-        yield {entry.pk: entry for entry in InventoryEntry.objects.filter(pk__in=entry_ids)}
+        yield {entry.pk: entry for entry in InventoryEntry.objects.filter(pk__in=entry_ids).select_related("inventory")}
 
 
 def held_loans(entry_ids):
@@ -94,25 +110,26 @@ def usages_by_entry(entry_ids, *, without_loan=None, without_reservations=()):
     """{entry id: what usages() returns}. The number of queries doesn't depend on the number of entries."""
     result = {pk: [] for pk in entry_ids}
     loans = Loan.objects.filter(entry__in=entry_ids, returned_at__isnull=True).exclude(pk=without_loan)
-    for loan in loans:
-        due = due_day(loan)
+    for loan in loans.select_related("entry__inventory"):
+        due, inventory = due_day(loan), loan.entry.inventory
         result[loan.entry_id].append(Usage(
-            start=day_of(loan.lent_at),
-            end=max(due, today()) if due else None,
+            start=day_of(loan.lent_at, inventory),
+            end=max(due, today(inventory)) if due else None,
             quantity=loan.quantity,
             reserved=False,
         ))
-    reservations = Reservation.objects.open().filter(entry__in=entry_ids, ends_on__gte=today() - DAY_TOLERANCE)
+    # From the earliest day that it can be in any time zone. available() looks at the days that are asked for.
+    reservations = Reservation.objects.open().filter(entry__in=entry_ids, ends_on__gte=today() - UNKNOWN_DAY_TOLERANCE)
     for item in reservations.exclude(pk__in=without_reservations):
         result[item.entry_id].append(
             Usage(start=item.starts_on, end=item.ends_on, quantity=item.quantity, reserved=True),
         )
     for loan in held_loans(entry_ids):
         result[loan.entry_id].append(
-            Usage(start=today(), end=None, quantity=loan.quantity, reserved=False, held=True),
+            Usage(start=date.min, end=None, quantity=loan.quantity, reserved=False, held=True),
         )
     for pk, pieces in held_for_buyers(entry_ids).items():
-        result[pk].append(Usage(start=today(), end=None, quantity=pieces, reserved=False, for_buyer=True))
+        result[pk].append(Usage(start=date.min, end=None, quantity=pieces, reserved=False, for_buyer=True))
     return result
 
 
@@ -134,7 +151,7 @@ def unreserved(entry, items):
 
     Pieces that are only lent out count, because they come back. On the days of a reservation they are missing.
     """
-    start = today()
+    start = today(entry.inventory)
     taken = 0
     for day in _peak_days(items, start, None):
         on_day = [item for item in items if item.covers(day)]
@@ -217,7 +234,7 @@ def require_unreserved(entry, end, quantity, *, without_loan=None):
 
     Other days aren't checked: loans that only overlap other loans were always possible.
     """
-    start = today()
+    start = today(entry.inventory)
     items = usages(entry, without_loan=without_loan)
     # A due date in the past still takes the pieces today.
     end = max(end, start) if end else None

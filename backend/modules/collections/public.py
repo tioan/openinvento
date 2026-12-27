@@ -12,6 +12,7 @@ from django.urls import reverse
 from rest_framework import serializers
 from rest_framework.response import Response
 
+from inventory.days import today
 from inventory.models import EntryPhoto, InventoryEntry
 from inventory.public_images import (
     public_entry_image_response,
@@ -161,6 +162,8 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
             "members_decide": collection.members_decide,
             "period_info": collection.period_info,
             "retention_days": collection.request_retention_days,
+            # The first day a visitor can choose.
+            "today": today(collection.inventory).isoformat(),
         }
 
 
@@ -248,7 +251,7 @@ class PublicEntryBusyView(PublicPageView):
         item = collection.public_items().filter(public_id=public_id).select_related("entry").first()
         if item is None or collection.period_info != PeriodInfo.CALENDAR or not accepts_requests(collection):
             raise Http404
-        return Response(busy_days(item.entry))
+        return Response(busy_days(item.entry, collection.inventory))
 
 
 class PublicKitBusyView(PublicPageView):
@@ -260,7 +263,7 @@ class PublicKitBusyView(PublicPageView):
             raise Http404
         for row, kit in collection_kits(collection, collection.public_tree()):
             if row.public_id == public_id:
-                return Response(kit_busy_days(kit))
+                return Response(kit_busy_days(kit, collection.inventory))
         raise Http404
 
 

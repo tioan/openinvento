@@ -129,10 +129,11 @@ class ReserveKitsTests(SeveralKitsTestCase):
         self.assertFalse(KitLoan.objects.exists())
 
     def test_the_number_of_queries_of_the_list_does_not_grow(self):
+        # One of the queries asks which time zones the inventories have (inventory/days.py).
         self.reserve_several(kits=[self.kit])
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             self.client.get("/api/loans/reservations/")
         InventoryEntry.objects.filter(pk=self.chairs.pk).update(quantity=50)
         self.reserve_several(kits=[self.tent])
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             self.client.get("/api/loans/reservations/")

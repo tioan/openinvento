@@ -13,6 +13,7 @@ from rest_framework import serializers
 
 from account_auth.profile_images import images_in
 from account_auth.roles import inventories_for, user_may
+from inventory.days import today, tolerance
 from inventory.models import InventoryEntry
 from inventory.serializers import InventoryField
 from modules.visitor_requests import RequestState
@@ -22,14 +23,12 @@ from .availability import (
     Line,
     available,
     from_today,
-    today,
     unavailable_groups,
     usages_by_entry,
 )
 from .calendar import REQUEST, CalendarItem
 from .lending_provider import booking_state, state_of_several
 from .models import (
-    DAY_TOLERANCE,
     LENDABLE_TYPES,
     ReservationRequest,
     ReservationRequestItem,
@@ -55,7 +54,7 @@ def open_requests(user, inventory):
     """Those of the user that still wait for a decision."""
     return ReservationRequest.objects.filter(
         requested_by=user, inventory=inventory, status=ReservationRequest.Status.OPEN,
-        ends_on__gte=today() - DAY_TOLERANCE,
+        ends_on__gte=today(inventory) - tolerance(inventory),
     )
 
 
@@ -72,7 +71,8 @@ class RequestedEntry:
 def requested_entries(user, inventory, **period):
     """What the requests that still wait for a decision ask for, as far as the user sees them."""
     waiting = visible_requests(user).filter(
-        inventory=inventory, status=ReservationRequest.Status.OPEN, ends_on__gte=today() - DAY_TOLERANCE,
+        inventory=inventory, status=ReservationRequest.Status.OPEN,
+        ends_on__gte=today(inventory) - tolerance(inventory),
     ).filter(**period).order_by("starts_on", "pk").prefetch_related(
         "items__entry__inventory", "items__kit__items__entry__inventory",
     )
@@ -96,7 +96,10 @@ def requested_items(user, inventory, first, last):
 def load_states(requests):
     """Set ``state`` on the requests and on their items, and return the requests as a list."""
     requests = list(requests)
-    prefetch_related_objects(requests, "items__entry", "items__kit__items__entry", "items__reservations__loan")
+    prefetch_related_objects(
+        requests, "items__entry", "items__kit__items__entry", "items__reservations__loan",
+        "items__reservations__entry__inventory",
+    )
     for request in requests:
         for item in request.items.all():
             item.state = _item_state(request, item)
@@ -141,7 +144,7 @@ def load_decisions(requests, access):
     # Once for all of them, so the number of queries doesn't depend on how many are waiting.
     known = usages_by_entry({entry.pk for _, items in waiting for item in items for entry, _ in item.needed})
     for request, items in waiting:
-        start, end = from_today(request.starts_on, request.ends_on)
+        start, end = from_today(request.starts_on, request.ends_on, request.inventory)
         lines = [[Line(entry, start, end, quantity) for entry, quantity in item.needed] for item in items]
         missing = dict(unavailable_groups(lines, known))
         for index, item in enumerate(items):

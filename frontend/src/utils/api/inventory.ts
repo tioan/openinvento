@@ -1,3 +1,4 @@
+import { todayIn } from "../days"
 import { deleteData, downloadFile, fetchData, patchData, postData } from "./base"
 
 // type defintions
@@ -7,6 +8,8 @@ export type Inventory = {
   name: string
   identifier: string
   label_code_grouping: LabelCodeGrouping
+  // In which whole days are counted, e.g. "Europe/Berlin". Empty: in that of each member's browser.
+  time_zone: string
   updated_at: string
   oidc_managed: boolean // members come from single sign-on groups
   // Of the user, see hooks/use-can.ts. Only where the server lists the inventories of the user.
@@ -439,6 +442,11 @@ export function getAvailableInventories() {
   return availableInventories
 }
 
+/** Today where the inventory counts its days, by default the selected one. */
+export function inventoryToday(inventory: string | null = getSelectedInventoryUuid()) {
+  return todayIn(availableInventories.find(({ uuid }) => uuid === inventory)?.time_zone)
+}
+
 /** Another tab can choose an inventory that was created after this one loaded the list. */
 export function isSelectedInventoryUnknown() {
   const storedUuid = getSelectedInventoryUuid()
@@ -603,7 +611,7 @@ async function getEntry<T>(uuid: string): Promise<T | null> {
 function entryEndpoint(kind: string) { return entryTypeForPath[kind] ? entryPath : `/api/${kind}/` }
 
 export const inventoryApi = {
-  createInventory: (name: string) => postData<Inventory>("/api/inventories/", { name }),
+  createInventory: (name: string, timeZone: string) => postData<Inventory>("/api/inventories/", { name, time_zone: timeZone }),
   addPieces: (entry: string, payload: { pieces: NewPiece[]; raise_stock?: boolean; take_field?: boolean }) =>
     postData<PiecesState>(`/api/entries/${entry}/pieces/`, payload),
   addMember: (inventory: string, userUuid: string, role: InventoryRole) =>
@@ -782,7 +790,7 @@ export const inventoryApi = {
     const result = await patchData<EntryRecord>(`${entryEndpoint(kind)}${uuid}/`, toEntryPayload(kind, payload))
     return entryTypeForPath[kind] ? (await getEntry<T>(result.uuid) ?? result as T) : result as T
   },
-  updateInventory: (inventory: string, changes: Partial<Pick<Inventory, "name" | "label_code_grouping">>) =>
+  updateInventory: (inventory: string, changes: Partial<Pick<Inventory, "name" | "label_code_grouping" | "time_zone">>) =>
     patchData<Inventory>(`/api/inventories/${inventory}/`, changes),
   updatePiece: (uuid: string, changes: Partial<NewPiece>) => patchData<PiecesState>(`/api/pieces/${uuid}/`, changes),
   updateThirdPartyProvider: (uuid: string, payload: { name?: string; api_key?: string }) =>

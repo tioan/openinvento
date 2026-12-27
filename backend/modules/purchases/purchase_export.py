@@ -10,8 +10,7 @@ import tempfile
 import zipfile
 from shutil import copyfileobj
 
-from django.utils import timezone
-
+from inventory.days import day_of
 from openinvento.csv_cells import defused
 
 from .costs import exact_shares, rounded_shares
@@ -34,7 +33,7 @@ def exported_purchases(inventory, period=None, with_cancelled=False):
         purchases = purchases.filter(cancelled_at=None)
     return purchases.order_by("purchased_on", "created_at", "pk").prefetch_related(
         "lines__entry", "lines__purchase", "lines__returns", "lines__pieces", "receipts",
-    )
+    ).select_related("inventory")
 
 
 def receipt_name(receipt, purchase):
@@ -76,7 +75,7 @@ def _rows(purchase):
         "note": defused(purchase.note),
         "receipts": "; ".join(_marked(receipt, receipt_name(receipt, purchase)) for receipt in receipts if receipt.file),
         "receipt_links": "; ".join(_marked(receipt, receipt.link) for receipt in receipts if receipt.link),
-        "cancelled_on": purchase.cancelled_at and timezone.localdate(purchase.cancelled_at),
+        "cancelled_on": purchase.cancelled_at and day_of(purchase.cancelled_at, purchase.inventory),
         "cancel_reason": defused(purchase.cancel_reason),
     }
     once = {name: getattr(purchase, name) for name in (*_ONCE, *_COMMERCIAL_ONCE)}

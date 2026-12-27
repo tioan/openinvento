@@ -6,23 +6,23 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 
 import type { BusyPeriod } from "./api"
-import { addDays, today } from "./dates"
+import { addDays } from "./dates"
 
 type BusyCalendarProps = {
   periods: BusyPeriod[]
   // The chosen days, or "".
   startsOn: string
   endsOn: string
+  today: string
 }
 
 const MONTHS = 12
 
 /** One month at a time with the days on which nothing is free. It only shows them; the days are chosen in the form. */
-export default function BusyCalendar({ periods, startsOn, endsOn }: BusyCalendarProps) {
+export default function BusyCalendar({ periods, startsOn, endsOn, today }: BusyCalendarProps) {
   const { t, i18n } = useTranslation()
   const [offset, setOffset] = useState(0)
-  const now = today()
-  const [year, month] = now.split("-").map(Number)
+  const [year, month] = today.split("-").map(Number)
   // Days are plain dates, calculated in UTC so that no time zone or daylight saving time shifts them.
   const first = new Date(Date.UTC(year, month - 1 + offset, 1))
   const length = new Date(Date.UTC(year, month + offset, 0)).getUTCDate()
@@ -55,7 +55,7 @@ export default function BusyCalendar({ periods, startsOn, endsOn }: BusyCalendar
               style={index === 0 ? { gridColumnStart: blanks + 1 } : undefined}
               className={cn(
                 "rounded-md py-1",
-                day < now && "opacity-40",
+                day < today && "opacity-40",
                 taken && "bg-muted text-muted-foreground line-through",
                 chosen && "ring-2 ring-primary",
               )}

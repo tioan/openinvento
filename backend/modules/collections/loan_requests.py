@@ -25,8 +25,8 @@ from rest_framework.response import Response
 from account_auth.role_views import publishing_action
 from account_auth.roles import members_who_may
 from account_auth.services import notify_users
+from inventory.days import UNKNOWN_DAY_TOLERANCE, today, today_of, tolerance
 from modules import lending
-from modules.member_day import today
 from modules.visitor_requests import (
     AcceptSerializer,
     NewVisitorRequestSerializer,
@@ -39,7 +39,7 @@ from modules.visitor_requests import (
 from openinvento.api_errors import ApiError, api_error
 
 from .kits import collection_kits
-from .models import DAY_TOLERANCE, LoanRequest, LoanRequestItem, PeriodInfo
+from .models import LoanRequest, LoanRequestItem, PeriodInfo
 from .serializers import RequestSettingsSerializer, collection_permissions
 
 # Longest period and how far ahead it may start.
@@ -60,7 +60,7 @@ REQUEST_UUID = r"requests/(?P<request_uuid>[0-9a-f-]{36})"
 def load_states(loan_requests):
     """Set ``state`` on the requests and on their items, and return the requests as a list."""
     loan_requests = list(loan_requests)
-    prefetch_related_objects(loan_requests, "items__entry")
+    prefetch_related_objects(loan_requests, "items__entry", "collection__inventory")
     load_kits(item for loan_request in loan_requests for item in loan_request.items.all())
     bookings = lending.booking_states(
         item.booking_reference for loan_request in loan_requests for item in loan_request.items.all()
@@ -69,7 +69,7 @@ def load_states(loan_requests):
     for loan_request in loan_requests:
         states = set()
         for item in loan_request.items.all():
-            item.state = _item_state(loan_request.status, item, bookings)
+            item.state = _item_state(loan_request.status, item, bookings, loan_request.collection.inventory)
             states.add(item.state)
         loan_request.state = RequestState.of_request(states)
     return loan_requests
@@ -83,9 +83,9 @@ def load_kits(items):
         item.kit = kits.get(item.kit_id)
 
 
-def _item_state(status, item, bookings):
+def _item_state(status, item, bookings, inventory):
     if status == LoanRequest.Status.OPEN:
-        return RequestState.EXPIRED if item.is_over() else RequestState.OPEN
+        return RequestState.EXPIRED if item.is_over(inventory) else RequestState.OPEN
     if status == LoanRequest.Status.DECLINED or not item.booking_reference:
         return RequestState.DECLINED
     return RequestState.of_booking(bookings.get(item.booking_reference))
@@ -94,7 +94,8 @@ def _item_state(status, item, bookings):
 def open_requests():
     """Requests that still wait for a decision."""
     return LoanRequest.objects.filter(Exists(LoanRequestItem.objects.filter(
-        request=OuterRef("pk"), ends_on__gte=today() - DAY_TOLERANCE,
+        request=OuterRef("pk"),
+        ends_on__gte=today_of("request__collection__inventory", UNKNOWN_DAY_TOLERANCE),
     )), status=LoanRequest.Status.OPEN)
 
 
@@ -130,10 +131,11 @@ class NewItemSerializer(serializers.ModelSerializer):
         fields = ("quantity", "starts_on", "ends_on")
 
     def validate_starts_on(self, value):
-        first = today()
-        if value < first - DAY_TOLERANCE:
+        inventory = self.context["inventory"]
+        first, leeway = today(inventory), tolerance(inventory)
+        if value < first - leeway:
             raise serializers.ValidationError("The first day can't be in the past.")
-        if value > first + timedelta(days=MAX_DAYS_AHEAD) + DAY_TOLERANCE:
+        if value > first + timedelta(days=MAX_DAYS_AHEAD) + leeway:
             raise serializers.ValidationError(f"The first day can be at most {MAX_DAYS_AHEAD} days ahead.")
         return value
 
@@ -169,7 +171,7 @@ class NewRequestForSeveralSerializer(NewRequestSerializer):
 
 def create_request(collection, entry, data):
     """Save a visitor's request for one entry and return the token of the visitor's private link."""
-    item = NewItemSerializer(data=data)
+    item = NewItemSerializer(data=data, context={"inventory": collection.inventory})
     item.is_valid(raise_exception=True)
     serializer = NewRequestSerializer(data=data)
     serializer.is_valid(raise_exception=True)
@@ -181,7 +183,7 @@ def create_request(collection, entry, data):
 
 def create_request_for_several(collection, data):
     """The same for several entries and kits, each with its own period. The errors name them by their place in ``items``."""
-    serializer = NewRequestForSeveralSerializer(data=data)
+    serializer = NewRequestForSeveralSerializer(data=data, context={"inventory": collection.inventory})
     serializer.is_valid(raise_exception=True)
     fields = serializer.validated_data
     wanted = fields.pop("items")
@@ -269,17 +271,17 @@ def _save_request(collection, fields, items):
     return token
 
 
-def busy_days(entry):
+def busy_days(entry, inventory):
     """The periods in which no piece is free, for the days a visitor can ask for."""
-    return _busy_days(lending.busy_periods, entry)
+    return _busy_days(lending.busy_periods, entry, inventory)
 
 
-def kit_busy_days(kit):
-    return _busy_days(lending.kit_busy_periods, kit)
+def kit_busy_days(kit, inventory):
+    return _busy_days(lending.kit_busy_periods, kit, inventory)
 
 
-def _busy_days(busy_periods, target):
-    first = today()
+def _busy_days(busy_periods, target, inventory):
+    first = today(inventory)
     periods = busy_periods(target, first, first + timedelta(days=MAX_DAYS_AHEAD + MAX_DAYS))
     return [{"starts_on": first, "ends_on": last} for first, last in periods]
 
@@ -390,7 +392,7 @@ def is_bookable(loan_request, item):
     """Whether the entry or kit is still in the collection's inventory, its period not over, and a module there that lends."""
     target = item.entry if item.kit_id is None else item.kit
     in_inventory = target is not None and target.inventory_id == loan_request.collection.inventory_id
-    return in_inventory and not item.is_over() and lending.can_book()
+    return in_inventory and not item.is_over(loan_request.collection.inventory) and lending.can_book()
 
 
 class LoanRequestActions:
