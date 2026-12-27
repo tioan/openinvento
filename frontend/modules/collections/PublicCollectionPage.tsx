@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next"
 import { useParams, useSearchParams } from "react-router"
 
 import FilterFields from "@/components/filtered-list/FilterFields"
-import { filterOptions, filterTexts, kitValues, matchesFilters, readFilters, writeFilters, type Filters } from "@/components/filtered-list/filters"
+import { countWithout, FILTER_PARAMS, filterOptions, filterTexts, kitValues, matchesFilters, readFilters, writeFilters, type Filters } from "@/components/filtered-list/filters"
+import { roomLabels, roomPaths, roomsOf } from "@/components/filtered-list/rooms"
 import { matches, SEARCH_FROM, STEP } from "@/components/filtered-list/search"
 import SearchField from "@/components/filtered-list/SearchField"
 import ShowMore from "@/components/filtered-list/ShowMore"
@@ -13,12 +14,26 @@ import RememberedRequests from "@/components/visitor-requests/RememberedRequests
 import { Button } from "@/components/ui/button"
 import { ApiError, getApiUrl } from "@/utils/api/base"
 
-import { collectionsApi, type PublicCollection, type PublicCollectionEntry, type PublicOffer } from "./api"
+import { collectionsApi, type PublicCollection, type PublicCollectionEntry, type PublicOffer, type ViewMode } from "./api"
 import LoanRequestDialog from "./LoanRequestDialog"
 import PublicEntryCard from "./PublicEntryCard"
+import PublicTable, { type PublicRow } from "./PublicTable"
+import type { Requesting } from "./RequestButton"
+import { readSort, readStatus, shownColumns, sortParam, sortRows, type Sort, type Status } from "./table"
+import ViewToggle from "./ViewToggle"
 import { loanRequestStore } from "./loan-request-store"
 import { allDays, itemNames, requestState } from "./request-items"
 import { EMPTY_DRAFT, MAX_ITEMS, useBusyPeriods, withEntry, withoutEntry } from "./request-draft"
+
+// In the address: the search, the view if it isn't the one the owner chose, and the order and status of the table.
+const SEARCH_PARAM = "q"
+const VIEW_PARAM = "view"
+const SORT_PARAM = "sort"
+const STATUS_PARAM = "status"
+// Rows are cheaper than cards with their photos, so more of them are added at once.
+const ROW_STEP = 100
+
+const readView = (value: string | null): ViewMode | null => value === "cards" || value === "table" ? value : null
 
 /** The entry itself, or the ones of a kit that are on the page. */
 const entriesOf = (offer: PublicOffer, entries: PublicCollectionEntry[]) =>
@@ -38,20 +53,47 @@ function PublicCollectionView({ token }: { token: string }) {
   const [attempt, setAttempt] = useState(0)
   const [draft, setDraft] = useState(EMPTY_DRAFT)
   const [formOpen, setFormOpen] = useState(false)
-  const [search, setSearch] = useState("")
-  // How many cards are on the page. The rest is added as the visitor scrolls.
+  // How many cards and rows are on the page. The rest is added as the visitor scrolls.
   const [shown, setShown] = useState(STEP)
+  const [rowsShown, setRowsShown] = useState(ROW_STEP)
   const [searchParams, setSearchParams] = useSearchParams()
   const chosen = draft.lines.map((line) => line.entry.id)
   const busyPeriods = useBusyPeriods(token, collection?.requests?.period_info === "calendar" ? draft.lines.map((line) => line.entry) : [])
   const entries = collection?.entries ?? []
+  const areas = collection?.areas ?? []
   const offers: PublicOffer[] = [...entries, ...(collection?.kits ?? [])]
-  const valuesOf = (offer: PublicOffer) => kitValues(entriesOf(offer, entries))
-  const filters = readFilters(searchParams, offers.map(valuesOf))
-  const searched = offers.filter((offer) =>
-    matches(search, [offer.name, ...(offer.items ?? []).map((item) => item.name), ...filterTexts(valuesOf(offer))]))
+  const view = readView(searchParams.get(VIEW_PARAM)) ?? collection?.start_view ?? "cards"
+  // Kept here while typing: the address follows too late for a field to take its value from it.
+  const [search, setSearch] = useState(() => searchParams.get(SEARCH_PARAM) ?? "")
+  const sort = readSort(searchParams.get(SORT_PARAM))
+  // Only the table has a control for the status.
+  const status = view === "table" ? readStatus(searchParams.get(STATUS_PARAM)) : null
+  const valuesOf = (offer: PublicOffer) => kitValues(entriesOf(offer, entries).map((entry) => ({ ...entry, rooms: roomsOf(entry.area, areas) })))
+  const filters = readFilters(searchParams, offers.map(valuesOf), areas)
+  // The field above the cards looks at everything, the one in the table at names only.
+  const isSearched = (offer: PublicOffer) => matches(search, [
+    offer.name, ...(offer.items ?? []).map((item) => item.name), ...(view === "cards" ? filterTexts(valuesOf(offer)) : []),
+  ])
+  const searched = offers.filter((offer) => isSearched(offer) && (!status || offer.availability === status))
   const found = searched.filter((offer) => matchesFilters(valuesOf(offer), filters))
-  const options = filterOptions(searched.map(valuesOf), offers.map(valuesOf), filters)
+  const options = filterOptions(searched.map(valuesOf), offers.map(valuesOf), filters, areas)
+  const active = !!search || !!status || FILTER_PARAMS.some((param) => filters[param].length > 0)
+
+  const labels = roomLabels(areas)
+  const paths = roomPaths(areas)
+  function rowOf(offer: PublicOffer): PublicRow {
+    const articles = entriesOf(offer, entries)
+    const inAreas = [...new Set(articles.flatMap(({ area }) => area && paths.has(area) ? [area] : []))]
+    return {
+      id: offer.id,
+      name: offer.name,
+      offer,
+      rooms: inAreas.map((id) => ({ label: labels.get(id) ?? "", path: paths.get(id) ?? "" })).sort((one, other) => one.path.localeCompare(other.path)),
+      tags: [...new Set(articles.flatMap(({ tags }) => tags))].sort((one, other) => one.localeCompare(other)),
+      status: offer.availability,
+    }
+  }
+  const roomOf = (offer: PublicOffer) => rowOf(offer).rooms.map(({ label }) => label).join(", ")
 
   useEffect(() => {
     let active = true
@@ -63,6 +105,13 @@ function PublicCollectionView({ token }: { token: string }) {
     return () => { active = false }
   }, [token, attempt])
 
+  // Back and forward change the address without the field.
+  useEffect(() => {
+    const read = () => setSearch(new URLSearchParams(window.location.search).get(SEARCH_PARAM) ?? "")
+    window.addEventListener("popstate", read)
+    return () => window.removeEventListener("popstate", read)
+  }, [])
+
   const name = collection?.name
   useEffect(() => {
     if (!name) return
@@ -71,11 +120,50 @@ function PublicCollectionView({ token }: { token: string }) {
     return () => { document.title = previous }
   }, [name])
 
-  /** The filters are part of the address. The request that is put together stays. */
-  function changeFilters(next: Filters) {
-    setSearchParams((before) => { writeFilters(before, next, options); return before }, { preventScrollReset: true })
+  /** What is chosen is part of the address. The request that is put together stays. */
+  function changeAddress(change: (params: URLSearchParams) => void, replace = false) {
+    setSearchParams((before) => { change(before); return before }, { preventScrollReset: true, replace })
     setShown(STEP)
+    setRowsShown(ROW_STEP)
   }
+
+  const set = (params: URLSearchParams, name: string, value: string | null) => {
+    if (value) params.set(name, value)
+    else params.delete(name)
+  }
+  // Typing doesn't fill the history.
+  const changeSearch = (value: string) => {
+    setSearch(value)
+    changeAddress((params) => set(params, SEARCH_PARAM, value), true)
+  }
+  const changeFilters = (next: Filters) => changeAddress((params) => writeFilters(params, next, options))
+  const changeView = (next: ViewMode) => changeAddress((params) => set(params, VIEW_PARAM, next === collection?.start_view ? null : next))
+  const changeSort = (next: Sort) => changeAddress((params) => set(params, SORT_PARAM, sortParam(next)))
+  const changeStatus = (next: Status | null) => changeAddress((params) => set(params, STATUS_PARAM, next))
+  const reset = () => {
+    setSearch("")
+    changeAddress((params) => [SEARCH_PARAM, STATUS_PARAM, ...FILTER_PARAMS].forEach((name) => params.delete(name)))
+  }
+
+  const requesting = !collection?.requests ? undefined : (offer: PublicOffer): Requesting => ({
+    collecting: chosen.length > 0,
+    chosen: chosen.includes(offer.id),
+    full: chosen.length >= MAX_ITEMS,
+    onChange: (add) => {
+      setDraft(add ? withEntry(draft, offer) : withoutEntry(draft, offer.id))
+      // The first entry opens the form; more are only chosen on purpose, from there.
+      if (chosen.length === 0) setFormOpen(true)
+    },
+  })
+
+  /** How many the table would show for each status. */
+  function statusCounts() {
+    const fitting = offers.filter((offer) => isSearched(offer) && matchesFilters(valuesOf(offer), filters))
+    const count = (wanted: Status) => fitting.filter((offer) => offer.availability === wanted).length
+    return { available: count("available"), lent_out: count("lent_out") }
+  }
+
+  const rows = view === "table" ? sortRows(found.map(rowOf), sort, i18n.language) : []
 
   function discard() {
     setDraft(EMPTY_DRAFT)
@@ -116,31 +204,52 @@ function PublicCollectionView({ token }: { token: string }) {
             <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.public.empty")}</p>
           ) : (
             <>
-              {(search || offers.length >= SEARCH_FROM) && (
-                <SearchField label={t("collections.public.search")} value={search} count={found.length} onChange={(value) => { setSearch(value); setShown(STEP) }} />
-              )}
-              <FilterFields options={options} filters={filters} count={search.trim() ? null : found.length} onChange={changeFilters} />
-              <ul className="grid grid-cols-2 gap-4 empty:hidden sm:grid-cols-3 lg:grid-cols-4">
-                {found.slice(0, shown).map((entry) => (
-                  <PublicEntryCard
-                    key={entry.id}
-                    entry={entry}
-                    entries={entriesOf(entry, entries)}
-                    offers={collection.offers}
-                    requesting={!collection.requests ? undefined : {
-                      collecting: chosen.length > 0,
-                      chosen: chosen.includes(entry.id),
-                      full: chosen.length >= MAX_ITEMS,
-                      onChange: (add) => {
-                        setDraft(add ? withEntry(draft, entry) : withoutEntry(draft, entry.id))
-                        // The first entry opens the form; more are only chosen on purpose, from there.
-                        if (chosen.length === 0) setFormOpen(true)
-                      },
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {view === "cards" && (search || offers.length >= SEARCH_FROM) ? (
+                  <div className="min-w-0 flex-1"><SearchField label={t("collections.public.search")} value={search} count={found.length} onChange={changeSearch} /></div>
+                ) : (
+                  <p className="text-sm text-muted-foreground" role="status">{view === "table" && active && t("filteredList.found", { count: found.length })}</p>
+                )}
+                <ViewToggle value={view} label={t("collections.public.view")} onChange={changeView} />
+              </div>
+              <FilterFields
+                options={options} filters={filters} count={view === "table" || search.trim() ? null : found.length} onChange={changeFilters}
+                roomTotal={countWithout(searched.map(valuesOf), filters, "room")}
+                // The table has the tags and the reset button below its headings.
+                hide={view === "table" ? ["tag"] : []} reset={view === "cards"}
+              />
+              {view === "table" ? (
+                <>
+                  <PublicTable
+                    rows={rows.slice(0, rowsShown)} columns={shownColumns(offers.map(rowOf))} sort={sort} onSort={changeSort}
+                    offers={collection.offers} requesting={requesting}
+                    filters={{
+                      name: search, onName: changeSearch,
+                      rooms: options.room, chosenRooms: filters.room, onRooms: (room) => changeFilters({ ...filters, room }),
+                      tags: options.tag, chosenTags: filters.tag, onTags: (tag) => changeFilters({ ...filters, tag }),
+                      status, statusCounts: statusCounts(), onStatus: changeStatus,
+                      active, onReset: reset,
                     }}
                   />
-                ))}
-              </ul>
-              {found.length > shown && <ShowMore key={shown} onMore={() => setShown(shown + STEP)} />}
+                  {rows.length > rowsShown && <ShowMore key={rowsShown} onMore={() => setRowsShown(rowsShown + ROW_STEP)} />}
+                </>
+              ) : (
+                <>
+                  <ul className="grid grid-cols-2 gap-4 empty:hidden sm:grid-cols-3 lg:grid-cols-4">
+                    {found.slice(0, shown).map((entry) => (
+                      <PublicEntryCard
+                        key={entry.id}
+                        entry={entry}
+                        entries={entriesOf(entry, entries)}
+                        offers={collection.offers}
+                        room={roomOf(entry)}
+                        requesting={requesting?.(entry)}
+                      />
+                    ))}
+                  </ul>
+                  {found.length > shown && <ShowMore key={shown} onMore={() => setShown(shown + STEP)} />}
+                </>
+              )}
             </>
           )}
           {collection.requests && chosen.length > 0 && !formOpen && (

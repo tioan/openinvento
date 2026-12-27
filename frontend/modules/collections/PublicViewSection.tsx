@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch"
 
 import { collectionsApi, publicCollectionUrl, type CollectionDetail } from "./api"
 import RequestSettingsFields from "./RequestSettingsFields"
+import ViewToggle from "./ViewToggle"
 
 type PublicViewSectionProps = {
   collection: CollectionDetail
@@ -61,6 +62,18 @@ export default function PublicViewSection({ collection, busy, run }: PublicViewS
       <p className="text-muted-foreground">{t(`collections.public.${showsTakenDays ? "loanHintDays" : "loanHint"}`)}</p>
       {collection.request_settings.can_show_offers && <p className="text-muted-foreground">{t("collections.offers.nameHint")}</p>}
       {link && <PublicLink link={link} busy={busy} onReplace={isOwner ? () => void replaceLink() : undefined} />}
+      {isOwner && collection.is_public && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="block font-medium">{t("collections.public.startView")}</span>
+            <span className="block text-muted-foreground">{t("collections.public.startViewHint")}</span>
+          </div>
+          <ViewToggle
+            value={collection.start_view} label={t("collections.public.startView")} disabled={busy}
+            onChange={(view) => { if (view !== collection.start_view) void run(() => collectionsApi.updateStartView(collection.uuid, view), "collections.errors.public") }}
+          />
+        </div>
+      )}
       {isOwner && collection.is_public && <RequestSettingsFields collection={collection} busy={busy} run={run} />}
       {collection.is_public && collection.filter_settings && (
         <div className="border-t pt-4">

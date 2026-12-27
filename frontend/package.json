@@ -11,6 +11,7 @@
     "i18n:check": "node scripts/check-translations.js",
     "i18n:test": "node --test scripts/check-translations.test.js",
     "areas:test": "node --test scripts/areas.test.js",
+    "rooms:test": "node --test scripts/public-rooms.test.js",
     "preview": "vite preview",
     "license:check": "node scripts/check-licenses.js",
     "license:generate": "node scripts/generate-license-file.js"

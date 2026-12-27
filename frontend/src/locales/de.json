@@ -801,7 +801,7 @@
       "title": "Öffentliche Ansicht",
       "badge": "Öffentlich",
       "enable": "Über einen öffentlichen Link teilen",
-      "enableHint": "Alle mit dem Link sehen Name, Beschreibung und Titelbild sowie Name und Foto jedes Eintrags. Von den weiteren Fotos nur die, die Mitglieder öffentlich gemacht haben. Orte werden nie gezeigt, andere Angaben nur, wenn du sie freigibst.",
+      "enableHint": "Alle mit dem Link sehen Name, Beschreibung und Titelbild sowie Name und Foto jedes Eintrags. Von den weiteren Fotos nur die, die Mitglieder öffentlich gemacht haben. Bereiche (als Räume) und andere Angaben nur, wenn du sie freigibst; Regale und Kisten werden nie gezeigt.",
       "memberHint": "Diese Kollektion ist öffentlich. Alle mit dem Link sehen Name, Beschreibung und Titelbild sowie Name und Foto jedes Eintrags. Von den weiteren Fotos nur die, die Mitglieder öffentlich gemacht haben.",
       "confirmTitle": "Diese Kollektion öffentlich machen?",
       "confirmText": "Alle mit dem Link sehen ohne Anmeldung Name, Beschreibung und Titelbild sowie Name und Foto jedes Eintrags. Von den weiteren Fotos nur die, die Mitglieder öffentlich gemacht haben. Einzelne Einträge kannst du in der öffentlichen Ansicht ausblenden.",
@@ -821,7 +821,12 @@
       "lentOut": "Ausgeliehen",
       "loanHint": "Ist das Modul „Ausleihen“ eingeschaltet, sehen Besucher auch, ob ein Eintrag verfügbar oder ausgeliehen ist, aber nicht, wer ihn hat oder bis wann.",
       "loanHintDays": "Besucher sehen auch, ob ein Eintrag verfügbar oder ausgeliehen ist, und können herausfinden, an welchen Tagen er belegt ist, aber nicht, wer ihn hat.",
-      "search": "Diese Kollektion durchsuchen"
+      "search": "Diese Kollektion durchsuchen",
+      "view": "Ansicht",
+      "cards": "Karten",
+      "table": "Tabelle",
+      "startView": "Startansicht",
+      "startViewHint": "So zeigt die öffentliche Seite die Sammlung zuerst. Besucher können umschalten."
     },
     "requests": {
       "title": "Ausleih-Anfragen",
@@ -970,9 +975,21 @@
       "nameHint": "Ist die Verkaufsseite öffentlich und etwas aus dieser Kollektion zu verkaufen, können Besucher dort auch den Namen der Kollektion lesen."
     },
     "filters": {
-      "hint": "Alle mit dem Link sehen die Namen, die du hier auswählst, und zu welchen Einträgen sie gehören. Benennst du später etwas um, ist der neue Name öffentlich. Neue Kategorien und Tags bleiben privat, bis du sie auswählst.",
+      "hint": "Alle mit dem Link sehen die Namen, die du hier auswählst, und zu welchen Einträgen sie gehören. Benennst du später etwas um, ist der neue Name öffentlich. Neue Bereiche, Kategorien und Tags bleiben privat, bis du sie auswählst.",
       "manufacturerHint_one": "{{count}} Hersteller in den Einträgen, die Besucher sehen",
       "manufacturerHint_other": "{{count}} Hersteller in den Einträgen, die Besucher sehen"
+    },
+    "table": {
+      "name": "Name",
+      "status": "Status",
+      "request": "Anfrage",
+      "filterName": "Nach Name filtern",
+      "filterAndSort": "Filtern und sortieren",
+      "sortBy": "Sortieren nach",
+      "defaultOrder": "Standardreihenfolge",
+      "ascending": "{{column}}, aufsteigend",
+      "descending": "{{column}}, absteigend",
+      "nothing": "Nichts passt zu diesen Filtern."
     }
   },
   "filteredList": {
@@ -986,7 +1003,7 @@
     "remove": "Filter {{name}} entfernen",
     "reset": "Filter zurücksetzen",
     "title": "Filter für Besucher",
-    "rangeHint": "Für einen Bereich den ersten anklicken, dann den letzten mit Umschalt.",
+    "rangeHint": "Für mehrere hintereinander den ersten anklicken, dann den letzten mit Umschalt.",
     "types": "Produktarten (Kategorien)",
     "selectAll": "Alle",
     "selectNone": "Keine",
@@ -997,7 +1014,10 @@
     "found_other": "{{count}} Treffer",
     "showMore": "Mehr anzeigen",
     "openPhotos_one": "Foto von {{name}} öffnen",
-    "openPhotos_other": "{{count}} Fotos von {{name}} öffnen"
+    "openPhotos_other": "{{count}} Fotos von {{name}} öffnen",
+    "room": "Raum",
+    "areas": "Bereiche",
+    "areasHint": "Besucher lesen „Raum“. Ein Bereich schließt die Bereiche darin ein."
   },
   "publicLink": {
     "link": "Öffentlicher Link",
@@ -1271,7 +1291,7 @@
     "public": {
       "title": "Öffentliche Verkaufsseite",
       "enable": "Angebote über einen öffentlichen Link teilen",
-      "enableHint": "Alle mit dem Link sehen Name, Foto, Preis, Text und Stückzahl der Angebote und ob etwas reserviert oder verliehen ist. Was du behältst und Orte werden nie gezeigt, andere Angaben nur, wenn du sie als Filter freigibst.",
+      "enableHint": "Alle mit dem Link sehen Name, Foto, Preis, Text und Stückzahl der Angebote und ob etwas reserviert oder verliehen ist. Was du behältst, Regale und Kisten werden nie gezeigt; Bereiche (als Räume) und andere Angaben nur, wenn du sie als Filter freigibst.",
       "memberHint": "Die Verkaufsseite ist öffentlich. Alle mit dem Link sehen, was zu verkaufen ist.",
       "firstHint": "Wer die Seite öffentlich macht, wird ihr Besitzer.",
       "confirmTitle": "Die Verkaufsseite öffentlich machen?",
@@ -1411,7 +1431,7 @@
     },
     "search": "Angebote durchsuchen",
     "filters": {
-      "hint": "Alle mit dem Link sehen die Namen, die du hier auswählst, und zu welchen Angeboten sie gehören. Benennst du später etwas um, ist der neue Name öffentlich. Neue Kategorien und Tags bleiben privat, bis du sie auswählst.",
+      "hint": "Alle mit dem Link sehen die Namen, die du hier auswählst, und zu welchen Angeboten sie gehören. Benennst du später etwas um, ist der neue Name öffentlich. Neue Bereiche, Kategorien und Tags bleiben privat, bis du sie auswählst.",
       "manufacturerHint_one": "{{count}} Hersteller in den Angeboten",
       "manufacturerHint_other": "{{count}} Hersteller in den Angeboten"
     },

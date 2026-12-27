@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { CheckIcon, CircleCheckIcon, ClockIcon, ImageIcon, PackageOpenIcon, PlusIcon } from "lucide-react"
+import { CheckIcon, CircleCheckIcon, ClockIcon, DoorOpenIcon, ImageIcon, PackageOpenIcon, PlusIcon } from "lucide-react"
 
 import CardPhotos from "@/components/filtered-list/CardPhotos"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,8 @@ type PublicOfferCardProps = {
   item: PublicArticle | PublicKit
   sales: PublicSales
   keepPhotos: boolean
+  // Where it is, as far as the owner released it.
+  room: string
   // A link to another card was clicked. The card may not be there yet.
   onLink: (id: string) => void
   onOpenPhotos: () => void
@@ -28,7 +30,7 @@ type PublicOfferCardProps = {
 }
 
 /** One article or kit on the public sales page. A kit and its articles link to each other. */
-export default function PublicOfferCard({ item, sales, keepPhotos, onLink, onOpenPhotos, requesting }: PublicOfferCardProps) {
+export default function PublicOfferCard({ item, sales, keepPhotos, room, onLink, onOpenPhotos, requesting }: PublicOfferCardProps) {
   const { t, i18n } = useTranslation()
   const kit = "items" in item ? item : null
   const article = "items" in item ? null : item
@@ -49,6 +51,7 @@ export default function PublicOfferCard({ item, sales, keepPhotos, onLink, onOpe
           <StateIcon className="size-4 shrink-0" />{t(`sales.public.state.${item.state}`)}
           {" · "}{t(kit ? "sales.public.kitCount" : "sales.public.pieces", { count: item.pieces })}
         </p>
+        {room && <p className="flex items-center gap-1.5 text-muted-foreground"><DoorOpenIcon className="size-4 shrink-0" />{room}</p>}
         {item.note && <p className="whitespace-pre-line break-words">{item.note}</p>}
         {article && article.kits.length > 0 && (
           <p className="break-words text-muted-foreground">

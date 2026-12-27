@@ -801,7 +801,7 @@
       "title": "Public view",
       "badge": "Public",
       "enable": "Share through a public link",
-      "enableHint": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry. Of the further photos, only the ones that members made public. Locations are never shown, and other details only if you release them.",
+      "enableHint": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry. Of the further photos, only the ones that members made public. Areas (as rooms) and other details only if you release them; shelves and boxes are never shown.",
       "memberHint": "This collection is public. Anyone with the link sees its name, description and cover image, and the name and photo of each entry. Of the further photos, only the ones that members made public.",
       "confirmTitle": "Make this collection public?",
       "confirmText": "Anyone with the link sees the name, description and cover image, and the name and photo of each entry, without signing in. Of the further photos, only the ones that members made public. You can hide single entries from the public view.",
@@ -821,7 +821,12 @@
       "lentOut": "Lent out",
       "loanHint": "If the loans module is on, visitors also see whether an entry is available or lent out, but not who has it or until when.",
       "loanHintDays": "Visitors also see whether an entry is available or lent out, and can find out on which days it is taken, but not who has it.",
-      "search": "Search this collection"
+      "search": "Search this collection",
+      "view": "View",
+      "cards": "Cards",
+      "table": "Table",
+      "startView": "Start view",
+      "startViewHint": "How the public page shows the collection at first. Visitors can switch."
     },
     "requests": {
       "title": "Loan requests",
@@ -970,9 +975,21 @@
       "nameHint": "If the sales page is public and something in this collection is for sale, visitors can also read the name of the collection there."
     },
     "filters": {
-      "hint": "Everyone with the link sees the names you choose here, and which entries have them. If you rename one later, the new name is public. New categories and tags stay private until you choose them.",
+      "hint": "Everyone with the link sees the names you choose here, and which entries have them. If you rename one later, the new name is public. New areas, categories and tags stay private until you choose them.",
       "manufacturerHint_one": "{{count}} manufacturer in the entries visitors see",
       "manufacturerHint_other": "{{count}} manufacturers in the entries visitors see"
+    },
+    "table": {
+      "name": "Name",
+      "status": "Status",
+      "request": "Request",
+      "filterName": "Filter by name",
+      "filterAndSort": "Filter and sort",
+      "sortBy": "Sort by",
+      "defaultOrder": "Default order",
+      "ascending": "{{column}}, ascending",
+      "descending": "{{column}}, descending",
+      "nothing": "Nothing matches these filters."
     }
   },
   "filteredList": {
@@ -997,7 +1014,10 @@
     "found_other": "{{count}} found",
     "showMore": "Show more",
     "openPhotos_one": "Open the photo of {{name}}",
-    "openPhotos_other": "Open {{count}} photos of {{name}}"
+    "openPhotos_other": "Open {{count}} photos of {{name}}",
+    "room": "Room",
+    "areas": "Areas",
+    "areasHint": "Visitors read “room”. An area includes the areas inside it."
   },
   "publicLink": {
     "link": "Public link",
@@ -1271,7 +1291,7 @@
     "public": {
       "title": "Public sales page",
       "enable": "Share what is for sale through a public link",
-      "enableHint": "Anyone with the link sees the name, photo, price, text and number of pieces of what is for sale, and whether it is reserved or lent out. The stock you keep and locations are never shown, other details only if you release them as filters.",
+      "enableHint": "Anyone with the link sees the name, photo, price, text and number of pieces of what is for sale, and whether it is reserved or lent out. The stock you keep, shelves and boxes are never shown; areas (as rooms) and other details only if you release them as filters.",
       "memberHint": "The sales page is public. Anyone with the link sees what is for sale.",
       "firstHint": "Whoever makes the page public becomes its owner.",
       "confirmTitle": "Make the sales page public?",
@@ -1411,7 +1431,7 @@
     },
     "search": "Search what is for sale",
     "filters": {
-      "hint": "Everyone with the link sees the names you choose here, and which offers have them. If you rename one later, the new name is public. New categories and tags stay private until you choose them.",
+      "hint": "Everyone with the link sees the names you choose here, and which offers have them. If you rename one later, the new name is public. New areas, categories and tags stay private until you choose them.",
       "manufacturerHint_one": "{{count}} manufacturer in the offers",
       "manufacturerHint_other": "{{count}} manufacturers in the offers"
     },

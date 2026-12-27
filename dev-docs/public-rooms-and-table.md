@@ -46,6 +46,9 @@ released. A part inside a rack is shown in the rack's room.
 A released area inside a released one: an entry below both belongs to the inner
 one, and the outer one includes it.
 
+The cards of both pages show the room of an entry or offer; a kit shows those of
+its articles.
+
 ## 3. API
 
 Public answers (`GET /api/collections/public/<token>/`,
@@ -149,9 +152,10 @@ ignore `status`.
 
 ### Phones
 
-Below 640 px there is no table but a compact list: name, rooms and tags below it,
-status and request button. A "Filter and sort" button opens the same filters and
-a choice of the order.
+Below 768 px, where the app switches to its phone layout, there is no table but a
+compact list: name, rooms and tags below it, status and request button. The name
+field stays above the list; a "Filter and sort" button opens the rooms, tags and
+status filters, a choice of the order and the reset button.
 
 ## 6. Other requirements
 

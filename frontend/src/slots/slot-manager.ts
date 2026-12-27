@@ -178,6 +178,8 @@ export interface PublicOfferProps {
   /** What all offers on the page have in common, and this offer, as the module's backend sent them. */
   page: unknown
   offer: unknown
+  // Asks for a single line, for a table. A component that doesn't know it shows what it always shows.
+  compact?: boolean
 }
 
 export type PublicOfferView = { module: string; component: ComponentType<PublicOfferProps> }
