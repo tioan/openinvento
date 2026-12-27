@@ -3831,7 +3831,8 @@
     "openPhotos_other": "Ouvrir {{count}} photos de {{name}}",
     "room": "Pièce",
     "areas": "Zones",
-    "areasHint": "Les visiteurs lisent « pièce ». Une zone inclut les zones qu’elle contient."
+    "areasHint": "Les visiteurs lisent « pièce » et ne voient que les zones cochées. Ce qui se trouve dans une zone non cochée compte pour la zone cochée la plus proche au-dessus.",
+    "subtreeHint": "Un clic avec Maj sur une zone coche toutes celles qu’elle contient."
   },
   "history": {
     "all": "Toutes les modifications",

@@ -141,3 +141,33 @@ test("a column without any value isn't shown", () => {
   assert.deepEqual(table.shownColumns(ROWS()), ["name", "room", "tags", "status"]);
   assert.deepEqual(table.shownColumns([row("Axe")]), ["name"]);
 });
+
+// The boxes of the area release list, in tree order.
+const BOXES = [
+  { uuid: "house", depth: 0 },
+  { uuid: "cellar", depth: 1 },
+  { uuid: "shelf-room", depth: 2 },
+  { uuid: "kitchen", depth: 1 },
+  { uuid: "barn", depth: 0 },
+];
+const ticked = (chosen) => [...chosen].sort();
+
+test("a click ticks only the clicked box, Shift gives the range since the last click", () => {
+  assert.deepEqual(filtering.tick(BOXES, [], 0, true, false, null), ["house"]);
+  assert.deepEqual(filtering.tick(BOXES, ["house", "barn"], 4, false, false, 0), ["house"]);
+  assert.deepEqual(ticked(filtering.tick(BOXES, ["cellar"], 4, true, true, 1)), ["barn", "cellar", "kitchen", "shelf-room"]);
+});
+
+test("Shift on an area ticks everything below it, not the area, and takes it back again", () => {
+  const below = filtering.tick(BOXES, ["barn"], 0, true, true, 4);
+  assert.deepEqual(ticked(below), ["barn", "cellar", "kitchen", "shelf-room"]);
+  assert.deepEqual(filtering.tick(BOXES, below, 0, true, true, 0), ["barn"]);
+  // Partly ticked: all of them. A ticked area stays ticked.
+  assert.deepEqual(ticked(filtering.tick(BOXES, ["house", "kitchen"], 0, false, true, null)), ["cellar", "house", "kitchen", "shelf-room"]);
+  assert.deepEqual(filtering.tick(BOXES, [], 1, true, true, null), ["shelf-room"]);
+});
+
+test("without areas below, Shift is the range, also in a list that is no tree", () => {
+  assert.deepEqual(ticked(filtering.tick(BOXES, [], 4, true, true, 3)), ["barn", "kitchen"]);
+  assert.deepEqual(ticked(filtering.tick([{ uuid: "a" }, { uuid: "b" }, { uuid: "c" }], [], 2, true, true, 0)), ["a", "b", "c"]);
+});
