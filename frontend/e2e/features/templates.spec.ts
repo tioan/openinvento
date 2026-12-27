@@ -74,7 +74,7 @@ test('an article becomes a template, and new articles start with it', async ({ p
   await look(page, 'template-article-buttons')
   await expectFitsOnBoth(page)
 
-  await button(page, 'templates.moreCopying').click()
+  await button(page, 'articles.page.moreActions').click()
   await look(page, 'template-article-menu')
   await page.getByRole('menuitem', { name: t('templates.saveAs') }).click()
   await expect(nameField(page).last()).toHaveValue(`Drill ${suffix}`)
