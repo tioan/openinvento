@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import SwitchField from "@/components/visitor-requests/SwitchField"
 import { getCategoryLabel } from "@/utils/i18n-labels"
 
-import type { AreaChoice, FilterChoice, FilterChoices, ReleasedFilters } from "./filters"
+import { tick, type AreaChoice, type FilterChoice, type FilterChoices, type ReleasedFilters } from "./filters"
 
 type ChoiceListProps = {
   title: string
@@ -24,26 +24,29 @@ function depths(areas: AreaChoice[]) {
   return depth
 }
 
-/** Names with a checkbox. Shift and a click gives everything since the last click the same state. */
+/** Names with a checkbox. For what Shift and a click does, see tick(). */
 function ChoiceList({ title, hint, choices, chosen, disabled, onChange }: ChoiceListProps) {
   const { t } = useTranslation()
   const last = useRef<number | null>(null)
 
   function change(index: number, event: ChangeEvent<HTMLInputElement>) {
     // React reports the click of a checkbox as its change.
-    const extend = (event.nativeEvent as MouseEvent).shiftKey && last.current !== null
-    const from = extend ? last.current! : index
-    const range = choices.slice(Math.min(from, index), Math.max(from, index) + 1).map(({ uuid }) => uuid)
+    const shift = (event.nativeEvent as MouseEvent).shiftKey
+    const from = last.current
     last.current = index
-    const others = chosen.filter((uuid) => !range.includes(uuid))
-    onChange(event.target.checked ? [...others, ...range] : others)
+    onChange(tick(choices, chosen, index, event.target.checked, shift, from))
   }
 
   if (choices.length === 0) return null
   return (
     <fieldset className="grid min-w-0 gap-2" disabled={disabled}>
       <legend className="mb-1.5 font-medium">{title}</legend>
-      {hint && <p className="text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p className="text-muted-foreground">
+          {hint}
+          {choices.some(({ depth }) => depth) && <span className="pointer-coarse:hidden"> {t("filteredList.subtreeHint")}</span>}
+        </p>
+      )}
       <div className={`grid max-h-64 gap-x-4 gap-y-1 overflow-y-auto rounded-lg border p-2 ${choices.some(({ depth }) => depth !== undefined) ? "" : "sm:grid-cols-2"}`}>
         {choices.map(({ uuid, label, count, depth }, index) => (
           // Otherwise, Shift and a click would select the text.

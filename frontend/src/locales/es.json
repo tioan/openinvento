@@ -3831,7 +3831,8 @@
     "openPhotos_other": "Abrir {{count}} fotos de {{name}}",
     "room": "Sala",
     "areas": "Áreas",
-    "areasHint": "Los visitantes leen «sala». Un área incluye las áreas que contiene."
+    "areasHint": "Los visitantes leen «sala» y solo ven las áreas marcadas. Lo que está en un área sin marcar cuenta para la marcada más cercana por encima.",
+    "subtreeHint": "Un clic con Mayús en un área marca todas las que están dentro."
   },
   "history": {
     "all": "Todos los cambios",

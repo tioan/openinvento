@@ -17,6 +17,27 @@ export type AreaChoice = FilterChoice & { parent: string | null }
 /** What the owner of a public page can release. */
 export type FilterChoices = { manufacturers: number; categories: FilterChoice[]; tags: FilterChoice[]; areas: AreaChoice[] }
 
+/**
+ * The choice after a click on the box at index of a list of checkboxes. depth: only in a tree, listed depth first.
+ * Shift on a box with others below it ticks those, not the box itself, or takes them back if they all are ticked.
+ * Shift elsewhere gives everything since the last click the state of the box.
+ */
+export function tick(choices: { uuid: string; depth?: number }[], chosen: string[], index: number, checked: boolean, shift: boolean, last: number | null): string[] {
+  const depth = choices[index].depth ?? 0
+  const next = choices.findIndex((choice, at) => at > index && (choice.depth ?? 0) <= depth)
+  const below = choices.slice(index + 1, next < 0 ? choices.length : next).map(({ uuid }) => uuid)
+  let range = [choices[index].uuid]
+  let state = checked
+  if (shift && below.length > 0) {
+    range = below
+    state = !below.every((uuid) => chosen.includes(uuid))
+  } else if (shift && last !== null) {
+    range = choices.slice(Math.min(last, index), Math.max(last, index) + 1).map(({ uuid }) => uuid)
+  }
+  const others = chosen.filter((uuid) => !range.includes(uuid))
+  return state ? [...others, ...range] : others
+}
+
 /** The filters by a value of the article. A list without rooms has only these. */
 export const VALUE_PARAMS = ["manufacturer", "type", "tag"] as const
 /** In the address of a page. Each can be there several times. */

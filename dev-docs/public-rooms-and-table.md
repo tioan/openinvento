@@ -21,7 +21,11 @@ areas inside areas. With flat areas everything works too, there is just no tree.
 The owner releases areas one by one, next to the categories and tags in the
 filter settings. The logic is shared by both pages.
 
-- Nothing is released at first, and a new area stays private.
+- Nothing is released at first, and a new area stays private. Only a ticked area
+  is released, never the areas inside it with it, and the hint says so.
+- Shift and a click on an area with areas below it ticks all of them, not the
+  area itself; if they all are ticked, it takes them back. Elsewhere in a list,
+  Shift and a click gives everything since the last click the same state.
 - The settings show the areas as a tree. Each has the number of entries (or
   offers) below it, at any depth.
   - A collection lists the areas with something in it, and the released ones, so
