@@ -57,6 +57,10 @@ class AssignLabelSerializer(serializers.Serializer):
     entry = serializers.UUIDField()
 
 
+class UnassignLabelSerializer(serializers.Serializer):
+    entry = serializers.UUIDField(required=False)
+
+
 class LabelBatchAPIView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     def get_batches(self):
         return LabelBatch.objects.filter(inventory__in=self.get_accessible_inventories()).select_related(
@@ -149,7 +153,10 @@ class LabelBatchSheetView(LabelBatchAPIView):
 
 
 class AssignLabelView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
-    """Give an entry a free code: {"entry": <uuid>}. The answer is a match as CodeLookupView gives it."""
+    """Give an entry a free code: {"entry": <uuid>}. The answer is a match as CodeLookupView gives it.
+
+    The same once more changes nothing, because the first answer may have got lost.
+    """
     api_key_scope = "write"
     required_action = "edit"
 
@@ -164,16 +171,27 @@ class AssignLabelView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
             entry = entries.filter(pk=serializer.validated_data["entry"]).first()
             if entry is None:
                 raise invalid_parameter("entry")
-            assign_label(label, self.require_role(entry))
+            self.require_role(entry)
+            if label.entry_id != entry.pk:
+                assign_label(label, entry)
         return Response(CodeLookupView.serialize_match(entry, "label_code"))
 
 
 class UnassignLabelView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
-    """Take a code from a batch off its entry. It can be assigned again then."""
+    """Take a code from a batch off its entry. It can be assigned again then.
+
+    With {"entry": <uuid>} only off this one: somebody can have put the label on something else in the meantime.
+    """
     api_key_scope = "write"
     required_action = "edit"
 
     def post(self, request, code):
+        serializer = UnassignLabelSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        expected = serializer.validated_data.get("entry")
         with entry_changes_by(request.user), transaction.atomic():
-            unassign_label(self.require_role(find_label(code, self.get_accessible_inventories())))
+            label = self.require_role(find_label(code, self.get_accessible_inventories()))
+            if expected and label.entry_id not in (None, expected):
+                raise api_error(ApiError.LABEL_ALREADY_USED)
+            unassign_label(label)
         return Response(status=204)

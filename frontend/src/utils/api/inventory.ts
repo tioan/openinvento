@@ -751,8 +751,9 @@ export const inventoryApi = {
   // For labels that were printed in advance. A new entry takes its label with label_code_input instead.
   assignLabel: (labelCode: string, entry: string) =>
     postData<CodeLookupMatch>(`/api/codes/labels/${encodeURIComponent(labelCode)}/assign/`, { entry }),
-  unassignLabel: (labelCode: string) =>
-    postData<void>(`/api/codes/labels/${encodeURIComponent(labelCode)}/unassign/`, {}),
+  /** Only off this entry: somebody can have put the label on something else in the meantime. */
+  unassignLabel: (labelCode: string, entry: string) =>
+    postData<void>(`/api/codes/labels/${encodeURIComponent(labelCode)}/unassign/`, { entry }),
   magicImport: (inventory: string, image: File, provider: string | null) => {
     const payload = new FormData()
     payload.append("inventory", inventory)

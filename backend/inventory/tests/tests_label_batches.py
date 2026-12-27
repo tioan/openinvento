@@ -93,8 +93,8 @@ class LabelBatchTestCase(TestCase):
         entry = entry or self.kitchen
         return self.send("post", f"codes/labels/{code}/assign/", {"entry": str(entry.pk)}, client)
 
-    def unassign(self, code=FREE, client=None):
-        return self.send("post", f"codes/labels/{code}/unassign/", client=client)
+    def unassign(self, code=FREE, client=None, **data):
+        return self.send("post", f"codes/labels/{code}/unassign/", data, client)
 
     def lookup(self, client=None, **data):
         return self.send("post", "codes/lookup/", data, client)
@@ -443,11 +443,17 @@ class AssignTests(LabelBatchTestCase):
     def test_a_code_goes_to_one_entry_and_an_entry_has_one_code(self):
         self.assign()
         self.assert_error(self.assign(entry=self.entry("Garage", self.home)), 409, "label_already_used")
-        self.assert_error(self.assign(), 409, "label_already_used")
         Label.objects.create(batch=self.batch, code=TAKEN)
         self.assert_error(self.assign(TAKEN), 409, "entry_has_label")
         self.assert_free(TAKEN)
         self.assertEqual(Label.objects.get(entry=self.kitchen).code, FREE)
+
+    def test_the_same_again_is_fine_because_an_answer_can_get_lost(self):
+        self.assign()
+        assigned_at = Label.objects.get().assigned_at
+        self.assertEqual(self.assign().json()["uuid"], str(self.kitchen.pk))
+        self.assertEqual(Label.objects.get().assigned_at, assigned_at)
+        self.assertEqual([kind for kind, _ in self.changes(self.kitchen)].count("entry_updated"), 1)
 
     def test_a_code_of_a_first_print_is_used_too(self):
         Label.objects.create(entry=self.kitchen, code=TAKEN)
@@ -537,6 +543,17 @@ class UnassignTests(LabelBatchTestCase):
 
     def test_one_that_is_free_stays_free(self):
         self.assertEqual(self.unassign().status_code, 204)
+        self.assert_free()
+
+    def test_only_off_the_entry_that_was_meant(self):
+        garage = self.entry("Garage", self.home)
+        self.assign(entry=garage)
+        self.assert_error(self.unassign(entry=str(self.kitchen.pk)), 409, "label_already_used")
+        self.assertEqual(Label.objects.get().entry, garage)
+        self.assertEqual(self.unassign(entry="x").status_code, 400)
+        self.assertEqual(self.unassign(entry=str(garage.pk)).status_code, 204)
+        # Once more, because the answer can have got lost.
+        self.assertEqual(self.unassign(entry=str(garage.pk)).status_code, 204)
         self.assert_free()
 
     def test_only_codes_from_a_batch(self):

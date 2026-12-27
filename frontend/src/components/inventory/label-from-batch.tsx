@@ -31,7 +31,7 @@ export function LabelFromBatch({ entry, onDetached }: {
     setDetaching(true)
     setError("")
     try {
-      await inventoryApi.unassignLabel(of)
+      await inventoryApi.unassignLabel(of, entry.uuid)
       onDetached({ label_code: null, label_from_batch: false })
       labelChange.announce(entry.uuid)
     } catch (reason) {
