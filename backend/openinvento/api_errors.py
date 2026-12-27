@@ -83,6 +83,14 @@ class ApiError(Enum):
     LABEL_NOT_PRINTABLE = (400, "The label cannot be printed.")
     LABEL_NAME_UNPRINTABLE = (400, "The label font cannot print some characters of the name.")
 
+    # Labels that are printed in advance
+    LABEL_UNASSIGNED = (404, "This label isn't assigned to anything yet.")
+    LABEL_ALREADY_USED = (409, "This label belongs to an entry already.")
+    ENTRY_HAS_LABEL = (409, "This entry has a label already.")
+    LABEL_NOT_FROM_BATCH = (409, "Only labels that were printed in advance can be detached.")
+    LABEL_BATCH_ELSEWHERE = (409, "This label was printed for another inventory.")
+    TOO_MANY_LABELS = (400, "This inventory would have too many labels that aren't assigned.")
+
     # API keys
     INVALID_API_KEY_SCOPE = (400, "The scope must be one of: read, write, admin.")
     API_KEY_SCOPE_INSUFFICIENT = (403, "The scope of this API key does not allow the request.")

@@ -12,7 +12,7 @@ from django.core.validators import (
     URLValidator,
 )
 from django.db import models, transaction
-from django.db.models.signals import post_delete
+from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
 from django.utils.text import slugify
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -397,18 +397,58 @@ class InventoryEntry(models.Model):
         return self.name
 
 
+class LabelBatch(models.Model):
+    """Label codes that were printed before they belong to an entry (inventory/label_batches.py)."""
+    uuid = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
+    inventory = models.ForeignKey(Inventory, on_delete=models.CASCADE, related_name="label_batches")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    # How many codes it had at first.
+    count = models.PositiveIntegerField()
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ("-created_at", "uuid")
+        verbose_name_plural = "Label batches"
+
+    def __str__(self):
+        return f"{self.inventory}: {self.count} ({self.created_at:%Y-%m-%d})"
+
+
 class Label(models.Model):
     """The fixed code printed on an entry's labels (inventory/label_codes.py).
 
-    Created on the first print with a label code and never changed afterwards. It belongs to the entry,
-    not to its inventory, so moving the entry keeps its printed labels working.
+    Created on the first print with a label code, or in advance as part of a batch, and never changed afterwards. It
+    belongs to the entry, not to its inventory, so moving the entry keeps its printed labels working.
     """
-    entry = models.OneToOneField(InventoryEntry, on_delete=models.CASCADE, related_name="label")
+    # None for a code of a batch that is still free.
+    entry = models.OneToOneField(InventoryEntry, on_delete=models.CASCADE, null=True, related_name="label")
     code = models.CharField(max_length=8, unique=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
+    # The batch it was printed with, also once it belongs to an entry.
+    batch = models.ForeignKey(LabelBatch, on_delete=models.SET_NULL, null=True, related_name="labels")
+    assigned_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(entry__isnull=False) | models.Q(batch__isnull=False), name="label_has_entry_or_batch",
+            ),
+        )
 
     def __str__(self):
-        return f"{self.code} ({self.entry})"
+        return f"{self.code} ({self.entry})" if self.entry_id else self.code
+
+    @property
+    def inventory(self):
+        """Whose members see it. An entry that moved took its label along."""
+        return (self.entry or self.batch).inventory
+
+
+@receiver(pre_delete, sender=LabelBatch)
+def delete_free_labels(sender, instance, **kwargs):
+    """Also when the inventory is deleted. A label that belongs to an entry stays, which can be in another inventory."""
+    instance.labels.filter(entry__isnull=True).delete()
 
 
 class EntryPhoto(models.Model):

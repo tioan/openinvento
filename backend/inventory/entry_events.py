@@ -207,8 +207,9 @@ def track_entry_changes(entry, relations=()):
     """Publish what this block changes about an entry, one event for each kind of change.
 
     Compares what is stored, because validating a change already sets some values of the entry. Tags, barcodes, field
-    values, attachments, further photos and pieces are only compared if they are named in relations, because that takes
-    a query each. Inside of a block for the same entry, another one does nothing, so that each change is published once.
+    values, attachments, further photos, pieces and the label code are only compared if they are named in relations,
+    because that takes a query each. Inside of a block for the same entry, another one does nothing, so that each change
+    is published once.
     """
     if entry.pk in _tracked.get():
         yield
@@ -284,7 +285,7 @@ def _reference(related):
     return related and {"id": str(related.pk), "name": related.name}
 
 
-# Each takes the related rows of some entries and gives (ID of the entry, key or None for a list, value).
+# Each takes the related rows of some entries and gives (ID of the entry, key or None without one, value).
 _RELATIONS = {
     "tags": lambda entry, some: (
         (pk, None, name) for pk, name in entry.tags.through.objects.filter(inventoryentry__in=some)
@@ -317,8 +318,13 @@ _RELATIONS = {
         })
         for piece in _rows(entry, "pieces", some)
     ),
+    "label_code": lambda entry, some: (
+        (pk, None, code) for pk, code in _rows(entry, "label", some).values_list("entry", "code")
+    ),
 }
 _LISTS = {"tags", "barcodes"}
+# An entry has at most one of these. None without it.
+_SINGLE = {"label_code"}
 # An entry can have many of these, so a change only names those it is about.
 _ITEMS = {"attachments", "photos", "pieces"}
 
@@ -346,11 +352,13 @@ def _stored_values(entry_ids, relations):
                 "image": entry.image.name or "",
                 "icon": entry.icon or "",
                 "category": _reference(entry.category),
-                **{name: [] if name in _LISTS else {} for name in relations},
+                **{name: None if name in _SINGLE else [] if name in _LISTS else {} for name in relations},
             }
         for name in relations:
             for pk, key, value in _RELATIONS[name](InventoryEntry, some):
-                if name in _LISTS:
+                if name in _SINGLE:
+                    found[pk][name] = value
+                elif name in _LISTS:
                     found[pk][name].append(value)
                 else:
                     found[pk][name][str(key)] = value

@@ -83,6 +83,7 @@ from .entry_filters import available_filters, filter_entries
 from .export_utils import generate_inventory_csv_export
 from .history import history_data, is_recording, people, summary, visible_history
 from .importers import import_inventory
+from .label_batches import find_unassigned
 from .label_codes import (
     get_or_create_label,
     normalize_label_code,
@@ -516,7 +517,7 @@ class InventoryEntryViewSet(StandardOrAPIKeyAuthMixin, InventoryScopedViewSet):
     required_action: ClassVar[dict[str, str]] = {**READ_EDIT, "destroy": "delete"}
     queryset = InventoryEntry.objects.all() # We use a base queryset here, but the actual queryset is filtered in get_queryset() based on accessible inventories and query parameters.
     serializer_class = InventoryEntrySerializer
-    select_related_fields = ("inventory", "parent", "category", "label")
+    select_related_fields = ("inventory", "parent", "category", "label__batch")
     prefetch_related_fields = (
         "field_values__field",
         "barcodes",
@@ -1192,7 +1193,8 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     unique, so they come back alone. A barcode and a serial number can be on several entries, and one number can be
     both, so all of them come back: barcodes first, and within each kind those of the given inventory first. A match
     by serial number also has serial_number: {serial_number, piece, gone}, where piece is null for a number in the
-    category field. No match is a 404.
+    category field. No match is a 404, with a code of its own for a label that isn't assigned yet: label_unassigned,
+    with the params code and inventory {uuid, name}.
     """
     api_key_scope = "read"
     required_action = "read"
@@ -1205,7 +1207,7 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         if label_code:
             item = self.find_by_label_code(label_code, accessible_inventories)
             if item is None:
-                raise api_error(ApiError.CODE_NOT_FOUND)
+                raise self.nothing_found(label_code, accessible_inventories)
             return Response({"matches": [self.serialize_match(item, "label_code")]})
 
         code = str(request.data.get("identifier", "")).strip()
@@ -1229,13 +1231,25 @@ class CodeLookupView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
                     for entry in self.find_by_barcode(code, accessible_inventories, preferred_inventory)
                 ] + self.find_by_serial_number(code, accessible_inventories, preferred_inventory)
                 if not found:
-                    raise api_error(ApiError.CODE_NOT_FOUND)
+                    raise self.nothing_found(code, accessible_inventories)
                 return Response({"matches": found})
             matches = [(item, "identifier")]
 
         if not matches:
             raise api_error(ApiError.CODE_NOT_FOUND)
         return Response({"matches": [self.serialize_match(entry, matched_by) for entry, matched_by in matches]})
+
+    @staticmethod
+    def nothing_found(code, accessible_inventories):
+        """The 404 for a code no entry has. It says more if a member can do something with the code.
+
+        Not in find_by_label_code(), because visitors of public pages must not learn that.
+        """
+        label = find_unassigned(code, accessible_inventories)
+        if label is not None:
+            inventory = {"uuid": str(label.inventory.pk), "name": label.inventory.name}
+            return api_error(ApiError.LABEL_UNASSIGNED, params={"code": label.code, "inventory": inventory})
+        return api_error(ApiError.CODE_NOT_FOUND)
 
     @staticmethod
     def preferred_inventory(request):
@@ -1541,6 +1555,20 @@ class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):
         })
 
 
+def label_images_response(contents, options):
+    """The labels as images for a label printer: one is a PNG, several are a ZIP."""
+    layout, media = options.layout, options.media
+    if len(contents) == 1:
+        label = render_label(contents[0], layout, media)
+        response = HttpResponse(png(label, media), content_type="image/png")
+        response["Content-Disposition"] = 'attachment; filename="openinvento-label.png"'
+        response["X-Label-Error-Correction"] = label.error_correction
+    else:
+        response = HttpResponse(labels_zip(contents, layout, media), content_type="application/zip")
+        response["Content-Disposition"] = 'attachment; filename="openinvento-labels.zip"'
+    return response
+
+
 class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
     """Labels for label printers as PNG images in printer dots: one entry gives a PNG, several a ZIP.
 
@@ -1571,22 +1599,13 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
         if invalid_uuids:
             raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
 
-        layout, media = options.layout, options.media
         try:
             contents = make_labels(
                 entries, options, InstanceSettings.get_solo().qr_codes_include_url, preview=preview,
             )
-            if len(contents) == 1:
-                label = render_label(contents[0], layout, media)
-                response = HttpResponse(png(label, media), content_type="image/png")
-                response["Content-Disposition"] = 'attachment; filename="openinvento-label.png"'
-                response["X-Label-Error-Correction"] = label.error_correction
-            else:
-                response = HttpResponse(labels_zip(contents, layout, media), content_type="application/zip")
-                response["Content-Disposition"] = 'attachment; filename="openinvento-labels.zip"'
+            return label_images_response(contents, options)
         except LabelError as error:
             raise label_error(error) from error
-        return response
 
 
 # endregion QR/ BARCODE VIEWS
