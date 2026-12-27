@@ -1,16 +1,20 @@
 import { useRef, useState, type MouseEvent } from "react"
 import { X } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { useNavigate } from "react-router"
 
 import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
 import ExternalBarcodeScannerModal from "@/components/qr-bar-code/ExternalBarcodeScannerModal"
 import Scanner from "@/components/qr-bar-code/Scanner"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
+import { useAccess } from "@/hooks/use-can"
 import { getSlotRegistrations, type KeptModuleAction, type ScanActionResult } from "@/slots/slot-manager"
 import type { CodeLookupMatch } from "@/utils/api/inventory"
+import { assignLabelPath } from "@/utils/label-assignment"
+import { formatLabelCode } from "@/utils/label-code"
 import { canMoveTo, isPlace, type KeptAction, type ScanRequest } from "@/utils/scan-actions"
-import { lookupScannedCode } from "@/utils/scan-code"
+import { getNotFoundReason, lookupScannedCode, type FreeLabel } from "@/utils/scan-code"
 import { ActionResults } from "./ActionResults"
 import { NewTargetDialog, type TargetChoice } from "./NewTargetDialog"
 import { ScanActionSheet } from "./ScanActionSheet"
@@ -44,7 +48,7 @@ type Question =
 
 function startSession(request?: ScanRequest | null): Session {
   if (request && "moving" in request) return { moving: request.moving, keep: false, kept: null }
-  if (request) return { moving: null, keep: true, kept: { kind: "move", target: request.target } }
+  if (request && "target" in request) return { moving: null, keep: true, kept: { kind: "move", target: request.target } }
   return { moving: null, keep: false, kept: null }
 }
 
@@ -58,8 +62,12 @@ function focusField(event: MouseEvent<HTMLElement>) {
  * Scans codes and does something with the entries behind them: one by one through a sheet that asks, or the same
  * for all of them. The kept action ends with the scanner and is never stored.
  */
-export default function ScanFlow({ input, selectedInventory, request, onOpen, onClose }: ScanFlowProps) {
+export default function ScanFlow({ input: pageInput, selectedInventory, request, onOpen, onClose }: ScanFlowProps) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const can = useAccess()
+  // Whoever comes back from assigning a label goes on with what they scanned it with.
+  const input = request?.external ? "external" : pageInput
   const { results, changeStock, move, undo, reportDone, reportFailure, dialog } = useEntryActions()
   const [session, setSession] = useState(() => startSession(request))
   // The next code of the queue can come before the page is drawn again, so it reads the session from here.
@@ -139,9 +147,26 @@ export default function ScanFlow({ input, selectedInventory, request, onOpen, on
     return true
   }
 
+  /** Asks on a page of its own what the label is on. That page comes back here for the next one. */
+  async function openFreeLabel({ code, inventory }: FreeLabel) {
+    const { kept } = latestSession.current
+    const place = kept?.kind === "move" && kept.target.inventory.uuid === inventory.uuid ? kept.target.uuid : undefined
+    await navigate(assignLabelPath(code, { place, external: input === "external" }))
+  }
+
   async function handleCode(code: string) {
-    const { matches } = await lookupScannedCode(code.trim(), selectedInventory)
     const { moving } = latestSession.current
+    let matches: CodeLookupMatch[]
+    try {
+      ({ matches } = await lookupScannedCode(code.trim(), selectedInventory))
+    } catch (error) {
+      const reason = getNotFoundReason(error)
+      if (reason?.kind !== "label_unassigned") throw error
+      if (moving) throw new Error(t("assignLabel.notAPlace", { code: formatLabelCode(reason.code), name: moving.name }), { cause: error })
+      // The message of the error says that the label is free. More than that is of no use to this role.
+      if (!can("edit", reason.inventory.uuid)) throw error
+      return openFreeLabel(reason)
+    }
     if (moving) return moveToScanned(moving, matches)
     const entry = await chooseMatch(matches)
     if (!entry) return

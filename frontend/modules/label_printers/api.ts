@@ -34,6 +34,17 @@ export type PrintOrder = {
   copies: number
 } & Pick<CodeLabelOptions, "layout" | "name" | "content" | "grouping" | "contents">
 
+/** The free codes of a batch that was printed in advance. Each is printed once, so there are no copies. */
+export type BatchOrder = {
+  printer: string
+  inventory: string
+  batch: string
+  /** Where the part before it ended. */
+  after?: number
+} & Pick<CodeLabelOptions, "layout" | "grouping">
+/** next_after is where the next job starts, or null once all free codes are in a job. */
+export type BatchJob = PrintJob & { next_after: number | null }
+
 export type PrinterSetup = {
   uuid: string
   name: string
@@ -64,6 +75,7 @@ export const labelPrintersApi = {
   job: (uuid: string) => fetchData<PrintJob & { labels: JobLabel[] }>(`${base}/jobs/${uuid}/`),
   // The same uuid again prints nothing more, so a request without an answer can be repeated.
   print: (uuid: string, order: PrintOrder) => postData<PrintJob>(`${base}/jobs/`, { uuid, ...order }),
+  printBatch: (uuid: string, order: BatchOrder) => postData<BatchJob>(`${base}/jobs/`, { uuid, ...order }),
   again: (uuid: string, job: string, labels?: number[]) => postData<PrintJob>(`${base}/jobs/${job}/again/`, { uuid, labels }),
   cancel: (job: string) => postData<PrintJob>(`${base}/jobs/${job}/cancel/`, {}),
 

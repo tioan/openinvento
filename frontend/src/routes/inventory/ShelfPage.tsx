@@ -10,6 +10,7 @@ import { EntryFields } from "@/components/inventory/entry-fields"
 import { EntryHistoryCard } from "@/components/inventory/entry-history"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
 import { EntryPhotos } from "@/components/inventory/entry-photos"
+import { LabelFromBatch } from "@/components/inventory/label-from-batch"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
 import { InventoryDraggable, InventoryDropTarget } from "@/components/inventory/inventory-dnd"
@@ -176,6 +177,7 @@ export default function ShelfPage() {
           <EntryFields key={`fields-${shelf.uuid}`} entry={shelf.uuid} />
           <EntryPhotos key={`photos-${shelf.uuid}`} entry={shelf.uuid} name={shelf.name} main={shelf.image} onMainChange={(image) => setShelf((current) => current && { ...current, image })} />
           <EntryAttachments key={`attachments-${shelf.uuid}`} entry={shelf.uuid} />
+          <LabelFromBatch key={`label-${shelf.uuid}`} entry={shelf} onDetached={(change) => setShelf((current) => current && { ...current, ...change })} />
         </div>
         <Slot name="entry-details" entryUuid={shelf.uuid} entryType="shelf" className="mt-8" />
         <EntryHistoryCard entryUuid={shelf.uuid} createdAt={shelf.created_at} updatedAt={shelf.updated_at} className="mt-4" />

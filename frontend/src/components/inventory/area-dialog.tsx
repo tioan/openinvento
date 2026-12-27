@@ -2,20 +2,23 @@ import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { NewContainerFields } from "@/components/inventory/new-container-fields"
+import { NewLabelNotice, type NewLabel } from "@/components/inventory/new-label-notice"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { inventoryApi, type Area } from "@/utils/api/inventory"
 import { getParentAreaOptions } from "@/utils/areas"
+import { labelErrorMessage } from "@/utils/label-assignment"
 
 /**
  * Creates an area, or changes the name and the parent area of one. Closed while target is null. A target without an
  * area is a new one, in the parent area if one is given, and can start with a template. areas are all areas, to choose
- * the parent from.
+ * the parent from. A new area can get a label that was printed in advance.
  */
-export function AreaDialog({ target, areas, onClose, onSaved }: {
+export function AreaDialog({ target, areas, label, onClose, onSaved }: {
   target: { area?: Area; parent?: string } | null
   areas: Area[]
+  label?: NewLabel
   onClose: () => void
-  onSaved: () => Promise<void> | void
+  onSaved: (saved: Area) => Promise<void> | void
 }) {
   const { t } = useTranslation()
   const { selectedInventory: inventory } = useSelectedInventory()
@@ -39,13 +42,16 @@ export function AreaDialog({ target, areas, onClose, onSaved }: {
     setError("")
     try {
       // The parent only if it was changed here, so a rename never moves the area.
-      if (area) await inventoryApi.update("areas", area.uuid, { name, ...(parent !== area.parent ? { parent } : {}) })
-      else await inventoryApi.create("areas", { name, parent, inventory: inventory.uuid, template: form.get("template") ?? undefined })
+      const saved = area
+        ? await inventoryApi.update<Area>("areas", area.uuid, { name, ...(parent !== area.parent ? { parent } : {}) })
+        : await inventoryApi.create<Area>("areas", {
+            name, parent, inventory: inventory.uuid, template: form.get("template") ?? undefined, label_code_input: label?.code,
+          })
       close()
-      await onSaved()
+      await onSaved(saved)
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("areas.errors.save"))
+      setError(labelErrorMessage(t, reason, t("areas.errors.save")))
     } finally {
       setSaving(false)
     }
@@ -60,6 +66,7 @@ export function AreaDialog({ target, areas, onClose, onSaved }: {
       onSubmit={save}
     >
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {label && target && !area && <NewLabelNotice label={label} />}
       {target && !area ? <NewContainerFields type="area" label={t("areas.areaName")} placeholder={t("areas.namePlaceholder")} /> : <label className="grid gap-1.5 text-sm font-medium">
         {t("areas.areaName")}
         <input

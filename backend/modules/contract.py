@@ -23,7 +23,7 @@ from dataclasses import dataclass
 API_VERSION = 2
 ADDITIONS = (
     "entry-event-batch", "entry-event-pieces", "entry-uses", "last-use", "list-actions", "print-actions",
-    "print-contents", "profile-images", "register-public-page",
+    "print-contents", "print-label-batches", "profile-images", "register-public-page",
 )
 
 

@@ -6,9 +6,10 @@ import { getBoxOptions, isBoxWithin } from "@/utils/boxes"
 
 export type BoxLocation = Pick<Box, "area" | "shelf" | "parent_box">
 
-/** Selects for the area, shelf and outer box of an existing box. */
+/** Selects for the area, shelf and outer box of a box. A new one can start without an area, but needs one. */
 export function BoxLocationFields({ box, areas, value, onChange }: {
-  box: Box
+  /** The existing box. */
+  box?: Box
   areas: Area[]
   value: BoxLocation
   onChange: (location: BoxLocation) => void
@@ -19,6 +20,7 @@ export function BoxLocationFields({ box, areas, value, onChange }: {
   const { area } = value
 
   useEffect(() => {
+    if (!area) return
     let active = true
     void Promise.all([
       inventoryApi.listShelves({ within: area }),
@@ -36,7 +38,7 @@ export function BoxLocationFields({ box, areas, value, onChange }: {
 
   const options = loaded?.area === area ? loaded : null
   // A box can't be moved into itself or into a box inside it.
-  const outerBoxes = getBoxOptions(options?.boxes ?? []).filter((option) => !isBoxWithin(option.box, box.uuid, options?.boxes ?? []))
+  const outerBoxes = getBoxOptions(options?.boxes ?? []).filter((option) => !box || !isBoxWithin(option.box, box.uuid, options?.boxes ?? []))
   // A long path must not make the dialog wider than it is.
   const selectClassName = "h-10 min-w-0 rounded-lg border bg-background px-3 font-normal"
 
@@ -48,10 +50,12 @@ export function BoxLocationFields({ box, areas, value, onChange }: {
         {t("areas.detail.fields.area")}
         <select
           name="area"
+          required
           value={area}
           onChange={(event) => onChange({ area: event.target.value, shelf: null, parent_box: null })}
           className={selectClassName}
         >
+          {!area && <option value="">{t("assignLabel.pickArea")}</option>}
           {getAreaOptions(areas).map((option) => <option key={option.area.uuid} value={option.area.uuid}>{option.label}</option>)}
         </select>
       </label>

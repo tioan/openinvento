@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react"
-import { Link } from "react-router"
 import { ChevronDown, Download } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import GroupingField from "@/components/labels/GroupingField"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import Slot from "@/slots/Slot"
 import { inventoryApi, type CodePdfOptions, type LabelCodeGrouping, type LabelLayout, type LabelOptions, type QrCodeSettings } from "@/utils/api/inventory"
 import { codeErrorMessage } from "@/utils/code-errors"
-import { LABEL_CODE_GROUPINGS, groupingPattern } from "@/utils/label-code"
 
 // Preview scale: 36 mm tape comes out 80 px high.
 const PREVIEW_PX_PER_MM = 2.2
@@ -199,25 +198,7 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 						{t("manageCodes.advanced")}
 					</CollapsibleTrigger>
 					<CollapsibleContent className="grid gap-4">
-						{content === "label_code" && (
-							<div className="grid gap-1.5">
-								<label className="grid gap-1.5 text-sm font-medium">
-									{t("manageCodes.grouping")}
-									<select
-										className="h-9 w-full min-w-0 rounded-lg border bg-background px-2 font-mono"
-										value={selectedGrouping ?? ""}
-										onChange={(event) => onGroupingChange((event.target.value || undefined) as LabelCodeGrouping | undefined)}
-									>
-										<option value="">{t("manageCodes.defaultGrouping", { grouping: groupingPattern(defaultGrouping) })}</option>
-										{LABEL_CODE_GROUPINGS.map((value) => <option key={value} value={value}>{groupingPattern(value)}</option>)}
-									</select>
-								</label>
-								<p className="text-xs text-muted-foreground">
-									{t("manageCodes.groupingHint")}{" "}
-									<Link to="/app/inventory-settings#label-codes" className="underline underline-offset-2">{t("manageCodes.changeDefaultGrouping")}</Link>
-								</p>
-							</div>
-						)}
+						<GroupingField value={selectedGrouping} defaultGrouping={defaultGrouping} onChange={onGroupingChange} />
 					</CollapsibleContent>
 				</Collapsible>
 			)}

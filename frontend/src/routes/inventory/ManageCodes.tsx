@@ -11,6 +11,7 @@ import { openInventoryOfEntry } from "@/utils/scan-code"
 import { getAreaOptions } from "@/utils/areas"
 import { formatLabelCode, groupingPattern } from "@/utils/label-code"
 import CodeSheetPanel, { type CodeSheetOptions } from "@/components/inventory/CodeSheetPanel"
+import LabelsInAdvance from "@/components/labels/LabelsInAdvance"
 import LabelPrinterPanel, { type LabelSettings } from "@/components/inventory/LabelPrinterPanel"
 import { useLabelPrinterOptions } from "@/hooks/use-label-printer-options"
 import { useCan } from "@/hooks/use-can"
@@ -74,6 +75,8 @@ export default function ManageCodes() {
 		// Sheets print the name unless it is unticked, like the server's default. Labels for tape only print it when ticked.
 		name: true,
 	})
+
+	const [onSheet, setOnSheet] = useState(false)
 
 	const latestReload = useRef(0)
 
@@ -172,7 +175,8 @@ export default function ManageCodes() {
             </div>
 			{isScannerOpen ? (
 				<ScanFlow input="camera" selectedInventory={selectedInventory} request={scanRequest} onOpen={openMatch} onClose={closeScanner} />
-			) : canPrint && (
+			) : canPrint && <>
+				{selectedInventory && <LabelsInAdvance key={selectedInventory} inventory={selectedInventory} defaultGrouping={defaultGrouping} qrSettings={qrSettings} />}
 				<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
 					<section className="min-w-0 rounded-xl border bg-card">
 						<div className="flex flex-wrap items-center justify-between gap-3 p-4 pb-0">
@@ -258,6 +262,8 @@ export default function ManageCodes() {
 									selectedIds={selectedIds}
 									options={options}
 									onOptionsChange={setOptions}
+									onSheet={onSheet}
+									onOnSheetChange={setOnSheet}
 									defaultGrouping={defaultGrouping}
 									qrSettings={qrSettings}
 									isGenerating={isGenerating}
@@ -269,7 +275,7 @@ export default function ManageCodes() {
 						</div>
 					</aside>
 				</div>
-			)}
+			</>}
 			
 			{useExternalBarcodeScanner && (
 				<ScanFlow input="external" selectedInventory={selectedInventory} onOpen={openMatch} onClose={() => setUseExternalBarcodeScanner(false)} />

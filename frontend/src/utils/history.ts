@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next"
 
 import type { HistoryAuthor, HistoryChange } from "@/utils/api/history"
+import { formatLabelCode } from "@/utils/label-code"
 
 /** Who it was, and how if it wasn't in the app: "Anna · API key ha-sync". */
 export function authorText(author: HistoryAuthor, t: TFunction) {
@@ -56,6 +57,10 @@ export function changeText(change: HistoryChange, t: TFunction, language: string
     return t(field === "piece_note" ? "history.pieceNote" : "history.pieceSerialNumber", {
       piece: change.label, before: valueText(before, t, language), after: valueText(after, t, language),
     })
+  }
+  if (field === "label_code") {
+    const code = (value: unknown) => typeof value === "string" ? formatLabelCode(value) : "–"
+    return t("history.changed", { field: t("history.fields.label_code"), before: code(before), after: code(after) })
   }
   if (field === "reminder") return t(after ? "history.reminderOn" : "history.reminderOff", { field: change.label })
   return t("history.changed", {

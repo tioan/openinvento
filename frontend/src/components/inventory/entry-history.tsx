@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { useCan } from "@/hooks/use-can"
 import { historyApi, type EntryHistory } from "@/utils/api/history"
-import { attachmentsChange, photosChange } from "@/utils/entry-changes"
+import { attachmentsChange, labelChange, photosChange } from "@/utils/entry-changes"
 import { authorText } from "@/utils/history"
 import { cn } from "cn"
 
@@ -32,10 +32,10 @@ function HistoryCard({ entryUuid, createdAt, updatedAt, className }: Props) {
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [filesChanged, setFilesChanged] = useState(0)
+  const [savedApart, setSavedApart] = useState(0)
 
   useEffect(() => {
-    const stops = [attachmentsChange, photosChange].map((change) => change.listen(entryUuid, () => setFilesChanged((count) => count + 1)))
+    const stops = [attachmentsChange, labelChange, photosChange].map((change) => change.listen(entryUuid, () => setSavedApart((count) => count + 1)))
     return () => stops.forEach((stop) => stop())
   }, [entryUuid])
 
@@ -46,7 +46,7 @@ function HistoryCard({ entryUuid, createdAt, updatedAt, className }: Props) {
       .then((loaded) => { if (active) { setHistory(loaded); setFailed(false) } })
       .catch(() => { if (active) setFailed(true) })
     return () => { active = false }
-  }, [entryUuid, updatedAt, open, filesChanged])
+  }, [entryUuid, updatedAt, open, savedApart])
 
   async function loadMore() {
     if (!history) return
