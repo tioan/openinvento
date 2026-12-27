@@ -11,6 +11,7 @@ from inventory.entry_events import (
     track_many,
 )
 from inventory.history import record, record_many
+from inventory.label_codes import generate_label_code
 from inventory.models import (
     ArticleCategory,
     Barcode,
@@ -18,6 +19,7 @@ from inventory.models import (
     EntryHistory,
     EntryPhoto,
     InventoryEntry,
+    Label,
     Tag,
 )
 
@@ -53,6 +55,7 @@ class TrackManyTests(HistoryTestCase):
             EntryPhoto.objects.bulk_create([EntryPhoto(entry=entry, image="photo.png")])
             entry.attachments.create(link="https://example.org/", name="Manual")
             Barcode.objects.create(entry=entry, kind="ean", value="4006381333931")
+            Label.objects.create(entry=entry, code=generate_label_code())
 
     def test_publishes_the_same_as_one_by_one(self):
         relations = list(entry_events._RELATIONS)
@@ -65,6 +68,7 @@ class TrackManyTests(HistoryTestCase):
         for entry in (self.screws, self.nails):
             for relation in ("pieces", "photos", "attachments", "barcodes"):
                 getattr(entry, relation).all().delete()
+        Label.objects.all().delete()
         InventoryEntry.objects.filter(type="article").update(parent=self.box, description="")
         InventoryEntry.objects.filter(pk=self.screws.pk).update(quantity=5)
         InventoryEntry.objects.filter(pk=self.nails.pk).update(quantity=3)

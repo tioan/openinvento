@@ -561,9 +561,9 @@ with track_entry_changes(entry):
     entry.save()
 ```
 
-Tags, barcodes, field values, attachments, further photos, pieces and the label code are only
-compared if they are named: `track_entry_changes(entry, ["attachments"])`. A module from outside that
-names `pieces` lists `entry-event-pieces` under `requires`. The functions in
+Tags, barcodes, field values, attachments, further photos, pieces and the label code are
+only compared if they are named: `track_entry_changes(entry, ["attachments"])`. A module
+from outside that names `pieces` lists `entry-event-pieces` under `requires`. The functions in
 `inventory/pieces.py` do it themselves.
 
 A change of many entries at once goes into `track_many(ids, relations)`, which needs the
@@ -772,8 +772,9 @@ prints them shows the slot with `batch`, its `uuid` and how many codes are free
 (`unassigned`), and with an empty `entryUuids`. A module prints each free code
 once, without copies: `free_labels(batch, after, limit)` in
 `inventory/label_batches.py` gives them in parts, and `code_content()` in
-`inventory/label_contents.py` makes the label of a code. One that doesn't know `batch` has nothing to print there. A module from
-outside that does this lists `print-label-batches` under `requires`.
+`inventory/label_contents.py` makes the label of a code. One that doesn't know `batch`
+has nothing to print there. A module from outside that does this lists
+`print-label-batches` under `requires`.
 
 The labels come from core, so every printer prints the same ones:
 
