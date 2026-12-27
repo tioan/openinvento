@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from account_auth.models import InstanceSettings
 from account_auth.roles import may
+from inventory.models import InventoryEntry
 
 from . import problems
 from .models import LabelPrinter, PrintJob
@@ -123,7 +124,8 @@ def _claim_next(busy):
     for job in waiting:
         if job.printer_id in seen:
             continue
-        if problem := _why_not(job):
+        labels = _labels_to_print(job)
+        if problem := _why_not(job) or (None if labels else problems.DELETED):
             _fail(PrintJob.objects.filter(pk=job.pk), problem)
             continue
         seen.add(job.printer_id)
@@ -133,14 +135,23 @@ def _claim_next(busy):
         try:
             with transaction.atomic():
                 claimed = PrintJob.objects.filter(pk=job.pk, state=State.QUEUED).update(
-                    state=State.SENDING, claimed_at=now, first_attempt_at=job.first_attempt_at,
+                    state=State.SENDING, claimed_at=now, first_attempt_at=job.first_attempt_at, labels=labels,
                 )
         except IntegrityError:
             # Another process was faster with another job for this printer.
             continue
         if claimed:
+            job.labels = labels
             return job
     return None
+
+
+def _labels_to_print(job):
+    """The labels of a job without those of entries that were deleted in the meantime."""
+    entries = {label["entry"] for label in job.labels if label.get("entry")}
+    deleted = InventoryEntry.everything.filter(pk__in=entries, trashed_at__isnull=False).values_list("pk", flat=True)
+    deleted = {str(pk) for pk in deleted}
+    return [label for label in job.labels if str(label.get("entry")) not in deleted] if deleted else job.labels
 
 
 def _why_not(job):

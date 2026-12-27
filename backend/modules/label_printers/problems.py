@@ -22,6 +22,8 @@ EXPIRED = "expired"
 NOT_AVAILABLE = "not_available"
 # Whoever printed it lost the role for it, or left the inventory.
 NOT_ALLOWED = "not_allowed"
+# All of its entries are in the trash.
+DELETED = "deleted"
 
 # Goes away on its own, so the job is tried again for a while: printers sleep.
 TEMPORARY = frozenset({NO_ANSWER, UNKNOWN_HOST, TOO_HOT})

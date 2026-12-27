@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from account_auth.models import InstanceSettings, InventoryRole
 from account_auth.roles import change_role
+from inventory.deleting import delete_entries
 
 from .. import queue
 from ..models import LabelPrinter, PrintJob
@@ -50,6 +51,13 @@ class QueueTests(PrinterTestCase):
         self.printer.refresh_from_db()
         self.assertIsNotNone(self.printer.last_success_at)
         self.assertEqual((self.printer.last_error, self.printer.tells_state), ("", True))
+
+    def test_deleted_entries_get_no_label(self):
+        both, one = self.new_job(self.drill, self.saw), self.new_job(self.drill)
+        delete_entries([self.drill.pk])
+        self.work()
+        self.assertEqual([self.state_of(job) for job in (both, one)], [("sent", ""), ("failed", "deleted")])
+        self.assertEqual((both.sent_count, [label["entry"] for label in both.labels]), (1, [str(self.saw.pk)]))
 
     def test_jobs_come_out_in_their_order(self):
         jobs = [self.new_job(entry) for entry in (self.lamp, self.drill, self.saw)]
