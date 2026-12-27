@@ -32,7 +32,7 @@ export default function RecordDialog({ inventory, currency, kind, article, onClo
   const { t, i18n } = useTranslation()
   const { choices, error: loadError } = useFormChoices(inventory)
   const [fields, setFields] = useState<PurchaseFields>(() => ({
-    shop: "", purchased_on: article ? article.date : today(), order_number: "", currency, postage: "", discount: "", note: "",
+    shop: "", purchased_on: article ? article.date : today(inventory), order_number: "", currency, postage: "", discount: "", note: "",
   }))
   const [lines, setLines] = useState<LineDraft[]>(() => [newLine(article ? { kind: "document", entry: article.uuid } : {})])
   const [commercial, setCommercial] = useState(kind === "commercial" ? noCommercialFields : null)

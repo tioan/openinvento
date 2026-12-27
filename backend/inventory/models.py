@@ -20,6 +20,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from openinvento.api_errors import ApiError
 
 from .barcodes import BarcodeKind
+from .days import validate_time_zone
 from .public_images import MAX_PUBLIC_IMAGE_SIZE, SMALL_IMAGE_SIZE, rgb_profile
 
 MAX_IMAGE_PIXELS = 40_000_000
@@ -226,6 +227,9 @@ class Inventory(models.Model):
     label_code_grouping = models.CharField(
         max_length=10, choices=LabelCodeGrouping.choices, default=LabelCodeGrouping.GROUPS_OF_FOUR
     )
+    # The days of this inventory are counted in this time zone, like "Europe/Berlin", see inventory/days.py.
+    # Empty: each member's own day.
+    time_zone = models.CharField(max_length=64, blank=True, default="", db_default="", validators=[validate_time_zone])
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

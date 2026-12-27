@@ -27,7 +27,7 @@ export function CreateInventoryDialog({
     setCreating(true)
     setCreateError(null)
     try {
-      const created = await inventoryApi.createInventory(inventoryName)
+      const created = await inventoryApi.createInventory(inventoryName, Intl.DateTimeFormat().resolvedOptions().timeZone ?? "")
       setAvailableInventories([...inventories, created])
       setSelectedInventory(created.uuid)
       onOpenChange(false)

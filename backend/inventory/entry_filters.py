@@ -6,7 +6,8 @@ entries than were asked for.
 """
 
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
+from functools import cache
 
 from django.db.models import Count, F, Q
 from django.utils import timezone
@@ -15,6 +16,7 @@ from modules.entry_filters import search_filters
 from openinvento.api_errors import invalid_parameter
 
 from .category_defaults import DEFAULT_FIELDS
+from .days import today, zones_of
 from .models import ArticleAttachment, ArticleCategory, CategoryField, InventoryEntry
 from .params import validate_inventory_uuid_param
 from .search import visible_field_values
@@ -111,17 +113,38 @@ def _days(name, text):
     return int(text)
 
 
-def _times(entries, params, name):
-    """Entries that were created or updated from or to a day, included, or in the last days up to today."""
-    chosen = Q()
-    for operation, lookup in (("from", "gte"), ("to", "lte"), ("days", "gte")):
+def _starts(day, zone):
+    """When a day begins in a zone. The first and last days of the calendar have no such moment everywhere."""
+    day = min(max(day, date(1, 1, 2)), date(9999, 12, 30))
+    return datetime.combine(day, time(), tzinfo=zone or timezone.get_current_timezone())
+
+
+def _times(entries, inventories, params, name):
+    """Entries that were created or updated from or to a day, included, or in the last days up to today.
+
+    A day is that of the inventory of the entry, see days.py.
+    """
+    wanted = []
+    for operation in ("from", "to", "days"):
         parameter = f"{name}.{operation}"
         if not (text := params.get(parameter)):
             continue
-        day = timezone.localdate() - timedelta(days=_days(parameter, text)) if operation == "days" else _date(text)
-        if day is None:
+        value = _days(parameter, text) if operation == "days" else _date(text)
+        if value is None:
             raise invalid_parameter(parameter)
-        chosen &= Q(**{f"{TIMES[name]}__date__{lookup}": day})
+        wanted.append((operation, value))
+    chosen = Q(pk__in=[])
+    for zone, ids in zones_of(inventories).items():
+        within = Q(inventory__in=ids)
+        for operation, value in wanted:
+            if operation == "days":
+                value = timezone.localdate(timezone.now(), zone) - timedelta(days=value)
+            if operation == "to":
+                if value < date(9999, 12, 30):
+                    within &= Q(**{f"{TIMES[name]}__lt": _starts(value + timedelta(days=1), zone)})
+            else:
+                within &= Q(**{f"{TIMES[name]}__gte": _starts(value, zone)})
+        chosen |= within
     return set(entries.filter(chosen).values_list("pk", flat=True))
 
 
@@ -145,26 +168,33 @@ def _without_value(entries, key):
     return having - {pk for pk, value in values if value is not None and value != [] and str(value).strip()}
 
 
-def _field_test(name, operation, wanted):
-    """A function that says whether a value of this type fits.
+def _first_days(entries, inventories):
+    """{id of the entry: today in its inventory}"""
+    todays = {inventory.pk: today(inventory) for inventory in inventories}
+    return {pk: todays[inventory] for pk, inventory in entries.order_by().values_list("pk", "inventory")}
+
+
+def _field_test(name, operation, wanted, first_days):
+    """A function that says whether the value of an entry, of this type, fits.
 
     from and to are dates or numbers and include the limit, days=30 are dates from today to 30 days from now, and is
     has true, false or the options of a select field, of which one has to fit.
     """
     if operation == "is":
-        return lambda kind, value: (
+        return lambda pk, kind, value: (
             value in wanted if kind == "select" else kind == "boolean" and isinstance(value, bool) and str(value).lower() in wanted
         )
     text = wanted[-1]
     if operation == "days":
-        first = timezone.localdate()
-        last = first + timedelta(days=_days(name, text))
-        return lambda kind, value: kind == "date" and (day := _date(value)) is not None and first <= day <= last
+        length = timedelta(days=_days(name, text))
+        return lambda pk, kind, value: (
+            kind == "date" and (day := _date(value)) is not None and first_days()[pk] <= day <= first_days()[pk] + length
+        )
     kind_wanted, limit, read = ("date", _date(text), _date) if _date(text) else ("number", _number(text), lambda value: value if is_number(value) else None)
     if limit is None:
         raise invalid_parameter(name)
 
-    def fits(kind, value):
+    def fits(pk, kind, value):
         found = read(value) if kind == kind_wanted else None
         return found is not None and (found >= limit if operation == "from" else found <= limit)
 
@@ -182,7 +212,7 @@ def _by_fields(entries, tests):
             values[pk, key] = (kind, value)
     for (pk, key), (kind, value) in values.items():
         for number, (wanted_key, fits) in enumerate(tests):
-            if key == wanted_key and fits(kind, value):
+            if key == wanted_key and fits(pk, kind, value):
                 fitting[number].add(pk)
     return fitting
 
@@ -222,9 +252,10 @@ def filter_entries(user, inventories, entries, params):
     for name in TIMES:
         if chosen := {f"{name}.{operation}" for operation in ("from", "to", "days") if params.get(f"{name}.{operation}")}:
             used |= chosen
-            found.append(_times(entries, params, name))
+            found.append(_times(entries, inventories, params, name))
 
     tests = []
+    first_days = cache(lambda: _first_days(entries, inventories))
     for name in params:
         if (match := FIELD_PARAMETER.fullmatch(name)) and (wanted := [value for value in params.getlist(name) if value]):
             used.add(name)
@@ -232,7 +263,7 @@ def filter_entries(user, inventories, entries, params):
                 _one_of(params, name, ("true",))
                 found.append(_without_value(entries, match[1]))
             else:
-                tests.append((match[1], _field_test(name, match[2], wanted)))
+                tests.append((match[1], _field_test(name, match[2], wanted, first_days)))
     if tests:
         found.extend(_by_fields(entries, tests))
 

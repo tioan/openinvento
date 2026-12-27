@@ -71,7 +71,7 @@ export default function ReportForm({ inventory }: { inventory: string }) {
           </span>
         </label>
         <label className="flex items-start gap-2">
-          <input type="checkbox" className="mt-1" checked={options.period !== null} disabled={busy} onChange={(event) => change({ period: event.target.checked ? [`${today().slice(0, 4)}-01-01`, today()] : null })} />
+          <input type="checkbox" className="mt-1" checked={options.period !== null} disabled={busy} onChange={(event) => change({ period: event.target.checked ? [`${today(inventory).slice(0, 4)}-01-01`, today(inventory)] : null })} />
           <span>
             {t("purchases.report.disposals")}
             <span className="block text-muted-foreground">{t("purchases.report.disposalsHint")}</span>

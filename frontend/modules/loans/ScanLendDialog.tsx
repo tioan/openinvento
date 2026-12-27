@@ -36,8 +36,8 @@ export default function ScanLendDialog({ entry, state, series, onlyPickUp = fals
   const [notes, setNotes] = useState(values?.notes ?? "")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  const reserved = waiting(state)
-  const next = state.reservations.map((reservation) => reservation.starts_on).filter((day) => day > today()).sort().at(0)
+  const reserved = waiting(state, entry.inventory.uuid)
+  const next = state.reservations.map((reservation) => reservation.starts_on).filter((day) => day > today(entry.inventory.uuid)).sort().at(0)
 
   async function run(action: () => Promise<ScanActionResult | null>, fallbackKey: string, used?: LendValues) {
     setBusy(true)
@@ -87,7 +87,7 @@ export default function ScanLendDialog({ entry, state, series, onlyPickUp = fals
             )}
             <label className="grid gap-1.5">
               {t("loans.dueDate")}
-              <Input name="due" className="h-11" type="date" min={today()} disabled={busy} value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
+              <Input name="due" className="h-11" type="date" min={today(entry.inventory.uuid)} disabled={busy} value={dueAt} onChange={(event) => setDueAt(event.target.value)} />
             </label>
             <label className="grid gap-1.5">
               {t("loans.notes")}

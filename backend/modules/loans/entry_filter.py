@@ -1,6 +1,6 @@
 from django.db.models import F
-from django.utils import timezone
 
+from inventory.days import today_of
 from modules.entry_filters import EntryFilter
 
 from .models import KitItem, Loan, Reservation
@@ -10,7 +10,8 @@ def _find(user, inventories, value):
     loans = Loan.objects.filter(entry__inventory__in=inventories, returned_at=None)
     if value == "overdue":
         # Until when something is lent out is only shown to the person who lent it.
-        loans = loans.filter(lent_by=user, due_at__lt=timezone.now())
+        # Overdue from the day after the due date, see availability.due_day().
+        loans = loans.filter(lent_by=user, due_at__date__lt=today_of("entry__inventory"))
     return set(loans.values_list("entry", flat=True))
 
 
@@ -22,7 +23,9 @@ loan_filter = EntryFilter(
 
 
 def _find_reserved(user, inventories, value):
-    reservations = Reservation.objects.open().filter(entry__inventory__in=inventories, ends_on__gte=timezone.localdate())
+    reservations = Reservation.objects.open().filter(
+        entry__inventory__in=inventories, ends_on__gte=today_of("entry__inventory"),
+    )
     return set(reservations.values_list("entry", flat=True))
 
 

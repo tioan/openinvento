@@ -57,7 +57,7 @@ function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
         loan.is_own ? t("loans.scan.status.byYou")
           : loan.lent_by_name ? t("loans.scan.status.byName", { name: loan.lent_by_name })
           : t("loans.scan.status.bySomeone"),
-        loan.due_at && t(loan.due_at.slice(0, 10) < today() ? "loans.scan.status.overdue" : "loans.scan.status.until", { date: formatDay(loan.due_at) }),
+        loan.due_at && t(loan.due_at.slice(0, 10) < today(entry.inventory.uuid) ? "loans.scan.status.overdue" : "loans.scan.status.until", { date: formatDay(loan.due_at) }),
       ]
     return [...lent, free > 0 && t("loans.scan.status.free", { amount: free })].filter(Boolean).join(" · ")
   }
@@ -65,10 +65,10 @@ function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
   // The one whose name is in the status.
   const shownLoan = !failed && state?.loans.length === 1 && !state.loans[0].is_own && state.loans[0].lent_by_name ? state.loans[0] : null
   const canReturn = state !== null && returnable(state).length > 0
-  const canLend = state !== null && (state.free > 0 || waiting(state).length > 0)
+  const canLend = state !== null && (state.free > 0 || waiting(state, entry.inventory.uuid).length > 0)
   // Whoever may not lend asks for it, and picks up what was accepted.
   const mustAsk = useCan("read", entry.inventory.uuid) && !canBorrow
-  const canPickUp = mustAsk && state !== null && waiting(state).length > 0
+  const canPickUp = mustAsk && state !== null && waiting(state, entry.inventory.uuid).length > 0
   const buttons = [canBorrow || canPickUp, mustAsk && state?.can_ask, canBorrow || canReturn].filter(Boolean).length
   return (
     <div className="grid gap-2" role="group" aria-label={t("loans.title")}>
@@ -139,7 +139,7 @@ function RepeatedAction({ entry, onDone, repeat }: ScanActionProps & { repeat: N
       let result: ScanActionResult | null
       if (kept.action === "lend") {
         // Lending it next to the reservation would take the pieces twice.
-        if (waiting(state).length > 0) return setQuestion(state)
+        if (waiting(state, entry.inventory.uuid).length > 0) return setQuestion(state)
         result = await lend(kept.values, 1)
       } else {
         const loans = returnable(state)

@@ -9,8 +9,9 @@ from django.utils.text import Truncator
 from account_auth.models import InstanceSettings
 from account_auth.roles import user_may
 from account_auth.services import notify_users
+from inventory.days import UNKNOWN_DAY_TOLERANCE, today
 
-from .availability import due_day, today
+from .availability import due_day
 from .models import Loan, LoanSettings, ReminderDays, Reservation
 
 logger = logging.getLogger(__name__)
@@ -41,13 +42,14 @@ def send_reminders():
     if "loans" not in InstanceSettings.get_solo().enabled_modules:
         return
     days = dict(LoanSettings.objects.values_list("inventory", "reminder_days"))
-    first = today()
-    last = first + timedelta(days=max(ReminderDays.values))
+    # Every inventory has its own today, one of these days.
+    earliest, latest = today() - UNKNOWN_DAY_TOLERANCE, today() + UNKNOWN_DAY_TOLERANCE
+    last = latest + timedelta(days=max(ReminderDays.values))
 
-    reservations = Reservation.objects.open().filter(starts_on__range=(first, last))
+    reservations = Reservation.objects.open().filter(starts_on__range=(earliest, last))
     _notify("reservation_start", "Reservation starts on {day}: {name}", [
         (item, item.starts_on) for item in _of_members(reservations, "reserved_by")
-        if _remind(days, item, item.starts_on, first)
+        if item.starts_on >= today(item.entry.inventory) and _remind(days, item, item.starts_on)
     ], "reserved_by")
 
     loans = [
@@ -55,9 +57,11 @@ def send_reminders():
             Loan.objects.filter(returned_at__isnull=True, due_at__date__lte=last), "lent_by",
         )
     ]
-    loans = [(item, day) for item, day in loans if _remind(days, item, day, first)]
-    _notify("loan_due", "Loan due on {day}: {name}", [row for row in loans if row[1] >= first], "lent_by")
-    _notify("loan_overdue", "Loan overdue since {day}: {name}", [row for row in loans if row[1] < first], "lent_by")
+    loans = [(item, day) for item, day in loans if _remind(days, item, day)]
+    due = [(item, day) for item, day in loans if day >= today(item.entry.inventory)]
+    _notify("loan_due", "Loan due on {day}: {name}", due, "lent_by")
+    overdue = [(item, day) for item, day in loans if day < today(item.entry.inventory)]
+    _notify("loan_overdue", "Loan overdue since {day}: {name}", overdue, "lent_by")
 
 
 def _of_members(queryset, field):
@@ -67,9 +71,9 @@ def _of_members(queryset, field):
     ).select_related("entry__inventory", "kit_loan", field).order_by("entry__name", "pk")
 
 
-def _remind(days, item, day, first):
+def _remind(days, item, day):
     ahead = days.get(item.entry.inventory_id, ReminderDays.ONE)
-    return ahead != ReminderDays.OFF and day <= first + timedelta(days=ahead)
+    return ahead != ReminderDays.OFF and day <= today(item.entry.inventory) + timedelta(days=ahead)
 
 
 def _notify(kind, title, rows, user_field):

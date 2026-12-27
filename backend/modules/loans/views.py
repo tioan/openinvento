@@ -21,6 +21,7 @@ from account_auth.role_views import (
     READ_EDIT,
     InventoryAccessMixin,
 )
+from inventory.days import UNKNOWN_DAY_TOLERANCE, today, today_of, tolerance
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from inventory.permissions import IsInventoryMember
@@ -28,15 +29,15 @@ from openinvento.api_errors import ApiError, api_error
 
 from .access import LoanAccess
 from .availability import (
-    DAY_TOLERANCE,
     Line,
     available,
     due_day,
+    loan_period,
     locked_entries,
     require_all_available,
     require_available,
     require_unreserved,
-    today,
+    same_days,
     unavailable_groups,
     usages,
 )
@@ -95,8 +96,8 @@ def entry_ids(items, kits):
     return [item["entry"].pk for item in items] + [item.entry_id for kit in kits for item in kit.current_items()]
 
 
-def kit_lines(kit, entries, start, end):
-    """The items of a kit as lines. The entries are the locked ones."""
+def kit_lines(kit, entries, period):
+    """The items of a kit as lines. The entries are the locked ones, period gives the days of each."""
     items = kit.current_items()
     if not items:
         raise api_error(ApiError.KIT_EMPTY)
@@ -104,13 +105,13 @@ def kit_lines(kit, entries, start, end):
         # Deleted a moment ago.
         if item.entry_id not in entries:
             raise api_error(ApiError.KIT_ITEM_NOT_AVAILABLE, params={"item": item.entry.name, "available": 0})
-    return [Line(entries[item.entry_id], start, end, item.quantity) for item in items]
+    return [Line(entries[item.entry_id], *period(entries[item.entry_id]), item.quantity) for item in items]
 
 
-def all_lines(items, kits, entries, start, end):
+def all_lines(items, kits, entries, period):
     """The lines of a step with several items and kits, and the kits as pairs with theirs. Refused if one isn't free."""
-    lines = [Line(entries[item["entry"].pk], start, end, item["quantity"]) for item in items]
-    kits = [(kit, kit_lines(kit, entries, start, end)) for kit in kits]
+    lines = [Line(entries[item["entry"].pk], *period(entries[item["entry"].pk]), item["quantity"]) for item in items]
+    kits = [(kit, kit_lines(kit, entries, period)) for kit in kits]
     require_all_available(lines, kits)
     return lines, kits
 
@@ -217,9 +218,7 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, viewsets.ModelView
             self.require_unreserved(serializer.validated_data, entry)
             if only_free:
                 due = due_day(Loan(due_at=serializer.validated_data.get("due_at")))
-                require_available(
-                    entry, today(), max(due, today()) if due else None, serializer.validated_data.get("quantity", 1),
-                )
+                require_available(entry, *loan_period(due)(entry), serializer.validated_data.get("quantity", 1))
             checked = check_answers(entries, ChecklistKind.LEND, answers)
             loan = serializer.save(lent_by=self.request.user)
             store_answers([loan], ChecklistKind.LEND, checked, self.request.user)
@@ -316,10 +315,9 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, viewsets.ModelView
         common = serializer.validated_data
         items, kits = common.pop("items"), common.pop("kits")
         due = due_day(Loan(**common))
-        end = max(due, today()) if due else None
         answers = EntryAnswersSerializer.read(request)
         with locked_entries(entry_ids(items, kits)) as entries:
-            lines, kits = all_lines(items, kits, entries, today(), end)
+            lines, kits = all_lines(items, kits, entries, loan_period(due))
             checked = check_answers(entries, ChecklistKind.LEND, answers)
             loans = create_loans(lines, kits, lent_by=request.user, **common)
             store_answers(loans, ChecklistKind.LEND, checked, request.user)
@@ -369,7 +367,8 @@ class ReservationViewSet(
 
     def get_queryset(self):
         reservations = Reservation.objects.open().filter(
-            entry__inventory__in=self.get_accessible_inventories(), ends_on__gte=today() - DAY_TOLERANCE,
+            entry__inventory__in=self.get_accessible_inventories(),
+            ends_on__gte=today_of("entry__inventory", UNKNOWN_DAY_TOLERANCE),
         )
         inventory = validate_inventory_uuid_param(self.request.query_params.get("inventory"))
         if inventory:
@@ -395,7 +394,7 @@ class ReservationViewSet(
         common = serializer.validated_data
         items, kits = common.pop("items"), common.pop("kits")
         with locked_entries(entry_ids(items, kits)) as entries:
-            lines, kits = all_lines(items, kits, entries, common["starts_on"], common["ends_on"])
+            lines, kits = all_lines(items, kits, entries, same_days(common["starts_on"], common["ends_on"]))
             reservations = create_reservations(lines, kits, reserved_by=request.user, **common)
         return Response(self.get_serializer(reservations, many=True).data, status=201)
 
@@ -415,7 +414,8 @@ class ReservationViewSet(
 
     @staticmethod
     def require_open(reservation):
-        if reservation.cancelled_at or reservation.loan_id or reservation.ends_on < today() - DAY_TOLERANCE:
+        inventory = reservation.entry.inventory
+        if reservation.cancelled_at or reservation.loan_id or reservation.ends_on < today(inventory) - tolerance(inventory):
             raise api_error(ApiError.RESERVATION_CLOSED)
         return reservation
 
@@ -431,7 +431,8 @@ class ReservationViewSet(
             self.require_role(reservation, "borrow" if self.access.is_own(reservation.reserved_by_id) else "edit")
             self.permission_denied(self.request)
         self.require_open(reservation)
-        if reservation.starts_on > today() + DAY_TOLERANCE:
+        inventory = reservation.entry.inventory
+        if reservation.starts_on > today(inventory) + tolerance(inventory):
             raise api_error(ApiError.RESERVATION_NOT_DUE)
         return reservation
 
@@ -469,8 +470,7 @@ class ReservationViewSet(
             # The entry may still be out on an overdue loan, or have fewer pieces than when it was reserved.
             require_available(
                 reservation.entry,
-                today(),
-                max(reservation.ends_on, today()),
+                *loan_period(reservation.ends_on)(reservation.entry),
                 reservation.quantity,
                 without_reservations=[reservation.pk],
             )
@@ -504,7 +504,7 @@ class ReservationViewSet(
         with self.lock_of(*ids):
             reservations = [self.get_lendable(pk) for pk in ids]
             require_all_available(
-                [Line(item.entry, today(), max(item.ends_on, today()), item.quantity) for item in reservations],
+                [Line(item.entry, *loan_period(item.ends_on)(item.entry), item.quantity) for item in reservations],
                 without_reservations=ids,
             )
             checked = check_answers({item.entry_id: item.entry for item in reservations}, ChecklistKind.LEND, answers)
@@ -531,10 +531,11 @@ class EntryLoansView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
             pk=entry_uuid, inventory__in=self.get_accessible_inventories(), type__in=LENDABLE_TYPES,
         )
         loans = Loan.objects.filter(entry=entry, returned_at__isnull=True)
-        reservations = Reservation.objects.open().filter(entry=entry, ends_on__gte=today() - DAY_TOLERANCE)
+        now = today(entry.inventory)
+        reservations = Reservation.objects.open().filter(entry=entry, ends_on__gte=now - tolerance(entry.inventory))
         context = {"request": request, "access": self.access}
         return Response({
-            "free": available(entry, today(), today(), usages(entry)),
+            "free": available(entry, now, now, usages(entry)),
             "loans": EntryLoanSerializer(
                 loans.select_related("entry__inventory", "lent_by", "kit_loan"), many=True, context=context,
             ).data,
@@ -600,7 +601,7 @@ class KitViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.Model
         planned = Loan(**serializer.validated_data)
         due = due_day(planned)
         with locked_entries(entry_ids([], [kit])) as entries:
-            lines = kit_lines(kit, entries, today(), max(due, today()) if due else None)
+            lines = kit_lines(kit, entries, loan_period(due))
             for _, missing in unavailable_groups([lines]):
                 index, free = missing[0]
                 raise api_error(
@@ -849,7 +850,7 @@ class ICalFeedView(APIView):
         feed = CalendarFeed.for_token(token)
         if feed is None:
             raise Http404
-        items = calendar_items(feed.inventory, today() - self.PAST_DAYS)
+        items = calendar_items(feed.inventory, today(feed.inventory) - self.PAST_DAYS)
         response = HttpResponse(render_ical(feed.inventory, items), content_type="text/calendar; charset=utf-8")
         response["Cache-Control"] = "private, no-store"
         response["Referrer-Policy"] = "no-referrer"

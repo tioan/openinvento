@@ -206,6 +206,14 @@ async function ensureCsrfCookie() {
   })
 }
 
+// Whole days like reservations are counted in this time zone, unless the inventory has one, see backend/inventory/days.py.
+function withTimeZone(init?: HeadersInit) {
+  const headers = new Headers(init)
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  if (timeZone) headers.set("X-Timezone", timeZone)
+  return headers
+}
+
 async function request<T>(
   method: ApiMethod,
   path: string,
@@ -213,7 +221,7 @@ async function request<T>(
   csrfRetried = false,
 ): Promise<T> {
   const { onResponse, ...init } = options
-  const headers = new Headers(init.headers)
+  const headers = withTimeZone(init.headers)
 
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
     const csrfToken = getCookie("csrftoken")
@@ -292,7 +300,7 @@ function getContentDispositionFilename(header: string | null) {
 
 // The server's filename wins over the fallback filename.
 export async function downloadFile(path: string, filename: string) {
-  const response = await fetchWithSsoLogin(buildUrl(path), { credentials: "include" })
+  const response = await fetchWithSsoLogin(buildUrl(path), { credentials: "include", headers: withTimeZone() })
   if (!response.ok) {
     const contentType = response.headers.get("content-type") ?? ""
     const payload = contentType.includes("application/json") ? await response.json() : await response.text()

@@ -1,19 +1,21 @@
 // Reservations are made for whole days, sent as "2027-05-01". They are the same days in every time zone,
-// so they are never converted: only "today" depends on where the user is.
+// so they are never converted: only "today" depends on a time zone, see utils/days.ts.
+import { inventoryToday } from "@/utils/api/inventory"
 
-export function toDay(date: Date) {
-  const pad = (value: number) => String(value).padStart(2, "0")
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
-export function today() {
-  return toDay(new Date())
+/** Today where the inventory counts its days, by default the selected one. */
+export function today(inventory?: string) {
+  return inventoryToday(inventory)
 }
 
 /** The first and last day in the language of the user, as one date if it is the same day. */
 export function formatDays(language: string, start: string, end: string) {
   const format = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" })
   return start === end ? format.format(new Date(start)) : format.formatRange(new Date(start), new Date(end))
+}
+
+/** The due date of a loan, the chosen day written as midnight UTC. In local time it can be the day before. */
+export function formatDueDate(language: string, dueAt: string) {
+  return formatDays(language, dueAt.slice(0, 10), dueAt.slice(0, 10))
 }
 
 /** The day some days later (or earlier). */

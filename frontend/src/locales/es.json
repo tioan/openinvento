@@ -2001,6 +2001,9 @@
       "dangerMenuDescription": "Elimina este inventario y su contenido.",
       "sectionNotFound": "No se encontró esta página de configuración.",
       "general": "General",
+      "timeZone": "Zona horaria",
+      "timeZoneOfMember": "El día de cada miembro",
+      "timeZoneHint": "Determina qué día es «hoy» para préstamos, reservas, vencimientos, fechas de caducidad y recordatorios. Sin zona horaria, cada persona cuenta en la suya.",
       "inventoryId": "ID del inventario",
       "invitesDisabled": "La opción de añadir personas está desactivada en esta instancia.",
       "labelCodes": {

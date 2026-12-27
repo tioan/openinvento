@@ -2,12 +2,12 @@
 
 import calendar
 
-from django.utils import timezone
 from django.utils.text import Truncator
 
 from account_auth.models import InstanceSettings, Notification
 from account_auth.roles import members_who_may
 from account_auth.services import notify_users
+from inventory.days import day_of, today
 from inventory.models import Inventory
 from modules.module_settings import get_module_setting
 
@@ -33,8 +33,8 @@ def _due_areas(inventory, months):
             continue
         last = checks.last(area.pk)
         # One that was never checked was filled at some point after it was made.
-        due = _months_later(timezone.localdate(last.finished_at if last else area.created_at), months)
-        if due <= timezone.localdate():
+        due = _months_later(day_of(last.finished_at if last else area.created_at, inventory), months)
+        if due <= today(inventory):
             yield area, due, last
 
 
@@ -51,7 +51,7 @@ def send_reminders():
         for area, due, last in _due_areas(inventory, int(months)):
             source_key = f"{KIND}:{area.pk}:{due.isoformat()}"
             active.add(source_key)
-            checked = f"last checked on {timezone.localdate(last.finished_at).isoformat()}" if last else "not checked yet"
+            checked = f"last checked on {day_of(last.finished_at, inventory).isoformat()}" if last else "not checked yet"
             notify_users(
                 members,
                 kind=KIND,

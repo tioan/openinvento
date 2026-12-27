@@ -12,7 +12,7 @@ import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
 import { loanErrorMessage, loansApi, partialBooking, severalPayload, type ChecklistAnswer, type ChecklistTarget, type ItemLine, type Kit, type Loan, type MissingItem, type Problem, type Reservation, type ReservationRequest } from "./api"
-import { today } from "./dates"
+import { formatDueDate, today } from "./dates"
 import ItemLines from "./ItemLines"
 import KitLoanGroup from "./KitLoanGroup"
 import LoanChecks from "./LoanChecks"
@@ -386,7 +386,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                         : <ArchiveIcon className="size-4 shrink-0 text-muted-foreground" />}
                       <div className="min-w-0">
                         <p className="truncate font-medium">{itemLabel}{loan.entry_type === "article" && loan.quantity > 1 ? ` × ${loan.quantity}` : ""}</p>
-                        <p className="text-sm text-muted-foreground">{t("loans.due")}: {formatDate(loan.due_at)}</p>
+                        <p className="text-sm text-muted-foreground">{t("loans.due")}: {loan.due_at ? formatDueDate(i18n.language, loan.due_at) : t("loans.noDueDate")}</p>
                         {loan.notes && <p className="text-sm text-muted-foreground">{t("loans.notesLabel")}: {loan.notes}</p>}
                         <LoanChecks checks={loan.checks} />
                         <ReturnNoteView name={itemLabel} note={loan.return_note} photos={loan.photos} />

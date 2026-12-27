@@ -8,7 +8,6 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from django.utils.http import content_disposition_header
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
@@ -18,6 +17,7 @@ from rest_framework.views import APIView
 from account_auth.profile_images import ProfileImages
 from account_auth.role_views import READ_EDIT, InventoryAccessMixin
 from account_auth.roles import members_who_may, note_asked
+from inventory.days import today
 from inventory.models import Inventory, InventoryEntry
 from openinvento.api_errors import ApiError, api_error, invalid_parameter
 
@@ -656,7 +656,7 @@ class ReportView(PurchasesView):
         options = Options(
             Kind(chosen["value"]), chosen["area"], chosen["lowest"], chosen["period"], chosen["notes"], chosen["recipients"],
         )
-        report = build_report(settings, options, timezone.localdate())
+        report = build_report(settings, options, today(inventory))
         name = f"{texts('file_name')}-{report.day.isoformat()}"
         if chosen["file"] == "pdf":
             content, content_type, name = report_pdf(report, texts, chosen["photos"]), "application/pdf", f"{name}.pdf"
@@ -685,7 +685,7 @@ class ExportView(PurchasesView):
         serializer.is_valid(raise_exception=True)
         fields = serializer.validated_data
         purchases = exported_purchases(inventory, fields["period"], fields["cancelled"])
-        name = f"purchases-{timezone.localdate().isoformat()}"
+        name = f"purchases-{today(inventory).isoformat()}"
         if fields["file"] == "zip":
             content = purchases_zip(purchases, commercial, fields["cancelled"])
             response = FileResponse(content, as_attachment=True, filename=f"{name}.zip", content_type="application/zip")

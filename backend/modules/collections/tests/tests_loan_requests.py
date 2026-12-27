@@ -1,4 +1,5 @@
-from datetime import timedelta
+from datetime import UTC, date, datetime, timedelta
+from unittest import mock
 
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -139,7 +140,9 @@ class RequestSettingsTests(LoanRequestTestCase):
 
         data = self.view().json()
 
-        self.assertEqual(data["requests"], {"members_decide": True, "period_info": "none", "retention_days": 90})
+        self.assertEqual(data["requests"], {
+            "members_decide": True, "period_info": "none", "retention_days": 90, "today": self.today.isoformat(),
+        })
         self.assertEqual(
             {entry["name"]: entry["can_choose_quantity"] for entry in data["entries"]}, {"Drill": True, "Bits": False},
         )
@@ -311,6 +314,19 @@ class PeriodInfoTests(LoanRequestTestCase):
         )
 
         self.assertEqual(self.busy(), [self.period(4, 6)])
+
+    def test_the_calendar_starts_on_the_visitors_day(self):
+        self.set_requests(period_info="calendar")
+        Reservation.objects.create(
+            entry=self.drill, reserved_by=self.member, quantity=3, starts_on=date(2026, 12, 25), ends_on=date(2026, 12, 27),
+        )
+        # 00:05 on 27 December in Berlin, still the 26th in UTC.
+        with mock.patch("django.utils.timezone.now", return_value=datetime(2026, 12, 26, 23, 5, tzinfo=UTC)):
+            response = self.visitor.get(self.busy_url(), headers={"X-Timezone": "Europe/Berlin"})
+            self.assertEqual(response.json(), [{"starts_on": "2026-12-27", "ends_on": "2026-12-27"}])
+            self.assertEqual(
+                self.visitor.get(self.busy_url()).json(), [{"starts_on": "2026-12-26", "ends_on": "2026-12-27"}],
+            )
 
     def test_the_calendar_is_closed_unless_the_owner_shows_it(self):
         for prepare in (

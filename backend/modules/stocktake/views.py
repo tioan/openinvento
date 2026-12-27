@@ -18,6 +18,7 @@ from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.profile_images import ProfileImages
 from account_auth.role_views import InventoryAccessMixin
+from inventory.days import day_of
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
 from modules.losses import may_record_losses
@@ -287,7 +288,7 @@ class StocktakeViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets
         """The lines as a file for a spreadsheet, also while the stocktake is running."""
         stocktake = self.get_object()
         response = HttpResponse(result_csv(Overview(stocktake)), content_type="text/csv; charset=utf-8")
-        name = f"stocktake-{timezone.localtime(stocktake.finished_at or stocktake.updated_at).date().isoformat()}.csv"
+        name = f"stocktake-{day_of(stocktake.finished_at or stocktake.updated_at, stocktake.inventory).isoformat()}.csv"
         response["Content-Disposition"] = content_disposition_header(True, name)
         response["Cache-Control"] = "private, no-store"
         response["X-Content-Type-Options"] = "nosniff"

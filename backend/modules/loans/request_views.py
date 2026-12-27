@@ -21,7 +21,7 @@ from modules.visitor_requests import (
 )
 from openinvento.api_errors import ApiError, api_error
 
-from .availability import from_today, locked_entries
+from .availability import from_today, locked_entries, same_days
 from .member_requests import (
     MAX_OPEN_REQUESTS,
     NewReservationRequestSerializer,
@@ -74,7 +74,7 @@ class ReservationRequestViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, view
         if not self.access.members_can_ask(inventory):
             raise api_error(ApiError.LOAN_REQUESTS_DISABLED)
         with locked_entries(entry_ids(items, kits)) as entries:
-            all_lines(items, kits, entries, fields["starts_on"], fields["ends_on"])
+            all_lines(items, kits, entries, same_days(fields["starts_on"], fields["ends_on"]))
             created = ReservationRequest.objects.create(requested_by=request.user, **fields)
             ReservationRequestItem.objects.bulk_create([
                 *(ReservationRequestItem(
@@ -129,7 +129,7 @@ class ReservationRequestViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, view
     @staticmethod
     def reserve(found, chosen):
         """Reserve all of the chosen items, or refuse it. What was asked for days that are over counts from today on."""
-        start, end = from_today(found.starts_on, found.ends_on)
+        start, end = from_today(found.starts_on, found.ends_on, found.inventory)
         single = [{"entry": item.entry, "quantity": item.quantity, "item": item} for item in chosen if item.kit is None]
         of_kits = [item for item in chosen if item.kit is not None]
         if not all(needed_pieces(found, item) for item in chosen):
@@ -138,7 +138,7 @@ class ReservationRequestViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, view
             # Deleted a moment ago.
             if any(wanted["entry"].pk not in entries for wanted in single):
                 raise api_error(ApiError.LOAN_REQUEST_NOT_BOOKABLE)
-            lines, kits = all_lines(single, [item.kit for item in of_kits], entries, start, end)
+            lines, kits = all_lines(single, [item.kit for item in of_kits], entries, same_days(start, end))
             common = {"reserved_by": found.requested_by, "starts_on": start, "ends_on": end}
             for wanted, line in zip(single, lines, strict=True):
                 create_reservations([line], (), request_item=wanted["item"], **common)

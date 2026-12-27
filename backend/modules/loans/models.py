@@ -1,7 +1,6 @@
 import hashlib
 import secrets
 import uuid
-from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -13,11 +12,8 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 from account_auth.roles import user_may
+from inventory.days import today, tolerance
 from modules.visitor_requests import DecidableRequest
-
-# The server counts its days in one time zone (UTC). For a member it may already be the next day or still
-# the day before, so checks against today allow this much in either direction.
-DAY_TOLERANCE = timedelta(days=1)
 
 # Entry types that can be lent out and reserved.
 LENDABLE_TYPES = ("article", "box")
@@ -177,7 +173,7 @@ class ReservationRequest(DecidableRequest):
 
     def is_over(self):
         """Whether its last day has passed, for the member too."""
-        return self.ends_on < timezone.localdate() - DAY_TOLERANCE
+        return self.ends_on < today(self.inventory) - tolerance(self.inventory)
 
     def __str__(self):
         return f"Request of {self.requested_by} from {self.starts_on} to {self.ends_on}"

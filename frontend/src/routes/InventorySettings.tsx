@@ -45,6 +45,11 @@ import { getModulesUsing, getModulesWithInventorySettings, MODULES_CHANGED_EVENT
 import { getSettingPageRegistrations } from "@/slots/slot-manager"
 import { deleteOrConfirm } from "@/utils/delete-in-use"
 
+/** The time zones the browser knows, and the stored one if it isn't among them. */
+function timeZoneChoices(stored: string) {
+  return [...new Set(["UTC", ...Intl.supportedValuesOf("timeZone"), ...(stored ? [stored] : [])])].sort()
+}
+
 export default function InventorySettingsPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -154,6 +159,26 @@ export default function InventorySettingsPage() {
       setTags(await inventoryApi.listTags())
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t("settings.inventory.saveError"))
+    }
+  }
+
+  async function saveTimeZone(timeZone: string) {
+    if (!membership) return
+    setSaving(true)
+    setError("")
+    try {
+      const updatedInventory = await inventoryApi.updateInventory(membership.inventory.uuid, { time_zone: timeZone })
+      // The user may have switched to another inventory while this was saving.
+      setMembership((current) =>
+        current?.inventory.uuid === updatedInventory.uuid
+          ? { ...current, inventory: { ...current.inventory, time_zone: updatedInventory.time_zone } }
+          : current
+      )
+      setAvailableInventories(getAvailableInventories().map((inventory: Inventory) => inventory.uuid === updatedInventory.uuid ? { ...inventory, time_zone: updatedInventory.time_zone } : inventory))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("settings.inventory.saveError"))
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -355,6 +380,20 @@ export default function InventorySettingsPage() {
                   <label htmlFor="inventoryName" className="text-sm text-muted-foreground">{t("settings.inventory.name")}</label>
                   <br />
                   <Input value={inventoryName} onChange={(event) => { setInventoryName(event.target.value); setNameChanged(true) }} className="w-64" />
+                </div>
+                <div className="w-full max-w-xs">
+                  <label htmlFor="inventoryTimeZone" className="text-sm text-muted-foreground">{t("settings.inventory.timeZone")}</label>
+                  <select
+                    id="inventoryTimeZone"
+                    className="h-9 w-full rounded-lg border bg-background px-2 text-sm text-foreground"
+                    value={membership.inventory.time_zone}
+                    disabled={saving}
+                    onChange={(event) => void saveTimeZone(event.target.value)}
+                  >
+                    <option value="">{t("settings.inventory.timeZoneOfMember")}</option>
+                    {timeZoneChoices(membership.inventory.time_zone).map((zone) => <option key={zone} value={zone}>{zone}</option>)}
+                  </select>
+                  <p className="mt-1 text-sm text-muted-foreground">{t("settings.inventory.timeZoneHint")}</p>
                 </div>
                 {isAdmin && <div className="w-full max-w-md">
                   <label htmlFor="inventoryId" className="text-sm text-muted-foreground">{t("settings.inventory.inventoryId")}</label>

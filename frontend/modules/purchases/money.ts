@@ -1,3 +1,5 @@
+import { inventoryToday } from "@/utils/api/inventory"
+
 /** Amounts are texts with a decimal point, as in the API. Calculating happens in whole cents. */
 export function toCents(amount: string) {
   return Math.round(Number(amount) * 100)
@@ -17,10 +19,9 @@ export function formatDay(day: string, language: string) {
   return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`))
 }
 
-/** Today where the member is, as the API wants it. */
-export function today() {
-  const now = new Date()
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+/** Today where the inventory counts its days, by default the selected one, as the API wants it. */
+export function today(inventory?: string) {
+  return inventoryToday(inventory)
 }
 
 /** The currencies the browser knows, with their names in the current language, sorted by code. */

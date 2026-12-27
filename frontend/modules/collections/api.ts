@@ -197,7 +197,8 @@ export type PublicCollection = {
 
 export type ViewMode = "cards" | "table"
 
-export type PublicRequestInfo = { members_decide: boolean; period_info: PeriodInfo; retention_days: number }
+// today: the first day that can be chosen.
+export type PublicRequestInfo = { members_decide: boolean; period_info: PeriodInfo; retention_days: number; today: string }
 
 /** Whole days on which no piece is free, both included. */
 export type BusyPeriod = { starts_on: string; ends_on: string }

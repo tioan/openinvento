@@ -144,7 +144,8 @@ class DeleteManyTests(DeletingTestCase):
     def test_the_number_of_queries_does_not_depend_on_the_entries(self):
         def queries():
             ids = list(InventoryEntry.objects.values_list("pk", flat=True))
-            with self.assertNumQueries(7):
+            # One of them asks which time zones the inventories have (inventory/days.py).
+            with self.assertNumQueries(8):
                 return uses_by_name(ids)
 
         self.lend(self.drill)

@@ -3391,6 +3391,9 @@
       "importSuccess": "Imported {{count}} entries.",
       "importTitle": "Import inventory data",
       "importing": "Importing...",
+      "timeZone": "Time zone",
+      "timeZoneOfMember": "Each member's own day",
+      "timeZoneHint": "Decides which day is “today” for loans, reservations, due and expiry dates and reminders. Without a time zone, everybody counts in their own.",
       "inventoryId": "Inventory ID",
       "invitesDisabled": "Adding people is disabled for this instance.",
       "labelCodes": {

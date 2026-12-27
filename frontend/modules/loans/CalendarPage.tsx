@@ -52,7 +52,7 @@ function itemName(item: CalendarItem) {
 function InventoryCalendar({ inventory }: { inventory: string }) {
   const { t, i18n } = useTranslation()
   const [view, setView] = useState<View>("month")
-  const [selected, setSelected] = useState(today)
+  const [selected, setSelected] = useState(() => today(inventory))
   const [items, setItems] = useState<CalendarItem[]>([])
   // Translated when shown, so a language change doesn't load the calendar again.
   const [errorKey, setErrorKey] = useState<string | null>(null)
@@ -107,7 +107,7 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
         <div className="flex items-center gap-2">
           <Button type="button" variant="outline" size="icon" aria-label={t(`loans.calendar.previous.${view}`)} onClick={() => step(-1)}><ChevronLeftIcon /></Button>
           <Button type="button" variant="outline" size="icon" aria-label={t(`loans.calendar.next.${view}`)} onClick={() => step(1)}><ChevronRightIcon /></Button>
-          <Button type="button" variant="outline" onClick={() => setSelected(today())}>{t("loans.calendar.today")}</Button>
+          <Button type="button" variant="outline" onClick={() => setSelected(today(inventory))}>{t("loans.calendar.today")}</Button>
         </div>
         <h2 className="order-first w-full text-lg font-semibold sm:order-none sm:w-auto" aria-live="polite">
           {view === "month" ? format(selected, { month: "long", year: "numeric" }) : formatDays(i18n.language, first, last)}
@@ -145,7 +145,7 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
                     view === "month" && day.slice(0, 7) !== selected.slice(0, 7) && "text-muted-foreground/60",
                   )}
                 >
-                  <span className={cn("self-center text-xs sm:self-start", day === today() && "rounded-full bg-primary px-1.5 font-semibold text-primary-foreground")}>{format(day, { day: "numeric" })}</span>
+                  <span className={cn("self-center text-xs sm:self-start", day === today(inventory) && "rounded-full bg-primary px-1.5 font-semibold text-primary-foreground")}>{format(day, { day: "numeric" })}</span>
                   {/* A phone has no room for names: dots there, the names are in the list of the chosen day. */}
                   <span className="flex flex-wrap justify-center gap-0.5 sm:hidden">
                     {dayItems.slice(0, 4).map((item) => <span key={itemKey(item)} className={cn("size-2 rounded-full border", item.kind === "reservation" ? "border-primary" : item.kind === "request" ? "border-dashed border-muted-foreground" : item.overdue ? "border-destructive bg-destructive" : item.returned ? "border-muted-foreground/40 bg-muted-foreground/40" : "border-primary bg-primary")} />)}

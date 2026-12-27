@@ -2,8 +2,7 @@
 
 from datetime import timedelta
 
-from django.utils import timezone
-
+from inventory.days import today
 from inventory.models import InventoryEntry
 from inventory.search import visible_field_values
 
@@ -12,7 +11,7 @@ DAYS = 30
 
 def expiring_values(inventory):
     """[(date, id of the entry, key, label)] of the fields with a reminder for today or the next 30 days, by date."""
-    first = timezone.localdate()
+    first = today(inventory)
     last = first + timedelta(days=DAYS)
     values = visible_field_values(InventoryEntry.objects.filter(inventory=inventory)).filter(
         field__field_type="date", notify_on_date=True,

@@ -3391,6 +3391,9 @@
       "importSuccess": "{{count}} Einträge importiert.",
       "importTitle": "Inventardaten importieren",
       "importing": "Import läuft...",
+      "timeZone": "Zeitzone",
+      "timeZoneOfMember": "Der Tag des jeweiligen Mitglieds",
+      "timeZoneHint": "Legt fest, welcher Tag „heute“ ist – für Verleih, Reservierungen, Fälligkeiten, Ablaufdaten und Erinnerungen. Ohne Zeitzone zählt jeder in seiner eigenen.",
       "inventoryId": "Inventar-ID",
       "invitesDisabled": "Das Hinzufügen von Personen ist für diese Instanz deaktiviert.",
       "labelCodes": {
