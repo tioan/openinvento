@@ -178,6 +178,9 @@ class FakePrinter:
                 question, sender = self.questions.recvfrom(2048)
             except OSError:
                 return
+            # No question. On Linux the shutdown in close() ends the wait like this.
+            if not question:
+                continue
             self.state.questions += 1
             if self.state.tells:
                 self.questions.sendto(answer(question, self.state.status()), sender)
