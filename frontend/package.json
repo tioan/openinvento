@@ -11,7 +11,7 @@
     "i18n:check": "node scripts/check-translations.js",
     "test": "node --test scripts/*.test.js",
     "i18n:test": "node --test scripts/check-translations.test.js",
-    "sso-login:test": "node --test scripts/sso-login.test.js",
+    "proxy-auth:test": "node --test scripts/proxy-auth.test.js",
     "areas:test": "node --test scripts/areas.test.js",
     "rooms:test": "node --test scripts/public-rooms.test.js",
     "identical:test": "node --test scripts/public-identical.test.js",

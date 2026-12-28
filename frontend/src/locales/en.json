@@ -410,6 +410,13 @@
       "withoutNumber": "No readable number? Record the piece with a note."
     }
   },
+  "proxyLogin": {
+    "title": "Your session has expired",
+    "description": "Your single sign-on session has expired. Sign in again to continue. Unsaved input on this page will be lost.",
+    "signIn": "Sign in again",
+    "stay": "Stay on this page",
+    "error": "Your single sign-on session has expired. Sign in again to continue."
+  },
   "auth": {
     "errors": {
       "emailInvalid": "Enter a valid email address.",
@@ -3563,13 +3570,6 @@
     "settings": "Settings",
     "title": "Sidebar",
     "toggle": "Toggle Sidebar"
-  },
-  "ssoLogin": {
-    "description": "Your single sign-on session has expired. Sign in again to continue. Unsaved input on this page will be lost.",
-    "error": "Your single sign-on session has expired. Sign in again to continue.",
-    "signIn": "Sign in again",
-    "stay": "Stay on this page",
-    "title": "Your session has expired"
   },
   "labelPrinters": {
     "pageDescription": "Your last print jobs in this inventory; Admins see those of everybody. Labels are printed from the codes page and from the pages of entries.",

@@ -410,6 +410,13 @@
       "withoutNumber": "Nummer nicht lesbar? Erfasse das Stück mit einer Notiz."
     }
   },
+  "proxyLogin": {
+    "title": "Deine Sitzung ist abgelaufen",
+    "description": "Deine Single-Sign-On-Sitzung ist abgelaufen. Melde dich erneut an, um fortzufahren. Nicht gespeicherte Eingaben auf dieser Seite gehen dabei verloren.",
+    "signIn": "Erneut anmelden",
+    "stay": "Auf der Seite bleiben",
+    "error": "Deine Single-Sign-On-Sitzung ist abgelaufen. Melde dich erneut an, um fortzufahren."
+  },
   "auth": {
     "errors": {
       "emailInvalid": "Gib eine gültige E-Mail-Adresse ein.",
@@ -3563,13 +3570,6 @@
     "settings": "Einstellungen",
     "title": "Seitenleiste",
     "toggle": "Seitenleiste umschalten"
-  },
-  "ssoLogin": {
-    "description": "Deine Single-Sign-On-Sitzung ist abgelaufen. Melde dich erneut an, um fortzufahren. Nicht gespeicherte Eingaben auf dieser Seite gehen dabei verloren.",
-    "error": "Deine Single-Sign-On-Sitzung ist abgelaufen. Melde dich erneut an, um fortzufahren.",
-    "signIn": "Erneut anmelden",
-    "stay": "Auf der Seite bleiben",
-    "title": "Deine Sitzung ist abgelaufen"
   },
   "labelPrinters": {
     "pageDescription": "Deine letzten Druckaufträge in diesem Inventar; Admins sehen die von allen. Gedruckt wird auf der Seite mit den Codes und auf den Seiten der Einträge.",

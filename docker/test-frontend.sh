@@ -4,7 +4,7 @@
 #   docker/test-frontend.sh               translations, ESLint, script tests and the production build
 #   docker/test-frontend.sh translations  translation files, and the tests of that check
 #   docker/test-frontend.sh lint [args]   ESLint, e.g. lint src/routes/auth
-#   docker/test-frontend.sh test [args]   node --test, e.g. test scripts/sso-login.test.js
+#   docker/test-frontend.sh test [args]   node --test, e.g. test scripts/proxy-auth.test.js
 #   docker/test-frontend.sh build         type check and production build; the result is thrown away
 #   docker/test-frontend.sh licenses      as in .github/workflows/license-check.yml
 #

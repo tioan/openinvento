@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
 
-import { SSO_LOGIN_REQUIRED_EVENT, SsoLoginRequiredError, fetchWithSsoLogin, initSsoLogin, startSsoLogin } from "../src/utils/api/sso-login.ts";
-
 const ORIGIN = "https://inventory.example";
 const networkError = new TypeError("Failed to fetch");
 
 let page;
+let proxyAuth;
+let loads = 0;
 
-// A browser page as far as sso-login.ts uses it. Opening another one with the same storage is a page load in the same tab.
-function openPage(path, storage = new Map()) {
+// A browser page as far as proxy-auth.ts uses it. Opening another one with the same storage is a page load in the same
+// tab, which starts over with its own instance of the module.
+async function openPage(path, storage = new Map()) {
   const target = new EventTarget();
   page = { target, storage, steps: [], asked: 0 };
   const location = new URL(path, ORIGIN);
@@ -23,8 +24,9 @@ function openPage(path, storage = new Map()) {
     configurable: true,
     value: { serviceWorker: { getRegistration: async () => registration } },
   });
-  target.addEventListener(SSO_LOGIN_REQUIRED_EVENT, () => { page.asked += 1; });
-  initSsoLogin();
+  proxyAuth = await import(`../src/utils/api/proxy-auth.ts?page=${loads++}`);
+  target.addEventListener(proxyAuth.PROXY_LOGIN_REQUIRED_EVENT, () => { page.asked += 1; });
+  proxyAuth.initProxyAuth();
 }
 
 // The first request fails like a cross-origin redirect without CORS headers, the probe gets the given answer.
@@ -39,15 +41,15 @@ function mockFetch(probe) {
 const redirected = { type: "opaqueredirect" };
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-beforeEach(() => {
-  openPage("/app/areas");
+beforeEach(async () => {
+  await openPage("/app/areas");
   mockFetch(redirected);
 });
 
 test("an untouched page goes to the login once and keeps the calls pending", async () => {
   let settled = 0;
   for (const path of ["/api/modules/", "/api/sidebar/"]) {
-    fetchWithSsoLogin(path).finally(() => { settled += 1; }).catch(() => {});
+    proxyAuth.withProxyAuth(path).finally(() => { settled += 1; }).catch(() => {});
   }
   await settle();
   assert.deepEqual(page.steps, ["unregister", "reload"]);
@@ -57,24 +59,24 @@ test("an untouched page goes to the login once and keeps the calls pending", asy
 
 test("a touched page asks instead of leaving", async () => {
   window.dispatchEvent(new Event("input"));
-  await assert.rejects(fetchWithSsoLogin("/api/entries/", { method: "POST" }), (error) => error !== networkError);
+  await assert.rejects(proxyAuth.withProxyAuth("/api/entries/", { method: "POST" }), (error) => error !== networkError);
   assert.deepEqual(page.steps, []);
   assert.equal(page.asked, 1);
-  await startSsoLogin();
+  await proxyAuth.startProxyLogin();
   assert.deepEqual(page.steps, ["unregister", "reload"]);
 });
 
 test("input on an earlier page does not count for the next one", async () => {
   window.dispatchEvent(new Event("pointerdown"));
   window.location.pathname = "/app/settings";
-  void fetchWithSsoLogin("/api/modules/");
+  void proxyAuth.withProxyAuth("/api/modules/");
   await settle();
   assert.deepEqual(page.steps, ["unregister", "reload"]);
 });
 
 test("the probe is a GET that does not follow redirects", async () => {
   window.dispatchEvent(new Event("input"));
-  await assert.rejects(fetchWithSsoLogin("/api/entries/", { method: "POST", body: "{}" }));
+  await assert.rejects(proxyAuth.withProxyAuth("/api/entries/", { method: "POST", body: "{}" }));
   const [url, init] = globalThis.fetch.mock.calls[1].arguments;
   assert.equal(url, "/api/entries/");
   assert.equal(init.method, undefined);
@@ -88,7 +90,7 @@ for (const [name, probe] of [
 ]) {
   test(`keeps the original error ${name}`, async () => {
     mockFetch(probe);
-    await assert.rejects(fetchWithSsoLogin("/api/modules/"), networkError);
+    await assert.rejects(proxyAuth.withProxyAuth("/api/modules/"), networkError);
     assert.deepEqual(page.steps, []);
     assert.equal(page.asked, 0);
   });
@@ -97,14 +99,14 @@ for (const [name, probe] of [
 test("does not probe after an aborted request", async () => {
   const aborted = new DOMException("Aborted", "AbortError");
   globalThis.fetch = mock.fn(async () => { throw aborted; });
-  await assert.rejects(fetchWithSsoLogin("/api/modules/"), aborted);
+  await assert.rejects(proxyAuth.withProxyAuth("/api/modules/"), aborted);
   assert.equal(globalThis.fetch.mock.callCount(), 1);
 });
 
 test("asks when input starts while the service worker is being unregistered", async () => {
   let unregistered;
   navigator.serviceWorker.getRegistration = async () => ({ unregister: () => new Promise((resolve) => { unregistered = resolve; }) });
-  const calls = ["/api/modules/", "/api/sidebar/"].map((path) => assert.rejects(fetchWithSsoLogin(path), SsoLoginRequiredError));
+  const calls = ["/api/modules/", "/api/sidebar/"].map((path) => assert.rejects(proxyAuth.withProxyAuth(path), proxyAuth.ProxyLoginRequiredError));
   await settle();
   window.dispatchEvent(new Event("input"));
   unregistered(true);
@@ -112,7 +114,7 @@ test("asks when input starts while the service worker is being unregistered", as
   assert.deepEqual(page.steps, []);
   assert.ok(page.asked > 0);
   navigator.serviceWorker.getRegistration = async () => undefined;
-  await startSsoLogin();
+  await proxyAuth.startProxyLogin();
   assert.deepEqual(page.steps, ["reload"]);
 });
 
@@ -122,7 +124,7 @@ test("does nothing when the request is aborted during the probe", async () => {
     init.signal?.addEventListener("abort", () => reject(init.signal.reason));
     setTimeout(() => resolve(redirected), 5);
   }));
-  const call = assert.rejects(fetchWithSsoLogin("/api/modules/", { signal: controller.signal }), { name: "AbortError" });
+  const call = assert.rejects(proxyAuth.withProxyAuth("/api/modules/", { signal: controller.signal }), { name: "AbortError" });
   await new Promise((resolve) => setTimeout(resolve, 1));
   controller.abort();
   await call;
@@ -132,30 +134,30 @@ test("does nothing when the request is aborted during the probe", async () => {
 });
 
 test("does not probe an API on another origin", async () => {
-  await assert.rejects(fetchWithSsoLogin("https://api.example/api/modules/"), networkError);
+  await assert.rejects(proxyAuth.withProxyAuth("https://api.example/api/modules/"), networkError);
   assert.equal(globalThis.fetch.mock.callCount(), 1);
 });
 
 test("returns a successful response without a probe", async () => {
   const response = { type: "basic", ok: true };
   globalThis.fetch = mock.fn(async () => response);
-  assert.equal(await fetchWithSsoLogin("/api/modules/"), response);
+  assert.equal(await proxyAuth.withProxyAuth("/api/modules/"), response);
   assert.equal(globalThis.fetch.mock.callCount(), 1);
 });
 
 test("does not loop when the login does not help", async () => {
-  void fetchWithSsoLogin("/api/modules/");
+  void proxyAuth.withProxyAuth("/api/modules/");
   await settle();
   assert.deepEqual(page.steps, ["unregister", "reload"]);
-  openPage("/app/areas", page.storage);
-  await assert.rejects(fetchWithSsoLogin("/api/modules/"));
+  await openPage("/app/areas", page.storage);
+  await assert.rejects(proxyAuth.withProxyAuth("/api/modules/"));
   assert.deepEqual(page.steps, []);
   assert.equal(page.asked, 1);
 });
 
 test("asks when the session storage is not available", async () => {
   window.sessionStorage.setItem = () => { throw new Error("denied"); };
-  await assert.rejects(fetchWithSsoLogin("/api/modules/"));
+  await assert.rejects(proxyAuth.withProxyAuth("/api/modules/"));
   assert.deepEqual(page.steps, []);
   assert.equal(page.asked, 1);
 });
@@ -164,7 +166,7 @@ test("treats a login page on another origin as a missing session", async () => {
   // The login allows cross-origin requests, so fetch() follows the redirect and returns the page.
   globalThis.fetch = mock.fn(async () => ({ ok: true, redirected: true, url: "https://login.example/auth" }));
   window.dispatchEvent(new Event("input"));
-  await assert.rejects(fetchWithSsoLogin("/api/modules/"));
+  await assert.rejects(proxyAuth.withProxyAuth("/api/modules/"));
   assert.equal(page.asked, 1);
   assert.equal(globalThis.fetch.mock.callCount(), 1);
 });
@@ -172,17 +174,17 @@ test("treats a login page on another origin as a missing session", async () => {
 test("returns a response redirected within the app", async () => {
   const response = { ok: true, redirected: true, url: `${ORIGIN}/api/modules/` };
   globalThis.fetch = mock.fn(async () => response);
-  assert.equal(await fetchWithSsoLogin("/api/modules"), response);
+  assert.equal(await proxyAuth.withProxyAuth("/api/modules"), response);
 });
 
 test("reloads without a service worker, for example over plain HTTP", async () => {
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: {} });
-  await startSsoLogin();
+  await proxyAuth.startProxyLogin();
   assert.deepEqual(page.steps, ["reload"]);
 });
 
 test("reloads when unregistering the service worker fails", async () => {
   navigator.serviceWorker.getRegistration = async () => { throw new Error("denied"); };
-  await startSsoLogin();
+  await proxyAuth.startProxyLogin();
   assert.deepEqual(page.steps, ["reload"]);
 });

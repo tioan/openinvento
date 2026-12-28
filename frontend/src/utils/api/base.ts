@@ -1,4 +1,4 @@
-import { fetchWithSsoLogin } from "./sso-login"
+import { withProxyAuth } from "./proxy-auth"
 import i18n from "@/i18n"
 import { formatLabelCode } from "@/utils/label-code"
 
@@ -201,7 +201,7 @@ function getCsrfOriginErrorMessage(payload: unknown) {
 }
 
 async function ensureCsrfCookie() {
-  await fetchWithSsoLogin(buildUrl("/api/csrf/"), {
+  await withProxyAuth(buildUrl("/api/csrf/"), {
     credentials: "include",
   })
 }
@@ -241,7 +241,7 @@ async function request<T>(
     }
   }
 
-  const response = await fetchWithSsoLogin(buildUrl(path), {
+  const response = await withProxyAuth(buildUrl(path), {
     ...init,
     method,
     credentials: "include",
@@ -300,7 +300,7 @@ function getContentDispositionFilename(header: string | null) {
 
 // The server's filename wins over the fallback filename.
 export async function downloadFile(path: string, filename: string) {
-  const response = await fetchWithSsoLogin(buildUrl(path), { credentials: "include", headers: withTimeZone() })
+  const response = await withProxyAuth(buildUrl(path), { credentials: "include", headers: withTimeZone() })
   if (!response.ok) {
     const contentType = response.headers.get("content-type") ?? ""
     const payload = contentType.includes("application/json") ? await response.json() : await response.text()
