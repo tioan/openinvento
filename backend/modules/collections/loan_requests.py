@@ -176,6 +176,8 @@ def create_request(collection, entry, data):
     serializer = NewRequestSerializer(data=data)
     serializer.is_valid(raise_exception=True)
     items = [_new_item(entry, item.validated_data)]
+    if _unlendable(items):
+        raise api_error(ApiError.ENTRY_NOT_LENDABLE, params={"names": [entry.name]})
     if _taken(collection, items):
         raise api_error(ApiError.COLLECTION_REQUEST_PERIOD_TAKEN)
     return _save_request(collection, serializer.validated_data, items)
@@ -200,6 +202,12 @@ def create_request_for_several(collection, data):
     if unknown:
         raise api_error(ApiError.COLLECTION_ENTRY_NOT_FOUND, params={"items": unknown})
     items = [_new_item(target, fields) for target, fields in zip(found, wanted, strict=True)]
+    refused = _unlendable(items)
+    if refused:
+        raise api_error(ApiError.ENTRY_NOT_LENDABLE, params={
+            "items": [{"index": index, "name": items[index].entry_name} for index in refused],
+            "names": [items[index].entry_name for index in refused],
+        })
     taken = _taken(collection, items)
     if taken:
         raise api_error(ApiError.COLLECTION_REQUEST_PERIOD_TAKEN, params={
@@ -219,6 +227,15 @@ def _new_item(target, fields):
     if item.entry is None or item.entry.type != "article":
         item.quantity = 1
     return item
+
+
+def _unlendable(items):
+    """The places of the items that are not lendable, see lending.unlendable(). Not of those that are gone."""
+    entries = lending.unlendable([item.entry_id for item in items if item.entry_id is not None])
+    return [
+        index for index, item in enumerate(items)
+        if (item.entry_id in entries if item.kit_id is None else item.kit is not None and not item.kit.lendable)
+    ]
 
 
 def _taken(collection, items):
@@ -335,10 +352,15 @@ class LoanRequestItemSerializer(serializers.ModelSerializer):
     state = serializers.CharField()
     can_accept = serializers.BooleanField()
     free_pieces = serializers.IntegerField()
+    # False if it must not be lent out any more.
+    lendable = serializers.BooleanField()
 
     class Meta:
         model = LoanRequestItem
-        fields = ("id", "entry", "kit_id", "entry_name", "quantity", "starts_on", "ends_on", "state", "can_accept", "free_pieces")
+        fields = (
+            "id", "entry", "kit_id", "entry_name", "quantity", "starts_on", "ends_on", "state", "can_accept",
+            "free_pieces", "lendable",
+        )
         read_only_fields = fields
 
 
@@ -373,8 +395,12 @@ class LoanRequestSerializer(SingleItemMixin, serializers.ModelSerializer):
         can't be accepted anyway.
         """
         items = loan_request.items.all()
+        # Only for open items: a list of finished requests needs no queries for each.
+        waiting = [item for item in items if item.state == RequestState.OPEN]
+        refused = {waiting[index].pk for index in _unlendable(waiting)} if waiting else set()
         for item in items:
-            item.can_accept = item.state == RequestState.OPEN and is_bookable(loan_request, item)
+            item.lendable = item.pk not in refused
+            item.can_accept = item.state == RequestState.OPEN and item.lendable and is_bookable(loan_request, item)
             if not item.can_accept:
                 item.free_pieces = None
             elif item.kit_id is None:

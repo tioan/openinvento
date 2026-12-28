@@ -13,11 +13,13 @@ export type Requesting = {
   onChange: (chosen: boolean) => void
 }
 
-type Props = { name: string; requesting: Requesting; className?: string }
+// Without requesting, the entry or kit can't be asked for.
+type Props = { name: string; requesting: Requesting | undefined; className?: string }
 
 /** Asks to borrow an entry or kit, or adds it to the request that is put together. */
 export default function RequestButton({ name, requesting, className }: Props) {
   const { t } = useTranslation()
+  if (!requesting) return null
   const style = cn("h-auto min-h-8 py-1 whitespace-normal", className)
   if (!requesting.collecting) {
     return (

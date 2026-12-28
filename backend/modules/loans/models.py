@@ -19,6 +19,21 @@ from modules.visitor_requests import DecidableRequest
 LENDABLE_TYPES = ("article", "box")
 
 
+class LendingLock(models.Model):
+    """An article or box that must not be lent out, reserved or asked for. Without a row it can be.
+
+    Loans that are out stay as they are and come back as usual. locks.py has the rest.
+    """
+
+    # Belongs to the entry, also when that moves to another inventory.
+    entry = models.OneToOneField(
+        "inventory.InventoryEntry", on_delete=models.CASCADE, primary_key=True, related_name="lending_lock",
+    )
+
+    def __str__(self):
+        return f"{self.entry} is not lendable"
+
+
 class Kit(models.Model):
     """Entries of one inventory that are lent out together, like a camera with its batteries."""
 

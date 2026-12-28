@@ -13,6 +13,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from account_auth import roles
 from account_auth.api_key_scopes import READ_WRITE
 from account_auth.authentication import StandardOrAPIKeyAuthMixin
 from account_auth.role_views import (
@@ -43,6 +44,7 @@ from .availability import (
 )
 from .calendar import calendar_items, in_order, render_ical
 from .checklists import check_answers, checklist_items, open_problems, store_answers
+from .locks import locked_ids, require_lendable, set_lendable
 from .member_requests import (
     RequestedEntrySerializer,
     requested_entries,
@@ -74,6 +76,7 @@ from .serializers import (
     EntryLoanSerializer,
     EntryNotesSerializer,
     KitSerializer,
+    LendableSerializer,
     LendKitSerializer,
     LendSeveralSerializer,
     LoanAnswersSerializer,
@@ -109,9 +112,13 @@ def kit_lines(kit, entries, period):
 
 
 def all_lines(items, kits, entries, period):
-    """The lines of a step with several items and kits, and the kits as pairs with theirs. Refused if one isn't free."""
+    """The lines of a step with several items and kits, and the kits as pairs with theirs.
+
+    Refused if one isn't lendable or isn't free.
+    """
     lines = [Line(entries[item["entry"].pk], *period(entries[item["entry"].pk]), item["quantity"]) for item in items]
     kits = [(kit, kit_lines(kit, entries, period)) for kit in kits]
+    require_lendable(line.entry for group in (lines, *(its_lines for _, its_lines in kits)) for line in group)
     require_all_available(lines, kits)
     return lines, kits
 
@@ -214,7 +221,8 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, viewsets.ModelView
         only_free = OnlyFreeSerializer.read(self.request)
         with locked_entries([entry.pk]) as entries:
             entry = entries[entry.pk]
-            # First, because it can say from when on something is reserved.
+            require_lendable([entry])
+            # Before the others, because it can say from when on something is reserved.
             self.require_unreserved(serializer.validated_data, entry)
             if only_free:
                 due = due_day(Loan(due_at=serializer.validated_data.get("due_at")))
@@ -229,6 +237,9 @@ class LoanViewSet(StandardOrAPIKeyAuthMixin, LoanAccessMixin, viewsets.ModelView
         with locked_entries([entry.pk]) as entries:
             # Notes can always be changed, also when a reservation came in after an overdue loan.
             data = serializer.validated_data
+            grows = loan.returned_at is None and data.get("quantity", loan.quantity) > loan.quantity
+            if entry.pk != loan.entry_id or grows:
+                require_lendable([entries[entry.pk]])
             if entry.pk != loan.entry_id:
                 self.require_no_checklist(loan, entries[entry.pk])
             takes_other_pieces = any(
@@ -381,6 +392,7 @@ class ReservationViewSet(
     def perform_create(self, serializer):
         data = serializer.validated_data
         with locked_entries([data["entry"].pk]) as entries:
+            require_lendable([entries[data["entry"].pk]])
             require_available(
                 entries[data["entry"].pk], data["starts_on"], data["ends_on"], data.get("quantity", 1),
             )
@@ -467,6 +479,7 @@ class ReservationViewSet(
         """Turn a due reservation into a loan."""
         with self.lock_of(pk):
             reservation = self.get_lendable(pk)
+            require_lendable([reservation.entry])
             # The entry may still be out on an overdue loan, or have fewer pieces than when it was reserved.
             require_available(
                 reservation.entry,
@@ -503,6 +516,7 @@ class ReservationViewSet(
         answers = EntryAnswersSerializer.read(request)
         with self.lock_of(*ids):
             reservations = [self.get_lendable(pk) for pk in ids]
+            require_lendable(item.entry for item in reservations)
             require_all_available(
                 [Line(item.entry, *loan_period(item.ends_on)(item.entry), item.quantity) for item in reservations],
                 without_reservations=ids,
@@ -519,17 +533,31 @@ class EntryLoansView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
     """What is out and reserved of one entry, and how much of it is free today, for all members of its inventory.
 
     Unlike the list of loans this also shows those of others, since they decide what can be done with the entry.
+    PATCH {"lendable": false} stops all further lending of it.
     """
 
     api_key_scope = READ_WRITE
-    required_action = "read"
+    required_action = READ_EDIT
     permission_classes = (IsAuthenticated,)
 
-    def get(self, request, entry_uuid):
-        entry = get_object_or_404(
+    def get_entry(self, entry_uuid):
+        return get_object_or_404(
             InventoryEntry.objects.select_related("inventory"),
             pk=entry_uuid, inventory__in=self.get_accessible_inventories(), type__in=LENDABLE_TYPES,
         )
+
+    def patch(self, request, entry_uuid):
+        # Asks for the role before the lock, which writes.
+        entry = self.require_role(self.get_entry(entry_uuid))
+        serializer = LendableSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        lendable = serializer.validated_data["lendable"]
+        with locked_entries([entry.pk]):
+            set_lendable([entry.pk], lendable)
+        return Response({"lendable": lendable})
+
+    def get(self, request, entry_uuid):
+        entry = self.get_entry(entry_uuid)
         loans = Loan.objects.filter(entry=entry, returned_at__isnull=True)
         now = today(entry.inventory)
         reservations = Reservation.objects.open().filter(entry=entry, ends_on__gte=now - tolerance(entry.inventory))
@@ -542,6 +570,8 @@ class EntryLoansView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
             "reservations": ReservationSerializer(
                 reservations.select_related("entry__inventory", "reserved_by", "kit_loan"), many=True, context=context,
             ).data,
+            "lendable": not locked_ids([entry.pk]),
+            "can_change_lendable": roles.may(request.user, entry.inventory, "edit"),
             "can_ask": self.access.members_can_ask(entry.inventory),
             # They take no pieces, so only the member who asks and those who decide learn of them.
             "requests": RequestedEntrySerializer([
@@ -602,6 +632,7 @@ class KitViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.Model
         due = due_day(planned)
         with locked_entries(entry_ids([], [kit])) as entries:
             lines = kit_lines(kit, entries, loan_period(due))
+            require_lendable(line.entry for line in lines)
             for _, missing in unavailable_groups([lines]):
                 index, free = missing[0]
                 raise api_error(

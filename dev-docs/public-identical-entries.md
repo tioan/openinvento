@@ -26,7 +26,9 @@ Entries on the public page with the same
 - type (article or box),
 - name, ignoring case and superfluous spaces,
 - manufacturer (the field `manufacturer`), in the same way,
-- category.
+- category,
+- and, while visitors can ask to borrow, the same answer to "can it be asked
+  for": entries that are not lendable make a group of their own.
 
 Manufacturer and category count whether the owner released them or not. Kits are
 never grouped. Hidden entries aren't on the page and don't count.

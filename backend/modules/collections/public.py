@@ -19,7 +19,7 @@ from inventory.public_images import (
     public_image_response,
     public_photo_response,
 )
-from modules import visitor_requests
+from modules import lending, visitor_requests
 from modules.availability import get_availability
 from modules.public_filters import manufacturers_of, released_areas, released_values
 from modules.public_links import PublicView
@@ -53,6 +53,8 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     availability = serializers.SerializerMethodField()
     # Whether a request can be for several pieces; false while visitors can't ask to borrow entries.
     can_choose_quantity = serializers.SerializerMethodField()
+    # Whether visitors can ask to borrow it: not while requests are off, nor if it is not lendable.
+    can_request = serializers.SerializerMethodField()
     # What another module offers it for, or null. Only if the owner shows it.
     offer = serializers.SerializerMethodField()
     # Only what the owner released, see modules/public_filters.py. A category that isn't looks the same as none.
@@ -71,8 +73,8 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     class Meta:
         model = CollectionEntry
         fields = (
-            "id", "name", "photos", "availability", "can_choose_quantity", "offer", "manufacturer", "category", "tags",
-            "area", "quantity", "identifier", "group",
+            "id", "name", "photos", "availability", "can_choose_quantity", "can_request", "offer", "manufacturer",
+            "category", "tags", "area", "quantity", "identifier", "group",
         )
         read_only_fields = fields
 
@@ -87,7 +89,10 @@ class PublicEntrySerializer(serializers.ModelSerializer):
         return self.context["availability"].get(item.entry_id)
 
     def get_can_choose_quantity(self, item):
-        return self.context["accepts_requests"] and item.entry.type == "article"
+        return self.get_can_request(item) and item.entry.type == "article"
+
+    def get_can_request(self, item):
+        return self.context["accepts_requests"] and item.entry_id not in self.context["unlendable"]
 
     def get_offer(self, item):
         offers = self.context["offers"]
@@ -161,13 +166,17 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
         availability = get_availability(item.entry for item in items)
         shown = InventoryEntry.objects.filter(collection_items__in=collection.public_items().order_by())
         manufacturers, categories, tags = released_values(collection, shown)
+        accepts = accepts_requests(collection)
+        unlendable = lending.unlendable([item.entry_id for item in items]) if accepts else set()
         groups = None
         if collection.group_identical:
             # Unreleased manufacturers tell entries apart as well; visitors don't learn them from that.
-            groups = identical_groups(items, manufacturers if collection.show_manufacturer else manufacturers_of(shown))
+            told_apart = manufacturers if collection.show_manufacturer else manufacturers_of(shown)
+            groups = identical_groups(items, told_apart, unlendable)
         context = {
             **self.context, "public_token": collection.public_token, "manufacturers": manufacturers, "categories": categories,
-            "tags": tags, "availability": availability, "accepts_requests": accepts_requests(collection),
+            "tags": tags, "availability": availability, "accepts_requests": accepts,
+            "unlendable": unlendable,
             "offers": self._offers(collection), "rooms": self._areas(collection)[1], "groups": groups,
         }
         return PublicEntrySerializer(items, many=True, context=context).data
@@ -176,6 +185,7 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
         offers = self._offers(collection)
         kits = collection_kits(collection, collection.public_tree())
         public_ids = dict(collection.public_items().order_by().values_list("entry_id", "public_id")) if kits else {}
+        accepts = bool(kits) and accepts_requests(collection)
         return [
             {
                 "id": str(row.public_id),
@@ -186,6 +196,7 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
                     for entry, quantity in kit.items
                 ],
                 "availability": kit.availability,
+                "can_request": accepts and kit.lendable,
                 "offer": offers.kits.get(kit.pk) if offers else None,
             }
             for row, kit in kits

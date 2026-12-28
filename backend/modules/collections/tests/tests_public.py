@@ -97,11 +97,11 @@ class PublicViewTests(PublicTestCase):
             "cover": f"/api/collections/public/{token}/cover/",
             "entries": [
                 {"id": ids["Bits"], "name": "Bits", "photos": [], "availability": None,
-                 "can_choose_quantity": False, "offer": None, "manufacturer": None, "category": None, "tags": [], "area": None,
+                 "can_choose_quantity": False, "can_request": False, "offer": None, "manufacturer": None, "category": None, "tags": [], "area": None,
                  "quantity": None, "identifier": None, "group": None},
                 {"id": ids["Drill"], "name": "Drill",
                  "photos": [f"/api/collections/public/{token}/entries/{ids['Drill']}/image/"],
-                 "availability": None, "can_choose_quantity": False, "offer": None,
+                 "availability": None, "can_choose_quantity": False, "can_request": False, "offer": None,
                  "manufacturer": None, "category": None, "tags": [], "area": None,
                  "quantity": None, "identifier": None, "group": None},
             ],

@@ -47,6 +47,8 @@ export default function ReservationList({ reservations, onError, onChange }: Res
           const [reservation] = group
           const name = reservation.kit_name ?? quantityName(reservation)
           const RowIcon = reservation.kit_loan === null ? CalendarClockIcon : PackageIcon
+          // A kit is lent out as a whole.
+          const lendable = group.every((item) => item.lendable)
           const who = reservation.is_own
             ? t("loans.reservations.byYou")
             : reservation.reserved_by_name
@@ -63,11 +65,12 @@ export default function ReservationList({ reservations, onError, onChange }: Res
                   {reservation.kit_loan !== null && <p className="text-sm break-words text-muted-foreground">{new Intl.ListFormat(i18n.language).format(group.map(quantityName))}</p>}
                   <p className="text-sm text-muted-foreground">{formatDays(i18n.language, reservation.starts_on, reservation.ends_on)} · {!reservation.is_own && reservation.reserved_by_name && <><Avatar name={reservation.reserved_by_name} image={reservation.reserved_by_image} className="size-5 align-middle" /> </>}{who}</p>
                   {reservation.notes && <p className="text-sm break-words text-muted-foreground">{t("loans.notesLabel")}: {reservation.notes}</p>}
+                  {!lendable && <p className="text-sm text-amber-700 dark:text-amber-400">{t("loans.lendable.notLendable")}</p>}
                 </div>
               </div>
-              {(reservation.can_change || canPickUp(reservation)) && (
+              {(reservation.can_change || (lendable && canPickUp(reservation))) && (
                 <div className="flex flex-wrap gap-2">
-                  {canPickUp(reservation) && (
+                  {lendable && canPickUp(reservation) && (
                     <Button type="button" size="sm" className="h-auto min-h-8 whitespace-normal" disabled={busy} onClick={() => void lend(group)}>
                       <HandCoinsIcon />{reservation.hands_out ? t("loans.requests.handOut", { name: reservation.reserved_by_name }) : t("loans.reservations.lend")}
                     </Button>

@@ -115,7 +115,8 @@ export default function RequestList({ requests, foldAnswered = false, reservatio
               {request.needs_everything && request.state === "open" && <p className="font-medium">{t(request.can_decide ? "visitorRequests.needsEverythingNote" : "visitorRequests.page.needsEverything")}</p>}
               {request.message && <p className="break-words whitespace-pre-line text-muted-foreground">{request.message}</p>}
               {request.answer && <p className="break-words whitespace-pre-line"><span className="text-muted-foreground">{t("visitorRequests.yourAnswer")}</span> {request.answer}</p>}
-              {booked.length > 0 && !booked.some((reservation) => reservation.can_lend) && <p className="text-muted-foreground">{t("loans.requests.editorHandsOut")}</p>}
+              {booked.some((reservation) => !reservation.lendable) && <p className="text-amber-700 dark:text-amber-400">{t("loans.lendable.notLendable")}</p>}
+              {booked.length > 0 && !booked.some((reservation) => reservation.can_lend || !reservation.lendable) && <p className="text-muted-foreground">{t("loans.requests.editorHandsOut")}</p>}
               <div className="flex flex-wrap gap-2 empty:hidden">
                 {request.can_decide && (
                   <>

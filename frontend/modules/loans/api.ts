@@ -148,6 +148,8 @@ export type Reservation = {
   is_own: boolean
   // Whether the user may cancel it.
   can_change: boolean
+  // False if the entry must not be lent out any more: then it can only be cancelled.
+  lendable: boolean
   // Whether the user may turn it into a loan. For another member only if it comes from an accepted request.
   can_lend: boolean
   // Whether it then is the loan of the other member, whose name is known.
@@ -172,6 +174,8 @@ export type ReservationRequestItem = {
   name: string
   quantity: number
   state: RequestState
+  // False if it must not be lent out: then it can only be declined.
+  lendable: boolean
   can_accept: boolean
   // Null if it can't be accepted, or the user doesn't decide.
   free_pieces: number | null
@@ -228,6 +232,9 @@ export type EntryLoans = {
   reservations: Reservation[]
   // Whether members without the right to lend can ask for it.
   can_ask: boolean
+  // False stops all further lending, reserving and asking.
+  lendable: boolean
+  can_change_lendable: boolean
   // What waits for an answer: the own requests, and those of others for whoever decides.
   requests: EntryRequest[]
 }
@@ -292,6 +299,7 @@ export function onLoansChanged(entry: string, callback: () => void) {
 export const loansApi = {
   list: () => fetchData<Loan[]>("/api/loans/"),
   ofEntry: (entry: string) => fetchData<EntryLoans>(`/api/loans/entries/${entry}/`),
+  setLendable: (entry: string, lendable: boolean) => patchData<{ lendable: boolean }>(`/api/loans/entries/${entry}/`, { lendable }),
   create: (payload: {
     entry: string
     quantity: number
@@ -369,7 +377,7 @@ export const loansApi = {
 }
 
 // The server answers in English with a code; these are translated, everything else gets the fallback text.
-const ERROR_CODES = ["entry_not_available", "entries_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty", "entry_held", "entry_held_for_buyer", "checklist_incomplete", "checklist_changed", "checklist_exists", "loan_requests_disabled", "loan_requests_full", "loan_request_closed", "loan_request_all_or_nothing", "loan_request_not_bookable"]
+const ERROR_CODES = ["entry_not_available", "entries_not_available", "entry_reserved", "reservation_closed", "reservation_not_due", "kit_item_not_available", "kit_empty", "entry_held", "entry_held_for_buyer", "checklist_incomplete", "checklist_changed", "checklist_exists", "loan_requests_disabled", "loan_requests_full", "loan_request_closed", "loan_request_all_or_nothing", "loan_request_not_bookable", "entry_not_lendable"]
 
 type ErrorPayload = {
   code?: string
@@ -379,6 +387,8 @@ type ErrorPayload = {
     max?: number
     from?: string
     item?: string
+    // Of the entries that are not lendable.
+    names?: string[]
     // The index is the place in the request.
     items?: { index: number; name: string; available: number }[]
     // One for each missing item of a kit.
@@ -423,6 +433,9 @@ export function loanErrorMessage(t: TFunction, language: string, reason: unknown
   }
   if (payload.code === "entry_not_available" && payload.params?.available) {
     return t("loans.errors.codes.entry_not_available_quantity", { available: payload.params.available })
+  }
+  if (payload.code === "entry_not_lendable") {
+    return t("loans.errors.codes.entry_not_lendable", { names: payload.params?.names ?? [] })
   }
   const items = missingItems(reason).map(({ name, available }) => available > 0 ? `${name} (${t("loans.missing.some", { available })})` : name)
   return t(`loans.errors.codes.${payload.code}`, {

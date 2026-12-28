@@ -28,6 +28,7 @@ from .availability import (
 )
 from .calendar import REQUEST, CalendarItem
 from .lending_provider import booking_state, state_of_several
+from .locks import locked_ids
 from .models import (
     LENDABLE_TYPES,
     ReservationRequest,
@@ -136,14 +137,20 @@ def load_decisions(requests, access):
         request.can_decide = request.state == RequestState.OPEN and access.can_decide(request)
         for item in request.items.all():
             item.needed = needed_pieces(request, item) if request.can_decide else []
-            item.can_accept, item.free_pieces = bool(item.needed), None
+            item.can_accept, item.free_pieces, item.lendable = bool(item.needed), None, True
         if request.can_decide:
-            waiting.append((request, [item for item in request.items.all() if item.can_accept]))
+            waiting.append(request)
+    # Once for all of them, so the number of queries doesn't depend on how many are waiting.
+    needed = {entry.pk for request in waiting for item in request.items.all() for entry, _ in item.needed}
+    known, locked = usages_by_entry(needed), locked_ids(needed)
+    for request in requests:
+        for item in request.items.all():
+            if any(entry.pk in locked for entry, _ in item.needed):
+                item.can_accept = item.lendable = False
         can_accept = [item.can_accept for item in request.items.all()]
         request.can_accept = all(can_accept) if request.needs_everything else any(can_accept)
-    # Once for all of them, so the number of queries doesn't depend on how many are waiting.
-    known = usages_by_entry({entry.pk for _, items in waiting for item in items for entry, _ in item.needed})
-    for request, items in waiting:
+    for request in waiting:
+        items = [item for item in request.items.all() if item.can_accept]
         start, end = from_today(request.starts_on, request.ends_on, request.inventory)
         lines = [[Line(entry, start, end, quantity) for entry, quantity in item.needed] for item in items]
         missing = dict(unavailable_groups(lines, known))
@@ -179,12 +186,14 @@ class ReservationRequestItemSerializer(serializers.ModelSerializer):
     state = serializers.CharField()
     can_accept = serializers.BooleanField()
     free_pieces = serializers.IntegerField()
+    # False if it must not be lent out any more.
+    lendable = serializers.BooleanField()
     # Once accepted, and several for a kit.
     reservations = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
 
     class Meta:
         model = ReservationRequestItem
-        fields = ("id", "entry", "kit", "name", "quantity", "state", "can_accept", "free_pieces", "reservations")
+        fields = ("id", "entry", "kit", "name", "quantity", "state", "can_accept", "free_pieces", "lendable", "reservations")
         read_only_fields = fields
 
     def get_entry(self, item):

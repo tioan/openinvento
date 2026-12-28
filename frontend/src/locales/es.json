@@ -675,7 +675,8 @@
         "loan_requests_full": "Ya tienes {{max}} solicitudes abiertas. Retira una o espera una respuesta.",
         "loan_request_closed": "Esta solicitud ya se respondió o se retiró.",
         "loan_request_all_or_nothing": "El miembro lo necesita todo junto, así que no se puede aceptar solo una parte.",
-        "loan_request_not_bookable": "Ya no está en este inventario. Solo puedes rechazar."
+        "loan_request_not_bookable": "Ya no está en este inventario. Solo puedes rechazar.",
+        "entry_not_lendable": "No se presta: {{names, list}}."
       },
       "calendar": "Error al cargar el calendario.",
       "feed": "Error al cargar o cambiar el enlace del calendario.",
@@ -1010,6 +1011,14 @@
         "rest": "Puedes pedir el resto sin ellos: {{items}}.",
         "submit": "Pedir el resto"
       }
+    },
+    "lendable": {
+      "label": "Se puede prestar",
+      "notLendable": "No se presta",
+      "on": "Se puede prestar, reservar y solicitar.",
+      "off": "No habrá préstamos, reservas ni solicitudes nuevos. Lo que está prestado todavía se puede devolver.",
+      "loadError": "No se ha podido cargar si se puede prestar.",
+      "changeError": "No se ha podido cambiar si se puede prestar."
     }
   },
   "moduleFailed": "El módulo «{{name}}» tiene un problema y no puede mostrar esto.",
@@ -3241,7 +3250,8 @@
       "addKit": "No se pudo añadir el kit.",
       "collection_kit_not_found": "Uno de los kits ya no existe, está vacío o pertenece a otro inventario.",
       "filters": "No se pudieron guardar los filtros.",
-      "collection_entries_by_rule": "Estas entradas están en la colección por sus etiquetas. Quita la etiqueta de ellas. No se ha cambiado nada."
+      "collection_entries_by_rule": "Estas entradas están en la colección por sus etiquetas. Quita la etiqueta de ellas. No se ha cambiado nada.",
+      "entry_not_lendable": "No se presta: {{names, list}}."
     },
     "kits": {
       "title": "Kits",
@@ -3356,7 +3366,8 @@
     },
     "retry": "Reintentar",
     "loading": "Cargando colecciones…",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "notLendable": "No se presta. Solo puedes rechazar."
   },
   "sales": {
     "pageDescription": "Lo que está a la venta en este inventario y lo que se ha vendido.",

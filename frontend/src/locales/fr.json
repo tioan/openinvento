@@ -675,7 +675,8 @@
         "loan_requests_full": "Vous avez déjà {{max}} demandes en cours. Retirez-en une ou attendez une réponse.",
         "loan_request_closed": "Cette demande a déjà reçu une réponse ou a été retirée.",
         "loan_request_all_or_nothing": "Le membre a besoin de tout ensemble : vous ne pouvez pas en accepter une partie.",
-        "loan_request_not_bookable": "Il n’est plus dans cet inventaire. Vous pouvez seulement refuser."
+        "loan_request_not_bookable": "Il n’est plus dans cet inventaire. Vous pouvez seulement refuser.",
+        "entry_not_lendable": "Non prêtable : {{names, list}}."
       },
       "calendar": "Erreur lors du chargement du calendrier.",
       "feed": "Erreur lors du chargement ou de la modification du lien du calendrier.",
@@ -1010,6 +1011,14 @@
         "rest": "Vous pouvez demander le reste sans eux : {{items}}.",
         "submit": "Demander le reste"
       }
+    },
+    "lendable": {
+      "label": "Peut être prêté",
+      "notLendable": "Non prêtable",
+      "on": "Peut être prêté, réservé et demandé.",
+      "off": "Plus de nouveaux prêts, réservations ou demandes. Ce qui est sorti peut encore être rendu.",
+      "loadError": "Impossible de charger s’il peut être prêté.",
+      "changeError": "Impossible de modifier s’il peut être prêté."
     }
   },
   "moduleFailed": "Le module « {{name}} » a rencontré un problème et ne peut pas afficher ceci.",
@@ -3241,7 +3250,8 @@
       "addKit": "Impossible d’ajouter le kit.",
       "collection_kit_not_found": "L’un des kits n’existe plus, est vide ou appartient à un autre inventaire.",
       "filters": "Impossible d’enregistrer les filtres.",
-      "collection_entries_by_rule": "Ces entrées sont dans la collection à cause de leurs étiquettes. Retirez plutôt l'étiquette. Rien n'a été modifié."
+      "collection_entries_by_rule": "Ces entrées sont dans la collection à cause de leurs étiquettes. Retirez plutôt l'étiquette. Rien n'a été modifié.",
+      "entry_not_lendable": "Non prêtable : {{names, list}}."
     },
     "kits": {
       "title": "Kits",
@@ -3356,7 +3366,8 @@
     },
     "retry": "Réessayer",
     "loading": "Chargement des collections…",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "notLendable": "Non prêtable. Vous pouvez seulement refuser."
   },
   "sales": {
     "pageDescription": "Ce qui est à vendre dans cet inventaire et ce qui a été vendu.",

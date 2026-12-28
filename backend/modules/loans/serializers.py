@@ -66,6 +66,12 @@ class LendableEntrySerializer(serializers.ModelSerializer):
         return entry
 
 
+class LendableSerializer(serializers.Serializer):
+    """Whether an entry can be lent out, reserved and asked for."""
+
+    lendable = serializers.BooleanField()
+
+
 class LoanCheckSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoanCheck
@@ -260,6 +266,8 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
     is_own = serializers.SerializerMethodField()
     can_change = serializers.SerializerMethodField()
     can_lend = serializers.SerializerMethodField()
+    # False stops it from becoming a loan.
+    lendable = serializers.SerializerMethodField()
     hands_out = serializers.SerializerMethodField()
     reserved_by_name = serializers.SerializerMethodField()
     reserved_by_image = serializers.SerializerMethodField()
@@ -270,7 +278,7 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
         model = Reservation
         fields = (
             "id", "entry", "entry_name", "entry_type", "quantity", "starts_on", "ends_on", "notes",
-            "is_own", "can_change", "can_lend", "hands_out", "reserved_by_name", "reserved_by_image", "created_at",
+            "is_own", "can_change", "can_lend", "lendable", "hands_out", "reserved_by_name", "reserved_by_image", "created_at",
             "kit_loan", "kit_name",
         )
         read_only_fields = ("id", "created_at", "kit_loan")
@@ -282,10 +290,13 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
         return self.context["access"].can_change(reservation.entry, reservation.reserved_by_id)
 
     def get_can_lend(self, reservation):
-        return self.context["access"].can_lend(reservation)
+        return self.get_lendable(reservation) and self.context["access"].can_lend(reservation)
+
+    def get_lendable(self, reservation):
+        return self.context["access"].is_lendable(reservation.entry)
 
     def get_hands_out(self, reservation):
-        return self.context["access"].hands_out(reservation)
+        return self.get_lendable(reservation) and self.context["access"].hands_out(reservation)
 
     def get_reserved_by_name(self, reservation):
         return self.context["access"].reserved_by_name(reservation)

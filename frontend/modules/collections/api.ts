@@ -126,6 +126,8 @@ export type LoanRequestItem = {
   starts_on: string
   ends_on: string
   state: RequestState
+  // False if it must not be lent out: then it can only be declined.
+  lendable: boolean
   can_accept: boolean
   // Pieces that are free on every day, next to the items before it, or null if it can't be accepted.
   free_pieces: number | null
@@ -158,6 +160,8 @@ type PublicItem = {
   name: string
   // null while the loans module is disabled.
   availability: "available" | "lent_out" | null
+  // Whether visitors can ask to borrow it.
+  can_request: boolean
   // From a module that offers it, see registerPublicOffer(), or null.
   offer: object | null
 }

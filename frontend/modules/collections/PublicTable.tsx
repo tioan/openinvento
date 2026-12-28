@@ -47,7 +47,7 @@ type Props = {
   // What the offers of the page have in common, missing while none are shown.
   offers: object | null
   // Missing while visitors can't ask to borrow entries.
-  requesting?: (offer: PublicOffer) => Requesting
+  requesting?: (offer: PublicOffer) => Requesting | undefined
 }
 
 const STATUSES: Status[] = ["available", "lent_out"]

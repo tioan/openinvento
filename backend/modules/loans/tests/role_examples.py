@@ -128,6 +128,7 @@ def cases(world, user):
         "ReservationRequestViewSet.accept": Case("edit", "post", f"{requests}{world.requests[own].pk}/accept/"),
         "ReservationRequestViewSet.decline": Case("edit", "post", f"{requests}{world.requests[own].pk}/decline/"),
         "EntryLoansView.GET": Case("read", "get", f"/api/loans/entries/{camera}/"),
+        "EntryLoansView.PATCH": Case("edit", "patch", f"/api/loans/entries/{camera}/", {"lendable": False}),
         "LoanSettingsView.GET": Case("read", "get", settings),
         "LoanSettingsView.PATCH": Case("admin", "patch", settings, {"show_names": True}),
         "KitViewSet.list": Case("read", "get", kits, for_everybody=True),

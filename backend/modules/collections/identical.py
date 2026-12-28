@@ -12,15 +12,19 @@ def _plain(text):
     return " ".join(unicodedata.normalize("NFKC", text).split()).casefold()
 
 
-def identical_groups(items, manufacturers):
+def identical_groups(items, manufacturers, unlendable):
     """{entry id: group} for the collection entries that have a twin among the given ones.
 
-    Twins have the same type, name, manufacturer and category. manufacturers is {entry id: manufacturer}, released to
-    visitors or not. The group is an opaque text: the public id of the first of them.
+    Twins have the same type, name, manufacturer and category, and either all or none of them can be asked for.
+    manufacturers is {entry id: manufacturer}, released to visitors or not; unlendable the ids of the entries that are
+    not lendable. The group is an opaque text: the public id of the first of them.
     """
     found = defaultdict(list)
     for item in items:
         entry = item.entry
-        key = (entry.type, _plain(entry.name), _plain(manufacturers.get(entry.pk, "")), entry.category_id)
+        key = (
+            entry.type, _plain(entry.name), _plain(manufacturers.get(entry.pk, "")), entry.category_id,
+            entry.pk in unlendable,
+        )
         found[key].append(item)
     return {item.entry_id: str(twins[0].public_id) for twins in found.values() if len(twins) > 1 for item in twins}

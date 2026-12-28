@@ -661,7 +661,8 @@
       "too_many_requests": "Zu viele Anfragen von deinem Anschluss. Versuche es in einer Stunde noch einmal.",
       "transfer": "Die Kollektion konnte nicht weitergegeben werden.",
       "withdraw": "Die Anfrage konnte nicht zurückgezogen werden.",
-      "collection_entries_by_rule": "Diese Einträge sind wegen ihrer Schlagwörter in der Kollektion. Entferne stattdessen das Schlagwort. Es wurde nichts geändert."
+      "collection_entries_by_rule": "Diese Einträge sind wegen ihrer Schlagwörter in der Kollektion. Entferne stattdessen das Schlagwort. Es wurde nichts geändert.",
+      "entry_not_lendable": "Nicht verleihbar: {{names, list}}."
     },
     "filters": {
       "hint": "Alle mit dem Link sehen die Namen, die du hier auswählst, und zu welchen Einträgen sie gehören. Benennst du später etwas um, ist der neue Name öffentlich. Neue Bereiche, Kategorien und Tags bleiben privat, bis du sie auswählst.",
@@ -1287,7 +1288,8 @@
         "loan_requests_full": "Du hast schon {{max}} offene Anfragen. Zieh eine zurück oder warte auf eine Antwort.",
         "loan_request_closed": "Diese Anfrage wurde inzwischen beantwortet oder zurückgezogen.",
         "loan_request_all_or_nothing": "Das Mitglied braucht alles zusammen. Ein Teil davon lässt sich nicht annehmen.",
-        "loan_request_not_bookable": "Es ist nicht mehr in diesem Inventar. Du kannst nur ablehnen."
+        "loan_request_not_bookable": "Es ist nicht mehr in diesem Inventar. Du kannst nur ablehnen.",
+        "entry_not_lendable": "Nicht verleihbar: {{names, list}}."
       },
       "create": "Fehler beim Erfassen der Ausleihe.",
       "feed": "Fehler beim Laden oder Ändern des Kalender-Links.",
@@ -1520,6 +1522,14 @@
         "rest": "Du kannst den Rest ohne sie anfragen: {{items}}.",
         "submit": "Rest anfragen"
       }
+    },
+    "lendable": {
+      "label": "Verleihbar",
+      "notLendable": "Nicht verleihbar",
+      "on": "Kann ausgeliehen, reserviert und angefragt werden.",
+      "off": "Keine neuen Ausleihen, Reservierungen oder Anfragen. Was unterwegs ist, kann zurückgegeben werden.",
+      "loadError": "Ob es verleihbar ist, konnte nicht geladen werden.",
+      "changeError": "Ob es verleihbar ist, konnte nicht geändert werden."
     }
   },
   "manageCodes": {
@@ -3914,7 +3924,8 @@
     "sentHint": "Speichere jetzt diesen Link: Unter ihm steht später die Antwort, und er wird nicht noch einmal angezeigt. Eine automatische E-Mail bekommst du nicht.",
     "withdraw": "Anfrage zurückziehen",
     "withdrawConfirm": "Anfrage zurückziehen? Sie wird zusammen mit deinen Angaben gelöscht.",
-    "yourAnswer": "Antwort:"
+    "yourAnswer": "Antwort:",
+    "notLendable": "Nicht verleihbar. Du kannst nur ablehnen."
   },
   "roles": {
     "role": "Rolle",

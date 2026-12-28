@@ -7,6 +7,8 @@ export type DecidableItem = {
   can_accept: boolean
   // Pieces that are free on every day, next to the items before it, or null if it can't be accepted.
   free_pieces: number | null
+  // False if it must not be lent out, where that can be.
+  lendable?: boolean
   // Its first and last day, if they aren't the same for the whole request.
   days?: string
 }

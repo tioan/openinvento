@@ -661,7 +661,8 @@
       "too_many_requests": "Too many requests from your connection. Try again in an hour.",
       "transfer": "The collection could not be passed on.",
       "withdraw": "The request could not be withdrawn.",
-      "collection_entries_by_rule": "These entries are in the collection because of their tags. Remove the tag from them instead. Nothing was changed."
+      "collection_entries_by_rule": "These entries are in the collection because of their tags. Remove the tag from them instead. Nothing was changed.",
+      "entry_not_lendable": "Not lendable: {{names, list}}."
     },
     "filters": {
       "hint": "Everyone with the link sees the names you choose here, and which entries have them. If you rename one later, the new name is public. New areas, categories and tags stay private until you choose them.",
@@ -1287,7 +1288,8 @@
         "loan_requests_full": "You already have {{max}} open requests. Withdraw one, or wait for an answer.",
         "loan_request_closed": "This request was answered or withdrawn in the meantime.",
         "loan_request_all_or_nothing": "The member needs everything together, so a part can't be accepted.",
-        "loan_request_not_bookable": "It is no longer in this inventory. You can only decline."
+        "loan_request_not_bookable": "It is no longer in this inventory. You can only decline.",
+        "entry_not_lendable": "Not lendable: {{names, list}}."
       },
       "create": "Error during creating a loan.",
       "feed": "Error during loading or changing the calendar link.",
@@ -1520,6 +1522,14 @@
         "rest": "You can ask for the rest without them: {{items}}.",
         "submit": "Ask for the rest"
       }
+    },
+    "lendable": {
+      "label": "Lendable",
+      "notLendable": "Not lendable",
+      "on": "It can be lent out, reserved and asked for.",
+      "off": "No new loans, reservations or requests. What is out can still be returned.",
+      "loadError": "Whether it is lendable could not be loaded.",
+      "changeError": "Whether it is lendable could not be changed."
     }
   },
   "manageCodes": {
@@ -3914,7 +3924,8 @@
     "sentHint": "Save this link now: it shows you the answer and can't be shown again. You won't get an automatic email.",
     "withdraw": "Withdraw request",
     "withdrawConfirm": "Withdraw the request? It is deleted, together with your details.",
-    "yourAnswer": "Answer:"
+    "yourAnswer": "Answer:",
+    "notLendable": "Not lendable. You can only decline."
   },
   "roles": {
     "role": "Role",

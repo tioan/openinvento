@@ -17,7 +17,7 @@ type PublicGroupCardProps = {
   // Where one is, as far as the owner released it.
   roomOf: (piece: PublicCollectionEntry) => string
   // Missing while visitors can't ask to borrow entries.
-  requesting?: (offer: PublicOffer) => Requesting
+  requesting?: (offer: PublicOffer) => Requesting | undefined
 }
 
 /** Identical entries on the public page of a collection: one card with a list of each. */

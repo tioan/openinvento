@@ -25,6 +25,7 @@ from .availability import (
     usages,
     usages_by_entry,
 )
+from .locks import locked_ids, require_lendable
 from .models import Kit, KitLoan, Loan, Reservation
 
 
@@ -88,6 +89,7 @@ def kits(pks, inventory):
 
     lent = pieces(Loan.objects.filter(entry__in=entries, returned_at__isnull=True))
     held = pieces(held_loans(entries))
+    locked = locked_ids(entries)
     for pk, count in held_for_buyers(entries).items():
         held[pk] = held.get(pk, 0) + count
 
@@ -105,15 +107,21 @@ def kits(pks, inventory):
             pk=kit.pk, inventory_id=kit.inventory_id, name=kit.name,
             items=tuple((item.entry, item.quantity) for item in items),
             availability=availability(items),
+            lendable=all(item.entry_id not in locked for item in items),
         )
         for kit, items in contents.items() if items
     ]
+
+
+def unlendable(entry_ids):
+    return locked_ids(entry_ids)
 
 
 def book(entry, user, starts_on, ends_on, quantity, notes):
     with locked_entries([entry.pk]) as entries:
         if entry.pk not in entries:
             raise api_error(ApiError.ENTRY_NOT_AVAILABLE, params={"available": 0})
+        require_lendable([entries[entry.pk]])
         starts_on, ends_on = from_today(starts_on, ends_on, entries[entry.pk].inventory)
         require_available(entries[entry.pk], starts_on, ends_on, quantity)
         reservation = Reservation.objects.create(
@@ -134,8 +142,13 @@ def _groups(lines):
 
 
 def _unavailable(lines, groups):
+    locked = locked_ids({item.entry.pk for group in groups for item in group})
+    refused = {index for index, group in enumerate(groups) if any(item.entry.pk in locked for item in group)}
+    # What isn't lendable takes no pieces from the others.
+    found = dict(unavailable_groups([[] if index in refused else group for index, group in enumerate(groups)]))
     return [
-        (index, 0 if isinstance(lines[index], KitLine) else missing[0][1]) for index, missing in unavailable_groups(groups)
+        (index, 0 if index in refused or isinstance(lines[index], KitLine) else found[index][0][1])
+        for index in sorted(refused | found.keys())
     ]
 
 
@@ -156,6 +169,7 @@ def book_several(user, lines, notes):
             ]
             for group in groups
         ]
+        require_lendable(item.entry for group in groups for item in group)
         missing = _unavailable(lines, groups)
         if missing:
             raise api_error(ApiError.ENTRIES_NOT_AVAILABLE, params={"items": [

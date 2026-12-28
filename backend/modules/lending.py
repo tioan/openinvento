@@ -50,6 +50,8 @@ class BookableKit:
     items: tuple[tuple[InventoryEntry, int], ...]
     # AVAILABLE as long as there are enough pieces of all its entries.
     availability: Availability
+    # False if one of its entries must not be lent out. It can still be sold.
+    lendable: bool = True
 
 
 @dataclass(frozen=True)
@@ -73,7 +75,7 @@ def register_lending_provider(module_name, provider):
     """Let a module answer the functions below. There can be only one such module.
 
     provider has the methods free_pieces, free_pieces_by_entry, unreserved_pieces, busy_periods, kits, kit_busy_periods,
-    unavailable_lines, book, book_several and booking_states, with the arguments and answers of the functions here. They are only called while the module is enabled.
+    unlendable, unavailable_lines, book, book_several and booking_states, with the arguments and answers of the functions here. They are only called while the module is enabled.
     """
     global _registered
     if _registered is not None and _registered[0] != module_name:
@@ -128,6 +130,14 @@ def kit_busy_periods(kit, starts_on, ends_on):
     return _provider().kit_busy_periods(kit, starts_on, ends_on)
 
 
+def unlendable(entry_ids):
+    """Which of the entries must not be lent out, reserved or asked for.
+
+    Their pieces stay free for everything else, such as selling. Empty while the module is disabled.
+    """
+    return _registered[1].unlendable(entry_ids) if can_book() else set()
+
+
 def unavailable_lines(lines):
     """Which of the lines can't be booked together, as pairs of their index and the pieces that are free for them.
 
@@ -142,7 +152,8 @@ def book(entry, user, starts_on, ends_on, quantity=1, notes=""):
     """Reserve pieces of the entry in the name of user, and return a reference to the booking.
 
     The reference is a short text that only booking_states() understands. A period that has already begun is
-    booked from today on. Raises ApiError.ENTRY_NOT_AVAILABLE if there aren't enough free pieces. Checking and
+    booked from today on. Raises ApiError.ENTRY_NOT_LENDABLE for one that unlendable() names, and
+    ApiError.ENTRY_NOT_AVAILABLE if there aren't enough free pieces. Checking and
     booking can't be interrupted by another booking, and a transaction around the call undoes the booking
     if it fails later.
     """
@@ -154,7 +165,8 @@ def book_several(user, lines, notes=""):
 
     A kit has one reference. It counts as reserved or lent out as long as one of its entries is.
 
-    Raises ApiError.ENTRIES_NOT_AVAILABLE, which names every line that unavailable_lines() finds.
+    Raises ApiError.ENTRY_NOT_LENDABLE if one of the entries isn't lendable, otherwise
+    ApiError.ENTRIES_NOT_AVAILABLE, which names every line that unavailable_lines() finds.
     """
     return _provider().book_several(user, lines, notes)
 

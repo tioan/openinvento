@@ -160,7 +160,7 @@ function PublicCollectionView({ token }: { token: string }) {
     changeAddress((params) => [SEARCH_PARAM, STATUS_PARAM, ...FILTER_PARAMS].forEach((name) => params.delete(name)))
   }
 
-  const requesting = !collection?.requests ? undefined : (offer: PublicOffer): Requesting => ({
+  const requesting = !collection?.requests ? undefined : (offer: PublicOffer): Requesting | undefined => !offer.can_request ? undefined : {
     collecting: chosen.length > 0,
     chosen: chosen.includes(offer.id),
     full: chosen.length >= MAX_ITEMS,
@@ -169,7 +169,7 @@ function PublicCollectionView({ token }: { token: string }) {
       // The first entry opens the form; more are only chosen on purpose, from there.
       if (chosen.length === 0) setFormOpen(true)
     },
-  })
+  }
 
   /** How many the table would show for each status. */
   function statusCounts() {

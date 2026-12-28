@@ -48,8 +48,11 @@ function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
     onDone({ ...result, ...(keep && kept && { kept: { module: "loans", ...kept } }) })
   }
 
-  function describe({ free, loans }: EntryLoans) {
-    if (loans.length === 0) return free > 0 ? t("loans.scan.status.free", { amount: free }) : t("loans.scan.status.notFree")
+  function describe({ free, loans, lendable }: EntryLoans) {
+    if (loans.length === 0) {
+      if (!lendable) return t("loans.lendable.notLendable")
+      return free > 0 ? t("loans.scan.status.free", { amount: free }) : t("loans.scan.status.notFree")
+    }
     const [loan] = loans
     const lent = loans.length > 1
       ? [t("loans.scan.status.lent", { amount: loans.reduce((sum, { quantity }) => sum + quantity, 0) })]
@@ -59,13 +62,14 @@ function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
           : t("loans.scan.status.bySomeone"),
         loan.due_at && t(loan.due_at.slice(0, 10) < today(entry.inventory.uuid) ? "loans.scan.status.overdue" : "loans.scan.status.until", { date: formatDay(loan.due_at) }),
       ]
-    return [...lent, free > 0 && t("loans.scan.status.free", { amount: free })].filter(Boolean).join(" · ")
+    const rest = !lendable ? t("loans.lendable.notLendable") : free > 0 && t("loans.scan.status.free", { amount: free })
+    return [...lent, rest].filter(Boolean).join(" · ")
   }
 
   // The one whose name is in the status.
   const shownLoan = !failed && state?.loans.length === 1 && !state.loans[0].is_own && state.loans[0].lent_by_name ? state.loans[0] : null
   const canReturn = state !== null && returnable(state).length > 0
-  const canLend = state !== null && (state.free > 0 || waiting(state, entry.inventory.uuid).length > 0)
+  const canLend = state !== null && state.lendable && (state.free > 0 || waiting(state, entry.inventory.uuid).length > 0)
   // Whoever may not lend asks for it, and picks up what was accepted.
   const mustAsk = useCan("read", entry.inventory.uuid) && !canBorrow
   const canPickUp = mustAsk && state !== null && waiting(state, entry.inventory.uuid).length > 0

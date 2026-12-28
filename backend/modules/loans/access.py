@@ -5,7 +5,7 @@ from django.db.models import Q
 from account_auth import roles
 from modules.member_things import MemberThing
 
-from .models import Loan, LoanSettings
+from .models import LendingLock, Loan, LoanSettings
 
 
 class LoanAccess:
@@ -16,6 +16,14 @@ class LoanAccess:
         self._members = {}
         self._may = {}
         self._settings = {}
+        self._locked = {}
+
+    def is_lendable(self, entry):
+        """Whether it can still be lent out, see locks.py. For answers only: whatever books it checks behind the lock."""
+        if entry.inventory_id not in self._locked:
+            locks = LendingLock.objects.filter(entry__inventory=entry.inventory_id)
+            self._locked[entry.inventory_id] = set(locks.values_list("entry_id", flat=True))
+        return entry.pk not in self._locked[entry.inventory_id]
 
     def is_own(self, user_id):
         return user_id is not None and user_id == self.user.pk
