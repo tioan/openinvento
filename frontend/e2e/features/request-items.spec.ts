@@ -77,7 +77,8 @@ test('a visitor asks for several items, and a part of them is accepted', async (
   await look(page, 'request-accept')
   await dialog.getByRole('button', { name: t('visitorRequests.accept'), exact: true }).click()
   await expect(dialog).toContainText(t('collections.requests.missing.title'))
-  await expect(dialog.getByRole('listitem')).toHaveText('Stapler')
+  // With which entry it is and where, once requests say that.
+  await expect(dialog.getByRole('listitem')).toContainText('Stapler')
   await look(page, 'request-missing')
   await dialog.getByRole('button', { name: t('collections.requests.missing.acceptRest'), exact: true }).click()
   await expect(dialog).toHaveCount(0)
