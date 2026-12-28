@@ -12,6 +12,8 @@ test('the form of the Homebox import sends what it needs and shows the result', 
   let answer: { status: number; json: object } = { status: 400, json: { detail: 'It did not work.' } }
   // Only the form is tested here. What the import does is in the tests of the backend.
   await page.route(`**/api/inventories/${uuid}/import/`, (route) => {
+    // Which sources there are comes from the backend.
+    if (route.request().method() === 'GET') return route.fallback()
     sent.push(route.request().postDataJSON())
     return route.fulfill(answer)
   })
