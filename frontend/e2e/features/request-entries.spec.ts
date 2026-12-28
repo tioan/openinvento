@@ -3,7 +3,7 @@ import { day, has, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { expectFitsOnPhone, expectNoSidewaysScrolling, look, openAsVisitor, takeScreenshot } from './helpers.ts'
 
-test.skip(!has('modules/collections/ItemPlace.tsx'), 'requests do not say which entry they are for')
+test.skip(!has('src/components/ItemPlace.tsx'), 'requests do not say which entry they are for')
 
 let fixtures: Fixtures
 
@@ -66,6 +66,16 @@ test('a request says which of two identical entries it is for', async ({ page, b
   await expectNoSidewaysScrolling(visitor)
   await look(visitor, 'status-one')
 
+  // The requests the visitor's browser remembers name them too.
+  const tokens = [both, one].map((address) => address.split('/').at(-1))
+  await visitor.evaluate((value) => window.localStorage.setItem('openinvento:remembered-loan-requests', value), JSON.stringify(tokens))
+  await visitor.goto(new URL(`/public/collections/${published.public_token}`, page.url()).href)
+  const remembered = visitor.locator('section').filter({ hasText: t('visitorRequests.remembered') })
+  await expect(remembered).toContainText(`${lamp} (${identifiers[0]} · ${hall})`)
+  await expect(remembered).toContainText(`${lamp} (${identifiers[1]} · ${hall} › ${studio})`)
+  await expectNoSidewaysScrolling(visitor)
+  await look(visitor, 'remembered')
+
   // The people who decide see both, in the list and in the dialog.
   await page.goto(`/app/collections/${collection}`)
   const requests = page.getByRole('listitem').filter({ hasText: 'robin@example.org' })
@@ -83,6 +93,18 @@ test('a request says which of two identical entries it is for', async ({ page, b
   await takeScreenshot(page)
   await look(page, 'request-accept')
   await dialog.getByRole('button', { name: t('actions.cancel'), exact: true }).click()
+
+  // Once accepted, the reservations of the loans page say which is which.
+  const open = await call(page, 'GET', `${about}requests/`)
+  const accepted = open.find((request: { items: unknown[] }) => request.items.length === 2)
+  await call(page, 'POST', `${about}requests/${accepted.uuid}/accept/`, {})
+  await page.goto('/app/loans')
+  const reservations = page.locator('div.border-b').filter({ hasText: lamp })
+  await expect(reservations).toHaveCount(2)
+  await expect(reservations.filter({ hasText: identifiers[0] })).toContainText(hall)
+  await expect(reservations.filter({ hasText: identifiers[1] })).toContainText(`${hall} › ${studio}`)
+  await expectFitsOnPhone(page)
+  await look(page, 'reservations')
 
   // The visitor learns nothing the public page doesn't say any more.
   await call(page, 'PATCH', `${about}public/view/`, { group_identical: false })
