@@ -197,6 +197,7 @@ def core_cases(world, user):
         "ExportInventoryView.GET with names": Case(
             "inventory_history", "get", f"{about}export/?history_names=true", also="edit",
         ),
+        "ImportInventoryView.GET": Case("admin", "get", f"{about}import/"),
         "ImportInventoryView.POST": Case("admin", "post", f"{about}import/", {"source": "nothing"}, status=400),
         "InventoryHistoryView.GET": Case("inventory_history", "get", f"{about}history/"),
         "EntryHistoryView.GET": Case("history", "get", f"{entry}history/"),
