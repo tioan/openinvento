@@ -139,6 +139,9 @@ export type Reservation = {
   entry: string
   entry_name: string
   entry_type: "article" | "box"
+  // Which entry it is and the places around it, the outermost first.
+  identifier: string | null
+  location: string[]
   quantity: number
   // First and last day, both included, as "2027-05-01".
   starts_on: string

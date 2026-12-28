@@ -44,14 +44,41 @@ entry or taking back a room takes effect at once, also on requests made before.
 
 The page behind the private link shows both next to the name.
 
-## 3. Requirements
+The requests the public page remembers in the visitor's browser name the same
+two values behind each name, as `name (identifier · room)`.
+
+## 3. Notification and mail
+
+The notification about a new request, and so the mail and the webhooks made
+from it, is for the people who decide:
+
+- The title of a request for one entry ends with its identifier:
+  `New request for Spotlight (LIGHT-02)`.
+- For one entry the text also says where it is: `It is in Storage › Shelf A.`
+- For several items the text lists them:
+  `Spotlight (LIGHT-02, Storage › Shelf A); Camera kit`.
+
+It says what was true when the request was made. A kit has its name only.
+
+## 4. Reservations
+
+Each reservation in the answers of `/api/loans/` has `identifier` and
+`location` as in section 1, under the same access rules as its `entry_name`.
+The list of reservations on the loans page shows both next to the name. A
+reserved kit keeps its one row with the names.
+
+## 5. Requirements
 
 - **API first:** the pages only use the answers above.
-- **Queries:** a fixed number more, however many entries, items or requests
-  there are.
+- **Queries:** a fixed number more, however many entries, items, requests or
+  reservations there are (per inventory).
+- **Modules:** where an entry is, is asked of the core (`inventory/places.py`);
+  the loans module doesn't depend on the collections module.
 - **Languages:** no new texts.
-- **Not part of this:** notifications and mails still name the entry only.
+- **Not part of this:** the loans themselves, the calendar and the mail that
+  the reply button opens (it goes to the visitor) still name the entry only.
 
-## 4. Tests
+## 6. Tests
 
-Backend: `modules/collections/tests/tests_request_entries.py`.
+Backend: `modules/collections/tests/tests_request_entries.py` and
+`modules/loans/tests/tests_reservation_places.py`.

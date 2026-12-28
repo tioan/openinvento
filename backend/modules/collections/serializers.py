@@ -6,6 +6,7 @@ from rest_framework import serializers
 from account_auth.profile_images import images_in
 from account_auth.roles import inventories_for, may
 from inventory.models import InventoryEntry, Tag
+from inventory.places import location_of, places_of
 from inventory.serializers import InventoryField, ProtectedImageField
 from modules import lending
 from modules.public_filters import PublicFiltersValidationMixin, filter_choices
@@ -24,22 +25,6 @@ def has_current_owner(collection):
     if owner_may_edit is None:
         return collection.current_owner_id() is not None
     return bool(collection.owner_id and owner_may_edit)
-
-
-def places_of(inventory_id):
-    """{id: (name, parent id)} of what can hold entries, to say where an entry is without a query per level."""
-    values = InventoryEntry.objects.filter(inventory_id=inventory_id).exclude(type="article")
-    return {pk: (name, parent_id) for pk, name, parent_id in values.values_list("pk", "name", "parent_id")}
-
-
-def location_of(entry, places):
-    """The names of the places around the entry, the outermost first. places comes from places_of()."""
-    location = []
-    parent_id = entry.parent_id
-    while parent_id in places and len(location) < 50:
-        name, parent_id = places[parent_id]
-        location.insert(0, name)
-    return location
 
 
 def collection_permissions(collection, user):

@@ -26,6 +26,7 @@ from account_auth.role_views import publishing_action
 from account_auth.roles import members_who_may
 from account_auth.services import notify_users
 from inventory.days import UNKNOWN_DAY_TOLERANCE, today, today_of, tolerance
+from inventory.places import location_of, places_of
 from modules import lending
 from modules.visitor_requests import (
     AcceptSerializer,
@@ -43,8 +44,6 @@ from .models import LoanRequest, LoanRequestItem, PeriodInfo
 from .serializers import (
     RequestSettingsSerializer,
     collection_permissions,
-    location_of,
-    places_of,
 )
 
 # Longest period and how far ahead it may start.
@@ -260,13 +259,14 @@ def _save_request(collection, fields, items):
         # Counted after saving: the write makes simultaneous requests wait for each other. The error undoes it.
         if open_requests().filter(collection=collection).count() > MAX_OPEN_REQUESTS:
             raise api_error(ApiError.COLLECTION_REQUESTS_FULL)
+        title, message = _notification_text(collection, items)
         single = len(items) == 1
         notify_users(
             members_who_may("edit", collection.inventory) if collection.members_decide else [collection.owner],
             kind="loan_request",
-            title=f"New request for {items[0].entry_name if single else f'{len(items)} items'}"[:160],
+            title=title,
             # No contact data: a notification stays after the request is deleted.
-            message=f"Someone asks to borrow {'it' if single else 'them'} through the collection {collection.name}.",
+            message=message,
             link=f"/app/collections/{collection.uuid}",
             metadata={"collection_uuid": str(collection.uuid)},
             # If only the owner decides, the other members and their webhooks don't hear about it.
@@ -274,6 +274,33 @@ def _save_request(collection, fields, items):
             entry=items[0].entry if single and collection.members_decide else None,
         )
     return token
+
+
+def _notification_text(collection, items):
+    """The title and text of the notification about a new request, which also say which entries are asked for."""
+    places = places_of(collection.inventory_id)
+
+    # A kit has neither: its name says which one it is.
+    def identifier(item):
+        return item.entry.identifier if item.entry else ""
+
+    def place(item):
+        return " › ".join(location_of(item.entry, places)) if item.entry else ""
+
+    asks = f"Someone asks to borrow {'it' if len(items) == 1 else 'them'} through the collection {collection.name}"
+    if len(items) > 1:
+        names = []
+        for item in items:
+            which = ", ".join(filter(None, (identifier(item), place(item))))
+            names.append(f"{item.entry_name} ({which})" if which else item.entry_name)
+        return f"New request for {len(items)} items", f"{asks}: {'; '.join(names)}."
+    [item] = items
+    start = "New request for "
+    end = f" ({identifier(item)})" if identifier(item) else ""
+    where = place(item)
+    # A long name gives way, so that the identifier stays within the length of a title.
+    title = f"{start}{item.entry_name[:160 - len(start) - len(end)]}{end}"
+    return title, f"{asks}." + (f" It is in {where}." if where else "")
 
 
 def busy_days(entry, inventory):

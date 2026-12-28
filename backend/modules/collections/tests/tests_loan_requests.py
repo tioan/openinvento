@@ -231,7 +231,7 @@ class AskTests(LoanRequestTestCase):
 
         notification = Notification.objects.get()
         self.assertEqual((notification.user, notification.kind), (self.owner, "loan_request"))
-        self.assertEqual(notification.title, "New request for Drill")
+        self.assertEqual(notification.title, f"New request for Drill ({self.drill.identifier})")
         self.assertEqual(notification.link, f"/app/collections/{self.collection.uuid}")
         content = str(Notification.objects.values())
         for private in ("Anna", "anna@example.org", "123 456", "shelf"):

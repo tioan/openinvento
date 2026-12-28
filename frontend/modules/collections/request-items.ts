@@ -1,4 +1,4 @@
-import type { KitContent, LoanRequestItem } from "./api"
+import type { KitContent, LoanRequestItem, LoanRequestStatus } from "./api"
 import { formatDays } from "./dates"
 
 type Item = Pick<LoanRequestItem, "entry_name" | "quantity" | "starts_on" | "ends_on">
@@ -14,7 +14,11 @@ export const itemName = ({ entry_name, quantity }: Pick<Item, "entry_name" | "qu
 export const kitContents = (language: string, items: KitContent[]) =>
   new Intl.ListFormat(language, { type: "unit" }).format(items.map(({ name, quantity }) => itemName({ entry_name: name, quantity })))
 
-export const itemNames = (language: string, items: Item[]) => new Intl.ListFormat(language).format(items.map(itemName))
+/** The name of an item of the visitor's own request, with which one it is as far as the public page says so. */
+export function statusItemName(item: LoanRequestStatus["items"][number]) {
+  const which = [item.identifier, item.room.join(" › ")].filter(Boolean).join(" · ")
+  return which ? `${itemName(item)} (${which})` : itemName(item)
+}
 
 export const itemDays = (language: string, item: Item) => formatDays(language, item.starts_on, item.ends_on)
 

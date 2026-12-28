@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { CheckIcon, MailIcon, Trash2Icon, XIcon } from "lucide-react"
 
+import ItemPlace from "@/components/ItemPlace"
 import { Button } from "@/components/ui/button"
 import DecisionDialog from "@/components/visitor-requests/DecisionDialog"
 import { canAccept, requestState, type NotFree, type RequestTexts } from "@/components/visitor-requests/decisions"
@@ -9,7 +10,6 @@ import FreeHint from "@/components/visitor-requests/FreeHint"
 import { mailLink } from "@/components/visitor-requests/mail"
 
 import { collectionErrorMessage, collectionsApi, isNotAvailable, refusedItems, type CollectionDetail, type LoanRequest, type LoanRequestItem } from "./api"
-import ItemPlace from "./ItemPlace"
 import { itemDays, itemName, labelled } from "./request-items"
 
 type RequestsSectionProps = {

@@ -6,6 +6,7 @@ from account_auth.profile_images import images_in
 from account_auth.roles import inventories_for
 from inventory.days import today, tolerance
 from inventory.models import ArticleCategory, Inventory, InventoryEntry
+from inventory.places import location_of, places_of
 from inventory.serializers import InventoryField
 from openinvento.api_errors import ApiError, api_error
 from openinvento.changed_fields import ChangedFieldsMixin
@@ -265,15 +266,26 @@ class ReservationSerializer(PeriodMixin, LendableEntrySerializer):
     reserved_by_image = serializers.SerializerMethodField()
     # The reservations of one kit share its kit_loan.
     kit_name = serializers.CharField(source="kit_loan.name", read_only=True, default=None)
+    # Which entry it is and where, to tell entries of the same name apart.
+    identifier = serializers.CharField(source="entry.identifier", read_only=True)
+    location = serializers.SerializerMethodField()
 
     class Meta:
         model = Reservation
         fields = (
-            "id", "entry", "entry_name", "entry_type", "quantity", "starts_on", "ends_on", "notes",
+            "id", "entry", "entry_name", "entry_type", "identifier", "location", "quantity", "starts_on", "ends_on", "notes",
             "is_own", "can_change", "can_lend", "hands_out", "reserved_by_name", "reserved_by_image", "created_at",
             "kit_loan", "kit_name",
         )
         read_only_fields = ("id", "created_at", "kit_loan")
+
+    def get_location(self, reservation):
+        entry = reservation.entry
+        # In the context, which the serializers of a list share, so that the places are read once per inventory.
+        places = self.context.setdefault("places", {})
+        if entry.inventory_id not in places:
+            places[entry.inventory_id] = places_of(entry.inventory_id)
+        return location_of(entry, places[entry.inventory_id])
 
     def get_is_own(self, reservation):
         return self.context["access"].is_own(reservation.reserved_by_id)

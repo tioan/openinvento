@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next"
 import { useParams } from "react-router"
 
+import ItemPlace from "@/components/ItemPlace"
 import { requestState } from "@/components/visitor-requests/decisions"
 import RequestStatusView from "@/components/visitor-requests/RequestStatusView"
 
 import { collectionErrorMessage, collectionsApi } from "./api"
-import ItemPlace from "./ItemPlace"
 import { loanRequestStore } from "./loan-request-store"
 import { allDays, itemDays, itemName } from "./request-items"
 

@@ -6,7 +6,8 @@ type ItemPlaceProps = {
   path?: string[]
 }
 
-/** A line below the name of an item of a request: which entry it is and where, to tell identical ones apart. */
+/** A line below the name of an item of a request or a reservation: which entry it is and where, to tell identical
+ *  ones apart. */
 export default function ItemPlace({ identifier, path = [] }: ItemPlaceProps) {
   const { t } = useTranslation()
   if (!identifier && path.length === 0) return null
@@ -14,7 +15,7 @@ export default function ItemPlace({ identifier, path = [] }: ItemPlaceProps) {
     <span className="block text-sm font-normal break-words text-muted-foreground">
       {identifier && (
         <>
-          <span className="sr-only">{t("collections.public.identifier")} </span>
+          <span className="sr-only">{t("articles.page.fields.identifier")} </span>
           <span className="font-mono">{identifier}</span>
         </>
       )}

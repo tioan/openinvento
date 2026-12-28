@@ -3,6 +3,7 @@
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
+from account_auth.models import Notification
 from inventory.models import InventoryEntry
 from modules.loans.models import Kit, KitItem
 
@@ -212,3 +213,52 @@ class VisitorTests(RequestEntriesTestCase):
         for token in (one, several):
             with self.assertNumQueries(few):
                 self.status(token)
+
+
+class NotificationTests(RequestEntriesTestCase):
+    """The notification, and so the mail made from it, says which entry is asked for."""
+
+    def told(self):
+        notification = Notification.objects.get(user=self.owner)
+        return notification.title, notification.message
+
+    def asks(self, them="it"):
+        return f"Someone asks to borrow {them} through the collection {self.collection.name}"
+
+    def test_one_entry_with_its_identifier_and_place(self):
+        self.asked_for(self.wanted(self.studio_spot))
+
+        self.assertEqual(self.told(), (
+            f"New request for Spotlight ({self.studio_spot.identifier})",
+            f"{self.asks()}. It is in Garage › Studio.",
+        ))
+
+    def test_an_entry_that_is_in_nothing(self):
+        tripod = InventoryEntry.objects.create(name="Tripod", inventory=self.inventory, type="article")
+        CollectionEntry.objects.create(collection=self.collection, entry=tripod)
+        self.asked_for(self.wanted(tripod))
+
+        self.assertEqual(self.told(), (f"New request for Tripod ({tripod.identifier})", f"{self.asks()}."))
+
+    def test_several_items_are_listed(self):
+        kit = Kit.objects.create(inventory=self.inventory, name="Stage kit")
+        KitItem.objects.create(kit=kit, entry=self.drill, quantity=1)
+        row = CollectionKit.objects.create(collection=self.collection, kit_id=kit.pk)
+        wanted_kit = self.wanted(self.drill)
+        del wanted_kit["entry"]
+        self.asked_for(
+            self.wanted(self.spot), self.wanted(self.studio_spot), {**wanted_kit, "kit": str(row.public_id)})
+
+        self.assertEqual(self.told(), (
+            "New request for 3 items",
+            (f"{self.asks('them')}: Spotlight ({self.spot.identifier}, Garage › Rack); "
+             f"Spotlight ({self.studio_spot.identifier}, Garage › Studio); Stage kit."),
+        ))
+
+    def test_a_long_name_leaves_room_for_the_identifier(self):
+        InventoryEntry.objects.filter(pk=self.spot.pk).update(name="x" * 255)
+        self.asked_for(self.wanted(self.spot))
+
+        title, _ = self.told()
+        self.assertEqual(len(title), 160)
+        self.assertTrue(title.endswith(f" ({self.spot.identifier})"), title)

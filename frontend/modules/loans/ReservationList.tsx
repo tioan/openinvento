@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { CalendarClockIcon, HandCoinsIcon, PackageIcon, XIcon } from "lucide-react"
 
 import { Avatar } from "@/components/avatar"
+import ItemPlace from "@/components/ItemPlace"
 import { Button } from "@/components/ui/button"
 
 import { loansApi, quantityName, type Reservation } from "./api"
@@ -60,6 +61,7 @@ export default function ReservationList({ reservations, onError, onChange }: Res
                   : <RowIcon className="size-4 shrink-0 text-muted-foreground" />}
                 <div className="min-w-0">
                   <p className="truncate font-medium">{name}</p>
+                  {reservation.kit_loan === null && <ItemPlace identifier={reservation.identifier} path={reservation.location} />}
                   {reservation.kit_loan !== null && <p className="text-sm break-words text-muted-foreground">{new Intl.ListFormat(i18n.language).format(group.map(quantityName))}</p>}
                   <p className="text-sm text-muted-foreground">{formatDays(i18n.language, reservation.starts_on, reservation.ends_on)} · {!reservation.is_own && reservation.reserved_by_name && <><Avatar name={reservation.reserved_by_name} image={reservation.reserved_by_image} className="size-5 align-middle" /> </>}{who}</p>
                   {reservation.notes && <p className="text-sm break-words text-muted-foreground">{t("loans.notesLabel")}: {reservation.notes}</p>}
