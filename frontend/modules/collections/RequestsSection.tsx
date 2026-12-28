@@ -9,7 +9,8 @@ import FreeHint from "@/components/visitor-requests/FreeHint"
 import { mailLink } from "@/components/visitor-requests/mail"
 
 import { collectionErrorMessage, collectionsApi, isNotAvailable, refusedItems, type CollectionDetail, type LoanRequest, type LoanRequestItem } from "./api"
-import { itemDays, itemName } from "./request-items"
+import ItemPlace from "./ItemPlace"
+import { itemDays, itemName, labelled } from "./request-items"
 
 type RequestsSectionProps = {
   collection: CollectionDetail
@@ -118,8 +119,10 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
           {requests.map((request) => (
             <li key={request.uuid} className="grid gap-3 border-b p-4 text-sm last:border-b-0">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="text-base font-medium break-words">
-                  {request.items.length === 1 ? itemName(request.items[0]) : t("visitorRequests.itemCount", { count: request.items.length })}
+                <p className="min-w-0 text-base font-medium break-words">
+                  {request.items.length === 1
+                    ? <>{itemName(request.items[0])} <ItemPlace identifier={request.items[0].identifier} path={request.items[0].location} /></>
+                    : t("visitorRequests.itemCount", { count: request.items.length })}
                 </p>
                 <p className={request.state === "open" ? "font-medium text-primary" : "text-muted-foreground"}>{t(`collections.requests.state.${requestState(request)}`)}</p>
               </div>
@@ -133,7 +136,7 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
                   {request.items.map((item) => (
                     <li key={item.id} className="grid gap-1 p-3">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                        <p className="font-medium break-words">{itemName(item)}</p>
+                        <p className="min-w-0 font-medium break-words">{itemName(item)} <ItemPlace identifier={item.identifier} path={item.location} /></p>
                         {request.state !== "open" && <p className="text-muted-foreground">{t(`collections.requests.state.${item.state}`)}</p>}
                       </div>
                       <p>{itemDays(i18n.language, item)}</p>
@@ -167,7 +170,11 @@ export default function RequestsSection({ collection, onDecided }: RequestsSecti
       {decision && (
         <DecisionDialog
           name={decision.request.name}
-          items={decision.request.items.map((item) => ({ ...item, name: item.entry_name, days: itemDays(i18n.language, item) }))}
+          // The identifier is part of the name, so that the sentences which only list names keep identical ones apart.
+          items={decision.request.items.map((item) => ({
+            ...item, name: labelled({ name: item.entry_name, identifier: item.identifier }), days: itemDays(i18n.language, item),
+            place: <ItemPlace path={item.location} />,
+          }))}
           needsEverything={decision.request.needs_everything}
           accept={decision.accept}
           texts={TEXTS}

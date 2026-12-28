@@ -40,7 +40,12 @@ from openinvento.api_errors import ApiError, api_error
 
 from .kits import collection_kits
 from .models import LoanRequest, LoanRequestItem, PeriodInfo
-from .serializers import RequestSettingsSerializer, collection_permissions
+from .serializers import (
+    RequestSettingsSerializer,
+    collection_permissions,
+    location_of,
+    places_of,
+)
 
 # Longest period and how far ahead it may start.
 MAX_DAYS = 90
@@ -306,11 +311,23 @@ class VisitorStateField(serializers.CharField):
 
 class RequestStatusItemSerializer(serializers.ModelSerializer):
     state = VisitorStateField()
+    # What the public page says about the entry right now, to tell identical ones apart. From context["published"].
+    identifier = serializers.SerializerMethodField()
+    room = serializers.SerializerMethodField()
 
     class Meta:
         model = LoanRequestItem
-        fields = ("entry_name", "quantity", "starts_on", "ends_on", "state")
+        fields = ("entry_name", "identifier", "room", "quantity", "starts_on", "ends_on", "state")
         read_only_fields = fields
+
+    def _published(self, item):
+        return self.context.get("published", {}).get(item.entry_id, (None, []))
+
+    def get_identifier(self, item):
+        return self._published(item)[0]
+
+    def get_room(self, item):
+        return self._published(item)[1]
 
 
 class RequestStatusSerializer(SingleItemMixin, serializers.ModelSerializer):
@@ -335,10 +352,16 @@ class LoanRequestItemSerializer(serializers.ModelSerializer):
     state = serializers.CharField()
     can_accept = serializers.BooleanField()
     free_pieces = serializers.IntegerField()
+    # Which entry it is, to tell identical ones apart, and where it is. Null and empty for a kit or an entry that is gone.
+    identifier = serializers.CharField()
+    location = serializers.ListField(child=serializers.CharField())
 
     class Meta:
         model = LoanRequestItem
-        fields = ("id", "entry", "kit_id", "entry_name", "quantity", "starts_on", "ends_on", "state", "can_accept", "free_pieces")
+        fields = (
+            "id", "entry", "kit_id", "entry_name", "identifier", "location", "quantity", "starts_on", "ends_on", "state",
+            "can_accept", "free_pieces",
+        )
         read_only_fields = fields
 
 
@@ -359,11 +382,27 @@ class LoanRequestSerializer(SingleItemMixin, serializers.ModelSerializer):
         read_only_fields = fields
 
     def to_representation(self, loan_request):
+        self.load_places(loan_request)
         self.load_free_pieces(loan_request)
         data = super().to_representation(loan_request)
         can_accept = [item["can_accept"] for item in data["items"]]
         data["can_accept"] = all(can_accept) if loan_request.needs_everything else any(can_accept)
         return data
+
+    def load_places(self, loan_request):
+        """Set ``identifier`` and ``location`` on the items: which entry each one is and where it is today."""
+        inventory_id = loan_request.collection.inventory_id
+        # In the context, which the serializers of a list share, so that the places are read once.
+        places = self.context.setdefault("places", {})
+        for item in loan_request.items.all():
+            entry = item.entry
+            # An entry that was moved away: nothing of the other inventory is for these members.
+            if entry is None or entry.inventory_id != inventory_id:
+                item.identifier, item.location = None, []
+                continue
+            if inventory_id not in places:
+                places[inventory_id] = places_of(inventory_id)
+            item.identifier, item.location = entry.identifier, location_of(entry, places[inventory_id])
 
     @staticmethod
     def load_free_pieces(loan_request):

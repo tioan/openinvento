@@ -26,6 +26,22 @@ def has_current_owner(collection):
     return bool(collection.owner_id and owner_may_edit)
 
 
+def places_of(inventory_id):
+    """{id: (name, parent id)} of what can hold entries, to say where an entry is without a query per level."""
+    values = InventoryEntry.objects.filter(inventory_id=inventory_id).exclude(type="article")
+    return {pk: (name, parent_id) for pk, name, parent_id in values.values_list("pk", "name", "parent_id")}
+
+
+def location_of(entry, places):
+    """The names of the places around the entry, the outermost first. places comes from places_of()."""
+    location = []
+    parent_id = entry.parent_id
+    while parent_id in places and len(location) < 50:
+        name, parent_id = places[parent_id]
+        location.insert(0, name)
+    return location
+
+
 def collection_permissions(collection, user):
     """What the user can do with it. Everything needs a role that may edit, which an owner always has."""
     may_edit = getattr(collection, "user_may_edit", None)
@@ -205,29 +221,19 @@ class CollectionDetailSerializer(CollectionSerializer):
             inventoryentry__collection_items__collection=collection, tag__rule_collections=collection,
         ).order_by("tag__name").values_list("inventoryentry_id", "tag__name"):
             through_tags[entry_id].append(name)
-        # Names of the places, to show where each entry is without a query per level.
-        places = {
-            pk: (name, parent_id)
-            for pk, name, parent_id in InventoryEntry.objects.filter(inventory_id=collection.inventory_id)
-            .exclude(type="article").values_list("pk", "name", "parent_id")
-        }
+        places = places_of(collection.inventory_id)
         image_field = ProtectedImageField()
         image_field.bind("image", self)
         result = []
         for item in items:
             entry = item.entry
-            location = []
-            parent_id = entry.parent_id
-            while parent_id in places and len(location) < 50:
-                name, parent_id = places[parent_id]
-                location.insert(0, name)
             result.append({
                 "uuid": str(entry.uuid),
                 "name": entry.name,
                 "type": entry.type,
                 "identifier": entry.identifier,
                 "image": image_field.to_representation(entry.image),
-                "location": location,
+                "location": location_of(entry, places),
                 "added_at": item.added_at,
                 "hidden": item.hidden,
                 # Not manual: only there by the rule, so it can't be removed here. Tags of the rule it has now.

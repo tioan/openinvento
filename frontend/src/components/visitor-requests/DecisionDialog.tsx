@@ -87,7 +87,7 @@ export default function DecisionDialog({ name, items, needsEverything, accept, t
                   <label className="flex min-h-11 items-center gap-3 px-3 py-2">
                     <input type="checkbox" className="size-5 shrink-0" checked={chosen.includes(item.id)} disabled={busy || !item.can_accept} onChange={(event) => choose(item.id, event.target.checked)} />
                     <span className="grid min-w-0 gap-0.5">
-                      <span className="font-medium break-words">{nameWithQuantity(item)}</span>
+                      <span className="font-medium break-words">{nameWithQuantity(item)} {item.place}</span>
                       {item.days && <span className="text-muted-foreground">{item.days}</span>}
                       {!isFree(item) && <FreeHint item={item} texts={texts} />}
                     </span>
@@ -140,6 +140,7 @@ function MissingContent({ missing, rest, needsEverything, texts, busy, onAcceptR
           <li key={item.id} className="break-words">
             <span className="font-medium">{nameWithQuantity(item)}</span>
             {available > 0 && <span className="text-muted-foreground"> ({text("some", { available })})</span>}
+            {item.place}
           </li>
         ))}
       </ul>

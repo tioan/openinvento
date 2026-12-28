@@ -21,14 +21,14 @@ from inventory.public_images import (
 )
 from modules import visitor_requests
 from modules.availability import get_availability
-from modules.public_filters import manufacturers_of, released_areas, released_values
+from modules.public_filters import released_areas, released_values
 from modules.public_links import PublicView
 from modules.public_offers import public_offers
 from modules.visitor_requests import get_request_by_token, withdraw_request
 from openinvento.api_errors import ApiError
 from openinvento.throttling import AnonRateThrottle
 
-from .identical import identical_groups
+from .identical import public_groups
 from .kits import collection_kits
 from .loan_requests import (
     RequestStatusSerializer,
@@ -161,10 +161,7 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
         availability = get_availability(item.entry for item in items)
         shown = InventoryEntry.objects.filter(collection_items__in=collection.public_items().order_by())
         manufacturers, categories, tags = released_values(collection, shown)
-        groups = None
-        if collection.group_identical:
-            # Unreleased manufacturers tell entries apart as well; visitors don't learn them from that.
-            groups = identical_groups(items, manufacturers if collection.show_manufacturer else manufacturers_of(shown))
+        groups = public_groups(collection, items, shown)
         context = {
             **self.context, "public_token": collection.public_token, "manufacturers": manufacturers, "categories": categories,
             "tags": tags, "availability": availability, "accepts_requests": accepts_requests(collection),
@@ -201,6 +198,28 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
             # The first day a visitor can choose.
             "today": today(collection.inventory).isoformat(),
         }
+
+
+def published_about(collection, entry_ids):
+    """What the public page says about these entries to tell identical ones apart: {id: (identifier, [room names])}.
+
+    Nothing about an entry that isn't on the page, nor while there is no page.
+    """
+    if not entry_ids or not collection.is_publicly_visible():
+        return {}
+    items = list(collection.public_items().select_related("entry"))
+    shown = InventoryEntry.objects.filter(collection_items__in=collection.public_items().order_by())
+    groups = public_groups(collection, items, shown) or {}
+    areas, rooms = released_areas(collection, shown)
+    by_id = {area["id"]: area for area in areas}
+
+    def names(area_id):
+        return [*names(by_id[area_id]["parent"]), by_id[area_id]["name"]] if area_id else []
+
+    return {
+        item.entry_id: (item.entry.identifier if item.entry_id in groups else None, names(rooms.get(item.entry_id)))
+        for item in items if item.entry_id in entry_ids
+    }
 
 
 class PublicImageThrottle(AnonRateThrottle):
@@ -307,7 +326,10 @@ class PublicRequestStatusView(PublicPageView):
     """The visitor's private link: GET shows what became of the request, DELETE withdraws it while it is open."""
 
     def get(self, request, token):
-        return Response(RequestStatusSerializer(load_states([get_request_by_token(LoanRequest, token)])[0]).data)
+        [loan_request] = load_states([get_request_by_token(LoanRequest, token)])
+        wanted = {item.entry_id for item in loan_request.items.all() if item.entry_id}
+        published = published_about(loan_request.collection, wanted)
+        return Response(RequestStatusSerializer(loan_request, context={"published": published}).data)
 
     def delete(self, request, token):
         withdraw_request(get_request_by_token(LoanRequest, token), ApiError.COLLECTION_REQUEST_CLOSED)
