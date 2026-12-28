@@ -1018,7 +1018,19 @@
       "on": "Se puede prestar, reservar y solicitar.",
       "off": "No habrá préstamos, reservas ni solicitudes nuevos. Lo que está prestado todavía se puede devolver.",
       "loadError": "No se ha podido cargar si se puede prestar.",
-      "changeError": "No se ha podido cambiar si se puede prestar."
+      "changeError": "No se ha podido cambiar si se puede prestar.",
+      "turnOff": {
+        "action": "No prestar",
+        "submit": "Desactivar",
+        "description_one": "{{count}} elemento: no habrá préstamos, reservas ni solicitudes nuevos. Lo que está prestado todavía se puede devolver.",
+        "description_other": "{{count}} elementos: no habrá préstamos, reservas ni solicitudes nuevos. Lo que está prestado todavía se puede devolver."
+      },
+      "turnOn": {
+        "action": "Permitir préstamo",
+        "submit": "Activar",
+        "description_one": "{{count}} elemento se puede prestar, reservar y solicitar de nuevo.",
+        "description_other": "{{count}} elementos se pueden prestar, reservar y solicitar de nuevo."
+      }
     }
   },
   "moduleFailed": "El módulo «{{name}}» tiene un problema y no puede mostrar esto.",

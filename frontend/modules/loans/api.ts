@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next"
 
 import { ApiError, deleteData, fetchData, getApiUrl, patchData, postData } from "@/utils/api/base"
+import type { ListActionResult } from "@/slots/slot-manager"
 
 import { formatDays } from "./dates"
 import type { ReturnNote } from "./return-notes"
@@ -300,6 +301,8 @@ export const loansApi = {
   list: () => fetchData<Loan[]>("/api/loans/"),
   ofEntry: (entry: string) => fetchData<EntryLoans>(`/api/loans/entries/${entry}/`),
   setLendable: (entry: string, lendable: boolean) => patchData<{ lendable: boolean }>(`/api/loans/entries/${entry}/`, { lendable }),
+  // All of them change or none, see inventory/bulk_views.py.
+  setLendableMany: (entries: string[], lendable: boolean) => postData<ListActionResult>("/api/loans/entries/lendable/", { entries, lendable }),
   create: (payload: {
     entry: string
     quantity: number

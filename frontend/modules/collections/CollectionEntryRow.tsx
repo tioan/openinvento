@@ -42,6 +42,7 @@ export default function CollectionEntryRow({ entry, children }: { entry: Collect
         <span className="block truncate text-sm text-muted-foreground">{entry.location.length ? entry.location.join(" › ") : t("collections.noLocation")}</span>
         {entry.through_tags.length > 0 && <span className="block truncate text-xs text-muted-foreground">{t("collections.rule.through", { tags: entry.through_tags.join(", ") })}</span>}
         {entry.hidden && <span className="block text-xs text-muted-foreground">{t("collections.public.hidden")}</span>}
+        {!entry.lendable && <span className="block text-xs text-amber-700 dark:text-amber-400">{t("loans.lendable.notLendable")}</span>}
       </span>
     </>
   )

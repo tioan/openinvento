@@ -1529,7 +1529,19 @@
       "on": "It can be lent out, reserved and asked for.",
       "off": "No new loans, reservations or requests. What is out can still be returned.",
       "loadError": "Whether it is lendable could not be loaded.",
-      "changeError": "Whether it is lendable could not be changed."
+      "changeError": "Whether it is lendable could not be changed.",
+      "turnOff": {
+        "action": "Lending off",
+        "submit": "Turn off",
+        "description_one": "{{count}} item: no new loans, reservations or requests. What is out can still be returned.",
+        "description_other": "{{count}} items: no new loans, reservations or requests. What is out can still be returned."
+      },
+      "turnOn": {
+        "action": "Lending on",
+        "submit": "Turn on",
+        "description_one": "{{count}} item can be lent out, reserved and asked for again.",
+        "description_other": "{{count}} items can be lent out, reserved and asked for again."
+      }
     }
   },
   "manageCodes": {

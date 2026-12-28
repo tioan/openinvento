@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from .request_views import ReservationRequestViewSet
 from .views import (
     ApplicableChecklistView,
+    BulkLendableView,
     CalendarFeedView,
     CalendarView,
     ChecklistViewSet,
@@ -27,6 +28,7 @@ router.register("problems", ProblemViewSet, basename="problem")
 router.register("kits", KitViewSet, basename="kit")
 router.register("", LoanViewSet, basename="loan")
 urlpatterns = [
+    path("entries/lendable/", BulkLendableView.as_view(), name="loan-bulk-lendable"),
     path("entries/<uuid:entry_uuid>/", EntryLoansView.as_view(), name="entry-loans"),
     path("settings/<uuid:inventory_uuid>/", LoanSettingsView.as_view(), name="loan-settings"),
     path("checklists/applicable/", ApplicableChecklistView.as_view(), name="checklist-applicable"),

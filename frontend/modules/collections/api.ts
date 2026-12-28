@@ -61,6 +61,8 @@ export type CollectionItem = {
   added_at: string
   // Left out of the public view.
   hidden: boolean
+  // False if it must not be lent out, see the loans module.
+  lendable: boolean
   // Added by hand; otherwise it is only there by the rule.
   manual: boolean
   // Its tags that are in the rule; empty for entries of a collection below.

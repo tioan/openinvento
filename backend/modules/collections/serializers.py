@@ -213,6 +213,7 @@ class CollectionDetailSerializer(CollectionSerializer):
         }
         image_field = ProtectedImageField()
         image_field.bind("image", self)
+        unlendable = lending.unlendable([item.entry_id for item in items])
         result = []
         for item in items:
             entry = item.entry
@@ -230,6 +231,7 @@ class CollectionDetailSerializer(CollectionSerializer):
                 "location": location,
                 "added_at": item.added_at,
                 "hidden": item.hidden,
+                "lendable": entry.pk not in unlendable,
                 # Not manual: only there by the rule, so it can't be removed here. Tags of the rule it has now.
                 "manual": item.manual,
                 "through_tags": through_tags[entry.pk] if item.collection_id == collection.pk else [],

@@ -22,6 +22,8 @@ from account_auth.role_views import (
     READ_EDIT,
     InventoryAccessMixin,
 )
+from inventory.bulk import refusal
+from inventory.bulk_views import BulkView
 from inventory.days import UNKNOWN_DAY_TOLERANCE, today, today_of, tolerance
 from inventory.models import InventoryEntry
 from inventory.params import validate_inventory_uuid_param
@@ -578,6 +580,20 @@ class EntryLoansView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
                 found for found in requested_entries(request.user, entry.inventory) if found.entry == entry
             ], many=True, context=context).data,
         })
+
+
+class BulkLendableView(BulkView):
+    """Make many articles and boxes lendable or not: {"entries": [<uuid>, ...], "lendable": false}.
+
+    All of them or none, as inventory/bulk_views.py describes.
+    """
+    serializer_class = LendableSerializer
+
+    def change(self, entries, lendable):
+        if others := [entry for entry in entries.values() if entry.type not in LENDABLE_TYPES]:
+            raise refusal(ApiError.LOAN_ENTRY_TYPE, others)
+        changed = set_lendable(list(entries), lendable)
+        return {"changed": changed, "unchanged": len(entries) - changed}
 
 
 class LoanSettingsView(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, APIView):

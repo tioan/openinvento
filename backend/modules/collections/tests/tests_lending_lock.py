@@ -73,6 +73,26 @@ class IdenticalEntriesTests(LendingLockTestCase):
         self.assertEqual(self.groups(), [[False, False, False]])
 
 
+class CollectionPageTests(LendingLockTestCase):
+    """The people of the inventory see on the page of the collection which entries are not lendable."""
+
+    def lendable(self):
+        response = self.as_user(self.owner).get(self.url(self.collection))
+        self.assertEqual(response.status_code, 200, response.data)
+        return {entry["name"]: entry["lendable"] for entry in response.data["entries"]}
+
+    def test_says_which_entries_are_not_lendable(self):
+        self.lock(self.drill)
+
+        self.assertEqual(self.lendable(), {"Bits": True, "Drill": False})
+
+    def test_all_are_lendable_while_loans_is_disabled(self):
+        self.lock(self.drill)
+        self.set_modules("collections")
+
+        self.assertEqual(self.lendable(), {"Bits": True, "Drill": True})
+
+
 class AskTests(LendingLockTestCase):
     def assert_locked(self, response, *places):
         self.assertEqual(response.status_code, 409, response.data)

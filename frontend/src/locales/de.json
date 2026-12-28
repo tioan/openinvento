@@ -1529,7 +1529,19 @@
       "on": "Kann ausgeliehen, reserviert und angefragt werden.",
       "off": "Keine neuen Ausleihen, Reservierungen oder Anfragen. Was unterwegs ist, kann zurückgegeben werden.",
       "loadError": "Ob es verleihbar ist, konnte nicht geladen werden.",
-      "changeError": "Ob es verleihbar ist, konnte nicht geändert werden."
+      "changeError": "Ob es verleihbar ist, konnte nicht geändert werden.",
+      "turnOff": {
+        "action": "Verleihen aus",
+        "submit": "Ausschalten",
+        "description_one": "{{count}} Eintrag: keine neuen Ausleihen, Reservierungen oder Anfragen. Was unterwegs ist, kann zurückgegeben werden.",
+        "description_other": "{{count}} Einträge: keine neuen Ausleihen, Reservierungen oder Anfragen. Was unterwegs ist, kann zurückgegeben werden."
+      },
+      "turnOn": {
+        "action": "Verleihen an",
+        "submit": "Einschalten",
+        "description_one": "{{count}} Eintrag kann wieder ausgeliehen, reserviert und angefragt werden.",
+        "description_other": "{{count}} Einträge können wieder ausgeliehen, reserviert und angefragt werden."
+      }
     }
   },
   "manageCodes": {

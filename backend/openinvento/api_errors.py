@@ -147,6 +147,7 @@ class ApiError(Enum):
     KIT_ITEM_NOT_AVAILABLE = (409, "An item of the kit is not available in this period.")
     KIT_EMPTY = (409, "The kit has no items.")
     ENTRY_NOT_LENDABLE = (409, "The item is not lendable.")
+    LOAN_ENTRY_TYPE = (400, "Only articles and boxes can be lent out.")
     ENTRY_HELD = (409, "The item was returned with a problem that is not resolved yet.")
     ENTRY_HELD_FOR_BUYER = (409, "The item is held for a buyer.")
     LOAN_HAS_PROBLEM = (409, "The loan has a problem that is not resolved yet.")

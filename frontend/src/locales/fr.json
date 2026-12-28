@@ -1018,7 +1018,19 @@
       "on": "Peut être prêté, réservé et demandé.",
       "off": "Plus de nouveaux prêts, réservations ou demandes. Ce qui est sorti peut encore être rendu.",
       "loadError": "Impossible de charger s’il peut être prêté.",
-      "changeError": "Impossible de modifier s’il peut être prêté."
+      "changeError": "Impossible de modifier s’il peut être prêté.",
+      "turnOff": {
+        "action": "Ne plus prêter",
+        "submit": "Désactiver",
+        "description_one": "{{count}} élément : plus de nouveaux prêts, réservations ou demandes. Ce qui est sorti peut encore être rendu.",
+        "description_other": "{{count}} éléments : plus de nouveaux prêts, réservations ou demandes. Ce qui est sorti peut encore être rendu."
+      },
+      "turnOn": {
+        "action": "Autoriser le prêt",
+        "submit": "Activer",
+        "description_one": "{{count}} élément peut à nouveau être prêté, réservé et demandé.",
+        "description_other": "{{count}} éléments peuvent à nouveau être prêtés, réservés et demandés."
+      }
     }
   },
   "moduleFailed": "Le module « {{name}} » a rencontré un problème et ne peut pas afficher ceci.",
