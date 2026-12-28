@@ -121,6 +121,9 @@ export type LoanRequestItem = {
   kit_id: number | null
   // Of the entry or kit.
   entry_name: string
+  // Which entry it is and where it is today; null and empty for a kit and once the entry is gone.
+  identifier: string | null
+  location: string[]
   quantity: number
   // Whole days, both included.
   starts_on: string
@@ -222,7 +225,11 @@ export type NewLoanRequest = Pick<LoanRequest, "needs_everything" | "name" | "em
 
 /** What a visitor's private link shows. */
 export type LoanRequestStatus = Pick<LoanRequest, "needs_everything" | "answer" | "created_at"> & {
-  items: (Pick<LoanRequestItem, "entry_name" | "quantity" | "starts_on" | "ends_on"> & { state: Exclude<RequestState, "lent"> })[]
+  items: (Pick<LoanRequestItem, "entry_name" | "identifier" | "quantity" | "starts_on" | "ends_on"> & {
+    // The released rooms around it. Like identifier, only what the public page says right now.
+    room: string[]
+    state: Exclude<RequestState, "lent">
+  })[]
   state: Exclude<RequestState, "lent">
   retention_days: number
 }

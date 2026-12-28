@@ -25,7 +25,7 @@ import type { Requesting } from "./RequestButton"
 import { readSort, readStatus, shownColumns, sortParam, sortRows, type Sort, type Status } from "./table"
 import ViewToggle from "./ViewToggle"
 import { loanRequestStore } from "./loan-request-store"
-import { allDays, itemNames } from "./request-items"
+import { allDays, statusItemName } from "./request-items"
 import { EMPTY_DRAFT, MAX_ITEMS, useBusyPeriods, withEntry, withoutEntry } from "./request-draft"
 
 // In the address: the search, the view if it isn't the one the owner chose, and the order and status of the table.
@@ -213,7 +213,7 @@ function PublicCollectionView({ token }: { token: string }) {
           <RememberedRequests
             store={loanRequestStore} path="/public/collections/requests" load={collectionsApi.requestStatus}
             describe={(request) => ({
-              title: itemNames(i18n.language, request.items),
+              title: new Intl.ListFormat(i18n.language).format(request.items.map(statusItemName)),
               details: `${allDays(i18n.language, request.items)} · ${t(`collections.requests.state.${requestState(request)}`)}`,
             })}
           />

@@ -231,7 +231,7 @@ class AskTests(LoanRequestTestCase):
 
         notification = Notification.objects.get()
         self.assertEqual((notification.user, notification.kind), (self.owner, "loan_request"))
-        self.assertEqual(notification.title, "New request for Drill")
+        self.assertEqual(notification.title, f"New request for Drill ({self.drill.identifier})")
         self.assertEqual(notification.link, f"/app/collections/{self.collection.uuid}")
         content = str(Notification.objects.values())
         for private in ("Anna", "anna@example.org", "123 456", "shelf"):
@@ -521,7 +521,10 @@ class StatusPageTests(LoanRequestTestCase):
             "items", "needs_everything", "state", "answer", "created_at", "retention_days",
             "entry_name", "quantity", "starts_on", "ends_on",
         })
-        self.assertEqual(set(response.json()["items"][0]), {"entry_name", "quantity", "starts_on", "ends_on", "state"})
+        [item] = response.json()["items"]
+        self.assertEqual(set(item), {"entry_name", "identifier", "room", "quantity", "starts_on", "ends_on", "state"})
+        # Empty while the public page publishes neither.
+        self.assertEqual((item["identifier"], item["room"]), (None, []))
         body = response.content.decode()
         for private in ("Anna", "anna@example.org", "123 456", "shelf", self.owner.username, self.area.name,
                         self.shelf.name, self.inventory.name, str(self.drill.uuid), self.drill.identifier,

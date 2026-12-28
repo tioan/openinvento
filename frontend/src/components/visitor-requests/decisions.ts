@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 /** One line of a request to borrow something, for the people who decide on it. */
 export type DecidableItem = {
   id: number
@@ -9,6 +11,8 @@ export type DecidableItem = {
   free_pieces: number | null
   // Its first and last day, if they aren't the same for the whole request.
   days?: string
+  // Shown after the name, to tell items of the same name apart.
+  place?: ReactNode
 }
 
 /** Where the texts are that depend on who asks. */

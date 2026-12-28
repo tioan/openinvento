@@ -6,6 +6,7 @@ from rest_framework import serializers
 from account_auth.profile_images import images_in
 from account_auth.roles import inventories_for, may
 from inventory.models import InventoryEntry, Tag
+from inventory.places import location_of, places_of
 from inventory.serializers import InventoryField, ProtectedImageField
 from modules import lending
 from modules.public_filters import PublicFiltersValidationMixin, filter_choices
@@ -205,29 +206,19 @@ class CollectionDetailSerializer(CollectionSerializer):
             inventoryentry__collection_items__collection=collection, tag__rule_collections=collection,
         ).order_by("tag__name").values_list("inventoryentry_id", "tag__name"):
             through_tags[entry_id].append(name)
-        # Names of the places, to show where each entry is without a query per level.
-        places = {
-            pk: (name, parent_id)
-            for pk, name, parent_id in InventoryEntry.objects.filter(inventory_id=collection.inventory_id)
-            .exclude(type="article").values_list("pk", "name", "parent_id")
-        }
+        places = places_of(collection.inventory_id)
         image_field = ProtectedImageField()
         image_field.bind("image", self)
         result = []
         for item in items:
             entry = item.entry
-            location = []
-            parent_id = entry.parent_id
-            while parent_id in places and len(location) < 50:
-                name, parent_id = places[parent_id]
-                location.insert(0, name)
             result.append({
                 "uuid": str(entry.uuid),
                 "name": entry.name,
                 "type": entry.type,
                 "identifier": entry.identifier,
                 "image": image_field.to_representation(entry.image),
-                "location": location,
+                "location": location_of(entry, places),
                 "added_at": item.added_at,
                 "hidden": item.hidden,
                 # Not manual: only there by the rule, so it can't be removed here. Tags of the rule it has now.

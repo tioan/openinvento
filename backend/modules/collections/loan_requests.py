@@ -26,6 +26,7 @@ from account_auth.role_views import publishing_action
 from account_auth.roles import members_who_may
 from account_auth.services import notify_users
 from inventory.days import UNKNOWN_DAY_TOLERANCE, today, today_of, tolerance
+from inventory.places import location_of, places_of
 from modules import lending
 from modules.visitor_requests import (
     AcceptSerializer,
@@ -40,7 +41,10 @@ from openinvento.api_errors import ApiError, api_error
 
 from .kits import collection_kits
 from .models import LoanRequest, LoanRequestItem, PeriodInfo
-from .serializers import RequestSettingsSerializer, collection_permissions
+from .serializers import (
+    RequestSettingsSerializer,
+    collection_permissions,
+)
 
 # Longest period and how far ahead it may start.
 MAX_DAYS = 90
@@ -255,13 +259,14 @@ def _save_request(collection, fields, items):
         # Counted after saving: the write makes simultaneous requests wait for each other. The error undoes it.
         if open_requests().filter(collection=collection).count() > MAX_OPEN_REQUESTS:
             raise api_error(ApiError.COLLECTION_REQUESTS_FULL)
+        title, message = _notification_text(collection, items)
         single = len(items) == 1
         notify_users(
             members_who_may("edit", collection.inventory) if collection.members_decide else [collection.owner],
             kind="loan_request",
-            title=f"New request for {items[0].entry_name if single else f'{len(items)} items'}"[:160],
+            title=title,
             # No contact data: a notification stays after the request is deleted.
-            message=f"Someone asks to borrow {'it' if single else 'them'} through the collection {collection.name}.",
+            message=message,
             link=f"/app/collections/{collection.uuid}",
             metadata={"collection_uuid": str(collection.uuid)},
             # If only the owner decides, the other members and their webhooks don't hear about it.
@@ -269,6 +274,33 @@ def _save_request(collection, fields, items):
             entry=items[0].entry if single and collection.members_decide else None,
         )
     return token
+
+
+def _notification_text(collection, items):
+    """The title and text of the notification about a new request, which also say which entries are asked for."""
+    places = places_of(collection.inventory_id)
+
+    # A kit has neither: its name says which one it is.
+    def identifier(item):
+        return item.entry.identifier if item.entry else ""
+
+    def place(item):
+        return " › ".join(location_of(item.entry, places)) if item.entry else ""
+
+    asks = f"Someone asks to borrow {'it' if len(items) == 1 else 'them'} through the collection {collection.name}"
+    if len(items) > 1:
+        names = []
+        for item in items:
+            which = ", ".join(filter(None, (identifier(item), place(item))))
+            names.append(f"{item.entry_name} ({which})" if which else item.entry_name)
+        return f"New request for {len(items)} items", f"{asks}: {'; '.join(names)}."
+    [item] = items
+    start = "New request for "
+    end = f" ({identifier(item)})" if identifier(item) else ""
+    where = place(item)
+    # A long name gives way, so that the identifier stays within the length of a title.
+    title = f"{start}{item.entry_name[:160 - len(start) - len(end)]}{end}"
+    return title, f"{asks}." + (f" It is in {where}." if where else "")
 
 
 def busy_days(entry, inventory):
@@ -306,11 +338,23 @@ class VisitorStateField(serializers.CharField):
 
 class RequestStatusItemSerializer(serializers.ModelSerializer):
     state = VisitorStateField()
+    # What the public page says about the entry right now, to tell identical ones apart. From context["published"].
+    identifier = serializers.SerializerMethodField()
+    room = serializers.SerializerMethodField()
 
     class Meta:
         model = LoanRequestItem
-        fields = ("entry_name", "quantity", "starts_on", "ends_on", "state")
+        fields = ("entry_name", "identifier", "room", "quantity", "starts_on", "ends_on", "state")
         read_only_fields = fields
+
+    def _published(self, item):
+        return self.context.get("published", {}).get(item.entry_id, (None, []))
+
+    def get_identifier(self, item):
+        return self._published(item)[0]
+
+    def get_room(self, item):
+        return self._published(item)[1]
 
 
 class RequestStatusSerializer(SingleItemMixin, serializers.ModelSerializer):
@@ -335,10 +379,16 @@ class LoanRequestItemSerializer(serializers.ModelSerializer):
     state = serializers.CharField()
     can_accept = serializers.BooleanField()
     free_pieces = serializers.IntegerField()
+    # Which entry it is, to tell identical ones apart, and where it is. Null and empty for a kit or an entry that is gone.
+    identifier = serializers.CharField()
+    location = serializers.ListField(child=serializers.CharField())
 
     class Meta:
         model = LoanRequestItem
-        fields = ("id", "entry", "kit_id", "entry_name", "quantity", "starts_on", "ends_on", "state", "can_accept", "free_pieces")
+        fields = (
+            "id", "entry", "kit_id", "entry_name", "identifier", "location", "quantity", "starts_on", "ends_on", "state",
+            "can_accept", "free_pieces",
+        )
         read_only_fields = fields
 
 
@@ -359,11 +409,27 @@ class LoanRequestSerializer(SingleItemMixin, serializers.ModelSerializer):
         read_only_fields = fields
 
     def to_representation(self, loan_request):
+        self.load_places(loan_request)
         self.load_free_pieces(loan_request)
         data = super().to_representation(loan_request)
         can_accept = [item["can_accept"] for item in data["items"]]
         data["can_accept"] = all(can_accept) if loan_request.needs_everything else any(can_accept)
         return data
+
+    def load_places(self, loan_request):
+        """Set ``identifier`` and ``location`` on the items: which entry each one is and where it is today."""
+        inventory_id = loan_request.collection.inventory_id
+        # In the context, which the serializers of a list share, so that the places are read once.
+        places = self.context.setdefault("places", {})
+        for item in loan_request.items.all():
+            entry = item.entry
+            # An entry that was moved away: nothing of the other inventory is for these members.
+            if entry is None or entry.inventory_id != inventory_id:
+                item.identifier, item.location = None, []
+                continue
+            if inventory_id not in places:
+                places[inventory_id] = places_of(inventory_id)
+            item.identifier, item.location = entry.identifier, location_of(entry, places[inventory_id])
 
     @staticmethod
     def load_free_pieces(loan_request):

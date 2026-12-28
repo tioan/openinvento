@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { VisitorLanguage } from "@/components/language-select"
@@ -14,10 +14,12 @@ type BaseRequest = { state: string; answer: string; needs_everything: boolean }
 type Described = {
   // What was asked for, like "3 items".
   title: string
+  // Below the title, to tell what is asked for apart from others of the same name.
+  place?: ReactNode
   subtitle?: string
   state: string
   stateHint: string
-  items: { name: string; details: string; state: string }[]
+  items: { name: string; place?: ReactNode; details: string; state: string }[]
   // How long the request is kept.
   retention: string
 }
@@ -91,6 +93,7 @@ export default function RequestStatusView<Request extends BaseRequest>({ token, 
           <header className="grid gap-1">
             <p className="text-sm text-muted-foreground">{t("visitorRequests.page.title")}</p>
             <h1 className="text-3xl font-bold break-words">{described.title}</h1>
+            {described.place}
             {described.subtitle && <p className="text-muted-foreground">{described.subtitle}</p>}
           </header>
           <section className="grid gap-3 rounded-xl border bg-card p-5 text-card-foreground">
@@ -108,7 +111,7 @@ export default function RequestStatusView<Request extends BaseRequest>({ token, 
               {described.items.map((item, index) => (
                 <li key={index} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 p-4">
                   <div className="min-w-0">
-                    <p className="font-medium break-words">{item.name}</p>
+                    <p className="font-medium break-words">{item.name} {item.place}</p>
                     <p className="text-sm text-muted-foreground">{item.details}</p>
                   </div>
                   <p className="text-sm">{item.state}</p>
