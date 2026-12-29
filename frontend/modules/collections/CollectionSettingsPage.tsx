@@ -20,7 +20,7 @@ export default function CollectionSettingsPage() {
 function CollectionSettings({ uuid }: { uuid: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { collection, notFound, loadError, error, busy, run, retry } = useCollection(uuid)
+  const { collection, notFound, loadError, error, busy, run, reload, retry } = useCollection(uuid)
   // All collections of the inventory: making this one public names the public one above it.
   const [collections, setCollections] = useState<Collection[]>([])
   const [collectionsError, setCollectionsError] = useState<unknown>(null)
@@ -48,7 +48,7 @@ function CollectionSettings({ uuid }: { uuid: string }) {
         {error && <p className={alertClass} role="alert">{error}</p>}
         {collectionsError !== null && <p className={alertClass} role="alert">{collectionErrorMessage(collectionsError, t, "collections.errors.load")}</p>}
         <PublicViewSection collection={collection} collections={collections} busy={busy} run={run} />
-        <OwnershipSection collection={collection} busy={busy} run={run} onDeleted={() => navigate("/app/collections")} />
+        <OwnershipSection collection={collection} busy={busy} run={run} reload={reload} onDeleted={() => navigate("/app/collections")} />
       </div>
     </BaseScreen>
   )

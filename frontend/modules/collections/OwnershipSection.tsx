@@ -16,11 +16,13 @@ type OwnershipSectionProps = {
   collection: CollectionDetail
   busy: boolean
   run: RunCollectionAction
+  /** Loads the collection again. */
+  reload: () => void
   onDeleted: () => void
 }
 
 /** Who owns a collection and who may edit it. The owner passes it on or deletes it here. */
-export default function OwnershipSection({ collection, busy, run, onDeleted }: OwnershipSectionProps) {
+export default function OwnershipSection({ collection, busy, run, reload, onDeleted }: OwnershipSectionProps) {
   const { t } = useTranslation()
   const [members, setMembers] = useState<InventoryUser[]>([])
   const [newOwner, setNewOwner] = useState("")
@@ -61,6 +63,13 @@ export default function OwnershipSection({ collection, busy, run, onDeleted }: O
     if (done) setNewOwner("")
   }
 
+  async function takeOver(keepLink: boolean) {
+    const taken = await run(() => collectionsApi.takeOver(collection.uuid, keepLink), "collections.errors.takeOver")
+    // Somebody else may have been faster: load the collection again, so the page shows its owner.
+    if (!taken) reload()
+    return taken
+  }
+
   async function remove() {
     let requests: LoanRequest[] = []
     const loaded = !collection.permissions.can_decide || await run(async () => { requests = await collectionsApi.requests(collection.uuid) }, "collections.errors.requests")
@@ -85,7 +94,7 @@ export default function OwnershipSection({ collection, busy, run, onDeleted }: O
         <TakeOverButton
           hasPublicLink={collection.has_public_link}
           busy={busy}
-          onTakeOver={(keepLink) => run(() => collectionsApi.takeOver(collection.uuid, keepLink), "collections.errors.takeOver")}
+          onTakeOver={takeOver}
         />
       )}
       {isOwner && (
