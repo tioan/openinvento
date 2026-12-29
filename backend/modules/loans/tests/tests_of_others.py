@@ -213,6 +213,14 @@ class NotificationTests(OthersTestCase):
             "inventory_name": "Club", "inventory_uuid": str(self.inventory.pk), "by": None,
         })
 
+    def test_the_link_opens_the_list_it_is_about(self):
+        self.post(f"{self.loan().pk}/return/")
+        self.post(f"reservations/{self.make(self.chairs, 1, 2, quantity=3, user=self.other).pk}/cancel/", status=204)
+        self.assertEqual(
+            dict(Notification.objects.filter(user=self.other).values_list("kind", "link")),
+            {"loan_returned": "/app/loans", "reservation_cancelled": "/app/loans?view=reservations"},
+        )
+
     def test_who_did_it_is_only_said_where_names_are_shown(self):
         LoanSettings.objects.create(inventory=self.inventory, show_names=True)
         self.post(f"{self.loan().pk}/return/")

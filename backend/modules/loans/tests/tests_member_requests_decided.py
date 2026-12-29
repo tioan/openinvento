@@ -447,6 +447,14 @@ class NotificationTests(DecisionTestCase):
         self.lend_out(pk, client=self.viewer)
         self.assertEqual(len(self.told(self.other, "loan_handed_out")), 1)
 
+    def test_each_one_opens_the_list_it_is_about(self):
+        self.lend_out(*self.reserved(self.projector, start=0, end=2))
+        self.assertEqual(dict(Notification.objects.values_list("kind", "link")), {
+            "reservation_requested": "/app/loans?view=requests",
+            "reservation_request_decided": "/app/loans?view=own-requests",
+            "loan_handed_out": "/app/loans",
+        })
+
     def test_people_can_choose_where_they_go(self):
         from modules.notify import get_notification_kinds
 
