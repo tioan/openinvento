@@ -225,6 +225,11 @@
         "noName": "Sans nom",
         "openLink": "Ouvrir {{name}} dans un nouvel onglet",
         "remove": "Retirer {{name}}",
+        "removeQuestion": {
+          "text": "Le fichier « {{name}} » est supprimé.",
+          "textLink": "Le lien « {{name}} » est retiré de cette entrée.",
+          "title": "Retirer la pièce jointe ?"
+        },
         "title": "Fichiers et pièces jointes",
         "unnamed": "{{type}} du {{date}}",
         "upload": "Téléverser",
@@ -1724,7 +1729,11 @@
       "invalid": "Vérifiez la valeur de « {{label}} ».",
       "loading": "Chargement des paramètres…",
       "notSet": "Non défini",
-      "removeSecret": "Supprimer {{label}}",
+      "removeSecret": "Retirer {{label}}",
+      "removeSecretQuestion": {
+        "text": "La valeur enregistrée de « {{label}} » est supprimée immédiatement. C'est irréversible.",
+        "title": "Retirer la valeur enregistrée ?"
+      },
       "save": "Enregistrer les paramètres",
       "saved": "Enregistré.",
       "secretSaved": "Enregistré. Saisissez une nouvelle valeur pour la remplacer.",
@@ -2102,6 +2111,10 @@
       "description": "Les personnes de tes inventaires et les administrateurs de cette instance la voient à côté de ton nom.",
       "remove": "Retirer l’image",
       "removeError": "L’image n’a pas pu être retirée.",
+      "removeQuestion": {
+        "text": "Ta photo de profil est supprimée. Tes initiales s’affichent de nouveau à côté de ton nom.",
+        "title": "Retirer l’image ?"
+      },
       "replace": "Choisir une autre image",
       "title": "Photo de profil",
       "use": "Utiliser l’image",
@@ -4241,7 +4254,11 @@
     "full": "La liste accepte {{max}} entrées au maximum.",
     "empty": "Rien n’a encore été scanné.",
     "remove": "Retirer {{name}} de la liste",
-    "clear": "Vider la liste"
+    "clear": "Vider la liste",
+    "clearQuestion": {
+      "text": "Les {{count}} entrées sont retirées de la liste. Les entrées elles-mêmes restent dans l’inventaire.",
+      "title": "Vider la liste ?"
+    }
   },
   "assignLabel": {
     "title": "Cette étiquette est encore libre",

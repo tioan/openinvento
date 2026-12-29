@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { ImagePlus, X } from "lucide-react"
 
 import { Avatar } from "@/components/avatar"
+import { askConfirm } from "@/components/confirm/confirm"
 import { CropDialog } from "@/components/settings/crop-dialog"
 import { Button } from "@/components/ui/button"
 import { FieldError } from "@/components/ui/field"
@@ -45,6 +46,12 @@ export function ProfileImageSettings({ name, image, onChange }: Props) {
   }
 
   async function remove() {
+    if (!await askConfirm({
+      title: t("settings.picture.removeQuestion.title"),
+      text: t("settings.picture.removeQuestion.text"),
+      action: t("settings.picture.remove"),
+      destructive: true,
+    })) return
     setRemoving(true)
     setError(null)
     try {

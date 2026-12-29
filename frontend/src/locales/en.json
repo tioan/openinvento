@@ -248,6 +248,11 @@
         "noName": "No name",
         "openLink": "Open {{name}} in a new tab",
         "remove": "Remove {{name}}",
+        "removeQuestion": {
+          "text": "The file “{{name}}” is deleted.",
+          "textLink": "The link “{{name}}” is removed from this entry.",
+          "title": "Remove attachment?"
+        },
         "title": "Files and attachments",
         "unnamed": "{{type}} from {{date}}",
         "upload": "Upload",
@@ -3540,6 +3545,10 @@
       "loading": "Loading settings…",
       "notSet": "Not set",
       "removeSecret": "Remove {{label}}",
+      "removeSecretQuestion": {
+        "text": "The saved value of “{{label}}” is deleted at once. This can't be undone.",
+        "title": "Remove the saved value?"
+      },
       "save": "Save settings",
       "saved": "Saved.",
       "secretSaved": "Saved. Enter a new one to replace it.",
@@ -3556,6 +3565,10 @@
       "description": "People in your inventories and the administrators of this instance see it next to your name.",
       "remove": "Remove picture",
       "removeError": "The picture could not be removed.",
+      "removeQuestion": {
+        "text": "Your profile picture is deleted. Your initials are shown next to your name again.",
+        "title": "Remove picture?"
+      },
       "replace": "Choose another picture",
       "title": "Profile picture",
       "use": "Use picture",
@@ -4241,7 +4254,11 @@
     "full": "The list takes {{max}} entries at most.",
     "empty": "Nothing scanned yet.",
     "remove": "Take {{name}} off the list",
-    "clear": "Empty the list"
+    "clear": "Empty the list",
+    "clearQuestion": {
+      "text": "All {{count}} entries are taken off the list. The entries themselves stay in the inventory.",
+      "title": "Empty the list?"
+    }
   },
   "assignLabel": {
     "title": "This label is still free",

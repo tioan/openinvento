@@ -225,6 +225,11 @@
         "noName": "Sin nombre",
         "openLink": "Abrir {{name}} en una pestaña nueva",
         "remove": "Quitar {{name}}",
+        "removeQuestion": {
+          "text": "Se elimina el archivo «{{name}}».",
+          "textLink": "El enlace «{{name}}» se quita de esta entrada.",
+          "title": "¿Quitar el adjunto?"
+        },
         "title": "Archivos y adjuntos",
         "unnamed": "{{type}} del {{date}}",
         "upload": "Subir",
@@ -1724,7 +1729,11 @@
       "invalid": "Comprueba el valor de «{{label}}».",
       "loading": "Cargando ajustes…",
       "notSet": "Sin definir",
-      "removeSecret": "Eliminar {{label}}",
+      "removeSecret": "Quitar {{label}}",
+      "removeSecretQuestion": {
+        "text": "El valor guardado de «{{label}}» se elimina de inmediato. No se puede deshacer.",
+        "title": "¿Quitar el valor guardado?"
+      },
       "save": "Guardar ajustes",
       "saved": "Guardado.",
       "secretSaved": "Guardado. Introduce uno nuevo para reemplazarlo.",
@@ -2102,6 +2111,10 @@
       "description": "Las personas de tus inventarios y los administradores de esta instancia la ven junto a tu nombre.",
       "remove": "Quitar imagen",
       "removeError": "No se pudo quitar la imagen.",
+      "removeQuestion": {
+        "text": "Tu foto de perfil se elimina. Junto a tu nombre vuelven a aparecer tus iniciales.",
+        "title": "¿Quitar la imagen?"
+      },
       "replace": "Elegir otra imagen",
       "title": "Foto de perfil",
       "use": "Usar imagen",
@@ -4241,7 +4254,11 @@
     "full": "La lista admite {{max}} entradas como máximo.",
     "empty": "Todavía no se ha escaneado nada.",
     "remove": "Quitar {{name}} de la lista",
-    "clear": "Vaciar la lista"
+    "clear": "Vaciar la lista",
+    "clearQuestion": {
+      "text": "Las {{count}} entradas se quitan de la lista. Las entradas siguen en el inventario.",
+      "title": "¿Vaciar la lista?"
+    }
   },
   "assignLabel": {
     "title": "Esta etiqueta sigue libre",

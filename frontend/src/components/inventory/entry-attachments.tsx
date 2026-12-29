@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type ComponentPro
 import { Check, Download, ExternalLink, FileText, Link2, Paperclip, Pencil, Trash2, Upload, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { PhotoViewer } from "@/components/inventory/photo-viewer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -135,7 +136,13 @@ export function EntryAttachments({ entry }: { entry: string }) {
     }, t("articles.page.attachments.changeError"))
   }
 
-  function remove(attachment: ArticleAttachment) {
+  async function remove(attachment: ArticleAttachment) {
+    if (!await askConfirm({
+      title: t("articles.page.attachments.removeQuestion.title"),
+      text: t(`articles.page.attachments.removeQuestion.${attachment.link ? "textLink" : "text"}`, { name: attachmentLabel(attachment) }),
+      action: t("actions.remove"),
+      destructive: true,
+    })) return
     void run(async () => {
       await inventoryApi.removeArticleAttachment(attachment.id)
       setAttachments((current) => current?.filter((item) => item.id !== attachment.id) ?? null)
@@ -220,7 +227,7 @@ export function EntryAttachments({ entry }: { entry: string }) {
                       ) : (
                         <a className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground" href={getMediaUrl(attachment.url) ?? undefined} download aria-label={t("articles.page.attachments.download", { name })}><Download className="size-4" /></a>
                       )}
-                      {canEdit && <button type="button" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" disabled={busy} onClick={() => remove(attachment)} aria-label={t("articles.page.attachments.remove", { name })}><Trash2 className="size-4" /></button>}
+                      {canEdit && <button type="button" className="rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" disabled={busy} onClick={() => void remove(attachment)} aria-label={t("articles.page.attachments.remove", { name })}><Trash2 className="size-4" /></button>}
                     </>
                   )}
                 </li>

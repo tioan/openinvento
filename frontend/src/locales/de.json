@@ -248,6 +248,11 @@
         "noName": "Kein Name",
         "openLink": "{{name}} in neuem Tab öffnen",
         "remove": "{{name}} entfernen",
+        "removeQuestion": {
+          "text": "Die Datei „{{name}}“ wird gelöscht.",
+          "textLink": "Der Link „{{name}}“ wird von diesem Eintrag entfernt.",
+          "title": "Anhang entfernen?"
+        },
         "title": "Dateien und Anhänge",
         "unnamed": "{{type}} vom {{date}}",
         "upload": "Hochladen",
@@ -3540,6 +3545,10 @@
       "loading": "Einstellungen werden geladen…",
       "notSet": "Nicht festgelegt",
       "removeSecret": "{{label}} entfernen",
+      "removeSecretQuestion": {
+        "text": "Der gespeicherte Wert von „{{label}}“ wird sofort gelöscht. Das lässt sich nicht rückgängig machen.",
+        "title": "Gespeicherten Wert entfernen?"
+      },
       "save": "Einstellungen speichern",
       "saved": "Gespeichert.",
       "secretSaved": "Gespeichert. Gib einen neuen Wert ein, um ihn zu ersetzen.",
@@ -3556,6 +3565,10 @@
       "description": "Personen in deinen Inventaren und die Administratoren dieser Instanz sehen es neben deinem Namen.",
       "remove": "Bild entfernen",
       "removeError": "Das Bild konnte nicht entfernt werden.",
+      "removeQuestion": {
+        "text": "Dein Profilbild wird gelöscht. Neben deinem Namen stehen dann wieder deine Initialen.",
+        "title": "Bild entfernen?"
+      },
       "replace": "Anderes Bild wählen",
       "title": "Profilbild",
       "use": "Bild verwenden",
@@ -4241,7 +4254,11 @@
     "full": "Die Liste nimmt höchstens {{max}} Einträge.",
     "empty": "Noch nichts gescannt.",
     "remove": "{{name}} aus der Liste nehmen",
-    "clear": "Liste leeren"
+    "clear": "Liste leeren",
+    "clearQuestion": {
+      "text": "Alle {{count}} Einträge werden aus der Liste genommen. Die Einträge selbst bleiben im Inventar.",
+      "title": "Liste leeren?"
+    }
   },
   "assignLabel": {
     "title": "Dieses Etikett ist noch frei",
