@@ -1201,7 +1201,10 @@
         "description": "Recevez aussi vos notifications par e-mail ou dans un service de chat ou de push.",
         "title": "Notifications hors de l'application"
       },
-      "deleteConfirm": "Supprimer {{name}} ? Vous n'y recevrez plus de notifications.",
+      "deleteQuestion": {
+        "text": "« {{name}} » est supprimé. Vous n'y recevrez plus de notifications.",
+        "title": "Supprimer le canal ?"
+      },
       "description": "Envoie aussi les notifications de l'application par e-mail ou vers des services de chat et de push comme ntfy, Matrix ou Telegram. Chaque personne choisit ce qu'elle reçoit. Les inventaires peuvent appeler des webhooks.",
       "emailName": "E-mail",
       "enableChannel": "Envoyer les notifications à {{name}}",
@@ -1284,7 +1287,10 @@
       "webhooks": {
         "add": "Ajouter un webhook",
         "copyKey": "Copier la clé",
-        "deleteConfirm": "Supprimer {{name}} ? Il ne sera plus appelé.",
+        "deleteQuestion": {
+          "text": "« {{name}} » est supprimé et ne sera plus appelé.",
+          "title": "Supprimer le webhook ?"
+        },
         "description": "Appelez un autre serveur quand quelque chose se passe dans cet inventaire.",
         "enable": "Appeler {{name}}",
         "events": "Événements",
@@ -1295,7 +1301,10 @@
         "keyOnce": "Clé de signature, affichée seulement maintenant. Le destinataire s'en sert pour vérifier qu'une requête vient d'ici :",
         "leftOutEvent": "Résumé des événements omis",
         "newKey": "Nouvelle clé de signature",
-        "newKeyConfirm": "Créer une nouvelle clé de signature ? L'ancienne cesse aussitôt de fonctionner.",
+        "newKeyQuestion": {
+          "text": "L'ancienne clé cesse aussitôt de fonctionner.",
+          "title": "Créer une nouvelle clé de signature ?"
+        },
         "noDeliveries": "Aucune requête récente.",
         "sendAgain": "Renvoyer",
         "showDeliveries": "Afficher les dernières requêtes",

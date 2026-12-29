@@ -1679,7 +1679,10 @@
         "description": "Lass dir deine Benachrichtigungen zusätzlich per E-Mail oder in einem Chat- oder Push-Dienst zustellen.",
         "title": "Benachrichtigungen außerhalb der App"
       },
-      "deleteConfirm": "{{name}} löschen? Du bekommst dort dann keine Benachrichtigungen mehr.",
+      "deleteQuestion": {
+        "text": "„{{name}}“ wird gelöscht. Du bekommst dort dann keine Benachrichtigungen mehr.",
+        "title": "Kanal löschen?"
+      },
       "description": "Schickt die Benachrichtigungen der App zusätzlich per E-Mail oder an Chat- und Push-Dienste wie ntfy, Matrix oder Telegram. Jede Person wählt selbst aus, was sie bekommt. Inventare können Webhooks aufrufen.",
       "emailName": "E-Mail",
       "enableChannel": "Benachrichtigungen an {{name}} senden",
@@ -1762,7 +1765,10 @@
       "webhooks": {
         "add": "Webhook hinzufügen",
         "copyKey": "Schlüssel kopieren",
-        "deleteConfirm": "{{name}} löschen? Der Webhook wird dann nicht mehr aufgerufen.",
+        "deleteQuestion": {
+          "text": "„{{name}}“ wird gelöscht und dann nicht mehr aufgerufen.",
+          "title": "Webhook löschen?"
+        },
         "description": "Rufe einen anderen Server auf, wenn in diesem Inventar etwas passiert.",
         "enable": "{{name}} aufrufen",
         "events": "Ereignisse",
@@ -1773,7 +1779,10 @@
         "keyOnce": "Signaturschlüssel, nur jetzt sichtbar. Damit prüft der Empfänger, dass eine Anfrage von hier kommt:",
         "leftOutEvent": "Zusammenfassung ausgelassener Ereignisse",
         "newKey": "Neuer Signaturschlüssel",
-        "newKeyConfirm": "Neuen Signaturschlüssel erzeugen? Der alte gilt dann sofort nicht mehr.",
+        "newKeyQuestion": {
+          "text": "Der alte Schlüssel gilt dann sofort nicht mehr.",
+          "title": "Neuen Signaturschlüssel erzeugen?"
+        },
         "noDeliveries": "Keine Anfragen in letzter Zeit.",
         "sendAgain": "Erneut senden",
         "showDeliveries": "Letzte Anfragen anzeigen",

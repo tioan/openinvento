@@ -1679,7 +1679,10 @@
         "description": "Get your notifications by email or in a chat or push service as well.",
         "title": "Notifications outside the app"
       },
-      "deleteConfirm": "Delete {{name}}? You won't get notifications there any more.",
+      "deleteQuestion": {
+        "text": "“{{name}}” is deleted. You won't get notifications there any more.",
+        "title": "Delete channel?"
+      },
       "description": "Sends the notifications of the app by email or to chat and push services such as ntfy, Matrix or Telegram as well. Everybody chooses for themselves what they get. Inventories can call webhooks.",
       "emailName": "Email",
       "enableChannel": "Send notifications to {{name}}",
@@ -1762,7 +1765,10 @@
       "webhooks": {
         "add": "Add webhook",
         "copyKey": "Copy key",
-        "deleteConfirm": "Delete {{name}}? It won't be called any more.",
+        "deleteQuestion": {
+          "text": "“{{name}}” is deleted and won't be called any more.",
+          "title": "Delete webhook?"
+        },
         "description": "Call another server when something happens in this inventory.",
         "enable": "Call {{name}}",
         "events": "Events",
@@ -1773,7 +1779,10 @@
         "keyOnce": "Signing key, only shown now. The receiver uses it to check that a request comes from here:",
         "leftOutEvent": "Summary of left out events",
         "newKey": "New signing key",
-        "newKeyConfirm": "Create a new signing key? The old one stops working at once.",
+        "newKeyQuestion": {
+          "text": "The old key stops working at once.",
+          "title": "Create a new signing key?"
+        },
         "noDeliveries": "No recent requests.",
         "sendAgain": "Send again",
         "showDeliveries": "Show the last requests",

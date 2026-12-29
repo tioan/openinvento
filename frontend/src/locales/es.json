@@ -1201,7 +1201,10 @@
         "description": "Recibe tus notificaciones también por correo o en un servicio de chat o push.",
         "title": "Notificaciones fuera de la aplicación"
       },
-      "deleteConfirm": "¿Eliminar {{name}}? Ya no recibirás notificaciones allí.",
+      "deleteQuestion": {
+        "text": "Se elimina «{{name}}». Ya no recibirás notificaciones allí.",
+        "title": "¿Eliminar el canal?"
+      },
       "description": "Envía las notificaciones de la aplicación también por correo o a servicios de chat y push como ntfy, Matrix o Telegram. Cada persona elige lo que recibe. Los inventarios pueden llamar a webhooks.",
       "emailName": "Correo",
       "enableChannel": "Enviar notificaciones a {{name}}",
@@ -1284,7 +1287,10 @@
       "webhooks": {
         "add": "Añadir webhook",
         "copyKey": "Copiar clave",
-        "deleteConfirm": "¿Eliminar {{name}}? Ya no se llamará.",
+        "deleteQuestion": {
+          "text": "Se elimina «{{name}}» y ya no se llamará.",
+          "title": "¿Eliminar el webhook?"
+        },
         "description": "Llama a otro servidor cuando ocurra algo en este inventario.",
         "enable": "Llamar a {{name}}",
         "events": "Eventos",
@@ -1295,7 +1301,10 @@
         "keyOnce": "Clave de firma, solo se muestra ahora. El receptor comprueba con ella que una solicitud viene de aquí:",
         "leftOutEvent": "Resumen de eventos omitidos",
         "newKey": "Nueva clave de firma",
-        "newKeyConfirm": "¿Crear una nueva clave de firma? La anterior deja de funcionar al instante.",
+        "newKeyQuestion": {
+          "text": "La clave anterior deja de funcionar al instante.",
+          "title": "¿Crear una nueva clave de firma?"
+        },
         "noDeliveries": "Ninguna solicitud reciente.",
         "sendAgain": "Enviar de nuevo",
         "showDeliveries": "Mostrar las últimas solicitudes",
