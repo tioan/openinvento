@@ -176,6 +176,17 @@ class WhatTests(ReminderTestCase):
             },
         )
 
+    def test_each_reminder_opens_the_list_it_is_about(self):
+        self.make(self.projector, 1, 2)
+        self.lend(self.chairs, due=1)
+        self.lend(self.box, due=-1, days_ago=2)
+        self.remind()
+
+        self.assertEqual(
+            dict(Notification.objects.values_list("kind", "link")),
+            {"reservation_start": "/app/loans?view=reservations", "loan_due": "/app/loans", "loan_overdue": "/app/loans"},
+        )
+
     def test_the_event_has_the_entry_but_a_kit_has_none(self):
         self.lend(self.chairs, due=1)
         kit = KitLoan.objects.create(name="Film night")

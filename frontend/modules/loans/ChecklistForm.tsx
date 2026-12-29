@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from "lucide-react"
 
+import Choice from "@/components/choice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -83,15 +84,13 @@ export default function ChecklistForm({ kind, checklist, lists, inventory, categ
     <form className="grid gap-4 rounded-xl border bg-card p-5 text-sm" onSubmit={handleSubmit}>
       {!checklist && (
         <>
-          <div className="grid gap-1.5" role="group" aria-label={t("loans.checklists.place.label")}>
-            <span>{t("loans.checklists.place.label")}</span>
-            <div className="flex flex-wrap gap-2">
-              {PLACES.map((value) => (
-                <Button key={value} type="button" variant={place === value ? "default" : "outline"} aria-pressed={place === value} disabled={value === "inventory" && hasInventoryList} onClick={() => setPlace(value)}>
-                  {t(`loans.checklists.place.${value}`)}
-                </Button>
-              ))}
-            </div>
+          <div className="grid gap-1.5">
+            <span aria-hidden="true">{t("loans.checklists.place.label")}</span>
+            {/* An inventory has one list for all of it. */}
+            <Choice
+              label={t("loans.checklists.place.label")} options={PLACES} value={place} textOf={(value) => t(`loans.checklists.place.${value}`)}
+              disabledOf={(value) => value === "inventory" && hasInventoryList} onChange={setPlace}
+            />
           </div>
           {place === "category" && (
             <Select value={category} onValueChange={(value) => setCategory(value as string)} items={categories.map((item) => ({ value: item.uuid, label: getCategoryLabel(item.name) }))}>

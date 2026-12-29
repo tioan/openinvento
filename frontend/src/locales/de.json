@@ -1399,6 +1399,9 @@
       "quantityOf": "Anzahl von {{name}}",
       "remove": "{{name}} entfernen"
     },
+    "lists": {
+      "label": "Listen der Ausleihseite"
+    },
     "loading": "Ausleihen werden geladen...",
     "markReturned": "Als zurückgegeben markieren",
     "missing": {

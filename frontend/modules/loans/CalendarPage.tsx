@@ -1,21 +1,23 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 import { ArrowLeftIcon, CalendarSyncIcon, ChevronLeftIcon, ChevronRightIcon, MessageSquarePlusIcon, RotateCcwIcon } from "lucide-react"
 import { cn } from "cn"
 
 import { Avatar } from "@/components/avatar"
+import Choice from "@/components/choice"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { useAddressChoice } from "@/hooks/use-address-choice"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 
 import { loansApi, type CalendarItem } from "./api"
 import CalendarFeedDialog from "./CalendarFeedDialog"
-import { addDays, addMonths, firstWeekday, formatDays, today, visibleDays } from "./dates"
+import { addDays, addMonths, firstWeekday, formatDays, isDay, today, visibleDays } from "./dates"
 import { addPhotos } from "./return-notes"
 import { useChecklist } from "./use-checklist"
 
-type View = "month" | "week"
+const VIEWS = ["month", "week"] as const
 
 // How many items a day of the month view names before it only counts the rest.
 const MONTH_ITEMS = 3
@@ -58,8 +60,12 @@ function itemName(item: CalendarItem) {
 
 function InventoryCalendar({ inventory }: { inventory: string }) {
   const { t, i18n } = useTranslation()
-  const [view, setView] = useState<View>("month")
-  const [selected, setSelected] = useState(() => today(inventory))
+  // The view and the chosen day are part of the address, so they are still there after a reload and on the way back.
+  const [view, setView] = useAddressChoice("view", VIEWS, "month")
+  const [params, setParams] = useSearchParams()
+  const wanted = params.get("day") ?? ""
+  // Without a day it is today, which needs no name in the address.
+  const selected = isDay(wanted) ? wanted : today(inventory)
   const [items, setItems] = useState<CalendarItem[]>([])
   // Translated when shown, so a language change doesn't load the calendar again.
   const [errorKey, setErrorKey] = useState<string | null>(null)
@@ -100,6 +106,14 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
     }
   }
 
+  function setSelected(day: string) {
+    setParams((before) => {
+      if (day === today(inventory)) before.delete("day")
+      else before.set("day", day)
+      return before
+    }, { replace: true, preventScrollReset: true })
+  }
+
   const step = (direction: 1 | -1) => setSelected(view === "month" ? addMonths(selected, direction) : addDays(selected, 7 * direction))
   const itemsOn = (day: string) => items.filter((item) => item.starts_on <= day && day <= item.last_day)
   const format = (day: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(i18n.language, { ...options, timeZone: "UTC" }).format(new Date(day))
@@ -119,13 +133,7 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
         <h2 className="order-first w-full text-lg font-semibold sm:order-none sm:w-auto" aria-live="polite">
           {view === "month" ? format(selected, { month: "long", year: "numeric" }) : formatDays(i18n.language, first, last)}
         </h2>
-        <div className="flex gap-2" role="group" aria-label={t("loans.calendar.view")}>
-          {(["month", "week"] as const).map((value) => (
-            <Button key={value} type="button" variant={view === value ? "default" : "outline"} aria-pressed={view === value} onClick={() => setView(value)}>
-              {t(`loans.calendar.${value}`)}
-            </Button>
-          ))}
-        </div>
+        <Choice label={t("loans.calendar.view")} options={VIEWS} value={view} textOf={(value) => t(`loans.calendar.${value}`)} onChange={setView} />
       </div>
 
       <div>

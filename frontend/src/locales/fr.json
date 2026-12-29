@@ -955,6 +955,9 @@
       "quantityOf": "Quantité de {{name}}",
       "remove": "Retirer {{name}}"
     },
+    "lists": {
+      "label": "Listes de la page des prêts"
+    },
     "missing": {
       "title": "Tout n’est pas disponible",
       "description": "Rien n’a encore été enregistré. Ces éléments ne sont pas disponibles pendant cette période :",

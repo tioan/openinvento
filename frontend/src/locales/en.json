@@ -1399,6 +1399,9 @@
       "quantityOf": "Quantity of {{name}}",
       "remove": "Remove {{name}}"
     },
+    "lists": {
+      "label": "Lists of the loans page"
+    },
     "loading": "Loading loans...",
     "markReturned": "Mark returned",
     "missing": {

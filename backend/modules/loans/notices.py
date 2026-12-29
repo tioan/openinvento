@@ -6,7 +6,14 @@ from account_auth.roles import may, members_who_may
 from account_auth.services import notify_users
 
 from .availability import due_day
-from .reminders import MAX_NAME, with_quantity
+from .reminders import (
+    MAX_NAME,
+    OWN_LOANS,
+    OWN_REQUESTS,
+    REQUESTS,
+    RESERVATIONS,
+    with_quantity,
+)
 
 RETURNED = "loan_returned"
 CANCELLED = "reservation_cancelled"
@@ -16,6 +23,8 @@ _TITLES = {
     CANCELLED: "Reservation cancelled for you: {name}",
     HANDED_OUT: "Handed out to you: {name}",
 }
+# A returned loan stays in the list of the member, and what was handed out is a loan of theirs now.
+_LINKS = {RETURNED: OWN_LOANS, CANCELLED: RESERVATIONS, HANDED_OUT: OWN_LOANS}
 _DECIDED_TITLES = {
     "accepted": "Your request was accepted: {name}",
     "partly": "Your request was accepted in part: {name}",
@@ -50,7 +59,7 @@ def tell_owners(kind, items, access):
             kind=kind,
             title=_TITLES[kind].format(name=Truncator(name).chars(MAX_NAME)),
             message=f"{message} (by {by})" if by else message,
-            link="/app/loans",
+            link=_LINKS[kind],
             metadata={"inventory_name": inventory.name, "inventory_uuid": str(inventory.pk), "by": by},
             inventory=inventory,
             # A kit has several entries.
@@ -72,7 +81,7 @@ def tell_deciders(request, access):
         kind="reservation_requested",
         title=f"Request to borrow: {_short_name(items)}",
         message=f"{message} (by {by})" if by else message,
-        link="/app/loans",
+        link=REQUESTS,
         metadata={"inventory_name": inventory.name, "inventory_uuid": str(inventory.pk), "by": by},
         inventory=inventory,
         entry=items[0].entry if len(items) == 1 else None,
@@ -97,7 +106,7 @@ def tell_requester(request, access):
         kind="reservation_request_decided",
         title=_DECIDED_TITLES[result].format(name=_short_name(items)),
         message=message,
-        link="/app/loans",
+        link=OWN_REQUESTS,
         metadata={"inventory_name": inventory.name, "inventory_uuid": str(inventory.pk), "result": result},
     )
 

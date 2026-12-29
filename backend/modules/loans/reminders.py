@@ -19,6 +19,14 @@ logger = logging.getLogger(__name__)
 # The title of a notification holds 160 characters, the name of an entry can be longer.
 MAX_NAME = 100
 
+# The loans page with the list a notification is about, named as in the frontend (LISTS in LoansPage.tsx).
+# The loans of the member are where the page starts. A list with nothing in it is not offered: the page then
+# shows the start.
+OWN_LOANS = "/app/loans"
+OWN_REQUESTS = "/app/loans?view=own-requests"
+REQUESTS = "/app/loans?view=requests"
+RESERVATIONS = "/app/loans?view=reservations"
+
 
 def reminder_time():
     """The time of day from LOAN_REMINDER_TIME, server time. Midnight if it is missing or wrong.
@@ -50,7 +58,7 @@ def send_reminders():
     _notify("reservation_start", "Reservation starts on {day}: {name}", [
         (item, item.starts_on) for item in _of_members(reservations, "reserved_by")
         if item.starts_on >= today(item.entry.inventory) and _remind(days, item, item.starts_on)
-    ], "reserved_by")
+    ], "reserved_by", RESERVATIONS)
 
     loans = [
         (item, due_day(item)) for item in _of_members(
@@ -59,9 +67,9 @@ def send_reminders():
     ]
     loans = [(item, day) for item, day in loans if _remind(days, item, day)]
     due = [(item, day) for item, day in loans if day >= today(item.entry.inventory)]
-    _notify("loan_due", "Loan due on {day}: {name}", due, "lent_by")
+    _notify("loan_due", "Loan due on {day}: {name}", due, "lent_by", OWN_LOANS)
     overdue = [(item, day) for item, day in loans if day < today(item.entry.inventory)]
-    _notify("loan_overdue", "Loan overdue since {day}: {name}", overdue, "lent_by")
+    _notify("loan_overdue", "Loan overdue since {day}: {name}", overdue, "lent_by", OWN_LOANS)
 
 
 def _of_members(queryset, field):
@@ -76,7 +84,7 @@ def _remind(days, item, day):
     return ahead != ReminderDays.OFF and day <= today(item.entry.inventory) + timedelta(days=ahead)
 
 
-def _notify(kind, title, rows, user_field):
+def _notify(kind, title, rows, user_field, link):
     """One notification per reservation or loan. The items of a kit with the same day share one."""
     groups = {}
     for item, day in rows:
@@ -90,7 +98,7 @@ def _notify(kind, title, rows, user_field):
             kind=kind,
             title=title.format(day=day.isoformat(), name=Truncator(name).chars(MAX_NAME)),
             message=f"{inventory.name}: {', '.join(with_quantity(item) for item in items)}",
-            link="/app/loans",
+            link=link,
             metadata={"inventory_name": inventory.name, "inventory_uuid": str(inventory.pk), "date": day.isoformat()},
             source_key=f"{kind}:{source}:{pk}:{day.isoformat()}",
             inventory=inventory,

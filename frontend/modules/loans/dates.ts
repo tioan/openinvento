@@ -18,6 +18,13 @@ export function formatDueDate(language: string, dueAt: string) {
   return formatDays(language, dueAt.slice(0, 10), dueAt.slice(0, 10))
 }
 
+/** Whether a text is a day as it is sent, "2027-05-01", and one that exists. */
+export function isDay(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(value)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
 /** The day some days later (or earlier). */
 export function addDays(day: string, days: number) {
   const date = new Date(day)
