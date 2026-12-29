@@ -10,6 +10,7 @@ import { useCardSelection, useSelectionStart } from "@/hooks/use-entry-selection
 import { getSmallPhotoUrl } from "@/utils/api/base"
 
 import type { CollectionItem } from "./api"
+import RowNote from "./RowNote"
 
 /** With the shift key, the browser would select the text up to here. */
 function keepText(event: MouseEvent) {
@@ -42,6 +43,7 @@ export default function CollectionEntryRow({ entry, children }: { entry: Collect
         <span className="block truncate text-sm text-muted-foreground">{entry.location.length ? entry.location.join(" › ") : t("collections.noLocation")}</span>
         {entry.through_tags.length > 0 && <span className="block truncate text-xs text-muted-foreground">{t("collections.rule.through", { tags: entry.through_tags.join(", ") })}</span>}
         {entry.hidden && <span className="block text-xs text-muted-foreground">{t("collections.public.hidden")}</span>}
+        <RowNote row={entry} />
       </span>
     </>
   )

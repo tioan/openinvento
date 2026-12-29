@@ -51,7 +51,16 @@ export type Collection = {
 /** The collection below this one that an entry or kit comes from; null for the collection's own. */
 export type FromCollection = { uuid: string; name: string } | null
 
-export type CollectionItem = {
+/** What visitors read about borrowing an entry or kit of a collection. */
+export type RowNotes = {
+  // The note of the entry or kit itself, from the loans module. Empty without one.
+  general_note: string
+  // The collection says something else, or nothing if its text is empty.
+  own_note: boolean
+  public_note: string
+}
+
+export type CollectionItem = RowNotes & {
   uuid: string
   name: string
   type: "article" | "box"
@@ -76,7 +85,7 @@ export type KitContent = { name: string; quantity: number }
 /** A kit of the loans module. */
 export type KitCandidate = { id: number; name: string; items: KitContent[] }
 
-export type CollectionKit = KitCandidate & { added_at: string; hidden: boolean; from_collection: FromCollection }
+export type CollectionKit = KitCandidate & RowNotes & { added_at: string; hidden: boolean; from_collection: FromCollection }
 
 export const RETENTION_DAYS = [7, 30, 90] as const
 
@@ -163,6 +172,8 @@ type PublicItem = {
   availability: "available" | "lent_out" | null
   // From a module that offers it, see registerPublicOffer(), or null.
   offer: object | null
+  // What to know about borrowing it, or "".
+  note: string
 }
 
 export type PublicCollectionEntry = PublicItem & FilterValues & {
@@ -249,6 +260,9 @@ export type CollectionAdministration = {
   inventories: { uuid: string; name: string; members: NonNullable<Collection["owner"]>[] }[]
 }
 
+// A text that is left out stays as it is.
+export type RowNoteChange = Pick<RowNotes, "own_note"> & Partial<Pick<RowNotes, "public_note">>
+
 const base = "/api/collections/"
 
 export const collectionsApi = {
@@ -273,6 +287,7 @@ export const collectionsApi = {
   removeKit: (uuid: string, kit: number) => deleteData<void>(`${base}${uuid}/kits/${kit}/`),
   setKitHidden: (uuid: string, kit: number, hidden: boolean) =>
     patchData<CollectionDetail>(`${base}${uuid}/kits/${kit}/`, { hidden }),
+  setKitNote: (uuid: string, kit: number, note: RowNoteChange) => patchData<CollectionDetail>(`${base}${uuid}/kits/${kit}/`, note),
   transfer: (uuid: string, owner: string) => postData<CollectionDetail>(`${base}${uuid}/transfer/`, { owner }),
   // keepLink: the old public link works again once the new owner makes the collection public.
   takeOver: (uuid: string, keepLink: boolean) =>
@@ -282,6 +297,7 @@ export const collectionsApi = {
   newPublicLink: (uuid: string) => postData<CollectionDetail>(`${base}${uuid}/public/new-link/`),
   setHidden: (uuid: string, entry: string, hidden: boolean) =>
     patchData<CollectionDetail>(`${base}${uuid}/entries/${entry}/`, { hidden }),
+  setEntryNote: (uuid: string, entry: string, note: RowNoteChange) => patchData<CollectionDetail>(`${base}${uuid}/entries/${entry}/`, note),
   updateRequestSettings: (uuid: string, settings: Partial<RequestSettings>) =>
     patchData<CollectionDetail>(`${base}${uuid}/public/requests/`, settings),
   updateFilters: (uuid: string, filters: ReleasedFilters) =>

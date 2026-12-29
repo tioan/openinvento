@@ -1,25 +1,31 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import { EyeIcon, EyeOffIcon, PackageOpenIcon, XIcon } from "lucide-react"
+import { EyeIcon, EyeOffIcon, MessageSquareTextIcon, PackageOpenIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
 
 import { collectionsApi, type CollectionDetail, type KitCandidate } from "./api"
 import { kitContents } from "./request-items"
+import RowNote from "./RowNote"
+import RowNoteDialog from "./RowNoteDialog"
 
 type KitsSectionProps = {
   collection: CollectionDetail
   busy: boolean
   run: (action: () => Promise<CollectionDetail | void>, fallbackKey: string) => Promise<boolean>
+  // Takes the result of a change that reported its own errors.
+  show: (collection: CollectionDetail) => void
 }
 
 /** The kits of a collection. Not there while its inventory has none, or the loans module is off. */
-export default function KitsSection({ collection, busy, run }: KitsSectionProps) {
+export default function KitsSection({ collection, busy, run, show }: KitsSectionProps) {
   const { t, i18n } = useTranslation()
   const [candidates, setCandidates] = useState<KitCandidate[]>([])
   const [picked, setPicked] = useState("")
+  // The id of the kit whose note for visitors is being changed.
+  const [noted, setNoted] = useState<number | null>(null)
   const { uuid, kits, permissions } = collection
   const canEdit = permissions.can_edit
   const canPublish = useCan("publish", collection.inventory)
@@ -37,6 +43,7 @@ export default function KitsSection({ collection, busy, run }: KitsSectionProps)
   // A kit that shows because of a collection below can still be added to this one itself.
   const inCollection = new Set(kits.filter((kit) => !kit.from_collection).map((kit) => kit.id))
   const free = candidates.filter((kit) => !inCollection.has(kit.id))
+  const notedKit = kits.find((kit) => kit.id === noted)
 
   async function add() {
     if (await run(() => collectionsApi.addKits(uuid, [Number(picked)]), "collections.errors.addKit")) setPicked("")
@@ -70,6 +77,7 @@ export default function KitsSection({ collection, busy, run }: KitsSectionProps)
                     <p className="font-medium break-words">{kit.name}</p>
                     <p className="text-sm break-words text-muted-foreground">{kitContents(i18n.language, kit.items)}</p>
                     {kit.hidden && <p className="text-xs text-muted-foreground">{t("collections.public.hidden")}</p>}
+                    <RowNote row={kit} />
                   </div>
                 </div>
                 {kit.from_collection ? (
@@ -77,6 +85,11 @@ export default function KitsSection({ collection, busy, run }: KitsSectionProps)
                     {t("collections.fromCollection", { name: kit.from_collection.name })}
                   </Link>
                 ) : <span className="flex shrink-0">
+                  {permissions.is_owner && (
+                    <Button type="button" variant="ghost" size="icon" disabled={busy} title={t("collections.notes.titleFor", { name: kit.name })} aria-label={t("collections.notes.titleFor", { name: kit.name })} onClick={() => setNoted(kit.id)}>
+                      <MessageSquareTextIcon />
+                    </Button>
+                  )}
                   {permissions.is_owner && (canPublish || !kit.hidden) && (
                     <Button type="button" variant="ghost" size="icon" disabled={busy} title={visibility} aria-label={visibility} onClick={() => void run(() => collectionsApi.setKitHidden(uuid, kit.id, !kit.hidden), "collections.errors.hide")}>
                       {kit.hidden ? <EyeOffIcon /> : <EyeIcon />}
@@ -98,6 +111,13 @@ export default function KitsSection({ collection, busy, run }: KitsSectionProps)
             )
           })}
         </ul>
+      )}
+      {notedKit && (
+        <RowNoteDialog
+          key={notedKit.id} name={notedKit.name} row={notedKit} canPublish={canPublish}
+          save={(changes) => collectionsApi.setKitNote(uuid, notedKit.id, changes)}
+          onSaved={(updated) => { show(updated); setNoted(null) }} onClose={() => setNoted(null)}
+        />
       )}
     </section>
   )

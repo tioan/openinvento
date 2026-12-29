@@ -7,7 +7,9 @@ import type { PublicCollectionEntry, PublicOffer } from "./api"
 import Availability from "./Availability"
 import { CountedName, PieceName } from "./Pieces"
 import RequestButton, { type Requesting } from "./RequestButton"
+import { sharedNote } from "./grouping"
 import { labelled } from "./request-items"
+import VisitorNote from "./VisitorNote"
 
 type PublicGroupCardProps = {
   // Identical entries, at least one.
@@ -24,13 +26,18 @@ type PublicGroupCardProps = {
 export default function PublicGroupCard({ pieces, offers, roomOf, requesting }: PublicGroupCardProps) {
   const OfferView = getPublicOfferView()?.component
   const [{ name }] = pieces
+  // Said once if it is the same for all of them.
+  const note = sharedNote(pieces)
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border bg-card text-card-foreground">
       <CardPhotos
         name={name} articles={pieces} aspect="aspect-square"
         placeholder={<div className="flex aspect-square w-full items-center justify-center bg-muted/40"><ImageIcon className="size-8 text-muted-foreground" /></div>}
       />
-      <p className="p-3 font-medium break-words"><CountedName name={name} entries={pieces} /></p>
+      <div className="grid gap-1 p-3">
+        <p className="font-medium break-words"><CountedName name={name} entries={pieces} /></p>
+        <VisitorNote className="text-sm" text={note ?? ""} />
+      </div>
       <ul className="divide-y border-t">
         {pieces.map((piece) => {
           const room = roomOf(piece)
@@ -39,6 +46,7 @@ export default function PublicGroupCard({ pieces, offers, roomOf, requesting }: 
               <p><PieceName entry={piece} /></p>
               {room && <p className="flex items-center gap-1.5 text-muted-foreground"><DoorOpenIcon className="size-4 shrink-0" />{room}</p>}
               {piece.availability && <p><Availability status={piece.availability} /></p>}
+              {note === null && <VisitorNote text={piece.note} />}
               {OfferView && offers && piece.offer && <OfferView name={labelled(piece)} page={offers} offer={piece.offer} compact />}
               {requesting && <RequestButton name={labelled(piece)} requesting={requesting(piece)} className="w-full" />}
             </li>

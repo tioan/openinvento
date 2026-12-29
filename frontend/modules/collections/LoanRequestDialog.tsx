@@ -16,6 +16,7 @@ import { addDays } from "./dates"
 import { loanRequestStore } from "./loan-request-store"
 import { hasOwnPeriods, MAX_ITEMS, overlaps, withoutEntry, type Days, type DraftLine, type RequestDraft } from "./request-draft"
 import { labelled } from "./request-items"
+import VisitorNote from "./VisitorNote"
 
 // The limits of the backend, see loan_requests.py.
 const MAX_DAYS = 90
@@ -111,6 +112,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
               <DialogDescription>{t("collections.requests.formHint")}</DialogDescription>
             </DialogHeader>
             <form className="grid gap-4 text-sm" onSubmit={submit}>
+              {isSingle && <VisitorNote text={lines[0].entry.note} />}
               {!isSingle && (
                 <ul className="divide-y rounded-lg border" aria-label={t("visitorRequests.items")}>
                   {lines.map((line) => (
@@ -122,6 +124,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
                           <XIcon />
                         </Button>
                       </div>
+                      <VisitorNote text={line.entry.note} />
                       {ownPeriods && (
                         <PeriodFields
                           name={labelled(line.entry)} days={line} isTaken={taken.includes(line)}
