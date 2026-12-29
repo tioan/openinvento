@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
-import { button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, openAsVisitor, pickEntry, publicLinkField, publish } from './helpers.ts'
+import { button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, openAsVisitor, openCollectionSettings, pickEntry, publicLinkField, publish } from './helpers.ts'
 
 test.skip(!has('modules/collections/PublicCollectionPage.tsx'), 'no public view of collections')
 
@@ -23,6 +23,7 @@ test('visitors see a public collection until the owner switches it off', async (
   await expect(visitor.getByText('Cordless drill')).toBeVisible()
   await expect(visitor.getByText('Bicycle pump')).toHaveCount(0)
 
+  await openCollectionSettings(page)
   await page.locator('[id^=collection-public-]').first().click()
   await expect(publicLinkField(page)).toHaveCount(0)
   await visitor.reload()

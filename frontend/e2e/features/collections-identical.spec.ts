@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, expectNoSidewaysScrolling, openAsVisitor, takeScreenshot } from './helpers.ts'
+import { button, collectionSettings, expectNoSidewaysScrolling, openAsVisitor, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('modules/collections/PublicGroupCard.tsx'), 'identical entries are not shown together')
 
@@ -54,7 +54,7 @@ test('identical entries appear once, with a list of each one', async ({ page, br
   await expect(visitor.getByText(lamp, { exact: true })).toHaveCount(2)
   await expect(visitor.locator('main')).not.toContainText(lamps[0].identifier)
 
-  await page.goto(`/app/collections/${collection.uuid}`)
+  await page.goto(collectionSettings(`/app/collections/${collection.uuid}`))
   const toggle = page.getByRole('switch', { name: t('collections.public.identical') })
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
@@ -104,7 +104,7 @@ test('identical entries appear once, with a list of each one', async ({ page, br
   await takeScreenshot(visitor)
 
   // Switched off again, the identifiers are gone.
-  await page.goto(`/app/collections/${collection.uuid}`)
+  await page.goto(collectionSettings(`/app/collections/${collection.uuid}`))
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await visitor.reload()

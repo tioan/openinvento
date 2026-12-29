@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { day, has, sessionFile, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnPhone, look } from './helpers.ts'
+import { button, collectionSettings, expectFitsOnPhone, look } from './helpers.ts'
 import { addMember, signInAs, type Role } from './members.ts'
 
 test.skip(!has('src/hooks/use-can.ts'), 'no roles for members')
@@ -193,7 +193,7 @@ test('with the switch, only Admins start and finish a stocktake', async () => {
 })
 
 test('with the switch, an Editor closes public pages but opens none', async () => {
-  const url = `/app/collections/${collection}`
+  const url = collectionSettings(`/app/collections/${collection}`)
   const toggle = editor.getByRole('switch', { name: t('collections.public.enable') })
   await editor.goto(url)
   await toggle.click()

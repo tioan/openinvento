@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasText, t } from '../support.ts'
-import { button, openAsVisitor, takeScreenshot } from './helpers.ts'
+import { button, collectionSettings, openAsVisitor, takeScreenshot } from './helpers.ts'
 
 test.skip(!hasText('filteredList.subtreeHint'), 'Shift does not tick the areas below')
 
@@ -43,7 +43,7 @@ test('Shift and a click on an area ticks the areas below it, not the area', asyn
   await call(page, 'POST', `${about}entries/`, { entries: things })
   const published = await call(page, 'PUT', `${about}public/`, {})
 
-  await page.goto(`/app/collections/${collection.uuid}`)
+  await page.goto(collectionSettings(`/app/collections/${collection.uuid}`))
   const list = page.getByRole('group', { name: t('filteredList.areas') })
   await expect(list).toContainText(t('filteredList.subtreeHint'))
   const box = (name: string) => list.getByRole('checkbox', { name })
