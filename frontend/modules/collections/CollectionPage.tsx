@@ -265,7 +265,7 @@ function CollectionView({ uuid }: { uuid: string }) {
             </div>
             <div className="flex gap-2">
               <Button type="submit" disabled={busy || !name.trim()}>{t("collections.save")}</Button>
-              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>{t("collections.cancel")}</Button>
+              <Button type="button" variant="outline" onClick={() => setEditing(false)}>{t("collections.cancel")}</Button>
             </div>
           </form>
         ) : current.description && (
