@@ -1325,8 +1325,6 @@
     },
     "feed": {
       "active": "Your link has been active since {{date}}. It was only shown when you created it.",
-      "copied": "Copied",
-      "copy": "Copy",
       "create": "Create link",
       "description": "A secret link shows the loans and reservations of this inventory in your calendar app, without names and notes. Anyone who has the link can see them.",
       "link": "Your link",

@@ -807,8 +807,6 @@
       "replace": "Créer un nouveau lien",
       "revoke": "Révoquer le lien",
       "link": "Votre lien",
-      "copy": "Copier",
-      "copied": "Copié",
       "once": "Copiez le lien maintenant, il ne sera plus affiché. Un nouveau lien remplace l’ancien.",
       "active": "Votre lien est actif depuis le {{date}}. Il n’a été affiché qu’à sa création."
     },

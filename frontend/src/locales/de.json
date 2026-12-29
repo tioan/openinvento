@@ -1325,8 +1325,6 @@
     },
     "feed": {
       "active": "Dein Link ist seit {{date}} aktiv. Er wurde nur beim Erstellen angezeigt.",
-      "copied": "Kopiert",
-      "copy": "Kopieren",
       "create": "Link erstellen",
       "description": "Ein geheimer Link zeigt die Ausleihen und Reservierungen dieses Inventars in deiner Kalender-App, ohne Namen und Notizen. Wer den Link hat, kann sie sehen.",
       "link": "Dein Link",

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CalendarSyncIcon, CopyIcon } from "lucide-react"
+import { CalendarSyncIcon } from "lucide-react"
 
+import CopyLink from "@/components/public-link/CopyLink"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 
 import { loansApi } from "./api"
 
@@ -13,7 +13,6 @@ export default function CalendarFeedSection({ inventory }: { inventory: string }
   // Undefined until the server answered, null without a link.
   const [createdAt, setCreatedAt] = useState<string | null | undefined>(undefined)
   const [link, setLink] = useState("")
-  const [copied, setCopied] = useState(false)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -28,7 +27,6 @@ export default function CalendarFeedSection({ inventory }: { inventory: string }
   async function run(action: () => Promise<void>) {
     setSaving(true)
     setFailed(false)
-    setCopied(false)
     try {
       await action()
     } catch {
@@ -60,16 +58,7 @@ export default function CalendarFeedSection({ inventory }: { inventory: string }
       {failed && <p className="text-sm text-destructive" role="alert">{t("loans.errors.feed")}</p>}
       {link && (
         <div className="grid gap-1.5 text-sm">
-          <label htmlFor="loans-feed-link">{t("loans.feed.link")}</label>
-          <div className="flex gap-2">
-            <Input id="loans-feed-link" readOnly value={link} onFocus={(event) => event.target.select()} />
-            {/* Browsers only offer the clipboard on HTTPS and localhost; the field can always be selected. */}
-            {"clipboard" in navigator && (
-              <Button type="button" variant="outline" onClick={() => void navigator.clipboard.writeText(link).then(() => setCopied(true)).catch(() => undefined)}>
-                <CopyIcon />{t(copied ? "loans.feed.copied" : "loans.feed.copy")}
-              </Button>
-            )}
-          </div>
+          <CopyLink link={link} label={t("loans.feed.link")} />
           <p className="text-muted-foreground">{t("loans.feed.once")}</p>
         </div>
       )}

@@ -807,8 +807,6 @@
       "replace": "Crear un enlace nuevo",
       "revoke": "Revocar enlace",
       "link": "Tu enlace",
-      "copy": "Copiar",
-      "copied": "Copiado",
       "once": "Copia el enlace ahora, no se volverá a mostrar. Un enlace nuevo sustituye al anterior.",
       "active": "Tu enlace está activo desde el {{date}}. Solo se mostró al crearlo."
     },
