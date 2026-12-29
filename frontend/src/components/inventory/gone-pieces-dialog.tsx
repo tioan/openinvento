@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { Piece } from "@/utils/api/inventory"
 import { pieceName } from "@/utils/pieces"
 
@@ -73,8 +73,8 @@ export function GonePiecesDialog({ pieces, count, unrecorded, quantity, onCancel
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onCancel}>{t("articles.pieces.cancel")}</Button>
+        <DialogFooter className="sm:flex-wrap">
+          <Button type="button" variant="outline" onClick={onCancel}>{t("articles.pieces.cancel")}</Button>
           <Button type="button" variant="outline" onClick={() => onConfirm([])}>{t("articles.pieces.skip")}</Button>
           <Button
             type="button"
@@ -83,7 +83,7 @@ export function GonePiecesDialog({ pieces, count, unrecorded, quantity, onCancel
           >
             {t("articles.pieces.save")}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

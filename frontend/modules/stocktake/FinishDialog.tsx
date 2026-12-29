@@ -3,7 +3,7 @@ import { FolderInputIcon, PackageXIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { announceArticleQuantity } from "@/utils/article-quantity"
 
 import { errorCode, joinPath, stocktakeApi, stocktakeErrorMessage, type Handled, type Line, type Place, type Stocktake } from "./api"
@@ -83,7 +83,7 @@ export default function FinishDialog({ stocktake, lines, recordsLosses, onChange
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+    <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose() }}>
       <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("stocktake.finish.title")}</DialogTitle>
@@ -140,10 +140,10 @@ export default function FinishDialog({ stocktake, lines, recordsLosses, onChange
           {lost > 0 && <p data-lost={lost}>{t("stocktake.missing.markedLost", { count: lost, filter: t("stocktake.filters.lost") })}</p>}
         </div>
         {(error || placesError !== null) && <p role="alert" className="text-sm text-destructive">{error || stocktakeErrorMessage(t, placesError)}</p>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>{t("stocktake.finish.goOn")}</Button>
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t("stocktake.finish.goOn")}</Button>
           <Button type="button" disabled={busy} onClick={() => void run(onFinish)}>{t("stocktake.finish.button")}</Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

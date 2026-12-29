@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { TriangleAlert } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { INVENTORY_ROLES, type InventoryRole, type InventoryUser, memberThingKeys } from "@/utils/api/inventory"
 
 type RoleDialogProps = {
@@ -70,10 +70,10 @@ export function RoleDialog({ member, isSelf, borrowersCanMore, onSave, onClose }
           </Warning>}
           {isSelf && present === "admin" && role !== "admin" && <Warning>{t("roles.ownRole")}</Warning>}
           {error && <p role="alert" className="text-destructive">{error}</p>}
-          <div className="flex justify-end gap-2">
+          <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t("roles.cancel")}</Button>
             <Button type="submit" disabled={saving || role === present}>{t("roles.save")}</Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

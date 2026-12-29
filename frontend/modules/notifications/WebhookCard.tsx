@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { KeyRound, Send, Trash2 } from "lucide-react"
 
+import CopyLink from "@/components/public-link/CopyLink"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -66,9 +67,17 @@ export default function WebhookCard({ inventoryUuid, webhook, kinds, onChange, o
         />
       </div>
 
-      {webhook.signing_key && <div className="grid gap-1 rounded-lg bg-muted p-3 text-sm">
+      {webhook.signing_key && <div className="grid gap-2 rounded-lg bg-muted p-3 text-sm">
         <strong>{t("modules.notifications.webhooks.keyOnce")}</strong>
-        <code className="break-all">{webhook.signing_key}</code>
+        <CopyLink
+          link={webhook.signing_key}
+          label={t("modules.notifications.webhooks.key")}
+          texts={{
+            copy: t("modules.notifications.webhooks.copyKey"),
+            copied: t("modules.notifications.webhooks.keyCopied"),
+            failed: t("modules.notifications.webhooks.keyCopyFailed"),
+          }}
+        />
       </div>}
       {webhook.needs_url && <p role="alert" className="text-sm text-destructive">{t("modules.notifications.errors.url_unreadable")}</p>}
 

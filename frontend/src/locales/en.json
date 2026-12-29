@@ -1325,8 +1325,6 @@
     },
     "feed": {
       "active": "Your link has been active since {{date}}. It was only shown when you created it.",
-      "copied": "Copied",
-      "copy": "Copy",
       "create": "Create link",
       "description": "A secret link shows the loans and reservations of this inventory in your calendar app, without names and notes. Anyone who has the link can see them.",
       "link": "Your link",
@@ -1763,11 +1761,15 @@
       "urlHint": "In the format of Apprise. It is stored encrypted and never shown again.",
       "webhooks": {
         "add": "Add webhook",
+        "copyKey": "Copy key",
         "deleteConfirm": "Delete {{name}}? It won't be called any more.",
         "description": "Call another server when something happens in this inventory.",
         "enable": "Call {{name}}",
         "events": "Events",
         "hideDeliveries": "Hide the last requests",
+        "key": "Signing key",
+        "keyCopied": "Key copied",
+        "keyCopyFailed": "The key could not be copied. It is selected, so you can copy it yourself.",
         "keyOnce": "Signing key, only shown now. The receiver uses it to check that a request comes from here:",
         "leftOutEvent": "Summary of left out events",
         "newKey": "New signing key",
@@ -1892,6 +1894,7 @@
   "publicLink": {
     "copied": "Link copied",
     "copy": "Copy link",
+    "copyFailed": "The link could not be copied. It is selected, so you can copy it yourself.",
     "keepLink": "Keep the old link",
     "link": "Public link",
     "newLink": "Create a new link",
@@ -3879,7 +3882,7 @@
     "itemCount_other": "{{count}} items",
     "items": "Requested items",
     "link": "Link to your request",
-    "loading": "Loading collections…",
+    "loading": "Loading…",
     "mail": {
       "greeting": "Hello {{name}},",
       "subject": "Your request: {{entry}}"

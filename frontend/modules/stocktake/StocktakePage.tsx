@@ -137,7 +137,7 @@ function StocktakeView({ uuid }: { uuid: string }) {
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={() => void run([], () => stocktakeApi.download(uuid))}><DownloadIcon />{t("stocktake.download")}</Button>
           {canEdit && <Button type="button" variant="outline" onClick={() => setName(stocktake.name)}><PencilIcon />{t("stocktake.rename")}</Button>}
-          {isAdmin && <Button type="button" variant="outline" onClick={() => void remove()}><Trash2Icon />{t("stocktake.delete")}</Button>}
+          {isAdmin && <Button type="button" variant="destructive" onClick={() => void remove()}><Trash2Icon />{t("stocktake.delete")}</Button>}
         </div>
       ) : undefined}
     >
@@ -146,7 +146,7 @@ function StocktakeView({ uuid }: { uuid: string }) {
           <form className="flex flex-wrap gap-2" onSubmit={rename}>
             <Input name="stocktake-name" className="min-w-40 flex-1" aria-label={t("stocktake.name")} value={name} maxLength={100} autoFocus required onChange={(event) => setName(event.target.value)} />
             <Button type="submit" disabled={!name.trim()}>{t("stocktake.save")}</Button>
-            <Button type="button" variant="ghost" onClick={() => setName(null)}>{t("stocktake.cancel")}</Button>
+            <Button type="button" variant="outline" onClick={() => setName(null)}>{t("stocktake.cancel")}</Button>
           </form>
         )}
 
