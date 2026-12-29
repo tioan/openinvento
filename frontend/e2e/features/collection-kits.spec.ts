@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { day, has, t } from '../support.ts'
-import { allowRequests, button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, look, openAsVisitor, pickEntry, publish, showLoans } from './helpers.ts'
+import { allowRequests, button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, look, openAsVisitor, pickEntry, publish, showCollection, showLoans } from './helpers.ts'
 
 test.skip(!has('modules/collections/KitsSection.tsx'), 'no kits in collections')
 
@@ -15,6 +15,7 @@ test('a visitor asks for a kit together with an entry', async ({ page, browser }
   await createCollection(page, 'Kit shelf', ['Stapler'])
   const link = await publish(page)
   await allowRequests(page)
+  await showCollection(page, 'kits')
   await page.getByRole('combobox', { name: t('collections.kits.pick') }).selectOption({ label: 'Visitor kit' })
   await page.getByRole('button', { name: t('collections.kits.add') }).click()
   const kit = page.getByRole('listitem').filter({ hasText: 'Visitor kit' })

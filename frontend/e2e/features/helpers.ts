@@ -99,6 +99,17 @@ export async function showLoans(page: Page, list: LoanList) {
   if (hasText('loans.lists.label')) await loanList(page, list).click()
 }
 
+export type CollectionList = 'entries' | 'kits' | 'collections'
+
+/** The button of a list on the page of a collection. It is named by its value, because its text ends with a number. */
+export const collectionList = (page: Page, list: CollectionList) =>
+  page.getByRole('group', { name: t('collections.lists.label'), exact: true }).locator(`[data-value="${list}"]`)
+
+/** Show another list of the collection whose page is open. Older checkouts show all of them at once. */
+export async function showCollection(page: Page, list: CollectionList) {
+  if (hasText('collections.lists.label')) await collectionList(page, list).click()
+}
+
 /** The key of a text about requests of visitors. They moved once other modules used them too. */
 export const visitorText = (key: string) => hasText(`visitorRequests.${key}`) ? `visitorRequests.${key}` : `collections.requests.${key}`
 

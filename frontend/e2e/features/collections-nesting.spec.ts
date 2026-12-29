@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createCollection, expectFitsOnPhone, openAsVisitor, pickEntry, publish } from './helpers.ts'
+import { button, createCollection, expectFitsOnPhone, openAsVisitor, pickEntry, publish, showCollection } from './helpers.ts'
 
 test.skip(!has('modules/collections/CollectionsBelow.tsx'), 'no nested collections')
 
@@ -10,6 +10,7 @@ test('a collection shows the entries of the ones below it', async ({ page, brows
   const link = await publish(page)
 
   const below = page.getByTestId('collections-below')
+  await showCollection(page, 'collections')
   await below.getByRole('textbox').fill('Workshop equipment')
   await below.getByRole('button', { name: t('collections.below.create') }).click()
   await expect(page.getByRole('heading', { name: 'Workshop equipment', level: 1 })).toBeVisible()
@@ -30,6 +31,7 @@ test('a collection shows the entries of the ones below it', async ({ page, brows
   await expect(main.getByRole('link', { name: t('collections.fromCollection', { name: 'Workshop equipment' }) })).toBeVisible()
   await expect(page.getByRole('button', { name: t('collections.removeEntry', { name: 'Bicycle pump' }) })).toBeVisible()
   await expect(page.getByRole('button', { name: t('collections.removeEntry', { name: 'Cordless drill' }) })).toHaveCount(0)
+  await showCollection(page, 'collections')
   await expect(below).toContainText(t('collections.below.privateHint', { names: 'Workshop equipment' }))
   await expectFitsOnPhone(page)
 
@@ -43,9 +45,12 @@ test('a collection shows the entries of the ones below it', async ({ page, brows
   await expect(visitor.getByText('Cordless drill')).toBeVisible()
 
   await page.goto(above)
+  await showCollection(page, 'collections')
   await below.getByRole('button', { name: t('collections.below.takeOut', { name: 'Workshop equipment' }) }).click()
-  await expect(main.getByRole('link', { name: 'Cordless drill' })).toHaveCount(0)
   await expect(below.getByRole('link')).toHaveCount(0)
+  await showCollection(page, 'entries')
+  await expect(main.getByRole('link', { name: 'Bicycle pump' })).toBeVisible()
+  await expect(main.getByRole('link', { name: 'Cordless drill' })).toHaveCount(0)
 })
 
 test('the edit form moves a collection', async ({ page }) => {
@@ -61,5 +66,6 @@ test('the edit form moves a collection', async ({ page }) => {
   await button(page, 'collections.save').click()
   await page.getByRole('navigation', { name: t('collections.partOf') }).getByRole('link', { name: 'Travel' }).click()
   await expect(page.getByRole('heading', { name: 'Travel', level: 1 })).toBeVisible()
+  await showCollection(page, 'collections')
   await expect(page.getByTestId('collections-below').getByRole('link', { name: 'Cycling' })).toBeVisible()
 })
