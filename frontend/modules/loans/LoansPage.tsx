@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import { ArchiveIcon, CalendarDaysIcon, PackageIcon, HandCoinsIcon, ListChecksIcon, MessageSquarePlusIcon, RotateCcwIcon } from "lucide-react"
+import { ArchiveIcon, CalendarDaysIcon, PackageIcon, HandCoinsIcon, ListChecksIcon, MessageSquarePlusIcon, RotateCcwIcon, SettingsIcon } from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -17,7 +17,6 @@ import { formatDueDate, today } from "./dates"
 import ItemLines from "./ItemLines"
 import KitLoanGroup from "./KitLoanGroup"
 import LoanChecks from "./LoanChecks"
-import LoanSettingsSection from "./LoanSettingsSection"
 import MissingItemsDialog from "./MissingItemsDialog"
 import ProblemList from "./ProblemList"
 import RequestList from "./RequestList"
@@ -26,6 +25,7 @@ import { addPhotos, type ReturnNote } from "./return-notes"
 import ReturnNoteDialog from "./ReturnNoteDialog"
 import ReturnNoteView from "./ReturnNoteView"
 import { SelectBox, SelectionBar } from "./Selection"
+import { SETTINGS_PATH } from "./settings"
 import { useChecklist } from "./use-checklist"
 import { useSelection } from "./use-selection"
 
@@ -260,6 +260,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   return (
     <BaseScreen title={t("loans.title")} actions={
       <div className="flex flex-wrap gap-2">
+        {isAdmin && <Link to={SETTINGS_PATH} className={cn(buttonVariants({ variant: "outline" }))}><SettingsIcon />{t("loans.toSettings")}</Link>}
         <Link to="/app/loans/kits" className={cn(buttonVariants({ variant: "outline" }))}><PackageIcon />{t("loans.kits.title")}</Link>
         {isAdmin && <Link to="/app/loans/checklists" className={cn(buttonVariants({ variant: "outline" }))}><ListChecksIcon />{t("loans.checklists.title")}</Link>}
         <Link to="/app/loans/calendar" className={cn(buttonVariants({ variant: "outline" }))}><CalendarDaysIcon />{t("loans.calendar.title")}</Link>
@@ -360,7 +361,6 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
             {loading
               ? <p className="text-sm text-muted-foreground">{t("loans.loading")}</p>
               : <ReservationList reservations={reservations} onError={setError} onChange={load} />}
-            {isAdmin && <LoanSettingsSection inventory={inventory} onError={setError} />}
           </section>
         )}
 

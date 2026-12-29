@@ -6,6 +6,7 @@
     "notify",
     "page",
     "public-page",
-    "scan-actions"
+    "scan-actions",
+    "setting-page"
   ]
 }

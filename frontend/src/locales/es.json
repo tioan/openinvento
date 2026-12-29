@@ -662,6 +662,7 @@
       "cancel": "Error al cancelar la reserva.",
       "returnNote": "No se ha podido guardar todo. Inténtalo de nuevo.",
       "settings": "Error al guardar el ajuste.",
+      "settingsLoad": "Error al cargar los ajustes.",
       "codes": {
         "entry_not_available": "Este elemento está prestado o reservado en este período.",
         "entry_not_available_quantity": "Solo hay {{available}} libres en este período.",
@@ -733,6 +734,7 @@
     },
     "saving": "Guardando...",
     "title": "Préstamos",
+    "toSettings": "Ajustes",
     "unknownItem": "Elemento del inventario",
     "newReservation": "Reservar un elemento",
     "mode": {
@@ -753,6 +755,10 @@
       "bySomeone": "reservado por otro miembro"
     },
     "settings": {
+      "menuDescription": "Reglas para préstamos y solicitudes, recordatorios, listas de comprobación",
+      "rules": "Reglas",
+      "link": "Ajustes de los préstamos",
+      "toChecklists": "Editar listas de comprobación",
       "askOnReturn": "Preguntar en cada devolución",
       "askOnReturnHint": "En cada devolución, un diálogo pide una nota y fotos. Si no, basta un toque y «Con nota» abre el diálogo.",
       "reminderDays_one": "{{count}} día antes",
@@ -801,14 +807,13 @@
       }
     },
     "feed": {
+      "open": "Suscribirse",
       "title": "Suscribirse en tu aplicación de calendario",
       "description": "Un enlace secreto muestra los préstamos y las reservas de este inventario en tu aplicación de calendario, sin nombres ni notas. Cualquiera que tenga el enlace puede verlos.",
       "create": "Crear enlace",
       "replace": "Crear un enlace nuevo",
       "revoke": "Revocar enlace",
       "link": "Tu enlace",
-      "copy": "Copiar",
-      "copied": "Copiado",
       "once": "Copia el enlace ahora, no se volverá a mostrar. Un enlace nuevo sustituye al anterior.",
       "active": "Tu enlace está activo desde el {{date}}. Solo se mostró al crearlo."
     },
@@ -831,6 +836,8 @@
       "addItem": "Añadir otro elemento"
     },
     "checklists": {
+      "switchedOn": "Activadas.",
+      "switchedOff": "Desactivadas: estas listas no se muestran por ahora.",
       "title": "Listas de comprobación",
       "description": "Lo que hay que hacer al prestar algo o cuando vuelve, como dar una breve introducción o comprobar que funciona.",
       "new": "Nueva lista",

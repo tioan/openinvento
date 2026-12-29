@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, MessageSquarePlusIcon, RotateCcwIcon } from "lucide-react"
+import { ArrowLeftIcon, CalendarSyncIcon, ChevronLeftIcon, ChevronRightIcon, MessageSquarePlusIcon, RotateCcwIcon } from "lucide-react"
 import { cn } from "cn"
 
 import { Avatar } from "@/components/avatar"
@@ -10,7 +10,7 @@ import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 
 import { loansApi, type CalendarItem } from "./api"
-import CalendarFeedSection from "./CalendarFeedSection"
+import CalendarFeedDialog from "./CalendarFeedDialog"
 import { addDays, addMonths, firstWeekday, formatDays, today, visibleDays } from "./dates"
 import { addPhotos } from "./return-notes"
 import { useChecklist } from "./use-checklist"
@@ -24,13 +24,20 @@ const MONTH_ITEMS = 3
 export default function CalendarPage() {
   const { selectedInventoryUuid } = useSelectedInventory()
   const { t } = useTranslation()
+  const [subscribing, setSubscribing] = useState(false)
   return (
     <BaseScreen
       title={t("loans.calendar.title")}
       description={t("loans.calendar.description")}
-      actions={<Link to="/app/loans" className={cn(buttonVariants({ variant: "outline" }))}><ArrowLeftIcon />{t("loans.title")}</Link>}
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <Link to="/app/loans" className={cn(buttonVariants({ variant: "outline" }))}><ArrowLeftIcon />{t("loans.title")}</Link>
+          {selectedInventoryUuid && <Button type="button" variant="outline" onClick={() => setSubscribing(true)}><CalendarSyncIcon />{t("loans.feed.open")}</Button>}
+        </div>
+      }
     >
       {selectedInventoryUuid && <InventoryCalendar key={selectedInventoryUuid} inventory={selectedInventoryUuid} />}
+      {subscribing && selectedInventoryUuid && <CalendarFeedDialog key={selectedInventoryUuid} inventory={selectedInventoryUuid} onClose={() => setSubscribing(false)} />}
     </BaseScreen>
   )
 }
@@ -198,7 +205,6 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
         )}
       </section>
 
-      <CalendarFeedSection inventory={inventory} />
       {dialog}
     </div>
   )
