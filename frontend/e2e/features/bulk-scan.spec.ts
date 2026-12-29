@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, t } from '../support.ts'
+import { has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { show, useDrawnCamera } from './camera.ts'
-import { button, expectFitsOnBoth, look, runSelectionAction, selectionBar } from './helpers.ts'
+import { answerIfAsked, button, expectAsked, expectFitsOnBoth, look, runSelectionAction, selectionBar } from './helpers.ts'
 
 test.skip(!has('src/routes/inventory/CollectedEntriesPage.tsx'), 'nothing can be collected by scanning')
 
@@ -63,7 +63,13 @@ test('scan several things and move them together', async ({ page }) => {
   expect((await entryOf(page, saw)).parent).toBe(cellar)
   expect((await entryOf(page, file)).parent).toBe(cellar)
 
+  // With more than one entry on the list the page asks first.
+  const asked = await answerIfAsked(page, 'collected.clearQuestion.title')
   await button(page, 'collected.clear').click()
+  if (hasText('collected.clearQuestion.title')) {
+    await expectAsked(page, asked)
+    expect(asked[0]).toContain(t('collected.clearQuestion.text', { count: 2 }))
+  }
   await page.reload()
   await expect(page.getByText(t('collected.empty'))).toBeVisible()
 })

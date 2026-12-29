@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
-import { expectFitsOnPhone, takeScreenshot } from './helpers.ts'
+import { answerIfAsked, answerQuestions, expectAsked, expectFitsOnPhone, look, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('src/components/inventory/entry-attachments.tsx'), 'needs the attachments section')
 
@@ -97,7 +97,9 @@ test('choose the kind of documents and add links', async ({ page, context }) => 
   const opened = context.waitForEvent('page')
   await section(page).getByRole('link', { name: text('openLink', { name: video }) }).click()
   await expect(await opened).toHaveURL('https://maker.example/video')
+  await answerIfAsked(page, 'articles.page.attachments.removeQuestion.title')
   await section(page).getByRole('button', { name: text('remove', { name: video }) }).click()
+  await look(page, 'question-attachment')
   await expect(section(page).getByRole('listitem').filter({ hasText: video })).toHaveCount(0)
 })
 
@@ -256,7 +258,7 @@ test.describe('photos of all entry types', () => {
   const photoText = (key: string, values = {}) => t(`articles.page.photos.${key}`, values)
   const photos = (page: Page) => page.getByRole('region', { name: photoText('titleAll'), exact: true })
   const mainPhoto = (page: Page) => photos(page).getByRole('button', { name: photoText('openMain') }).locator('img')
-  const answer = (page: Page, accept: boolean) => page.once('dialog', (dialog) => accept ? dialog.accept() : dialog.dismiss())
+  const answer = (page: Page, accept: boolean) => answerQuestions(page, { accept })
 
   test('the first photo of a place is the main one, and another one can replace it', async ({ page }) => {
     await page.goto('/app/areas')
@@ -274,11 +276,14 @@ test.describe('photos of all entry types', () => {
     const first = await source()
 
     // It isn't public, so the page asks first.
-    answer(page, false)
+    const refused = await answer(page, false)
     await photos(page).getByRole('button', { name: photoText('makeMain', { number: 2 }) }).click()
+    await look(page, 'question-main-photo')
+    await expectAsked(page, refused)
     expect(await source()).toBe(first)
-    answer(page, true)
+    const accepted = await answer(page, true)
     await photos(page).getByRole('button', { name: photoText('makeMain', { number: 2 }) }).click()
+    await expectAsked(page, accepted)
     await expect.poll(source).not.toBe(first)
     await expect(photos(page).getByRole('listitem')).toHaveCount(2)
     const second = await source()
@@ -289,8 +294,9 @@ test.describe('photos of all entry types', () => {
     const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
     await expect(card.locator('img')).toHaveAttribute('src', new RegExp(`${second}(\\?small=1)?$`))
     await card.click()
-    answer(page, true)
+    await answer(page, true)
     await photos(page).getByRole('button', { name: photoText('removeMain') }).click()
+    await look(page, 'question-main-photo-remove')
     await expect(photos(page).getByRole('listitem')).toHaveCount(1)
     await page.reload()
     await expect(photos(page).getByRole('listitem')).toHaveCount(1)
@@ -326,7 +332,7 @@ test.describe('photos of all entry types', () => {
     await page.getByRole('main').locator('form input[type=file]').first().setInputFiles(png('unsaved.png'))
     const image = page.getByRole('main').locator('form').getByRole('img').first()
     await expect(image).toHaveAttribute('src', /^blob:/)
-    answer(page, true)
+    await answer(page, true)
     await further.getByRole('button', { name: photoText('makeMain', { number: before + 1 }) }).click()
     await expect(image).toHaveAttribute('src', /\/photos\//)
     const path = new URL((await image.getAttribute('src'))!, page.url()).pathname

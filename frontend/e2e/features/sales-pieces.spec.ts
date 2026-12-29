@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createArticle, createKit, expectFitsOnPhone, offerKit, openAsVisitor, publicLinkField, salesSettings, showSales, visitorText } from './helpers.ts'
+import { answerQuestions, button, createArticle, createKit, expectFitsOnPhone, offerKit, openAsVisitor, publicLinkField, salesSettings, showSales, visitorText } from './helpers.ts'
 
 test.skip(!has('modules/sales/SoldPieces.tsx'), 'sales do not know pieces')
 
@@ -92,7 +92,7 @@ test('choose the piece that is sold, and undo it', async ({ page }) => {
   await expectFitsOnPhone(page)
 
   for (const left of [1, 0]) {
-    page.once('dialog', (question) => void question.accept())
+    await answerQuestions(page)
     await sale.first().getByRole('button', { name: t('sales.undoTitle', { name }), exact: true }).click()
     await expect(sale).toHaveCount(left)
   }

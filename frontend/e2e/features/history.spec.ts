@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { Fixtures, call, selectedInventory } from './api.ts'
-import { addPhotos, button, createArticle, expectFitsOnBoth, expectNoSidewaysScrolling, look, photoSection } from './helpers.ts'
+import { addPhotos, answerIfAsked, answerQuestions, button, createArticle, expectFitsOnBoth, expectNoSidewaysScrolling, look, photoSection } from './helpers.ts'
 
 test.skip(!has('src/components/inventory/entry-history.tsx'), 'no history')
 
@@ -88,6 +88,7 @@ test('attachments and further photos show up at once, without a name after they 
   await expect(newest).toContainText(t('history.attachmentRenamed', { attachment: about('Bill', 'receipt') }))
   await expect(newest).toContainText(t('history.attachmentKindOf', { name: 'Bill', before: text('kinds.other'), after: text('kinds.receipt') }))
   await expect(card(page)).not.toContainText('Jane Doe')
+  await answerIfAsked(page, 'articles.page.attachments.removeQuestion.title')
   await files.getByRole('button', { name: text('remove', { name: 'Bill' }) }).click()
   await expect(newest).toContainText(t('history.attachmentRemoved', { attachment: `${text('kinds.receipt')}, PDF` }))
   await expect(card(page)).not.toContainText('Bill')
@@ -102,7 +103,7 @@ test('attachments and further photos show up at once, without a name after they 
   // Sorting is not recorded, but the card loads again.
   await expect(rows(page)).toHaveCount(7)
   await expect(newest).toContainText(t('history.furtherPhotosShown_other', { count: 2 }))
-  page.once('dialog', (question) => void question.accept())
+  await answerQuestions(page)
   await button(page, 'articles.page.photos.remove', { number: 1 }).click()
   await expect(photoSection(page).locator('li')).toHaveCount(1)
   await expect(newest).toContainText(t('history.furtherPhotosRemoved_one'))
@@ -142,10 +143,10 @@ test('an administrator chooses to keep the names of attachments', async ({ page 
 
     // Refused at first, because switching it off deletes the names.
     await openSettings()
-    page.once('dialog', (dialog) => void dialog.dismiss())
+    await answerQuestions(page, { accept: false })
     await names.click()
     await expect(names).toBeChecked()
-    page.once('dialog', (dialog) => void dialog.accept())
+    await answerQuestions(page)
     await names.click()
     await expect(names).not.toBeChecked()
     await openCard()
@@ -208,10 +209,10 @@ test('an administrator chooses how long the history is kept', async ({ page }) =
   await expect(keep).toHaveValue('forever')
   try {
     // Refused at first: nothing changes, because the shorter time deletes something.
-    page.once('dialog', (dialog) => void dialog.dismiss())
+    await answerQuestions(page, { accept: false })
     await keep.selectOption('1_year')
     await expect(keep).toHaveValue('forever')
-    page.once('dialog', (dialog) => void dialog.accept())
+    await answerQuestions(page)
     await keep.selectOption('1_year')
     await expect(keep).toHaveValue('1_year')
     await expect.poll(async () => (await call(page, 'GET', '/api/instance-settings/')).entry_history).toBe('1_year')

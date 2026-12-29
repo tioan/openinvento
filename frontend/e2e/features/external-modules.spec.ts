@@ -3,7 +3,7 @@ import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { appDirectory, has, hasText, locale, t } from '../support.ts'
 import { Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnBoth, openSelectionAction, selectionBar } from './helpers.ts'
+import { answerQuestions, button, expectFitsOnBoth, look, openSelectionAction, selectionBar } from './helpers.ts'
 
 // The modules come from build-catalog.py. start-backend.ts serves the catalog and restarts the backend like the container.
 const text = (key: string, values?: Record<string, string>) => t(`settings.admin.externalModules.${key}`, values)
@@ -34,10 +34,11 @@ async function openModules(page: Page) {
 }
 
 async function restart(page: Page) {
-  page.once('dialog', (dialog) => void dialog.accept())
+  await answerQuestions(page)
   // The page loads itself again once the server is back.
   const loaded = page.waitForEvent('load', { timeout: 60_000 })
   await section(page).getByRole('button', { name: text('restartNow'), exact: true }).click()
+  await look(page, 'question-restart')
   await expect(section(page).getByText(text('restarting'))).toBeVisible()
   await loaded
   await openModules(page)
@@ -270,7 +271,7 @@ test('external modules can have list actions and public pages', async ({ page, b
     await expect(section(page)).toContainText(text('done', { name, version: '1.0.0' }), tried)
   }
   await restart(page)
-  page.once('dialog', (dialog) => void dialog.accept())
+  await answerQuestions(page)
   await toggle(page, 'More places', true)
   await toggle(page, 'Hidden page', true)
   const things = new Fixtures(page, (await selectedInventory(page)).uuid)

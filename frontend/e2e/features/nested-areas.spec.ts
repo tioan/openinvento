@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnPhone, look, runSelectionAction, selectionBar } from './helpers.ts'
+import { answerQuestions, button, expectAsked, expectFitsOnPhone, look, runSelectionAction, selectionBar } from './helpers.ts'
 import { openAsMember } from './members.ts'
 
 test.skip(!has('src/utils/areas.ts'), 'no areas inside areas')
@@ -222,16 +222,14 @@ test('deleting an area with something lent out in a sub-area asks a second time'
   await call(page, 'POST', '/api/loans/', { entry: ladderId, quantity: 1 })
   await page.goto('/app/areas')
 
-  const questions: string[] = []
-  page.on('dialog', async (question) => {
-    questions.push(question.message())
-    await (questions.length > 1 ? question.accept() : question.dismiss())
-  })
+  const refused = await answerQuestions(page, { accept: false })
+  // Nothing may ask a second time.
+  const more = await answerQuestions(page)
   await cardAction(page, outer, 'delete')
   await dialog(page).locator('input[value=with]').check()
   await dialog(page).locator('button[type=submit]').click()
-  await expect.poll(() => questions.length).toBe(1)
-  expect(questions[0]).toContain(ladder)
+  await expectAsked(page, refused)
+  expect(refused[0]).toContain(ladder)
   await expect(dialog(page)).toBeVisible()
   expect(await exists(page, ladderId)).toBe(true)
 
@@ -239,7 +237,7 @@ test('deleting an area with something lent out in a sub-area asks a second time'
   await dialog(page).locator('input[value=keep]').check()
   await dialog(page).locator('button[type=submit]').click()
   await expect(dialog(page)).toHaveCount(0)
-  expect(questions).toHaveLength(1)
+  expect(more).toEqual([])
   expect(await parentOf(page, innerId)).toBeNull()
   gone.push(outerId)
 })

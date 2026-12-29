@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnPhone, look } from './helpers.ts'
+import { answerQuestions, button, expectFitsOnPhone, look } from './helpers.ts'
 
 test.skip(!hasText('duplicate.count'), 'only articles can be duplicated')
 
@@ -72,8 +72,9 @@ test('several copies of a numbered box count on, and can be deleted together', a
   await expectFitsOnPhone(page)
   expect(await inside(page, area)).toEqual(['Bin 03', 'Bin 04', 'Bin 05', 'Bin 06', 'Bin 07'])
 
-  page.once('dialog', (question) => void question.accept())
+  await answerQuestions(page)
   await dialog(page).getByRole('button', { name: t('duplicate.deleteCopies') }).click()
+  await look(page, 'question-copies')
   await expect(dialog(page)).toHaveCount(0)
   expect(await inside(page, area)).toEqual(['Bin 03', 'Bin 05'])
 })
@@ -130,8 +131,9 @@ test('a shelf is copied empty, with its boxes or with everything', async ({ page
     }
     if (choice === 'all') await look(page, 'duplicate-shelf-copy')
 
-    page.once('dialog', (question) => void question.accept())
+    await answerQuestions(page)
     await button(page, 'articles.page.deleteCopy').click()
+    if (choice === 'all') await look(page, 'question-copy')
     await expect(page).toHaveURL(new RegExp(shelf))
     await expect(heading(page, 'Rack')).toBeVisible()
     await expect(page.getByText(t('duplicate.notice'))).toHaveCount(0)

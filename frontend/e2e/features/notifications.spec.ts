@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnBoth } from './helpers.ts'
+import { answerQuestions, button, expectFitsOnBoth, look } from './helpers.ts'
 import { expectedSignature, startHttpReceiver, startMailReceiver } from './receivers.ts'
 
 test.skip(!has('modules/notifications/ChannelSettings.tsx'), 'nothing is sent outside of the app')
@@ -29,13 +29,15 @@ async function openChannels(page: Page) {
 }
 
 let receiver: Awaited<ReturnType<typeof startHttpReceiver>>
+// What the pages asked. Every question is answered with yes.
+let asked: string[]
 
 test.beforeEach(async ({ page }) => {
   receiver = await startHttpReceiver()
   await page.goto('/app/areas')
   await expect(page.getByRole('heading', { name: 'Garage', exact: true })).toBeVisible()
   await enable(page, true)
-  page.on('dialog', (dialog) => void dialog.accept())
+  asked = await answerQuestions(page, { times: 'all' })
 })
 
 test.afterEach(async ({ page }) => {
@@ -49,14 +51,12 @@ test('an administrator has to confirm that data leaves the instance', async ({ p
   await expect(page.getByRole('navigation', { name: t('settings.userTab') })).toBeVisible()
   await expect(page.getByRole('button', { name: text('channels.title') })).toHaveCount(0)
   await page.getByRole('button', { name: t('settings.admin.modules.title') }).click()
-  let question = ''
-  page.once('dialog', (dialog) => { question = dialog.message() })
   const name = t('modules.notifications.name')
   // Not the label of a field, which had the same key once.
   expect(name).not.toBe(t('modules.notifications.nameLabel'))
   await page.getByRole('switch', { name }).click()
   await expect(page.getByRole('switch', { name })).toBeChecked()
-  expect(question).toBe(t('settings.admin.modules.outboundConfirm', { name }))
+  expect(asked).toEqual([t('settings.admin.modules.outboundConfirm', { name })])
   await expectFitsOnBoth(page)
   await openChannels(page)
   await expect(page.locator('#channel-url')).toBeVisible()
@@ -103,7 +103,12 @@ test('add, test, change and delete a service', async ({ page }) => {
   await expect(enabled).not.toBeChecked()
 
   await card.getByRole('button', { name: t('actions.delete') }).click()
+  await look(page, 'question-delete-channel')
   await expect(card).toHaveCount(0)
+  if (hasText('modules.notifications.deleteQuestion.title')) {
+    expect(asked.at(-1)).toContain(text('deleteQuestion.title'))
+    expect(asked.at(-1)).toContain(text('deleteQuestion.text', { name: 'My phone' }))
+  }
 })
 
 test('a test that is refused says why', async ({ page }) => {
@@ -203,7 +208,9 @@ test.describe('webhooks', () => {
     await expect(card).toBeVisible()
     await expect(keyOf(card)).toHaveCount(0)
     await card.getByRole('button', { name: text('webhooks.newKey') }).click()
+    await look(page, 'question-new-signing-key')
     await expect(keyOf(card)).toBeVisible()
+    if (hasText('modules.notifications.webhooks.newKeyQuestion.title')) expect(asked.at(-1)).toContain(text('webhooks.newKeyQuestion.text'))
     const newKey = await readKey(card)
     expect(newKey).not.toBe(key)
     await card.getByRole('button', { name: text('sendTest') }).click()
@@ -212,7 +219,9 @@ test.describe('webhooks', () => {
     expect(receiver.requests[2].headers['x-openinvento-signature']).toBe(expectedSignature(newKey, receiver.requests[2]))
 
     await card.getByRole('button', { name: t('actions.delete') }).click()
+    await look(page, 'question-delete-webhook')
     await expect(card).toHaveCount(0)
+    if (hasText('modules.notifications.webhooks.deleteQuestion.title')) expect(asked.at(-1)).toContain(text('webhooks.deleteQuestion.text', { name: 'Home Assistant' }))
   })
 
   test('call a webhook when entries change', async ({ page }) => {

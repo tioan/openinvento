@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, locale, t } from '../support.ts'
-import { button, createArticle, createKit, expectFitsOnPhone, offerKit, openAsVisitor, publicLinkField, salesSettings, showSales } from './helpers.ts'
+import { answerQuestions, button, createArticle, createKit, expectAsked, expectFitsOnPhone, look, offerKit, openAsVisitor, publicLinkField, salesSettings, showSales } from './helpers.ts'
 import { card, field, line, money, openPurchases, price } from './purchases.ts'
 
 test.skip(!has('modules/sales/CostToSell.tsx'), 'sales do not know what things had cost')
@@ -80,17 +80,19 @@ test('the cost before the sale, the difference afterwards, and calculating it ag
   await expect(page.locator('section[aria-labelledby=sales-sold]')).toContainText(t('sales.cost.differenceHint'))
   await expectFitsOnPhone(page)
   const again = sale.getByRole('button', { name: t('sales.cost.againTitle', { name }), exact: true })
-  page.once('dialog', (question) => void question.dismiss())
+  const refused = await answerQuestions(page, { accept: false })
   await again.click()
+  await look(page, 'question-cost-again')
+  await expectAsked(page, refused)
   await expect(sale).toContainText(cost('average', 72))
-  page.once('dialog', (question) => void question.accept())
+  await answerQuestions(page)
   await again.click()
   // 44 + (20 + 20 + 44 + 16) / 4
   await expect(sale).toContainText(cost('average', 69))
   await expect(sale).toContainText(difference(-9))
 
   // Undoing the sale leaves the purchases.
-  page.once('dialog', (question) => void question.accept())
+  await answerQuestions(page)
   await sale.getByRole('button', { name: t('sales.undoTitle', { name }), exact: true }).click()
   await expect(sale).toHaveCount(0)
   await page.goto(article)
@@ -127,7 +129,7 @@ test('a kit costs what its articles had cost', async ({ page }) => {
   await open(saw)
   await buy(page, 15)
   await page.goto('/app/sales?view=sold')
-  page.once('dialog', (question) => void question.accept())
+  await answerQuestions(page)
   await sale.getByRole('button', { name: t('sales.cost.againTitle', { name }), exact: true }).click()
   await expect(sale).toContainText(cost('exact', 35))
 })

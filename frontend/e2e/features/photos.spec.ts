@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { addPhotos, button, createArticle, expectFitsOnPhone, photoSection, takeScreenshot } from './helpers.ts'
+import { addPhotos, answerQuestions, button, createArticle, expectAsked, expectFitsOnPhone, look, photoSection, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('src/components/inventory/article-photos.tsx') && !has('src/components/inventory/entry-photos.tsx'), 'only one photo per article')
 
@@ -46,8 +46,10 @@ test('add, look at, sort and remove photos of an article', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
 
-  page.once('dialog', (question) => void question.accept())
+  const asked = await answerQuestions(page)
   await button(page, 'articles.page.photos.remove', { number: 1 }).click()
+  await look(page, 'question-photo')
+  await expectAsked(page, asked)
   await expect.poll(() => order(page)).toEqual([blue, red])
   await page.reload()
   await expect.poll(() => order(page)).toEqual([blue, red])

@@ -309,3 +309,62 @@ export async function openSelectionAction(page: Page, name: string) {
 }
 
 export const runSelectionAction = async (page: Page, name: string) => (await openSelectionAction(page, name)).click()
+
+type Answer = { accept: boolean; left: number; asked: string[] }
+const answers = new WeakMap<Page, Answer[]>()
+
+/** The answer to the next question on this page. Nobody waits for one: it is cancelled, as the browser does with its own. */
+function nextAnswer(page: Page, text: string) {
+  const answer = answers.get(page)?.find(({ left }) => left > 0)
+  if (!answer) return false
+  answer.left -= 1
+  answer.asked.push(text)
+  return answer.accept
+}
+
+/**
+ * Answers what a page asks before it deletes or replaces something. Call it before the click that asks:
+ * it answers the next question, `times` of them, or every one from here on with `times: 'all'`, and goes ahead unless
+ * `accept` is false. Returns the list that the texts of these questions are added to.
+ *
+ * The app asks in its own confirm dialog, which is answered before the next step or check of the test that waits for
+ * the page. Older checkouts, and pages that have not moved to that dialog, ask with the browser's.
+ */
+export async function answerQuestions(page: Page, { accept = true, times = 1 }: { accept?: boolean; times?: number | 'all' } = {}) {
+  const asked: string[] = []
+  let waiting = answers.get(page)
+  if (!waiting) {
+    waiting = []
+    answers.set(page, waiting)
+    page.on('dialog', (dialog) => {
+      // Leaving a page with unsaved changes is no question of the app. Without a listener it is accepted, too.
+      if (dialog.type() === 'beforeunload') void dialog.accept()
+      else void (nextAnswer(page, dialog.message()) ? dialog.accept() : dialog.dismiss())
+    })
+    // The footer has "Cancel" first and the action last.
+    const question = page.locator('[data-slot=dialog-content][role=alertdialog]')
+    await page.addLocatorHandler(question, async () => {
+      const text = await question.locator('[data-slot=dialog-header]').innerText()
+      const buttons = question.locator('[data-slot=dialog-footer]').getByRole('button')
+      await (nextAnswer(page, text) ? buttons.last() : buttons.first()).click()
+    })
+  }
+  waiting.push({ accept, left: times === 'all' ? Infinity : times, asked })
+  return asked
+}
+
+/** The same for a question that only newer checkouts ask: nothing waits for it where the app has no text `key`. */
+export const answerIfAsked = async (page: Page, key: string, options?: Parameters<typeof answerQuestions>[1]) =>
+  hasText(key) ? answerQuestions(page, options) : []
+
+/**
+ * Waits until the questions of a list of `answerQuestions` were asked and answered, `count` of them. The dialog of
+ * the app is only answered while a step or a check looks at the page. Reading a value, `expect.poll` and
+ * `page.reload()` do not, and neither does a question that comes after an answer of the server.
+ */
+export async function expectAsked(page: Page, asked: string[], count = 1) {
+  await expect(async () => {
+    await expect(page.locator('body')).toBeVisible()
+    expect(asked).toHaveLength(count)
+  }).toPass({ timeout: 15_000 })
+}
