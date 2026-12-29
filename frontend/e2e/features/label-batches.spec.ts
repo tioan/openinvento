@@ -206,7 +206,7 @@ for (const { name: screen, viewport } of screens) {
       await openSection(page)
       await choice(section(page), 'paper').selectOption('tape')
       await expect(choice(section(page), 'sheet.format')).toHaveCount(0)
-      const media = section(page).locator('label').filter({ hasText: new RegExp(`^${t('manageCodes.labelMedia')}`) }).getByRole('combobox')
+      const media = section(page).locator('label').filter({ hasText: new RegExp(`^${t('manageCodes.labelMediaTape')}`) }).getByRole('combobox')
       await media.selectOption('tze-24-360')
       await field(section(page), 'labels').fill('3')
       await look(page, 'codes-tape')

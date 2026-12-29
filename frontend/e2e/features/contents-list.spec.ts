@@ -143,7 +143,7 @@ test('a label for tape with the first names of what is in the box', async ({ pag
   await expect.poll(() => previewWidth(page)).toBeLessThan(before)
   for (const media of ['tze-24-360', 'tze-18-360', 'tze-12-360', 'tze-9-360']) {
     const shown = page.waitForResponse((response) => response.url().endsWith('/api/codes/label-printer/'))
-    await choice(page, 'manageCodes.labelMedia').selectOption(media)
+    await choice(page, 'manageCodes.labelMediaTape').selectOption(media)
     expect((await shown).ok()).toBe(true)
     await expect(preview(page)).toBeVisible()
     await expectFitsOnBoth(page)
@@ -165,7 +165,7 @@ test('a label for tape with the first names of what is in the box', async ({ pag
   // The choice stays for the next one.
   await openDialog(page, names.box)
   await expect(choice(page, 'manageCodes.output')).toHaveValue('tape')
-  await expect(choice(page, 'manageCodes.labelMedia')).toHaveValue('tze-9-360')
+  await expect(choice(page, 'manageCodes.labelMediaTape')).toHaveValue('tze-9-360')
 })
 
 test('a label for tape on the pages of areas and shelves', async ({ page }) => {

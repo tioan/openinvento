@@ -199,11 +199,11 @@ test('the contents of a box are printed from their dialog, with the tape of the 
   await expect(button(page, 'labelPrinters.printOn', { printer: 'Taper' })).toHaveCount(0)
   await choice(t('manageCodes.output')).selectOption('tape')
   await expect(button(page, 'labelPrinters.printOn', { printer: 'Taper' })).toBeVisible()
-  await expect(choice(t('manageCodes.labelMedia'))).toHaveCount(0)
+  await expect(choice(t('manageCodes.labelMediaTape'))).toHaveCount(0)
   await choice(text('printer')).selectOption({ label: text('onlyDownload') })
-  await expect(choice(t('manageCodes.labelMedia'))).toBeVisible()
+  await expect(choice(t('manageCodes.labelMediaTape'))).toBeVisible()
   await choice(text('printer')).selectOption({ label: 'Taper (24 mm)' })
-  await expect(choice(t('manageCodes.labelMedia'))).toHaveCount(0)
+  await expect(choice(t('manageCodes.labelMediaTape'))).toHaveCount(0)
   await look(page, 'print-contents-printer')
   await expectFitsOnBoth(page)
 
@@ -234,17 +234,21 @@ test('selected entries are printed on the codes page, with the tape of the print
   await fixtures.entry('Printed second')
   await chooseOnCodesPage(page, ['Printed first', 'Printed second'])
 
-  // The printer decides the label size. Without it, there is the choice again.
+  // The printer decides the label size: while one is chosen, the page shows its tape, also after somebody chose
+  // another one. Without a printer the choice is free.
   // The text of these labels has the choices in it, so an exact name finds nothing.
   const choice = (name: string) => page.locator('label').filter({ hasText: new RegExp(`^${name}`) }).getByRole('combobox')
   const tape = choice(t('manageCodes.labelMedia'))
   const printer = choice(text('printer'))
   await expect(button(page, 'labelPrinters.printOn', { printer: 'Taper' })).toBeVisible()
-  await expect(tape).toHaveCount(0)
+  await expect(tape).toHaveValue('tze-24-360')
+  await tape.selectOption('tze-12-360')
+  await expect(tape).toHaveValue('tze-24-360')
   await printer.selectOption({ label: text('onlyDownload') })
-  await expect(tape).toBeVisible()
+  await tape.selectOption('tze-12-360')
+  await expect(tape).toHaveValue('tze-12-360')
   await printer.selectOption({ label: 'Taper (24 mm)' })
-  await expect(tape).toHaveCount(0)
+  await expect(tape).toHaveValue('tze-24-360')
   await page.getByRole('radio', { name: t('manageCodes.labelLayouts.narrow.name') }).check()
   await expectFitsOnBoth(page)
 
@@ -282,9 +286,9 @@ for (const { name: screen, viewport } of screens) {
       await expect(print).toHaveCount(0)
       await choice(t('labelBatches.paper')).selectOption('tape')
       await expect(print).toBeVisible()
-      await expect(choice(t('manageCodes.labelMedia'))).toHaveCount(0)
+      await expect(choice(t('manageCodes.labelMediaTape'))).toHaveCount(0)
       await choice(text('printer')).selectOption({ label: text('onlyDownload') })
-      await expect(choice(t('manageCodes.labelMedia'))).toBeVisible()
+      await expect(choice(t('manageCodes.labelMediaTape'))).toBeVisible()
       await choice(text('printer')).selectOption({ label: 'Taper (24 mm)' })
       await look(page, `batch-printer-${screen}`)
       await expectFitsOnBoth(page)
