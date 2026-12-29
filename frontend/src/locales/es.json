@@ -929,6 +929,9 @@
       "quantityOf": "Cantidad de {{name}}",
       "remove": "Quitar {{name}}"
     },
+    "lists": {
+      "label": "Listas de la página de préstamos"
+    },
     "missing": {
       "title": "No todo está libre",
       "description": "Todavía no se ha registrado nada. Estos elementos no están libres en este período:",

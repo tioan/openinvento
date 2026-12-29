@@ -3,11 +3,13 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import { ArchiveIcon, CalendarDaysIcon, PackageIcon, HandCoinsIcon, ListChecksIcon, MessageSquarePlusIcon, RotateCcwIcon, SettingsIcon } from "lucide-react"
 
+import Choice from "@/components/choice"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import SwitchField from "@/components/visitor-requests/SwitchField"
+import { useAddressChoice } from "@/hooks/use-address-choice"
 import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -34,6 +36,20 @@ const MAX_LINES = 20
 
 const isKit = (line: ItemLine) => line.entry_type === "kit"
 
+/** The lists below the form, in the order of their buttons. The own loans are the start and have no name in the address. */
+const LISTS = ["loans", "own-requests", "requests", "problems", "reservations"] as const
+type LoanList = (typeof LISTS)[number]
+const LIST_TITLES: Record<LoanList, string> = {
+  loans: "loans.history", "own-requests": "loans.requests.own", requests: "loans.requests.title", problems: "loans.problems.title", reservations: "loans.reservations.title",
+}
+const MODES = ["lend", "reserve"] as const
+// The list that shows what the form has just booked.
+const LIST_OF_MODE = { lend: "loans", reserve: "reservations", ask: "own-requests" } as const
+
+/** How many rows a list has: all loans or reservations of a kit share one. */
+const rowCount = (items: { id: number; kit_loan: number | null }[]) => new Set(items.map((item) => item.kit_loan === null ? `one-${item.id}` : `kit-${item.kit_loan}`)).size
+const isWaiting = (request: ReservationRequest) => request.state === "open"
+
 // What isn't free, what can be booked without it, and what was already answered for the checklists.
 type PartialBooking = { missing: MissingItem[]; rest: ItemLine[]; answers: ChecklistAnswer[] }
 
@@ -51,7 +67,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   // Whoever may not lend asks somebody who decides, if the inventory allows it.
   const mustAsk = useCan("read", inventory) && !canBorrow
   const [canAsk, setCanAsk] = useState(false)
-  const [chosenMode, setMode] = useState<"lend" | "reserve">("lend")
+  const [chosenMode, setMode] = useState<(typeof MODES)[number]>("lend")
   const mode = canBorrow ? chosenMode : "ask"
   const [requests, setRequests] = useState<ReservationRequest[]>([])
   const [message, setMessage] = useState("")
@@ -83,6 +99,17 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const otherRequests = requests.filter((request) => !request.is_own)
   const noted = loans.find((loan) => loan.id === notedId)
   const busy = saving || returningId !== null || returningSelected
+  // What is still open in each list, as the number on its button.
+  const openRows: Record<LoanList, number> = {
+    loans: rowCount(openLoans), "own-requests": ownRequests.filter(isWaiting).length, requests: otherRequests.filter(isWaiting).length,
+    problems: problems.length, reservations: rowCount(reservations),
+  }
+  const filled: Record<LoanList, boolean> = {
+    loans: true, "own-requests": ownRequests.length > 0, requests: otherRequests.length > 0, problems: problems.length > 0, reservations: reservations.length > 0,
+  }
+  // A list with nothing in it is not offered. The own loans always are: they are where the page starts.
+  const lists = LISTS.filter((name) => filled[name])
+  const [list, openList] = useAddressChoice("view", lists, "loans")
 
   const itemNames = useMemo(() => new Map([
     ...articles.map((article) => [`article:${article.uuid}`, article.name] as const),
@@ -207,6 +234,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
       setNotes("")
       setMessage("")
       setNeedsEverything(false)
+      openList(LIST_OF_MODE[mode])
     } catch (reason) {
       setPartial(null)
       setError(loanErrorMessage(t, i18n.language, reason, { lend: "loans.errors.create", reserve: "loans.errors.reserve", ask: "loans.errors.ask" }[mode]))
@@ -278,13 +306,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
               </div>
             </div>
             {mode !== "ask" && (
-              <div className="mb-4 flex gap-2" role="group" aria-label={t("loans.mode.label")}>
-                {(["lend", "reserve"] as const).map((value) => (
-                  <Button key={value} type="button" variant={mode === value ? "default" : "outline"} aria-pressed={mode === value} onClick={() => setMode(value)}>
-                    {t(`loans.mode.${value}`)}
-                  </Button>
-                ))}
-              </div>
+              <Choice className="mb-4" label={t("loans.mode.label")} options={MODES} value={chosenMode} textOf={(value) => t(`loans.mode.${value}`)} onChange={setMode} />
             )}
             <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
               <div className="sm:col-span-2">
@@ -334,96 +356,102 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
           </section>
         )}
 
-        {ownRequests.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">{t("loans.requests.own")}</h2>
-            <RequestList requests={ownRequests} reservations={reservations} onError={setError} onChange={load} />
-          </section>
-        )}
+        {loading ? <p className="text-sm text-muted-foreground">{t("loans.loading")}</p> : (
+          <div className="grid gap-4">
+            <Choice label={t("loans.lists.label")} options={lists} value={list} textOf={(name) => t(LIST_TITLES[name])} countOf={(name) => openRows[name]} onChange={openList} />
 
-        {otherRequests.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">{t("loans.requests.title")}</h2>
-            <RequestList requests={otherRequests} foldAnswered reservations={reservations} onError={setError} onChange={load} />
-          </section>
-        )}
-
-        {problems.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">{t("loans.problems.title")}</h2>
-            <ProblemList problems={problems} showEntry onResolved={canEdit ? () => void load() : undefined} />
-          </section>
-        )}
-
-        {inventory && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">{t("loans.reservations.title")}</h2>
-            {loading
-              ? <p className="text-sm text-muted-foreground">{t("loans.loading")}</p>
-              : <ReservationList reservations={reservations} onError={setError} onChange={load} />}
-          </section>
-        )}
-
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">{t("loans.history")}</h2>
-          {loading ? <p className="text-sm text-muted-foreground">{t("loans.loading")}</p> : loans.length === 0 ? (
-            <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("loans.empty")}</div>
-          ) : (
-            <div className="overflow-hidden rounded-xl border">
-              {loans.map((loan, index) => {
-                if (loan.kit_loan !== null) {
-                  // The whole kit is shown in the place of its first loan.
-                  const kitLoans = loans.filter((other) => other.kit_loan === loan.kit_loan)
-                  return loans.findIndex((other) => other.kit_loan === loan.kit_loan) === index
-                    ? <KitLoanGroup key={`kit-${loan.kit_loan}`} loans={kitLoans} selection={selection} busy={busy} onReturn={(item, withNote) => void handleReturn(item, withNote)} onReturnAll={(withNote) => void handleReturnKit(loan, withNote)} onEditNote={(item) => setNotedId(item.id)} />
-                    : null
-                }
-                const itemLabel = loan.entry_name || itemNames.get(`${loan.entry_type}:${loan.entry}`) || t("loans.unknownItem")
-                return (
-                  <div key={loan.id} className="flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0">
-                    <div className="flex min-w-0 items-center gap-3">
-                      {selection.enabled && !loan.returned_at
-                        ? <SelectBox name={itemLabel} checked={selection.selected.includes(loan)} disabled={busy} onChange={(checked) => selection.toggle([loan.id], checked)} />
-                        : <ArchiveIcon className="size-4 shrink-0 text-muted-foreground" />}
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{itemLabel}{loan.entry_type === "article" && loan.quantity > 1 ? ` × ${loan.quantity}` : ""}</p>
-                        <p className="text-sm text-muted-foreground">{t("loans.due")}: {loan.due_at ? formatDueDate(i18n.language, loan.due_at) : t("loans.noDueDate")}</p>
-                        {loan.notes && <p className="text-sm text-muted-foreground">{t("loans.notesLabel")}: {loan.notes}</p>}
-                        <LoanChecks checks={loan.checks} />
-                        <ReturnNoteView name={itemLabel} note={loan.return_note} photos={loan.photos} />
-                      </div>
-                    </div>
-                    {loan.returned_at ? (
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-muted-foreground">{t("loans.returned", { date: formatDate(loan.returned_at) })}</span>
-                        <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("loans.returnNote.editFor", { name: itemLabel })} title={t("loans.returnNote.edit")} onClick={() => setNotedId(loan.id)}>
-                          <MessageSquarePlusIcon />
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void handleReturn(loan, false)}>
-                          <RotateCcwIcon />{returningId === loan.id ? t("loans.returning") : t("loans.markReturned")}
-                        </Button>
-                        <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={t("loans.returnNote.returnWith", { name: itemLabel })} onClick={() => void handleReturn(loan, true)}>
-                          <MessageSquarePlusIcon />{t("loans.returnNote.withNote")}
-                        </Button>
-                      </div>
-                    )}
+            {list === "loans" && (
+              <section className="flex flex-col gap-3" aria-labelledby="loans-list">
+                <h2 id="loans-list" className="sr-only">{t("loans.history")}</h2>
+                {loans.length === 0 ? (
+                  <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("loans.empty")}</div>
+                ) : (
+                  <div className="overflow-hidden rounded-xl border">
+                    {loans.map((loan, index) => {
+                      if (loan.kit_loan !== null) {
+                        // The whole kit is shown in the place of its first loan.
+                        const kitLoans = loans.filter((other) => other.kit_loan === loan.kit_loan)
+                        return loans.findIndex((other) => other.kit_loan === loan.kit_loan) === index
+                          ? <KitLoanGroup key={`kit-${loan.kit_loan}`} loans={kitLoans} selection={selection} busy={busy} onReturn={(item, withNote) => void handleReturn(item, withNote)} onReturnAll={(withNote) => void handleReturnKit(loan, withNote)} onEditNote={(item) => setNotedId(item.id)} />
+                          : null
+                      }
+                      const itemLabel = loan.entry_name || itemNames.get(`${loan.entry_type}:${loan.entry}`) || t("loans.unknownItem")
+                      return (
+                        <div key={loan.id} className="flex flex-wrap items-center justify-between gap-4 border-b p-4 last:border-b-0">
+                          <div className="flex min-w-0 items-center gap-3">
+                            {selection.enabled && !loan.returned_at
+                              ? <SelectBox name={itemLabel} checked={selection.selected.includes(loan)} disabled={busy} onChange={(checked) => selection.toggle([loan.id], checked)} />
+                              : <ArchiveIcon className="size-4 shrink-0 text-muted-foreground" />}
+                            <div className="min-w-0">
+                              <p className="truncate font-medium">{itemLabel}{loan.entry_type === "article" && loan.quantity > 1 ? ` × ${loan.quantity}` : ""}</p>
+                              <p className="text-sm text-muted-foreground">{t("loans.due")}: {loan.due_at ? formatDueDate(i18n.language, loan.due_at) : t("loans.noDueDate")}</p>
+                              {loan.notes && <p className="text-sm text-muted-foreground">{t("loans.notesLabel")}: {loan.notes}</p>}
+                              <LoanChecks checks={loan.checks} />
+                              <ReturnNoteView name={itemLabel} note={loan.return_note} photos={loan.photos} />
+                            </div>
+                          </div>
+                          {loan.returned_at ? (
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-muted-foreground">{t("loans.returned", { date: formatDate(loan.returned_at) })}</span>
+                              <Button type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("loans.returnNote.editFor", { name: itemLabel })} title={t("loans.returnNote.edit")} onClick={() => setNotedId(loan.id)}>
+                                <MessageSquarePlusIcon />
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void handleReturn(loan, false)}>
+                                <RotateCcwIcon />{returningId === loan.id ? t("loans.returning") : t("loans.markReturned")}
+                              </Button>
+                              <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={t("loans.returnNote.returnWith", { name: itemLabel })} onClick={() => void handleReturn(loan, true)}>
+                                <MessageSquarePlusIcon />{t("loans.returnNote.withNote")}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
                   </div>
-                )
-              })}
-            </div>
-          )}
-          <SelectionBar count={selection.selected.length} disabled={busy} onClear={selection.clear}>
-            <Button type="button" size="sm" disabled={busy} onClick={() => void handleReturnSelected(false)}>
-              <RotateCcwIcon />{t(returningSelected ? "loans.returning" : "loans.selection.returnSelected")}
-            </Button>
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void handleReturnSelected(true)}>
-              <MessageSquarePlusIcon />{t("loans.returnNote.withNote")}
-            </Button>
-          </SelectionBar>
-        </section>
+                )}
+                <SelectionBar count={selection.selected.length} disabled={busy} onClear={selection.clear}>
+                  <Button type="button" size="sm" disabled={busy} onClick={() => void handleReturnSelected(false)}>
+                    <RotateCcwIcon />{t(returningSelected ? "loans.returning" : "loans.selection.returnSelected")}
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void handleReturnSelected(true)}>
+                    <MessageSquarePlusIcon />{t("loans.returnNote.withNote")}
+                  </Button>
+                </SelectionBar>
+              </section>
+            )}
+
+            {list === "own-requests" && (
+              <section className="flex flex-col gap-3" aria-labelledby="loans-own-requests">
+                <h2 id="loans-own-requests" className="sr-only">{t("loans.requests.own")}</h2>
+                <RequestList requests={ownRequests} reservations={reservations} onError={setError} onChange={load} />
+              </section>
+            )}
+
+            {list === "requests" && (
+              <section className="flex flex-col gap-3" aria-labelledby="loans-requests">
+                <h2 id="loans-requests" className="sr-only">{t("loans.requests.title")}</h2>
+                <RequestList requests={otherRequests} foldAnswered reservations={reservations} onError={setError} onChange={load} />
+              </section>
+            )}
+
+            {list === "problems" && (
+              <section className="flex flex-col gap-3" aria-labelledby="loans-problems">
+                <h2 id="loans-problems" className="sr-only">{t("loans.problems.title")}</h2>
+                <ProblemList problems={problems} showEntry onResolved={canEdit ? () => void load() : undefined} />
+              </section>
+            )}
+
+            {list === "reservations" && (
+              <section className="flex flex-col gap-3" aria-labelledby="loans-reservations">
+                <h2 id="loans-reservations" className="sr-only">{t("loans.reservations.title")}</h2>
+                <ReservationList reservations={reservations} onError={setError} onChange={load} />
+              </section>
+            )}
+          </div>
+        )}
       </div>
       {dialog}
       {noted && (
