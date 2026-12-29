@@ -2,6 +2,7 @@ import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
 import type { LabelLayout, LabelMedia } from "@/utils/api/inventory"
+import { hasFixedSize, labelMediaName } from "@/utils/label-media"
 
 /** The tape and the layout of labels that belong to nothing yet, so there is no entry for a preview. */
 export default function TapeFields({ options, media, layout, chooseMedia, onMediaChange, onLayoutChange }: {
@@ -19,9 +20,10 @@ export default function TapeFields({ options, media, layout, chooseMedia, onMedi
     <>
       {chooseMedia && (
         <label className="grid gap-1.5 text-sm font-medium">
-          {t("manageCodes.labelMedia")}
+          {t("manageCodes.labelMediaTape")}
           <select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={media.id} onChange={(event) => onMediaChange(event.target.value)}>
-            {options.map(({ id, width_mm, dpi }) => <option key={id} value={id}>{t("manageCodes.labelMediaName", { width: width_mm, dpi })}</option>)}
+            {/* Only tape for now: labels in advance on labels with a fixed size weren't tried yet. */}
+            {options.filter((option) => !hasFixedSize(option)).map((option) => <option key={option.id} value={option.id}>{labelMediaName(t, option)}</option>)}
           </select>
         </label>
       )}

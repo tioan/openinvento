@@ -8,6 +8,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import Slot from "@/slots/Slot"
 import { inventoryApi, type CodePdfOptions, type LabelCodeGrouping, type LabelLayout, type LabelOptions, type QrCodeSettings } from "@/utils/api/inventory"
 import { codeErrorMessage } from "@/utils/code-errors"
+import { hasFixedSize, labelHeightMm, labelMediaName } from "@/utils/label-media"
 
 // Preview scale: 36 mm tape comes out 80 px high.
 const PREVIEW_PX_PER_MM = 2.2
@@ -140,9 +141,14 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 				<label className="grid gap-1.5 text-sm font-medium">
 					{t("manageCodes.labelMedia")}
 					<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={labelMedia.id} onChange={(event) => onSettingsChange({ ...settings, mediaId: event.target.value })}>
-						{labelOptions.media.map((media) => (
-							<option key={media.id} value={media.id}>{t("manageCodes.labelMediaName", { width: media.width_mm, dpi: media.dpi })}</option>
-						))}
+						<optgroup label={t("manageCodes.labelMediaTape")}>
+							{labelOptions.media.filter((media) => !hasFixedSize(media)).map((media) => <option key={media.id} value={media.id}>{labelMediaName(t, media)}</option>)}
+						</optgroup>
+						{labelOptions.media.some(hasFixedSize) && (
+							<optgroup label={t("manageCodes.labelMediaFixed")}>
+								{labelOptions.media.filter(hasFixedSize).map((media) => <option key={media.id} value={media.id}>{labelMediaName(t, media)}</option>)}
+							</optgroup>
+						)}
 					</select>
 				</label>
 			)}
@@ -157,7 +163,9 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 								<span className="block text-xs text-muted-foreground">{t(`manageCodes.labelLayouts.${layout}.description`)}</span>
 								{labelPreviews[layout] && (
 									<span className="block text-xs text-muted-foreground">
-										{t("manageCodes.labelDetails", { length: labelPreviews[layout].lengthMm, level: labelPreviews[layout].errorCorrection })}
+										{labelMedia && hasFixedSize(labelMedia)
+											? t("manageCodes.labelDetailsFixed", { level: labelPreviews[layout].errorCorrection })
+											: t("manageCodes.labelDetails", { length: labelPreviews[layout].lengthMm, level: labelPreviews[layout].errorCorrection })}
 									</span>
 								)}
 							</span>
@@ -168,8 +176,8 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 								<img
 									src={labelPreviews[layout].url}
 									alt={t("manageCodes.labelPreview", { identifier: previewItem?.identifier })}
-									// As high as the tape is wide, so labels on different tapes compare, but legible on narrow tape.
-									style={{ height: `${Math.max(labelMedia ? labelMedia.width_mm * PREVIEW_PX_PER_MM : 80, 40)}px` }}
+									// As high as the tape is wide or the label is high, so sizes compare, but legible on narrow tape.
+									style={{ height: `${Math.max(labelMedia ? labelHeightMm(labelMedia) * PREVIEW_PX_PER_MM : 80, 40)}px` }}
 									className="block w-auto max-w-none [image-rendering:pixelated]"
 								/>
 							</span>
@@ -185,7 +193,7 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 				<input type="checkbox" className="mt-1" checked={printName} onChange={(event) => onSettingsChange({ ...settings, printName: event.target.checked })} />
 				<span className="min-w-0">
 					<span className="block font-medium">{t("manageCodes.printName")}</span>
-					<span className="block text-xs text-muted-foreground">{t("manageCodes.printNameHint")}</span>
+					<span className="block text-xs text-muted-foreground">{t(labelMedia && hasFixedSize(labelMedia) ? "manageCodes.printNameHintFixed" : "manageCodes.printNameHint")}</span>
 				</span>
 			</label>
 			{qrSettings?.include_url && (
@@ -193,7 +201,13 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 					{t("manageCodes.urlHint", { url: qrSettings.base_url })}
 				</p>
 			)}
-			{labelMedia && <p className="text-xs text-muted-foreground">{t("manageCodes.labelHint", { width: labelMedia.width_mm, dpi: labelMedia.dpi })}</p>}
+			{labelMedia && (
+				<p className="text-xs text-muted-foreground">
+					{hasFixedSize(labelMedia)
+						? t("manageCodes.labelHintFixed", { width: labelMedia.width_mm, length: labelMedia.length_mm, dpi: labelMedia.dpi })
+						: t("manageCodes.labelHint", { width: labelMedia.width_mm, dpi: labelMedia.dpi })}
+				</p>
+			)}
 			{content === "label_code" && (
 				<Collapsible className="grid gap-3">
 					<CollapsibleTrigger className="group flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">

@@ -322,7 +322,7 @@ class TapeNameTests(TestCase):
 				for layout in media.layouts:
 					with self.subTest(name=name[:6], media=media_id, layout=layout):
 						image = render_label(LabelContent("HTTPS://X.DE/I/URB29/G65JJKS", "G65JJKS", name), layout, media_id).image
-						self.assertEqual(image.height, media.print_dots)
+						self.assertEqual(image.height, media.size[1] if media.size else media.print_dots)
 		self.assertTrue(labels.name_lines("M" * 5000, 75, TAPE)[-1].endswith(ELLIPSIS))
 	def test_req_1_6_a_name_in_cjk_is_refused_without_a_label_code(self):
 		self.entry.name = "工具箱"

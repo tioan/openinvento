@@ -77,6 +77,9 @@ def read_label_options(data: Mapping, *, media: str | None = None) -> LabelOptio
         raise invalid_parameter("grouping", allowed=list(LabelCodeGrouping.values))
     if not isinstance(contents, bool):
         raise invalid_parameter("contents")
+    # The names of what is inside make tape longer. A label with a fixed size has no room for them.
+    if contents and MEDIA[media].size is not None:
+        raise invalid_parameter("contents")
     return LabelOptions(media, layout, name, content, grouping, contents)
 
 

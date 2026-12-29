@@ -5,6 +5,7 @@ import { useLabelPrinterOptions } from "@/hooks/use-label-printer-options"
 import Slot from "@/slots/Slot"
 import { inventoryApi, type CodeLabelOptions, type ContentsPdfOptions, type LabelMedia } from "@/utils/api/inventory"
 import { codeErrorMessage } from "@/utils/code-errors"
+import { hasFixedSize, labelMediaName } from "@/utils/label-media"
 import { openPdf } from "@/utils/open-pdf"
 
 type PrintContentsDialogProps = {
@@ -120,9 +121,10 @@ export function PrintContentsDialog({ container, onClose }: PrintContentsDialogP
       {label && media && container && <>
         {!printerMedia && (
           <label className="grid gap-1.5 text-sm font-medium">
-            {t("manageCodes.labelMedia")}
+            {t("manageCodes.labelMediaTape")}
             <select value={media.id} onChange={(event) => setMediaId(event.target.value)} className="h-10 w-full min-w-0 rounded-lg border bg-background px-3 font-normal">
-              {labelOptions?.media.map(({ id, width_mm, dpi }) => <option key={id} value={id}>{t("manageCodes.labelMediaName", { width: width_mm, dpi })}</option>)}
+              {/* The names of what is inside make tape longer. A label with a fixed size has no room for them. */}
+              {labelOptions?.media.filter((option) => !hasFixedSize(option)).map((option) => <option key={option.id} value={option.id}>{labelMediaName(t, option)}</option>)}
             </select>
           </label>
         )}

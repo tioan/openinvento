@@ -1541,7 +1541,7 @@ class ContentsPdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
 
 
 class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):
-    """The tapes that labels can be rendered for, each with the layouts that fit on it."""
+    """The tapes and label sizes that labels can be rendered for, each with the layouts that fit on it."""
 
     api_key_scope = "read"
 
@@ -1554,6 +1554,8 @@ class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):
                     "id": media_id,
                     "system": media.system,
                     "width_mm": media.width_mm,
+                    # Only for labels with a fixed size.
+                    "length_mm": media.length_mm,
                     "dpi": media.dpi,
                     "layouts": list(media.layouts),
                 }

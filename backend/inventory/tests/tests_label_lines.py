@@ -16,6 +16,7 @@ from ..labels import (
     MIN_LINE_CAP_MM,
     NAME_PITCH,
     LabelContent,
+    LabelError,
     fit_names,
     font,
     line_cells,
@@ -35,14 +36,17 @@ SHORT = ("Tent", "Stove", "Pan", "Rope", "Lamp", "Axe", "Cups", "Mat") * 5
 LONG = tuple(f"Cordless drill Säge ÄÖÜ gjpqy with a long name, number {number}" for number in range(40))
 UNPRINTABLE = ("工具 box", "Hammer 🔨", "鋸", "Łódź") * 10
 LISTS = {"short": SHORT, "long": LONG, "unprintable": UNPRINTABLE, "few": ("Tent", "Säge"), "one": ("Tent",)}
+# Only tape gets longer by a list. A label with a fixed size takes none.
+TAPES = {media: profile for media, profile in MEDIA.items() if profile.size is None}
+FIXED = {media: profile for media, profile in MEDIA.items() if profile.size is not None}
 
 
 def draw(media, layout, names=(), more=0, name="Camping gear"):
     return render_label(LabelContent(URL, "G65J-JKSJ", name, True, tuple(names), more), layout, media).image
 
 
-def every_label():
-    for media, profile in MEDIA.items():
+def every_label(sizes=TAPES):
+    for media, profile in sizes.items():
         for layout in profile.layouts:
             yield media, profile, layout
 
@@ -50,7 +54,8 @@ def every_label():
 class LineTests(SimpleTestCase):
     def test_lines_and_the_height_of_their_letters_on_each_tape(self):
         expected = {"tze-36-360": 9, "tze-24-360": 6, "tze-18-360": 4, "tze-12-360": 3, "tze-9-360": 2}
-        for media, profile in MEDIA.items():
+        self.assertEqual(sorted(expected), sorted(TAPES))
+        for media, profile in TAPES.items():
             with self.subTest(media=media):
                 rows, font_size = line_rows(profile)
                 self.assertEqual(rows, expected[media])
@@ -70,10 +75,17 @@ class LineTests(SimpleTestCase):
                         self.assertEqual(listed.crop((0, 0, *plain.size)).tobytes(), plain.tobytes())
 
     def test_without_lines_the_label_stays_as_it_is(self):
-        for media, _, layout in every_label():
+        for media, _, layout in every_label(MEDIA):
             with self.subTest(media=media, layout=layout):
                 old = render_label(LabelContent(URL, "G65J-JKSJ", "Drill", True), layout, media).image
                 self.assertEqual(draw(media, layout, name="Drill").tobytes(), old.tobytes())
+
+    def test_a_label_with_a_fixed_size_takes_no_list(self):
+        self.assertGreater(len(FIXED), 0)
+        for media, _, layout in every_label(FIXED):
+            for names, more in ((("Tent",), 0), ((), 3)):
+                with self.subTest(media=media, layout=layout, names=names, more=more), self.assertRaises(LabelError):
+                    draw(media, layout, names, more)
 
     def test_the_list_is_at_most_10_cm_long(self):
         for media, profile, layout in every_label():
@@ -95,7 +107,7 @@ class LineTests(SimpleTestCase):
                 self.assertAlmostEqual(ink[3] - ink[1], bottom - top + baselines, delta=2)
 
     def test_all_names_or_the_first_ones_and_how_many_are_left(self):
-        for media in MEDIA:
+        for media in TAPES:
             for key, names in LISTS.items():
                 with self.subTest(media=media, names=key):
                     shown, more = fit_names(names, 0, media)
@@ -111,7 +123,7 @@ class LineTests(SimpleTestCase):
         self.assertEqual(columns, [["Tent", "Stove", "Pan"], ["Rope", "Lamp", "Axe"], ["Cups", "+3"]])
 
     def test_a_long_name_leaves_room_for_a_second_column(self):
-        for media, profile in MEDIA.items():
+        for media, profile in TAPES.items():
             with self.subTest(media=media):
                 shown, more = fit_names(LONG, 0, media)
                 self.assertTrue(all(name.endswith("…") for name in shown))
@@ -182,6 +194,16 @@ class ContentsLabelViewTests(TestCase):
     def printed_code(self):
         code = Label.objects.get().code
         return f"{code[:4]}-{code[4:]}"
+
+    def test_a_label_with_a_fixed_size_lists_no_contents(self):
+        for media, _, layout in every_label(FIXED):
+            with self.subTest(media=media, layout=layout):
+                options = {"media": media, "layout": layout, "name": True, "preview": True}
+                self.assertEqual(self.post(self.box, **options).status_code, 200)
+                response = self.post(self.box, contents=True, **options)
+                self.assertEqual((response.status_code, response.json()["code"]), (400, "invalid_parameter"))
+                self.assertEqual(response.json()["params"]["parameter"], "contents")
+        self.assertFalse(Label.objects.exists())
 
     def test_several_containers_come_as_an_archive(self):
         response = self.post(self.area, self.box, contents=True)

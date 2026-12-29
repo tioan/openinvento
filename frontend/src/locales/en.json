@@ -1580,9 +1580,15 @@
     "inventoryItems": "Inventory Items",
     "labelCodeHint": "A fixed code that keeps working when the identifier changes or the entry moves. Printed as {{grouping}}.",
     "labelDetails": "{{length}} mm long · error correction {{level}}",
+    "labelDetailsFixed": "Error correction {{level}}",
     "labelHint": "The image has the printer's {{dpi}} dpi. Print it at 100 % on {{width}} mm tape, for example with the printer's own software.",
+    "labelHintFixed": "The image has the printer's {{dpi}} dpi and covers the printable part of a {{width}} × {{length}} mm label. Print it at 100 %, for example with the printer's own software.",
     "labelLayout": "Label layout",
     "labelLayouts": {
+      "beside": {
+        "description": "QR code at one end of the label, the code beside it in two lines, the name below",
+        "name": "Code with text beside it"
+      },
       "compact": {
         "description": "Smaller QR code, code below it",
         "name": "Compact"
@@ -1596,8 +1602,11 @@
         "name": "Side by side"
       }
     },
-    "labelMedia": "Tape",
+    "labelMedia": "Tape or label size",
+    "labelMediaFixed": "Labels with a fixed size",
     "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
+    "labelMediaNameFixed": "{{system}} {{width}} × {{length}} mm ({{dpi}} dpi)",
+    "labelMediaTape": "Tape",
     "labelPreview": "Preview of {{identifier}}",
     "labelPreviewEmpty": "Select an item to see a preview.",
     "labelPreviewSampleCode": "The label code is created on the first download; until then the preview shows a sample code.",
@@ -1628,6 +1637,7 @@
     "print": "Print codes",
     "printName": "Print the entry's name",
     "printNameHint": "The label gets longer for the name, up to two lines.",
+    "printNameHintFixed": "The name goes below the code. A long name is printed smaller, and shortened if it still doesn't fit.",
     "printNameSheetHint": "The name is printed above the code, in the label font, and shortened with … if it doesn't fit. A name with characters the font can't draw is left out.",
     "scan": "Scan a code",
     "searchPlaceholder": "Search items",
