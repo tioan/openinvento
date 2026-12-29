@@ -27,6 +27,8 @@ process.env.E2E_PRINTER_STATE_PORT ??= String(await freePort())
 
 const backendURL = `http://127.0.0.1:${process.env.E2E_BACKEND_PORT}`
 const baseURL = `http://localhost:${process.env.E2E_FRONTEND_PORT}`
+// A new database and a build take minutes while other test runs keep the machine busy.
+const startTimeout = 300_000
 
 export default defineConfig({
   testDir: './e2e',
@@ -57,6 +59,7 @@ export default defineConfig({
       cwd: import.meta.dirname,
       url: `${backendURL}/api/health`,
       env: { E2E_BASE_URL: baseURL },
+      timeout: startTimeout,
       gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
       stdout: 'ignore',
       stderr: process.env.E2E_DEBUG ? 'pipe' : 'ignore',
@@ -66,7 +69,7 @@ export default defineConfig({
       command: `node_modules/.bin/vite build && node_modules/.bin/vite preview --port ${process.env.E2E_FRONTEND_PORT} --strictPort`,
       url: baseURL,
       env: { VITE_BACKEND_ORIGIN: backendURL },
-      timeout: 120_000,
+      timeout: startTimeout,
     },
   ],
 })
