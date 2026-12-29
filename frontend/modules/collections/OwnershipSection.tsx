@@ -7,7 +7,7 @@ import TakeOverButton from "@/components/public-link/TakeOverButton"
 import { Button } from "@/components/ui/button"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
-import { collectionsApi, type CollectionDetail, type EditMode, type LoanRequest } from "./api"
+import { collectionErrorMessage, collectionsApi, type CollectionDetail, type EditMode, type LoanRequest } from "./api"
 import type { RunCollectionAction } from "./useCollection"
 
 const selectClass = "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
@@ -24,6 +24,9 @@ export default function OwnershipSection({ collection, busy, run, onDeleted }: O
   const { t } = useTranslation()
   const [members, setMembers] = useState<InventoryUser[]>([])
   const [newOwner, setNewOwner] = useState("")
+  // Translated when shown, so a language change doesn't load the members again.
+  const [membersError, setMembersError] = useState<unknown>(null)
+  const [membersAttempt, setMembersAttempt] = useState(0)
   const isOwner = collection.permissions.is_owner
   const inventory = collection.inventory
   const ownerUuid = collection.owner?.uuid
@@ -35,9 +38,9 @@ export default function OwnershipSection({ collection, busy, run, onDeleted }: O
     inventoryApi.getMembership(inventory).then((membership) => {
       // The owner is the user here; the others are who it can be passed on to.
       if (active) setMembers(membership.members.filter((member) => member.uuid !== ownerUuid))
-    }).catch(() => undefined)
+    }).catch((err: unknown) => { if (active) setMembersError(err) })
     return () => { active = false }
-  }, [inventory, isOwner, ownerUuid])
+  }, [inventory, isOwner, ownerUuid, membersAttempt])
 
   async function changeMode(mode: EditMode) {
     // From here on every member can make names and photos public by adding entries.
@@ -96,13 +99,20 @@ export default function OwnershipSection({ collection, busy, run, onDeleted }: O
           </label>
           <div className="grid gap-1.5">
             <label htmlFor={`collection-owner-${collection.uuid}`}>{t("collections.transfer")}</label>
-            <div className="flex flex-wrap gap-2">
-              <select id={`collection-owner-${collection.uuid}`} className={selectClass} value={newOwner} disabled={busy || members.length === 0} onChange={(event) => setNewOwner(event.target.value)}>
-                <option value="">{members.length ? t("collections.pickMember") : t("collections.noOtherMembers")}</option>
-                {members.map((member) => <option key={member.uuid} value={member.uuid}>{member.name || member.username}</option>)}
-              </select>
-              <Button type="button" variant="outline" disabled={busy || !newOwner} onClick={() => void transfer()}>{t("collections.transferButton")}</Button>
-            </div>
+            {membersError !== null ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{collectionErrorMessage(membersError, t, "collections.errors.members")}</p>
+                <Button type="button" variant="outline" onClick={() => { setMembersError(null); setMembersAttempt((count) => count + 1) }}>{t("collections.retry")}</Button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <select id={`collection-owner-${collection.uuid}`} className={selectClass} value={newOwner} disabled={busy || members.length === 0} onChange={(event) => setNewOwner(event.target.value)}>
+                  <option value="">{members.length ? t("collections.pickMember") : t("collections.noOtherMembers")}</option>
+                  {members.map((member) => <option key={member.uuid} value={member.uuid}>{member.name || member.username}</option>)}
+                </select>
+                <Button type="button" variant="outline" disabled={busy || !newOwner} onClick={() => void transfer()}>{t("collections.transferButton")}</Button>
+              </div>
+            )}
           </div>
           <Button type="button" variant="destructive" className="justify-self-start" disabled={busy} onClick={() => void remove()}>
             <Trash2Icon />{t("collections.delete")}
