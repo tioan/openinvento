@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useNavigate, useSearchParams } from "react-router"
+import { Link, useSearchParams } from "react-router"
 import { ImageIcon, SettingsIcon } from "lucide-react"
 
 import CardPhoto from "@/components/card-photo"
@@ -64,7 +64,6 @@ function InventorySales({ inventory }: { inventory: string }) {
   const canEdit = useCan("edit", inventory)
   // Without this, visitors can only be shown less.
   const canPublish = useCan("publish", inventory)
-  const navigate = useNavigate()
   const load = useCallback(() => loadAll(inventory), [inventory])
   const { loaded, loadError, error, busy, run } = useSalesData(load)
   const [selling, setSelling] = useState<{ offer: ListedOffer; hold?: Hold } | null>(null)
@@ -132,7 +131,7 @@ function InventorySales({ inventory }: { inventory: string }) {
   const actions = (hasSettings || link) && (
     <div className="flex flex-wrap gap-2">
       {hasSettings && <Link to={SETTINGS_PATH} className={cn(buttonVariants({ variant: "outline" }))}><SettingsIcon />{t("sales.toSettings")}</Link>}
-      {link && <PublicPageActions link={link} onCopyFailed={() => navigate(SETTINGS_PATH)} />}
+      {link && <PublicPageActions link={link} />}
     </div>
   )
 

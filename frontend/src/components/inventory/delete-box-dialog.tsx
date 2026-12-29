@@ -47,6 +47,7 @@ export function DeleteBoxDialog({ box, onClose, onDeleted }: {
       submitting={deleting}
       submitLabel={t("areas.detail.deleteBox")}
       submittingLabel={t("areas.detail.deleting")}
+      destructive
       onClose={close}
       onSubmit={deleteBox}
     >

@@ -807,8 +807,6 @@
       "replace": "Crear un enlace nuevo",
       "revoke": "Revocar enlace",
       "link": "Tu enlace",
-      "copy": "Copiar",
-      "copied": "Copiado",
       "once": "Copia el enlace ahora, no se volverá a mostrar. Un enlace nuevo sustituye al anterior.",
       "active": "Tu enlace está activo desde el {{date}}. Solo se mostró al crearlo."
     },
@@ -1295,11 +1293,15 @@
       "urlHint": "En el formato de Apprise. Se guarda cifrada y no se vuelve a mostrar.",
       "webhooks": {
         "add": "Añadir webhook",
+        "copyKey": "Copiar clave",
         "deleteConfirm": "¿Eliminar {{name}}? Ya no se llamará.",
         "description": "Llama a otro servidor cuando ocurra algo en este inventario.",
         "enable": "Llamar a {{name}}",
         "events": "Eventos",
         "hideDeliveries": "Ocultar las últimas solicitudes",
+        "key": "Clave de firma",
+        "keyCopied": "Clave copiada",
+        "keyCopyFailed": "No se pudo copiar la clave. Está seleccionada, puedes copiarla tú.",
         "keyOnce": "Clave de firma, solo se muestra ahora. El receptor comprueba con ella que una solicitud viene de aquí:",
         "leftOutEvent": "Resumen de eventos omitidos",
         "newKey": "Nueva clave de firma",
@@ -3356,6 +3358,7 @@
     "link": "Enlace público",
     "copy": "Copiar enlace",
     "copied": "Enlace copiado",
+    "copyFailed": "No se pudo copiar el enlace. Está seleccionado, puedes copiarlo tú.",
     "open": "Abrir la vista pública",
     "newLink": "Crear un enlace nuevo",
     "newLinkConfirm": "¿Crear un enlace nuevo? El anterior dejará de funcionar de inmediato.",
@@ -3427,7 +3430,7 @@
       "greeting": "Hola, {{name}}:"
     },
     "retry": "Reintentar",
-    "loading": "Cargando colecciones…",
+    "loading": "Cargando…",
     "cancel": "Cancelar"
   },
   "sales": {

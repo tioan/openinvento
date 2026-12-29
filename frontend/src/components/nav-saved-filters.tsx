@@ -79,8 +79,8 @@ export function NavSavedFilters({ inventory }: { inventory: string }) {
                           <PencilIcon className="text-muted-foreground" /><span>{t("search.saved.edit")}</span>
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem onClick={() => void remove(saved)}>
-                        <Trash2Icon className="text-muted-foreground" /><span>{t("search.saved.delete")}</span>
+                      <DropdownMenuItem variant="destructive" onClick={() => void remove(saved)}>
+                        <Trash2Icon /><span>{t("search.saved.delete")}</span>
                       </DropdownMenuItem>
                     </DropdownMenuGroup>
                   </DropdownMenuContent>

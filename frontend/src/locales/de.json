@@ -1325,8 +1325,6 @@
     },
     "feed": {
       "active": "Dein Link ist seit {{date}} aktiv. Er wurde nur beim Erstellen angezeigt.",
-      "copied": "Kopiert",
-      "copy": "Kopieren",
       "create": "Link erstellen",
       "description": "Ein geheimer Link zeigt die Ausleihen und Reservierungen dieses Inventars in deiner Kalender-App, ohne Namen und Notizen. Wer den Link hat, kann sie sehen.",
       "link": "Dein Link",
@@ -1773,11 +1771,15 @@
       "urlHint": "Im Format von Apprise. Sie wird verschlüsselt gespeichert und nie wieder angezeigt.",
       "webhooks": {
         "add": "Webhook hinzufügen",
+        "copyKey": "Schlüssel kopieren",
         "deleteConfirm": "{{name}} löschen? Der Webhook wird dann nicht mehr aufgerufen.",
         "description": "Rufe einen anderen Server auf, wenn in diesem Inventar etwas passiert.",
         "enable": "{{name}} aufrufen",
         "events": "Ereignisse",
         "hideDeliveries": "Letzte Anfragen ausblenden",
+        "key": "Signaturschlüssel",
+        "keyCopied": "Schlüssel kopiert",
+        "keyCopyFailed": "Der Schlüssel konnte nicht kopiert werden. Er ist markiert, du kannst ihn selbst kopieren.",
         "keyOnce": "Signaturschlüssel, nur jetzt sichtbar. Damit prüft der Empfänger, dass eine Anfrage von hier kommt:",
         "leftOutEvent": "Zusammenfassung ausgelassener Ereignisse",
         "newKey": "Neuer Signaturschlüssel",
@@ -1906,6 +1908,7 @@
   "publicLink": {
     "copied": "Link kopiert",
     "copy": "Link kopieren",
+    "copyFailed": "Der Link konnte nicht kopiert werden. Er ist markiert, du kannst ihn selbst kopieren.",
     "keepLink": "Alten Link behalten",
     "link": "Öffentlicher Link",
     "newLink": "Neuen Link erstellen",
@@ -3946,7 +3949,7 @@
     "itemCount_other": "{{count}} Objekte",
     "items": "Angefragte Objekte",
     "link": "Link zu deiner Anfrage",
-    "loading": "Kollektionen werden geladen …",
+    "loading": "Wird geladen …",
     "mail": {
       "greeting": "Hallo {{name}},",
       "subject": "Deine Anfrage: {{entry}}"

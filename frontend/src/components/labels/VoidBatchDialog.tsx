@@ -32,6 +32,7 @@ export default function VoidBatchDialog({ batch, onClose, onVoided }: { batch: L
       submitting={isVoiding}
       submitLabel={t("labelBatches.void.submit")}
       submittingLabel={t("labelBatches.void.submitting")}
+      destructive
       onClose={onClose}
       onSubmit={(event) => void voidBatch(event)}
     >

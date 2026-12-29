@@ -807,8 +807,6 @@
       "replace": "Créer un nouveau lien",
       "revoke": "Révoquer le lien",
       "link": "Votre lien",
-      "copy": "Copier",
-      "copied": "Copié",
       "once": "Copiez le lien maintenant, il ne sera plus affiché. Un nouveau lien remplace l’ancien.",
       "active": "Votre lien est actif depuis le {{date}}. Il n’a été affiché qu’à sa création."
     },
@@ -1295,11 +1293,15 @@
       "urlHint": "Au format d'Apprise. Elle est enregistrée chiffrée et n'est plus jamais affichée.",
       "webhooks": {
         "add": "Ajouter un webhook",
+        "copyKey": "Copier la clé",
         "deleteConfirm": "Supprimer {{name}} ? Il ne sera plus appelé.",
         "description": "Appelez un autre serveur quand quelque chose se passe dans cet inventaire.",
         "enable": "Appeler {{name}}",
         "events": "Événements",
         "hideDeliveries": "Masquer les dernières requêtes",
+        "key": "Clé de signature",
+        "keyCopied": "Clé copiée",
+        "keyCopyFailed": "La clé n'a pas pu être copiée. Elle est sélectionnée, vous pouvez la copier vous-même.",
         "keyOnce": "Clé de signature, affichée seulement maintenant. Le destinataire s'en sert pour vérifier qu'une requête vient d'ici :",
         "leftOutEvent": "Résumé des événements omis",
         "newKey": "Nouvelle clé de signature",
@@ -3356,6 +3358,7 @@
     "link": "Lien public",
     "copy": "Copier le lien",
     "copied": "Lien copié",
+    "copyFailed": "Le lien n’a pas pu être copié. Il est sélectionné, vous pouvez le copier vous-même.",
     "open": "Ouvrir la vue publique",
     "newLink": "Créer un nouveau lien",
     "newLinkConfirm": "Créer un nouveau lien ? L’ancien cessera aussitôt de fonctionner.",
@@ -3427,7 +3430,7 @@
       "greeting": "Bonjour {{name}},"
     },
     "retry": "Réessayer",
-    "loading": "Chargement des collections…",
+    "loading": "Chargement…",
     "cancel": "Annuler"
   },
   "sales": {
