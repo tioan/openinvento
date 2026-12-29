@@ -2250,6 +2250,7 @@
     },
     "settings": {
       "allMembers": "Alle Mitglieder",
+      "button": "Einstellungen",
       "chooseMember": "Mitglied wählen",
       "currencyHint": "Für neue Einkäufe. Sie lässt sich je Einkauf ändern, und es wird nichts umgerechnet.",
       "kind": "Was für Einkäufe sind das?",
