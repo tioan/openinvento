@@ -3764,6 +3764,7 @@
   },
   "labelPrinters": {
     "pageDescription": "Deine letzten Druckaufträge in diesem Inventar; Admins sehen die von allen. Gedruckt wird auf der Seite mit den Codes und auf den Seiten der Einträge.",
+    "toSettings": "Einstellungen",
     "loading": "Wird geladen…",
     "jobs": "Druckaufträge",
     "noJobs": "Keine Druckaufträge in den letzten sieben Tagen.",
@@ -3835,6 +3836,9 @@
     "setup": {
       "title": "Drucker einrichten",
       "description": "Nur für Instanz-Administratoren sichtbar. Der Server verbindet sich im eigenen Netz mit dem Drucker, deshalb kann jedes Gerät drucken.",
+      "menuDescription": "Welche Drucker für dieses Inventar Etiketten drucken",
+      "byAdministrators": "Nur Instanz-Administratoren können Drucker einrichten.",
+      "noneHere": "Für dieses Inventar ist noch kein Drucker eingerichtet.",
       "add": "Drucker hinzufügen",
       "name": "Name",
       "models": "Für Brother P-touch PT-P900, PT-P900W und PT-P950NW.",
