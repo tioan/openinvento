@@ -9,6 +9,9 @@ import { assign, counted, freeCodes, newBatch, readCodes, screens } from './labe
 import { openAsMember } from './members.ts'
 
 test.skip(!has('modules/label_printers/index.ts'), 'no label printers')
+// The printers are set up in the inventory settings, behind a button of the page with the jobs.
+const settingsPage = has('modules/label_printers/PrinterSettingsPage.tsx')
+const toSettings = (page: Page) => page.getByRole('main').getByRole('link', { name: t('labelPrinters.toSettings'), exact: true })
 // The queue is looked at every 2 seconds, and a printer is watched for 4 more after a job.
 test.slow()
 
@@ -98,6 +101,10 @@ async function expectSameAsDownload(page: Page, entry: string, number: number, o
 test('an administrator sets up a printer and prints a test label', async ({ page }) => {
   await page.goto('/app/label-printers')
   await expect(page.getByText(text('noJobs'))).toBeVisible()
+  if (settingsPage) {
+    await look(page, 'settings-place-label-printers')
+    await toSettings(page).click()
+  }
   await button(page, 'labelPrinters.setup.add').click()
   await page.getByLabel(text('setup.name'), { exact: true }).fill('Taper')
   await page.getByLabel(text('setup.host')).fill('8.8.8.8')
@@ -109,6 +116,7 @@ test('an administrator sets up a printer and prints a test label', async ({ page
 
   const card = page.getByTestId('printer')
   await expect(card.getByRole('heading', { name: 'Taper (36 mm)' })).toBeVisible()
+  await look(page, 'settings-place-printer-setup')
   await button(page, 'labelPrinters.setup.look').click()
   await expect(card.getByText(text('setup.ready', { width: 36 }))).toBeVisible()
   await printerSays({ width_mm: 24 })
@@ -422,6 +430,14 @@ test('printing needs the role to edit, and only Admins see the jobs of others', 
   await expect(dialog.getByText(sent)).toBeVisible({ timeout: 30_000 })
   await member.goto('/app/label-printers')
   await expect(member.getByTestId('print-job')).toHaveCount(1)
+  if (settingsPage) {
+    // Whoever isn't an instance administrator reads which printers there are.
+    await toSettings(member).click()
+    await expect(member.getByText(text('setup.byAdministrators'))).toBeVisible()
+    await expect(member.getByRole('main').getByRole('listitem').filter({ hasText: 'Taper' })).toBeVisible()
+    await look(member, 'settings-place-printers-member')
+    await expectFitsOnBoth(member)
+  }
   await expect(button(member, 'labelPrinters.setup.add')).toHaveCount(0)
   await page.goto('/app/label-printers')
   await expect(page.getByTestId('print-job')).toHaveCount(2)
