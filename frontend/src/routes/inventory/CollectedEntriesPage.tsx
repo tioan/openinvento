@@ -36,7 +36,7 @@ export default function CollectedEntriesPage() {
   const { t } = useTranslation()
   const { selectedInventoryUuid } = useSelectedInventory()
   return (
-    <BaseScreen title={t("collected.title")} description={t("collected.description")}>
+    <BaseScreen title={t("collected.title")} description={t("collected.description")} back={{ to: "/app/codemanagement", label: t("manageCodes.title") }}>
       {selectedInventoryUuid ? <CollectedEntries key={selectedInventoryUuid} inventory={selectedInventoryUuid} />
         : <p className="text-sm text-muted-foreground">{t("search.noInventory")}</p>}
     </BaseScreen>
