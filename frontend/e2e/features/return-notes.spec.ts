@@ -1,7 +1,7 @@
 import { deflateSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
-import { button, expectFitsOnPhone, look, pickEntry } from './helpers.ts'
+import { button, expectFitsOnPhone, loanSettings, look, pickEntry } from './helpers.ts'
 
 /** A PNG in one color, so the tests need no file. */
 function picture(name: string, size = 60) {
@@ -39,6 +39,7 @@ async function lend(page: Page, entry: string) {
 
 /** The switch only moves once the setting is stored. */
 async function setAsking(page: Page, on: boolean) {
+  await page.goto(loanSettings)
   const asking = page.getByRole('switch', { name: t('loans.settings.askOnReturn') })
   if (await asking.isChecked() !== on) await asking.click()
   await expect(asking).toBeChecked({ checked: on })
@@ -46,7 +47,7 @@ async function setAsking(page: Page, on: boolean) {
 
 test('the reminders are kept per inventory', async ({ page }) => {
   test.skip(!hasText('loans.settings.reminders'), 'no reminders')
-  await page.goto('/app/loans')
+  await page.goto(loanSettings)
   const days = page.getByRole('combobox', { name: t('loans.settings.reminders'), exact: true })
   await expect(days).toContainText(t('loans.settings.reminderDays_one', { count: 1 }))
   await look(page, 'loan-settings')
@@ -113,7 +114,6 @@ test('returning takes one tap, unless the inventory asks every time', async ({ p
     await expect(dialog).toHaveCount(0)
     await expect(button(page, 'loans.returnNote.returnWith', { name: entry })).toHaveCount(0)
   } finally {
-    await page.goto('/app/loans')
     await setAsking(page, false)
   }
 })

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { day, has, locale, sessionFile, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, createChecklist, expectFitsOnPhone, look, pickEntry } from './helpers.ts'
+import { button, createChecklist, expectFitsOnPhone, loanSettings, look, pickEntry } from './helpers.ts'
 import { addMember, signInAs } from './members.ts'
 
 test.skip(!has('modules/loans/RequestList.tsx'), 'members can not ask for loans')
@@ -233,7 +233,7 @@ test('the Viewer picks up what was accepted, or an Editor hands it out', async (
 })
 
 test('the switches of the inventory', async () => {
-  await openLoansPage(admin)
+  await admin.goto(loanSettings)
   const strict = admin.getByRole('switch', { name: t('loans.settings.onlyAdminsDecide') })
   await strict.click()
   await expect(strict).toBeChecked()
@@ -245,12 +245,14 @@ test('the switches of the inventory', async () => {
   await openLoansPage(admin)
   await expect(others(admin)).toContainText(names.viewer)
 
+  await admin.goto(loanSettings)
   await admin.getByRole('switch', { name: t('loans.settings.membersCanAsk') }).click()
   await expect(strict).toHaveCount(0)
   await openLoansPage(viewer)
   await expect(own(viewer)).toContainText(drill.name)
   await expect(form(viewer)).toHaveCount(0)
   // It can still be answered.
+  await openLoansPage(admin)
   await expect(others(admin).getByRole('button', { name: t('visitorRequests.accept'), exact: true })).toBeEnabled()
 })
 

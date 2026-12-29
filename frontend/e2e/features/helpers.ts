@@ -232,14 +232,29 @@ export async function look(page: Page, name: string) {
   if (size) await page.setViewportSize(size)
 }
 
-/** Create a list with one required question for one entry. */
+const loanSettingsPage = has('modules/loans/LoanSettingsPage.tsx')
+
+/** Where the loan rules of the inventory are set: their page in the inventory settings, or the loans page before it. */
+export const loanSettings = loanSettingsPage ? '/app/inventory-settings/loans' : '/app/loans'
+
+/** Create a list with one required question for one entry. The page of the checklists is open, before and after. */
 export async function createChecklist(page: Page, kind: 'lend' | 'return', entry: string, question: string) {
   const section = page.locator('main section section').filter({ hasText: t(`loans.checklists.kinds.${kind}.title`) })
   // Asking has to be switched on for each kind.
-  await page.waitForLoadState('networkidle')
-  const asking = section.getByRole('switch').first()
-  if (!await asking.isChecked()) await asking.click()
-  await expect(asking).toBeChecked()
+  if (loanSettingsPage) {
+    await page.goto(loanSettings)
+    // The row is named by its title and its hint.
+    const asking = page.getByRole('main').getByRole('switch', { name: t(`loans.checklists.kinds.${kind}.title`) })
+    if (!await asking.isChecked()) await asking.click()
+    await expect(asking).toBeChecked()
+    await page.getByRole('main').getByRole('link', { name: t('loans.settings.toChecklists'), exact: true }).click()
+    await expect(section.getByText(t('loans.checklists.switchedOn'))).toBeVisible()
+  } else {
+    await page.waitForLoadState('networkidle')
+    const asking = section.getByRole('switch').first()
+    if (!await asking.isChecked()) await asking.click()
+    await expect(asking).toBeChecked()
+  }
   await section.getByRole('button', { name: t('loans.checklists.new'), exact: true }).click()
   await section.getByRole('button', { name: t('loans.checklists.place.entry'), exact: true }).click()
   await pickEntry(page, entry)
