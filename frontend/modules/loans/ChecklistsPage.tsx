@@ -5,7 +5,6 @@ import { ArrowLeftIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { Switch } from "@/components/ui/switch"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type ArticleCategory, type Box } from "@/utils/api/inventory"
@@ -13,6 +12,7 @@ import { getCategoryLabel } from "@/utils/i18n-labels"
 
 import { CHECKLIST_SETTINGS, loanErrorMessage, loansApi, type Checklist, type ChecklistKind, type LoanSettings } from "./api"
 import ChecklistForm from "./ChecklistForm"
+import { SETTINGS_PATH } from "./settings"
 
 type Data = { settings: LoanSettings; lists: Checklist[]; categories: ArticleCategory[]; articles: Article[]; boxes: Box[] }
 
@@ -99,16 +99,17 @@ function InventoryChecklists({ inventory }: { inventory: string }) {
         const lists = data.lists.filter((list) => list.kind === kind).sort((a, b) => rank(a) - rank(b) || nameOf(a).localeCompare(nameOf(b), i18n.language))
         return (
           <section key={kind} className="flex flex-col gap-4">
-            <label className="flex items-start justify-between gap-4 text-sm">
-              <span>
-                <span className="block text-lg font-semibold">{t(`loans.checklists.kinds.${kind}.title`)}</span>
-                <span className="block text-muted-foreground">{t(`loans.checklists.kinds.${kind}.hint`)}</span>
-              </span>
-              <Switch checked={data.settings[setting]} disabled={saving} onCheckedChange={(checked: boolean) => void run(async () => {
-                const settings = await loansApi.updateSettings(inventory, { [setting]: checked })
-                return () => ({ settings })
-              }, "loans.errors.settings")} />
-            </label>
+            <div className="grid gap-2 text-sm">
+              <div>
+                <h2 className="text-lg font-semibold">{t(`loans.checklists.kinds.${kind}.title`)}</h2>
+                <p className="text-muted-foreground">{t(`loans.checklists.kinds.${kind}.hint`)}</p>
+              </div>
+              {/* Whether they are asked is a setting of the inventory. */}
+              <p className={data.settings[setting] ? "text-muted-foreground" : "rounded-lg border p-3"}>
+                {t(data.settings[setting] ? "loans.checklists.switchedOn" : "loans.checklists.switchedOff")}{" "}
+                <Link to={SETTINGS_PATH} className="text-primary hover:underline">{t("loans.settings.link")}</Link>
+              </p>
+            </div>
             {lists.map((list) => editing?.id === list.id ? form(kind, list) : (
               <div key={list.id} className="grid gap-3 rounded-xl border p-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">

@@ -1191,6 +1191,8 @@
       "week": "Week"
     },
     "checklists": {
+      "switchedOn": "Switched on.",
+      "switchedOff": "Switched off: these checklists are not shown at the moment.",
       "addGeneral": "Also use the more general checklist",
       "addGeneralHint": "Its items come first. Otherwise only this checklist applies.",
       "addItem": "Add item",
@@ -1318,15 +1320,15 @@
       "return": "Error during marking the loan as returned.",
       "returnNote": "Not everything could be saved. Please try again.",
       "settings": "Error during saving the setting.",
+      "settingsLoad": "Error during loading the settings.",
       "ask": "Error during sending the request.",
       "decide": "Error during answering the request.",
       "loadRequests": "Error during loading the requests.",
       "removeRequest": "Error during removing the request."
     },
     "feed": {
+      "open": "Subscribe",
       "active": "Your link has been active since {{date}}. It was only shown when you created it.",
-      "copied": "Copied",
-      "copy": "Copy",
       "create": "Create link",
       "description": "A secret link shows the loans and reservations of this inventory in your calendar app, without names and notes. Anyone who has the link can see them.",
       "link": "Your link",
@@ -1433,6 +1435,10 @@
       "select": "Select {{name}}"
     },
     "settings": {
+      "menuDescription": "Rules for loans and requests, reminders, checklists",
+      "rules": "Rules",
+      "link": "Settings of the loans",
+      "toChecklists": "Edit checklists",
       "askOnReturn": "Ask on every return",
       "askOnReturnHint": "A dialog asks for a note and photos whenever something is returned. Otherwise returning takes one tap, and \"With note\" opens the dialog.",
       "reminderDays_one": "{{count}} day before",
@@ -1452,6 +1458,7 @@
       "onlyEditorsHandOutHint": "Otherwise the member can also lend it out themselves once it was accepted, from its first day on."
     },
     "title": "Loans",
+    "toSettings": "Settings",
     "unknownItem": "Inventory item",
     "scan": {
       "lend": "Lend",
