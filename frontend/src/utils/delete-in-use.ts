@@ -1,3 +1,4 @@
+import { askConfirm } from "@/components/confirm/confirm"
 import i18n from "@/i18n"
 import { ApiError, getErrorCode } from "@/utils/api/base"
 
@@ -41,8 +42,14 @@ export async function deleteOrConfirm(remove: (confirmed?: { include_busy: true 
   } catch (reason) {
     const uses = getEntryUses(reason)
     if (!uses) throw reason
-    const lines = entryUseLines(uses).map((line) => `- ${line}`)
-    if (!window.confirm([i18n.t("deleteInUse.title"), "", ...lines, "", i18n.t("deleteInUse.confirm")].join("\n"))) return false
+    if (!await askConfirm({
+      title: i18n.t("deleteInUse.question.title"),
+      text: i18n.t("deleteInUse.title"),
+      items: entryUseLines(uses),
+      note: i18n.t("deleteInUse.question.note"),
+      action: i18n.t("actions.delete"),
+      destructive: true,
+    })) return false
     await remove({ include_busy: true })
   }
   return true

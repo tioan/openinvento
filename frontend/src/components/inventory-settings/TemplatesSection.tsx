@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
+import { askConfirm } from "@/components/confirm/confirm"
 import { CategoryFields } from "@/components/inventory/category-fields"
 import { ImageUploadField } from "@/components/inventory/image-upload-field"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
@@ -49,7 +50,12 @@ export function TemplatesSection({ inventoryUuid }: { inventoryUuid: string }) {
   }, [load, t])
 
   async function remove(template: EntryTemplate) {
-    if (!window.confirm(t("templates.confirmDelete", { name: template.name }))) return
+    if (!await askConfirm({
+      title: t("templates.deleteQuestion.title"),
+      text: t("templates.deleteQuestion.text", { name: template.name }),
+      action: t("actions.delete"),
+      destructive: true,
+    })) return
     try {
       await inventoryApi.deleteTemplate(template.uuid)
       await load()

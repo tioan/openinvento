@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { ArrowLeft, Copy, LayoutTemplate, Pencil, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
+import { askConfirm } from "@/components/confirm/confirm"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { CopyNotice } from "@/components/inventory/copy-notice"
 import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
@@ -102,7 +103,12 @@ export default function ShelfPage() {
   }
 
   async function remove(article: Article) {
-    if (!window.confirm(t("areas.detail.confirmDelete", { name: article.name }))) return
+    if (!await askConfirm({
+      title: t("areas.detail.deleteQuestion.titleArticle"),
+      text: t("areas.detail.deleteQuestion.text", { name: article.name }),
+      action: t("actions.delete"),
+      destructive: true,
+    })) return
     try {
       if (!await deleteOrConfirm((confirmed) => inventoryApi.remove("articles", article.uuid, confirmed))) return
       window.dispatchEvent(new Event("openinvento:inventory-moved"))

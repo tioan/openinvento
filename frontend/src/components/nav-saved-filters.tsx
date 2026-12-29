@@ -3,6 +3,7 @@ import { BookmarkIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon, UsersIcon } f
 import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "react-router"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { SavedFilterDialog } from "@/components/inventory/SavedFilterDialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import {
@@ -45,7 +46,12 @@ export function NavSavedFilters({ inventory }: { inventory: string }) {
   }, [inventory])
 
   async function remove(saved: SavedFilter) {
-    if (!window.confirm(t("search.saved.confirmDelete", { name: saved.name }))) return
+    if (!await askConfirm({
+      title: t("search.saved.deleteQuestion.title"),
+      text: t("search.saved.deleteQuestion.text", { name: saved.name }),
+      action: t("search.saved.delete"),
+      destructive: true,
+    })) return
     // If it fails, the list still has it afterwards.
     await inventoryApi.removeSavedFilter(saved.uuid).catch(() => undefined)
     window.dispatchEvent(new Event(SAVED_FILTERS_CHANGED_EVENT))

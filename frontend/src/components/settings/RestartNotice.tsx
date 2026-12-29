@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { RotateCw } from "lucide-react"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/utils/api/base"
 import { getExternalModules, restartServer } from "@/utils/api/external-modules"
@@ -38,7 +39,11 @@ export function RestartNotice({ start, disabled, reasonText }: Props) {
   }, [ending])
 
   async function restart() {
-    if (!window.confirm(t("settings.admin.externalModules.restartConfirm"))) return
+    if (!await askConfirm({
+      title: t("settings.admin.externalModules.restartQuestion.title"),
+      text: t("settings.admin.externalModules.restartQuestion.text"),
+      action: t("settings.admin.externalModules.restartNow"),
+    })) return
     setError(null)
     setEnding(start)
     try {

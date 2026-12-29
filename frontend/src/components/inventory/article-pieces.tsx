@@ -3,6 +3,7 @@ import { Pencil, ScanLine, Trash2, Undo2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { RecordPiecesDialog } from "@/components/inventory/record-pieces-dialog"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -46,7 +47,12 @@ export function ArticlePieces({ article, quantity, state, highlighted, getFieldN
   }, [highlighted])
 
   async function remove(piece: Piece) {
-    if (!window.confirm(t("articles.pieces.confirmDelete", { piece: pieceName(piece) }))) return
+    if (!await askConfirm({
+      title: t("articles.pieces.deleteQuestion.title"),
+      text: [t("articles.pieces.deleteQuestion.text", { piece: pieceName(piece) }), t("articles.pieces.deleteQuestion.hint")],
+      action: t("actions.delete"),
+      destructive: true,
+    })) return
     setError("")
     try {
       await inventoryApi.deletePiece(piece.uuid)
