@@ -13,4 +13,7 @@ registerSettingPage({
   titleKey: "serverLabelPrinters.title",
   descriptionKey: "serverLabelPrinters.description",
   icon: PrinterIcon,
+  // Fork: every member sees the list of printers (the role the list endpoint asks for); only
+  // instance administrators see addresses and the buttons to set printers up.
+  action: "read",
 })
