@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, locale, t } from '../support.ts'
-import { button, createArticle, expectFitsOnPhone, pickEntry, showSales } from './helpers.ts'
+import { answerQuestions, button, createArticle, expectAsked, expectFitsOnPhone, look, pickEntry, showSales } from './helpers.ts'
 
 test.skip(!has('modules/sales/OfferCard.tsx'), 'no sales module')
 
@@ -50,11 +50,47 @@ test('offer an article, keep two pieces, sell some and undo it', async ({ page }
   await expect(sale).toHaveCount(1)
   await expectFitsOnPhone(page)
 
-  page.once('dialog', (question) => void question.accept())
+  const asked = await answerQuestions(page)
   await sale.getByRole('button', { name: t('sales.undoTitle', { name }), exact: true }).click()
+  await look(page, 'question-undo-sale')
   await expect(sale).toHaveCount(0)
+  if (hasText('sales.undoQuestion.title')) expect(asked[0]).toContain(t('sales.undoQuestion.text_other', { count: 3, name }))
   await showSales(page, 'offers')
   await expect(offer).toContainText(t('sales.countForSale_other', { count: 8, quantity: 10 }))
+})
+
+test('taking an article off sale asks first, and nothing is asked for an offer that is not saved', async ({ page }) => {
+  const name = `Bucket ${Date.now()}`
+  await createArticle(page, name, 2)
+  const card = page.locator('section[aria-labelledby^=sales-]')
+  const forSale = card.getByRole('switch')
+  const offered = t('sales.offeredFor', { price: t('sales.giveAway') })
+  await forSale.click()
+  await expect(forSale).toBeChecked()
+  await forSale.click()
+  await expect(forSale).not.toBeChecked()
+  await forSale.click()
+  await card.locator('select').first().selectOption('free')
+  await button(page, 'sales.save').click()
+  await expect(card).toContainText(offered)
+
+  // Older checkouts take it off sale at once.
+  if (hasText('sales.withdrawQuestion.title')) {
+    const refused = await answerQuestions(page, { accept: false })
+    await forSale.click()
+    await look(page, 'question-off-sale')
+    await expectAsked(page, refused)
+    expect(refused[0]).toContain(t('sales.withdrawQuestion.title'))
+    expect(refused[0]).toContain(t('sales.withdrawQuestion.text'))
+    await expect(forSale).toBeChecked()
+    await expect(card).toContainText(offered)
+    await answerQuestions(page)
+  }
+  await forSale.click()
+  await expect(forSale).not.toBeChecked()
+  await page.reload()
+  await expect(forSale).not.toBeChecked()
+  await expect(card).not.toContainText(offered)
 })
 
 test('selling the last piece ends the offer', async ({ page }) => {
@@ -150,8 +186,10 @@ test('held pieces are kept for a buyer', async ({ page }) => {
   await dialog.getByRole('spinbutton').first().fill('1')
   await dialog.locator('button[type=submit]').click()
   await expect(offer).toContainText(t('sales.held_one', { count: 1 }))
-  page.once('dialog', (question) => void question.accept())
+  const asked = await answerQuestions(page)
   await offer.getByRole('button', { name: t('sales.release'), exact: true }).click()
+  await look(page, 'question-release-pieces')
   await expect(offer).not.toContainText('For Robin')
+  if (hasText('sales.releaseQuestion.title')) expect(asked[0]).toContain(t('sales.releaseQuestion.title'))
   await expect(offer).toContainText(t('sales.countForSale_other', { count: 2, quantity: 2 }))
 })

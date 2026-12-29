@@ -130,7 +130,18 @@ test('an administrator sets up a printer and prints a test label', async ({ page
   await button(page, 'labelPrinters.setup.save').click()
   await expect(card.getByRole('heading', { name: 'Taper (12 mm)' })).toBeVisible()
   await button(page, 'labelPrinters.setup.delete').click()
-  await page.getByRole('alertdialog').getByRole('button', { name: text('setup.delete') }).click()
+  const question = page.getByRole('alertdialog')
+  // The question of the app, with a title. Older checkouts ask in the card itself.
+  if (hasText('labelPrinters.setup.deleteQuestion.title')) {
+    await expect(question.getByRole('heading', { name: text('setup.deleteQuestion.title'), exact: true })).toBeVisible()
+    await expect(question).toContainText(text('setup.deleteQuestion.text', { name: 'Taper' }))
+    await look(page, 'question-delete-printer')
+    await question.getByRole('button', { name: t('actions.cancel'), exact: true }).click()
+    await expect(question).toHaveCount(0)
+    await expect(card).toBeVisible()
+    await button(page, 'labelPrinters.setup.delete').click()
+  }
+  await question.getByRole('button', { name: text('setup.delete') }).click()
   await expect(card).toHaveCount(0)
 })
 

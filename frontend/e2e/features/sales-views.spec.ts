@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createArticle, expectFitsOnPhone, expectNoSidewaysScrolling, listText, openAsVisitor, picture, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
+import { answerQuestions, button, createArticle, expectFitsOnPhone, expectNoSidewaysScrolling, listText, look, openAsVisitor, picture, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('modules/sales/ViewCount.tsx'), 'views of the sales page are not counted')
 
@@ -87,8 +87,9 @@ test('members see how often the page and an offer were looked at', async ({ page
   await takeScreenshot(page)
   await expectFitsOnPhone(page)
 
-  page.once('dialog', (dialog) => dialog.accept())
+  await answerQuestions(page)
   await button(page, 'sales.views.delete').click()
+  await look(page, 'question-delete-numbers')
   await expect(section.getByText(numbers(0, 0), { exact: true })).toBeVisible()
   await expect(button(page, 'sales.views.delete')).toHaveCount(0)
 })

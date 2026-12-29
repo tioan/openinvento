@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, locale, t } from '../support.ts'
-import { answerQuestions, button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot, visitorText } from './helpers.ts'
+import { has, hasText, locale, t } from '../support.ts'
+import { answerQuestions, button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, look, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot, visitorText } from './helpers.ts'
 
 test.skip(!has('modules/sales/PurchaseRequests.tsx'), 'visitors cannot ask to buy something')
 
@@ -99,9 +99,11 @@ test('a visitor asks for an article, and it is held and sold', async ({ page, br
   await visitor.reload()
   await expect(visitor.getByRole('heading', { name: t('sales.requests.state.sold') })).toBeVisible()
 
-  page.once('dialog', (question) => void question.accept())
+  const asked = await answerQuestions(page)
   await request.getByRole('button', { name: t(visitorText('remove')), exact: true }).click()
+  await look(page, 'question-delete-request')
   await expect(request).toHaveCount(0)
+  if (hasText('visitorRequests.removeQuestion.title')) expect(asked[0]).toContain(t('visitorRequests.removeQuestion.title'))
 })
 
 test('several things in one request, and what is sold out is declined', async ({ page, browser }) => {
@@ -140,9 +142,11 @@ test('several things in one request, and what is sold out is declined', async ({
   const requests = page.locator('section[aria-labelledby=sales-requests]')
   await expect(requests).toContainText(t('sales.requests.soldOut', { name: single }))
   await expectFitsOnPhone(page)
-  page.once('dialog', (question) => void question.accept())
+  const declined = await answerQuestions(page)
   await requests.locator('div').filter({ hasText: t('sales.requests.soldOut', { name: single }) }).getByRole('button').click()
+  await look(page, 'question-decline-rest')
   await expect(requests).not.toContainText(t('sales.requests.soldOut', { name: single }))
+  if (hasText('sales.requests.declineRestQuestion.title')) expect(declined[0]).toContain(t('sales.requests.declineRestQuestion.text', { name: single }))
   await expect(requests.getByRole('listitem').filter({ hasText: second })).toContainText(t('sales.requests.state.declined'))
 
   const request = requests.getByRole('listitem').filter({ hasText: first })
@@ -154,9 +158,11 @@ test('several things in one request, and what is sold out is declined', async ({
   await expectNoSidewaysScrolling(visitor)
   await takeScreenshot(visitor)
 
-  page.once('dialog', (question) => void question.accept())
+  const released = await answerQuestions(page)
   await request.getByRole('button', { name: `${t('sales.requests.release')}: ${name}` }).click()
+  await look(page, 'question-release-reservation')
   await expect(request).toContainText(t('sales.requests.state.released'))
+  if (hasText('sales.requests.releaseQuestion.title')) expect(released[0]).toContain(t('sales.requests.releaseQuestion.text', { name }))
 })
 
 test('a visitor withdraws a request', async ({ page, browser }) => {

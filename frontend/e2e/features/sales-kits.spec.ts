@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { has, locale, t } from '../support.ts'
-import { button, createKit, expectFitsOnPhone, offerKit, showSales } from './helpers.ts'
+import { has, hasText, locale, t } from '../support.ts'
+import { answerQuestions, button, createKit, expectAsked, expectFitsOnPhone, look, offerKit, showSales } from './helpers.ts'
 
 test.skip(!has('modules/sales/KitOffers.tsx'), 'kits cannot be sold')
 
@@ -32,9 +32,11 @@ test('sell a kit as a whole and undo it', async ({ page }) => {
   await card.getByRole('link', { name, exact: true }).click()
   await expect(kit).toBeVisible()
   await showSales(page, 'sold')
-  page.once('dialog', (question) => void question.accept())
+  const asked = await answerQuestions(page)
   await sale.getByRole('button', { name: t('sales.undoTitle', { name }), exact: true }).click()
+  await look(page, 'question-undo-kit-sale')
   await expect(sale).toHaveCount(0)
+  if (hasText('sales.undoQuestion.title')) expect(asked[0]).toContain(t('sales.kits.undoQuestion.text', { name }))
   await showSales(page, 'kits')
   await expect(kit).toContainText(t('sales.kits.countForSale_other', { count: 2 }))
 })
@@ -76,13 +78,28 @@ test('an article that is only sold with its kit', async ({ page }) => {
   await expect(offer).toContainText(t('sales.kits.heldInKits_other', { count: 2 }))
   await expectFitsOnPhone(page)
 
-  // Taking it off sale is refused while a kit is held.
+  // Taking it off sale is refused while a kit is held. Older checkouts ask before they find out.
   await showSales(page, 'kits')
-  page.once('dialog', (question) => void question.accept())
-  await kit.getByRole('button', { name: `${t('sales.kits.withdraw')}: ${name}` }).click()
+  const withdraw = kit.getByRole('button', { name: `${t('sales.kits.withdraw')}: ${name}` })
+  if (!hasText('sales.kits.withdrawQuestion.title')) await answerQuestions(page)
+  await withdraw.click()
   await expect(page.getByRole('alert')).toHaveText(t('sales.errors.sales_offer_has_holds'))
   await kit.getByRole('button', { name: t('sales.holdSold'), exact: true }).click()
   await dialog.locator('button[type=submit]').click()
   await expect(kit).not.toContainText('For Robin')
   await expect(kit).toContainText(t('sales.kits.countForSale_one', { count: 1 }))
+
+  // Now it asks, and the kit stays for sale unless the answer is yes.
+  const refused = await answerQuestions(page, { accept: false })
+  await withdraw.click()
+  await look(page, 'question-kit-off-sale')
+  await expectAsked(page, refused)
+  await expect(withdraw).toBeVisible()
+  const asked = await answerQuestions(page)
+  await withdraw.click()
+  await expect(withdraw).toHaveCount(0)
+  if (hasText('sales.kits.withdrawQuestion.title')) {
+    expect(asked[0]).toContain(t('sales.kits.withdrawQuestion.title'))
+    expect(asked[0]).toContain(t('sales.kits.withdrawQuestion.text', { name }))
+  }
 })
