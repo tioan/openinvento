@@ -37,7 +37,7 @@ export default function DangerSection({ collection, busy, run, onDeleted }: Dang
       <div className="flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-3 lg:flex-nowrap">
           <TriangleAlert className="size-5 shrink-0 text-destructive" />
-          <h2 className="font-semibold text-destructive">{t("collections.danger.title")}</h2>
+          <h2 className="shrink-0 font-semibold text-destructive">{t("collections.danger.title")}</h2>
           <p className="min-w-0 wrap-anywhere text-muted-foreground">{t("collections.danger.text")}</p>
         </div>
         <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove()}>
