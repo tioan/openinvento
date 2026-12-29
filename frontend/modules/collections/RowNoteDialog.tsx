@@ -28,6 +28,8 @@ export default function RowNoteDialog({ name, row, canPublish, save, onSaved, on
   const [error, setError] = useState("")
   // Without the role to publish, an own note can only take the general one away: a text would be something new.
   const ownLocked = !canPublish && !own && row.public_note !== ""
+  // Nothing to save: nothing was changed yet, or the role lets the member change nothing here.
+  const unchanged = own === row.own_note && (!canPublish || text.trim() === row.public_note)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -59,7 +61,7 @@ export default function RowNoteDialog({ name, row, canPublish, save, onSaved, on
           {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={onClose}>{t("collections.cancel")}</Button>
-            <Button type="submit" disabled={saving}>{t(saving ? "saving" : "collections.save")}</Button>
+            <Button type="submit" disabled={saving || unchanged}>{t(saving ? "saving" : "collections.save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
