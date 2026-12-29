@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasText, t } from '../support.ts'
-import { addPhotos, button, createCollection, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, listText, openAsVisitor, picture, publish, takeScreenshot } from './helpers.ts'
+import { addPhotos, button, createCollection, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, listText, openAsVisitor, openCollectionSettings, picture, publish, takeScreenshot } from './helpers.ts'
 
 test.skip(!hasText('collections.filters.hint'), 'public collections have no filters')
 
@@ -72,6 +72,7 @@ test('visitors filter and search a public collection', async ({ page, browser })
   created.push(`/api/entries/${uuidOf(clamp)}/`, `/api/entries/${uuidOf(saw)}/`, `/api/loans/kits/${kitId}/`)
   await page.reload()
   const link = await publish(page)
+  await openCollectionSettings(page)
   const requests = page.locator('[id^=collection-requests-]').first()
   await requests.click()
   await expect(requests).toBeChecked()

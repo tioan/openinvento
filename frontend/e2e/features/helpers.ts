@@ -101,13 +101,44 @@ export function listText(key: string) {
   return key.startsWith('found') || key === 'showMore' ? `sales.${key}` : `sales.filters.${key}`
 }
 
-/** Switch the public view on and return its address. */
+/** Whether a collection has its settings on a page of their own. Older checkouts have them at the end of its page. */
+const collectionSettingsPage = has('modules/collections/CollectionSettingsPage.tsx')
+
+/** The address of the settings of a collection, from the address of its page. */
+export const collectionSettings = (address: string) => collectionSettingsPage ? `${address}/settings` : address
+
+/** From the page of a collection to its settings: the public view, requests, filters and the owner. */
+export async function openCollectionSettings(page: Page) {
+  if (!collectionSettingsPage) return
+  await page.getByRole('main').getByRole('link', { name: t('collections.toSettings'), exact: true }).click()
+  await expect(page.getByRole('heading', { name: t('collections.settings.title'), level: 1 })).toBeVisible()
+}
+
+/** And back to the page of the collection. */
+export async function leaveCollectionSettings(page: Page) {
+  if (!collectionSettingsPage) return
+  await page.getByRole('main').getByRole('link', { name: t('collections.settings.back'), exact: true }).click()
+  await expect(page.getByRole('main').getByRole('link', { name: t('collections.toSettings'), exact: true })).toBeVisible()
+}
+
+/** Switch the public view of the collection whose page is open on and return its address. */
 export async function publish(page: Page): Promise<string> {
+  await openCollectionSettings(page)
   await page.locator('[id^=collection-public-]').first().click()
   await page.getByRole('dialog').getByRole('button', { name: t('collections.public.confirm'), exact: true }).click()
   const link = publicLinkField(page)
   await expect(link).toBeVisible()
-  return link.inputValue()
+  const address = await link.inputValue()
+  await leaveCollectionSettings(page)
+  return address
+}
+
+/** Let visitors ask for entries of the public collection whose page is open. */
+export async function allowRequests(page: Page) {
+  await openCollectionSettings(page)
+  await page.locator('[id^=collection-requests-]').first().click()
+  await expect(page.locator('[id^=collection-requests-][id$=-members]')).toBeVisible()
+  await leaveCollectionSettings(page)
 }
 
 /** The input of a default field on the page of an article, by its key. Its name has the ID of the field. */

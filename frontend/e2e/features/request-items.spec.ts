@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { day, has, t } from '../support.ts'
 import { call } from './api.ts'
-import { button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, look, openAsVisitor, pickEntry, publish } from './helpers.ts'
+import { allowRequests, button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, look, openAsVisitor, pickEntry, publish } from './helpers.ts'
 
 test.skip(!has('modules/collections/request-items.ts'), 'no loan requests for several items')
 
@@ -20,8 +20,7 @@ test('a visitor asks for several items, and a part of them is accepted', async (
   test.slow()
   await createCollection(page, 'Workshop', items)
   const link = await publish(page)
-  await page.locator('[id^=collection-requests-]').first().click()
-  await expect(page.locator('[id^=collection-requests-][id$=-members]')).toBeVisible()
+  await allowRequests(page)
 
   const visitor = await openAsVisitor(browser, link)
   await visitor.getByRole('button', { name: t('collections.requests.askFor', { name: 'Stapler' }) }).click()

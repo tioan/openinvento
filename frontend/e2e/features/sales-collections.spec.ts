@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createArticle, createCollection, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, publish, salesSettings, takeScreenshot } from './helpers.ts'
+import { button, createArticle, createCollection, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, openCollectionSettings, publicLinkField, publish, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('modules/sales/CollectionFilter.tsx'), 'the sales page has no filter by collection')
 
@@ -111,6 +111,7 @@ test('a public collection shows prices, and interest goes on at the sales page',
   const interested = visitor.getByRole('link', { name: t('sales.requests.interestedIn', { name: clamp }), exact: true })
   await expect(interested).toHaveCount(0)
 
+  await openCollectionSettings(page)
   await page.getByRole('switch', { name: t('collections.offers.show') }).click()
   await expect(page.getByRole('switch', { name: t('collections.offers.show') })).toBeChecked()
   await expectFitsOnPhone(page)

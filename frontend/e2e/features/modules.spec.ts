@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { has, hasText, incompatibleModule, t } from '../support.ts'
 import { call, selectedInventory } from './api.ts'
-import { expectFitsOnBoth } from './helpers.ts'
+import { expectFitsOnBoth, openCollectionSettings } from './helpers.ts'
 
 test('a module that does not fit says why and can not be enabled', async ({ page }) => {
   test.skip(!hasText('settings.admin.modules.problems.needs_newer_core'), 'modules have no contract')
@@ -34,6 +34,7 @@ test('new collections are public in an inventory that wants that', async ({ page
     await page.locator('main form input').fill('Open to everybody')
     await page.locator('main form button[type=submit]').click()
     await expect(page.getByRole('heading', { name: 'Open to everybody', level: 1 })).toBeVisible()
+    await openCollectionSettings(page)
     await expect(page.locator('[id^=collection-public-]').first()).toBeChecked()
   } finally {
     await call(page, 'PATCH', `/api/modules/collections/settings/${uuid}/`, { public_default: false })

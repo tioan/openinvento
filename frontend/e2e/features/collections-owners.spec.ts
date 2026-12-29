@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createCollection, expectFitsOnPhone, publish } from './helpers.ts'
+import { button, collectionSettings, createCollection, expectFitsOnPhone, publish } from './helpers.ts'
 
 test.skip(!has('modules/collections/CollectionOwnersPage.tsx'), 'no page to assign owners')
 
@@ -30,7 +30,7 @@ test('an administrator assigns a new owner', async ({ page }) => {
   await expect(row).toContainText(t('collections.ownedBy', { name: 'Robin New' }))
   await expect(row).not.toContainText(t('collections.public.badge'))
 
-  await page.goto(address)
+  await page.goto(collectionSettings(address))
   await expect(page.getByText(t('collections.ownedBy', { name: 'Robin New' }))).toBeVisible()
   await expect(button(page, 'collections.delete')).toHaveCount(0)
 })

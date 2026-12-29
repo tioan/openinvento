@@ -17,7 +17,7 @@ test('a collection shows the kits of the ones below it', async ({ page, browser 
 
   await createCollection(page, 'Kits above', [])
   const above = page.url()
-  await publish(page)
+  const link = await publish(page)
   await page.goto(below)
   await page.getByRole('button', { name: t('collections.edit'), exact: true }).click()
   await page.locator('select[name=parent]').selectOption({ label: 'Kits above' })
@@ -30,7 +30,6 @@ test('a collection shows the kits of the ones below it', async ({ page, browser 
   await expect(kit.getByRole('button')).toHaveCount(0)
   await expectFitsOnPhone(page)
 
-  const link = await page.locator('input[readonly]').first().inputValue()
   const visitor = await openAsVisitor(browser, link)
   await expect(visitor.getByText('Nested kit').first()).toBeVisible()
   await expect(visitor.getByText(clamp).first()).toBeVisible()

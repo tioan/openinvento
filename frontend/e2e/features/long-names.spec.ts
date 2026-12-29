@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createCollection, expectNoSidewaysScrolling, openAsVisitor, pickEntry, publish } from './helpers.ts'
+import { allowRequests, button, createCollection, expectNoSidewaysScrolling, openAsVisitor, pickEntry, publish } from './helpers.ts'
 
 const longName = 'Adjustable-telescopic-ladder-with-safety-lock and a storage bag for the wall holder'
 
@@ -56,8 +56,7 @@ test('collections and their public page fit on a phone with a long name', async 
   if (has('modules/collections/LoanRequestDialog.tsx')) {
     await page.goto(new URL(page.url()).pathname.replace(/\/collections$/, '/collections'))
     await page.getByText(`Collection ${longName}`).first().click()
-    await page.locator('[id^=collection-requests-]').first().click()
-    await expect(page.locator('[id^=collection-requests-][id$=-members]')).toBeVisible()
+    await allowRequests(page)
     await visitor.reload()
     await visitor.getByRole('button', { name: t('collections.requests.askFor', { name }) }).click()
     await expect(visitor.getByRole('dialog')).toBeVisible()

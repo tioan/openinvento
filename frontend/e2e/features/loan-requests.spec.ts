@@ -1,14 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { day, has, t } from '../support.ts'
-import { button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, openAsVisitor, publish, visitorText } from './helpers.ts'
+import { allowRequests, button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, openAsVisitor, publish, visitorText } from './helpers.ts'
 
 test.skip(!has('modules/collections/LoanRequestDialog.tsx'), 'no loan requests by visitors')
 
 test('a visitor asks to borrow something and finds the answer again', async ({ page, browser }) => {
   await createCollection(page, 'Things to borrow', ['Cordless drill'])
   const link = await publish(page)
-  await page.locator('[id^=collection-requests-]').first().click()
-  await expect(page.locator('[id^=collection-requests-][id$=-members]')).toBeVisible()
+  await allowRequests(page)
 
   const visitor = await openAsVisitor(browser, link)
   await visitor.getByRole('button', { name: t('collections.requests.askFor', { name: 'Cordless drill' }) }).click()
