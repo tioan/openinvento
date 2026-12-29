@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next"
 import { XIcon } from "lucide-react"
 
+import { NoteText } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { Article, Box } from "@/utils/api/inventory"
 
-import { quantityName, type ItemLine, type Kit } from "./api"
+import { quantityName, type ItemLine, type Kit, type LendingNotes } from "./api"
 import LoanItemSelector from "./LoanItemSelector"
 
 type ItemLinesProps = {
@@ -14,17 +15,20 @@ type ItemLinesProps = {
   boxes: Box[]
   // Missing where kits can't be chosen.
   kits?: Kit[]
+  // What to know about borrowing an entry, by its uuid. Missing where nothing is lent out.
+  notes?: Map<string, LendingNotes>
   // The most lines there can be.
   limit?: number
   onChange: (lines: ItemLine[]) => void
 }
 
 /** The chosen items and kits with their quantities, and the field to add another one. */
-export default function ItemLines({ lines, articles, boxes, kits, limit = Infinity, onChange }: ItemLinesProps) {
+export default function ItemLines({ lines, articles, boxes, kits, notes, limit = Infinity, onChange }: ItemLinesProps) {
   const { t, i18n } = useTranslation()
   const isFree = (entry: { uuid: string }) => !lines.some((line) => line.entry === entry.uuid)
   const isFreeKit = (kit: Kit) => kit.items.length > 0 && !lines.some((line) => line.entry_type === "kit" && line.entry === String(kit.id))
-  const contentsOf = (id: string) => kits?.find((kit) => String(kit.id) === id)?.items ?? []
+  const kitOf = (id: string) => kits?.find((kit) => String(kit.id) === id)
+  const notesOf = (line: ItemLine) => notes && (line.entry_type === "kit" ? kitOf(line.entry) : notes.get(line.entry))
 
   function add(value: string) {
     const [type, id] = value.split(":")
@@ -40,10 +44,12 @@ export default function ItemLines({ lines, articles, boxes, kits, limit = Infini
         <ul className="divide-y rounded-lg border">
           {lines.map((line) => (
             <li key={line.entry} className="flex min-h-11 items-center gap-2 py-1 pr-1 pl-3">
-              <span className="min-w-0 flex-1 break-words">
+              <div className="min-w-0 flex-1 break-words">
                 {line.entry_name}
-                {line.entry_type === "kit" && <span className="block text-muted-foreground">{new Intl.ListFormat(i18n.language).format(contentsOf(line.entry).map(quantityName))}</span>}
-              </span>
+                {line.entry_type === "kit" && <span className="block text-muted-foreground">{new Intl.ListFormat(i18n.language).format((kitOf(line.entry)?.items ?? []).map(quantityName))}</span>}
+                <NoteText kind="visitors" className="text-muted-foreground" text={notesOf(line)?.public_note ?? ""} />
+                <NoteText kind="internal" className="text-muted-foreground" text={notesOf(line)?.internal_note ?? ""} />
+              </div>
               {line.entry_type === "article" && (
                 <Input
                   type="number"

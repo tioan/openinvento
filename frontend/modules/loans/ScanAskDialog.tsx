@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
+import { NoteText } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -8,17 +9,20 @@ import { Textarea } from "@/components/ui/textarea"
 import type { ScanActionResult } from "@/slots/slot-manager"
 import type { CodeLookupMatch } from "@/utils/api/inventory"
 
+import type { LendingNotes } from "./api"
 import { today } from "./dates"
 import { useEntryLoans } from "./use-entry-loans"
 
 type ScanAskDialogProps = {
   entry: CodeLookupMatch
+  // What to know about borrowing it.
+  notes: LendingNotes
   onDone: (result: ScanActionResult) => void
   onClose: () => void
 }
 
 /** Asks whoever decides for a scanned entry. For several things at once, there is the loans page. */
-export default function ScanAskDialog({ entry, onDone, onClose }: ScanAskDialogProps) {
+export default function ScanAskDialog({ entry, notes, onDone, onClose }: ScanAskDialogProps) {
   const { t } = useTranslation()
   const { ask, errorMessage } = useEntryLoans(entry)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -50,6 +54,8 @@ export default function ScanAskDialog({ entry, onDone, onClose }: ScanAskDialogP
           <DialogDescription className="wrap-anywhere">{entry.name}</DialogDescription>
         </DialogHeader>
         {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 wrap-anywhere text-destructive">{error}</p>}
+        <NoteText kind="visitors" text={notes.public_note} />
+        <NoteText kind="internal" text={notes.internal_note} />
         <form className="grid gap-4" onSubmit={(event) => void handleSubmit(event)}>
           <p className="text-muted-foreground">{t("loans.requests.formHint")}</p>
           {entry.type === "article" && (

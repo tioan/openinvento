@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from "react"
 import { HandCoinsIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { NoteText } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -69,6 +70,8 @@ export default function ScanLendDialog({ entry, state, series, onlyPickUp = fals
           </DialogDescription>
         </DialogHeader>
         {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 wrap-anywhere text-destructive">{error}</p>}
+        <NoteText kind="visitors" text={state.notes.public_note} />
+        <NoteText kind="internal" text={state.notes.internal_note} />
         {reserved.map((reservation) => (
           <Button key={reservation.id} type="button" className="h-auto min-h-11 py-2 whitespace-normal" disabled={busy} onClick={() => void run(() => pickUp(reservation), "loans.errors.lend")}>
             <HandCoinsIcon />
