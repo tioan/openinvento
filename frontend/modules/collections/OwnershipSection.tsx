@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { Link } from "react-router"
+import { UserRoundCogIcon } from "lucide-react"
 
 import { Avatar } from "@/components/avatar"
 import TakeOverButton from "@/components/public-link/TakeOverButton"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+import { getCurrentSession } from "@/utils/api/auth"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
 import { collectionsApi, type CollectionDetail, type EditMode } from "./api"
@@ -17,7 +21,7 @@ type OwnershipSectionProps = {
   run: RunCollectionAction
 }
 
-/** Who owns a collection and who may edit it. The owner passes it on here. */
+/** Who owns a collection and who may edit it. The owner passes it on here; administrators of the instance find the owners page. */
 export default function OwnershipSection({ collection, busy, run }: OwnershipSectionProps) {
   const { t } = useTranslation()
   const [members, setMembers] = useState<InventoryUser[]>([])
@@ -26,6 +30,16 @@ export default function OwnershipSection({ collection, busy, run }: OwnershipSec
   const inventory = collection.inventory
   const ownerUuid = collection.owner?.uuid
   const ownerName = collection.owner ? (collection.owner.name || collection.owner.username) : null
+
+  // Administrators of the instance give any collection a new owner, on a page for all inventories.
+  const [isAdmin, setIsAdmin] = useState(false)
+  useEffect(() => {
+    let active = true
+    getCurrentSession()
+      .then((session) => { if (active) setIsAdmin(Boolean(session.user?.is_superuser)) })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (!isOwner) return
@@ -88,6 +102,9 @@ export default function OwnershipSection({ collection, busy, run }: OwnershipSec
             </div>
           </div>
         </>
+      )}
+      {isAdmin && (
+        <Link to="/app/collections/owners" className={cn(buttonVariants({ variant: "outline" }), "justify-self-start")}><UserRoundCogIcon />{t("collections.owners.open")}</Link>
       )}
     </section>
   )
