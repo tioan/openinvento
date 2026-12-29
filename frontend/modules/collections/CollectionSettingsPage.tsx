@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 
@@ -25,6 +25,12 @@ function CollectionSettings({ uuid }: { uuid: string }) {
   const [collections, setCollections] = useState<Collection[]>([])
   const [collectionsError, setCollectionsError] = useState<unknown>(null)
   const inventory = collection?.inventory
+  // A deletion that ends after leaving this page must not navigate away from the next one.
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
   useEffect(() => {
     if (!inventory) return
@@ -48,7 +54,7 @@ function CollectionSettings({ uuid }: { uuid: string }) {
         {error && <p className={alertClass} role="alert">{error}</p>}
         {collectionsError !== null && <p className={alertClass} role="alert">{collectionErrorMessage(collectionsError, t, "collections.errors.load")}</p>}
         <PublicViewSection collection={collection} collections={collections} busy={busy} run={run} />
-        <OwnershipSection collection={collection} busy={busy} run={run} reload={reload} onDeleted={() => navigate("/app/collections")} />
+        <OwnershipSection collection={collection} busy={busy} run={run} reload={reload} onDeleted={() => { if (mounted.current) navigate("/app/collections") }} />
       </div>
     </BaseScreen>
   )
