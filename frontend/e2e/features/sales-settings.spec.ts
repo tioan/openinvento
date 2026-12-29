@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, t } from '../support.ts'
+import { has, hasText, t } from '../support.ts'
 import { button, createArticle, createKit, expectFitsOnBoth, offerKit, publicLinkField, salesSettings, showSales } from './helpers.ts'
 
 test.skip(!has('modules/sales/SalesSettingsPage.tsx'), 'the sales settings are on the sales page')
@@ -73,6 +73,15 @@ test('the settings are at the top of the sales page, however long the list of of
   await expect(page.getByRole('link', { name: t('publicLink.open') })).toHaveAttribute('href', link)
   await button(page, 'publicLink.copy').click()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
+
+  // As without https: the browser refuses. The link comes in a field, selected, and the page stays.
+  if (hasText('publicLink.copyFailed')) {
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')) })
+    await button(page, 'publicLink.copy').click()
+    await expect(page.getByRole('alert').filter({ hasText: t('publicLink.copyFailed') })).toBeVisible()
+    await expect.poll(() => publicLinkField(page).evaluate((input: HTMLInputElement) => input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0))).toBe(link)
+    expect(new URL(page.url()).pathname).toBe('/app/sales')
+  }
   await expectFitsOnBoth(page)
 
   // Also in the inventory settings, like the settings of other modules.
