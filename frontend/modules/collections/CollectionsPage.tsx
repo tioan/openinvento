@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
-import { GlobeIcon, LibraryBigIcon, PlusIcon, UserRoundCogIcon } from "lucide-react"
+import { GlobeIcon, LibraryBigIcon, PlusIcon, SettingsIcon, UserRoundCogIcon } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import BaseScreen from "@/layouts/BaseScreen"
+import { cn } from "@/lib/utils"
 import { getCurrentSession } from "@/utils/api/auth"
 
 import { collectionErrorMessage, collectionsApi, type Collection } from "./api"
 import { inTreeOrder } from "./tree"
 import { useCan } from "@/hooks/use-can"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
+
+/** The page that the inventory settings add for the settings from module.json. Only Admins can open it. */
+const MODULE_SETTINGS_PATH = "/app/inventory-settings/module-collections"
 
 /** The collections of the selected inventory, with a form to create one. */
 export default function CollectionsPage() {
@@ -25,6 +29,7 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const canEdit = useCan("edit", inventory)
+  const isInventoryAdmin = useCan("admin", inventory)
   const [collections, setCollections] = useState<Collection[]>([])
   const [loading, setLoading] = useState(Boolean(inventory))
   // Translated when shown, so a language change doesn't load the list again.
@@ -84,8 +89,11 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
     <BaseScreen
       title={t("modules.collections.name")}
       description={t("collections.pageDescription")}
-      actions={isAdmin ? (
-        <Button variant="outline" nativeButton={false} render={<Link to="/app/collections/owners" />}><UserRoundCogIcon />{t("collections.owners.open")}</Button>
+      actions={isInventoryAdmin || isAdmin ? (
+        <div className="flex flex-wrap gap-2">
+          {isInventoryAdmin && <Link to={MODULE_SETTINGS_PATH} className={cn(buttonVariants({ variant: "outline" }))}><SettingsIcon />{t("collections.toSettings")}</Link>}
+          {isAdmin && <Button variant="outline" nativeButton={false} render={<Link to="/app/collections/owners" />}><UserRoundCogIcon />{t("collections.owners.open")}</Button>}
+        </div>
       ) : undefined}
     >
       <div className="flex w-full flex-col gap-8">
