@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import { locale, t } from '../support.ts'
+import { hasText, locale, t } from '../support.ts'
 import { button, expectFitsOnPhone } from './helpers.ts'
 
 export const money = (amount: number) => new Intl.NumberFormat(locale.slice(0, 2), { style: 'currency', currency: 'EUR' }).format(amount)
@@ -10,6 +10,16 @@ export const field = (part: Locator, key: string, values?: Record<string, string
   part.getByLabel(new RegExp(`^\\s*${t(key, values).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)).first()
 export const price = (part: Locator) => field(part, 'purchases.line.price', { currency: 'EUR' })
 export const total = (amount: number) => t('purchases.total', { total: money(amount) })
+
+export type PurchasesView = 'list' | 'value' | 'disposals' | 'report' | 'export' | 'changes'
+// Older checkouts open the views with links below the header.
+const viewLinks = { value: 'purchases.value.toOverview', disposals: 'purchases.disposals.title', report: 'purchases.report.title', export: 'purchases.export.title', changes: 'purchases.changes.title' }
+/** Whether the views of the purchases page are buttons that stay on the page. */
+export const hasViewButtons = hasText('purchases.views.label')
+/** What opens another view of the purchases page. */
+export const purchasesView = (page: Page, view: PurchasesView) => hasViewButtons
+  ? page.getByRole('group', { name: t('purchases.views.label'), exact: true }).getByRole('button', { name: t(`purchases.views.${view}`), exact: true })
+  : page.getByRole('link', { name: t(view === 'list' ? 'purchases.backToList' : viewLinks[view]), exact: true })
 
 /** Choose an article or a place in one line of the form. */
 export async function pick(page: Page, part: Locator, key: string, name: string) {

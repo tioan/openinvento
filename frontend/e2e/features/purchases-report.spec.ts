@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { day, has, locale, t } from '../support.ts'
 import { call, selectedInventory } from './api.ts'
 import { button, createArticle, expectFitsOnPhone } from './helpers.ts'
-import { card, field, line, money, openPurchases, pick, price } from './purchases.ts'
+import { card, field, line, money, openPurchases, pick, price, purchasesView } from './purchases.ts'
 
 test.skip(!has('modules/purchases/ReportForm.tsx'), 'purchases have no insurance report')
 test.describe.configure({ mode: 'serial' })
@@ -51,7 +51,7 @@ test('the report has the articles with their purchase and value', async ({ page 
   await page.goto('/app/purchases')
   await expect(button(page, 'purchases.record')).toBeVisible()
   await expectFitsOnPhone(page)
-  await page.getByRole('link', { name: t('purchases.report.title'), exact: true }).click()
+  await purchasesView(page, 'report').click()
   await expect(page.getByRole('heading', { name: t('purchases.report.title'), level: 2 })).toBeVisible()
   await expectFitsOnPhone(page)
 
