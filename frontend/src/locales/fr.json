@@ -687,6 +687,7 @@
       "cancel": "Erreur lors de l’annulation de la réservation.",
       "returnNote": "Tout n'a pas pu être enregistré. Veuillez réessayer.",
       "settings": "Erreur lors de l’enregistrement du paramètre.",
+      "settingsLoad": "Erreur lors du chargement des paramètres.",
       "codes": {
         "entry_not_available": "Cet élément est prêté ou réservé pendant cette période.",
         "entry_not_available_quantity": "Seulement {{available}} disponibles pendant cette période.",
@@ -759,6 +760,7 @@
     },
     "saving": "Enregistrement…",
     "title": "Prêts",
+    "toSettings": "Réglages",
     "unknownItem": "Élément de l’inventaire",
     "newReservation": "Réserver un élément",
     "mode": {
@@ -779,6 +781,10 @@
       "bySomeone": "réservé par un autre membre"
     },
     "settings": {
+      "menuDescription": "Règles pour les prêts et les demandes, rappels, listes de contrôle",
+      "rules": "Règles",
+      "link": "Réglages des prêts",
+      "toChecklists": "Modifier les listes de contrôle",
       "askOnReturn": "Demander à chaque retour",
       "askOnReturnHint": "À chaque retour, une fenêtre demande une note et des photos. Sinon, un seul geste suffit et « Avec note » ouvre la fenêtre.",
       "reminderDays_one": "{{count}} jour avant",
@@ -827,6 +833,7 @@
       }
     },
     "feed": {
+      "open": "S’abonner",
       "title": "S’abonner dans votre application de calendrier",
       "description": "Un lien secret affiche les prêts et réservations de cet inventaire dans votre application de calendrier, sans noms ni notes. Toute personne disposant du lien peut les voir.",
       "create": "Créer un lien",
@@ -855,6 +862,8 @@
       "addItem": "Ajouter un autre élément"
     },
     "checklists": {
+      "switchedOn": "Activées.",
+      "switchedOff": "Désactivées : ces listes ne sont pas affichées pour le moment.",
       "title": "Listes de contrôle",
       "description": "Ce qu’il faut faire au moment d’un prêt ou d’un retour, comme donner une courte explication ou vérifier le fonctionnement.",
       "new": "Nouvelle liste",

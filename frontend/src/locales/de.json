@@ -1226,6 +1226,8 @@
       "week": "Woche"
     },
     "checklists": {
+      "switchedOn": "Eingeschaltet.",
+      "switchedOff": "Ausgeschaltet: Diese Checklisten erscheinen zurzeit nicht.",
       "addGeneral": "Allgemeinere Checkliste mitverwenden",
       "addGeneralHint": "Ihre Punkte stehen vorn. Sonst gilt nur diese Checkliste.",
       "addItem": "Punkt hinzufügen",
@@ -1353,6 +1355,7 @@
       "return": "Fehler beim Markieren der Rückgabe.",
       "returnNote": "Es konnte nicht alles gespeichert werden. Bitte versuche es noch einmal.",
       "settings": "Fehler beim Speichern der Einstellung.",
+      "settingsLoad": "Fehler beim Laden der Einstellungen.",
       "ask": "Fehler beim Senden der Anfrage.",
       "decide": "Fehler beim Beantworten der Anfrage.",
       "loadRequests": "Fehler beim Laden der Anfragen.",
@@ -1360,6 +1363,7 @@
       "notesSave": "Fehler beim Speichern der Notizen."
     },
     "feed": {
+      "open": "Abonnieren",
       "active": "Dein Link ist seit {{date}} aktiv. Er wurde nur beim Erstellen angezeigt.",
       "create": "Link erstellen",
       "description": "Ein geheimer Link zeigt die Ausleihen und Reservierungen dieses Inventars in deiner Kalender-App, ohne Namen und Notizen. Wer den Link hat, kann sie sehen.",
@@ -1467,6 +1471,10 @@
       "select": "{{name}} auswählen"
     },
     "settings": {
+      "menuDescription": "Regeln für Ausleihen und Anfragen, Erinnerungen, Checklisten",
+      "rules": "Regeln",
+      "link": "Einstellungen der Ausleihen",
+      "toChecklists": "Checklisten bearbeiten",
       "askOnReturn": "Bei jeder Rückgabe nachfragen",
       "askOnReturnHint": "Bei jeder Rückgabe fragt ein Dialog nach einer Notiz und Fotos. Sonst genügt ein Tipp, und „Mit Notiz“ öffnet den Dialog.",
       "reminderDays_one": "{{count}} Tag vorher",
@@ -1486,6 +1494,7 @@
       "onlyEditorsHandOutHint": "Sonst kann das Mitglied es nach der Zusage ab dem ersten Tag auch selbst ausleihen."
     },
     "title": "Ausleihen",
+    "toSettings": "Einstellungen",
     "unknownItem": "Inventarobjekt",
     "scan": {
       "lend": "Verleihen",
