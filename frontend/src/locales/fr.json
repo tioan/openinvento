@@ -3490,6 +3490,10 @@
       "text": "Ces pièces ne sont plus mises de côté. D’autres pourront de nouveau les acheter ou les emprunter.",
       "title": "Libérer les pièces ?"
     },
+    "withdrawQuestion": {
+      "text": "Cet article n’est plus proposé. Son prix et le texte pour les acheteurs sont supprimés.",
+      "title": "Retirer de la vente ?"
+    },
     "tooManyHeld": "{{held}} pièces sont mises de côté, mais seulement {{count}} sont en vente.",
     "errors": {
       "load": "Impossible de charger les ventes.",

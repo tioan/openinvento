@@ -2786,6 +2786,10 @@
       "text": "Diese Stücke sind dann nicht mehr zurückgelegt. Andere können sie wieder kaufen oder leihen.",
       "title": "Stücke freigeben?"
     },
+    "withdrawQuestion": {
+      "text": "Dieser Artikel wird nicht mehr angeboten. Sein Preis und der Text für Käufer werden gelöscht.",
+      "title": "Nicht mehr verkaufen?"
+    },
     "requestedHold": "von einem Käufer angefragt",
     "requestedHoldHint": "Du findest das bei den Anfragen auf der Seite „Verkauf“.",
     "requests": {

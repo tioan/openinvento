@@ -3490,6 +3490,10 @@
       "text": "Estas unidades dejan de estar apartadas. Otras personas podrán comprarlas o tomarlas prestadas de nuevo.",
       "title": "¿Liberar las unidades?"
     },
+    "withdrawQuestion": {
+      "text": "Este artículo deja de ofrecerse. Se eliminan su precio y el texto para compradores.",
+      "title": "¿Retirar de la venta?"
+    },
     "tooManyHeld": "Hay {{held}} unidades apartadas, pero solo {{count}} en venta.",
     "errors": {
       "load": "No se pudieron cargar las ventas.",

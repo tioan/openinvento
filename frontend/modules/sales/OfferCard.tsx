@@ -113,11 +113,23 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
     } else if (!current.offer || current.offer.ended_at) {
       setDraft(null)
     } else {
-      void run(async () => {
-        await salesApi.withdraw(entryUuid)
-        show({ ...current, offer: null })
-      }, "sales.errors.save")
+      void withdraw(current)
     }
+  }
+
+  /** Takes the article off sale, which deletes its offer. */
+  async function withdraw(shown: EntrySales) {
+    // With held pieces the server refuses, and says so.
+    if (!shown.offer?.holds.length && !await askConfirm({
+      title: t("sales.withdrawQuestion.title"),
+      text: t("sales.withdrawQuestion.text"),
+      action: t("sales.kits.withdraw"),
+      destructive: true,
+    })) return
+    void run(async () => {
+      await salesApi.withdraw(entryUuid)
+      show({ ...shown, offer: null })
+    }, "sales.errors.save")
   }
 
   function save(event: FormEvent<HTMLFormElement>) {

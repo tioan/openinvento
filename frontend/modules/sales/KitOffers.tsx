@@ -64,7 +64,8 @@ export default function KitOffers({ inventory, kits, views, currency, busy, canO
   }
 
   async function withdraw(kit: ListedKit) {
-    if (!await askConfirm({
+    // With a held kit the server refuses, and says so.
+    if (!kit.offer?.holds.length && !await askConfirm({
       title: t("sales.kits.withdrawQuestion.title"),
       text: t("sales.kits.withdrawQuestion.text", { name: kit.name }),
       action: t("sales.kits.withdraw"),

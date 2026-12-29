@@ -2786,6 +2786,10 @@
       "text": "These pieces are no longer held. Others can buy or borrow them again.",
       "title": "Release pieces?"
     },
+    "withdrawQuestion": {
+      "text": "This article is no longer offered. Its price and the text for buyers are deleted.",
+      "title": "Take off sale?"
+    },
     "requestedHold": "requested by a buyer",
     "requestedHoldHint": "You find it under the requests on the Sales page.",
     "requests": {
