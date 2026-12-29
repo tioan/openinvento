@@ -75,7 +75,12 @@ function NoteLines({ text, clamp, className, children }: NoteLinesProps) {
         // Rows that open or select something on a click must not get this one.
         <Button
           type="button" variant="link" className="h-auto p-0 text-[length:inherit]" aria-expanded={open} aria-controls={id}
-          onClick={(event) => { event.stopPropagation(); setOpen(!open) }}
+          onClick={(event) => {
+            event.stopPropagation()
+            setOpen(!open)
+            // A closed note is much shorter, and the page stays where it was: bring the note back into the window.
+            if (open) requestAnimationFrame(() => lines.current?.scrollIntoView({ block: "nearest" }))
+          }}
         >
           {t(open ? "notes.showLess" : "notes.showMore")}
         </Button>
