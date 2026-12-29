@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasText, t } from '../support.ts'
-import { addPhotos, button, createCollection, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, listText, openAsVisitor, openCollectionSettings, picture, publish, takeScreenshot } from './helpers.ts'
+import { addPhotos, button, createCollection, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, listText, openAsVisitor, look, openCollectionSettings, picture, publish, takeScreenshot } from './helpers.ts'
 
 test.skip(!hasText('collections.filters.hint'), 'public collections have no filters')
 
@@ -116,6 +116,7 @@ test('visitors filter and search a public collection', async ({ page, browser })
   await expect(cards).toHaveCount(3)
   await expectNoSidewaysScrolling(visitor)
   await takeScreenshot(visitor)
+  await look(visitor, 'public-collection-filters')
 
   // A request survives the filters.
   await visitor.getByRole('button', { name: t('collections.requests.askFor', { name: name('strip') }), exact: true }).click()

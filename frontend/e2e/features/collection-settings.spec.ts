@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { allowRequests, button, createCollection, expectFitsOnBoth, publicLinkField, publish } from './helpers.ts'
+import { allowRequests, button, createCollection, expectFitsOnBoth, look, publicLinkField, publish } from './helpers.ts'
 
 test.skip(!has('modules/collections/CollectionSettingsPage.tsx'), 'the settings of a collection are at the end of its page')
 
@@ -38,6 +38,7 @@ test('the settings of a collection are behind a button at the top of its page', 
   await page.getByRole('dialog').getByRole('button', { name: t('collections.public.confirm'), exact: true }).click()
   const link = await publicLinkField(page).inputValue()
   await expectFitsOnBoth(page)
+  await look(page, 'collection-settings')
 
   // The link to the public view is at the top of the page of the collection.
   await page.getByRole('main').getByRole('link', { name: t('collections.settings.back'), exact: true }).click()

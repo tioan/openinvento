@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { show, useDrawnCamera } from './camera.ts'
-import { button, expectFitsOnBoth, expectFitsOnPhone, pickEntry } from './helpers.ts'
+import { button, expectFitsOnBoth, expectFitsOnPhone, look, pickEntry } from './helpers.ts'
 import { openPurchases } from './purchases.ts'
 
 test.skip(!has('modules/stocktake/index.ts'), 'no stocktakes')
@@ -53,7 +53,10 @@ const progress = (page: Page) => page.locator('[data-progress]')
 const expectProgress = (page: Page, value: string) => expect(progress(page)).toHaveAttribute('data-progress', value)
 const line = (page: Page, entry: Entry) => page.locator(`[data-line="${entry.uuid}"]`)
 const tick = (page: Page, entry: Entry) => line(page, entry).getByRole('button', { name: t('stocktake.tick', { name: entry.name }) }).click()
-const filter = (page: Page, name: string) => page.locator(`[data-filter=${name}]`).click()
+// The filter is the shared choice of the app once that has sizes, and was a row of buttons of its own before.
+const filter = (page: Page, name: string) => (has('src/hooks/use-address-choice.ts')
+  ? page.getByRole('group', { name: t('filteredList.label') }).locator(`[data-value=${name}]`)
+  : page.locator(`[data-filter=${name}]`)).click()
 const lastScan = (page: Page) => page.locator('[data-scan]')
 const here = (page: Page) => page.locator('[data-here]')
 
@@ -69,6 +72,7 @@ test('start one for a place, and join the one that is running', async ({ page })
   await page.goto('/app/stocktake')
   await expect(page.getByText(t('stocktake.empty'))).toBeVisible()
   await expectFitsOnBoth(page)
+  await look(page, 'stocktake-start')
   await pickEntry(page, 'Check cellar › Check shelf')
   await page.locator('[name=stocktake-name]').fill('Winter')
   await button(page, 'stocktake.start.button').click()
@@ -98,6 +102,7 @@ test('tick off by hand, take it back, and everything in a box', async ({ page })
   await expectProgress(page, '1/4')
   await expect(line(page, drill)).toHaveCount(0)
   await filter(page, 'found')
+  await look(page, 'stocktake-lines')
   await tick(page, drill)
   await expectProgress(page, '0/4')
 

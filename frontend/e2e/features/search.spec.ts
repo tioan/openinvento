@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { day, has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnPhone, picture } from './helpers.ts'
+import { button, expectFitsOnPhone, look, picture } from './helpers.ts'
 
 test.skip(!hasText('search.allInventories'), 'the search has no filters')
 
@@ -156,6 +156,7 @@ test.describe('in lists', () => {
     await expect(headings).toHaveText([`Saw ${id}`, `Box ${id}`])
     await expect(listFilter(page)).toHaveText(`${t('filteredList.label')} (1)`)
     await expectFitsOnPhone(page)
+    await look(page, 'search-filters')
     await choose(page, t('search.category'), `Tools ${id} (1)`)
     await expect(headings).toHaveText([`Box ${id}`])
 
@@ -272,6 +273,7 @@ test.describe('more filters', () => {
     await page.getByLabel(t('search.more.addField')).selectOption(hasText('search.more.places.no_box') ? 'field.purchase_date' : 'purchase_date')
     await page.getByLabel(t('search.more.days')).fill('30')
     await page.getByLabel(t('search.more.days')).press('Enter')
+    await look(page, 'search-more-filters')
     await expect(results(page)).toHaveText([`Drill ${id}`])
     await expectFitsOnPhone(page)
     await expect(page).toHaveURL(/kind=article.*within=.*field\.purchase_date\.days=30/)
