@@ -76,6 +76,7 @@ export function DeleteAreaDialog({ area, onClose, onDeleted }: {
       submitDisabled={!contents}
       submitLabel={t("areas.deleteDialog.submit")}
       submittingLabel={t("areas.detail.deleting")}
+      destructive
       onClose={close}
       onSubmit={deleteArea}
     >
