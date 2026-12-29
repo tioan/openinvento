@@ -2376,6 +2376,7 @@
       "out_of_stock": "agotado entretanto"
     },
     "takeBack": "Deshacer",
+    "toSettings": "Ajustes",
     "tick": "{{name}} está",
     "unexpected": "no estaba en la lista",
     "wholeInventory": "Todo el inventario",

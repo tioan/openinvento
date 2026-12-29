@@ -2376,6 +2376,7 @@
       "out_of_stock": "épuisé entre-temps"
     },
     "takeBack": "Annuler l’action",
+    "toSettings": "Réglages",
     "tick": "{{name}} est là",
     "unexpected": "n’était pas sur la liste",
     "wholeInventory": "Tout l’inventaire",
