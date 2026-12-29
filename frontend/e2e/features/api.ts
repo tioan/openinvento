@@ -59,3 +59,13 @@ export class Fixtures {
     }
   }
 }
+
+/** Write what visitors and members should know about borrowing an entry. A note that is left out stays. */
+export const setLendingNotes = (page: Page, entry: string, notes: { public_note?: string; internal_note?: string }) =>
+  call(page, 'PUT', `/api/loans/entries/${entry}/notes/`, notes)
+
+/** Make the sales page of an inventory public and return its address, or make it private again. */
+export async function publishSales(page: Page, inventory: string, visible = true): Promise<string> {
+  const settings = await call(page, visible ? 'PUT' : 'DELETE', `/api/sales/inventories/${inventory}/public/`)
+  return visible ? new URL(`/public/sales/${settings.public_token}`, page.url()).href : ''
+}
