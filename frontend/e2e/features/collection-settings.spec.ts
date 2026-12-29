@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { has, t } from '../support.ts'
+import { has, hasText, t } from '../support.ts'
 import { allowRequests, button, createCollection, expectFitsOnBoth, publicLinkField, publish } from './helpers.ts'
 
 test.skip(!has('modules/collections/CollectionSettingsPage.tsx'), 'the settings of a collection are at the end of its page')
@@ -45,6 +45,15 @@ test('the settings of a collection are behind a button at the top of its page', 
   await expect(page.getByRole('link', { name: t('publicLink.open') })).toHaveAttribute('href', link)
   await button(page, 'publicLink.copy').click()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
+
+  // As without https: the browser refuses. The link comes in a field, selected, and the page stays.
+  if (hasText('publicLink.copyFailed')) {
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('refused')) })
+    await button(page, 'publicLink.copy').click()
+    await expect(page.getByRole('alert').filter({ hasText: t('publicLink.copyFailed') })).toBeVisible()
+    await expect.poll(() => publicLinkField(page).evaluate((input: HTMLInputElement) => input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0))).toBe(link)
+    await expect(page).toHaveURL(address)
+  }
   await expectFitsOnBoth(page)
 
   // Deleted in its settings, it is gone from the list.
