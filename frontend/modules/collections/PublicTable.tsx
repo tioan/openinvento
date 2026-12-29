@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { ArrowDownIcon, ArrowUpIcon, PackageOpenIcon, SlidersHorizontalIcon, XIcon } from "lucide-react"
 
 import type { FilterOption } from "@/components/filtered-list/filters"
+import { VisitorNote } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
@@ -17,7 +18,6 @@ import RequestButton, { type Requesting } from "./RequestButton"
 import { sharedNote } from "./grouping"
 import { kitContents, labelled } from "./request-items"
 import { COLUMNS, nextSort, sortParam, type Column, type Sort, type Status, type TableRow } from "./table"
-import VisitorNote from "./VisitorNote"
 
 export type PublicRow = TableRow & { offer: PublicOffer }
 

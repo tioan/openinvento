@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { DoorOpenIcon, ImageIcon, PackageOpenIcon } from "lucide-react"
 
 import CardPhotos from "@/components/filtered-list/CardPhotos"
+import { VisitorNote } from "@/components/notes"
 import { getPublicOfferView } from "@/slots/slot-manager"
 
 import type { PublicCollectionEntry, PublicOffer } from "./api"
@@ -9,7 +10,6 @@ import Availability from "./Availability"
 import { CountedName } from "./Pieces"
 import RequestButton, { type Requesting } from "./RequestButton"
 import { kitContents } from "./request-items"
-import VisitorNote from "./VisitorNote"
 
 type PublicEntryCardProps = {
   entry: PublicOffer

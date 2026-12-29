@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { PlusIcon, XIcon } from "lucide-react"
 
+import { VisitorNote } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -16,7 +17,6 @@ import { addDays } from "./dates"
 import { loanRequestStore } from "./loan-request-store"
 import { hasOwnPeriods, MAX_ITEMS, overlaps, withoutEntry, type Days, type DraftLine, type RequestDraft } from "./request-draft"
 import { labelled } from "./request-items"
-import VisitorNote from "./VisitorNote"
 
 // The limits of the backend, see loan_requests.py.
 const MAX_DAYS = 90

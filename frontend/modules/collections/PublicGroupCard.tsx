@@ -1,6 +1,7 @@
 import { DoorOpenIcon, ImageIcon } from "lucide-react"
 
 import CardPhotos from "@/components/filtered-list/CardPhotos"
+import { VisitorNote } from "@/components/notes"
 import { getPublicOfferView } from "@/slots/slot-manager"
 
 import type { PublicCollectionEntry, PublicOffer } from "./api"
@@ -9,7 +10,6 @@ import { CountedName, PieceName } from "./Pieces"
 import RequestButton, { type Requesting } from "./RequestButton"
 import { sharedNote } from "./grouping"
 import { labelled } from "./request-items"
-import VisitorNote from "./VisitorNote"
 
 type PublicGroupCardProps = {
   // Identical entries, at least one.

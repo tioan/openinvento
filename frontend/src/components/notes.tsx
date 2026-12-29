@@ -1,5 +1,6 @@
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
+import { InfoIcon } from "lucide-react"
 
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
@@ -42,6 +43,18 @@ export function NoteText({ kind, text, className }: { kind: NoteKind; text: stri
   return (
     <p className={cn("wrap-anywhere whitespace-pre-line", className)}>
       <span className="font-medium">{t(`notes.${kind}`)}:</span> {text}
+    </p>
+  )
+}
+
+/** What a visitor of a public page should know about an entry, kit or offer. Nothing without a text. */
+export function VisitorNote({ text, className }: { text: string; className?: string }) {
+  const { t } = useTranslation()
+  if (!text) return null
+  return (
+    <p className={cn("flex gap-1.5 font-normal", className)}>
+      <InfoIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="min-w-0 wrap-anywhere whitespace-pre-line"><span className="sr-only">{t("notes.note")}: </span>{text}</span>
     </p>
   )
 }
