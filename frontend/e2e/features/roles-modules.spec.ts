@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { day, has, sessionFile, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, collectionSettings, expectFitsOnPhone, loanSettings, look } from './helpers.ts'
+import { button, collectionSettings, expectFitsOnPhone, loanSettings, look, showLoans } from './helpers.ts'
 import { addMember, signInAs, type Role } from './members.ts'
 
 test.skip(!has('src/hooks/use-can.ts'), 'no roles for members')
@@ -117,9 +117,12 @@ test('a Borrower lends and reserves for themselves', async () => {
 
   // The Editor can cancel it, but not pick it up in another name.
   await editor.goto('/app/loans')
+  await showLoans(editor, 'reservations')
   await expect(button(editor, 'loans.reservations.cancel')).toBeVisible()
   await expect(button(editor, 'loans.reservations.lend')).toHaveCount(0)
+  await showLoans(borrower, 'reservations')
   await button(borrower, 'loans.reservations.lend').click()
+  await showLoans(borrower, 'loans')
   await expect(button(borrower, 'loans.markReturned')).toBeVisible()
   await button(borrower, 'loans.markReturned').click()
   await expect(button(borrower, 'loans.markReturned')).toHaveCount(0)

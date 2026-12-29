@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { day, has, hasText, locale, t } from '../support.ts'
+import { day, has, hasText, locale, t, uses } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { button, expectFitsOnBoth, look, runSelectionAction, selectionBar } from './helpers.ts'
 
@@ -59,6 +59,41 @@ test.describe('more reports', () => {
     await page.getByRole('main').getByRole('button', { name: t(`reports.${report}.title`), exact: true }).click()
     await expect(page.getByRole('heading', { name: t(`reports.${report}.title`) })).toBeVisible()
   }
+
+  test('what a report shows stays after a reload and on the way back', async ({ page }) => {
+    // The page keeps it in the address since it uses the hook, which another change brought before.
+    test.skip(!uses('modules/reports/ReportsPage.tsx', 'useAddressChoice'), 'what a report shows is not part of the address')
+    const lost = `Lost ${Date.now()}`
+    await fixtures.entry(lost)
+    const months = (count: number) => page.getByRole('group', { name: t('reports.unused.period') }).getByRole('button', { name: t('reports.unused.months_other', { count }), exact: true })
+
+    await page.goto('/app/reports')
+    await kind(page, 'location').click()
+    await expect(page).toHaveURL(/\/app\/reports\?kind=location$/)
+    await page.reload()
+    await expect(kind(page, 'location')).toHaveAttribute('aria-pressed', 'true')
+    await row(page, lost).getByRole('link').click()
+    await expect(page.getByRole('heading', { name: lost, exact: true, level: 1 })).toBeVisible()
+    await page.goBack()
+    await expect(kind(page, 'location')).toHaveAttribute('aria-pressed', 'true')
+    await expect(row(page, lost)).toBeVisible()
+    await look(page, 'reports-kind')
+
+    // Another report starts without what the one before showed.
+    await open(page, 'unused')
+    await expect(page).toHaveURL(/\/app\/reports\?report=unused$/)
+    await months(6).click()
+    await expect(page).toHaveURL(/\/app\/reports\?report=unused&months=6$/)
+    await page.reload()
+    await expect(months(6)).toHaveAttribute('aria-pressed', 'true')
+    await open(page, 'incomplete')
+    await expect(page).toHaveURL(/\/app\/reports$/)
+    await expect(kind(page, 'image')).toHaveAttribute('aria-pressed', 'true')
+
+    // Choosing added no steps: the way back leads to the page before the reports.
+    await page.goBack()
+    await expect(page).toHaveURL(/\/app\/areas$/)
+  })
 
   test('what has no label code, also places, and select it', async ({ page }) => {
     const id = Date.now()

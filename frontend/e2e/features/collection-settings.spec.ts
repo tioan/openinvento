@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
-import { allowRequests, button, createCollection, expectFitsOnBoth, publicLinkField, publish } from './helpers.ts'
+import { allowRequests, button, createCollection, expectFitsOnBoth, look, publicLinkField, publish } from './helpers.ts'
 
 test.skip(!has('modules/collections/CollectionSettingsPage.tsx'), 'the settings of a collection are at the end of its page')
 
@@ -38,6 +38,7 @@ test('the settings of a collection are behind a button at the top of its page', 
   await page.getByRole('dialog').getByRole('button', { name: t('collections.public.confirm'), exact: true }).click()
   const link = await publicLinkField(page).inputValue()
   await expectFitsOnBoth(page)
+  await look(page, 'collection-settings')
 
   // The link to the public view is at the top of the page of the collection.
   await page.getByRole('main').getByRole('link', { name: t('collections.settings.back'), exact: true }).click()
@@ -67,9 +68,12 @@ test('requests of visitors come before the lists of a collection, as on the sale
   await publish(page)
   await allowRequests(page)
   const requests = page.getByRole('heading', { name: t('collections.requests.title'), exact: true })
-  const entries = page.getByRole('heading', { name: t('collections.entries'), exact: true })
+  // The buttons of the lists, or the first heading of a list where the page shows all of them at once.
+  const lists = hasText('collections.lists.label')
+    ? page.getByRole('group', { name: t('collections.lists.label'), exact: true })
+    : page.getByRole('heading', { name: t('collections.entries'), exact: true })
   await expect(requests).toBeVisible()
-  expect((await requests.boundingBox())!.y).toBeLessThan((await entries.boundingBox())!.y)
+  expect((await requests.boundingBox())!.y).toBeLessThan((await lists.boundingBox())!.y)
   await expectFitsOnBoth(page)
   await remove(page)
 })

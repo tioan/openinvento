@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { day, has, locale, sessionFile, t } from '../support.ts'
+import { day, has, hasText, locale, sessionFile, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, createChecklist, expectFitsOnPhone, loanSettings, look, pickEntry } from './helpers.ts'
+import { button, createChecklist, expectFitsOnPhone, loanList, loanSettings, look, pickEntry, showLoans, type LoanList } from './helpers.ts'
 import { addMember, signInAs } from './members.ts'
 
 test.skip(!has('modules/loans/RequestList.tsx'), 'members can not ask for loans')
@@ -41,9 +41,12 @@ const ask = (items: Item[], from: number, to: number, more: object = {}) => call
 const one = ({ uuid }: Entry): Item => ({ uuid, quantity: 1 })
 const openLoans = async (page: Page) => (await call(page, 'GET', '/api/loans/')).filter((loan: { returned_at: string | null }) => !loan.returned_at)
 
-async function openLoansPage(page: Page) {
-  await page.goto('/app/loans')
-  await expect(main(page).getByRole('heading', { name: t('loans.history') })).toBeVisible()
+/** Open the loans page with one of its lists. Older checkouts show all of them at once. */
+async function openLoansPage(page: Page, list: LoanList = 'loans') {
+  const lists = hasText('loans.lists.label')
+  await page.goto(lists && list !== 'loans' ? `/app/loans?view=${list}` : '/app/loans')
+  if (lists) await expect(loanList(page, 'loans')).toBeVisible()
+  else await expect(main(page).getByRole('heading', { name: t('loans.history') })).toBeVisible()
   await expect(main(page).getByText(t('loans.loading'))).toHaveCount(0)
 }
 
@@ -109,7 +112,7 @@ test('a Viewer asks for several things, and an Editor accepts a part of it', asy
   await expect(others(borrower)).toHaveCount(0)
   await expect(button(borrower, 'loans.mode.lend')).toBeVisible()
 
-  await openLoansPage(editor)
+  await openLoansPage(editor, 'requests')
   await expect(others(editor)).toContainText(names.viewer)
   await expect(others(editor)).toContainText('For the summer party')
   await expect(others(editor)).toContainText(formatDays(day(3), day(5)))
@@ -125,10 +128,11 @@ test('a Viewer asks for several things, and an Editor accepts a part of it', asy
   await inDialog(editor, 'visitorRequests.accept').click()
   await expect(dialog(editor)).toHaveCount(0)
   await expect(others(editor).locator('details')).toContainText(t('loans.requests.answered_one', { count: 1 }))
+  await showLoans(editor, 'reservations')
   await expect(reservations(editor)).toContainText(chairs.name)
   await expect(reservations(editor)).toContainText(names.viewer)
 
-  await openLoansPage(viewer)
+  await openLoansPage(viewer, 'own-requests')
   await expect(own(viewer)).toContainText(t('loans.requests.state.partly'))
   await expect(own(viewer)).toContainText('The drill is broken')
   await expect(own(viewer).getByRole('button', { name: t('loans.reservations.lend') })).toHaveCount(0)
@@ -138,24 +142,24 @@ test('a Viewer asks for several things, and an Editor accepts a part of it', asy
 
 test('decline with an answer, withdraw, and take it off the list', async () => {
   await ask([one(drill)], 2, 4)
-  await openLoansPage(editor)
+  await openLoansPage(editor, 'requests')
   await others(editor).getByRole('button', { name: t('visitorRequests.decline'), exact: true }).click()
   await dialog(editor).locator('textarea').fill('Next week would work')
   await inDialog(editor, 'visitorRequests.decline').click()
   await expect(dialog(editor)).toHaveCount(0)
 
-  await openLoansPage(viewer)
+  await openLoansPage(viewer, 'own-requests')
   await expect(own(viewer)).toContainText(t('loans.requests.state.declined'))
   await expect(own(viewer)).toContainText('Next week would work')
   await own(viewer).getByRole('button', { name: t('visitorRequests.forget'), exact: true }).click()
   await expect(own(viewer)).toHaveCount(0)
 
   await ask([one(saw)], 2, 4)
-  await openLoansPage(viewer)
+  await openLoansPage(viewer, 'own-requests')
   viewer.once('dialog', (question) => void question.accept())
   await own(viewer).getByRole('button', { name: t('visitorRequests.withdraw'), exact: true }).click()
   await expect(own(viewer)).toHaveCount(0)
-  await openLoansPage(editor)
+  await openLoansPage(editor, 'requests')
   await expect(others(editor)).toHaveCount(0)
 })
 
@@ -176,7 +180,7 @@ test('ask for the rest if something is taken', async () => {
 
 test('what is taken meanwhile can not be accepted', async () => {
   await ask([one(drill), one(saw)], 3, 5)
-  await openLoansPage(editor)
+  await openLoansPage(editor, 'requests')
   await others(editor).getByRole('button', { name: t('visitorRequests.accept'), exact: true }).click()
   // Somebody is faster while the dialog is open.
   await call(editor, 'POST', '/api/loans/reservations/', { entry: drill.uuid, quantity: 1, starts_on: day(4), ends_on: day(4), notes: '' })
@@ -186,7 +190,7 @@ test('what is taken meanwhile can not be accepted', async () => {
   await look(editor, 'ask-missing')
   await inDialog(editor, 'loans.requests.missing.acceptRest').click()
   await expect(dialog(editor)).toHaveCount(0)
-  await openLoansPage(viewer)
+  await openLoansPage(viewer, 'own-requests')
   await expect(own(viewer)).toContainText(t('loans.requests.state.partly'))
 })
 
@@ -194,7 +198,7 @@ test('accept and hand out at once, with the checklist, and the Viewer gives it b
   await admin.goto('/app/loans/checklists')
   await createChecklist(admin, 'lend', drill.name, 'Is the battery in it?')
   await ask([one(drill)], 0, 2)
-  await openLoansPage(editor)
+  await openLoansPage(editor, 'requests')
   await others(editor).getByRole('button', { name: t('visitorRequests.accept'), exact: true }).click()
   await look(editor, 'ask-accept-hand-out')
   await expectFitsOnPhone(editor)
@@ -205,8 +209,9 @@ test('accept and hand out at once, with the checklist, and the Viewer gives it b
   await expect.poll(async () => (await openLoans(viewer)).length).toBe(1)
   expect(await openLoans(editor)).toHaveLength(0)
 
-  await openLoansPage(viewer)
+  await openLoansPage(viewer, 'own-requests')
   await expect(own(viewer)).toContainText(t('loans.requests.state.lent'))
+  await showLoans(viewer, 'loans')
   await button(viewer, 'loans.markReturned').click()
   await expect.poll(async () => (await openLoans(viewer)).length).toBe(0)
   for (const { id: list } of await call(admin, 'GET', `/api/loans/checklists/?inventory=${inventory}`)) await call(admin, 'DELETE', `/api/loans/checklists/${list}/`)
@@ -216,15 +221,20 @@ test('the Viewer picks up what was accepted, or an Editor hands it out', async (
   const pickedUp = await ask([], 0, 2, { kits: [kit] })
   const handedOut = await ask([one(saw)], 0, 2)
   for (const request of [pickedUp, handedOut]) await call(editor, 'POST', `/api/loans/requests/${request.id}/accept/`, { answer: '' })
-  await openLoansPage(viewer)
+  await openLoansPage(viewer, 'own-requests')
   await own(viewer).getByRole('listitem').filter({ hasText: 'Asking kit' }).getByRole('button', { name: t('loans.reservations.lend'), exact: true }).click()
   await expect.poll(async () => (await openLoans(viewer)).length).toBe(1)
 
   await switches({ only_editors_hand_out: true })
-  await openLoansPage(viewer)
+  await openLoansPage(viewer, 'own-requests')
   await expect(own(viewer)).toContainText(t('loans.requests.editorHandsOut'))
   await expect(button(viewer, 'loans.reservations.lend')).toHaveCount(0)
-  await openLoansPage(editor)
+  // Nor in the list of the reservations, if the Viewer has one.
+  if (hasText('loans.lists.label') && await loanList(viewer, 'reservations').count() > 0) {
+    await showLoans(viewer, 'reservations')
+    await expect(button(viewer, 'loans.reservations.lend')).toHaveCount(0)
+  }
+  await openLoansPage(editor, 'reservations')
   await look(editor, 'ask-hand-out')
   await expectFitsOnPhone(editor)
   await reservations(editor).getByRole('button', { name: t('loans.requests.handOut', { name: names.viewer }), exact: true }).click()
@@ -240,19 +250,19 @@ test('the switches of the inventory', async () => {
   await look(admin, 'ask-settings')
   await expectFitsOnPhone(admin)
   await ask([one(drill)], 1, 2)
-  await openLoansPage(editor)
+  await openLoansPage(editor, 'requests')
   await expect(others(editor)).toHaveCount(0)
-  await openLoansPage(admin)
+  await openLoansPage(admin, 'requests')
   await expect(others(admin)).toContainText(names.viewer)
 
   await admin.goto(loanSettings)
   await admin.getByRole('switch', { name: t('loans.settings.membersCanAsk') }).click()
   await expect(strict).toHaveCount(0)
-  await openLoansPage(viewer)
+  await openLoansPage(viewer, 'own-requests')
   await expect(own(viewer)).toContainText(drill.name)
   await expect(form(viewer)).toHaveCount(0)
   // It can still be answered.
-  await openLoansPage(admin)
+  await openLoansPage(admin, 'requests')
   await expect(others(admin).getByRole('button', { name: t('visitorRequests.accept'), exact: true })).toBeEnabled()
 })
 

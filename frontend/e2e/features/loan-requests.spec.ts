@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { day, has, t } from '../support.ts'
-import { allowRequests, button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, openAsVisitor, publish, visitorText } from './helpers.ts'
+import { allowRequests, button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, openAsVisitor, publish, showLoans, visitorText } from './helpers.ts'
 
 test.skip(!has('modules/collections/LoanRequestDialog.tsx'), 'no loan requests by visitors')
 
@@ -44,6 +44,7 @@ test('a visitor asks to borrow something and finds the answer again', async ({ p
 
   // Accepting reserves the entry.
   await page.goto('/app/loans')
+  await showLoans(page, 'reservations')
   await expect(page.getByRole('main')).toContainText('Robin Example')
   // Leave it free for the other tests.
   await button(page, 'loans.reservations.cancel').click()

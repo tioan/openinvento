@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { call } from './api.ts'
 import { button, expectFitsOnPhone, picture } from './helpers.ts'
-import { field, line, money, openPurchases, price, total } from './purchases.ts'
+import { field, line, money, openPurchases, price, purchasesView, total } from './purchases.ts'
 
 test.skip(!has('modules/purchases/ChangeList.tsx'), 'no commercial purchases')
 test.describe.configure({ mode: 'serial' })
@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 
 const changes = (part: Page | Locator) => part.getByRole('list', { name: t('purchases.changes.title'), exact: true }).locator(':scope > li')
 const action = (name: string) => t(`purchases.changes.actions.${name}`)
-const changesLink = (page: Page) => page.getByRole('link', { name: t('purchases.changes.title'), exact: true })
+const changesLink = (page: Page) => purchasesView(page, 'changes')
 const row = (page: Page) => page.getByRole('main').getByRole('button').filter({ hasText: shop })
 
 async function switchTo(page: Page, kind: 'private' | 'commercial') {
@@ -155,7 +155,7 @@ const rows = (content: Buffer) => content.toString('utf8').replace(/^\ufeff/, ''
 
 test('export the purchases as a table and with their receipts', async ({ page }) => {
   await page.goto('/app/purchases')
-  await page.getByRole('link', { name: t('purchases.export.title'), exact: true }).click()
+  await purchasesView(page, 'export').click()
   await expect(page.getByRole('heading', { name: t('purchases.export.title'), level: 2 })).toBeVisible()
   const csv = await download(page, 'purchases.export.csv')
   expect(csv.name).toMatch(/^purchases-[\d-]{10}\.csv$/)

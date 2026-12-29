@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { t } from '../support.ts'
-import { button, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, hasOne, listText, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
+import { button, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, hasOne, listText, look, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!hasOne('modules/sales/OfferFilters.tsx', 'src/components/filtered-list/FilterFields.tsx'), 'the sales page has no filters')
 
@@ -153,6 +153,7 @@ test('the owner releases filters, and visitors combine them', async ({ page, bro
   await expect(mine).toHaveCount(3)
   const tag = (number: number) => visitor.getByRole('button', { name: tagNames[number] })
   await expect(tag(0)).toContainText('(2)')
+  await look(visitor, 'public-sales-filters')
   await expect(tag(2)).toHaveCount(0)
   await tag(0).click()
   await expect(mine).toHaveCount(2)

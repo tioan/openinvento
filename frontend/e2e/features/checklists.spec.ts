@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createChecklist, expectFitsOnPhone, pickEntry } from './helpers.ts'
+import { button, createChecklist, expectFitsOnPhone, pickEntry, showLoans } from './helpers.ts'
 
 test.skip(!has('modules/loans/ChecklistsPage.tsx'), 'no checklists')
 
@@ -27,6 +27,7 @@ test('checklists are asked when lending and returning, and a problem stays on th
   await expectFitsOnPhone(page)
   await dialog.locator('button[type=submit]').click()
   await expect(dialog).toHaveCount(0)
+  await showLoans(page, 'problems')
   await expect(page.getByText('Coffee stains').first()).toBeVisible()
   await expectFitsOnPhone(page)
 
