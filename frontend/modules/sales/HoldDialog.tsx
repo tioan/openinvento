@@ -43,7 +43,7 @@ export default function HoldDialog({ offer, group = "sales", name, internalNote 
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose() }}>
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <form className="grid gap-4" onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>{name ? t(`${group}.holdTitle`, { name }) : t(`${group}.hold`)}</DialogTitle>
