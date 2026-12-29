@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
-import { allowRequests, button, createCollection, expectFitsOnBoth, look, publicLinkField, publish } from './helpers.ts'
+import {
+  allowRequests, button, collectionDanger, collectionDangerZone, createCollection, deleteCollectionButton, expectFitsOnBoth,
+  expectNoSidewaysScrolling, look, publicLinkField, publish,
+} from './helpers.ts'
+import { openAsMember } from './members.ts'
 
 test.skip(!has('modules/collections/CollectionSettingsPage.tsx'), 'the settings of a collection are at the end of its page')
 
@@ -12,7 +16,7 @@ const ownership = (page: Page) => page.getByRole('heading', { name: t('collectio
 async function remove(page: Page) {
   await toSettings(page).click()
   page.once('dialog', (dialog) => void dialog.accept())
-  await button(page, 'collections.delete').click()
+  await deleteCollectionButton(page).click()
   await expect(page).toHaveURL(/\/app\/collections$/)
 }
 
@@ -34,6 +38,14 @@ test('the settings of a collection are behind a button at the top of its page', 
   await expect(page.getByRole('heading', { name: t('collections.settings.title'), level: 1 })).toBeVisible()
   await expect(page.getByRole('main')).toContainText(name)
   await expect(ownership(page)).toBeVisible()
+  if (collectionDangerZone) {
+    // Deleting has a block of its own, the last one of the page, and has left the block of the owner.
+    const sections = page.getByRole('main').locator('section')
+    await expect(collectionDanger(page)).toContainText(t('collections.danger.text'))
+    await expect(deleteCollectionButton(page)).toBeVisible()
+    await expect(sections.last().getByRole('heading', { name: t('collections.danger.title'), exact: true })).toBeVisible()
+    await expect(sections.filter({ has: ownership(page) }).last().getByRole('button', { name: t('collections.delete'), exact: true })).toHaveCount(0)
+  }
   await publicSwitch(page).click()
   await page.getByRole('dialog').getByRole('button', { name: t('collections.public.confirm'), exact: true }).click()
   const link = await publicLinkField(page).inputValue()
@@ -75,5 +87,25 @@ test('requests of visitors come before the lists of a collection, as on the sale
   await expect(requests).toBeVisible()
   expect((await requests.boundingBox())!.y).toBeLessThan((await lists.boundingBox())!.y)
   await expectFitsOnBoth(page)
+  await remove(page)
+})
+
+test('only the owner of a collection gets the block that deletes it', async ({ page, browser }) => {
+  test.skip(!collectionDangerZone, '"Delete collection" is the last line under the owner')
+  await createCollection(page, `Danger zone ${Date.now()}`, [])
+  const address = page.url()
+
+  // A member who may edit the collection sees who owns it, and nothing to delete it with.
+  const member = await openAsMember(browser, page, `no-owner-${Date.now()}`, 'editor')
+  await member.goto(`${address}/settings`)
+  await expect(ownership(member)).toBeVisible()
+  await expect(member.getByRole('heading', { name: t('collections.danger.title'), exact: true })).toHaveCount(0)
+  await expect(button(member, 'collections.delete')).toHaveCount(0)
+  // The way to the owners page is for administrators of the instance. The page asks who is signed in, so wait for it.
+  await member.waitForLoadState('networkidle')
+  await expect(member.getByRole('main').getByRole('link', { name: t('collections.owners.open'), exact: true })).toHaveCount(0)
+  await expectNoSidewaysScrolling(member)
+  await member.context().close()
+
   await remove(page)
 })
