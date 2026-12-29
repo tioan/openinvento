@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Trash2 } from "lucide-react"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -56,6 +57,17 @@ export function ModuleSettingsForm({ module, inventoryUuid }: { module: string; 
     }
   }
 
+  /** The trash button of a secret deletes at once, without "Save settings", so it asks. */
+  async function removeSecret(key: string, label: string) {
+    if (!await askConfirm({
+      title: t("settings.moduleSettings.removeSecretQuestion.title"),
+      text: t("settings.moduleSettings.removeSecretQuestion.text", { label }),
+      action: t("actions.remove"),
+      destructive: true,
+    })) return
+    void save({ [key]: null })
+  }
+
   if (!fields) return <p className="text-sm text-muted-foreground">{error || t("settings.moduleSettings.loading")}</p>
 
   function control(field: ModuleSettingField, id: string, label: string) {
@@ -63,7 +75,7 @@ export function ModuleSettingsForm({ module, inventoryUuid }: { module: string; 
     if (field.type === "secret") {
       return <div className="flex gap-2">
         <Input id={id} type="password" autoComplete="new-password" maxLength={1000} value={typeof changed === "string" ? changed : ""} onChange={(event) => change(field.key, event.target.value)} />
-        {(field.has_value || field.needs_value) && <Button type="button" variant="outline" size="icon" disabled={saving} aria-label={t("settings.moduleSettings.removeSecret", { label })} onClick={() => void save({ [field.key]: null })}><Trash2 /></Button>}
+        {(field.has_value || field.needs_value) && <Button type="button" variant="outline" size="icon" disabled={saving} aria-label={t("settings.moduleSettings.removeSecret", { label })} onClick={() => void removeSecret(field.key, label)}><Trash2 /></Button>}
       </div>
     }
     const value = changed === undefined ? field.value : changed

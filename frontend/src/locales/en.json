@@ -9,6 +9,7 @@
     "closeActions": "Close actions",
     "delete": "Delete",
     "more": "More",
+    "remove": "Remove",
     "rename": "Rename",
     "showPhotos": "Show photos"
   },
@@ -91,6 +92,10 @@
       "articles": "Articles",
       "backTo": "Back to {{name}}",
       "confirmDelete": "Delete {{name}}?",
+      "deleteQuestion": {
+        "text": "“{{name}}” is deleted. This can't be undone.",
+        "titleArticle": "Delete article?"
+      },
       "deleteBox": "Delete box",
       "deleteBoxChoice": "Choose what to delete",
       "deleteBoxDescription": "Choose whether the contents should remain in the box's parent or be deleted with the box.",
@@ -243,6 +248,11 @@
         "noName": "No name",
         "openLink": "Open {{name}} in a new tab",
         "remove": "Remove {{name}}",
+        "removeQuestion": {
+          "text": "The file “{{name}}” is deleted.",
+          "textLink": "The link “{{name}}” is removed from this entry.",
+          "title": "Remove attachment?"
+        },
         "title": "Files and attachments",
         "unnamed": "{{type}} from {{date}}",
         "upload": "Upload",
@@ -319,8 +329,16 @@
         "adding": "Adding photo {{number}} of {{count}}…",
         "alt": "{{name}}, photo {{number}}",
         "changeError": "Could not change the photos.",
-        "confirmMain": "Visitors can't see this photo so far. The main photo can appear on public pages. Make it the main photo?",
-        "confirmRemove": "Remove this photo? It will be deleted.",
+        "mainQuestion": {
+          "action": "Make it the main photo",
+          "text": "Visitors can't see photo {{number}} so far. The main photo can appear on public pages.",
+          "title": "Make it the main photo?"
+        },
+        "removeQuestion": {
+          "text": "Photo {{number}} is deleted.",
+          "textMain": "The main photo is deleted.",
+          "title": "Remove photo?"
+        },
         "dropHint": "You can also drop photos here or paste them.",
         "hint": "They come after the image above. Changes here are saved at once.",
         "hintAll": "The main photo is shown on cards and can appear on public pages. Changes here are saved at once.",
@@ -355,7 +373,11 @@
       "cancel": "Cancel",
       "close": "Close",
       "complete": "All pieces are recorded.",
-      "confirmDelete": "Delete {{piece}} for good? The stock doesn't change. If the piece is no longer there, choose “Gone” instead.",
+      "deleteQuestion": {
+        "hint": "If the piece is no longer there, choose “Gone” instead.",
+        "text": "“{{piece}}” is deleted for good. The stock doesn't change.",
+        "title": "Delete piece?"
+      },
       "delete": "Delete {{piece}}",
       "discard": "Don't record",
       "done": "Done",
@@ -912,7 +934,10 @@
     "problem": "Returned with an open problem: {{names}}",
     "held": "Held for buyers: {{names}}",
     "andMore": "{{names}} and {{number}} more",
-    "confirm": "If you delete it, the loans, reservations and everything else about it are gone as well. Delete anyway?"
+    "question": {
+      "note": "If you delete it, the loans, reservations and everything else about it are gone as well.",
+      "title": "Delete anyway?"
+    }
   },
   "dashboard": {
     "addArticle": "Add an article",
@@ -1929,7 +1954,10 @@
     "keepLink": "Keep the old link",
     "link": "Public link",
     "newLink": "Create a new link",
-    "newLinkConfirm": "Create a new link? The old one stops working at once.",
+    "newLinkQuestion": {
+      "text": "The old link stops working at once.",
+      "title": "Create a new link?"
+    },
     "open": "Open the public view",
     "takeOver": "Take over",
     "takeOverText": "It was shared through a public link before. It is private once you take it over. If you make it public again, should the old link work, or do you want a new one?",
@@ -3127,7 +3155,10 @@
     "quantity": "{{count}} in stock",
     "saved": {
       "actions": "Actions for {{name}}",
-      "confirmDelete": "Delete the filter {{name}}?",
+      "deleteQuestion": {
+        "text": "The filter “{{name}}” is deleted.",
+        "title": "Delete filter?"
+      },
       "delete": "Delete filter",
       "edit": "Edit filter",
       "error": "Could not save the filter.",
@@ -3303,7 +3334,10 @@
         "removeTitle": "Remove {{name}}?",
         "removeWithData": "Remove with all data",
         "removed": "Removed, but still running",
-        "restartConfirm": "OpenInvento restarts and is not available to anybody for a short time, usually less than a minute. Restart now?",
+        "restartQuestion": {
+          "text": "OpenInvento restarts and is not available to anybody for a short time, usually less than a minute.",
+          "title": "Restart now?"
+        },
         "restartLate": "OpenInvento hasn't come back yet. The log of the server has the details.",
         "restartNow": "Restart now",
         "restarting": "OpenInvento is restarting. This page loads again as soon as it is back.",
@@ -3595,6 +3629,10 @@
       "loading": "Loading settings…",
       "notSet": "Not set",
       "removeSecret": "Remove {{label}}",
+      "removeSecretQuestion": {
+        "text": "The saved value of “{{label}}” is deleted at once. This can't be undone.",
+        "title": "Remove the saved value?"
+      },
       "save": "Save settings",
       "saved": "Saved.",
       "secretSaved": "Saved. Enter a new one to replace it.",
@@ -3611,6 +3649,10 @@
       "description": "People in your inventories and the administrators of this instance see it next to your name.",
       "remove": "Remove picture",
       "removeError": "The picture could not be removed.",
+      "removeQuestion": {
+        "text": "Your profile picture is deleted. Your initials are shown next to your name again.",
+        "title": "Remove picture?"
+      },
       "replace": "Choose another picture",
       "title": "Profile picture",
       "use": "Use picture",
@@ -4117,10 +4159,16 @@
     "done": "{{count}} copies created",
     "printLabels": "Print labels",
     "deleteCopies": "Delete copies",
-    "confirmDelete": "Delete these {{count}} copies? What is in them is deleted too.",
+    "deleteQuestion": {
+      "text": "These {{count}} copies are deleted. What is in them is deleted too.",
+      "title": "Delete copies?"
+    },
     "deleteError": "Could not delete all copies. The ones left are listed here.",
     "notice": "This is the copy. The original hasn't changed.",
-    "confirmDeleteCopy": "Delete the copy “{{name}}”? What is in it is deleted too.",
+    "deleteCopyQuestion": {
+      "text": "The copy “{{name}}” is deleted. What is in it is deleted too.",
+      "title": "Delete copy?"
+    },
     "title": "Duplicate {{name}}",
     "names": "Names: {{first}} to {{last}}"
   },
@@ -4144,7 +4192,10 @@
     "editTitle": "Edit template",
     "edit": "Edit template {{name}}",
     "delete": "Delete template {{name}}",
-    "confirmDelete": "Delete the template “{{name}}”? Entries created with it stay as they are.",
+    "deleteQuestion": {
+      "text": "The template “{{name}}” is deleted. Entries created with it stay as they are.",
+      "title": "Delete template?"
+    },
     "empty": "No templates yet. Create one here, or save an entry as template on its page.",
     "createArticle": "New article",
     "iconOfCategory": "Icon of the category",
@@ -4301,7 +4352,11 @@
     "full": "The list takes {{max}} entries at most.",
     "empty": "Nothing scanned yet.",
     "remove": "Take {{name}} off the list",
-    "clear": "Empty the list"
+    "clear": "Empty the list",
+    "clearQuestion": {
+      "text": "All {{count}} entries are taken off the list. The entries themselves stay in the inventory.",
+      "title": "Empty the list?"
+    }
   },
   "assignLabel": {
     "title": "This label is still free",
@@ -4346,7 +4401,10 @@
     "card": "Label {{code}}",
     "cardHint": "It was printed in advance and then assigned to this entry.",
     "detach": "Detach label",
-    "detachConfirm": "Detach label {{code}} from {{name}}? It is free again then and can be assigned to another entry."
+    "detachQuestion": {
+      "text": "Label {{code}} is taken off “{{name}}”. It is free again then and can be assigned to another entry.",
+      "title": "Detach label?"
+    }
   },
   "labelBatches": {
     "title": "Labels in advance",

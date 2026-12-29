@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Copy, LayoutTemplate, Pencil, Printer } from "lucide-react"
+import { Copy, LayoutTemplate, Pencil, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { Link, useNavigate, useParams } from "react-router"
+import { useNavigate, useParams } from "react-router"
+import BackLink from "@/components/back-link"
+import { askConfirm } from "@/components/confirm/confirm"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { CopyNotice } from "@/components/inventory/copy-notice"
 import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
@@ -102,7 +104,12 @@ export default function ShelfPage() {
   }
 
   async function remove(article: Article) {
-    if (!window.confirm(t("areas.detail.confirmDelete", { name: article.name }))) return
+    if (!await askConfirm({
+      title: t("areas.detail.deleteQuestion.titleArticle"),
+      text: t("areas.detail.deleteQuestion.text", { name: article.name }),
+      action: t("actions.delete"),
+      destructive: true,
+    })) return
     try {
       if (!await deleteOrConfirm((confirmed) => inventoryApi.remove("articles", article.uuid, confirmed))) return
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
@@ -118,10 +125,7 @@ export default function ShelfPage() {
 
   return (
     <section className="w-full">
-      <Link to={shelf ? `/app/areas/${shelf.area}` : "/app/areas"} className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" />
-        {t("boxes.backToArea")}
-      </Link>
+      <BackLink to={shelf ? `/app/areas/${shelf.area}` : "/app/areas"} label={t("boxes.backToArea")} />
       {error && <p role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {shelf && <>
         <div className="mb-8 flex flex-wrap items-start justify-between gap-4">

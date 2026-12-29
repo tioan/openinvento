@@ -22,6 +22,7 @@
     "closeActions": "Fermer les actions",
     "close": "Fermer",
     "more": "Plus",
+    "remove": "Retirer",
     "actionsFor": "Actions pour {{label}}",
     "showPhotos": "Afficher les photos"
   },
@@ -56,6 +57,10 @@
       "articles": "Articles",
       "backTo": "Retour à {{name}}",
       "confirmDelete": "Supprimer {{name}} ?",
+      "deleteQuestion": {
+        "text": "« {{name}} » sera supprimé. C'est irréversible.",
+        "titleArticle": "Supprimer l’article ?"
+      },
       "deleteShelf": "Supprimer l’étagère",
       "deleteBox": "Supprimer la boîte",
       "deleteBoxChoice": "Choisir quoi supprimer",
@@ -220,6 +225,11 @@
         "noName": "Sans nom",
         "openLink": "Ouvrir {{name}} dans un nouvel onglet",
         "remove": "Retirer {{name}}",
+        "removeQuestion": {
+          "text": "Le fichier « {{name}} » est supprimé.",
+          "textLink": "Le lien « {{name}} » est retiré de cette entrée.",
+          "title": "Retirer la pièce jointe ?"
+        },
         "title": "Fichiers et pièces jointes",
         "unnamed": "{{type}} du {{date}}",
         "upload": "Téléverser",
@@ -284,7 +294,11 @@
       "searchShelvesPlaceholder": "Rechercher des étagères…",
       "stockFields": "Seuils de stock",
       "photos": {
-        "confirmMain": "Les visiteurs ne voient pas cette photo pour l’instant. La photo principale peut apparaître sur des pages publiques. En faire la photo principale ?",
+        "mainQuestion": {
+          "action": "En faire la photo principale",
+          "text": "Les visiteurs ne voient pas la photo {{number}} pour l’instant. La photo principale peut apparaître sur des pages publiques.",
+          "title": "En faire la photo principale ?"
+        },
         "dropHint": "Vous pouvez aussi déposer ou coller des photos ici.",
         "hintAll": "La photo principale figure sur les cartes et peut apparaître sur des pages publiques. Les modifications sont enregistrées immédiatement.",
         "main": "Photo principale",
@@ -297,7 +311,11 @@
         "adding": "Ajout de la photo {{number}} sur {{count}}…",
         "addError": "Impossible d’ajouter la photo.",
         "changeError": "Impossible de modifier les photos.",
-        "confirmRemove": "Retirer cette photo ? Elle sera supprimée.",
+        "removeQuestion": {
+          "text": "La photo {{number}} est supprimée.",
+          "textMain": "La photo principale est supprimée.",
+          "title": "Retirer la photo ?"
+        },
         "open": "Ouvrir la photo {{number}}",
         "alt": "{{name}}, photo {{number}}",
         "moveForward": "Avancer la photo {{number}}",
@@ -318,7 +336,11 @@
       "cancel": "Annuler",
       "close": "Fermer",
       "complete": "Tous les exemplaires sont enregistrés.",
-      "confirmDelete": "Supprimer définitivement {{piece}} ? Le stock ne change pas. Si l’exemplaire n’est plus là, choisissez plutôt « Plus là ».",
+      "deleteQuestion": {
+        "hint": "Si l’exemplaire n’est plus là, choisissez plutôt « Plus là ».",
+        "text": "« {{piece}} » est supprimé définitivement. Le stock ne change pas.",
+        "title": "Supprimer l’exemplaire ?"
+      },
       "delete": "Supprimer {{piece}}",
       "discard": "Ne pas enregistrer",
       "done": "Terminé",
@@ -540,7 +562,10 @@
     "problem": "Revenu avec un problème non résolu : {{names}}",
     "held": "Mis de côté pour des acheteurs : {{names}}",
     "andMore": "{{names}} et {{number}} de plus",
-    "confirm": "La suppression efface aussi les prêts, les réservations et tout ce qui s’y rapporte. Supprimer quand même ?"
+    "question": {
+      "note": "La suppression efface aussi les prêts, les réservations et tout ce qui s’y rapporte.",
+      "title": "Supprimer quand même ?"
+    }
   },
   "dashboard": {
     "addArticle": "Ajouter un article",
@@ -1664,7 +1689,10 @@
     "quantity": "{{count}} en stock",
     "saved": {
       "actions": "Actions pour {{name}}",
-      "confirmDelete": "Supprimer le filtre {{name}} ?",
+      "deleteQuestion": {
+        "text": "Le filtre « {{name}} » est supprimé.",
+        "title": "Supprimer le filtre ?"
+      },
       "delete": "Supprimer le filtre",
       "edit": "Modifier le filtre",
       "error": "Impossible d’enregistrer le filtre.",
@@ -1775,7 +1803,11 @@
       "invalid": "Vérifiez la valeur de « {{label}} ».",
       "loading": "Chargement des paramètres…",
       "notSet": "Non défini",
-      "removeSecret": "Supprimer {{label}}",
+      "removeSecret": "Retirer {{label}}",
+      "removeSecretQuestion": {
+        "text": "La valeur enregistrée de « {{label}} » est supprimée immédiatement. C'est irréversible.",
+        "title": "Retirer la valeur enregistrée ?"
+      },
       "save": "Enregistrer les paramètres",
       "saved": "Enregistré.",
       "secretSaved": "Enregistré. Saisissez une nouvelle valeur pour la remplacer.",
@@ -1853,7 +1885,10 @@
         "removeTitle": "Supprimer {{name}} ?",
         "removeWithData": "Supprimer avec toutes les données",
         "removed": "Supprimé, mais encore actif",
-        "restartConfirm": "OpenInvento redémarre et sera brièvement indisponible pour tout le monde, en général moins d'une minute. Redémarrer maintenant ?",
+        "restartQuestion": {
+          "text": "OpenInvento redémarre et sera brièvement indisponible pour tout le monde, en général moins d'une minute.",
+          "title": "Redémarrer maintenant ?"
+        },
         "restartLate": "OpenInvento n'est pas encore de retour. Le journal du serveur contient les détails.",
         "restartNow": "Redémarrer maintenant",
         "restarting": "OpenInvento redémarre. Cette page se recharge dès qu'il est de retour.",
@@ -2150,6 +2185,10 @@
       "description": "Les personnes de tes inventaires et les administrateurs de cette instance la voient à côté de ton nom.",
       "remove": "Retirer l’image",
       "removeError": "L’image n’a pas pu être retirée.",
+      "removeQuestion": {
+        "text": "Ta photo de profil est supprimée. Tes initiales s’affichent de nouveau à côté de ton nom.",
+        "title": "Retirer l’image ?"
+      },
       "replace": "Choisir une autre image",
       "title": "Photo de profil",
       "use": "Utiliser l’image",
@@ -3378,7 +3417,10 @@
     "copyFailed": "Le lien n’a pas pu être copié. Il est sélectionné, vous pouvez le copier vous-même.",
     "open": "Ouvrir la vue publique",
     "newLink": "Créer un nouveau lien",
-    "newLinkConfirm": "Créer un nouveau lien ? L’ancien cessera aussitôt de fonctionner.",
+    "newLinkQuestion": {
+      "text": "L’ancien lien cessera aussitôt de fonctionner.",
+      "title": "Créer un nouveau lien ?"
+    },
     "takeOverTitle": "Conserver l’ancien lien public ?",
     "takeOverText": "Un lien public a déjà été partagé. La vue sera privée une fois reprise. Si vous la rendez à nouveau publique, l’ancien lien doit-il fonctionner ou en voulez-vous un nouveau ?",
     "keepLink": "Conserver l’ancien lien",
@@ -4117,10 +4159,16 @@
     "done": "{{count}} copies créées",
     "printLabels": "Imprimer les étiquettes",
     "deleteCopies": "Supprimer les copies",
-    "confirmDelete": "Supprimer ces {{count}} copies ? Leur contenu est supprimé aussi.",
+    "deleteQuestion": {
+      "text": "Ces {{count}} copies sont supprimées. Leur contenu est supprimé aussi.",
+      "title": "Supprimer les copies ?"
+    },
     "deleteError": "Impossible de supprimer toutes les copies. Celles qui restent sont listées ici.",
     "notice": "Ceci est la copie. L'original n'a pas changé.",
-    "confirmDeleteCopy": "Supprimer la copie « {{name}} » ? Son contenu est supprimé aussi.",
+    "deleteCopyQuestion": {
+      "text": "La copie « {{name}} » est supprimée. Son contenu est supprimé aussi.",
+      "title": "Supprimer la copie ?"
+    },
     "title": "Dupliquer {{name}}",
     "names": "Noms : de {{first}} à {{last}}"
   },
@@ -4144,7 +4192,10 @@
     "editTitle": "Modifier le modèle",
     "edit": "Modifier le modèle {{name}}",
     "delete": "Supprimer le modèle {{name}}",
-    "confirmDelete": "Supprimer le modèle « {{name}} » ? Les entrées créées avec lui restent inchangées.",
+    "deleteQuestion": {
+      "text": "Le modèle « {{name}} » est supprimé. Les entrées créées avec lui restent inchangées.",
+      "title": "Supprimer le modèle ?"
+    },
     "empty": "Aucun modèle pour l’instant. Créez-en un ici ou enregistrez une entrée comme modèle sur sa page.",
     "createArticle": "Nouvel article",
     "iconOfCategory": "Icône de la catégorie",
@@ -4301,7 +4352,11 @@
     "full": "La liste accepte {{max}} entrées au maximum.",
     "empty": "Rien n’a encore été scanné.",
     "remove": "Retirer {{name}} de la liste",
-    "clear": "Vider la liste"
+    "clear": "Vider la liste",
+    "clearQuestion": {
+      "text": "Les {{count}} entrées sont retirées de la liste. Les entrées elles-mêmes restent dans l’inventaire.",
+      "title": "Vider la liste ?"
+    }
   },
   "assignLabel": {
     "title": "Cette étiquette est encore libre",
@@ -4346,7 +4401,10 @@
     "card": "Étiquette {{code}}",
     "cardHint": "Elle a été imprimée à l’avance, puis attribuée à cette entrée.",
     "detach": "Détacher l’étiquette",
-    "detachConfirm": "Détacher l’étiquette {{code}} de {{name}} ? Elle sera de nouveau libre et pourra être attribuée à une autre entrée."
+    "detachQuestion": {
+      "text": "L’étiquette {{code}} est détachée de « {{name}} ». Elle sera de nouveau libre et pourra être attribuée à une autre entrée.",
+      "title": "Détacher l’étiquette ?"
+    }
   },
   "labelBatches": {
     "title": "Étiquettes à l’avance",

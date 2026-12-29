@@ -22,6 +22,7 @@
     "closeActions": "Cerrar acciones",
     "close": "Cerrar",
     "more": "Más",
+    "remove": "Quitar",
     "actionsFor": "Acciones para {{label}}",
     "showPhotos": "Mostrar fotos"
   },
@@ -56,6 +57,10 @@
       "articles": "Artículos",
       "backTo": "Volver a {{name}}",
       "confirmDelete": "¿Eliminar {{name}}?",
+      "deleteQuestion": {
+        "text": "Se elimina «{{name}}». No se puede deshacer.",
+        "titleArticle": "¿Eliminar el artículo?"
+      },
       "deleteShelf": "Eliminar estante",
       "deleteBox": "Eliminar caja",
       "deleteBoxChoice": "Elegir qué eliminar",
@@ -220,6 +225,11 @@
         "noName": "Sin nombre",
         "openLink": "Abrir {{name}} en una pestaña nueva",
         "remove": "Quitar {{name}}",
+        "removeQuestion": {
+          "text": "Se elimina el archivo «{{name}}».",
+          "textLink": "El enlace «{{name}}» se quita de esta entrada.",
+          "title": "¿Quitar el adjunto?"
+        },
         "title": "Archivos y adjuntos",
         "unnamed": "{{type}} del {{date}}",
         "upload": "Subir",
@@ -284,7 +294,11 @@
       "searchShelvesPlaceholder": "Buscar estantes...",
       "stockFields": "Umbrales de existencias",
       "photos": {
-        "confirmMain": "Los visitantes no ven esta foto por ahora. La foto principal puede mostrarse en páginas públicas. ¿Usarla como principal?",
+        "mainQuestion": {
+          "action": "Usar como principal",
+          "text": "Los visitantes no ven la foto {{number}} por ahora. La foto principal puede mostrarse en páginas públicas.",
+          "title": "¿Usarla como principal?"
+        },
         "dropHint": "También puedes arrastrar fotos aquí o pegarlas.",
         "hintAll": "La foto principal aparece en las tarjetas y puede mostrarse en páginas públicas. Los cambios se guardan al momento.",
         "main": "Foto principal",
@@ -297,7 +311,11 @@
         "adding": "Añadiendo la foto {{number}} de {{count}}…",
         "addError": "No se pudo añadir la foto.",
         "changeError": "No se pudieron cambiar las fotos.",
-        "confirmRemove": "¿Quitar esta foto? Se eliminará.",
+        "removeQuestion": {
+          "text": "La foto {{number}} se elimina.",
+          "textMain": "La foto principal se elimina.",
+          "title": "¿Quitar la foto?"
+        },
         "open": "Abrir la foto {{number}}",
         "alt": "{{name}}, foto {{number}}",
         "moveForward": "Mover la foto {{number}} hacia delante",
@@ -318,7 +336,11 @@
       "cancel": "Cancelar",
       "close": "Cerrar",
       "complete": "Todas las unidades están registradas.",
-      "confirmDelete": "¿Eliminar {{piece}} definitivamente? Las existencias no cambian. Si la unidad ya no está, elige «Ya no está».",
+      "deleteQuestion": {
+        "hint": "Si la unidad ya no está, elige «Ya no está».",
+        "text": "«{{piece}}» se elimina definitivamente. Las existencias no cambian.",
+        "title": "¿Eliminar la unidad?"
+      },
       "delete": "Eliminar {{piece}}",
       "discard": "No registrar",
       "done": "Listo",
@@ -540,7 +562,10 @@
     "problem": "Devuelto con un problema sin resolver: {{names}}",
     "held": "Apartado para compradores: {{names}}",
     "andMore": "{{names}} y {{number}} más",
-    "confirm": "Al eliminarlo, también desaparecen los préstamos, las reservas y todo lo relacionado. ¿Eliminar de todos modos?"
+    "question": {
+      "note": "Al eliminarlo, también desaparecen los préstamos, las reservas y todo lo relacionado.",
+      "title": "¿Eliminar de todos modos?"
+    }
   },
   "dashboard": {
     "addArticle": "Añadir un artículo",
@@ -1664,7 +1689,10 @@
     "quantity": "{{count}} en existencias",
     "saved": {
       "actions": "Acciones para {{name}}",
-      "confirmDelete": "¿Eliminar el filtro {{name}}?",
+      "deleteQuestion": {
+        "text": "Se elimina el filtro «{{name}}».",
+        "title": "¿Eliminar el filtro?"
+      },
       "delete": "Eliminar filtro",
       "edit": "Editar filtro",
       "error": "No se pudo guardar el filtro.",
@@ -1775,7 +1803,11 @@
       "invalid": "Comprueba el valor de «{{label}}».",
       "loading": "Cargando ajustes…",
       "notSet": "Sin definir",
-      "removeSecret": "Eliminar {{label}}",
+      "removeSecret": "Quitar {{label}}",
+      "removeSecretQuestion": {
+        "text": "El valor guardado de «{{label}}» se elimina de inmediato. No se puede deshacer.",
+        "title": "¿Quitar el valor guardado?"
+      },
       "save": "Guardar ajustes",
       "saved": "Guardado.",
       "secretSaved": "Guardado. Introduce uno nuevo para reemplazarlo.",
@@ -1853,7 +1885,10 @@
         "removeTitle": "¿Eliminar {{name}}?",
         "removeWithData": "Eliminar con todos los datos",
         "removed": "Eliminado, pero sigue en funcionamiento",
-        "restartConfirm": "OpenInvento se reinicia y no estará disponible para nadie durante un momento, normalmente menos de un minuto. ¿Reiniciar ahora?",
+        "restartQuestion": {
+          "text": "OpenInvento se reinicia y no estará disponible para nadie durante un momento, normalmente menos de un minuto.",
+          "title": "¿Reiniciar ahora?"
+        },
         "restartLate": "OpenInvento aún no ha vuelto. Los detalles están en el registro del servidor.",
         "restartNow": "Reiniciar ahora",
         "restarting": "OpenInvento se está reiniciando. Esta página se recarga en cuanto vuelva a estar disponible.",
@@ -2150,6 +2185,10 @@
       "description": "Las personas de tus inventarios y los administradores de esta instancia la ven junto a tu nombre.",
       "remove": "Quitar imagen",
       "removeError": "No se pudo quitar la imagen.",
+      "removeQuestion": {
+        "text": "Tu foto de perfil se elimina. Junto a tu nombre vuelven a aparecer tus iniciales.",
+        "title": "¿Quitar la imagen?"
+      },
       "replace": "Elegir otra imagen",
       "title": "Foto de perfil",
       "use": "Usar imagen",
@@ -3378,7 +3417,10 @@
     "copyFailed": "No se pudo copiar el enlace. Está seleccionado, puedes copiarlo tú.",
     "open": "Abrir la vista pública",
     "newLink": "Crear un enlace nuevo",
-    "newLinkConfirm": "¿Crear un enlace nuevo? El anterior dejará de funcionar de inmediato.",
+    "newLinkQuestion": {
+      "text": "El enlace anterior dejará de funcionar de inmediato.",
+      "title": "¿Crear un enlace nuevo?"
+    },
     "takeOverTitle": "¿Conservar el enlace público anterior?",
     "takeOverText": "Antes se compartió un enlace público. La vista será privada cuando la asumas. Si vuelves a hacerla pública, ¿debe funcionar el enlace anterior o quieres uno nuevo?",
     "keepLink": "Conservar el enlace anterior",
@@ -4117,10 +4159,16 @@
     "done": "{{count}} copias creadas",
     "printLabels": "Imprimir etiquetas",
     "deleteCopies": "Eliminar copias",
-    "confirmDelete": "¿Eliminar estas {{count}} copias? También se elimina lo que contienen.",
+    "deleteQuestion": {
+      "text": "Se eliminan estas {{count}} copias. También se elimina lo que contienen.",
+      "title": "¿Eliminar las copias?"
+    },
     "deleteError": "No se pudieron eliminar todas las copias. Las restantes aparecen aquí.",
     "notice": "Esta es la copia. El original no ha cambiado.",
-    "confirmDeleteCopy": "¿Eliminar la copia «{{name}}»? También se elimina lo que contiene.",
+    "deleteCopyQuestion": {
+      "text": "Se elimina la copia «{{name}}». También se elimina lo que contiene.",
+      "title": "¿Eliminar la copia?"
+    },
     "title": "Duplicar {{name}}",
     "names": "Nombres: de {{first}} a {{last}}"
   },
@@ -4144,7 +4192,10 @@
     "editTitle": "Editar plantilla",
     "edit": "Editar la plantilla {{name}}",
     "delete": "Eliminar la plantilla {{name}}",
-    "confirmDelete": "¿Eliminar la plantilla «{{name}}»? Las entradas creadas con ella no cambian.",
+    "deleteQuestion": {
+      "text": "Se elimina la plantilla «{{name}}». Las entradas creadas con ella no cambian.",
+      "title": "¿Eliminar la plantilla?"
+    },
     "empty": "Todavía no hay plantillas. Crea una aquí o guarda una entrada como plantilla en su página.",
     "createArticle": "Nuevo artículo",
     "iconOfCategory": "Icono de la categoría",
@@ -4301,7 +4352,11 @@
     "full": "La lista admite {{max}} entradas como máximo.",
     "empty": "Todavía no se ha escaneado nada.",
     "remove": "Quitar {{name}} de la lista",
-    "clear": "Vaciar la lista"
+    "clear": "Vaciar la lista",
+    "clearQuestion": {
+      "text": "Las {{count}} entradas se quitan de la lista. Las entradas siguen en el inventario.",
+      "title": "¿Vaciar la lista?"
+    }
   },
   "assignLabel": {
     "title": "Esta etiqueta sigue libre",
@@ -4346,7 +4401,10 @@
     "card": "Etiqueta {{code}}",
     "cardHint": "Se imprimió por adelantado y después se asignó a esta entrada.",
     "detach": "Separar etiqueta",
-    "detachConfirm": "¿Separar la etiqueta {{code}} de {{name}}? Quedará libre y se podrá asignar a otra entrada."
+    "detachQuestion": {
+      "text": "La etiqueta {{code}} se separa de «{{name}}». Quedará libre y se podrá asignar a otra entrada.",
+      "title": "¿Separar la etiqueta?"
+    }
   },
   "labelBatches": {
     "title": "Etiquetas por adelantado",

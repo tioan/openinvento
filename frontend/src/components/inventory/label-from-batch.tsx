@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Tag } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
@@ -27,7 +28,11 @@ export function LabelFromBatch({ entry, onDetached }: {
   const code = formatLabelCode(labelCode, inventories.find(({ uuid }) => uuid === entry.inventory)?.label_code_grouping)
 
   async function detach(of: string) {
-    if (!window.confirm(t("assignLabel.detachConfirm", { code, name: entry.name }))) return
+    if (!await askConfirm({
+      title: t("assignLabel.detachQuestion.title"),
+      text: t("assignLabel.detachQuestion.text", { code, name: entry.name }),
+      action: t("assignLabel.detach"),
+    })) return
     setDetaching(true)
     setError("")
     try {

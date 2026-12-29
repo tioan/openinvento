@@ -3,6 +3,7 @@ import { Archive, Box, DoorOpen, Package, ScanLine, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { SelectionCheckbox } from "@/components/bulk/SelectionCheckbox"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
 import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
@@ -35,7 +36,7 @@ export default function CollectedEntriesPage() {
   const { t } = useTranslation()
   const { selectedInventoryUuid } = useSelectedInventory()
   return (
-    <BaseScreen title={t("collected.title")} description={t("collected.description")}>
+    <BaseScreen title={t("collected.title")} description={t("collected.description")} back={{ to: "/app/codemanagement", label: t("manageCodes.title") }}>
       {selectedInventoryUuid ? <CollectedEntries key={selectedInventoryUuid} inventory={selectedInventoryUuid} />
         : <p className="text-sm text-muted-foreground">{t("search.noInventory")}</p>}
     </BaseScreen>
@@ -118,6 +119,18 @@ function CollectedEntries({ inventory }: { inventory: string }) {
     navigator.vibrate?.(60)
   }
 
+  async function clear() {
+    // A single entry goes as with the button of its row, without a question.
+    if (latest.current.length > 1 && !await askConfirm({
+      title: t("collected.clearQuestion.title"),
+      text: t("collected.clearQuestion.text", { count: latest.current.length }),
+      action: t("collected.clear"),
+      destructive: true,
+    })) return
+    change([])
+    setNotice("")
+  }
+
   /** A barcode scanner types into what has the focus, so a click in the list gives it back to the field. */
   function focusField(event: MouseEvent) {
     if (event.detail > 0 && !isMobile) form.current?.querySelector("input")?.focus()
@@ -143,7 +156,7 @@ function CollectedEntries({ inventory }: { inventory: string }) {
               <ul className="overflow-hidden rounded-xl border bg-card">
                 {entries.map((entry) => <CollectedRow key={entry.uuid} entry={entry} onRemove={() => change(entries.filter(({ uuid }) => uuid !== entry.uuid))} />)}
               </ul>
-              <Button type="button" variant="ghost" size="sm" className="mt-3" onClick={() => { change([]); setNotice("") }}><X />{t("collected.clear")}</Button>
+              <Button type="button" variant="ghost" size="sm" className="mt-3" onClick={() => void clear()}><X />{t("collected.clear")}</Button>
             </>
           )}
         </EntrySelection>

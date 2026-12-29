@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type InventoryEntry } from "@/utils/api/inventory"
@@ -19,7 +20,12 @@ export function CopyNotice({ entry }: { entry: Pick<InventoryEntry, "uuid" | "na
   if (!duplicatedFrom) return null
 
   async function remove() {
-    if (!window.confirm(t("duplicate.confirmDeleteCopy", { name: entry.name }))) return
+    if (!await askConfirm({
+      title: t("duplicate.deleteCopyQuestion.title"),
+      text: t("duplicate.deleteCopyQuestion.text", { name: entry.name }),
+      action: t("articles.page.deleteCopy"),
+      destructive: true,
+    })) return
     setDeleting(true)
     setError("")
     try {

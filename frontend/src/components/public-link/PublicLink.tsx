@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
 import { ExternalLinkIcon, RefreshCwIcon } from "lucide-react"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 
 import CopyLink from "./CopyLink"
@@ -11,6 +12,16 @@ type PublicLinkProps = { link: string; busy: boolean; onReplace?: () => void }
 /** The link to a public page: copy, open and replace it. */
 export default function PublicLink({ link, busy, onReplace }: PublicLinkProps) {
   const { t } = useTranslation()
+
+  async function replace() {
+    if (await askConfirm({
+      title: t("publicLink.newLinkQuestion.title"),
+      text: t("publicLink.newLinkQuestion.text"),
+      action: t("publicLink.newLink"),
+      destructive: true,
+    })) onReplace?.()
+  }
+
   return (
     <div className="grid gap-2">
       <CopyLink link={link} label={t("publicLink.link")} />
@@ -19,7 +30,7 @@ export default function PublicLink({ link, busy, onReplace }: PublicLinkProps) {
           <ExternalLinkIcon className="size-4" />{t("publicLink.open")}
         </a>
         {onReplace && (
-          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { if (window.confirm(t("publicLink.newLinkConfirm"))) onReplace() }}>
+          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void replace()}>
             <RefreshCwIcon />{t("publicLink.newLink")}
           </Button>
         )}

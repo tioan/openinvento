@@ -3,6 +3,7 @@ import { flushSync } from "react-dom"
 import { ArrowLeft, ArrowRight, ImagePlus, Images, Star, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { PhotoViewer } from "@/components/inventory/photo-viewer"
 import { Button } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
@@ -101,13 +102,26 @@ export function EntryPhotos({ entry, name, main, onMainChange }: EntryPhotosProp
     button.focus()
   }
 
-  function remove(photo: EntryPhoto) {
-    if (!photos || busy || !window.confirm(t("articles.page.photos.confirmRemove"))) return
+  /** Asks before a photo is deleted. The text says which one. */
+  const confirmRemove = (text: string) => askConfirm({
+    title: t("articles.page.photos.removeQuestion.title"),
+    text,
+    action: t("actions.remove"),
+    destructive: true,
+  })
+
+  async function remove(photo: EntryPhoto, number: number) {
+    if (!photos || busy || !await confirmRemove(t("articles.page.photos.removeQuestion.text", { number }))) return
     void change(photos.filter(({ uuid }) => uuid !== photo.uuid), () => inventoryApi.removeEntryPhoto(entry, photo.uuid))
   }
 
-  async function makeMain(photo: EntryPhoto) {
-    if (busy || (!photo.is_public && !window.confirm(t("articles.page.photos.confirmMain")))) return
+  async function makeMain(photo: EntryPhoto, number: number) {
+    if (busy) return
+    if (!photo.is_public && !await askConfirm({
+      title: t("articles.page.photos.mainQuestion.title"),
+      text: t("articles.page.photos.mainQuestion.text", { number }),
+      action: t("articles.page.photos.mainQuestion.action"),
+    })) return
     setSaving(true)
     setError("")
     try {
@@ -123,7 +137,7 @@ export function EntryPhotos({ entry, name, main, onMainChange }: EntryPhotosProp
   }
 
   async function removeMain() {
-    if (busy || !window.confirm(t("articles.page.photos.confirmRemove"))) return
+    if (busy || !await confirmRemove(t("articles.page.photos.removeQuestion.textMain"))) return
     setSaving(true)
     setError("")
     try {
@@ -184,8 +198,8 @@ export function EntryPhotos({ entry, name, main, onMainChange }: EntryPhotosProp
                 {canEdit && <div className="flex items-center justify-between p-1">
                   <Button type="button" variant="ghost" size="icon-sm" aria-disabled={busy || index === 0} className="aria-disabled:opacity-40" onClick={(event) => move(event, index, -1)} aria-label={t("articles.page.photos.moveForward", { number })}><ArrowLeft /></Button>
                   <Button type="button" variant="ghost" size="icon-sm" aria-disabled={busy || index === photos.length - 1} className="aria-disabled:opacity-40" onClick={(event) => move(event, index, 1)} aria-label={t("articles.page.photos.moveBack", { number })}><ArrowRight /></Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-disabled={busy} onClick={() => void makeMain(photo)} aria-label={t("articles.page.photos.makeMain", { number })} title={t("articles.page.photos.makeMain", { number })}><Star /></Button>
-                  <Button type="button" variant="ghost" size="icon-sm" aria-disabled={busy} className="hover:text-destructive" onClick={() => remove(photo)} aria-label={t("articles.page.photos.remove", { number })}><Trash2 /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-disabled={busy} onClick={() => void makeMain(photo, number)} aria-label={t("articles.page.photos.makeMain", { number })} title={t("articles.page.photos.makeMain", { number })}><Star /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-disabled={busy} className="hover:text-destructive" onClick={() => void remove(photo, number)} aria-label={t("articles.page.photos.remove", { number })}><Trash2 /></Button>
                 </div>}
               </li>
             )

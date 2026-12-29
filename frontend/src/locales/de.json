@@ -9,6 +9,7 @@
     "closeActions": "Aktionen schließen",
     "delete": "Löschen",
     "more": "Mehr",
+    "remove": "Entfernen",
     "rename": "Umbenennen",
     "showPhotos": "Fotos zeigen"
   },
@@ -91,6 +92,10 @@
       "articles": "Artikel",
       "backTo": "Zurück zu {{name}}",
       "confirmDelete": "{{name}} löschen?",
+      "deleteQuestion": {
+        "text": "„{{name}}“ wird gelöscht. Das lässt sich nicht rückgängig machen.",
+        "titleArticle": "Artikel löschen?"
+      },
       "deleteBox": "Kiste löschen",
       "deleteBoxChoice": "Löschumfang auswählen",
       "deleteBoxDescription": "Wähle, ob der Inhalt im übergeordneten Ort bleiben oder zusammen mit der Kiste gelöscht werden soll.",
@@ -243,6 +248,11 @@
         "noName": "Kein Name",
         "openLink": "{{name}} in neuem Tab öffnen",
         "remove": "{{name}} entfernen",
+        "removeQuestion": {
+          "text": "Die Datei „{{name}}“ wird gelöscht.",
+          "textLink": "Der Link „{{name}}“ wird von diesem Eintrag entfernt.",
+          "title": "Anhang entfernen?"
+        },
         "title": "Dateien und Anhänge",
         "unnamed": "{{type}} vom {{date}}",
         "upload": "Hochladen",
@@ -319,8 +329,16 @@
         "adding": "Foto {{number}} von {{count}} wird hinzugefügt …",
         "alt": "{{name}}, Foto {{number}}",
         "changeError": "Die Fotos konnten nicht geändert werden.",
-        "confirmMain": "Besucher sehen dieses Foto bisher nicht. Das Hauptfoto kann auf öffentlichen Seiten erscheinen. Zum Hauptfoto machen?",
-        "confirmRemove": "Dieses Foto entfernen? Es wird gelöscht.",
+        "mainQuestion": {
+          "action": "Zum Hauptfoto machen",
+          "text": "Besucher sehen Foto {{number}} bisher nicht. Das Hauptfoto kann auf öffentlichen Seiten erscheinen.",
+          "title": "Zum Hauptfoto machen?"
+        },
+        "removeQuestion": {
+          "text": "Foto {{number}} wird gelöscht.",
+          "textMain": "Das Hauptfoto wird gelöscht.",
+          "title": "Foto entfernen?"
+        },
         "dropHint": "Du kannst Fotos auch hierher ziehen oder einfügen.",
         "hint": "Sie kommen nach dem Bild oben. Änderungen hier werden sofort gespeichert.",
         "hintAll": "Das Hauptfoto steht auf den Karten und kann auf öffentlichen Seiten erscheinen. Änderungen hier werden sofort gespeichert.",
@@ -355,7 +373,11 @@
       "cancel": "Abbrechen",
       "close": "Schließen",
       "complete": "Alle Stücke sind erfasst.",
-      "confirmDelete": "{{piece}} endgültig löschen? Der Bestand ändert sich nicht. Wenn das Stück nicht mehr da ist, wähle stattdessen „Nicht mehr da“.",
+      "deleteQuestion": {
+        "hint": "Wenn das Stück nicht mehr da ist, wähle stattdessen „Nicht mehr da“.",
+        "text": "„{{piece}}“ wird endgültig gelöscht. Der Bestand ändert sich nicht.",
+        "title": "Stück löschen?"
+      },
       "delete": "{{piece}} löschen",
       "discard": "Nicht erfassen",
       "done": "Fertig",
@@ -912,7 +934,10 @@
     "problem": "Mit offenem Problem zurückgekommen: {{names}}",
     "held": "Für Käufer zurückgelegt: {{names}}",
     "andMore": "{{names}} und {{number}} weitere",
-    "confirm": "Beim Löschen verschwinden auch die Ausleihen, Reservierungen und alles andere dazu. Trotzdem löschen?"
+    "question": {
+      "note": "Beim Löschen verschwinden auch die Ausleihen, Reservierungen und alles andere dazu.",
+      "title": "Trotzdem löschen?"
+    }
   },
   "dashboard": {
     "addArticle": "Artikel hinzufügen",
@@ -1929,7 +1954,10 @@
     "keepLink": "Alten Link behalten",
     "link": "Öffentlicher Link",
     "newLink": "Neuen Link erstellen",
-    "newLinkConfirm": "Neuen Link erstellen? Der alte funktioniert dann sofort nicht mehr.",
+    "newLinkQuestion": {
+      "text": "Der alte Link funktioniert dann sofort nicht mehr.",
+      "title": "Neuen Link erstellen?"
+    },
     "open": "Öffentliche Ansicht öffnen",
     "takeOver": "Übernehmen",
     "takeOverText": "Früher wurde ein öffentlicher Link geteilt. Nach dem Übernehmen ist die Ansicht privat. Soll der alte Link wieder funktionieren, wenn du sie erneut öffentlich machst, oder möchtest du einen neuen?",
@@ -3127,7 +3155,10 @@
     "quantity": "{{count}} auf Lager",
     "saved": {
       "actions": "Aktionen für {{name}}",
-      "confirmDelete": "Den Filter {{name}} löschen?",
+      "deleteQuestion": {
+        "text": "Der Filter „{{name}}“ wird gelöscht.",
+        "title": "Filter löschen?"
+      },
       "delete": "Filter löschen",
       "edit": "Filter bearbeiten",
       "error": "Der Filter konnte nicht gespeichert werden.",
@@ -3303,7 +3334,10 @@
         "removeTitle": "{{name}} entfernen?",
         "removeWithData": "Mit allen Daten entfernen",
         "removed": "Entfernt, läuft aber noch",
-        "restartConfirm": "OpenInvento startet neu und ist kurz für niemanden erreichbar, meist weniger als eine Minute. Jetzt neu starten?",
+        "restartQuestion": {
+          "text": "OpenInvento startet neu und ist kurz für niemanden erreichbar, meist weniger als eine Minute.",
+          "title": "Jetzt neu starten?"
+        },
         "restartLate": "OpenInvento ist noch nicht wieder da. Einzelheiten stehen im Log des Servers.",
         "restartNow": "Jetzt neu starten",
         "restarting": "OpenInvento startet neu. Diese Seite wird neu geladen, sobald es wieder da ist.",
@@ -3595,6 +3629,10 @@
       "loading": "Einstellungen werden geladen…",
       "notSet": "Nicht festgelegt",
       "removeSecret": "{{label}} entfernen",
+      "removeSecretQuestion": {
+        "text": "Der gespeicherte Wert von „{{label}}“ wird sofort gelöscht. Das lässt sich nicht rückgängig machen.",
+        "title": "Gespeicherten Wert entfernen?"
+      },
       "save": "Einstellungen speichern",
       "saved": "Gespeichert.",
       "secretSaved": "Gespeichert. Gib einen neuen Wert ein, um ihn zu ersetzen.",
@@ -3611,6 +3649,10 @@
       "description": "Personen in deinen Inventaren und die Administratoren dieser Instanz sehen es neben deinem Namen.",
       "remove": "Bild entfernen",
       "removeError": "Das Bild konnte nicht entfernt werden.",
+      "removeQuestion": {
+        "text": "Dein Profilbild wird gelöscht. Neben deinem Namen stehen dann wieder deine Initialen.",
+        "title": "Bild entfernen?"
+      },
       "replace": "Anderes Bild wählen",
       "title": "Profilbild",
       "use": "Bild verwenden",
@@ -4117,10 +4159,16 @@
     "done": "{{count}} Kopien erstellt",
     "printLabels": "Labels drucken",
     "deleteCopies": "Kopien löschen",
-    "confirmDelete": "Diese {{count}} Kopien löschen? Was darin ist, wird mitgelöscht.",
+    "deleteQuestion": {
+      "text": "Diese {{count}} Kopien werden gelöscht. Was darin ist, wird mitgelöscht.",
+      "title": "Kopien löschen?"
+    },
     "deleteError": "Nicht alle Kopien konnten gelöscht werden. Die übrigen stehen hier.",
     "notice": "Das ist die Kopie. Das Original ist unverändert.",
-    "confirmDeleteCopy": "Die Kopie „{{name}}“ löschen? Was darin ist, wird mitgelöscht.",
+    "deleteCopyQuestion": {
+      "text": "Die Kopie „{{name}}“ wird gelöscht. Was darin ist, wird mitgelöscht.",
+      "title": "Kopie löschen?"
+    },
     "title": "{{name}} duplizieren",
     "names": "Namen: {{first}} bis {{last}}"
   },
@@ -4144,7 +4192,10 @@
     "editTitle": "Vorlage bearbeiten",
     "edit": "Vorlage {{name}} bearbeiten",
     "delete": "Vorlage {{name}} löschen",
-    "confirmDelete": "Die Vorlage „{{name}}“ löschen? Damit angelegte Einträge bleiben, wie sie sind.",
+    "deleteQuestion": {
+      "text": "Die Vorlage „{{name}}“ wird gelöscht. Damit angelegte Einträge bleiben, wie sie sind.",
+      "title": "Vorlage löschen?"
+    },
     "empty": "Noch keine Vorlagen. Lege hier eine an oder speichere einen Eintrag auf seiner Seite als Vorlage.",
     "createArticle": "Neuer Artikel",
     "iconOfCategory": "Symbol der Kategorie",
@@ -4301,7 +4352,11 @@
     "full": "Die Liste nimmt höchstens {{max}} Einträge.",
     "empty": "Noch nichts gescannt.",
     "remove": "{{name}} aus der Liste nehmen",
-    "clear": "Liste leeren"
+    "clear": "Liste leeren",
+    "clearQuestion": {
+      "text": "Alle {{count}} Einträge werden aus der Liste genommen. Die Einträge selbst bleiben im Inventar.",
+      "title": "Liste leeren?"
+    }
   },
   "assignLabel": {
     "title": "Dieses Etikett ist noch frei",
@@ -4346,7 +4401,10 @@
     "card": "Etikett {{code}}",
     "cardHint": "Es wurde auf Vorrat gedruckt und dann diesem Eintrag zugeordnet.",
     "detach": "Etikett lösen",
-    "detachConfirm": "Etikett {{code}} von {{name}} lösen? Es ist dann wieder frei und kann einem anderen Eintrag zugeordnet werden."
+    "detachQuestion": {
+      "text": "Etikett {{code}} wird von „{{name}}“ gelöst. Es ist dann wieder frei und kann einem anderen Eintrag zugeordnet werden.",
+      "title": "Etikett lösen?"
+    }
   },
   "labelBatches": {
     "title": "Etiketten auf Vorrat",

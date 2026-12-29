@@ -78,7 +78,7 @@ function ScannedLabel({ code }: { code: string }) {
   if (label && label !== "unknown") return <FreeLabelInInventory label={label} />
   if (!label && !error) return <Loading />
   return (
-    <BaseScreen title={t("scanCode.notFoundTitle")}>
+    <BaseScreen title={t("scanCode.notFoundTitle")} back={{ to: "/app/codemanagement", label: t("manageCodes.title") }}>
       <p role={error ? "alert" : undefined} className="mb-6 text-sm text-muted-foreground">{error || t("scanCode.notFoundDescription")}</p>
       <ScanNext request={{ next: true, external }} />
     </BaseScreen>
@@ -112,7 +112,7 @@ function FreeLabelInInventory({ label }: { label: FreeLabel }) {
   // The role comes with the inventories.
   if (inventories.length === 0 || (elsewhere && !arrived)) return <Loading />
   if (elsewhere) return (
-    <BaseScreen title={t("assignLabel.title")}>
+    <BaseScreen title={t("assignLabel.title")} back={{ to: "/app/codemanagement", label: t("manageCodes.title") }}>
       <p className="mb-6 text-sm wrap-anywhere">{t("assignLabel.otherInventory", { inventory: name })}</p>
       <Button type="button" className="h-auto min-h-11 whitespace-normal" onClick={select}>{t("assignLabel.switchInventory", { inventory: name })}</Button>
     </BaseScreen>
@@ -120,7 +120,7 @@ function FreeLabelInInventory({ label }: { label: FreeLabel }) {
   const shown = formatLabelCode(label.code, own?.label_code_grouping)
   const canEdit = can("edit", uuid)
   return (
-    <BaseScreen title={t("assignLabel.title")} description={t("assignLabel.description", { code: shown, inventory: name })}>
+    <BaseScreen title={t("assignLabel.title")} description={t("assignLabel.description", { code: shown, inventory: name })} back={{ to: "/app/codemanagement", label: t("manageCodes.title") }}>
       <div data-free-label={label.code}>
         {canEdit ? <LabelAssignment label={label} shown={shown} /> : <p className="text-sm">{t("assignLabel.refused")}</p>}
       </div>
@@ -366,7 +366,7 @@ function AssignedLabel({ code, entry }: { code: string; entry: AssignedState["as
     inventory: { uuid: inventory.uuid, name: inventory.name }, matched_by: "identifier",
   } : null
   return (
-    <BaseScreen title={t("assignLabel.doneTitle")}>
+    <BaseScreen title={t("assignLabel.doneTitle")} back={{ to: "/app/codemanagement", label: t("manageCodes.title") }}>
       <div className="grid gap-4 sm:max-w-md" data-assigned-label={code}>
         <p role="status" className="wrap-anywhere">{t("assignLabel.done", { code: formatLabelCode(code, inventory?.label_code_grouping), name: entry.name })}</p>
         <ScanNext request={target ? { target, external } : { next: true, external }} disabled={waiting}>

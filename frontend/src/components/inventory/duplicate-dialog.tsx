@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
+import { askConfirm } from "@/components/confirm/confirm"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { Button } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
@@ -181,7 +182,12 @@ function CopiesDialog({ type, created, onClose }: { type: Original["type"]; crea
   }
 
   async function deleteCopies() {
-    if (!window.confirm(t("duplicate.confirmDelete", { count: copies.length }))) return
+    if (!await askConfirm({
+      title: t("duplicate.deleteQuestion.title"),
+      text: t("duplicate.deleteQuestion.text", { count: copies.length }),
+      action: t("duplicate.deleteCopies"),
+      destructive: true,
+    })) return
     setDeleting(true)
     setError("")
     let left = copies
