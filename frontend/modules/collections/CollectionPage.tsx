@@ -272,6 +272,9 @@ function CollectionView({ uuid }: { uuid: string }) {
           <p className="whitespace-pre-line text-muted-foreground">{current.description}</p>
         )}
 
+        {/* Before the lists, as on the sales page: a request waits for an answer. */}
+        {current.permissions.can_decide && <RequestsSection collection={current} onDecided={refresh} />}
+
         {!editing && <RuleSection collection={current} />}
 
         {collectionsError !== null && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{collectionErrorMessage(collectionsError, t, "collections.errors.load")}</p>}
@@ -297,8 +300,6 @@ function CollectionView({ uuid }: { uuid: string }) {
         </section>
 
         <KitsSection collection={current} busy={busy} run={run} />
-
-        {current.permissions.can_decide && <RequestsSection collection={current} onDecided={refresh} />}
       </div>
     </BaseScreen>
   )
