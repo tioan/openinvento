@@ -2552,7 +2552,11 @@
     "countForSale_one": "{{count}} von {{quantity}} zu verkaufen",
     "countForSale_other": "{{count}} von {{quantity}} zu verkaufen",
     "currency": "Währung",
-    "currencyConfirm": "Währung von {{from}} auf {{to}} ändern? Die Preise der Angebote behalten ihre Zahlen. Bisherige Verkäufe behalten ihre Währung.",
+    "currencyQuestion": {
+      "action": "Währung ändern",
+      "text": "Die Währung ändert sich von {{from}} auf {{to}}. Die Preise der Angebote behalten ihre Zahlen. Bisherige Verkäufe behalten ihre Währung.",
+      "title": "Währung ändern?"
+    },
     "currencyHint": "Gilt für alle Preise in diesem Inventar. Es wird nichts umgerechnet.",
     "each": "je {{price}}",
     "errors": {
@@ -2652,7 +2656,10 @@
       "partOf": "Teil des Kits",
       "pricePerKit": "Preis je Kit",
       "pricePerKitIn": "Preis je Kit ({{currency}})",
-      "releaseConfirm": "Diese Kits freigeben? Andere können die Artikel dann wieder kaufen oder leihen.",
+      "releaseQuestion": {
+        "text": "Diese Kits sind dann nicht mehr zurückgelegt. Andere können die Artikel wieder kaufen oder leihen.",
+        "title": "Kits freigeben?"
+      },
       "saleLine_one": "{{count}} Kit, {{price}}, {{date}}",
       "saleLine_other": "{{count}} Kits, {{price}}, {{date}}",
       "sell": "Verkauf eintragen",
@@ -2664,10 +2671,15 @@
       "soldOut": "Verkauft. Letzter Verkauf: als Teil des Kits „{{name}}“, {{date}}",
       "stock": "Kits",
       "tooManyHeld": "Zurückgelegt: {{held}} Kits, zu verkaufen sind aber nur {{count}}.",
-      "undoConfirm": "Verkauf rückgängig machen? Die Artikel von „{{name}}“ kommen zurück in den Bestand, soweit sie noch in diesem Inventar sind.",
+      "undoQuestion": {
+        "text": "Die Artikel von „{{name}}“ kommen zurück in den Bestand, soweit sie noch in diesem Inventar sind."
+      },
       "withBox": "{{name}} (enthält eine Box)",
       "withdraw": "Nicht mehr verkaufen",
-      "withdrawConfirm": "Das Kit „{{name}}“ nicht mehr verkaufen?"
+      "withdrawQuestion": {
+        "text": "Das Kit „{{name}}“ wird nicht mehr angeboten. Sein Preis und der Text für Käufer werden gelöscht.",
+        "title": "Kit nicht mehr verkaufen?"
+      }
     },
     "lastSale_one": "Letzter Verkauf: {{count}} Stück, {{price}}, {{date}}",
     "lastSale_other": "Letzter Verkauf: {{count}} Stück, {{price}}, {{date}}",
@@ -2762,12 +2774,18 @@
       "title": "Öffentliche Verkaufsseite",
       "transfer": "Weitergeben an",
       "transferButton": "Weitergeben",
-      "transferConfirm": "Verkaufsseite an {{name}} weitergeben? Du bist dann nicht mehr ihr Besitzer.",
+      "transferQuestion": {
+        "text": "{{name}} wird ihr Besitzer, du bist es dann nicht mehr.",
+        "title": "Verkaufsseite weitergeben?"
+      },
       "transferPublic": "Sie bleibt öffentlich, und nur der neue Besitzer kann das ändern."
     },
     "publicHint": "Die Verkaufsseite ist öffentlich: Alle mit dem Link sehen Name, Foto, Preis und Text dieses Artikels und wie viele Stücke zu verkaufen sind.",
     "release": "Freigeben",
-    "releaseConfirm": "Diese Stücke freigeben? Andere können sie dann wieder kaufen oder leihen.",
+    "releaseQuestion": {
+      "text": "Diese Stücke sind dann nicht mehr zurückgelegt. Andere können sie wieder kaufen oder leihen.",
+      "title": "Stücke freigeben?"
+    },
     "requestedHold": "von einem Käufer angefragt",
     "requestedHoldHint": "Du findest das bei den Anfragen auf der Seite „Verkauf“.",
     "requests": {
@@ -2791,7 +2809,10 @@
       "continue": "Weiter",
       "declinePlaceholder": "Zum Beispiel, dass es schon verkauft ist",
       "declineRest": "Anfragen dafür ablehnen",
-      "declineRestConfirm": "{{name}} in allen offenen Anfragen ablehnen? Alles andere darin bleibt offen, außer jemand braucht alles zusammen.",
+      "declineRestQuestion": {
+        "text": "„{{name}}“ wird in allen offenen Anfragen abgelehnt. Alles andere darin bleibt offen, außer jemand braucht alles zusammen.",
+        "title": "Anfragen ablehnen?"
+      },
       "enable": "Besucher können etwas anfragen",
       "enableHint": "Ein Formular auf der öffentlichen Seite. Du siehst, wer was zu welchem Preis möchte, und nimmst an oder lehnst ab.",
       "formHint": "Du bekommst einen Link, der dir die Antwort zeigt. Damit ist noch nichts gekauft.",
@@ -2832,7 +2853,10 @@
       "quantityOf": "Wie viele: {{name}}",
       "refused": "{{items}}: {{reason}}",
       "release": "Freigeben",
-      "releaseConfirm": "{{name}} freigeben? Der Käufer sieht dann, dass die Reservierung abgesagt wurde.",
+      "releaseQuestion": {
+        "text": "„{{name}}“ wird freigegeben. Der Käufer sieht dann, dass die Reservierung abgesagt wurde.",
+        "title": "Reservierung freigeben?"
+      },
       "retentionHint": "Gezählt ab dem Moment, in dem alles in einer Anfrage verkauft, abgelehnt, abgesagt oder abgelaufen ist. Das Formular nennt die Frist.",
       "soldOut": "Von {{name}} ist nichts mehr übrig, es wird aber noch angefragt.",
       "soldPieces_one": "Bisher {{count}} verkauft",
@@ -2866,15 +2890,22 @@
     "tooManyHeld": "Zurückgelegt: {{held}} Stück, zu verkaufen sind aber nur {{count}}.",
     "total": "Summe: {{total}}",
     "undo": "Rückgängig",
-    "undoConfirmGone": "Verkauf löschen? „{{name}}“ ist nicht mehr in diesem Inventar, der Bestand ändert sich deshalb nicht.",
-    "undoConfirm_one": "Verkauf rückgängig machen? {{count}} Stück von „{{name}}“ kommt zurück in den Bestand.",
-    "undoConfirm_other": "Verkauf rückgängig machen? {{count}} Stück von „{{name}}“ kommen zurück in den Bestand.",
+    "undoQuestion": {
+      "textGone": "„{{name}}“ ist nicht mehr in diesem Inventar, der Bestand ändert sich deshalb nicht.",
+      "text_one": "{{count}} Stück von „{{name}}“ kommt zurück in den Bestand.",
+      "text_other": "{{count}} Stück von „{{name}}“ kommen zurück in den Bestand.",
+      "title": "Verkauf rückgängig machen?",
+      "titleGone": "Verkauf löschen?"
+    },
     "undoTitle": "Verkauf von {{name}} rückgängig machen",
     "views": {
       "byName": "Name",
       "byViews": "Aufrufe der letzten 30 Tage",
       "delete": "Zahlen löschen",
-      "deleteConfirm": "Alle Zahlen der Seite und ihrer Angebote löschen? Das lässt sich nicht rückgängig machen.",
+      "deleteQuestion": {
+        "text": "Alle Zahlen der Seite und ihrer Angebote werden gelöscht. Das lässt sich nicht rückgängig machen.",
+        "title": "Zahlen löschen?"
+      },
       "enable": "Aufrufe zählen",
       "enableHint": "Zählt pro Tag, wie oft die Seite und die Fotos jedes Angebots geöffnet werden und von wie vielen Besuchern. Damit jemand nur einmal am Tag zählt, behält der Server bis Mitternacht einen Schlüssel aus Adresse und Browser. Die Zahlen werden nach 365 Tagen gelöscht.",
       "hint": "Wer an mehreren Tagen kommt, zählt an jedem davon einmal. Angemeldete Mitglieder zählen nicht.",
@@ -2918,7 +2949,10 @@
       "withoutShares": "Ohne Versand und Rabatt, weil ein anderer Preis im selben Einkauf unbekannt ist.",
       "again": "Neu berechnen",
       "againTitle": "Kosten von {{name}} neu berechnen",
-      "againConfirm": "Die Kosten mit den Einkäufen neu berechnen, wie sie jetzt sind? Das ersetzt die gespeicherten Kosten."
+      "againQuestion": {
+        "text": "Die Kosten werden mit den Einkäufen berechnet, wie sie jetzt sind. Das ersetzt die gespeicherten Kosten.",
+        "title": "Kosten neu berechnen?"
+      }
     },
     "lists": {
       "label": "Listen der Verkaufsseite",
@@ -3912,6 +3946,10 @@
     "rememberedHint": "Nur in diesem Browser gemerkt.",
     "remove": "Löschen",
     "removeConfirm": "Anfrage von {{name}} mit den Kontaktdaten löschen?",
+    "removeQuestion": {
+      "text": "Die Anfrage von {{name}} wird zusammen mit den Kontaktdaten gelöscht.",
+      "title": "Anfrage löschen?"
+    },
     "removeItem": "{{name}} aus der Anfrage entfernen",
     "reply": "Per E-Mail antworten",
     "replyHint": "Öffnet eine vorbereitete E-Mail in deinem Mailprogramm. Der Besucher sieht deine E-Mail-Adresse.",

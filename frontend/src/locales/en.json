@@ -2552,7 +2552,11 @@
     "countForSale_one": "{{count}} of {{quantity}} for sale",
     "countForSale_other": "{{count}} of {{quantity}} for sale",
     "currency": "Currency",
-    "currencyConfirm": "Change the currency from {{from}} to {{to}}? The prices of the offers keep their numbers. Past sales keep their currency.",
+    "currencyQuestion": {
+      "action": "Change currency",
+      "text": "The currency changes from {{from}} to {{to}}. The prices of the offers keep their numbers. Past sales keep their currency.",
+      "title": "Change the currency?"
+    },
     "currencyHint": "Used for all prices in this inventory. Nothing is converted.",
     "each": "{{price}} each",
     "errors": {
@@ -2652,7 +2656,10 @@
       "partOf": "Part of the kit",
       "pricePerKit": "Price per kit",
       "pricePerKitIn": "Price per kit ({{currency}})",
-      "releaseConfirm": "Release these kits? Others can buy or borrow their articles again.",
+      "releaseQuestion": {
+        "text": "These kits are no longer held. Others can buy or borrow their articles again.",
+        "title": "Release kits?"
+      },
       "saleLine_one": "{{count}} kit, {{price}}, {{date}}",
       "saleLine_other": "{{count}} kits, {{price}}, {{date}}",
       "sell": "Record sale",
@@ -2664,10 +2671,15 @@
       "soldOut": "Sold. Last sale: as part of the kit “{{name}}”, {{date}}",
       "stock": "Kits",
       "tooManyHeld": "{{held}} kits are held, but only {{count}} are for sale.",
-      "undoConfirm": "Undo this sale? The articles of “{{name}}” go back into the stock, as far as they are still in this inventory.",
+      "undoQuestion": {
+        "text": "The articles of “{{name}}” go back into the stock, as far as they are still in this inventory."
+      },
       "withBox": "{{name}} (contains a box)",
       "withdraw": "Take off sale",
-      "withdrawConfirm": "Take the kit “{{name}}” off sale?"
+      "withdrawQuestion": {
+        "text": "The kit “{{name}}” is no longer offered. Its price and the text for buyers are deleted.",
+        "title": "Take kit off sale?"
+      }
     },
     "lastSale_one": "Last sale: {{count}} piece, {{price}}, {{date}}",
     "lastSale_other": "Last sale: {{count}} pieces, {{price}}, {{date}}",
@@ -2762,12 +2774,18 @@
       "title": "Public sales page",
       "transfer": "Pass on to",
       "transferButton": "Pass on",
-      "transferConfirm": "Pass the sales page on to {{name}}? You won’t be its owner any more.",
+      "transferQuestion": {
+        "text": "{{name}} becomes its owner, and you won’t be any more.",
+        "title": "Pass on the sales page?"
+      },
       "transferPublic": "It stays public, and only the new owner can change that."
     },
     "publicHint": "The sales page is public: anyone with the link sees the name, photo, price and text of this article, and how many pieces are for sale.",
     "release": "Release",
-    "releaseConfirm": "Release these pieces? Others can buy or borrow them again.",
+    "releaseQuestion": {
+      "text": "These pieces are no longer held. Others can buy or borrow them again.",
+      "title": "Release pieces?"
+    },
     "requestedHold": "requested by a buyer",
     "requestedHoldHint": "You find it under the requests on the Sales page.",
     "requests": {
@@ -2791,7 +2809,10 @@
       "continue": "Continue",
       "declinePlaceholder": "For example that it is already sold",
       "declineRest": "Decline the requests for it",
-      "declineRestConfirm": "Decline {{name}} in all open requests? Everything else in them stays open, unless a buyer needs everything together.",
+      "declineRestQuestion": {
+        "text": "“{{name}}” is declined in all open requests. Everything else in them stays open, unless a buyer needs everything together.",
+        "title": "Decline the requests?"
+      },
       "enable": "Visitors can ask to buy something",
       "enableHint": "A form on the public page. You see who wants what and for how much, and accept or decline.",
       "formHint": "You get a link that shows the answer. Nothing is bought yet.",
@@ -2832,7 +2853,10 @@
       "quantityOf": "How many: {{name}}",
       "refused": "{{items}}: {{reason}}",
       "release": "Release",
-      "releaseConfirm": "Release {{name}}? The buyer then sees that the reservation was cancelled.",
+      "releaseQuestion": {
+        "text": "“{{name}}” is released. The buyer then sees that the reservation was cancelled.",
+        "title": "Release the reservation?"
+      },
       "retentionHint": "Counted from when everything in a request was sold, declined, cancelled or expired. The form tells visitors.",
       "soldOut": "Nothing is left of {{name}}, but others still ask for it.",
       "soldPieces_one": "{{count}} sold so far",
@@ -2866,15 +2890,22 @@
     "tooManyHeld": "{{held}} pieces are held, but only {{count}} are for sale.",
     "total": "Total: {{total}}",
     "undo": "Undo",
-    "undoConfirmGone": "Delete this sale? “{{name}}” is no longer in this inventory, so its stock doesn’t change.",
-    "undoConfirm_one": "Undo this sale? {{count}} piece of “{{name}}” goes back into the stock.",
-    "undoConfirm_other": "Undo this sale? {{count}} pieces of “{{name}}” go back into the stock.",
+    "undoQuestion": {
+      "textGone": "“{{name}}” is no longer in this inventory, so its stock doesn’t change.",
+      "text_one": "{{count}} piece of “{{name}}” goes back into the stock.",
+      "text_other": "{{count}} pieces of “{{name}}” go back into the stock.",
+      "title": "Undo sale?",
+      "titleGone": "Delete sale?"
+    },
     "undoTitle": "Undo the sale of {{name}}",
     "views": {
       "byName": "Name",
       "byViews": "Views in the last 30 days",
       "delete": "Delete numbers",
-      "deleteConfirm": "Delete all numbers of the page and its offers? This can’t be undone.",
+      "deleteQuestion": {
+        "text": "All numbers of the page and its offers are deleted. This can’t be undone.",
+        "title": "Delete numbers?"
+      },
       "enable": "Count views",
       "enableHint": "Counts per day how often the page and the photos of each offer are opened, and by how many visitors. To count someone only once a day, the server keeps a key made from their address and browser until midnight. The numbers are deleted after 365 days.",
       "hint": "Someone who comes on several days counts once on each of them. Members who are signed in don’t count.",
@@ -2918,7 +2949,10 @@
       "withoutShares": "Without postage and discount, because another price in the same purchase is unknown.",
       "again": "Calculate again",
       "againTitle": "Calculate the cost of {{name}} again",
-      "againConfirm": "Calculate the cost again with the purchases as they are now? This replaces the saved cost."
+      "againQuestion": {
+        "text": "The cost is calculated with the purchases as they are now. This replaces the saved cost.",
+        "title": "Calculate the cost again?"
+      }
     },
     "lists": {
       "label": "Lists of the sales page",
@@ -3912,6 +3946,10 @@
     "rememberedHint": "Remembered in this browser only.",
     "remove": "Delete",
     "removeConfirm": "Delete the request from {{name}} with the contact details?",
+    "removeQuestion": {
+      "text": "The request from {{name}} is deleted, together with the contact details.",
+      "title": "Delete request?"
+    },
     "removeItem": "Remove {{name}} from the request",
     "reply": "Reply by email",
     "replyHint": "Opens a prepared email in your mail program. The visitor sees your email address.",

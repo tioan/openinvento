@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { CheckIcon, MailIcon, Trash2Icon, XIcon } from "lucide-react"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { mailLink } from "@/components/visitor-requests/mail"
 
@@ -38,18 +39,35 @@ export default function PurchaseRequests({ inventory, requests, currency, busy, 
     if (item.state === "open" && !item.for_sale && (item.entry ?? item.kit_id) !== null) soldOut.set(`${item.entry ?? item.kit_id}`, item)
   }
 
-  function declineRest({ entry, kit_id, entry_name }: PurchaseRequestItem) {
-    if (!window.confirm(t("sales.requests.declineRestConfirm", { name: entry_name }))) return
+  async function declineRest({ entry, kit_id, entry_name }: PurchaseRequestItem) {
+    if (!await askConfirm({
+      title: t("sales.requests.declineRestQuestion.title"),
+      text: t("sales.requests.declineRestQuestion.text", { name: entry_name }),
+      action: t("sales.requests.declineRest"),
+      destructive: true,
+    })) return
     if (entry !== null) run(() => salesApi.declineItem(inventory, { entry }), "sales.errors.decide")
     else if (kit_id !== null) run(() => salesApi.declineItem(inventory, { kit_id }), "sales.errors.decide")
   }
 
-  function release({ hold, entry_name }: PurchaseRequestItem) {
-    if (hold !== null && window.confirm(t("sales.requests.releaseConfirm", { name: entry_name }))) run(() => salesApi.release(hold), "sales.errors.save")
+  async function release({ hold, entry_name }: PurchaseRequestItem) {
+    if (hold === null || !await askConfirm({
+      title: t("sales.requests.releaseQuestion.title"),
+      text: t("sales.requests.releaseQuestion.text", { name: entry_name }),
+      action: t("sales.requests.release"),
+      destructive: true,
+    })) return
+    run(() => salesApi.release(hold), "sales.errors.save")
   }
 
-  function remove(request: PurchaseRequest) {
-    if (window.confirm(t("visitorRequests.removeConfirm", { name: request.name }))) run(() => salesApi.removeRequest(request.uuid), "sales.errors.removeRequest")
+  async function remove(request: PurchaseRequest) {
+    if (!await askConfirm({
+      title: t("visitorRequests.removeQuestion.title"),
+      text: t("visitorRequests.removeQuestion.text", { name: request.name }),
+      action: t("visitorRequests.remove"),
+      destructive: true,
+    })) return
+    run(() => salesApi.removeRequest(request.uuid), "sales.errors.removeRequest")
   }
 
   function replyLink({ items, name, email, answer }: PurchaseRequest) {
@@ -71,7 +89,7 @@ export default function PurchaseRequests({ inventory, requests, currency, busy, 
       {[...soldOut].map(([key, item]) => (
         <div key={key} className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">
           <p className="min-w-0 flex-1 basis-48 break-words">{t("sales.requests.soldOut", { name: item.entry_name })}</p>
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => declineRest(item)}>{t("sales.requests.declineRest")}</Button>
+          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void declineRest(item)}>{t("sales.requests.declineRest")}</Button>
         </div>
       ))}
       {requests.length === 0 ? (
@@ -100,7 +118,7 @@ export default function PurchaseRequests({ inventory, requests, currency, busy, 
                     {item.state === "held" && (
                       <div className="flex gap-2">
                         <Button type="button" size="sm" variant="outline" disabled={busy} aria-label={t("sales.sellTitle", { name: item.entry_name })} onClick={() => setSelling(item)}>{t("sales.holdSold")}</Button>
-                        <Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={`${t("sales.requests.release")}: ${item.entry_name}`} onClick={() => release(item)}>{t("sales.requests.release")}</Button>
+                        <Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={`${t("sales.requests.release")}: ${item.entry_name}`} onClick={() => void release(item)}>{t("sales.requests.release")}</Button>
                       </div>
                     )}
                   </li>
@@ -116,7 +134,7 @@ export default function PurchaseRequests({ inventory, requests, currency, busy, 
                 )}
                 <Button variant="ghost" size="sm" nativeButton={false} render={<a href={replyLink(request)} title={t("visitorRequests.replyHint")} />}><MailIcon />{t("visitorRequests.reply")}</Button>
                 {FINISHED.includes(request.state) && (
-                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => remove(request)}><Trash2Icon />{t("visitorRequests.remove")}</Button>
+                  <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void remove(request)}><Trash2Icon />{t("visitorRequests.remove")}</Button>
                 )}
               </div>
             </li>

@@ -3339,6 +3339,10 @@
     "replyHint": "Ouvre un e-mail préparé dans votre logiciel de messagerie. Le visiteur voit votre adresse e-mail.",
     "remove": "Supprimer",
     "removeConfirm": "Supprimer la demande de {{name}} avec ses coordonnées ?",
+    "removeQuestion": {
+      "text": "La demande de {{name}} est supprimée avec ses coordonnées.",
+      "title": "Supprimer la demande ?"
+    },
     "itemCount_one": "{{count}} élément",
     "itemCount_other": "{{count}} éléments",
     "items": "Éléments demandés",
@@ -3382,7 +3386,11 @@
     "currency": "Devise",
     "chooseCurrency": "Choisir une devise",
     "currencyHint": "Utilisée pour tous les prix de cet inventaire. Rien n’est converti.",
-    "currencyConfirm": "Changer la devise de {{from}} à {{to}} ? Les prix des offres gardent leurs chiffres. Les ventes passées gardent leur devise.",
+    "currencyQuestion": {
+      "action": "Changer la devise",
+      "text": "La devise passe de {{from}} à {{to}}. Les prix des offres gardent leurs chiffres. Les ventes passées gardent leur devise.",
+      "title": "Changer la devise ?"
+    },
     "stock": "Pièces",
     "modeKeep": "En garder, vendre le reste",
     "modeFixed": "Vendre un nombre fixe",
@@ -3452,13 +3460,20 @@
       "withoutShares": "Sans envoi ni remise, car un autre prix du même achat est inconnu.",
       "again": "Recalculer",
       "againTitle": "Recalculer le coût de {{name}}",
-      "againConfirm": "Recalculer le coût avec les achats tels qu’ils sont maintenant ? Cela remplace le coût enregistré."
+      "againQuestion": {
+        "text": "Le coût est calculé avec les achats tels qu’ils sont maintenant. Cela remplace le coût enregistré.",
+        "title": "Recalculer le coût ?"
+      }
     },
     "undo": "Annuler",
     "undoTitle": "Annuler la vente de {{name}}",
-    "undoConfirm_one": "Annuler cette vente ? {{count}} pièce de « {{name}} » revient dans le stock.",
-    "undoConfirm_other": "Annuler cette vente ? {{count}} pièces de « {{name}} » reviennent dans le stock.",
-    "undoConfirmGone": "Supprimer cette vente ? « {{name}} » n’est plus dans cet inventaire, le stock ne change donc pas.",
+    "undoQuestion": {
+      "textGone": "« {{name}} » n’est plus dans cet inventaire, le stock ne change donc pas.",
+      "text_one": "{{count}} pièce de « {{name}} » revient dans le stock.",
+      "text_other": "{{count}} pièces de « {{name}} » reviennent dans le stock.",
+      "title": "Annuler la vente ?",
+      "titleGone": "Supprimer la vente ?"
+    },
     "hold": "Mettre de côté",
     "holdTitle": "Mettre de côté : {{name}}",
     "holdHint": "Personne d’autre ne peut acheter, emprunter ou réserver ces pièces tant que vous ne les avez pas vendues ou libérées.",
@@ -3471,7 +3486,10 @@
     "heldSinceBy": "Depuis le {{date}}, par {{name}}",
     "holdSold": "Vendu",
     "release": "Libérer",
-    "releaseConfirm": "Libérer ces pièces ? D’autres pourront de nouveau les acheter ou les emprunter.",
+    "releaseQuestion": {
+      "text": "Ces pièces ne sont plus mises de côté. D’autres pourront de nouveau les acheter ou les emprunter.",
+      "title": "Libérer les pièces ?"
+    },
     "tooManyHeld": "{{held}} pièces sont mises de côté, mais seulement {{count}} sont en vente.",
     "errors": {
       "load": "Impossible de charger les ventes.",
@@ -3523,7 +3541,10 @@
       "edit": "Modifier l’offre",
       "editTitle": "Modifier l’offre : {{name}}",
       "withdraw": "Retirer de la vente",
-      "withdrawConfirm": "Retirer le kit « {{name}} » de la vente ?",
+      "withdrawQuestion": {
+        "text": "Le kit « {{name}} » n’est plus proposé. Son prix et le texte pour les acheteurs sont supprimés.",
+        "title": "Retirer le kit de la vente ?"
+      },
       "contents": "Contient : {{items}}",
       "withBox": "{{name}} (contient une boîte)",
       "boxHint": "Un kit qui contient une boîte ne peut pas être vendu, car on ne sait pas ce que devient le contenu de la boîte.",
@@ -3543,12 +3564,17 @@
       "held_other": "{{count}} kits mis de côté",
       "tooManyHeld": "{{held}} kits sont mis de côté, mais seulement {{count}} sont en vente.",
       "lentOut": "Des articles sont prêtés ou réservés. Kits vendables maintenant : {{count}}",
-      "releaseConfirm": "Libérer ces kits ? D’autres pourront de nouveau acheter ou emprunter leurs articles.",
+      "releaseQuestion": {
+        "text": "Ces kits ne sont plus mis de côté. D’autres pourront de nouveau acheter ou emprunter leurs articles.",
+        "title": "Libérer les kits ?"
+      },
       "saleLine_one": "{{count}} kit, {{price}}, {{date}}",
       "saleLine_other": "{{count}} kits, {{price}}, {{date}}",
       "lastSale": "Dernière vente : avec le kit « {{name}} », {{date}}",
       "soldOut": "Vendu. Dernière vente : avec le kit « {{name}} », {{date}}",
-      "undoConfirm": "Annuler cette vente ? Les articles de « {{name}} » reviennent dans le stock, s’ils sont encore dans cet inventaire.",
+      "undoQuestion": {
+        "text": "Les articles de « {{name}} » reviennent dans le stock, s’ils sont encore dans cet inventaire."
+      },
       "partOf": "Fait partie du kit",
       "selling": "Vente",
       "alsoAlone": "Aussi séparément",
@@ -3593,7 +3619,10 @@
       "pickMember": "Choisir un membre",
       "noOtherMembers": "Aucun autre membre",
       "transferButton": "Transmettre",
-      "transferConfirm": "Transmettre la page de vente à {{name}} ? Vous n’en serez plus propriétaire.",
+      "transferQuestion": {
+        "text": "{{name}} en devient propriétaire, et vous ne le serez plus.",
+        "title": "Transmettre la page de vente ?"
+      },
       "transferPublic": "Elle reste publique et seul le nouveau propriétaire pourra changer cela.",
       "pageTitle": "À vendre",
       "kits": "Kits",
@@ -3687,7 +3716,10 @@
       "notOffered": "N’est plus à vendre",
       "soldOut": "Il ne reste rien de {{name}}, mais d’autres le demandent encore.",
       "declineRest": "Refuser les demandes à ce sujet",
-      "declineRestConfirm": "Refuser {{name}} dans toutes les demandes en attente ? Le reste de ces demandes reste ouvert, sauf si un acheteur a besoin de tout ensemble.",
+      "declineRestQuestion": {
+        "text": "« {{name}} » est refusé dans toutes les demandes en attente. Le reste de ces demandes reste ouvert, sauf si un acheteur a besoin de tout ensemble.",
+        "title": "Refuser les demandes ?"
+      },
       "acceptHint": "Les pièces sont mises de côté pour l’acheteur jusqu’à ce que vous les vendiez ou les libériez.",
       "acceptHintItems": "Ce que vous cochez est mis de côté pour l’acheteur, le reste est refusé.",
       "acceptPlaceholder": "Par exemple où et quand venir le chercher",
@@ -3696,7 +3728,10 @@
       "soldPieces_one": "{{count}} vendu jusqu’ici",
       "soldPieces_other": "{{count}} vendus jusqu’ici",
       "release": "Libérer",
-      "releaseConfirm": "Libérer {{name}} ? L’acheteur verra alors que la réservation a été annulée.",
+      "releaseQuestion": {
+        "text": "« {{name}} » est libéré. L’acheteur verra alors que la réservation a été annulée.",
+        "title": "Libérer la réservation ?"
+      },
       "missing": {
         "title": "Il ne reste pas tout",
         "description": "Rien n’a encore été accepté. Ces éléments ne peuvent pas être mis de côté :",
@@ -3736,7 +3771,10 @@
       "visitors_other": "{{count}} visiteurs",
       "hint": "Une personne qui vient plusieurs jours compte une fois pour chacun d’eux. Les membres connectés ne comptent pas.",
       "delete": "Supprimer les chiffres",
-      "deleteConfirm": "Supprimer tous les chiffres de la page et de ses offres ? Cette action est irréversible.",
+      "deleteQuestion": {
+        "text": "Tous les chiffres de la page et de ses offres sont supprimés. Cette action est irréversible.",
+        "title": "Supprimer les chiffres ?"
+      },
       "sort": "Trier par",
       "byName": "Nom",
       "byViews": "Vues des 30 derniers jours",

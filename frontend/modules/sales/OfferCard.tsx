@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "rea
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -134,8 +135,12 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
     }, "sales.errors.save")
   }
 
-  function release(hold: Hold) {
-    if (!window.confirm(t("sales.releaseConfirm"))) return
+  async function release(hold: Hold) {
+    if (!await askConfirm({
+      title: t("sales.releaseQuestion.title"),
+      text: t("sales.releaseQuestion.text"),
+      action: t("sales.release"),
+    })) return
     void run(async () => {
       await salesApi.release(hold.id)
       show(await salesApi.entry(entryUuid))
@@ -253,7 +258,7 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
         </form>
       )}
       {draft && current.can_offer && <OfferPhotos entryUuid={entryUuid} />}
-      {offer && <HoldList offer={offer} busy={busy || unsaved} readOnly={!current.can_offer} onSell={setSelling} onRelease={release} />}
+      {offer && <HoldList offer={offer} busy={busy || unsaved} readOnly={!current.can_offer} onSell={setSelling} onRelease={(hold) => void release(hold)} />}
 
       {sale && (
         <p className="border-t pt-3 text-muted-foreground">

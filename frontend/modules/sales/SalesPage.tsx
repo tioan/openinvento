@@ -11,6 +11,7 @@ import { matches, SEARCH_FROM, STEP } from "@/components/filtered-list/search"
 import SearchField from "@/components/filtered-list/SearchField"
 import ShowMore from "@/components/filtered-list/ShowMore"
 import PublicPageActions from "@/components/public-link/PublicPageActions"
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -77,20 +78,34 @@ function InventorySales({ inventory }: { inventory: string }) {
   const lists = loaded ? salesLists(loaded.kits, loaded.settings.permissions.can_offer) : []
   const [list, openList] = useSalesList(lists)
 
-  function undo(sale: Sale) {
-    const question = !sale.can_restore ? "sales.undoConfirmGone" : sale.kit_id === null ? "sales.undoConfirm" : "sales.kits.undoConfirm"
-    if (!window.confirm(t(question, { count: sale.quantity, name: sale.entry_name }))) return
+  async function undo(sale: Sale) {
+    const names = { count: sale.quantity, name: sale.entry_name }
+    // Nothing can go back into the stock of an article that is gone: the sale is only deleted.
+    const question = !sale.can_restore
+      ? { title: t("sales.undoQuestion.titleGone"), text: t("sales.undoQuestion.textGone", names), action: t("actions.delete") }
+      : { title: t("sales.undoQuestion.title"), text: t(sale.kit_id === null ? "sales.undoQuestion.text" : "sales.kits.undoQuestion.text", names), action: t("sales.undo") }
+    if (!await askConfirm({ ...question, destructive: true })) return
     void run(() => salesApi.undo(sale.id), "sales.errors.undo")
   }
 
-  function calculateCost(sale: Sale) {
+  async function calculateCost(sale: Sale) {
     // Without a saved amount, nothing gets lost.
-    if (sale.cost && !window.confirm(t("sales.cost.againConfirm"))) return
+    if (sale.cost && !await askConfirm({
+      title: t("sales.cost.againQuestion.title"),
+      text: t("sales.cost.againQuestion.text"),
+      action: t("sales.cost.again"),
+      destructive: true,
+    })) return
     void run(() => salesApi.calculateCost(sale.id), "sales.errors.cost")
   }
 
-  function release(hold: Hold) {
-    if (window.confirm(t("sales.releaseConfirm"))) void run(() => salesApi.release(hold.id), "sales.errors.save")
+  async function release(hold: Hold) {
+    if (!await askConfirm({
+      title: t("sales.releaseQuestion.title"),
+      text: t("sales.releaseQuestion.text"),
+      action: t("sales.release"),
+    })) return
+    void run(() => salesApi.release(hold.id), "sales.errors.save")
   }
 
   function reload() {
@@ -189,7 +204,7 @@ function InventorySales({ inventory }: { inventory: string }) {
                         </div>
                         {canOffer && <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling({ offer })}>{t("sales.sell")}</Button>}
                         {canOffer && <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.unheld_pieces === 0} aria-label={t("sales.holdTitle", { name: offer.entry_name })} onClick={() => setHolding(offer)}>{t("sales.hold")}</Button>}
-                        <HoldList offer={offer} busy={busy} readOnly={!canOffer} onSell={(hold) => setSelling({ offer, hold })} onRelease={release} />
+                        <HoldList offer={offer} busy={busy} readOnly={!canOffer} onSell={(hold) => setSelling({ offer, hold })} onRelease={(hold) => void release(hold)} />
                       </li>
                     )
                   })}
@@ -222,9 +237,9 @@ function InventorySales({ inventory }: { inventory: string }) {
                         </p>
                         {sale.items.length > 0 && <p className="break-words text-muted-foreground">{kitContents(sale.items)}</p>}
                         {soldPieces(sale).count > 0 && <p className="wrap-anywhere text-muted-foreground">{t("sales.whichSold.sold", soldPieces(sale))}</p>}
-                        <CostOfSale sale={sale} busy={busy} onCalculate={canEdit ? () => calculateCost(sale) : undefined} />
+                        <CostOfSale sale={sale} busy={busy} onCalculate={canEdit ? () => void calculateCost(sale) : undefined} />
                       </div>
-                      {canOffer && <Button type="button" variant="ghost" disabled={busy} aria-label={t("sales.undoTitle", { name: sale.entry_name })} onClick={() => undo(sale)}>{t("sales.undo")}</Button>}
+                      {canOffer && <Button type="button" variant="ghost" disabled={busy} aria-label={t("sales.undoTitle", { name: sale.entry_name })} onClick={() => void undo(sale)}>{t("sales.undo")}</Button>}
                     </li>
                   ))}
                 </ul>
