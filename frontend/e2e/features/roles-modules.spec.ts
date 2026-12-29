@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { day, has, sessionFile, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, collectionSettings, expectFitsOnPhone, look } from './helpers.ts'
+import { button, collectionSettings, expectFitsOnPhone, loanSettings, look } from './helpers.ts'
 import { addMember, signInAs, type Role } from './members.ts'
 
 test.skip(!has('src/hooks/use-can.ts'), 'no roles for members')
@@ -146,7 +146,7 @@ test('an Editor gives back for others, unless the inventory leaves it to them', 
   await expect(seen.getByRole('button', lendButton)).toHaveCount(0)
   await expect(seen.getByRole('button', returnButton)).toHaveCount(0)
 
-  await admin.goto('/app/loans')
+  await admin.goto(loanSettings)
   await admin.getByRole('switch', { name: t('loans.settings.onlyOwnReturns') }).click()
   await expect(admin.getByRole('switch', { name: t('loans.settings.onlyOwnReturns') })).toBeChecked()
   await expect((await scan(editor)).getByRole('button', returnButton)).toBeDisabled()
