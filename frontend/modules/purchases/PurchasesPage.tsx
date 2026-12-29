@@ -1,12 +1,13 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
-import { PlusIcon } from "lucide-react"
+import { PlusIcon, SettingsIcon } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
+import { cn } from "@/lib/utils"
 
 import { purchasesErrorMessage, type PurchaseLine } from "./api"
 import ChangeList from "./ChangeList"
@@ -22,6 +23,9 @@ import { errorClass } from "./styles"
 import { useAccess } from "./useAccess"
 import ValueOverview from "./ValueOverview"
 
+/** The part of the inventory settings for purchases. Every member can open it: it says what they may do. */
+const SETTINGS_PATH = "/app/inventory-settings/purchases"
+
 /** What was bought for the selected inventory, for those who may see it. */
 export default function PurchasesPage() {
   const { t } = useTranslation()
@@ -30,8 +34,14 @@ export default function PurchasesPage() {
   const [note, inventory, entry] = ["note", "inventory", "entry"].map((name) => parameters.get(name))
   // The way back from a note leads to the value of the same inventory.
   const shown = (parameters.get("view") === "value" && inventory) || selectedInventoryUuid
+  // The settings are those of the selected inventory. A note or a value can be from another one.
+  const ofSelected = Boolean(selectedInventoryUuid) && (note && inventory ? inventory : shown) === selectedInventoryUuid
   return (
-    <BaseScreen title={t("modules.purchases.name")} description={t("purchases.limits")}>
+    <BaseScreen
+      title={t("modules.purchases.name")}
+      description={t("purchases.limits")}
+      actions={ofSelected ? <Link to={SETTINGS_PATH} className={cn(buttonVariants({ variant: "outline" }))}><SettingsIcon />{t("purchases.settings.button")}</Link> : undefined}
+    >
       {/* New state per inventory, so one inventory's purchases never show under another. */}
       {note && inventory
         // Linked from a total, which can be on the page of an entry in another inventory.
@@ -63,7 +73,7 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
       : <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("purchases.setUp.byAdmin")}</p>
   }
 
-  const settings = <Link to="/app/inventory-settings/purchases" className="text-primary hover:underline">{t("purchases.toSettings")}</Link>
+  const settings = <Link to={SETTINGS_PATH} className="text-primary hover:underline">{t("purchases.toSettings")}</Link>
   if (!access.can_see) {
     return <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("purchases.noAccess")}{access.can_name_owner && <> {settings}</>}</p>
   }

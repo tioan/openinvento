@@ -2759,6 +2759,7 @@
     },
     "settings": {
       "allMembers": "Todos los miembros",
+      "button": "Ajustes",
       "chooseMember": "Elegir un miembro",
       "currencyHint": "Para las compras nuevas. Se puede cambiar en cada una y no se convierte nada.",
       "kind": "¿Qué tipo de compras son?",
