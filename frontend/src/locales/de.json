@@ -3713,7 +3713,10 @@
       "save": "Drucker speichern",
       "edit": "Bearbeiten",
       "delete": "Drucker löschen",
-      "deleteQuestion": "{{name}} löschen? Die Druckaufträge werden mit gelöscht.",
+      "deleteQuestion": {
+        "text": "„{{name}}“ wird gelöscht. Die Druckaufträge werden mit gelöscht.",
+        "title": "Drucker löschen?"
+      },
       "enable": "{{name}} verwenden",
       "look": "Verbindung prüfen",
       "test": "Testetikett drucken",

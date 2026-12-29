@@ -2264,7 +2264,10 @@
       "save": "Enregistrer l’imprimante",
       "edit": "Modifier",
       "delete": "Supprimer l’imprimante",
-      "deleteQuestion": "Supprimer {{name}} ? Ses impressions sont aussi supprimées.",
+      "deleteQuestion": {
+        "text": "« {{name}} » est supprimée. Ses impressions sont aussi supprimées.",
+        "title": "Supprimer l’imprimante ?"
+      },
       "enable": "Utiliser {{name}}",
       "look": "Vérifier la connexion",
       "test": "Imprimer une étiquette de test",

@@ -3713,7 +3713,10 @@
       "save": "Save printer",
       "edit": "Edit",
       "delete": "Delete printer",
-      "deleteQuestion": "Delete {{name}}? Its print jobs are deleted, too.",
+      "deleteQuestion": {
+        "text": "“{{name}}” is deleted. Its print jobs are deleted, too.",
+        "title": "Delete printer?"
+      },
       "enable": "Use {{name}}",
       "look": "Check connection",
       "test": "Print a test label",

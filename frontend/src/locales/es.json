@@ -2264,7 +2264,10 @@
       "save": "Guardar impresora",
       "edit": "Editar",
       "delete": "Eliminar impresora",
-      "deleteQuestion": "¿Eliminar {{name}}? También se eliminan sus trabajos de impresión.",
+      "deleteQuestion": {
+        "text": "Se elimina «{{name}}». También se eliminan sus trabajos de impresión.",
+        "title": "¿Eliminar la impresora?"
+      },
       "enable": "Usar {{name}}",
       "look": "Comprobar la conexión",
       "test": "Imprimir una etiqueta de prueba",
