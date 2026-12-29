@@ -7,6 +7,8 @@ import Choice from "@/components/choice"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
+import { MarkdownContent } from "@/components/ui/markdown-content"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import { Textarea } from "@/components/ui/textarea"
 import SwitchField from "@/components/visitor-requests/SwitchField"
 import { useAddressChoice } from "@/hooks/use-address-choice"
@@ -349,10 +351,16 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                   )}
                 </>
               ) : (
-                <label className="grid gap-1.5 text-sm sm:col-span-2">
-                  {t("loans.notes")}
-                  <Input value={notes} onChange={(event) => setNotes(event.target.value)} />
-                </label>
+                <div className="grid gap-1.5 text-sm sm:col-span-2">
+                  <p className="font-medium">{t("loans.notes")}</p>
+                  <MarkdownEditor
+                    label={t("loans.notes")}
+                    rows={3}
+                    value={notes}
+                    onChange={setNotes}
+                    initiallyEditing
+                  />
+                </div>
               )}
               <div className="sm:col-span-2">
                 <Button type="submit" className="px-4 py-3" disabled={busy || lines.length === 0}>
@@ -392,7 +400,12 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
                             <div className="min-w-0">
                               <p className="truncate font-medium">{itemLabel}{loan.entry_type === "article" && loan.quantity > 1 ? ` × ${loan.quantity}` : ""}</p>
                               <p className="text-sm text-muted-foreground">{t("loans.due")}: {loan.due_at ? formatDueDate(i18n.language, loan.due_at) : t("loans.noDueDate")}</p>
-                              {loan.notes && <p className="text-sm text-muted-foreground">{t("loans.notesLabel")}: {loan.notes}</p>}
+                              {loan.notes && (
+                                <div className="mt-1 grid gap-1 text-sm text-muted-foreground">
+                                  <p>{t("loans.notesLabel")}:</p>
+                                  <MarkdownContent source={loan.notes} />
+                                </div>
+                              )}
                               <LoanChecks checks={loan.checks} />
                               <ReturnNoteView name={itemLabel} note={loan.return_note} photos={loan.photos} />
                             </div>

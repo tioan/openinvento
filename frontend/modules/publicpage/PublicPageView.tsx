@@ -6,6 +6,7 @@ import PoweredBy from "@/components/powered-by"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { MarkdownContent } from "@/components/ui/markdown-content"
 
 import { publicPageApi, type PublicEntry, type PublicScan } from "./api"
 import PublicPagePhotos from "./PublicPagePhotos"
@@ -46,7 +47,7 @@ export default function PublicPageView({ scan, entry }: PublicPageViewProps) {
         {entry.name && <p className="text-lg font-medium">{entry.name}</p>}
       </header>
       <PublicPagePhotos scan={scan} entry={entry} />
-      {entry.note && <p className="whitespace-pre-line rounded-xl border bg-muted/20 p-4 text-sm">{entry.note}</p>}
+      {entry.note && <div className="rounded-xl border bg-muted/20 p-4"><MarkdownContent source={entry.note} /></div>}
       {sent ? (
         <p role="status" className="rounded-xl bg-primary/10 p-4 text-center text-sm">{t("publicpage.view.sent")}</p>
       ) : entry.allow_contact ? (

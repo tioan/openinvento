@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { PublicPhotoPicker } from "@/components/inventory/public-photo-picker"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import { useCan } from "@/hooks/use-can"
 import type { SlotProps } from "@/slots/slot-manager"
 import { ApiError } from "@/utils/api/base"
@@ -109,10 +109,16 @@ function EntryPublicPageCard({ entryUuid, isArticle }: { entryUuid: string; isAr
           )}
           {canPublish && (
             <>
-              <label className="grid gap-1.5 text-sm font-medium">
-                {t("publicpage.card.note")}
-                <Textarea maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder={t("publicpage.card.notePlaceholder")} />
-              </label>
+              <div className="grid gap-1.5 text-sm font-medium">
+                <p>{t("publicpage.card.note")}</p>
+                <MarkdownEditor
+                  label={t("publicpage.card.note")}
+                  maxLength={500}
+                  value={note}
+                  onChange={setNote}
+                  placeholder={t("publicpage.card.notePlaceholder")}
+                />
+              </div>
               <Button type="button" variant="outline" className="justify-self-start" disabled={saving || note === settings.note} onClick={() => void save({ ...settings, note })}>
                 {t("publicpage.card.saveNote")}
               </Button>

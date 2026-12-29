@@ -274,7 +274,7 @@ export default function ArticleCreateScreen() {
 
       const article = await createWithLabel(labelCode, { name, type: "article" }, () => inventoryApi.create<Article>("articles", payload))
       if (labelPath) navigate(labelPath, { replace: true, state: assignedState(article) })
-      else navigate(article.area ? `/app/areas/${article.area}` : "/app/areas")
+      else navigate(selectedBox ? `/app/boxes/${selectedBox}` : article.area ? `/app/areas/${article.area}` : "/app/areas")
     } catch (reason) {
       setError(labelErrorMessage(t, reason, t("areas.detail.errors.save")))
     } finally {

@@ -3,15 +3,20 @@
     "logoutBtn": "Logout"
   },
   "actions": {
+    "apply": "Apply",
     "actionsFor": "Actions for {{label}}",
     "cancel": "Cancel",
     "close": "Close",
     "closeActions": "Close actions",
     "delete": "Delete",
+    "edit": "Edit",
     "more": "More",
     "remove": "Remove",
     "rename": "Rename",
     "showPhotos": "Show photos"
+  },
+  "markdown": {
+    "empty": "Nothing written yet. Click here to add a description."
   },
   "aiChat": {
     "clear": "Clear chat",

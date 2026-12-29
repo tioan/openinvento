@@ -16,6 +16,7 @@
     "logoutBtn": "Cerrar sesión"
   },
   "actions": {
+    "apply": "Aplicar",
     "delete": "Eliminar",
     "rename": "Renombrar",
     "cancel": "Cancelar",
@@ -23,8 +24,12 @@
     "close": "Cerrar",
     "more": "Más",
     "remove": "Quitar",
+    "edit": "Editar",
     "actionsFor": "Acciones para {{label}}",
     "showPhotos": "Mostrar fotos"
+  },
+  "markdown": {
+    "empty": "Todavía no hay texto. Haz clic aquí para añadir una descripción."
   },
   "areas": {
     "areaName": "Nombre del área",

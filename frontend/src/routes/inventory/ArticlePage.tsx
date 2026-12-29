@@ -10,6 +10,7 @@ import { getArticleIcon } from "@/utils/article-icons"
 import { subscribeToArticleQuantity } from "@/utils/article-quantity"
 import { ImageUploadField } from "@/components/inventory/image-upload-field"
 import { BarcodeListField } from "@/components/inventory/barcode-list-field"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import { CategoryFields } from "@/components/inventory/category-fields"
 import { barcodesPayload, toBarcodeDrafts, type BarcodeDraft } from "@/utils/barcodes"
 import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
@@ -70,6 +71,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   const [duplicateOpen, setDuplicateOpen] = useState(false)
   const [templateOpen, setTemplateOpen] = useState(false)
   const [stockTracking, setStockTracking] = useState(false)
+  const [description, setDescription] = useState("")
 
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
@@ -154,6 +156,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
         ...fetchedArticle,
         quantity: changedWhileLoading.current.get(fetchedArticle.uuid) ?? fetchedArticle.quantity,
       })
+      setDescription(fetchedArticle?.description ?? "")
       setStockTracking(fetchedArticle?.stock_tracking ?? false)
       setSelectedArea(fetchedArticle?.area ?? null)
       setSelectedCategory(fetchedArticle?.category ?? null)
@@ -597,12 +600,22 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
 
           </div>
 
+          <div className="grid gap-5 rounded-xl border bg-muted/15 p-4 sm:p-5">
+            <div className="grid gap-1.5 text-sm font-medium">
+              <MarkdownEditor
+                id="article-description"
+                name="description"
+                label={t("articles.page.fields.description")}
+                actionPlacement="header"
+                rows={5}
+                value={description}
+                onChange={setDescription}
+              />
+            </div>
+          </div>
+
           {/* Additional Details */}
           <div className="grid gap-5 rounded-xl border p-4 sm:p-5">
-            <Field label={t("articles.page.fields.description")}>
-              <textarea name="description" rows={5} defaultValue={article.description ?? ""} />
-            </Field>
-
             <BarcodeListField
               value={barcodes}
               onChange={(next) => { setBarcodes(next); setUnsavedChanges(true) }}

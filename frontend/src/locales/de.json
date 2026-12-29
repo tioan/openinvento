@@ -3,15 +3,20 @@
     "logoutBtn": "Abmelden"
   },
   "actions": {
+    "apply": "Anwenden",
     "actionsFor": "Aktionen für {{label}}",
     "cancel": "Abbrechen",
     "close": "Schließen",
     "closeActions": "Aktionen schließen",
     "delete": "Löschen",
+    "edit": "Bearbeiten",
     "more": "Mehr",
     "remove": "Entfernen",
     "rename": "Umbenennen",
     "showPhotos": "Fotos zeigen"
+  },
+  "markdown": {
+    "empty": "Noch kein Text vorhanden. Klicke hier, um eine Beschreibung hinzuzufügen."
   },
   "aiChat": {
     "clear": "Chat leeren",
