@@ -3320,12 +3320,23 @@
     "rememberedHint": "Mémorisées uniquement dans ce navigateur.",
     "forget": "Retirer de la liste",
     "forgetNamed": "Retirer {{name}} de la liste",
-    "forgetConfirm": "Retirer de la liste ? La demande est conservée, mais sans le lien vous ne verrez pas la réponse.",
+    "forgetQuestion": {
+      "action": "Retirer",
+      "text": "La demande est conservée, mais sans le lien vous ne verrez pas la réponse.",
+      "textNamed": "La demande pour « {{name}} » est conservée, mais sans le lien vous ne verrez pas la réponse.",
+      "title": "Retirer de la liste ?"
+    },
     "forgetAll": "Tout retirer",
-    "forgetAllConfirm": "Tout retirer de la liste ? Les demandes sont conservées, mais sans les liens vous ne verrez pas les réponses.",
+    "forgetAllQuestion": {
+      "text": "Les demandes sont conservées, mais sans les liens vous ne verrez pas les réponses.",
+      "title": "Tout retirer de la liste ?"
+    },
     "answer": "Message pour vous",
     "withdraw": "Retirer la demande",
-    "withdrawConfirm": "Retirer la demande ? Elle est supprimée avec vos données.",
+    "withdrawQuestion": {
+      "text": "La demande est supprimée avec vos données.",
+      "title": "Retirer la demande ?"
+    },
     "accept": "Accepter",
     "decline": "Refuser",
     "acceptTitle": "Accepter la demande de {{name}} ?",
