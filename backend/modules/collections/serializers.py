@@ -5,7 +5,7 @@ from rest_framework import serializers
 
 from account_auth.profile_images import images_in
 from account_auth.roles import inventories_for, may
-from inventory.models import InventoryEntry, Tag
+from inventory.models import InventoryEntry, Tag, strip_image_metadata
 from inventory.places import location_of, places_of
 from inventory.serializers import InventoryField, ProtectedImageField
 from modules import lending
@@ -230,9 +230,16 @@ class CollectionDetailSerializer(CollectionSerializer):
 
 
 class CoverSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
-    # A declared field doesn't get the model field's validators, so pass them on: JPEG and PNG only,
-    # the size limit and no data appended to the image.
+    # A declared field doesn't get the model field's validators, so pass them on: JPEG and PNG only
+    # and the size limit.
     cover = serializers.ImageField(validators=Collection._meta.get_field("cover").validators)
+
+    def validate_cover(self, cover):
+        # Stored encoded anew, like entry images: without metadata and without data appended to the image.
+        try:
+            return strip_image_metadata(cover)
+        except (OSError, SyntaxError) as exc:
+            raise serializers.ValidationError("Invalid image file.") from exc
 
     class Meta:
         model = Collection
