@@ -54,7 +54,7 @@ export default function RowNoteDialog({ name, row, canPublish, save, onSaved, on
             <p className="wrap-anywhere whitespace-pre-line text-muted-foreground">{row.general_note || t("collections.notes.noGeneral")}</p>
           </div>
           <SwitchField checked={own} disabled={saving || ownLocked} onChange={setOwn} label={t("collections.notes.own")}>{t("collections.notes.ownHint")}</SwitchField>
-          {own && <NoteField kind="visitors" className="font-medium" value={text} disabled={saving} locked={!canPublish} onChange={setText} />}
+          {own && <NoteField kind="visitors" className="font-medium" value={text} disabled={saving} locked={!canPublish} placeholder={t("loans.lendingNotes.visitorsPlaceholder")} onChange={setText} />}
           {ownLocked && <p className="text-muted-foreground">{t("notes.visitorsLocked")}</p>}
           {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive">{error}</p>}
           <DialogFooter>

@@ -1,3 +1,4 @@
+import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Textarea } from "@/components/ui/textarea"
@@ -23,12 +24,14 @@ type NoteFieldProps = {
 /** The field for a note, with the same label everywhere and a hint that says who reads it. */
 export function NoteField({ kind, value, onChange, disabled = false, locked = false, placeholder, className }: NoteFieldProps) {
   const { t } = useTranslation()
+  const id = useId()
   return (
-    <label className={cn("grid gap-1.5", className)}>
-      {t(`notes.${kind}`)}
-      <Textarea maxLength={MAX_LENGTH} value={value} disabled={disabled || locked} placeholder={locked ? undefined : placeholder} onChange={(event) => onChange(event.target.value)} />
-      <span className="font-normal text-muted-foreground">{t(locked ? "notes.visitorsLocked" : `notes.${kind}Hint`)}</span>
-    </label>
+    <div className={cn("grid gap-1.5", className)}>
+      <label htmlFor={id}>{t(`notes.${kind}`)}</label>
+      {/* The hint describes the field, so that the label alone is its name. */}
+      <Textarea id={id} aria-describedby={`${id}-hint`} maxLength={MAX_LENGTH} value={value} disabled={disabled || locked} placeholder={locked ? undefined : placeholder} onChange={(event) => onChange(event.target.value)} />
+      <p id={`${id}-hint`} className="font-normal text-muted-foreground">{t(locked ? "notes.visitorsLocked" : `notes.${kind}Hint`)}</p>
+    </div>
   )
 }
 
