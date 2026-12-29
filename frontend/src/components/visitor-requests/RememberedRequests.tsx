@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import { XIcon } from "lucide-react"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/utils/api/base"
 
@@ -24,6 +25,15 @@ export default function RememberedRequests<Request>({ store, path, load, describ
   const tokens = store.useTokens()
   if (tokens.length === 0) return null
 
+  async function forgetAll() {
+    if (await askConfirm({
+      title: t("visitorRequests.forgetAllQuestion.title"),
+      text: t("visitorRequests.forgetAllQuestion.text"),
+      action: t("visitorRequests.forgetAll"),
+      destructive: true,
+    })) store.forgetAll()
+  }
+
   return (
     <section className="grid gap-3 rounded-xl border bg-card p-5 text-card-foreground">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -32,7 +42,7 @@ export default function RememberedRequests<Request>({ store, path, load, describ
           <p className="text-sm text-muted-foreground">{t("visitorRequests.rememberedHint")}</p>
         </div>
         {tokens.length > 1 && (
-          <Button type="button" variant="outline" size="sm" onClick={() => { if (window.confirm(t("visitorRequests.forgetAllConfirm"))) store.forgetAll() }}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void forgetAll()}>
             {t("visitorRequests.forgetAll")}
           </Button>
         )}
@@ -65,6 +75,15 @@ function RememberedRequest<Request>({ token, store, path, load, describe }: Reme
   const described = request === null ? null : describe(request)
   const forgetLabel = described ? t("visitorRequests.forgetNamed", { name: described.title }) : t("visitorRequests.forget")
 
+  async function forget() {
+    if (await askConfirm({
+      title: t("visitorRequests.forgetQuestion.title"),
+      text: described ? t("visitorRequests.forgetQuestion.textNamed", { name: described.title }) : t("visitorRequests.forgetQuestion.text"),
+      action: t("visitorRequests.forgetQuestion.action"),
+      destructive: true,
+    })) store.forget(token)
+  }
+
   return (
     <li className="flex items-center justify-between gap-3 py-3 last:pb-0">
       <div className="min-w-0 text-sm">
@@ -73,7 +92,7 @@ function RememberedRequest<Request>({ token, store, path, load, describe }: Reme
         </Link>
         <p className="text-muted-foreground">{described?.details ?? t(failed ? "visitorRequests.page.error" : "visitorRequests.loading")}</p>
       </div>
-      <Button type="button" variant="ghost" size="icon" title={forgetLabel} aria-label={forgetLabel} onClick={() => { if (window.confirm(t("visitorRequests.forgetConfirm"))) store.forget(token) }}>
+      <Button type="button" variant="ghost" size="icon" title={forgetLabel} aria-label={forgetLabel} onClick={() => void forget()}>
         <XIcon />
       </Button>
     </li>

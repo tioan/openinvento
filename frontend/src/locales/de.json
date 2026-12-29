@@ -3954,13 +3954,24 @@
     "decline": "Ablehnen",
     "declineTitle": "Anfrage von {{name}} ablehnen?",
     "discard": "Verwerfen",
-    "discardConfirm": "Diese Anfrage verwerfen?",
+    "discardQuestion": {
+      "text": "Deine Auswahl und deine Eingaben gehen verloren.",
+      "title": "Anfrage verwerfen?"
+    },
     "done": "Fertig",
     "email": "E-Mail",
     "forget": "Aus der Liste entfernen",
     "forgetAll": "Alle entfernen",
-    "forgetAllConfirm": "Alle aus der Liste entfernen? Die Anfragen bleiben bestehen, aber ohne die Links siehst du die Antworten nicht.",
-    "forgetConfirm": "Aus der Liste entfernen? Die Anfrage bleibt bestehen, aber ohne den Link siehst du die Antwort nicht.",
+    "forgetAllQuestion": {
+      "text": "Die Anfragen bleiben bestehen, aber ohne die Links siehst du die Antworten nicht.",
+      "title": "Alle aus der Liste entfernen?"
+    },
+    "forgetQuestion": {
+      "action": "Entfernen",
+      "text": "Die Anfrage bleibt bestehen, aber ohne den Link siehst du die Antwort nicht.",
+      "textNamed": "Die Anfrage für „{{name}}“ bleibt bestehen, aber ohne den Link siehst du die Antwort nicht.",
+      "title": "Aus der Liste entfernen?"
+    },
     "forgetNamed": "{{name}} aus der Liste entfernen",
     "itemCount_one": "{{count}} Objekt",
     "itemCount_other": "{{count}} Objekte",
@@ -4005,7 +4016,10 @@
     "sent": "Anfrage gesendet",
     "sentHint": "Speichere jetzt diesen Link: Unter ihm steht später die Antwort, und er wird nicht noch einmal angezeigt. Eine automatische E-Mail bekommst du nicht.",
     "withdraw": "Anfrage zurückziehen",
-    "withdrawConfirm": "Anfrage zurückziehen? Sie wird zusammen mit deinen Angaben gelöscht.",
+    "withdrawQuestion": {
+      "text": "Die Anfrage wird zusammen mit deinen Angaben gelöscht.",
+      "title": "Anfrage zurückziehen?"
+    },
     "yourAnswer": "Antwort:"
   },
   "roles": {

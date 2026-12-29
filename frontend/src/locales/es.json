@@ -3407,12 +3407,23 @@
     "rememberedHint": "Solo se recuerdan en este navegador.",
     "forget": "Quitar de la lista",
     "forgetNamed": "Quitar {{name}} de la lista",
-    "forgetConfirm": "¿Quitarla de la lista? La solicitud se mantiene, pero sin el enlace no podrás ver la respuesta.",
+    "forgetQuestion": {
+      "action": "Quitar",
+      "text": "La solicitud se mantiene, pero sin el enlace no podrás ver la respuesta.",
+      "textNamed": "La solicitud de «{{name}}» se mantiene, pero sin el enlace no podrás ver la respuesta.",
+      "title": "¿Quitar de la lista?"
+    },
     "forgetAll": "Quitar todas",
-    "forgetAllConfirm": "¿Quitar todas de la lista? Las solicitudes se mantienen, pero sin los enlaces no podrás ver las respuestas.",
+    "forgetAllQuestion": {
+      "text": "Las solicitudes se mantienen, pero sin los enlaces no podrás ver las respuestas.",
+      "title": "¿Quitar todas de la lista?"
+    },
     "answer": "Mensaje para ti",
     "withdraw": "Retirar solicitud",
-    "withdrawConfirm": "¿Retirar la solicitud? Se elimina junto con tus datos.",
+    "withdrawQuestion": {
+      "text": "La solicitud se elimina junto con tus datos.",
+      "title": "¿Retirar la solicitud?"
+    },
     "accept": "Aceptar",
     "decline": "Rechazar",
     "acceptTitle": "¿Aceptar la solicitud de {{name}}?",
@@ -3427,7 +3438,10 @@
     "itemCount_other": "{{count}} elementos",
     "items": "Elementos solicitados",
     "discard": "Descartar",
-    "discardConfirm": "¿Descartar esta solicitud?",
+    "discardQuestion": {
+      "text": "Se pierden tu selección y lo que has escrito.",
+      "title": "¿Descartar la solicitud?"
+    },
     "removeItem": "Quitar {{name}} de la solicitud",
     "needsEverything": "Lo necesito todo junto",
     "needsEverythingHint": "Entonces tu solicitud se acepta entera o no se acepta.",

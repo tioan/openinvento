@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { VisitorLanguage } from "@/components/language-select"
 import PoweredBy from "@/components/powered-by"
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/utils/api/base"
 
@@ -55,7 +56,12 @@ export default function RequestStatusView<Request extends BaseRequest>({ token, 
   }, [token, attempt, load])
 
   async function handleWithdraw() {
-    if (!window.confirm(t("visitorRequests.withdrawConfirm"))) return
+    if (!await askConfirm({
+      title: t("visitorRequests.withdrawQuestion.title"),
+      text: t("visitorRequests.withdrawQuestion.text"),
+      action: t("visitorRequests.withdraw"),
+      destructive: true,
+    })) return
     setBusy(true)
     setError("")
     try {

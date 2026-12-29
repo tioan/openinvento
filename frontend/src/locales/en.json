@@ -3954,13 +3954,24 @@
     "decline": "Decline",
     "declineTitle": "Decline the request from {{name}}?",
     "discard": "Discard",
-    "discardConfirm": "Discard this request?",
+    "discardQuestion": {
+      "text": "Your selection and what you typed are lost.",
+      "title": "Discard request?"
+    },
     "done": "Done",
     "email": "Email",
     "forget": "Remove from the list",
     "forgetAll": "Remove all",
-    "forgetAllConfirm": "Remove all from the list? The requests stay, but without the links you can't see the answers.",
-    "forgetConfirm": "Remove it from the list? The request stays, but without the link you can't see the answer.",
+    "forgetAllQuestion": {
+      "text": "The requests stay, but without the links you can't see the answers.",
+      "title": "Remove all from the list?"
+    },
+    "forgetQuestion": {
+      "action": "Remove",
+      "text": "The request stays, but without the link you can't see the answer.",
+      "textNamed": "The request for “{{name}}” stays, but without the link you can't see the answer.",
+      "title": "Remove from the list?"
+    },
     "forgetNamed": "Remove {{name}} from the list",
     "itemCount_one": "{{count}} item",
     "itemCount_other": "{{count}} items",
@@ -4005,7 +4016,10 @@
     "sent": "Request sent",
     "sentHint": "Save this link now: it shows you the answer and can't be shown again. You won't get an automatic email.",
     "withdraw": "Withdraw request",
-    "withdrawConfirm": "Withdraw the request? It is deleted, together with your details.",
+    "withdrawQuestion": {
+      "text": "The request is deleted, together with your details.",
+      "title": "Withdraw request?"
+    },
     "yourAnswer": "Answer:"
   },
   "roles": {

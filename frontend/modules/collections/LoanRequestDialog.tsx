@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { contactInput } from "@/components/visitor-requests/contact"
 import ContactFields from "@/components/visitor-requests/ContactFields"
+import { confirmDiscard } from "@/components/visitor-requests/discard"
 import RequestSent from "@/components/visitor-requests/RequestSent"
 import SwitchField from "@/components/visitor-requests/SwitchField"
 
@@ -65,8 +66,8 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
     update({ samePeriod, lines: samePeriod ? lines : lines.map((line) => line.startsOn || line.endsOn ? line : { ...line, startsOn, endsOn }) })
   }
 
-  function close() {
-    if (isSingle || window.confirm(t("visitorRequests.discardConfirm"))) onClose()
+  async function close() {
+    if (await confirmDiscard(t, draft)) onClose()
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -103,7 +104,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
   return (
     // A click next to the dialog must not throw away the form. The link is shown only once, so only "Done" closes it,
     // and nothing does while it is on its way.
-    <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open && !requestToken && !busy) close() }}>
+    <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open && !requestToken && !busy) void close() }}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" showCloseButton={false}>
         {requestToken ? <RequestSent link={publicRequestUrl(requestToken)} token={requestToken} store={loanRequestStore} onClose={onClose} /> : (
           <>
@@ -164,7 +165,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
               </p>
               {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive" role="alert">{error}</p>}
               <DialogFooter>
-                <Button type="button" variant="outline" disabled={busy} onClick={close}>{t("collections.cancel")}</Button>
+                <Button type="button" variant="outline" disabled={busy} onClick={() => void close()}>{t("collections.cancel")}</Button>
                 <Button type="submit" disabled={busy || taken.length > 0}>{t("visitorRequests.send")}</Button>
               </DialogFooter>
             </form>
