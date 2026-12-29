@@ -8,6 +8,7 @@ import CardPhoto from "@/components/card-photo"
 import { EntityContextMenu } from "@/components/inventory/entity-context-menu"
 import { useCardSelection, useSelectionStart } from "@/hooks/use-entry-selection"
 import { getSmallPhotoUrl } from "@/utils/api/base"
+import { getSelectedInventoryUuid, setSelectedInventory } from "@/utils/api/inventory"
 
 import type { CollectionItem } from "./api"
 
@@ -18,15 +19,28 @@ function keepText(event: MouseEvent) {
 
 /**
  * An entry on the page of a collection. A touch hold starts the selection; while entries are being selected, the whole
- * row selects it instead of opening it, and `children`, the buttons of the row, are hidden.
+ * row selects it instead of opening it, and `children`, the buttons of the row, are hidden. `inventory` is the one of
+ * the collection.
  */
-export default function CollectionEntryRow({ entry, children }: { entry: CollectionItem; children: ReactNode }) {
+export default function CollectionEntryRow({ entry, inventory, children }: { entry: CollectionItem; inventory: string; children: ReactNode }) {
   const { t } = useTranslation()
   const selection = useCardSelection(entry.uuid, entry.type)
   const startSelection = useSelectionStart(entry.uuid, entry.type)
   const path = entry.type === "box" ? `/app/boxes/${entry.uuid}` : `/app/articles/${entry.uuid}`
   const href = useHref(path)
-  const follow = useLinkClickHandler(path)
+  const follow = useLinkClickHandler<HTMLAnchorElement>(path)
+
+  // Entry pages only load entries of the selected inventory, and the page of a collection also opens for one of
+  // another inventory. That inventory is then selected before the entry opens.
+  function open(event: MouseEvent<HTMLAnchorElement>) {
+    if (getSelectedInventoryUuid() === inventory) return follow(event)
+    setSelectedInventory(inventory)
+    // A click that opens a new tab or window loads the page there.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    // The mounted layout only loads the selected inventory on load, like the inventory switcher.
+    event.preventDefault()
+    window.location.assign(event.currentTarget.href)
+  }
 
   const content = (
     <>
@@ -58,7 +72,7 @@ export default function CollectionEntryRow({ entry, children }: { entry: Collect
         >
           {selection && <SelectionCheckbox selection={selection} name={entry.name} />}
           {/* Without the callout, a touch hold on iOS would show a preview of the link. */}
-          <a href={selection ? undefined : href} onClick={selection ? undefined : follow} className={`flex min-w-0 items-center gap-3 [-webkit-touch-callout:none] ${selection ? "" : "hover:text-primary"}`}>
+          <a href={selection ? undefined : href} onClick={selection ? undefined : open} className={`flex min-w-0 items-center gap-3 [-webkit-touch-callout:none] ${selection ? "" : "hover:text-primary"}`}>
             {content}
           </a>
           <span className={selection ? "hidden" : "contents"}>{children}</span>
