@@ -66,10 +66,14 @@ test('the calendar keeps its view and its day in the address', async ({ page }) 
   const view = (name: 'month' | 'week') => page.getByRole('group', { name: t('loans.calendar.view'), exact: true }).locator(`[data-value=${name}]`)
   // The buttons of the views have a value, the days have none.
   const chosenDay = page.locator('main button[aria-pressed=true]:not([data-value])')
+  // The name of a day ends with the number of its entries, which come a moment later.
+  const date = async () => (await chosenDay.getAttribute('aria-label') ?? '').replace(/,[^,]*$/, '')
+  const named = (name: string) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')},`)
   await page.goto('/app/areas')
   await page.goto('/app/loans/calendar')
   await expect(view('month')).toHaveAttribute('aria-pressed', 'true')
   await expect(chosenDay).toHaveCount(1)
+  const today = await date()
   await look(page, 'loans-calendar-month')
 
   await view('week').click()
@@ -77,14 +81,16 @@ test('the calendar keeps its view and its day in the address', async ({ page }) 
   await page.getByRole('button', { name: t('loans.calendar.next.week'), exact: true }).click()
   await expect(page).toHaveURL(/\/app\/loans\/calendar\?view=week&day=\d{4}-\d{2}-\d{2}$/)
   const address = page.url()
-  const name = await chosenDay.getAttribute('aria-label')
+  // The address changes a moment before the page shows the other day.
+  await expect(chosenDay).not.toHaveAttribute('aria-label', named(today))
+  const name = await date()
   await expectFitsOnPhone(page)
   await look(page, 'loans-calendar-week')
 
   await page.reload()
   await expect(page).toHaveURL(address)
   await expect(view('week')).toHaveAttribute('aria-pressed', 'true')
-  await expect(chosenDay).toHaveAttribute('aria-label', name ?? '')
+  await expect(chosenDay).toHaveAttribute('aria-label', named(name))
 
   // Today needs no name in the address, and neither does the month.
   await page.getByRole('button', { name: t('loans.calendar.today'), exact: true }).click()

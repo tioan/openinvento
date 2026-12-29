@@ -230,7 +230,7 @@ test('the Viewer picks up what was accepted, or an Editor hands it out', async (
   await expect(own(viewer)).toContainText(t('loans.requests.editorHandsOut'))
   await expect(button(viewer, 'loans.reservations.lend')).toHaveCount(0)
   // Nor in the list of the reservations, if the Viewer has one.
-  if (await loanList(viewer, 'reservations').count() > 0) {
+  if (hasText('loans.lists.label') && await loanList(viewer, 'reservations').count() > 0) {
     await showLoans(viewer, 'reservations')
     await expect(button(viewer, 'loans.reservations.lend')).toHaveCount(0)
   }

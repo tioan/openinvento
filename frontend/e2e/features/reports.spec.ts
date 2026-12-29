@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { day, has, hasText, locale, t } from '../support.ts'
+import { day, has, hasText, locale, t, uses } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { button, expectFitsOnBoth, look, runSelectionAction, selectionBar } from './helpers.ts'
 
@@ -61,7 +61,8 @@ test.describe('more reports', () => {
   }
 
   test('what a report shows stays after a reload and on the way back', async ({ page }) => {
-    test.skip(!has('src/hooks/use-address-choice.ts'), 'what a report shows is not part of the address')
+    // The page keeps it in the address since it uses the hook, which another change brought before.
+    test.skip(!uses('modules/reports/ReportsPage.tsx', 'useAddressChoice'), 'what a report shows is not part of the address')
     const lost = `Lost ${Date.now()}`
     await fixtures.entry(lost)
     const months = (count: number) => page.getByRole('group', { name: t('reports.unused.period') }).getByRole('button', { name: t('reports.unused.months_other', { count }), exact: true })

@@ -30,6 +30,9 @@ export const sessionFile = path.join(outputDirectory, 'session.json')
 /** Whether the tested checkout has this file of the frontend. Tests of a feature are skipped without it. */
 export const has = (file: string) => existsSync(path.join(frontendDirectory, file))
 
+/** Whether this file of the tested frontend contains a text. For a change that adds no file and no text of the app. */
+export const uses = (file: string, text: string) => has(file) && readFileSync(path.join(frontendDirectory, file), 'utf8').includes(text)
+
 export const locale = process.env.E2E_LOCALE ?? 'en-US'
 const texts = JSON.parse(readFileSync(path.join(frontendDirectory, `src/locales/${locale.slice(0, 2)}.json`), 'utf8'))
 
