@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Trash2Icon } from "lucide-react"
 
 import { Avatar } from "@/components/avatar"
 import TakeOverButton from "@/components/public-link/TakeOverButton"
 import { Button } from "@/components/ui/button"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
-import { collectionsApi, type CollectionDetail, type EditMode, type LoanRequest } from "./api"
+import { collectionsApi, type CollectionDetail, type EditMode } from "./api"
 import type { RunCollectionAction } from "./useCollection"
 
 const selectClass = "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
@@ -16,11 +15,10 @@ type OwnershipSectionProps = {
   collection: CollectionDetail
   busy: boolean
   run: RunCollectionAction
-  onDeleted: () => void
 }
 
-/** Who owns a collection and who may edit it. The owner passes it on or deletes it here. */
-export default function OwnershipSection({ collection, busy, run, onDeleted }: OwnershipSectionProps) {
+/** Who owns a collection and who may edit it. The owner passes it on here. */
+export default function OwnershipSection({ collection, busy, run }: OwnershipSectionProps) {
   const { t } = useTranslation()
   const [members, setMembers] = useState<InventoryUser[]>([])
   const [newOwner, setNewOwner] = useState("")
@@ -58,21 +56,6 @@ export default function OwnershipSection({ collection, busy, run, onDeleted }: O
     if (done) setNewOwner("")
   }
 
-  async function remove() {
-    let requests: LoanRequest[] = []
-    const loaded = !collection.permissions.can_decide || await run(async () => { requests = await collectionsApi.requests(collection.uuid) }, "collections.errors.requests")
-    if (!loaded) return
-    const open = requests.filter((request) => request.state === "open").length
-    const active = requests.filter((request) => request.state === "accepted" || request.state === "lent").length
-    if (!window.confirm([
-      t("collections.deleteConfirm", { name: collection.name }),
-      open > 0 && t("collections.requests.deleteCollectionHint", { count: open }),
-      active > 0 && t("collections.requests.deleteCollectionActiveHint", { count: active }),
-    ].filter(Boolean).join(" "))) return
-    const done = await run(() => collectionsApi.remove(collection.uuid), "collections.errors.delete")
-    if (done) onDeleted()
-  }
-
   return (
     <section className="grid gap-4 rounded-xl border bg-muted/15 p-5 text-sm">
       <h2 className="font-semibold">{t("collections.ownership")}</h2>
@@ -104,9 +87,6 @@ export default function OwnershipSection({ collection, busy, run, onDeleted }: O
               <Button type="button" variant="outline" disabled={busy || !newOwner} onClick={() => void transfer()}>{t("collections.transferButton")}</Button>
             </div>
           </div>
-          <Button type="button" variant="destructive" className="justify-self-start" disabled={busy} onClick={() => void remove()}>
-            <Trash2Icon />{t("collections.delete")}
-          </Button>
         </>
       )}
     </section>

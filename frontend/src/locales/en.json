@@ -612,6 +612,10 @@
       "throughTag": "by tag"
     },
     "create": "Create collection",
+    "danger": {
+      "text": "Deleting removes the collection for all members. The entries themselves stay.",
+      "title": "Danger zone"
+    },
     "delete": "Delete collection",
     "deleteConfirm": "Delete the collection \"{{name}}\"? The entries themselves stay.",
     "description": "Description",

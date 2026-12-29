@@ -6,6 +6,7 @@ import BaseScreen from "@/layouts/BaseScreen"
 
 import { collectionErrorMessage, collectionsApi, type Collection } from "./api"
 import CollectionNotLoaded from "./CollectionNotLoaded"
+import DangerSection from "./DangerSection"
 import OwnershipSection from "./OwnershipSection"
 import PublicViewSection from "./PublicViewSection"
 import { useCollection } from "./useCollection"
@@ -16,7 +17,7 @@ export default function CollectionSettingsPage() {
   return <CollectionSettings key={collectionId} uuid={collectionId} />
 }
 
-/** The settings of one collection: its public view, and who owns and edits it. */
+/** The settings of one collection: its public view, who owns and edits it, and for the owner the way to delete it. */
 function CollectionSettings({ uuid }: { uuid: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -48,7 +49,8 @@ function CollectionSettings({ uuid }: { uuid: string }) {
         {error && <p className={alertClass} role="alert">{error}</p>}
         {collectionsError !== null && <p className={alertClass} role="alert">{collectionErrorMessage(collectionsError, t, "collections.errors.load")}</p>}
         <PublicViewSection collection={collection} collections={collections} busy={busy} run={run} />
-        <OwnershipSection collection={collection} busy={busy} run={run} onDeleted={() => navigate("/app/collections")} />
+        <OwnershipSection collection={collection} busy={busy} run={run} />
+        {collection.permissions.is_owner && <DangerSection collection={collection} busy={busy} run={run} onDeleted={() => navigate("/app/collections")} />}
       </div>
     </BaseScreen>
   )

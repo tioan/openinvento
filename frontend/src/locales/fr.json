@@ -3125,6 +3125,10 @@
     "noOtherMembers": "Aucun autre membre",
     "transferButton": "Transmettre",
     "transferConfirm": "Transmettre la collection à {{name}} ? Vous n’en serez plus propriétaire.",
+    "danger": {
+      "text": "La suppression retire la collection pour tous les membres. Les entrées elles-mêmes sont conservées.",
+      "title": "Zone de danger"
+    },
     "delete": "Supprimer la collection",
     "deleteConfirm": "Supprimer la collection « {{name}} » ? Les entrées elles-mêmes sont conservées.",
     "card": {

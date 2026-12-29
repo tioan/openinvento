@@ -3125,6 +3125,10 @@
     "noOtherMembers": "No hay otros miembros",
     "transferButton": "Pasar",
     "transferConfirm": "¿Pasar la colección a {{name}}? Dejarás de ser su propietario.",
+    "danger": {
+      "text": "Al eliminarla, la colección desaparece para todos los miembros. Las entradas se conservan.",
+      "title": "Zona peligrosa"
+    },
     "delete": "Eliminar colección",
     "deleteConfirm": "¿Eliminar la colección «{{name}}»? Las entradas se conservan.",
     "card": {
