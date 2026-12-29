@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { XIcon } from "lucide-react"
 
+import { Choices } from "@/components/choice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useSearchFilters } from "@/hooks/use-search-filters"
@@ -33,6 +34,10 @@ type RangeFilter = {
 }
 
 const SELECT = "h-8 w-full min-w-0 rounded-lg border bg-background px-2 text-sm"
+
+// How the buttons of a field tell its values from "empty": no value starts like the other.
+const IS = "is:"
+const EMPTY = "empty"
 
 /** The filters without counts: type, place, stock, photo, attachments, dates, fields and those of modules. */
 export default function MoreFilters({ params, inventory, inventories, types, onChange }: Props) {
@@ -83,16 +88,11 @@ export default function MoreFilters({ params, inventory, inventories, types, onC
   return (
     <div className="grid gap-4 rounded-xl border p-4 text-sm">
       {types.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("search.more.type")}>
-          {types.map(({ key, count }) => (
-            <Button
-              key={key} type="button" size="sm" variant={kinds.includes(key) ? "default" : "outline"} aria-pressed={kinds.includes(key)}
-              onClick={() => set("kind", kinds.includes(key) ? kinds.filter((other) => other !== key) : [...kinds, key])}
-            >
-              {t(`search.types.${key}`, { defaultValue: key })} ({count})
-            </Button>
-          ))}
-        </div>
+        <Choices
+          size="sm" label={t("search.more.type")} options={types.map(({ key }) => key)} values={kinds}
+          textOf={(key) => `${t(`search.types.${key}`, { defaultValue: key })} (${types.find((type) => type.key === key)?.count ?? 0})`}
+          onChange={(chosenKinds) => set("kind", chosenKinds)}
+        />
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {choice("within", t("search.more.area"), getAreaOptions(areas).map(({ area, label }) => [
@@ -158,17 +158,14 @@ function RangeInputs({ range, params, onSet }: { range: RangeFilter; params: URL
       </Labeled>
     )
   }
-  const toggle = (operation: "is" | "empty", value: string, text: string) => {
-    const chosen = params.getAll(name(operation))
-    const pressed = chosen.includes(value)
-    return (
-      <Button
-        key={`${operation} ${value}`} type="button" size="sm" variant={pressed ? "default" : "outline"} aria-pressed={pressed}
-        onClick={() => onSet(name(operation), pressed ? chosen.filter((other) => other !== value) : [...chosen, value])}
-      >
-        {text}
-      </Button>
-    )
+  // The values it can be are in one row with "empty", which is a parameter of its own.
+  const values = range.type === "boolean" ? ["true", "false"] : range.type === "select" ? range.options ?? [] : []
+  const options = [...values.map((value) => IS + value), ...(range.canBeEmpty ? [EMPTY] : [])]
+  const chosen = [...params.getAll(name("is")).map((value) => IS + value), ...(params.getAll(name("empty")).includes("true") ? [EMPTY] : [])]
+  const textOf = (option: string) => {
+    if (option === EMPTY) return t("search.more.empty")
+    const value = option.slice(IS.length)
+    return range.type === "boolean" ? t(value === "true" ? "search.more.yes" : "search.more.no") : value
   }
   // Only whole numbers of items can be in stock.
   const step = range.param === "quantity" ? "1" : "any"
@@ -176,11 +173,14 @@ function RangeInputs({ range, params, onSet }: { range: RangeFilter; params: URL
     <>
       {range.type === "date" && <>{input("from", "date", t("search.more.from"))}{input("to", "date", t("search.more.to"))}{input("days", "number", range.days, { min: 0, max: 36500 })}</>}
       {range.type === "number" && <>{input("from", "number", t("search.more.from"), { step })}{input("to", "number", t("search.more.to"), { step })}</>}
-      <div className="flex flex-wrap gap-1.5">
-        {range.type === "boolean" && <>{toggle("is", "true", t("search.more.yes"))}{toggle("is", "false", t("search.more.no"))}</>}
-        {range.type === "select" && range.options?.map((option) => toggle("is", option, option))}
-        {range.canBeEmpty && toggle("empty", "true", t("search.more.empty"))}
-      </div>
+      {options.length > 0 && (
+        <Choices
+          size="sm" label={range.name} options={options} values={chosen} textOf={textOf}
+          onChange={(next, pressed) => pressed === EMPTY
+            ? onSet(name("empty"), next.includes(EMPTY) ? "true" : [])
+            : onSet(name("is"), next.filter((option) => option !== EMPTY).map((option) => option.slice(IS.length)))}
+        />
+      )}
     </>
   )
 }

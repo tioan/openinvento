@@ -3,6 +3,7 @@ import { ArchiveIcon, BoxIcon, CheckIcon, PackageCheckIcon, PencilIcon } from "l
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
+import Choice from "@/components/choice"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
@@ -67,11 +68,11 @@ export default function LineList({ stocktake, lines, running, canEdit, here, bus
   return (
     <section className="grid gap-4" aria-label={t("stocktake.list")}>
       <div className="flex flex-wrap items-center gap-2">
-        {FILTER_NAMES.filter((name) => (name === "uncounted" ? running : name !== "lost" || filter === name || lines.some(FILTERS.lost))).map((name) => (
-          <Button key={name} type="button" size="sm" variant={filter === name ? "default" : "outline"} aria-pressed={filter === name} data-filter={name} onClick={() => { setFilter(name); setOpened(null) }}>
-            {label(name)} {lines.filter(FILTERS[name]).length.toLocaleString(i18n.language)}
-          </Button>
-        ))}
+        <Choice
+          size="sm" label={t("filteredList.label")} value={filter} textOf={label} countOf={(name) => lines.filter(FILTERS[name]).length}
+          options={FILTER_NAMES.filter((name) => (name === "uncounted" ? running : name !== "lost" || filter === name || lines.some(FILTERS.lost)))}
+          onChange={(name) => { setFilter(name); setOpened(null) }}
+        />
         <Input type="search" name="stocktake-search" className="min-w-40 flex-1" aria-label={t("stocktake.search")} placeholder={t("stocktake.search")} value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
 

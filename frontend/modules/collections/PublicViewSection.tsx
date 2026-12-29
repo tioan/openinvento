@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import Choice from "@/components/choice"
 import FilterSettings from "@/components/filtered-list/FilterSettings"
 import PublicLink from "@/components/public-link/PublicLink"
 import { Button } from "@/components/ui/button"
@@ -8,9 +9,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch"
 import { useCan } from "@/hooks/use-can"
 
-import { collectionsApi, publicCollectionUrl, type Collection, type CollectionDetail } from "./api"
+import { collectionsApi, publicCollectionUrl, type Collection, type CollectionDetail, type ViewMode } from "./api"
 import RequestSettingsFields from "./RequestSettingsFields"
-import ViewToggle from "./ViewToggle"
+
+const VIEW_MODES: readonly ViewMode[] = ["cards", "table"]
 
 type PublicViewSectionProps = {
   collection: CollectionDetail
@@ -77,8 +79,8 @@ export default function PublicViewSection({ collection, collections, busy, run }
             <span className="block font-medium">{t("collections.public.startView")}</span>
             <span className="block text-muted-foreground">{t("collections.public.startViewHint")}</span>
           </div>
-          <ViewToggle
-            value={collection.start_view} label={t("collections.public.startView")} disabled={busy}
+          <Choice
+            size="sm" label={t("collections.public.startView")} options={VIEW_MODES} value={collection.start_view} textOf={(view) => t(`collections.public.${view}`)} disabledOf={() => busy}
             onChange={(view) => { if (view !== collection.start_view) void run(() => collectionsApi.updateStartView(collection.uuid, view), "collections.errors.public") }}
           />
         </div>

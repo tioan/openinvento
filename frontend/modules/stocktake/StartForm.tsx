@@ -3,6 +3,7 @@ import { CameraIcon, PlayIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useSearchParams } from "react-router"
 
+import Choice from "@/components/choice"
 import Scanner from "@/components/qr-bar-code/Scanner"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -13,12 +14,14 @@ import { overlappingStocktakes, stocktakeApi, stocktakeErrorMessage, type Place,
 import PlacePicker from "./PlacePicker"
 import { usePlaces } from "./use-places"
 
+const SCOPES = ["place", "inventory"] as const
+
 /** Starts a stocktake of a place, or of the whole inventory. */
 export default function StartForm({ inventory }: { inventory: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { places, error: placesError } = usePlaces(inventory)
-  const [scope, setScope] = useState<"inventory" | "place">("place")
+  const [scope, setScope] = useState<(typeof SCOPES)[number]>("place")
   // Undefined until somebody chooses. Until then it is the one from the address, if a card has linked to here.
   const [chosen, setPlace] = useState<Place | null>()
   const [parameters] = useSearchParams()
@@ -72,13 +75,10 @@ export default function StartForm({ inventory }: { inventory: string }) {
         <h2 className="font-semibold">{t("stocktake.start.title")}</h2>
         <p className="text-sm text-muted-foreground">{t("stocktake.start.hint")}</p>
       </div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label={t("stocktake.start.scope")}>
-        {(["place", "inventory"] as const).map((value) => (
-          <Button key={value} type="button" variant={scope === value ? "default" : "outline"} aria-pressed={scope === value} data-scope={value} onClick={() => { setScope(value); setOverlaps([]) }}>
-            {t(value === "place" ? "stocktake.start.place" : "stocktake.wholeInventory")}
-          </Button>
-        ))}
-      </div>
+      <Choice
+        label={t("stocktake.start.scope")} options={SCOPES} value={scope} textOf={(value) => t(value === "place" ? "stocktake.start.place" : "stocktake.wholeInventory")}
+        onChange={(value) => { setScope(value); setOverlaps([]) }}
+      />
       {scope === "place" && (
         <div className="flex flex-wrap gap-2">
           <div className="min-w-48 flex-1">
