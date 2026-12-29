@@ -1892,6 +1892,7 @@
   "publicLink": {
     "copied": "Link kopiert",
     "copy": "Link kopieren",
+    "copyFailed": "Der Link konnte nicht kopiert werden. Er ist markiert, du kannst ihn selbst kopieren.",
     "keepLink": "Alten Link behalten",
     "link": "Öffentlicher Link",
     "newLink": "Neuen Link erstellen",

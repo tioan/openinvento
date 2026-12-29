@@ -3289,6 +3289,7 @@
     "link": "Enlace público",
     "copy": "Copiar enlace",
     "copied": "Enlace copiado",
+    "copyFailed": "No se pudo copiar el enlace. Está seleccionado, puedes copiarlo tú.",
     "open": "Abrir la vista pública",
     "newLink": "Crear un enlace nuevo",
     "newLinkConfirm": "¿Crear un enlace nuevo? El anterior dejará de funcionar de inmediato.",
