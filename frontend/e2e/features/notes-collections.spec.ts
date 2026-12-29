@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { call, Fixtures, selectedInventory, setLendingNotes } from './api.ts'
-import { expectFitsOnPhone, noteField, openAsVisitor } from './helpers.ts'
+import { cutsNotes, expectCutNote, expectFitsOnPhone, longNote, noteField, openAsVisitor } from './helpers.ts'
 
 test.skip(!has('src/components/notes.tsx'), 'no notes for visitors and for members')
 
@@ -37,10 +37,14 @@ test('a collection shows the note of an entry to visitors, its own text, or none
   await expect(dialog).toContainText(general)
   await expect(ownText).not.toBeChecked()
   await expect(dialog.getByRole('textbox')).toHaveCount(0)
+  // Nothing to save until something changed. Older checkouts always let the member save.
+  const save = dialog.locator('button[type=submit]')
+  if (cutsNotes) await expect(save).toBeDisabled()
   await ownText.click()
+  await expect(save).toBeEnabled()
   await noteField(dialog, 'visitors').fill(own)
   await expectFitsOnPhone(page)
-  await dialog.locator('button[type=submit]').click()
+  await save.click()
   await expect(dialog).toHaveCount(0)
   await expect(rows.getByText(`${t('notes.visitors')}: ${own}`)).toBeVisible()
   await expectFitsOnPhone(page)
@@ -52,7 +56,7 @@ test('a collection shows the note of an entry to visitors, its own text, or none
   await change.click()
   await expect(ownText).toBeChecked()
   await noteField(dialog, 'visitors').fill('')
-  await dialog.locator('button[type=submit]').click()
+  await save.click()
   await expect(dialog).toHaveCount(0)
   await expect(rows.getByText(t('collections.notes.none'))).toBeVisible()
   await visitor.reload()
@@ -61,4 +65,21 @@ test('a collection shows the note of an entry to visitors, its own text, or none
   await expect(shown).not.toContainText(own)
   await expect(shown).not.toContainText(`${t('notes.note')}:`)
   expect((await call(page, 'GET', `/api/loans/entries/${entry}/`)).notes.public_note).toBe(general)
+})
+
+test('a row of a collection cuts a long note, and its button does not open the entry', async ({ page }) => {
+  test.skip(!cutsNotes, 'long notes are shown in one line')
+  const stamp = Date.now()
+  const text = longNote(`Deposit of 20 euros ${stamp}.`)
+  const entry = await made.entry(`Canoe ${stamp}`)
+  await setLendingNotes(page, entry, { public_note: text })
+  const collection = await made.create('collections', { name: `Boats ${stamp}`, description: '' })
+  await call(page, 'POST', `/api/collections/${collection}/entries/`, { entries: [entry] })
+
+  const address = `/app/collections/${collection}`
+  await page.goto(address)
+  const cut = await expectCutNote(page.getByRole('main'))
+  await expect(cut).toHaveText(`${t('notes.visitors')}: ${text}`)
+  await expectFitsOnPhone(page)
+  expect(new URL(page.url()).pathname).toBe(address)
 })

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { Fixtures, publishSales, selectedInventory } from './api.ts'
-import { button, expectFitsOnPhone, noteField, openAsVisitor } from './helpers.ts'
+import { call, Fixtures, publishSales, selectedInventory } from './api.ts'
+import { button, cutsNotes, expectCutNote, expectFitsOnPhone, longNote, noteField, openAsVisitor } from './helpers.ts'
 
 test.skip(!has('src/components/notes.tsx'), 'no notes for visitors and for members')
 
@@ -52,4 +52,44 @@ test('the internal note of an offer is for the members, the other one for visito
   const sent = await (await visitor.request.get(`/api/sales/public/${link.split('/').pop()}/`)).text()
   expect(sent).toContain(forVisitors)
   expect(sent).not.toContain(internal)
+})
+
+test('the list of offers cuts a long internal note and shows the rest on request', async ({ page }) => {
+  test.skip(!cutsNotes, 'long notes are shown whole')
+  const stamp = Date.now()
+  const [long, short] = [`Workbench ${stamp}`, `Vice ${stamp}`]
+  const [longText, shortText] = [longNote(`Ask the board ${stamp}.`), `Not below 5 euros ${stamp}`]
+  await call(page, 'PUT', `/api/sales/entries/${await made.entry(long)}/`, { price: null, internal_note: longText })
+  await call(page, 'PUT', `/api/sales/entries/${await made.entry(short)}/`, { price: null, internal_note: shortText })
+
+  await page.goto('/app/sales')
+  const offers = page.locator('section[aria-labelledby=sales-offers] > ul > li')
+  const cut = await expectCutNote(offers.filter({ hasText: long }))
+  await expect(cut).toHaveText(`${t('notes.internal')}: ${longText}`)
+  await expectFitsOnPhone(page)
+  // A note that fits has no button.
+  const whole = offers.filter({ hasText: short })
+  await expect(whole).toContainText(`${t('notes.internal')}: ${shortText}`)
+  await expect(whole.getByRole('button', { name: t('notes.showMore'), exact: true })).toHaveCount(0)
+})
+
+test('visitors of the sales page hear that a text is a note, and a long one is cut', async ({ page, browser }) => {
+  test.skip(!cutsNotes, 'the note is a plain paragraph')
+  const stamp = Date.now()
+  const [long, short] = [`Lathe ${stamp}`, `Chisel ${stamp}`]
+  const [longText, shortText] = [longNote(`Only for collection ${stamp}.`), `Hardly used ${stamp}`]
+  const internal = `Not below 5 euros ${stamp}`
+  await call(page, 'PUT', `/api/sales/entries/${await made.entry(long)}/`, { price: null, note: longText, internal_note: internal })
+  await call(page, 'PUT', `/api/sales/entries/${await made.entry(short)}/`, { price: null, note: shortText, internal_note: internal })
+
+  const visitor = await openAsVisitor(browser, await publishSales(page, made.inventory))
+  const card = (name: string) => visitor.getByRole('listitem').filter({ has: visitor.getByRole('heading', { name, exact: true }) })
+  // The word in front of the text is only for screen readers.
+  const note = card(short).getByRole('paragraph').filter({ hasText: shortText })
+  await expect(note).toHaveText(`${t('notes.note')}: ${shortText}`)
+  await expect(note.getByText(`${t('notes.note')}:`)).toHaveClass(/sr-only/)
+  await expect(card(short).getByRole('button', { name: t('notes.showMore'), exact: true })).toHaveCount(0)
+  await expect(await expectCutNote(card(long))).toHaveText(`${t('notes.note')}: ${longText}`)
+  await expectFitsOnPhone(visitor)
+  await expect(visitor.getByText(internal)).toHaveCount(0)
 })
