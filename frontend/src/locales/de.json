@@ -878,7 +878,12 @@
     },
     "save": "Speichern",
     "saving": "Wird gespeichert …",
+    "settings": {
+      "back": "Zurück zur Kollektion",
+      "title": "Einstellungen"
+    },
     "takeOver": "Übernehmen",
+    "toSettings": "Einstellungen",
     "transfer": "Weitergeben an",
     "transferButton": "Weitergeben",
     "transferConfirm": "Kollektion an {{name}} weitergeben? Du bist dann nicht mehr ihr Besitzer.",

@@ -3019,6 +3019,10 @@
       "through": "Por etiqueta: {{tags}}"
     },
     "saving": "Guardando…",
+    "settings": {
+      "back": "Volver a la colección",
+      "title": "Ajustes"
+    },
     "notFound": "Colección no encontrada",
     "back": "Volver a las colecciones",
     "retry": "Reintentar",
@@ -3046,6 +3050,7 @@
     "modeSharedHint": "Todos los miembros del inventario pueden editarla y añadir o quitar entradas.",
     "modeOwnerHint": "Solo el propietario puede editarla y añadir o quitar entradas.",
     "takeOver": "Asumir",
+    "toSettings": "Ajustes",
     "transfer": "Pasar a",
     "pickMember": "Elige un miembro",
     "noOtherMembers": "No hay otros miembros",

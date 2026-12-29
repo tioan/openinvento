@@ -5,6 +5,7 @@ import { registerListAction, registerPage, registerPublicPage, registerSlot } fr
 import AddSelectedDialog from "./AddSelectedDialog"
 import CollectionOwnersPage from "./CollectionOwnersPage"
 import CollectionPage from "./CollectionPage"
+import CollectionSettingsPage from "./CollectionSettingsPage"
 import CollectionsCard from "./CollectionsCard"
 import CollectionsPage from "./CollectionsPage"
 import PublicCollectionPage from "./PublicCollectionPage"
@@ -29,6 +30,12 @@ registerPage({
   module: "collections",
   path: "collections/:collectionId",
   component: CollectionPage,
+  titleKey: "modules.collections.name",
+})
+registerPage({
+  module: "collections",
+  path: "collections/:collectionId/settings",
+  component: CollectionSettingsPage,
   titleKey: "modules.collections.name",
 })
 registerPublicPage({ module: "collections", path: ":token", component: PublicCollectionPage })
