@@ -147,7 +147,10 @@ def has_rule_tag():
 
 class CollectionEntryQuerySet(models.QuerySet):
     def current(self):
-        """Without entries that were moved to another inventory or no longer have a tag of the rule they came in by."""
+        """Without entries that are in another inventory or no longer have a tag of the rule they came in by.
+
+        A move through the API deletes the rows, see moved.py. The filter is for what gets past that.
+        """
         return self.filter(Q(manual=True) | has_rule_tag(), entry__inventory=F("collection__inventory"))
 
 

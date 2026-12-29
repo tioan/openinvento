@@ -213,6 +213,21 @@ class RuleTests(CollectionTestCase):
         self.foreign.tags.add(self.camping)
         self.assertEqual(self.names(), [])
 
+    def test_an_entry_that_comes_back_with_its_tag_matches_again(self):
+        """Moved on its own, an entry keeps its tags. Its old row is gone, so it comes in like a newly tagged one."""
+        self.set_rule(self.camping)
+        self.drill.tags.add(self.camping)
+        CollectionEntry.objects.filter(entry=self.drill).update(hidden=True)
+        client = self.as_user(self.owner)
+        entry_url = f"/api/entries/{self.drill.uuid}/"
+        moved = client.patch(entry_url, {"inventory": str(self.other_inventory.uuid), "parent": None}, format="json")
+        self.assertEqual(moved.status_code, 200, moved.data)
+        self.assertFalse(CollectionEntry.objects.filter(entry=self.drill).exists())
+        back = client.patch(entry_url, {"inventory": str(self.inventory.uuid)}, format="json")
+        self.assertEqual(back.status_code, 200, back.data)
+        self.assertEqual(self.entries(), {"Drill": (False, ["Camping"])})
+        self.assertFalse(CollectionEntry.objects.get(entry=self.drill).hidden)
+
     def test_the_list_for_an_entry(self):
         by_hand = self.make_collection(name="By hand")
         CollectionEntry.objects.create(collection=by_hand, entry=self.drill)
