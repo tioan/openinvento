@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, locale, t } from '../support.ts'
-import { button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot, visitorText } from './helpers.ts'
+import { answerQuestions, button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot, visitorText } from './helpers.ts'
 
 test.skip(!has('modules/sales/PurchaseRequests.tsx'), 'visitors cannot ask to buy something')
 
@@ -168,7 +168,7 @@ test('a visitor withdraws a request', async ({ page, browser }) => {
   await fillContact(visitor, 'sam@example.org')
   await visitor.getByRole('dialog').locator('button[type=submit]').click()
   await visitor.goto(await visitor.getByRole('textbox', { name: t(visitorText('link')) }).inputValue())
-  visitor.once('dialog', (question) => void question.accept())
+  await answerQuestions(visitor)
   await button(visitor, visitorText('withdraw')).click()
   await expect(visitor.getByRole('heading', { name: t(visitorText('page.withdrawn')) })).toBeVisible()
   await expectNoSidewaysScrolling(visitor)
