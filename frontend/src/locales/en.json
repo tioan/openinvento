@@ -2321,6 +2321,7 @@
     },
     "settings": {
       "allMembers": "All members",
+      "button": "Settings",
       "chooseMember": "Choose a member",
       "currencyHint": "For new purchases. It can be changed for each one, and nothing is converted.",
       "kind": "What are these purchases?",
