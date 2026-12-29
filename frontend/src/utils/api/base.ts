@@ -1,5 +1,5 @@
-import { withProxyAuth } from "./proxy-auth"
 import i18n from "@/i18n"
+import { withProxyAuth } from "./proxy-auth"
 import { formatLabelCode } from "@/utils/label-code"
 
 type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
