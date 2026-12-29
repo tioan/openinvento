@@ -125,8 +125,8 @@ function InventoryKits({ inventory }: { inventory: string }) {
                     ? t("loans.errors.codes.kit_empty")
                     : kit.items.map((item) => item.quantity > 1 ? `${item.entry_name} × ${item.quantity}` : item.entry_name).join(", ")}
                 </p>
-                <NoteText kind="visitors" className="text-sm" text={kit.public_note} />
-                <NoteText kind="internal" className="text-sm" text={kit.internal_note} />
+                <NoteText kind="visitors" className="text-sm text-muted-foreground" text={kit.public_note} />
+                <NoteText kind="internal" className="text-sm text-muted-foreground" text={kit.internal_note} />
               </div>
             </div>
             <div className="flex flex-wrap gap-2">

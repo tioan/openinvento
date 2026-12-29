@@ -190,7 +190,7 @@ function InventorySales({ inventory }: { inventory: string }) {
                           {offer.sellable_pieces < offer.unheld_pieces && <p className="text-muted-foreground">{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
                           {offer.only_in_kits && <p>{t("sales.kits.onlyInKits")}</p>}
                           {offer.kits.length > 0 && <p className="break-words text-muted-foreground">{t("sales.kits.partOf")} {offer.kits.map((kit) => kit.name).join(", ")}</p>}
-                          <NoteText kind="internal" text={offer.internal_note} />
+                          <NoteText kind="internal" className="text-muted-foreground" text={offer.internal_note} />
                           {settings.count_views && (offer.image || loaded.views.offers[offer.entry]) && <ViewCount numbers={loaded.views.offers[offer.entry]} />}
                         </div>
                         {canOffer && <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling({ offer })}>{t("sales.sell")}</Button>}
