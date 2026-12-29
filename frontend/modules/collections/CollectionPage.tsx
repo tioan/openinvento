@@ -211,7 +211,7 @@ function CollectionView({ uuid }: { uuid: string }) {
         <div className="flex flex-wrap gap-2">
           {canEdit && <Button type="button" variant="outline" onClick={startEditing}><PencilIcon />{t("collections.edit")}</Button>}
           <Link to={settingsPath} className={cn(buttonVariants({ variant: "outline" }))}><SettingsIcon />{t("collections.toSettings")}</Link>
-          {publicLink && <PublicPageActions link={publicLink} onCopyFailed={() => navigate(settingsPath)} />}
+          {publicLink && <PublicPageActions link={publicLink} />}
         </div>
       )}
     >
