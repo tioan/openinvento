@@ -115,7 +115,8 @@ def generate_inventory_csv_export(inventory, user=None, history_names=False):
         writer.writerow({field: _cell(value) for field, value in inventory_data.items()})
         archive.writestr("inventory.csv", output.getvalue().encode("utf-8-sig"))
 
-        entries = list(InventoryEntry.objects.filter(inventory=inventory).select_related("parent", "category").order_by("created_at"))
+        entries = list(InventoryEntry.objects.filter(inventory=inventory).select_related("parent", "category")
+                       .prefetch_related("field_values__field").order_by("created_at"))
         module_columns = {
             column: lambda entry, _record, values=values: values.get(entry.pk, "")
             for column, values in export_columns(user, inventory).items()
