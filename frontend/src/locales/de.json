@@ -718,6 +718,9 @@
       "publicHint": "Besucher sehen den Namen eines Kits sowie Namen und Anzahl der Objekte darin, auch von Objekten, die selbst nicht in dieser Kollektion sind.",
       "title": "Kits"
     },
+    "lists": {
+      "label": "Listen der Kollektion"
+    },
     "loading": "Kollektionen werden geladen …",
     "modeOwner": "Nur der Besitzer",
     "modeOwnerHint": "Nur der Besitzer kann sie bearbeiten und Einträge hinzufügen oder entfernen.",

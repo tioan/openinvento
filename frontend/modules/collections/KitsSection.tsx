@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import { EyeIcon, EyeOffIcon, MessageSquareTextIcon, PackageOpenIcon, XIcon } from "lucide-react"
@@ -13,16 +13,17 @@ import RowNoteDialog from "./RowNoteDialog"
 
 type KitsSectionProps = {
   collection: CollectionDetail
+  // The kits that can be added, see useKitCandidates.
+  candidates: KitCandidate[]
   busy: boolean
   run: (action: () => Promise<CollectionDetail | void>, fallbackKey: string) => Promise<boolean>
   // Takes the result of a change that reported its own errors.
   show: (collection: CollectionDetail) => void
 }
 
-/** The kits of a collection. Not there while its inventory has none, or the loans module is off. */
-export default function KitsSection({ collection, busy, run, show }: KitsSectionProps) {
+/** The kits of a collection. The page offers the list with kits in it, or kits that can be added. */
+export default function KitsSection({ collection, candidates, busy, run, show }: KitsSectionProps) {
   const { t, i18n } = useTranslation()
-  const [candidates, setCandidates] = useState<KitCandidate[]>([])
   const [picked, setPicked] = useState("")
   // The id of the kit whose note for visitors is being changed.
   const [noted, setNoted] = useState<number | null>(null)
@@ -30,15 +31,6 @@ export default function KitsSection({ collection, busy, run, show }: KitsSection
   const canEdit = permissions.can_edit
   const canPublish = useCan("publish", collection.inventory)
 
-  useEffect(() => {
-    if (!canEdit) return
-    let active = true
-    // Without them the kits that are already here still show.
-    collectionsApi.kitCandidates(uuid).then((loaded) => { if (active) setCandidates(loaded) }).catch(() => undefined)
-    return () => { active = false }
-  }, [uuid, canEdit])
-
-  if (kits.length === 0 && (!canEdit || candidates.length === 0)) return null
 
   // A kit that shows because of a collection below can still be added to this one itself.
   const inCollection = new Set(kits.filter((kit) => !kit.from_collection).map((kit) => kit.id))
@@ -50,8 +42,8 @@ export default function KitsSection({ collection, busy, run, show }: KitsSection
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">{t("collections.kits.title")}</h2>
+    <section className="flex flex-col gap-3" aria-labelledby="collection-kits">
+      <h2 id="collection-kits" className="sr-only">{t("collections.kits.title")}</h2>
       {canEdit && free.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -81,7 +73,7 @@ export default function KitsSection({ collection, busy, run, show }: KitsSection
                     </div>
                   </div>
                   {kit.from_collection ? (
-                    <Link to={`/app/collections/${kit.from_collection.uuid}`} className="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground underline-offset-4 hover:underline">
+                    <Link to={`/app/collections/${kit.from_collection.uuid}?view=kits`} className="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground underline-offset-4 hover:underline">
                       {t("collections.fromCollection", { name: kit.from_collection.name })}
                     </Link>
                   ) : <span className="flex shrink-0">

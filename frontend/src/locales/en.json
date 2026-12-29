@@ -718,6 +718,9 @@
       "publicHint": "Visitors see the name of a kit and the names and number of the items in it, even of items that aren't in this collection themselves.",
       "title": "Kits"
     },
+    "lists": {
+      "label": "Lists of the collection"
+    },
     "loading": "Loading collections…",
     "modeOwner": "Only the owner",
     "modeOwnerHint": "Only the owner can edit it and add or remove entries.",

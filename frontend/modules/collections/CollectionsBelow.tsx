@@ -7,27 +7,29 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
 import type { Collection, CollectionDetail } from "./api"
-import { MAX_LEVELS, privateBelow } from "./tree"
+import { privateBelow } from "./tree"
 
 type CollectionsBelowProps = {
   collection: CollectionDetail
   // All collections of the inventory.
   collections: Collection[]
+  // Those directly in this one.
+  below: Collection[]
+  canCreate: boolean
   busy: boolean
   onTakeOut: (child: Collection) => void
   onCreate: (name: string) => void
 }
 
-/** The collections that are part of this one. Their entries show here as well. */
-export default function CollectionsBelow({ collection, collections, busy, onTakeOut, onCreate }: CollectionsBelowProps) {
+/**
+ * The collections that are part of this one. Their entries show here as well.
+ * The page offers the list with collections in it, or to whoever can add one.
+ */
+export default function CollectionsBelow({ collection, collections, below, canCreate, busy, onTakeOut, onCreate }: CollectionsBelowProps) {
   const { t } = useTranslation()
   const [name, setName] = useState("")
-  const children = collections.filter((child) => child.parent === collection.uuid)
   const canEdit = collection.permissions.can_edit
-  const canCreate = canEdit && collection.path.length + 1 < MAX_LEVELS
   const unseen = collection.is_public ? privateBelow(collections, collection.uuid) : []
-
-  if (children.length === 0 && !canCreate) return null
 
   function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -35,11 +37,11 @@ export default function CollectionsBelow({ collection, collections, busy, onTake
   }
 
   return (
-    <section className="flex flex-col gap-3" data-testid="collections-below">
-      <h2 className="text-lg font-semibold">{t("collections.below.title")}</h2>
-      {children.length > 0 && (
+    <section className="flex flex-col gap-3" aria-labelledby="collection-below" data-testid="collections-below">
+      <h2 id="collection-below" className="sr-only">{t("collections.below.title")}</h2>
+      {below.length > 0 && (
         <ul className="overflow-hidden rounded-xl border">
-          {children.map((child) => (
+          {below.map((child) => (
             <li key={child.uuid} className="flex items-center justify-between gap-4 border-b p-3 last:border-b-0">
               <Link to={`/app/collections/${child.uuid}`} className="flex min-w-0 items-center gap-3 hover:text-primary">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/40"><LibraryBigIcon className="size-4 text-muted-foreground" /></span>
