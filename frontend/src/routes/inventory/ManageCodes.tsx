@@ -243,8 +243,8 @@ export default function ManageCodes() {
 									settings={labelSettings}
 									onSettingsChange={setLabelSettings}
 									labelOptions={labelOptions}
-									inventoryUuid={selectedInventory}
 									selectedIds={selectedIds}
+									inventoryUuid={selectedInventory}
 									previewItem={previewItem}
 									content={options.content}
 									grouping={grouping}

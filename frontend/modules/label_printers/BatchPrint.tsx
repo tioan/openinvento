@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { PrinterIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import type { PrintActionProps } from "@/slots/slot-manager"
+import type { MorePrintActionProps } from "@/slots/slot-manager"
 import { isUnanswered } from "@/utils/scan-actions"
 
 import { labelPrintersApi, newUuid, requestErrorText, type BatchOrder, type PrintJob, type Printers } from "./api"
@@ -15,9 +15,9 @@ import { lastChoice, rememberChoice } from "./use-printers"
 // As on the server.
 const MAX_LABELS = 200
 
-type Props = Pick<PrintActionProps, "inventoryUuid" | "onMediaChange" | "onPrinted"> & {
-  batch: NonNullable<PrintActionProps["batch"]>
-  options: NonNullable<PrintActionProps["options"]>
+type Props = Pick<MorePrintActionProps, "inventoryUuid" | "onMediaChange" | "onPrinted"> & {
+  batch: NonNullable<MorePrintActionProps["batch"]>
+  options: NonNullable<MorePrintActionProps["options"]>
   printers: Printers
 }
 

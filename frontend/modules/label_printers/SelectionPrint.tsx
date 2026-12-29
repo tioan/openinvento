@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { PrinterIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import type { PrintActionProps } from "@/slots/slot-manager"
+import type { MorePrintActionProps } from "@/slots/slot-manager"
 
 import { labelPrintersApi, type Printers, type PrintOrder } from "./api"
 import { CopiesField, NotRunning, PrinterField } from "./fields"
@@ -14,9 +14,9 @@ import { lastChoice, rememberChoice } from "./use-printers"
 // As on the server.
 const MAX_LABELS = 200
 
-/** Next to the download on the codes page and in the dialog for contents. The printer decides the label size there. */
-export default function SelectionPrint({ entryUuids, inventoryUuid, options, onMediaChange, onPrinted, printers }: PrintActionProps & {
-  options: NonNullable<PrintActionProps["options"]>
+/** Above the download on the code page (through CodePagePrint) and in the dialog for contents. The printer decides the label size there. */
+export default function SelectionPrint({ entryUuids, inventoryUuid, options, onMediaChange, onPrinted, printers }: MorePrintActionProps & {
+  options: NonNullable<MorePrintActionProps["options"]>
   printers: Printers
 }) {
   const { t } = useTranslation()

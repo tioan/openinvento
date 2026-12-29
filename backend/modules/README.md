@@ -663,6 +663,40 @@ The available slots and the props they pass are listed in
 box, shelf and area pages, `dashboard` on the dashboard for the selected
 inventory.
 
+The slot `print-actions` is for modules that print labels on a printer. It is
+shown above the label download on the code page. A component gets the
+selected entries (`entryUuids`), the `inventoryUuid` and the chosen `options`
+(`media`, `layout`, `name`, `content`, `grouping`), which are what the
+download sends to `/api/codes/label-printer/`. A printer has one label size
+in it: `onMediaChange(media)` chooses that size on the page, so the layouts
+and the preview are the ones of the label that comes out. After printing, the
+component calls `onPrinted()`, and the page loads label codes that were
+created.
+
+The labels come from core, so every printer prints the label that the
+download gives:
+
+```python
+from inventory.label_contents import label_error, make_labels, read_label_options, read_label_uuids
+from inventory.labels import LabelError, render_label
+
+options = read_label_options(request.data, media="tze-12-360")  # the label size in the printer
+entries, invalid_uuids = self.selected_entries(read_label_uuids(request.data))
+if invalid_uuids:  # print all of the selection or nothing
+    raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
+use_urls = InstanceSettings.get_solo().qr_codes_include_url
+try:
+    labels = make_labels(entries, options, use_urls)  # creates the label codes that are missing
+    images = [render_label(label, options.layout, options.media).image for label in labels]
+except LabelError as error:
+    raise label_error(error) from error
+```
+
+`make_labels()` doesn't check who may see the entries: `selected_entries()`
+of `inventory.views.SelectedEntriesMixin` does, for a view that is an
+`InventoryScopedAPIView`. An image is black and white, with one pixel for
+each dot of the printer.
+
 A module can also have pages of its own. Register them in the same
 `index.ts`; each page gets a route below `/app/<path>` and, with `sidebar`,
 an entry in the main sidebar menu after the areas entry:
@@ -752,16 +786,18 @@ again. For each further code, the component is then rendered with
 `repeat.values`: it does the same at once, shows no buttons, asks only what it
 can't do without, and always ends with `onDone` or `repeat.onStop`.
 
-The slot `print-actions` is for buttons that print labels. It is shown next to
-the download of labels for tape on the codes page and on top of the pages of
-articles, boxes, shelves and areas, only for members who may edit. The component gets `entryUuids` and
-`inventoryUuid`. On the codes page it also gets the chosen `options`, names the
-label size of its printer with `onMediaChange`, and calls `onPrinted` when it
-has printed. On the page of an entry it asks for the options itself.
+The slot `more-print-actions` exists only in this fork, for buttons that print
+labels in the other places: on top of the pages of articles, boxes, shelves and
+areas, only for members who may edit, and in the two dialogs below. A module
+needs the same `uses` value for it, `print-actions`. The component gets
+`entryUuids` and `inventoryUuid`. On the page of an entry it asks for the
+options itself. In a dialog it also gets the chosen `options`, names the label
+size of its printer with `onMediaChange` (`null` gives the choice back), and
+calls `onPrinted` when it has printed.
 A module from outside lists `print-actions` under `requires`, too.
 
-The dialog for printing the contents of a box, shelf or area shows the slot like
-the codes page. There, `options.contents` is set: the label lists the names of
+The dialog for printing the contents of a box, shelf or area shows this slot.
+There, `options.contents` is set: the label lists the names of
 what is inside. A module sends it to `read_label_options()` with the other
 options, otherwise it prints the label without the names. One that stores labels
 also keeps `lines` and `more` of `LabelContent`. A module from outside that

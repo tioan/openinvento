@@ -51,14 +51,9 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 	const { mediaId: labelMediaId, layout: labelLayout, printName } = settings
 	const [labelPreview, setLabelPreview] = useState<{ key: string; labels: Partial<Record<LabelLayout, LabelPreview>> } | null>(null)
 
-	// The label size of the printer that is chosen in the slot below. It wins over the choice on this page.
-	const [printerMediaId, setPrinterMediaId] = useState<string | null>(null)
-	const printerMedia = labelOptions.media.find((media) => media.id === printerMediaId)
-	const labelMedia = printerMedia ?? labelOptions?.media.find((media) => media.id === (labelMediaId || labelOptions.default_media)) ?? labelOptions?.media[0]
+	const labelMedia = labelOptions?.media.find((media) => media.id === (labelMediaId || labelOptions.default_media)) ?? labelOptions?.media[0]
 	// A layout picked for another tape falls back to the first one that fits this tape.
 	const activeLayout = labelMedia && !labelMedia.layouts.includes(labelLayout) ? labelMedia.layouts[0] : labelLayout
-
-	const entryUuids = useMemo(() => [...selectedIds], [selectedIds])
 
 	// The preview shows the real label of the first selected entry in each layout of the tape.
 	const previewUuid = previewItem?.uuid
@@ -100,6 +95,14 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 		}
 	}, [previewKey, previewUuid, labelMedia, printName, previewContent, selectedGrouping])
 
+	// What modules that print get from the print-actions slot: the same as the download sends.
+	const entryUuids = useMemo(() => [...selectedIds], [selectedIds])
+	const mediaId = labelMedia?.id
+	const printOptions = useMemo(
+		() => (mediaId ? { media: mediaId, layout: activeLayout, name: printName, content, grouping: selectedGrouping } : null),
+		[mediaId, activeLayout, printName, content, selectedGrouping],
+	)
+
 	async function downloadLabels() {
 		if (selectedIds.size === 0) {
 			onError(t("manageCodes.errors.selectItem"))
@@ -133,7 +136,7 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 
 	return (
 		<>
-			{labelOptions && labelMedia && !printerMedia && (
+			{labelOptions && labelMedia && (
 				<label className="grid gap-1.5 text-sm font-medium">
 					{t("manageCodes.labelMedia")}
 					<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={labelMedia.id} onChange={(event) => onSettingsChange({ ...settings, mediaId: event.target.value })}>
@@ -203,13 +206,14 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 				</Collapsible>
 			)}
 			<div className="grid gap-2 pt-2">
-				{inventoryUuid && (
+				{inventoryUuid && printOptions && (
 					<Slot
 						name="print-actions"
+						className="gap-2"
 						entryUuids={entryUuids}
 						inventoryUuid={inventoryUuid}
-						options={{ layout: activeLayout, name: printName, content, grouping: selectedGrouping }}
-						onMediaChange={setPrinterMediaId}
+						options={printOptions}
+						onMediaChange={(media) => onSettingsChange({ ...settings, mediaId: media })}
 						onPrinted={onCodesCreated}
 					/>
 				)}

@@ -138,7 +138,7 @@ export default function ShelfPage() {
             {canEdit && <Button variant="outline" onClick={() => setDuplicateOpen(true)}><Copy />{t("articles.page.duplicate")}</Button>}
             {canEdit && <Button variant="outline" onClick={() => setTemplateOpen(true)}><LayoutTemplate />{t("templates.saveAs")}</Button>}
             {canEdit && <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("shelves.edit")}</Button>}
-            {canEdit && <Slot name="print-actions" entryUuids={[shelf.uuid]} inventoryUuid={shelf.inventory} className="contents" />}
+            {canEdit && <Slot name="more-print-actions" entryUuids={[shelf.uuid]} inventoryUuid={shelf.inventory} className="contents" />}
           </div>
         </div>
         <CopyNotice entry={shelf} />

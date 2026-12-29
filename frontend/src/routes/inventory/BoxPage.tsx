@@ -230,7 +230,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
               <Pencil /> 
               {t("boxes.editBox")}
             </Button>
-            <Slot name="print-actions" entryUuids={[box.uuid]} inventoryUuid={box.inventory} className="contents" />
+            <Slot name="more-print-actions" entryUuids={[box.uuid]} inventoryUuid={box.inventory} className="contents" />
             </>}
           </div>
         </div>

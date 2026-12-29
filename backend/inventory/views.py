@@ -1597,8 +1597,8 @@ class LabelPrinterView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, Inventor
         if not isinstance(request.data, Mapping):
             raise api_error(ApiError.VALIDATION_ERROR)
         options = read_label_options(request.data)
-        preview = request.data.get("preview", False)
         item_uuids = read_label_uuids(request.data)
+        preview = request.data.get("preview", False)
         if not isinstance(preview, bool):
             raise invalid_parameter("preview")
 

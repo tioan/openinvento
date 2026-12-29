@@ -129,7 +129,7 @@ export function PrintContentsDialog({ container, onClose }: PrintContentsDialogP
         <CheckboxField checked={printName} onChange={setPrintName} label={t("manageCodes.printName")} hint={t("manageCodes.printNameHint")} />
         <LabelPreview uuid={container.uuid} media={media} name={printName} />
         <Slot
-          name="print-actions"
+          name="more-print-actions"
           entryUuids={[container.uuid]}
           inventoryUuid={container.inventory}
           options={{ layout: label.layout, name: label.name, content: label.content, contents: true }}

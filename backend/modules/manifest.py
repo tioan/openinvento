@@ -48,7 +48,8 @@ USES = (
     "list-actions",
     # Buttons for an entry whose label was scanned.
     "scan-actions",
-    # Buttons that print labels, on the codes page and on the pages of entries.
+    # Ways to print labels: the print-actions slot on the code page and, only in this fork, the more-print-actions
+    # slot on the pages of entries and in the dialogs for contents and labels in advance.
     "print-actions",
     # Pages or API endpoints that people can open without signing in.
     "public-page",

@@ -421,7 +421,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
           </div>
           
           {(canDelete || canEdit) && <div className="flex flex-wrap gap-2 sm:shrink-0">
-            {canEdit && <Slot name="print-actions" entryUuids={[article.uuid]} inventoryUuid={article.inventory} className="contents" />}
+            {canEdit && <Slot name="more-print-actions" entryUuids={[article.uuid]} inventoryUuid={article.inventory} className="contents" />}
             {canDelete && <Button className="flex-1 sm:flex-none px-4 py-4" variant="destructive" onClick={() => void remove()}>
               {t(duplicatedFrom ? "articles.page.deleteCopy" : "articles.page.delete")}
             </Button>}

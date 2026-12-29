@@ -5,7 +5,7 @@ import { PrinterIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useLabelPrinterOptions } from "@/hooks/use-label-printer-options"
-import type { PrintActionProps } from "@/slots/slot-manager"
+import type { MorePrintActionProps } from "@/slots/slot-manager"
 import { inventoryApi, type LabelLayout } from "@/utils/api/inventory"
 
 import { labelPrintersApi, type Printers, type PrintOrder } from "./api"
@@ -14,7 +14,7 @@ import JobState from "./JobState"
 import { usePrintJob } from "./use-print-job"
 import { lastChoice, rememberChoice } from "./use-printers"
 
-type Props = Pick<PrintActionProps, "entryUuids" | "inventoryUuid"> & { printers: Printers }
+type Props = Pick<MorePrintActionProps, "entryUuids" | "inventoryUuid"> & { printers: Printers }
 
 /** On the page of an entry: a button, and a dialog that already has what was chosen the last time. */
 export default function EntryPrintButton(props: Props) {

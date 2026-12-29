@@ -58,7 +58,7 @@ export default function PrintBatchDialog({ batch, defaultGrouping, qrSettings, o
       <BatchPaperFields print={print} defaultGrouping={defaultGrouping} qrSettings={qrSettings} />
       {print.onTape && (
         <Slot
-          name="print-actions"
+          name="more-print-actions"
           entryUuids={NO_ENTRIES}
           batch={slotBatch}
           inventoryUuid={batch.inventory}

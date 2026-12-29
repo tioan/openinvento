@@ -47,6 +47,26 @@ export type ScanActionProps = {
 }
 
 export type PrintActionProps = {
+  /** The entries selected on the code page: one label for each, in this order. They belong to the inventory. */
+  entryUuids: string[]
+  inventoryUuid: string
+  /** What is chosen on the page, as the label download sends it. */
+  options: Pick<CodeLabelOptions, "media" | "layout" | "name" | "content" | "grouping">
+  /**
+   * A printer has one label size in it. This chooses that size on the page, so the layouts and the preview
+   * are the ones of the label that comes out.
+   */
+  onMediaChange: (media: string) => void
+  /** Printing may have created label codes, so the page loads the entries again. */
+  onPrinted: () => void
+}
+
+/**
+ * Only in this fork. Upstream's print-actions slot is the code page. This one is for the other places that print
+ * labels: the pages of entries, the dialog for the contents of a box, shelf or area, and labels printed in advance.
+ * A module needs the same "uses" value for both.
+ */
+export type MorePrintActionProps = {
   /** One label for each of these entries, in this order. They all belong to the inventory. Empty with batch. */
   entryUuids: string[]
   /**
@@ -56,12 +76,12 @@ export type PrintActionProps = {
   batch?: { uuid: string; unassigned: number }
   inventoryUuid: string
   /**
-   * What is chosen on the codes page, or in the dialog for the contents of a box, shelf or area: that one sets contents.
+   * What is chosen in the dialog, for the contents of a box, shelf or area (that one sets contents) or for a batch.
    * Without it, on the page of an entry, the component asks for it itself.
    */
   options?: Pick<CodeLabelOptions, "layout" | "name" | "content" | "grouping" | "contents">
   /**
-   * Only with options. A printer decides the label size: while a component names one, the page uses its layouts
+   * Only with options. A printer decides the label size: while a component names one, the dialog uses its layouts
    * and offers no other size. null gives the choice back.
    */
   onMediaChange?: (media: string | null) => void
@@ -77,8 +97,10 @@ export interface SlotProps {
   dashboard: { inventoryUuid: string }
   /** Buttons for an entry whose label was scanned: in the sheet of the scanner and on top of the page of the entry. */
   "scan-actions": ScanActionProps
-  /** Buttons that print labels: next to the download on the codes page and of contents, and on top of the pages of entries. */
+  /** Ways to print labels on a printer: above the label download on the code page. */
   "print-actions": PrintActionProps
+  /** Only in this fork, see MorePrintActionProps: on top of the pages of entries, in the dialogs for contents and for labels in advance. */
+  "more-print-actions": MorePrintActionProps
 }
 
 export type SlotName = keyof SlotProps
@@ -89,10 +111,12 @@ export const SLOT_USES: Record<SlotName, ModuleUse> = {
   dashboard: "dashboard-card",
   "scan-actions": "scan-actions",
   "print-actions": "print-actions",
+  "more-print-actions": "print-actions",
 }
 
 export type SlotRegistration<N extends SlotName> = { module: string; component: ComponentType<SlotProps[N]> }
 
+// Each slot has components with its own props, so each has a list of its own type.
 const registry: { [N in SlotName]?: SlotRegistration<N>[] } = {}
 
 /**
