@@ -108,6 +108,9 @@ test('a list that is not offered opens the entries', async ({ page }) => {
     await pressed(page, 'entries')
     await expect(collectionList(page, 'collections')).toHaveCount(0)
     await expect(heading(page, 'collections.entries')).toHaveCount(1)
+    // A page with one list keeps its button. Kits are offered while the inventory has some that can be added.
+    const kits: unknown[] = await call(page, 'GET', `/api/collections/${deepest}/kits/candidates/`)
+    await expect(page.getByRole('group', { name: t('collections.lists.label'), exact: true }).getByRole('button')).toHaveCount(kits.length > 0 ? 2 : 1)
 
     await page.goto(`/app/collections/${deepest}?view=nothing`)
     await pressed(page, 'entries')
