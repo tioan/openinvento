@@ -2,6 +2,7 @@ import { useId, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { XIcon } from "lucide-react"
 
+import { Choices } from "@/components/choice"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
 import { getCategoryLabel } from "@/utils/i18n-labels"
@@ -91,19 +92,14 @@ export default function FilterFields({ options, filters, count, typeLabel, onCha
         ))}
       </div>
       {!hide.includes("tag") && options.tag.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("filteredList.tag")}>
-          {options.tag.map(({ key, name, count: tagged }) => {
-            const chosen = filters.tag.includes(key)
-            return (
-              <Button
-                key={key} type="button" size="sm" variant={chosen ? "default" : "outline"} className="max-w-full" aria-pressed={chosen}
-                onClick={() => onChange({ ...filters, tag: chosen ? filters.tag.filter((other) => other !== key) : [...filters.tag, key] })}
-              >
-                <span className="truncate">{name || t("filteredList.noTags")} ({tagged})</span>
-              </Button>
-            )
-          })}
-        </div>
+        <Choices
+          size="sm" label={t("filteredList.tag")} options={options.tag.map(({ key }) => key)} values={filters.tag}
+          textOf={(key) => {
+            const tag = options.tag.find((option) => option.key === key)
+            return `${tag?.name || t("filteredList.noTags")} (${tag?.count ?? 0})`
+          }}
+          onChange={(tag) => onChange({ ...filters, tag })}
+        />
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 empty:hidden">
         {reset && active && <Button type="button" size="sm" variant="ghost" onClick={() => onChange(NO_FILTERS)}><XIcon />{t("filteredList.reset")}</Button>}
