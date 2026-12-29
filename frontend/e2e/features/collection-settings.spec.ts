@@ -1,12 +1,20 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createCollection, expectFitsOnBoth, publicLinkField } from './helpers.ts'
+import { allowRequests, button, createCollection, expectFitsOnBoth, publicLinkField, publish } from './helpers.ts'
 
 test.skip(!has('modules/collections/CollectionSettingsPage.tsx'), 'the settings of a collection are at the end of its page')
 
 const toSettings = (page: Page) => page.getByRole('main').getByRole('link', { name: t('collections.toSettings'), exact: true })
 const publicSwitch = (page: Page) => page.getByRole('switch', { name: t('collections.public.enable') })
 const ownership = (page: Page) => page.getByRole('heading', { name: t('collections.ownership') })
+
+/** Delete the collection whose page is open, in its settings. */
+async function remove(page: Page) {
+  await toSettings(page).click()
+  page.once('dialog', (dialog) => void dialog.accept())
+  await button(page, 'collections.delete').click()
+  await expect(page).toHaveURL(/\/app\/collections$/)
+}
 
 test('the settings of a collection are behind a button at the top of its page', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
@@ -40,9 +48,19 @@ test('the settings of a collection are behind a button at the top of its page', 
   await expectFitsOnBoth(page)
 
   // Deleted in its settings, it is gone from the list.
-  await toSettings(page).click()
-  page.on('dialog', (dialog) => void dialog.accept())
-  await button(page, 'collections.delete').click()
-  await expect(page).toHaveURL(/\/app\/collections$/)
+  await remove(page)
   await expect(page.getByRole('main').getByText(name)).toHaveCount(0)
+})
+
+test('requests of visitors come before the lists of a collection, as on the sales page', async ({ page }) => {
+  test.skip(!has('modules/collections/LoanRequestDialog.tsx'), 'no loan requests by visitors')
+  await createCollection(page, `Requests at the top ${Date.now()}`, ['Stapler'])
+  await publish(page)
+  await allowRequests(page)
+  const requests = page.getByRole('heading', { name: t('collections.requests.title'), exact: true })
+  const entries = page.getByRole('heading', { name: t('collections.entries'), exact: true })
+  await expect(requests).toBeVisible()
+  expect((await requests.boundingBox())!.y).toBeLessThan((await entries.boundingBox())!.y)
+  await expectFitsOnBoth(page)
+  await remove(page)
 })
