@@ -67,14 +67,14 @@ class HoldSerializer(serializers.ModelSerializer):
 
 def with_price_defaults(attrs):
     """PUT replaces an offer, so what is missing gets its default."""
-    attrs = {"price": None, "negotiable": False, "note": "", **attrs}
+    attrs = {"price": None, "negotiable": False, "note": "", "internal_note": "", **attrs}
     # Without a price, or for free, there is nothing to negotiate.
     attrs["negotiable"] = bool(attrs["negotiable"] and attrs["price"])
     return attrs
 
 
 class OfferSerializer(serializers.ModelSerializer):
-    """For members only: the holds have notes and names."""
+    """For members only: it has the internal note, and the holds have notes and names."""
 
     pieces_for_sale = serializers.IntegerField(read_only=True)
     # On their own or in kits. Can be more than are for sale.
@@ -87,8 +87,8 @@ class OfferSerializer(serializers.ModelSerializer):
     class Meta:
         model = Offer
         fields = (
-            "price", "negotiable", "note", "stock_mode", "stock_number", "only_in_kits", "pieces_for_sale", "held_pieces",
-            "unheld_pieces", "sellable_pieces", "holds", "ended_at", "created_at",
+            "price", "negotiable", "note", "internal_note", "stock_mode", "stock_number", "only_in_kits", "pieces_for_sale",
+            "held_pieces", "unheld_pieces", "sellable_pieces", "holds", "ended_at", "created_at",
         )
         read_only_fields = ("ended_at", "created_at")
 
@@ -166,8 +166,8 @@ class KitOfferSerializer(serializers.ModelSerializer):
     class Meta:
         model = KitOffer
         fields = (
-            "price", "negotiable", "note", "pieces_for_sale", "held_pieces", "unheld_pieces", "sellable_pieces", "holds",
-            "ended_at", "created_at",
+            "price", "negotiable", "note", "internal_note", "pieces_for_sale", "held_pieces", "unheld_pieces",
+            "sellable_pieces", "holds", "ended_at", "created_at",
         )
         read_only_fields = ("ended_at", "created_at")
 
