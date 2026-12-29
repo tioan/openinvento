@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next"
 import { ImagePlusIcon, XIcon } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import { cn } from "@/lib/utils"
-import { Textarea } from "@/components/ui/textarea"
 import { getMediaUrl } from "@/utils/api/base"
 
 import type { LoanPhoto } from "./api"
@@ -51,14 +51,19 @@ export default function ReturnNoteFields({ name, draft, disabled, onChange, onRe
 
   return (
     <div className="grid gap-2 text-sm">
-      <Textarea
-        maxLength={2000}
-        value={draft.note}
-        disabled={disabled || reading}
-        placeholder={t("loans.returnNote.placeholder")}
-        aria-label={t("loans.returnNote.noteFor", { name })}
-        onChange={(event) => onChange({ ...draft, note: event.target.value })}
-      />
+      {/* Always in a dialog, so without the button for the preview. The group turns the field off. */}
+      <fieldset disabled={disabled || reading} className="min-w-0">
+        <MarkdownEditor
+          label={t("loans.returnNote.noteFor", { name })}
+          rows={3}
+          maxLength={2000}
+          value={draft.note}
+          onChange={(note) => onChange({ ...draft, note })}
+          placeholder={t("loans.returnNote.placeholder")}
+          initiallyEditing
+          showApplyButton={false}
+        />
+      </fieldset>
       <div className="flex flex-wrap items-center gap-2">
         {stored.map((photo) => (
           <Thumbnail key={photo.id} src={getMediaUrl(photo.url) ?? ""} name={name} disabled={disabled} onRemove={() => onRemoveStored?.(photo)} />

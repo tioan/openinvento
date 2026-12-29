@@ -14,6 +14,7 @@ import BaseScreen from "@/layouts/BaseScreen"
 import { loansApi, type CalendarItem } from "./api"
 import CalendarFeedDialog from "./CalendarFeedDialog"
 import { addDays, addMonths, firstWeekday, formatDays, isDay, today, visibleDays } from "./dates"
+import LoanNotes from "./LoanNotes"
 import { addPhotos } from "./return-notes"
 import { useChecklist } from "./use-checklist"
 
@@ -194,7 +195,7 @@ function InventoryCalendar({ inventory }: { inventory: string }) {
                       {item.ends_on ? formatDays(i18n.language, item.starts_on, item.ends_on) : t("loans.calendar.openEnd", { date: formatDays(i18n.language, item.starts_on, item.starts_on) })}
                       {item.is_own ? ` · ${t("loans.calendar.byYou")}` : item.user_name && <> · <Avatar name={item.user_name} image={item.user_image} className="size-5 align-middle" /> {item.user_name}</>}
                     </p>
-                    {item.notes && <p className="text-sm break-words text-muted-foreground">{t("loans.notesLabel")}: {item.notes}</p>}
+                    <LoanNotes notes={item.notes} />
                   </div>
                   {item.kind === "loan" && item.can_change && (
                     <div className="flex flex-wrap gap-2">

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 
 import type { CommercialFields, PurchaseFields } from "./api"
 import CurrencySelect from "./CurrencySelect"
@@ -97,10 +97,13 @@ export function ReceiptFootFields({ fields, disabled, onChange, commercial, onCo
           <p className="text-muted-foreground">{t("purchases.tax.discountHint")}</p>
         </>
       )}
-      <label className="grid gap-1.5 font-medium">
-        {t("purchases.fields.note")}
-        <Textarea maxLength={2000} value={fields.note} disabled={disabled} onChange={(event) => onChange({ note: event.target.value })} />
-      </label>
+      <div className="grid gap-1.5 font-medium">
+        <p>{t("purchases.fields.note")}</p>
+        {/* Without the button for the preview: these fields are in a dialog too. The group turns the field off. */}
+        <fieldset disabled={disabled} className="min-w-0 font-normal">
+          <MarkdownEditor label={t("purchases.fields.note")} rows={3} maxLength={2000} value={fields.note} onChange={(note) => onChange({ note })} initiallyEditing showApplyButton={false} />
+        </fieldset>
+      </div>
     </div>
   )
 }

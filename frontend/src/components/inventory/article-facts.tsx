@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { FieldFacts } from "@/components/inventory/field-facts"
+import { MarkdownContent } from "@/components/ui/markdown-content"
 import type { Article, Box, CategoryField } from "@/utils/api/inventory"
 import { getBoxOptions } from "@/utils/boxes"
 import { getCategoryLabel } from "@/utils/i18n-labels"
@@ -28,7 +29,7 @@ export function ArticleFacts({ article, area, shelf, boxes, category, fields }: 
         <FactList title={t("articles.page.headings.general")}>
           <Fact label={t("articles.page.fields.quantity")}>{article.quantity}</Fact>
           <Fact label={t("articles.page.fields.identifier")}>{article.identifier}</Fact>
-          <Fact label={t("articles.page.fields.description")}>{article.description && <span className="whitespace-pre-wrap">{article.description}</span>}</Fact>
+          <Fact label={t("articles.page.fields.description")}>{article.description?.trim() && <MarkdownContent source={article.description} />}</Fact>
           <Fact label={t("inventoryTags.label")}>
             {tags.length > 0 && (
               <span className="flex flex-wrap gap-1.5">

@@ -5,7 +5,7 @@ import { GlobeIcon, LibraryBigIcon, PlusIcon, SettingsIcon, UserRoundCogIcon } f
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import BaseScreen from "@/layouts/BaseScreen"
 import { cn } from "@/lib/utils"
 import { getCurrentSession } from "@/utils/api/auth"
@@ -151,10 +151,10 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
                 {t("collections.name")}
                 <Input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} required />
               </label>
-              <label className="grid gap-1.5 text-sm">
-                {t("collections.description")}
-                <Textarea value={description} maxLength={750} onChange={(event) => setDescription(event.target.value)} />
-              </label>
+              <div className="grid gap-1.5 text-sm">
+                <p>{t("collections.description")}</p>
+                <MarkdownEditor label={t("collections.description")} rows={3} maxLength={750} value={description} onChange={setDescription} initiallyEditing />
+              </div>
               <div>
                 <Button type="submit" disabled={saving || !name.trim() || !inventory}>
                   {saving ? t("collections.saving") : t("collections.create")}

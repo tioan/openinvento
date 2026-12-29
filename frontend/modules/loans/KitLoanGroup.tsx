@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { quantityName, type Loan } from "./api"
 import { formatDueDate } from "./dates"
 import LoanChecks from "./LoanChecks"
+import LoanNotes from "./LoanNotes"
 import ReturnNoteView from "./ReturnNoteView"
 import { SelectBox } from "./Selection"
 import type { Selection } from "./use-selection"
@@ -78,7 +79,7 @@ export default function KitLoanGroup({ loans, selection, busy, onReturn, onRetur
                 ? t("loans.kits.complete", { count: loans.length })
                 : t("loans.kits.missing", { items: new Intl.ListFormat(i18n.language).format(missing.map(quantityName)) })}
             </p>
-            {notes && <p className="text-sm break-words text-muted-foreground">{t("loans.notesLabel")}: {notes}</p>}
+            <LoanNotes notes={notes} />
           </div>
         </div>
         {missing.length > 0 && (

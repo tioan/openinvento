@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import { Button } from "@/components/ui/button"
+import { MarkdownContent } from "@/components/ui/markdown-content"
 import { pieceName } from "@/utils/pieces"
 
 import { purchasesApi, purchasesErrorMessage, type Disposal } from "./api"
@@ -65,7 +66,7 @@ export default function DisposalItems({ inventory, disposals, canRecord, withArt
             {disposalValue(disposal, t, i18n.language).map((text) => <p key={text}>{text}</p>)}
             {Number(disposal.received) > 0 && <p>{t("purchases.disposals.receivedAmount", { amount: formatMoney(disposal.received, disposal.received_currency, i18n.language) })}</p>}
             {disposal.recipient && <p className="wrap-anywhere">{t("purchases.disposals.to", { name: disposal.recipient })}</p>}
-            {disposal.note && <p className="wrap-anywhere whitespace-pre-line text-muted-foreground">{disposal.note}</p>}
+            {disposal.note && <div className="wrap-anywhere text-muted-foreground"><MarkdownContent source={disposal.note} /></div>}
             {canRecord && (
               <div className="mt-1 flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" disabled={busy} aria-label={t("purchases.disposals.changeName", { name: disposal.entry_name })} onClick={() => setEditing(disposal)}>{t("purchases.disposals.change")}</Button>

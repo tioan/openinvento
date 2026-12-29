@@ -43,8 +43,8 @@ export default function KitOfferDialog({ kit, inventory, currency, onSaved, onCl
             <DialogDescription>{t("sales.kits.contents", { items: kitContents(kit.items) })}</DialogDescription>
           </DialogHeader>
           <PriceFields group="sales.kits" draft={draft} currency={currency} disabled={saving} onChange={(changes) => setDraft((previous) => ({ ...previous, ...changes }))} />
-          <NoteField kind="visitors" className="font-medium" value={note} disabled={saving} placeholder={t("sales.notePlaceholder")} onChange={setNote} />
-          <NoteField kind="internal" className="font-medium" value={internalNote} disabled={saving} placeholder={t("sales.internalNotePlaceholder")} onChange={setInternalNote} />
+          <NoteField kind="visitors" className="font-medium" value={note} disabled={saving} preview={false} placeholder={t("sales.notePlaceholder")} onChange={setNote} />
+          <NoteField kind="internal" className="font-medium" value={internalNote} disabled={saving} preview={false} placeholder={t("sales.internalNotePlaceholder")} onChange={setInternalNote} />
           {error && <p role="alert" className="text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={onClose}>{t("sales.cancel")}</Button>

@@ -9,7 +9,8 @@ import { TagSelector } from "@/components/inventory/tag-selector"
 import PublicPageActions from "@/components/public-link/PublicPageActions"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownContent } from "@/components/ui/markdown-content"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import { useAddressChoice } from "@/hooks/use-address-choice"
 import { useCan } from "@/hooks/use-can"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -271,10 +272,10 @@ function CollectionView({ uuid }: { uuid: string }) {
               {t("collections.name")}
               <Input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} required />
             </label>
-            <label className="grid gap-1.5 text-sm">
-              {t("collections.description")}
-              <Textarea value={description} maxLength={750} onChange={(event) => setDescription(event.target.value)} />
-            </label>
+            <div className="grid gap-1.5 text-sm">
+              <p>{t("collections.description")}</p>
+              <MarkdownEditor label={t("collections.description")} rows={3} maxLength={750} value={description} onChange={setDescription} initiallyEditing />
+            </div>
             {possibleParents.length > 0 && (
               <label className="grid min-w-0 gap-1.5 text-sm">
                 {t("collections.partOf")}
@@ -302,7 +303,7 @@ function CollectionView({ uuid }: { uuid: string }) {
             </div>
           </form>
         ) : current.description && (
-          <p className="whitespace-pre-line text-muted-foreground">{current.description}</p>
+          <div className="max-w-3xl wrap-anywhere text-muted-foreground"><MarkdownContent source={current.description} /></div>
         )}
 
         {/* Before the lists, as on the sales page: a request waits for an answer. */}

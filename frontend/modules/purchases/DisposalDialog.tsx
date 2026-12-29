@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 
 import { purchasesApi, purchasesErrorMessage, type Disposal, type DisposalFields, type DisposalReason } from "./api"
 import CurrencySelect from "./CurrencySelect"
@@ -12,7 +13,6 @@ import EntryPicker, { type Option } from "./EntryPicker"
 import GoingPieces from "./GoingPieces"
 import { today } from "./money"
 import { dialogClass, errorClass, selectClass } from "./styles"
-import { cn } from "@/lib/utils"
 import { useArticleDetails } from "./useArticleDetails"
 
 type Props = {
@@ -151,10 +151,12 @@ export default function DisposalDialog({ inventory, currency, article, disposal,
             </div>
             <p className="text-muted-foreground">{t("purchases.disposals.receivedHint")}</p>
           </div>
-          <label className="grid gap-1.5 font-medium">
-            {t("purchases.fields.note")}
-            <textarea className={cn(selectClass, "h-20 py-2")} maxLength={2000} value={fields.note} disabled={busy} onChange={(event) => change({ note: event.target.value })} />
-          </label>
+          <div className="grid gap-1.5 font-medium">
+            <p>{t("purchases.fields.note")}</p>
+            <fieldset disabled={busy} className="min-w-0 font-normal">
+              <MarkdownEditor label={t("purchases.fields.note")} rows={3} maxLength={2000} value={fields.note} onChange={(note) => change({ note })} initiallyEditing showApplyButton={false} />
+            </fieldset>
+          </div>
           {error && <p role="alert" className={errorClass}>{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t("purchases.cancel")}</Button>

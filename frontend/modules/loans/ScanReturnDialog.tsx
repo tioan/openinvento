@@ -8,6 +8,7 @@ import type { ScanActionResult } from "@/slots/slot-manager"
 import type { CodeLookupMatch } from "@/utils/api/inventory"
 
 import { quantityName, type EntryLoan, type EntryLoans } from "./api"
+import LoanNotes from "./LoanNotes"
 import { returnable, useEntryLoans } from "./use-entry-loans"
 
 type ScanReturnDialogProps = {
@@ -56,7 +57,7 @@ export default function ScanReturnDialog({ entry, state, onDone, onClose }: Scan
                 </p>}
                 <p className="text-muted-foreground">{t("loans.due")}: {loan.due_at ? formatDay(loan.due_at) : t("loans.noDueDate")}</p>
                 {loan.kit_name && <p className="text-muted-foreground">{t("loans.scan.partOfKit", { name: loan.kit_name })}</p>}
-                {loan.notes && <p className="text-muted-foreground">{t("loans.notesLabel")}: {loan.notes}</p>}
+                <LoanNotes notes={loan.notes} />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <Button type="button" className="h-11" disabled={busy} onClick={() => void handleReturn(loan, false)}>

@@ -9,7 +9,7 @@ import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import SwitchField from "@/components/visitor-requests/SwitchField"
 import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
@@ -112,10 +112,13 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
         <>
           {canPublish && (
             <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); run(() => salesApi.changeSettings(inventory, { description: description.trim() })) }}>
-              <label className="grid gap-1.5 font-medium">
-                {t("sales.public.description")}
-                <Textarea maxLength={1000} value={description} disabled={busy} placeholder={t("sales.public.descriptionPlaceholder")} onChange={(event) => setDescription(event.target.value)} />
-              </label>
+              <div className="grid gap-1.5 font-medium">
+                <p>{t("sales.public.description")}</p>
+                {/* The group turns the editor and its button off while something is saved. */}
+                <fieldset disabled={busy} className="min-w-0 font-normal">
+                  <MarkdownEditor label={t("sales.public.description")} maxLength={1000} value={description} onChange={setDescription} placeholder={t("sales.public.descriptionPlaceholder")} />
+                </fieldset>
+              </div>
               <Button type="submit" variant="outline" className="justify-self-start" disabled={busy || description.trim() === settings.description}>{t("sales.public.saveDescription")}</Button>
             </form>
           )}

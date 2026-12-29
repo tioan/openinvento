@@ -12,8 +12,8 @@ import { SearchableOptionPicker } from "@/components/inventory/searchable-option
 import { TagSelector } from "@/components/inventory/tag-selector"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { MarkdownEditor } from "@/components/ui/markdown-editor"
 import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
 import { getMediaUrl } from "@/utils/api/base"
 import { inventoryApi, type ArticleCategory, type CategoryField, type EntryTemplate, type InventoryEntry, type Tag } from "@/utils/api/inventory"
 import { compressArticleImage } from "@/utils/article-image"
@@ -120,6 +120,7 @@ function TemplateForm({ inventoryUuid, template, catalog, onClose, onSaved }: {
 }) {
   const { t } = useTranslation()
   const [type, setType] = useState<InventoryEntry["type"]>(template?.type ?? "article")
+  const [description, setDescription] = useState(template?.description ?? "")
   const [category, setCategory] = useState(template?.category ?? "")
   const [tags, setTags] = useState(template?.tag_details.map(({ uuid }) => uuid) ?? [])
   const [icon, setIcon] = useState(template?.icon ?? "")
@@ -217,7 +218,13 @@ function TemplateForm({ inventoryUuid, template, catalog, onClose, onSaved }: {
         </select>
       </Field>
       <Field label={t("templates.entryName")}><Input name="entry_name" maxLength={255} defaultValue={template?.entry_name} /></Field>
-      <Field label={t("areas.detail.fields.description")}><Textarea name="description" rows={3} maxLength={750} defaultValue={template?.description} /></Field>
+      {/* As the description in upstream's dialog of a box: rendered, and a field once it is edited. */}
+      <div className="grid gap-1.5 text-sm font-medium">
+        <p>{t("areas.detail.fields.description")}</p>
+        <div className="font-normal">
+          <MarkdownEditor name="description" label={t("areas.detail.fields.description")} rows={3} maxLength={750} value={description} onChange={setDescription} showApplyButton={false} />
+        </div>
+      </div>
       <SearchableOptionPicker
         label={t("areas.detail.fields.category")}
         options={[

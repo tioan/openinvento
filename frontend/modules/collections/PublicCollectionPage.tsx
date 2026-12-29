@@ -14,6 +14,7 @@ import { requestState } from "@/components/visitor-requests/decisions"
 import { confirmDiscard } from "@/components/visitor-requests/discard"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
 import { Button } from "@/components/ui/button"
+import { MarkdownContent } from "@/components/ui/markdown-content"
 import { ApiError, getApiUrl } from "@/utils/api/base"
 
 import { collectionsApi, type PublicCollection, type PublicCollectionEntry, type PublicOffer, type ViewMode } from "./api"
@@ -214,7 +215,7 @@ function PublicCollectionView({ token }: { token: string }) {
           <header className="grid gap-4">
             {collection.cover && <img src={getApiUrl(collection.cover)} alt="" className="max-h-72 w-full rounded-xl border object-cover" />}
             <h1 className="text-3xl font-bold break-words">{collection.name}</h1>
-            {collection.description && <p className="max-w-prose whitespace-pre-line break-words text-muted-foreground">{collection.description}</p>}
+            {collection.description && <div className="max-w-prose wrap-anywhere text-muted-foreground"><MarkdownContent source={collection.description} /></div>}
           </header>
           <RememberedRequests
             store={loanRequestStore} path="/public/collections/requests" load={collectionsApi.requestStatus}

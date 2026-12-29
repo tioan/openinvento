@@ -12,6 +12,7 @@ import ShowMore from "@/components/filtered-list/ShowMore"
 import { VisitorLanguage } from "@/components/language-select"
 import PoweredBy from "@/components/powered-by"
 import { Button } from "@/components/ui/button"
+import { MarkdownContent } from "@/components/ui/markdown-content"
 import { confirmDiscard } from "@/components/visitor-requests/discard"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
 import SwitchField from "@/components/visitor-requests/SwitchField"
@@ -181,7 +182,7 @@ function PublicSalesView({ token }: { token: string }) {
         <>
           <header className="grid gap-4">
             <h1 className="text-3xl font-bold">{title}</h1>
-            {sales.description && <p className="max-w-prose whitespace-pre-line break-words text-muted-foreground">{sales.description}</p>}
+            {sales.description && <div className="max-w-prose wrap-anywhere text-muted-foreground"><MarkdownContent source={sales.description} /></div>}
             {sales.offers.some(({ photos }) => photos.length > 0) && (
               <div className="max-w-prose text-sm">
                 <SwitchField label={t("sales.public.keepPhotos")} checked={keepPhotos} onChange={setKeepPhotos}>

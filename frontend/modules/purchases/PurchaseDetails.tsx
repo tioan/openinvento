@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { ArrowLeftIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { MarkdownContent } from "@/components/ui/markdown-content"
 import { Textarea } from "@/components/ui/textarea"
 
 import AddLineDialog from "./AddLineDialog"
@@ -112,7 +113,6 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
     [t("purchases.orderNumber"), purchase.order_number],
     [t("purchases.postage"), Number(purchase.postage) > 0 ? money(purchase.postage) : ""],
     [t("purchases.discount"), Number(purchase.discount) > 0 ? `−${money(purchase.discount)}` : ""],
-    [t("purchases.note"), purchase.note],
   ].filter(([, value]) => value)
   const unsplit = purchase.total === null && purchase.lines.length > 0 && Number(purchase.postage) + Number(purchase.discount) > 0
 
@@ -170,13 +170,20 @@ export default function PurchaseDetails({ uuid, canRecord, shops, onBack, onUndo
             {unsplit && <p className="text-muted-foreground">{t("purchases.unsplit")}</p>}
             {canChange && <Button type="button" variant="outline" className="justify-self-start" onClick={() => setAdding(true)}>{t("purchases.line.add")}</Button>}
           </section>
-          {facts.length > 0 && <dl className="grid gap-2">
+          {(facts.length > 0 || purchase.note) && <dl className="grid gap-2">
             {facts.map(([label, value]) => (
               <div key={label} className="grid gap-x-4 sm:grid-cols-[10rem_1fr]">
                 <dt className="text-muted-foreground">{label}</dt>
                 <dd className="min-w-0 break-words whitespace-pre-wrap">{value}</dd>
               </div>
             ))}
+            {/* The note is Markdown; the other facts are one line each. */}
+            {purchase.note && (
+              <div className="grid gap-x-4 sm:grid-cols-[10rem_1fr]">
+                <dt className="text-muted-foreground">{t("purchases.note")}</dt>
+                <dd className="min-w-0 wrap-anywhere"><MarkdownContent source={purchase.note} /></dd>
+              </div>
+            )}
           </dl>}
           {commercial && [
             { label: t("purchases.postage"), net: purchase.postage_net, rate: purchase.postage_tax_rate },

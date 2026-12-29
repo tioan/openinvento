@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { NoteField } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { MarkdownContent } from "@/components/ui/markdown-content"
 import SwitchField from "@/components/visitor-requests/SwitchField"
 
 import { collectionErrorMessage, type CollectionDetail, type RowNoteChange, type RowNotes } from "./api"
@@ -53,10 +54,12 @@ export default function RowNoteDialog({ name, row, canPublish, save, onSaved, on
           </DialogHeader>
           <div className="grid gap-1">
             <p className="font-medium">{t("collections.notes.general")}</p>
-            <p className="wrap-anywhere whitespace-pre-line text-muted-foreground">{row.general_note || t("collections.notes.noGeneral")}</p>
+            {row.general_note
+              ? <div className="wrap-anywhere text-muted-foreground"><MarkdownContent source={row.general_note} /></div>
+              : <p className="text-muted-foreground">{t("collections.notes.noGeneral")}</p>}
           </div>
           <SwitchField checked={own} disabled={saving || ownLocked} onChange={setOwn} label={t("collections.notes.own")}>{t("collections.notes.ownHint")}</SwitchField>
-          {own && <NoteField kind="visitors" className="font-medium" value={text} disabled={saving} locked={!canPublish} placeholder={t("loans.lendingNotes.visitorsPlaceholder")} onChange={setText} />}
+          {own && <NoteField kind="visitors" className="font-medium" value={text} disabled={saving} locked={!canPublish} preview={false} placeholder={t("loans.lendingNotes.visitorsPlaceholder")} onChange={setText} />}
           {ownLocked && <p className="text-muted-foreground">{t("notes.visitorsLocked")}</p>}
           {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-destructive">{error}</p>}
           <DialogFooter>

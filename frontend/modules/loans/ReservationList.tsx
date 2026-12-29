@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 
 import { loansApi, quantityName, type Reservation } from "./api"
 import { formatDays } from "./dates"
+import LoanNotes from "./LoanNotes"
 import { SelectBox, SelectionBar } from "./Selection"
 import { canPickUp, useLendReservations } from "./use-lend-reservations"
 import { useSelection } from "./use-selection"
@@ -64,7 +65,7 @@ export default function ReservationList({ reservations, onError, onChange }: Res
                   {reservation.kit_loan === null && <ItemPlace identifier={reservation.identifier} path={reservation.location} />}
                   {reservation.kit_loan !== null && <p className="text-sm break-words text-muted-foreground">{new Intl.ListFormat(i18n.language).format(group.map(quantityName))}</p>}
                   <p className="text-sm text-muted-foreground">{formatDays(i18n.language, reservation.starts_on, reservation.ends_on)} · {!reservation.is_own && reservation.reserved_by_name && <><Avatar name={reservation.reserved_by_name} image={reservation.reserved_by_image} className="size-5 align-middle" /> </>}{who}</p>
-                  {reservation.notes && <p className="text-sm break-words text-muted-foreground">{t("loans.notesLabel")}: {reservation.notes}</p>}
+                  <LoanNotes notes={reservation.notes} />
                 </div>
               </div>
               {(reservation.can_change || canPickUp(reservation)) && (
