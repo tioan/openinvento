@@ -94,7 +94,7 @@ export default function KitOffers({ inventory, kits, views, currency, busy, canO
                 {kit.has_box && <p>{t("sales.kits.boxHint")}</p>}
                 {kit.short.length > 0 && !kit.has_box && <p>{t("sales.kits.short", { items: kit.short.join(", ") })}</p>}
                 {kit.offer.sellable_pieces < kit.offer.unheld_pieces && <p className="text-muted-foreground">{t("sales.kits.lentOut", { count: kit.offer.sellable_pieces })}</p>}
-                <NoteText kind="internal" className="text-muted-foreground" text={kit.offer.internal_note} />
+                <NoteText kind="internal" clamp className="text-muted-foreground" text={kit.offer.internal_note} />
                 {views && <ViewCount numbers={views[kit.id]} />}
               </div>
               {canOffer && <div className="flex flex-wrap gap-2">

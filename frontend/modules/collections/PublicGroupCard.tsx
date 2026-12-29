@@ -36,7 +36,7 @@ export default function PublicGroupCard({ pieces, offers, roomOf, requesting }: 
       />
       <div className="grid gap-1 p-3">
         <p className="font-medium break-words"><CountedName name={name} entries={pieces} /></p>
-        <VisitorNote className="text-sm" text={note ?? ""} />
+        <VisitorNote clamp className="text-sm" text={note ?? ""} />
       </div>
       <ul className="divide-y border-t">
         {pieces.map((piece) => {
@@ -46,7 +46,7 @@ export default function PublicGroupCard({ pieces, offers, roomOf, requesting }: 
               <p><PieceName entry={piece} /></p>
               {room && <p className="flex items-center gap-1.5 text-muted-foreground"><DoorOpenIcon className="size-4 shrink-0" />{room}</p>}
               {piece.availability && <p><Availability status={piece.availability} /></p>}
-              {note === null && <VisitorNote text={piece.note} />}
+              {note === null && <VisitorNote clamp text={piece.note} />}
               {OfferView && offers && piece.offer && <OfferView name={labelled(piece)} page={offers} offer={piece.offer} compact />}
               {requesting && <RequestButton name={labelled(piece)} requesting={requesting(piece)} className="w-full" />}
             </li>

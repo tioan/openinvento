@@ -1,7 +1,8 @@
-import { useId } from "react"
+import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { InfoIcon } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
@@ -36,25 +37,82 @@ export function NoteField({ kind, value, onChange, disabled = false, locked = fa
   )
 }
 
+type NoteLinesProps = {
+  // Whatever changes the height of the lines.
+  text: string
+  // In lists and cards: the first three lines, and a button for the rest.
+  clamp: boolean
+  className?: string
+  children: ReactNode
+}
+
+/**
+ * The lines of a note. Dialogs and the page of an entry show all of them; a list or card (`clamp`) shows three, and
+ * "Show more" when that cuts the note.
+ */
+function NoteLines({ text, clamp, className, children }: NoteLinesProps) {
+  const { t } = useTranslation()
+  const id = useId()
+  const lines = useRef<HTMLParagraphElement>(null)
+  const [open, setOpen] = useState(false)
+  const [cut, setCut] = useState(false)
+
+  // Whether three lines hold the note depends on the width, so it is measured, also when the width or the text
+  // changes. An open note isn't measured: its button has to stay.
+  useEffect(() => {
+    const element = lines.current
+    if (!clamp || open || !element) return
+    const observer = new ResizeObserver(() => setCut(element.scrollHeight > element.clientHeight + 1))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [clamp, open, text])
+
+  if (!clamp) return <p className={cn("wrap-anywhere whitespace-pre-line", className)}>{children}</p>
+  return (
+    <div className={className}>
+      <p id={id} ref={lines} className={cn("wrap-anywhere whitespace-pre-line", !open && "line-clamp-3")}>{children}</p>
+      {(cut || open) && (
+        // Rows that open or select something on a click must not get this one.
+        <Button
+          type="button" variant="link" className="h-auto p-0 text-[length:inherit]" aria-expanded={open} aria-controls={id}
+          onClick={(event) => { event.stopPropagation(); setOpen(!open) }}
+        >
+          {t(open ? "notes.showLess" : "notes.showMore")}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+type NoteTextProps = {
+  kind: NoteKind
+  text: string
+  // For lists and cards, where a long note would push everything else away.
+  clamp?: boolean
+  className?: string
+}
+
 /** A note with its label, where it is only read. Nothing without a text. */
-export function NoteText({ kind, text, className }: { kind: NoteKind; text: string; className?: string }) {
+export function NoteText({ kind, text, clamp = false, className }: NoteTextProps) {
   const { t } = useTranslation()
   if (!text) return null
   return (
-    <p className={cn("wrap-anywhere whitespace-pre-line", className)}>
+    <NoteLines text={text} clamp={clamp} className={className}>
       <span className="font-medium">{t(`notes.${kind}`)}:</span> {text}
-    </p>
+    </NoteLines>
   )
 }
 
 /** What a visitor of a public page should know about an entry, kit or offer. Nothing without a text. */
-export function VisitorNote({ text, className }: { text: string; className?: string }) {
+export function VisitorNote({ text, clamp = false, className }: { text: string; clamp?: boolean; className?: string }) {
   const { t } = useTranslation()
   if (!text) return null
   return (
-    <p className={cn("flex gap-1.5 font-normal", className)}>
+    <div className={cn("flex gap-1.5 font-normal", className)}>
       <InfoIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <span className="min-w-0 wrap-anywhere whitespace-pre-line"><span className="sr-only">{t("notes.note")}: </span>{text}</span>
-    </p>
+      <NoteLines text={text} clamp={clamp} className="min-w-0">
+        <span className="sr-only">{t("notes.note")}: </span>{text}
+      </NoteLines>
+    </div>
   )
 }

@@ -53,7 +53,7 @@ export default function PublicOfferCard({ item, sales, keepPhotos, room, onLink,
           {" · "}{t(kit ? "sales.public.kitCount" : "sales.public.pieces", { count: item.pieces })}
         </p>
         {room && <p className="flex items-center gap-1.5 text-muted-foreground"><DoorOpenIcon className="size-4 shrink-0" />{room}</p>}
-        <VisitorNote text={item.note} />
+        <VisitorNote clamp text={item.note} />
         {article && article.kits.length > 0 && (
           <p className="break-words text-muted-foreground">
             {t("sales.public.partOf")}{" "}

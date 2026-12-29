@@ -4387,6 +4387,8 @@
     "internal": "Interne Notiz",
     "internalHint": "Nur Mitglieder des Inventars sehen sie.",
     "note": "Hinweis",
+    "showLess": "Weniger anzeigen",
+    "showMore": "Mehr anzeigen",
     "visitors": "Hinweis für Besucher",
     "visitorsHint": "Alle mit dem Link zu einer öffentlichen Seite sehen ihn.",
     "visitorsLocked": "Deine Rolle erlaubt es nicht, zu ändern, was Besucher sehen."

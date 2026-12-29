@@ -155,7 +155,7 @@ function Name({ row, offers, piece, noted }: { row: PublicRow; offers: object | 
       {row.offer.items && (
         <span className="block font-normal break-words text-muted-foreground">{t("collections.kits.contents", { items: kitContents(i18n.language, row.offer.items) })}</span>
       )}
-      {noted && <VisitorNote text={row.offer.note} />}
+      {noted && <VisitorNote clamp text={row.offer.note} />}
       {OfferView && offers && row.offer.offer && <OfferView name={labelled(row.offer)} page={offers} offer={row.offer.offer} compact />}
     </>
   )
@@ -215,7 +215,7 @@ function WideTable({ groups, columns, sort, onSort, filters, offers, requesting 
               <tr className="bg-muted/30">
                 <th scope="rowgroup" colSpan={columns.length + 1} className="px-3 py-2 font-medium break-words">
                   <GroupName rows={rows} />
-                  <VisitorNote text={groupNote(rows) ?? ""} />
+                  <VisitorNote clamp text={groupNote(rows) ?? ""} />
                 </th>
               </tr>
             )}
@@ -300,7 +300,7 @@ function CompactList({ groups, columns, sort, onSort, filters, offers, requestin
         {groups.map((rows) => isGroup(rows) ? (
           <li key={rows[0].offer.group} className="grid gap-2 p-3">
             <p className="font-medium break-words"><GroupName rows={rows} /></p>
-            <VisitorNote text={groupNote(rows) ?? ""} />
+            <VisitorNote clamp text={groupNote(rows) ?? ""} />
             <ul className="divide-y border-l pl-3">
               {rows.map((row) => <li key={row.id} className="py-2 first:pt-0 last:pb-0">{entry(row, true, groupNote(rows) === null)}</li>)}
             </ul>

@@ -39,7 +39,7 @@ export default function PublicEntryCard({ entry, entries, offers, room, requesti
         {entry.items && <p className="text-sm break-words text-muted-foreground">{t("collections.kits.contents", { items: kitContents(i18n.language, entry.items) })}</p>}
         {room && <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><DoorOpenIcon className="size-4 shrink-0" />{room}</p>}
         {entry.availability && <p className="text-sm"><Availability status={entry.availability} /></p>}
-        <VisitorNote className="text-sm" text={entry.note} />
+        <VisitorNote clamp className="text-sm" text={entry.note} />
       </div>
       {requesting && <div className="mt-auto p-3 pt-0"><RequestButton name={entry.name} requesting={requesting} className="w-full" /></div>}
       {OfferView && offers && entry.offer && <OfferView name={entry.name} page={offers} offer={entry.offer} />}

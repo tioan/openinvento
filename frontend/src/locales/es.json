@@ -4387,6 +4387,8 @@
     "internal": "Nota interna",
     "internalHint": "Solo la ven los miembros del inventario.",
     "note": "Nota",
+    "showLess": "Mostrar menos",
+    "showMore": "Mostrar más",
     "visitors": "Nota para visitantes",
     "visitorsHint": "La ve cualquiera que tenga el enlace a una página pública.",
     "visitorsLocked": "Tu rol no permite cambiar lo que ven los visitantes."

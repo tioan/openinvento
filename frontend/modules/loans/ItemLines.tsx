@@ -68,8 +68,8 @@ export default function ItemLines({ lines, articles, boxes, kits, notes, limit =
                 </Button>
               </div>
               {/* Under the row, over its whole width: next to the quantity they would wrap in a narrow column on a phone. */}
-              <NoteText kind="visitors" className="pr-2 pb-1.5 text-muted-foreground" text={notesOf(line)?.public_note ?? ""} />
-              <NoteText kind="internal" className="pr-2 pb-1.5 text-muted-foreground" text={notesOf(line)?.internal_note ?? ""} />
+              <NoteText kind="visitors" clamp className="pr-2 pb-1.5 text-muted-foreground" text={notesOf(line)?.public_note ?? ""} />
+              <NoteText kind="internal" clamp className="pr-2 pb-1.5 text-muted-foreground" text={notesOf(line)?.internal_note ?? ""} />
             </li>
           ))}
         </ul>

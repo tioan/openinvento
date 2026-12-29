@@ -4387,6 +4387,8 @@
     "internal": "Internal note",
     "internalHint": "Only members of the inventory see it.",
     "note": "Note",
+    "showLess": "Show less",
+    "showMore": "Show more",
     "visitors": "Note for visitors",
     "visitorsHint": "Everyone with the link to a public page sees it.",
     "visitorsLocked": "Your role doesn't allow changing what visitors see."

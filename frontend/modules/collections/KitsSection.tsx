@@ -70,43 +70,45 @@ export default function KitsSection({ collection, busy, run, show }: KitsSection
           {kits.map((kit) => {
             const visibility = t(kit.hidden ? "collections.public.show" : "collections.public.hide", { name: kit.name })
             return (
-              <li key={kit.id} className="flex items-center justify-between gap-4 border-b p-3 last:border-b-0">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/40"><PackageOpenIcon className="size-4 text-muted-foreground" /></span>
-                  <div className="min-w-0">
-                    <p className="font-medium break-words">{kit.name}</p>
-                    <p className="text-sm break-words text-muted-foreground">{kitContents(i18n.language, kit.items)}</p>
-                    {kit.hidden && <p className="text-xs text-muted-foreground">{t("collections.public.hidden")}</p>}
-                    <RowNote row={kit} />
+              <li key={kit.id} className="border-b p-3 last:border-b-0">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/40"><PackageOpenIcon className="size-4 text-muted-foreground" /></span>
+                    <div className="min-w-0">
+                      <p className="font-medium break-words">{kit.name}</p>
+                      <p className="text-sm break-words text-muted-foreground">{kitContents(i18n.language, kit.items)}</p>
+                      {kit.hidden && <p className="text-xs text-muted-foreground">{t("collections.public.hidden")}</p>}
+                    </div>
                   </div>
+                  {kit.from_collection ? (
+                    <Link to={`/app/collections/${kit.from_collection.uuid}`} className="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground underline-offset-4 hover:underline">
+                      {t("collections.fromCollection", { name: kit.from_collection.name })}
+                    </Link>
+                  ) : <span className="flex shrink-0">
+                    {permissions.is_owner && (
+                      <Button type="button" variant="ghost" size="icon" disabled={busy} title={t("collections.notes.titleFor", { name: kit.name })} aria-label={t("collections.notes.titleFor", { name: kit.name })} onClick={() => setNoted(kit.id)}>
+                        <MessageSquareTextIcon />
+                      </Button>
+                    )}
+                    {permissions.is_owner && (canPublish || !kit.hidden) && (
+                      <Button type="button" variant="ghost" size="icon" disabled={busy} title={visibility} aria-label={visibility} onClick={() => void run(() => collectionsApi.setKitHidden(uuid, kit.id, !kit.hidden), "collections.errors.hide")}>
+                        {kit.hidden ? <EyeOffIcon /> : <EyeIcon />}
+                      </Button>
+                    )}
+                    {canEdit && (
+                      <Button
+                        type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("collections.removeEntry", { name: kit.name })}
+                        onClick={() => void run(async () => {
+                          await collectionsApi.removeKit(uuid, kit.id)
+                          return collectionsApi.get(uuid)
+                        }, "collections.errors.removeEntry")}
+                      >
+                        <XIcon />
+                      </Button>
+                    )}
+                  </span>}
                 </div>
-                {kit.from_collection ? (
-                  <Link to={`/app/collections/${kit.from_collection.uuid}`} className="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground underline-offset-4 hover:underline">
-                    {t("collections.fromCollection", { name: kit.from_collection.name })}
-                  </Link>
-                ) : <span className="flex shrink-0">
-                  {permissions.is_owner && (
-                    <Button type="button" variant="ghost" size="icon" disabled={busy} title={t("collections.notes.titleFor", { name: kit.name })} aria-label={t("collections.notes.titleFor", { name: kit.name })} onClick={() => setNoted(kit.id)}>
-                      <MessageSquareTextIcon />
-                    </Button>
-                  )}
-                  {permissions.is_owner && (canPublish || !kit.hidden) && (
-                    <Button type="button" variant="ghost" size="icon" disabled={busy} title={visibility} aria-label={visibility} onClick={() => void run(() => collectionsApi.setKitHidden(uuid, kit.id, !kit.hidden), "collections.errors.hide")}>
-                      {kit.hidden ? <EyeOffIcon /> : <EyeIcon />}
-                    </Button>
-                  )}
-                  {canEdit && (
-                    <Button
-                      type="button" variant="ghost" size="icon" disabled={busy} aria-label={t("collections.removeEntry", { name: kit.name })}
-                      onClick={() => void run(async () => {
-                        await collectionsApi.removeKit(uuid, kit.id)
-                        return collectionsApi.get(uuid)
-                      }, "collections.errors.removeEntry")}
-                    >
-                      <XIcon />
-                    </Button>
-                  )}
-                </span>}
+                <RowNote row={kit} className="mt-1.5" />
               </li>
             )
           })}

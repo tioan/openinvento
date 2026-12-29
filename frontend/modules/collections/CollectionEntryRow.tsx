@@ -43,7 +43,6 @@ export default function CollectionEntryRow({ entry, children }: { entry: Collect
         <span className="block truncate text-sm text-muted-foreground">{entry.location.length ? entry.location.join(" › ") : t("collections.noLocation")}</span>
         {entry.through_tags.length > 0 && <span className="block truncate text-xs text-muted-foreground">{t("collections.rule.through", { tags: entry.through_tags.join(", ") })}</span>}
         {entry.hidden && <span className="block text-xs text-muted-foreground">{t("collections.public.hidden")}</span>}
-        <RowNote row={entry} />
       </span>
     </>
   )
@@ -55,15 +54,19 @@ export default function CollectionEntryRow({ entry, children }: { entry: Collect
     <div className="border-b last:border-b-0">
       <EntityContextMenu label={entry.name} onHold={startSelection}>
         <div
-          className={`flex items-center p-3 ${selection ? `cursor-pointer gap-3 transition-colors ${selection.selected ? "bg-primary/10" : "hover:bg-muted/50"}` : "justify-between gap-4"}`}
+          className={`p-3 ${selection ? `cursor-pointer transition-colors ${selection.selected ? "bg-primary/10" : "hover:bg-muted/50"}` : ""}`}
           onMouseDown={selection ? keepText : undefined} onClick={selection ? (event) => selection.toggle(event.shiftKey) : undefined}
         >
-          {selection && <SelectionCheckbox selection={selection} name={entry.name} />}
-          {/* Without the callout, a touch hold on iOS would show a preview of the link. */}
-          <a href={selection ? undefined : href} onClick={selection ? undefined : follow} className={`flex min-w-0 items-center gap-3 [-webkit-touch-callout:none] ${selection ? "" : "hover:text-primary"}`}>
-            {content}
-          </a>
-          <span className={selection ? "hidden" : "contents"}>{children}</span>
+          <div className={`flex items-center ${selection ? "gap-3" : "justify-between gap-4"}`}>
+            {selection && <SelectionCheckbox selection={selection} name={entry.name} />}
+            {/* Without the callout, a touch hold on iOS would show a preview of the link. */}
+            <a href={selection ? undefined : href} onClick={selection ? undefined : follow} className={`flex min-w-0 items-center gap-3 [-webkit-touch-callout:none] ${selection ? "" : "hover:text-primary"}`}>
+              {content}
+            </a>
+            <span className={selection ? "hidden" : "contents"}>{children}</span>
+          </div>
+          {/* Not in the link: "Show more" is a button. */}
+          <RowNote row={entry} className="mt-1.5" />
         </div>
       </EntityContextMenu>
     </div>
