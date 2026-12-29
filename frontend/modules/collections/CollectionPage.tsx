@@ -202,7 +202,7 @@ function CollectionView({ uuid }: { uuid: string }) {
   ) : (
     <div className="overflow-hidden rounded-xl border">
       {current.entries.map((entry) => (
-        <CollectionEntryRow key={entry.uuid} entry={entry}>
+        <CollectionEntryRow key={entry.uuid} entry={entry} inventory={current.inventory}>
           {entry.from_collection ? (
             <Link to={`/app/collections/${entry.from_collection.uuid}`} className="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground underline-offset-4 hover:underline">
               {t("collections.fromCollection", { name: entry.from_collection.name })}

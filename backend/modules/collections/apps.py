@@ -11,6 +11,7 @@ class CollectionsConfig(AppConfig):
     def ready(self):
         from django.db.models.signals import m2m_changed, post_delete
 
+        from inventory.entry_events import register_entry_event_handler
         from inventory.models import InventoryEntry, Tag
         from modules.daily_jobs import register_module_daily_job
         from modules.entry_filters import register_entry_filter
@@ -21,9 +22,11 @@ class CollectionsConfig(AppConfig):
         from .entry_filter import collection_filter
         from .groups import public_collections, public_things
         from .loan_requests import delete_old_requests
+        from .moved import on_entry_event, on_entry_events
         from .rules import on_tag_deleted, on_tags_changed
 
         register_entry_filter("collections", collection_filter)
+        register_entry_event_handler("collections", on_entry_event, many=on_entry_events)
         register_module_daily_job("collections: delete old loan requests", delete_old_requests)
         register_notification_kind("loan_request", module="collections")
         register_member_things("collections", "public_collection", public_things, needs_edit=True, is_public=True)

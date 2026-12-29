@@ -121,6 +121,43 @@ class CollectionCrudTests(CollectionTestCase):
         self.assertEqual(data["entry_count"], 0)
         self.assertEqual(data["entries"], [])
 
+    def test_entry_moved_away_and_back_stays_out(self):
+        collection = self.make_collection()
+        CollectionEntry.objects.create(collection=collection, entry=self.drill)
+        client = self.as_user(self.owner)
+        entry_url = f"/api/entries/{self.drill.uuid}/"
+        moved = client.patch(entry_url, {"inventory": str(self.other_inventory.uuid), "parent": None}, format="json")
+        self.assertEqual(moved.status_code, 200, moved.data)
+        self.assertFalse(CollectionEntry.objects.filter(entry=self.drill).exists())
+        back = client.patch(entry_url, {"inventory": str(self.inventory.uuid)}, format="json")
+        self.assertEqual(back.status_code, 200, back.data)
+        self.assertEqual(client.get(self.url(collection)).data["entries"], [])
+
+    def test_entries_moved_together_stay_out_after_coming_back(self):
+        """Many entries at once move with update(), which calls no save()."""
+        collection = self.make_collection()
+        saw = InventoryEntry.objects.create(name="Jigsaw", inventory=self.inventory, type="article", parent=self.shelf)
+        CollectionEntry.objects.create(collection=collection, entry=self.drill)
+        CollectionEntry.objects.create(collection=collection, entry=saw)
+        client = self.as_user(self.owner)
+        selected = {"entries": [str(self.drill.uuid), str(saw.uuid)], "parent": None}
+        moved = client.post("/api/entries/bulk/inventory/", {**selected, "inventory": str(self.other_inventory.uuid)},
+                            format="json")
+        self.assertEqual(moved.status_code, 200, moved.data)
+        self.assertFalse(CollectionEntry.objects.filter(collection=collection).exists())
+        back = client.post("/api/entries/bulk/inventory/", {**selected, "inventory": str(self.inventory.uuid)},
+                           format="json")
+        self.assertEqual(back.status_code, 200, back.data)
+        self.assertEqual(client.get(self.url(collection)).data["entries"], [])
+
+    def test_saving_an_entry_keeps_its_collections(self):
+        collection = self.make_collection()
+        CollectionEntry.objects.create(collection=collection, entry=self.drill)
+        self.drill.name = "Cordless drill"
+        self.drill.save()
+        self.drill.save(update_fields=("name",))
+        self.assertEqual(self.as_user(self.member).get(self.url(collection)).data["entry_count"], 1)
+
     def test_entry_filter_marks_collections_with_the_entry(self):
         with_drill = self.make_collection(name="A")
         self.make_collection(name="B")
@@ -279,6 +316,53 @@ class CollectionCoverTests(CollectionTestCase):
         self.assertIsNone(response.data["cover"])
         self.assertEqual(client.get(self.url(collection, "cover/")).status_code, 404)
 
+    def test_head_request_leaves_the_cover(self):
+        collection = self.make_collection()
+        client = self.as_user(self.member)
+        client.put(self.url(collection, "cover/"), {"cover": png_file()}, format="multipart")
+        self.assertEqual(client.head(self.url(collection, "cover/")).status_code, 200)
+        collection.refresh_from_db()
+        self.assertTrue(collection.cover)
+        self.assertTrue(collection.cover.storage.exists(collection.cover.name))
+        client.delete(self.url(collection, "cover/"))
+        self.assertEqual(client.head(self.url(collection, "cover/")).status_code, 404)
+
+    def test_data_appended_to_a_cover_is_not_stored(self):
+        collection = self.make_collection()
+        padded = SimpleUploadedFile("cover.png", png_file().read() + b"appended data", content_type="image/png")
+        response = self.as_user(self.member).put(self.url(collection, "cover/"), {"cover": padded}, format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        collection.refresh_from_db()
+        with collection.cover.open("rb") as stored:
+            content = stored.read()
+        self.assertNotIn(b"appended data", content)
+        with Image.open(io.BytesIO(content)) as image:
+            self.assertEqual(image.format, "PNG")
+
+    def test_cover_metadata_is_not_stored(self):
+        collection = self.make_collection()
+        buffer = io.BytesIO()
+        exif = Image.Exif()
+        exif[0x010E] = "taken at home"
+        Image.new("RGB", (4, 4), "red").save(buffer, format="JPEG", exif=exif)
+        self.assertIn(b"taken at home", buffer.getvalue())
+        photo = SimpleUploadedFile("cover.jpg", buffer.getvalue(), content_type="image/jpeg")
+        response = self.as_user(self.member).put(self.url(collection, "cover/"), {"cover": photo}, format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        collection.refresh_from_db()
+        with collection.cover.open("rb") as stored:
+            self.assertNotIn(b"taken at home", stored.read())
+
+    def test_truncated_cover_is_refused(self):
+        collection = self.make_collection()
+        buffer = io.BytesIO()
+        Image.effect_noise((64, 64), 60).convert("RGB").save(buffer, format="JPEG")
+        half = SimpleUploadedFile("cover.jpg", buffer.getvalue()[: len(buffer.getvalue()) // 2], content_type="image/jpeg")
+        response = self.as_user(self.member).put(self.url(collection, "cover/"), {"cover": half}, format="multipart")
+        self.assertEqual(response.status_code, 400, response.data)
+        collection.refresh_from_db()
+        self.assertFalse(collection.cover)
+
     def test_non_image_is_refused(self):
         collection = self.make_collection()
         bad = SimpleUploadedFile("cover.png", b"not an image", content_type="image/png")
@@ -351,3 +435,80 @@ class CollectionTakeOverRaceTests(CollectionTestCase):
         self.assert_code(response, 409, "collection_has_owner")
         collection.refresh_from_db()
         self.assertEqual(collection.owner, third)
+
+
+class CollectionStaleSaveTests(CollectionTestCase):
+    """A request writes only what it changes, so it can't undo a change made after it loaded the collection."""
+
+    def setUp(self):
+        super().setUp()
+        self.media = tempfile.mkdtemp()
+        self.override = override_settings(MEDIA_ROOT=self.media)
+        self.override.enable()
+
+    def tearDown(self):
+        self.override.disable()
+        shutil.rmtree(self.media, ignore_errors=True)
+        super().tearDown()
+
+    def passed_on_after_loading(self, collection):
+        from unittest import mock
+
+        from ..views import CollectionViewSet
+
+        original = CollectionViewSet.get_object
+
+        def get_object_then_the_owner_passes_it_on(viewset):
+            loaded = original(viewset)
+            Collection.objects.filter(pk=collection.pk).update(owner=self.member, edit_mode=EditMode.OWNER)
+            return loaded
+
+        return mock.patch.object(CollectionViewSet, "get_object", get_object_then_the_owner_passes_it_on)
+
+    def assert_still_passed_on(self, collection):
+        collection.refresh_from_db()
+        self.assertEqual(collection.owner, self.member)
+        self.assertEqual(collection.edit_mode, EditMode.OWNER)
+
+    def test_rename_keeps_a_change_of_owner_made_meanwhile(self):
+        collection = self.make_collection()
+        with self.passed_on_after_loading(collection):
+            response = self.as_user(self.owner).patch(self.url(collection), {"name": "Hand tools"}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assert_still_passed_on(collection)
+        self.assertEqual(collection.name, "Hand tools")
+
+    def test_cover_upload_keeps_a_change_of_owner_made_meanwhile(self):
+        collection = self.make_collection()
+        with self.passed_on_after_loading(collection):
+            response = self.as_user(self.owner).put(self.url(collection, "cover/"), {"cover": png_file()},
+                                                    format="multipart")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assert_still_passed_on(collection)
+        self.assertTrue(collection.cover)
+
+    def test_rename_of_a_collection_deleted_meanwhile_is_404(self):
+        from unittest import mock
+
+        from ..views import CollectionViewSet
+
+        collection = self.make_collection()
+        original = CollectionViewSet.get_object
+
+        def get_object_then_the_owner_deletes_it(viewset):
+            loaded = original(viewset)
+            Collection.objects.filter(pk=collection.pk).delete()
+            return loaded
+
+        with mock.patch.object(CollectionViewSet, "get_object", get_object_then_the_owner_deletes_it):
+            response = self.as_user(self.member).patch(self.url(collection), {"name": "Hand tools"}, format="json")
+        self.assertEqual(response.status_code, 404, response.data)
+        self.assertFalse(Collection.objects.filter(pk=collection.pk).exists())
+
+    def test_edit_moves_updated_at(self):
+        collection = self.make_collection()
+        before = collection.updated_at
+        self.as_user(self.owner).patch(self.url(collection), {"description": "Everything with a plug"}, format="json")
+        collection.refresh_from_db()
+        self.assertEqual(collection.description, "Everything with a plug")
+        self.assertGreater(collection.updated_at, before)

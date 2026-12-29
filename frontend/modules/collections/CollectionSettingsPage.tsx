@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 
@@ -21,11 +21,17 @@ export default function CollectionSettingsPage() {
 function CollectionSettings({ uuid }: { uuid: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { collection, notFound, loadError, error, busy, run, retry } = useCollection(uuid)
+  const { collection, notFound, loadError, error, busy, run, reload, retry } = useCollection(uuid)
   // All collections of the inventory: making this one public names the public one above it.
   const [collections, setCollections] = useState<Collection[]>([])
   const [collectionsError, setCollectionsError] = useState<unknown>(null)
   const inventory = collection?.inventory
+  // A deletion that ends after leaving this page must not navigate away from the next one.
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
   useEffect(() => {
     if (!inventory) return
@@ -49,8 +55,8 @@ function CollectionSettings({ uuid }: { uuid: string }) {
         {error && <p className={alertClass} role="alert">{error}</p>}
         {collectionsError !== null && <p className={alertClass} role="alert">{collectionErrorMessage(collectionsError, t, "collections.errors.load")}</p>}
         <PublicViewSection collection={collection} collections={collections} busy={busy} run={run} />
-        <OwnershipSection collection={collection} busy={busy} run={run} />
-        {collection.permissions.is_owner && <DangerSection collection={collection} busy={busy} run={run} onDeleted={() => navigate("/app/collections")} />}
+        <OwnershipSection collection={collection} busy={busy} run={run} reload={reload} />
+        {collection.permissions.is_owner && <DangerSection collection={collection} busy={busy} run={run} onDeleted={() => { if (mounted.current) navigate("/app/collections") }} />}
       </div>
     </BaseScreen>
   )

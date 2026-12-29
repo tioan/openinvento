@@ -34,6 +34,7 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
   const [loading, setLoading] = useState(Boolean(inventory))
   // Translated when shown, so a language change doesn't load the list again.
   const [loadError, setLoadError] = useState<unknown>(null)
+  const [attempt, setAttempt] = useState(0)
   // A creation that ends after switching to another inventory must not navigate away from it.
   const mounted = useRef(false)
   useEffect(() => {
@@ -68,7 +69,7 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
     // Only for the hint below. Without it, the new collection still shows that it is public.
     if (canEdit) collectionsApi.startsPublic(inventory).then((isPublic) => { if (active) setPublicDefault(isPublic) }).catch(() => undefined)
     return () => { active = false }
-  }, [inventory, canEdit])
+  }, [inventory, canEdit, attempt])
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -97,10 +98,15 @@ function CollectionsList({ inventory }: { inventory: string | null }) {
       ) : undefined}
     >
       <div className="flex w-full flex-col gap-8">
-        {(error || loadError !== null) && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error || collectionErrorMessage(loadError, t, "collections.errors.load")}</p>}
+        {error && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
 
         <section className="flex flex-col gap-3">
-          {loading ? <p className="text-sm text-muted-foreground">{t("collections.loading")}</p> : collections.length === 0 ? (
+          {loading ? <p className="text-sm text-muted-foreground">{t("collections.loading")}</p> : loadError !== null ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{collectionErrorMessage(loadError, t, "collections.errors.load")}</p>
+              <Button type="button" variant="outline" onClick={() => { setLoadError(null); setLoading(true); setAttempt((count) => count + 1) }}>{t("collections.retry")}</Button>
+            </div>
+          ) : collections.length === 0 ? (
             <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.empty")}</div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
