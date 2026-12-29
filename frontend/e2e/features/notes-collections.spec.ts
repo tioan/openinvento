@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { call, Fixtures, selectedInventory, setLendingNotes } from './api.ts'
-import { cutsNotes, expectCutNote, expectFitsOnPhone, longNote, noteField, openAsVisitor } from './helpers.ts'
+import { cutsNotes, expectCutNote, expectFitsOnPhone, longNote, noteField, noteLine, openAsVisitor } from './helpers.ts'
 
 test.skip(!has('src/components/notes.tsx'), 'no notes for visitors and for members')
 
@@ -29,7 +29,7 @@ test('a collection shows the note of an entry to visitors, its own text, or none
 
   await page.goto(`/app/collections/${collection}`)
   const rows = page.getByRole('main')
-  await expect(rows.getByText(`${t('notes.visitors')}: ${general}`)).toBeVisible()
+  await expect(rows).toContainText(noteLine('visitors', general))
   const change = page.getByRole('button', { name: t('collections.notes.titleFor', { name }), exact: true })
   await change.click()
   const dialog = page.getByRole('dialog')
@@ -46,7 +46,7 @@ test('a collection shows the note of an entry to visitors, its own text, or none
   await expectFitsOnPhone(page)
   await save.click()
   await expect(dialog).toHaveCount(0)
-  await expect(rows.getByText(`${t('notes.visitors')}: ${own}`)).toBeVisible()
+  await expect(rows).toContainText(noteLine('visitors', own))
   await expectFitsOnPhone(page)
   await visitor.reload()
   await expect(shown).toContainText(own)
@@ -78,8 +78,8 @@ test('a row of a collection cuts a long note, and its button does not open the e
 
   const address = `/app/collections/${collection}`
   await page.goto(address)
-  const cut = await expectCutNote(page.getByRole('main'))
-  await expect(cut).toHaveText(`${t('notes.visitors')}: ${text}`)
+  await expect(await expectCutNote(page.getByRole('main'))).toContainText(text)
+  await expect(page.getByRole('main')).toContainText(noteLine('visitors', text))
   await expectFitsOnPhone(page)
   expect(new URL(page.url()).pathname).toBe(address)
 })

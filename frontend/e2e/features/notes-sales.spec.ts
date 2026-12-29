@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { call, Fixtures, publishSales, selectedInventory } from './api.ts'
-import { button, cutsNotes, expectCutNote, expectFitsOnPhone, longNote, noteField, openAsVisitor } from './helpers.ts'
+import { button, cutsNotes, expectCutNote, expectFitsOnPhone, longNote, noteField, noteLine, openAsVisitor } from './helpers.ts'
 
 test.skip(!has('src/components/notes.tsx'), 'no notes for visitors and for members')
 
@@ -20,7 +20,7 @@ test('the internal note of an offer is for the members, the other one for visito
   const stamp = Date.now()
   const name = `Anvil ${stamp}`
   const [forVisitors, internal] = [`Hardly used ${stamp}`, `Not below 5 euros ${stamp}`]
-  const internalLine = `${t('notes.internal')}: ${internal}`
+  const internalLine = noteLine('internal', internal)
 
   await page.goto(`/app/articles/${await made.entry(name, { quantity: 3 })}`)
   const card = page.locator('section[aria-labelledby^=sales-]')
@@ -64,12 +64,14 @@ test('the list of offers cuts a long internal note and shows the rest on request
 
   await page.goto('/app/sales')
   const offers = page.locator('section[aria-labelledby=sales-offers] > ul > li')
-  const cut = await expectCutNote(offers.filter({ hasText: long }))
-  await expect(cut).toHaveText(`${t('notes.internal')}: ${longText}`)
+  const cut = offers.filter({ hasText: long })
+  // The lines that are cut hold the whole text.
+  await expect(await expectCutNote(cut)).toContainText(longText)
+  await expect(cut).toContainText(noteLine('internal', longText))
   await expectFitsOnPhone(page)
   // A note that fits has no button.
   const whole = offers.filter({ hasText: short })
-  await expect(whole).toContainText(`${t('notes.internal')}: ${shortText}`)
+  await expect(whole).toContainText(noteLine('internal', shortText))
   await expect(whole.getByRole('button', { name: t('notes.showMore'), exact: true })).toHaveCount(0)
 })
 
@@ -85,11 +87,11 @@ test('visitors of the sales page hear that a text is a note, and a long one is c
   const visitor = await openAsVisitor(browser, await publishSales(page, made.inventory))
   const card = (name: string) => visitor.getByRole('listitem').filter({ has: visitor.getByRole('heading', { name, exact: true }) })
   // The word in front of the text is only for screen readers.
-  const note = card(short).getByRole('paragraph').filter({ hasText: shortText })
-  await expect(note).toHaveText(`${t('notes.note')}: ${shortText}`)
-  await expect(note.getByText(`${t('notes.note')}:`)).toHaveClass(/sr-only/)
+  await expect(card(short)).toContainText(noteLine('note', shortText))
+  await expect(card(short).getByText(`${t('notes.note')}:`)).toHaveClass(/sr-only/)
   await expect(card(short).getByRole('button', { name: t('notes.showMore'), exact: true })).toHaveCount(0)
-  await expect(await expectCutNote(card(long))).toHaveText(`${t('notes.note')}: ${longText}`)
+  await expect(await expectCutNote(card(long))).toContainText(longText)
+  await expect(card(long)).toContainText(noteLine('note', longText))
   await expectFitsOnPhone(visitor)
   await expect(visitor.getByText(internal)).toHaveCount(0)
 })

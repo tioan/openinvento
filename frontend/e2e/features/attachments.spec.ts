@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
-import { answerIfAsked, answerQuestions, expectAsked, expectFitsOnPhone, look, takeScreenshot } from './helpers.ts'
+import { answerIfAsked, answerQuestions, articleDescription, expectAsked, expectFitsOnPhone, look, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('src/components/inventory/entry-attachments.tsx'), 'needs the attachments section')
 
@@ -126,7 +126,7 @@ test('drop and paste files', async ({ page }) => {
   await expect(section(page).getByLabel(text('nameOf', { name: 'Pasted.pdf' }))).toHaveValue('Pasted')
 
   // Text for a text field stays there, even if a file comes with it.
-  await give(page.locator('textarea[name=description]'), 'paste', [pdf('With text.pdf')], 'some text')
+  await give(await articleDescription(page), 'paste', [pdf('With text.pdf')], 'some text')
   await expect(section(page).getByLabel(text('nameOf', { name: 'With text.pdf' }))).toHaveCount(0)
   // Next to the section, a file is refused instead of replacing the page.
   expect(await give(page.locator('h1').first(), 'drop', [pdf('Missed.pdf')])).toBe(false)

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasText, locale, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { answerQuestions, button, expectFitsOnBoth, expectFitsOnPhone, look, picture } from './helpers.ts'
+import { answerQuestions, button, expectFitsOnBoth, expectFitsOnPhone, look, openEditor, picture } from './helpers.ts'
 
 test.skip(!hasText('templates.saveAs'), 'no templates for entries')
 
@@ -227,7 +227,7 @@ test('the settings create, change and delete a template', async ({ page }) => {
   await button(page, 'templates.new').click()
   await nameField(page).fill(`Saws ${suffix}`)
   await dialog(page).locator('input[name=entry_name]').fill('Saw')
-  await dialog(page).locator('textarea[name=description]').fill('Sharp')
+  await (await openEditor(dialog(page), dialog(page).locator('textarea[name=description]'), t('areas.detail.fields.description'))).fill('Sharp')
   await dialog(page).locator('input[name=quantity]').fill('2')
   await dialog(page).getByLabel(t('inventory.fields.manufacturer'), { exact: true }).fill('Bahco')
   const saw = await picture(page, 'saw.jpg', 'green')

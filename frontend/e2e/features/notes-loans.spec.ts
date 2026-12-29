@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { call, Fixtures, selectedInventory, setLendingNotes } from './api.ts'
-import { button, expectFitsOnPhone, noteField, pickEntry } from './helpers.ts'
+import { button, expectFitsOnPhone, noteField, noteHint, noteLine as line, pickEntry } from './helpers.ts'
 
 test.skip(!has('src/components/notes.tsx'), 'no notes for visitors and for members')
 
@@ -13,8 +13,6 @@ test.beforeEach(async ({ page }) => {
   stamp = Date.now()
 })
 test.afterEach(() => made.remove())
-
-const line = (kind: 'visitors' | 'internal', text: string) => `${t(`notes.${kind}`)}: ${text}`
 
 test('both notes about lending an entry are written on its page and read in the form to lend it', async ({ page }) => {
   const name = `Projector ${stamp}`
@@ -29,8 +27,8 @@ test('both notes about lending an entry are written on its page and read in the 
   await noteField(card, 'visitors').fill(forVisitors)
   await noteField(card, 'internal').fill(internal)
   // Each field says who reads it.
-  await expect(noteField(card, 'visitors')).toHaveAccessibleDescription(t('notes.visitorsHint'))
-  await expect(noteField(card, 'internal')).toHaveAccessibleDescription(t('notes.internalHint'))
+  await expect(noteHint(card, 'visitors')).toHaveAccessibleDescription(t('notes.visitorsHint'))
+  await expect(noteHint(card, 'internal')).toHaveAccessibleDescription(t('notes.internalHint'))
   await expectFitsOnPhone(page)
   await card.getByRole('button', { name: t('save'), exact: true }).click()
   await expect(card.getByRole('textbox')).toHaveCount(0)

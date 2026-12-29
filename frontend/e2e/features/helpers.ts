@@ -208,11 +208,53 @@ export async function createKit(page: Page, name: string) {
 }
 
 /**
+ * Whether descriptions and notes are Markdown. Their field is an editor then: it may show the rendered text, or a
+ * button when it is empty, and it has the field only after its button "Edit" was used.
+ */
+export const hasMarkdown = has('src/components/ui/markdown-editor.tsx')
+
+/** The button of a Markdown editor. It is named after the field of the editor. */
+export const editorButton = (scope: Page | Locator, label: string, action: 'edit' | 'apply') =>
+  scope.getByRole('button', { name: `${label}: ${t(`actions.${action}`)}`, exact: true })
+
+/**
+ * A field for a description or a note, ready for typing: an editor that shows the rendered text or is empty is
+ * opened first. `field` finds the field once it is there, `label` is the label of the editor.
+ */
+export async function openEditor(scope: Page | Locator, field: Locator, label: string): Promise<Locator> {
+  if (!hasMarkdown) return field
+  const edit = editorButton(scope, label, 'edit')
+  await expect(field.or(edit)).toBeVisible()
+  if (await edit.isVisible()) await edit.click()
+  return field
+}
+
+/** The description of the article page. With Markdown it is shown rendered until it is edited. */
+export const articleDescription = (page: Page) =>
+  openEditor(page, page.locator('textarea[name=description]'), t('articles.page.fields.description'))
+
+/**
  * The field for a note, by who reads it: visitors of public pages, or the members only. Every page names it the same,
  * by its label alone: the hint below it is its description.
  */
 export const noteField = (scope: Page | Locator, kind: 'visitors' | 'internal') =>
   scope.getByRole('textbox', { name: t(`notes.${kind}`), exact: true })
+
+/**
+ * What says who reads a note. A plain field has the hint as its description; the Markdown editor stands in a group
+ * that has it, so that it also describes the rendered text.
+ */
+export const noteHint = (scope: Page | Locator, kind: 'visitors' | 'internal') =>
+  // The field inside the group is looked for from the group, so its locator starts at the page.
+  hasMarkdown ? scope.getByRole('group').filter({ has: noteField('page' in scope ? scope.page() : scope, kind) }) : noteField(scope, kind)
+
+/**
+ * A note with its label, as the text of what shows it. Rendered notes have the label on a line of its own, older
+ * checkouts in front of the text.
+ */
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+export const noteLine = (kind: 'visitors' | 'internal' | 'note', text: string) =>
+  new RegExp(`${escaped(t(`notes.${kind}`))}:\\s*${escaped(text)}`)
 
 /** Whether lists and cards cut long notes to three lines. Older checkouts show the whole text everywhere. */
 export const cutsNotes = hasText('notes.showMore')

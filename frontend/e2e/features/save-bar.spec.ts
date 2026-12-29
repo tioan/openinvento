@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
-import { expectFitsOnPhone, look } from './helpers.ts'
+import { articleDescription, expectFitsOnPhone, look } from './helpers.ts'
 
 test.skip(!has('src/components/inventory/save-bar.tsx'), 'This checkout has no save bar')
 
@@ -46,7 +46,7 @@ for (const [name, viewport] of Object.entries(sizes)) {
     }
 
     // A field that gets the focus doesn't end up behind the bar.
-    const description = page.locator('textarea[name=description]')
+    const description = await articleDescription(page)
     await scrollTo(page, 'top')
     await description.focus()
     const [field, top] = [(await description.boundingBox())!, (await bar.boundingBox())!.y]

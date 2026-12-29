@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { answerQuestions, button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, look, offerKit, offerNote, openAsVisitor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
+import { answerQuestions, button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, look, offerKit, offerNote, openAsVisitor, openEditor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('modules/sales/PublicSalesPage.tsx'), 'no public sales page')
 
@@ -40,7 +40,8 @@ test('visitors see what is for sale until the page is private', async ({ page, b
   await expect(button(page, 'sales.save')).toBeDisabled()
 
   const link = await publishSales(page)
-  await page.getByLabel(t('sales.public.description')).fill('Pick up on Tuesday evening')
+  const text = t('sales.public.description')
+  await (await openEditor(page, page.getByRole('textbox', { name: text, exact: true }), text)).fill('Pick up on Tuesday evening')
   await button(page, 'sales.public.saveDescription').click()
   await expect(button(page, 'sales.public.saveDescription')).toBeDisabled()
   await expectFitsOnPhone(page)
