@@ -2967,6 +2967,15 @@
     "undo": "Deshacer la compra",
     "undone": "La compra se ha eliminado.",
     "unsplit": "Un precio es desconocido, así que los gastos de envío y el descuento no se reparten entre los artículos.",
+    "views": {
+      "changes": "Cambios",
+      "disposals": "Bajas",
+      "export": "Exportar",
+      "label": "Vistas de la página de compras",
+      "list": "Compras",
+      "report": "Seguro",
+      "value": "Valor"
+    },
     "warranty": {
       "date": "hasta el último día",
       "ended": "La garantía terminó el {{date}}",

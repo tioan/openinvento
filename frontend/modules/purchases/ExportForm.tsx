@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
 import { DownloadIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -40,9 +39,8 @@ export default function ExportForm({ inventory, withCancelled }: Props) {
   }
 
   return (
-    <div className="grid gap-4 text-sm">
-      <Link to="/app/purchases" className="justify-self-start text-primary hover:underline">{t("purchases.backToList")}</Link>
-      <h2 className="text-lg font-semibold">{t("purchases.export.title")}</h2>
+    <section className="grid gap-4 text-sm" aria-labelledby="purchase-view-export">
+      <h2 id="purchase-view-export" className="sr-only">{t("purchases.export.title")}</h2>
       <p className="text-muted-foreground">{t("purchases.export.hint")}</p>
       <form className="grid max-w-md min-w-0 gap-4 rounded-xl border bg-card p-4" onSubmit={handleSubmit}>
         <label className="flex items-start gap-2">
@@ -81,6 +79,6 @@ export default function ExportForm({ inventory, withCancelled }: Props) {
           <Button type="submit" value="zip" variant="outline" disabled={busy}><DownloadIcon />{t("purchases.export.zip")}</Button>
         </div>
       </form>
-    </div>
+    </section>
   )
 }

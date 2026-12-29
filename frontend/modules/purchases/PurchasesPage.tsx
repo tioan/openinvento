@@ -3,7 +3,9 @@ import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
 import { PlusIcon, SettingsIcon } from "lucide-react"
 
+import Choice from "@/components/choice"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { useAddressChoice } from "@/hooks/use-address-choice"
 import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
@@ -25,6 +27,9 @@ import ValueOverview from "./ValueOverview"
 
 /** The part of the inventory settings for purchases. Every member can open it: it says what they may do. */
 const SETTINGS_PATH = "/app/inventory-settings/purchases"
+
+/** What the page can show, in the order of its buttons. The list is the start and has no name in the address. */
+const VIEWS = ["list", "value", "disposals", "report", "export", "changes"] as const
 
 /** What was bought for the selected inventory, for those who may see it. */
 export default function PurchasesPage() {
@@ -61,6 +66,11 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
   // The articles an undone purchase had created, null if none was undone.
   const [undone, setUndone] = useState<PurchaseLine[] | null>(null)
   const opened = parameters.get("purchase")
+  // Without a company and without a change there is nothing recorded to show.
+  const withChanges = access?.kind === "commercial" || access?.has_changes === true
+  const views = VIEWS.filter((name) => name !== "changes" || withChanges)
+  // The value can be that of another inventory. Every other view is about the one shown here.
+  const [view, openView] = useAddressChoice("view", views, "list", ["inventory"])
 
   if (!access) {
     return error !== null
@@ -89,47 +99,41 @@ function InventoryPurchases({ inventory }: { inventory: string }) {
     )
   }
 
-  if (parameters.get("view") === "value") return <ValueOverview inventory={inventory} />
-  if (parameters.get("view") === "disposals") return <DisposalList inventory={inventory} currency={access.currency ?? ""} canRecord={access.can_record} />
-  if (parameters.get("view") === "report") return <ReportForm inventory={inventory} />
-
-  if (parameters.get("view") === "export") return <ExportForm inventory={inventory} withCancelled={access.kind === "commercial" || access.has_changes === true} />
-  if (parameters.get("view") === "changes") {
-    return (
-      <div className="grid gap-4 text-sm">
-        <Link to="/app/purchases" className="justify-self-start text-primary hover:underline">{t("purchases.backToList")}</Link>
-        <h2 className="text-lg font-semibold">{t("purchases.changes.title")}</h2>
-        <p className="text-muted-foreground">{t("purchases.changes.hint")}</p>
-        <ChangeList inventory={inventory} />
-      </div>
-    )
-  }
-
   return (
     <div className="grid gap-4 text-sm">
       {access.can_take_over && <p className="rounded-lg border p-3">{t("purchases.settings.ownerGone")} {settings}</p>}
-      {undone && (
-        <p role="status" className="rounded-lg border p-3">
-          {t("purchases.undone")}
-          {undone.length > 0 && <> {t("purchases.articlesStay")} {undone.map((line, index) => (
-            <span key={line.id}>{index > 0 && ", "}<Link to={`/app/articles/${line.entry}`} className="text-primary hover:underline">{line.entry_name}</Link></span>
-          ))}</>}
-        </p>
+      <Choice label={t("purchases.views.label")} options={views} value={view} textOf={(name) => t(`purchases.views.${name}`)} onChange={(next) => { if (next !== view) openView(next) }} />
+
+      {view === "list" && (
+        <>
+          {undone && (
+            <p role="status" className="rounded-lg border p-3">
+              {t("purchases.undone")}
+              {undone.length > 0 && <> {t("purchases.articlesStay")} {undone.map((line, index) => (
+                <span key={line.id}>{index > 0 && ", "}<Link to={`/app/articles/${line.entry}`} className="text-primary hover:underline">{line.entry_name}</Link></span>
+              ))}</>}
+            </p>
+          )}
+          {access.can_record && <Button type="button" className="justify-self-start" onClick={() => setRecording(true)}><PlusIcon />{t("purchases.record")}</Button>}
+          <PurchaseList inventory={inventory} onOpen={open} onShops={setShops} />
+          {recording && (
+            <RecordDialog
+              inventory={inventory} currency={access.currency ?? ""} kind={access.kind}
+              onClose={(purchase) => { setRecording(false); if (purchase) open(purchase.uuid) }}
+            />
+          )}
+        </>
       )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {access.can_record && <Button type="button" onClick={() => setRecording(true)}><PlusIcon />{t("purchases.record")}</Button>}
-        <Link to="/app/purchases?view=value" className="text-primary hover:underline">{t("purchases.value.toOverview")}</Link>
-        <Link to="/app/purchases?view=disposals" className="text-primary hover:underline">{t("purchases.disposals.title")}</Link>
-        <Link to="/app/purchases?view=report" className="text-primary hover:underline">{t("purchases.report.title")}</Link>
-        <Link to="/app/purchases?view=export" className="text-primary hover:underline">{t("purchases.export.title")}</Link>
-        {(access.kind === "commercial" || access.has_changes) && <Link to="/app/purchases?view=changes" className="text-primary hover:underline">{t("purchases.changes.title")}</Link>}
-      </div>
-      <PurchaseList inventory={inventory} onOpen={open} onShops={setShops} />
-      {recording && (
-        <RecordDialog
-          inventory={inventory} currency={access.currency ?? ""} kind={access.kind}
-          onClose={(purchase) => { setRecording(false); if (purchase) open(purchase.uuid) }}
-        />
+      {view === "value" && <ValueOverview inventory={inventory} />}
+      {view === "disposals" && <DisposalList inventory={inventory} currency={access.currency ?? ""} canRecord={access.can_record} />}
+      {view === "report" && <ReportForm inventory={inventory} />}
+      {view === "export" && <ExportForm inventory={inventory} withCancelled={withChanges} />}
+      {view === "changes" && (
+        <section className="grid gap-4" aria-labelledby="purchase-view-changes">
+          <h2 id="purchase-view-changes" className="sr-only">{t("purchases.changes.title")}</h2>
+          <p className="text-muted-foreground">{t("purchases.changes.hint")}</p>
+          <ChangeList inventory={inventory} />
+        </section>
       )}
     </div>
   )

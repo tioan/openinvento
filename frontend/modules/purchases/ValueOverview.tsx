@@ -12,9 +12,8 @@ export default function ValueOverview({ inventory }: { inventory: string }) {
   const { t } = useTranslation()
   const { data, error } = useReloading(() => purchasesApi.value(inventory), inventory)
   return (
-    <div className="grid gap-4 text-sm">
-      <Link to="/app/purchases" className="justify-self-start text-primary hover:underline">{t("purchases.backToList")}</Link>
-      <h2 className="text-lg font-semibold">{t("purchases.value.ofInventory")}</h2>
+    <section className="grid gap-4 text-sm" aria-labelledby="purchase-view-value">
+      <h2 id="purchase-view-value" className="sr-only">{t("purchases.value.ofInventory")}</h2>
       {error !== null && <p role="alert" className={errorClass}>{purchasesErrorMessage(error, t, "purchases.value.loadError")}</p>}
       {!data ? error === null && <p className="text-muted-foreground">{t("purchases.loading")}</p> : (
         <>
@@ -28,7 +27,7 @@ export default function ValueOverview({ inventory }: { inventory: string }) {
           )}
         </>
       )}
-    </div>
+    </section>
   )
 }
 

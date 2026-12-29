@@ -2397,6 +2397,15 @@
     "undo": "Einkauf rückgängig machen",
     "undone": "Der Einkauf ist gelöscht.",
     "unsplit": "Ein Preis ist unbekannt. Deshalb werden Versand und Rabatt nicht auf die Artikel verteilt.",
+    "views": {
+      "changes": "Änderungen",
+      "disposals": "Abgänge",
+      "export": "Export",
+      "label": "Ansichten der Einkaufsseite",
+      "list": "Einkäufe",
+      "report": "Versicherung",
+      "value": "Wert"
+    },
     "warranty": {
       "date": "bis zum letzten Tag",
       "ended": "Garantie endete am {{date}}",

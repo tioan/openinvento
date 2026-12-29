@@ -2967,6 +2967,15 @@
     "undo": "Annuler l’achat",
     "undone": "L’achat est supprimé.",
     "unsplit": "Un prix est inconnu : les frais de port et la remise ne sont donc pas répartis entre les articles.",
+    "views": {
+      "changes": "Modifications",
+      "disposals": "Sorties",
+      "export": "Exporter",
+      "label": "Vues de la page des achats",
+      "list": "Achats",
+      "report": "Assurance",
+      "value": "Valeur"
+    },
     "warranty": {
       "date": "jusqu’au dernier jour",
       "ended": "La garantie a pris fin le {{date}}",

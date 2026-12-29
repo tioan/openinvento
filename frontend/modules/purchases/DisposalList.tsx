@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
 import { PlusIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -42,9 +41,8 @@ export default function DisposalList({ inventory, currency, canRecord }: Props) 
   const sameFilter = shown?.wanted.reason === wanted.reason
   const reload = () => setWanted((current) => ({ ...current, page: 1 }))
   return (
-    <div className="grid gap-4 text-sm">
-      <Link to="/app/purchases" className="justify-self-start text-primary hover:underline">{t("purchases.backToList")}</Link>
-      <h2 className="text-lg font-semibold">{t("purchases.disposals.title")}</h2>
+    <section className="grid gap-4 text-sm" aria-labelledby="purchase-view-disposals">
+      <h2 id="purchase-view-disposals" className="sr-only">{t("purchases.disposals.title")}</h2>
       <p className="text-muted-foreground">{t("purchases.disposals.listHint")}</p>
       {error !== null && <p role="alert" className={errorClass}>{purchasesErrorMessage(error, t, "purchases.disposals.loadError")}</p>}
       <div className="flex flex-wrap items-center gap-3">
@@ -68,6 +66,6 @@ export default function DisposalList({ inventory, currency, canRecord }: Props) 
         </Button>
       )}
       {adding && <DisposalDialog inventory={inventory} currency={currency} onSaved={() => { setAdding(false); reload() }} onClose={() => setAdding(false)} />}
-    </div>
+    </section>
   )
 }
