@@ -634,6 +634,10 @@
       "throughTag": "über Schlagwort"
     },
     "create": "Kollektion anlegen",
+    "danger": {
+      "text": "Das Löschen entfernt die Kollektion für alle Mitglieder. Die Einträge selbst bleiben erhalten.",
+      "title": "Gefahrenbereich"
+    },
     "delete": "Kollektion löschen",
     "deleteConfirm": "Kollektion „{{name}}“ löschen? Die Einträge selbst bleiben erhalten.",
     "description": "Beschreibung",

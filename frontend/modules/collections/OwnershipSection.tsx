@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Trash2Icon } from "lucide-react"
+import { Link } from "react-router"
+import { UserRoundCogIcon } from "lucide-react"
 
 import { Avatar } from "@/components/avatar"
 import TakeOverButton from "@/components/public-link/TakeOverButton"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+import { getCurrentSession } from "@/utils/api/auth"
 import { inventoryApi, type InventoryUser } from "@/utils/api/inventory"
 
-import { collectionsApi, type CollectionDetail, type EditMode, type LoanRequest } from "./api"
+import { collectionsApi, type CollectionDetail, type EditMode } from "./api"
 import type { RunCollectionAction } from "./useCollection"
 
 const selectClass = "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
@@ -16,11 +19,10 @@ type OwnershipSectionProps = {
   collection: CollectionDetail
   busy: boolean
   run: RunCollectionAction
-  onDeleted: () => void
 }
 
-/** Who owns a collection and who may edit it. The owner passes it on or deletes it here. */
-export default function OwnershipSection({ collection, busy, run, onDeleted }: OwnershipSectionProps) {
+/** Who owns a collection and who may edit it. The owner passes it on here; administrators of the instance find the owners page. */
+export default function OwnershipSection({ collection, busy, run }: OwnershipSectionProps) {
   const { t } = useTranslation()
   const [members, setMembers] = useState<InventoryUser[]>([])
   const [newOwner, setNewOwner] = useState("")
@@ -28,6 +30,16 @@ export default function OwnershipSection({ collection, busy, run, onDeleted }: O
   const inventory = collection.inventory
   const ownerUuid = collection.owner?.uuid
   const ownerName = collection.owner ? (collection.owner.name || collection.owner.username) : null
+
+  // Administrators of the instance give any collection a new owner, on a page for all inventories.
+  const [isAdmin, setIsAdmin] = useState(false)
+  useEffect(() => {
+    let active = true
+    getCurrentSession()
+      .then((session) => { if (active) setIsAdmin(Boolean(session.user?.is_superuser)) })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     if (!isOwner) return
@@ -56,21 +68,6 @@ export default function OwnershipSection({ collection, busy, run, onDeleted }: O
     ].filter(Boolean).join(" "))) return
     const done = await run(() => collectionsApi.transfer(collection.uuid, member.uuid), "collections.errors.transfer")
     if (done) setNewOwner("")
-  }
-
-  async function remove() {
-    let requests: LoanRequest[] = []
-    const loaded = !collection.permissions.can_decide || await run(async () => { requests = await collectionsApi.requests(collection.uuid) }, "collections.errors.requests")
-    if (!loaded) return
-    const open = requests.filter((request) => request.state === "open").length
-    const active = requests.filter((request) => request.state === "accepted" || request.state === "lent").length
-    if (!window.confirm([
-      t("collections.deleteConfirm", { name: collection.name }),
-      open > 0 && t("collections.requests.deleteCollectionHint", { count: open }),
-      active > 0 && t("collections.requests.deleteCollectionActiveHint", { count: active }),
-    ].filter(Boolean).join(" "))) return
-    const done = await run(() => collectionsApi.remove(collection.uuid), "collections.errors.delete")
-    if (done) onDeleted()
   }
 
   return (
@@ -104,10 +101,10 @@ export default function OwnershipSection({ collection, busy, run, onDeleted }: O
               <Button type="button" variant="outline" disabled={busy || !newOwner} onClick={() => void transfer()}>{t("collections.transferButton")}</Button>
             </div>
           </div>
-          <Button type="button" variant="destructive" className="justify-self-start" disabled={busy} onClick={() => void remove()}>
-            <Trash2Icon />{t("collections.delete")}
-          </Button>
         </>
+      )}
+      {isAdmin && (
+        <Link to="/app/collections/owners" className={cn(buttonVariants({ variant: "outline" }), "justify-self-start")}><UserRoundCogIcon />{t("collections.owners.open")}</Link>
       )}
     </section>
   )
