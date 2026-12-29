@@ -2168,6 +2168,7 @@
   "poweredBy": "Con tecnología de",
   "labelPrinters": {
     "pageDescription": "Tus últimos trabajos de impresión en este inventario; los administradores ven los de todos. Las etiquetas se imprimen desde la página de códigos y desde las páginas de las entradas.",
+    "toSettings": "Ajustes",
     "loading": "Cargando…",
     "jobs": "Trabajos de impresión",
     "noJobs": "Ningún trabajo de impresión en los últimos siete días.",
@@ -2239,6 +2240,9 @@
     "setup": {
       "title": "Configurar impresoras",
       "description": "Solo lo ven los administradores de la instancia. El servidor se conecta a la impresora de tu red, así que se puede imprimir desde cualquier dispositivo.",
+      "menuDescription": "Qué impresoras imprimen etiquetas para este inventario",
+      "byAdministrators": "Solo los administradores de la instancia pueden configurar impresoras.",
+      "noneHere": "Todavía no hay ninguna impresora configurada para este inventario.",
       "add": "Añadir impresora",
       "name": "Nombre",
       "models": "Para Brother P-touch PT-P900, PT-P900W y PT-P950NW.",

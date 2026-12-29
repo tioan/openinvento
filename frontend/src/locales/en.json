@@ -3578,6 +3578,7 @@
   },
   "labelPrinters": {
     "pageDescription": "Your last print jobs in this inventory; Admins see those of everybody. Labels are printed from the codes page and from the pages of entries.",
+    "toSettings": "Settings",
     "loading": "Loading…",
     "jobs": "Print jobs",
     "noJobs": "No print jobs in the last seven days.",
@@ -3649,6 +3650,9 @@
     "setup": {
       "title": "Set up printers",
       "description": "Only instance administrators see this. The server connects to the printer in your network, so every device can print.",
+      "menuDescription": "Which printers print labels for this inventory",
+      "byAdministrators": "Only instance administrators can set up printers.",
+      "noneHere": "No printer is set up for this inventory yet.",
       "add": "Add printer",
       "name": "Name",
       "models": "For Brother P-touch PT-P900, PT-P900W and PT-P950NW.",
