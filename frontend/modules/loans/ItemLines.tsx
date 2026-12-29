@@ -43,30 +43,33 @@ export default function ItemLines({ lines, articles, boxes, kits, notes, limit =
       {lines.length > 0 && (
         <ul className="divide-y rounded-lg border">
           {lines.map((line) => (
-            <li key={line.entry} className="flex min-h-11 items-center gap-2 py-1 pr-1 pl-3">
-              <div className="min-w-0 flex-1 break-words">
-                {line.entry_name}
-                {line.entry_type === "kit" && <span className="block text-muted-foreground">{new Intl.ListFormat(i18n.language).format((kitOf(line.entry)?.items ?? []).map(quantityName))}</span>}
-                <NoteText kind="visitors" className="text-muted-foreground" text={notesOf(line)?.public_note ?? ""} />
-                <NoteText kind="internal" className="text-muted-foreground" text={notesOf(line)?.internal_note ?? ""} />
+            <li key={line.entry} className="py-1 pr-1 pl-3">
+              <div className="flex min-h-11 items-center gap-2">
+                <div className="min-w-0 flex-1 break-words">
+                  {line.entry_name}
+                  {line.entry_type === "kit" && <span className="block text-muted-foreground">{new Intl.ListFormat(i18n.language).format((kitOf(line.entry)?.items ?? []).map(quantityName))}</span>}
+                </div>
+                {line.entry_type === "article" && (
+                  <Input
+                    type="number"
+                    min={1}
+                    required
+                    className="w-20 shrink-0"
+                    aria-label={t("loans.lines.quantityOf", { name: line.entry_name })}
+                    value={line.quantity}
+                    onChange={(event) => {
+                      const quantity = Math.max(1, Number(event.target.value))
+                      onChange(lines.map((other) => other.entry === line.entry ? { ...other, quantity } : other))
+                    }}
+                  />
+                )}
+                <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={t("loans.lines.remove", { name: line.entry_name })} onClick={() => onChange(lines.filter((other) => other.entry !== line.entry))}>
+                  <XIcon />
+                </Button>
               </div>
-              {line.entry_type === "article" && (
-                <Input
-                  type="number"
-                  min={1}
-                  required
-                  className="w-20 shrink-0"
-                  aria-label={t("loans.lines.quantityOf", { name: line.entry_name })}
-                  value={line.quantity}
-                  onChange={(event) => {
-                    const quantity = Math.max(1, Number(event.target.value))
-                    onChange(lines.map((other) => other.entry === line.entry ? { ...other, quantity } : other))
-                  }}
-                />
-              )}
-              <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={t("loans.lines.remove", { name: line.entry_name })} onClick={() => onChange(lines.filter((other) => other.entry !== line.entry))}>
-                <XIcon />
-              </Button>
+              {/* Under the row, over its whole width: next to the quantity they would wrap in a narrow column on a phone. */}
+              <NoteText kind="visitors" className="pr-2 pb-1.5 text-muted-foreground" text={notesOf(line)?.public_note ?? ""} />
+              <NoteText kind="internal" className="pr-2 pb-1.5 text-muted-foreground" text={notesOf(line)?.internal_note ?? ""} />
             </li>
           ))}
         </ul>
