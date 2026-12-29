@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { button, expectFitsOnBoth } from './helpers.ts'
@@ -12,6 +12,10 @@ const channels = '/api/outbound-notifications/channels/'
 const channelCard = (page: Page, name: string) => page.getByTestId('notification-channel').filter({ hasText: name })
 const webhookCard = (page: Page, name: string) => page.getByTestId('webhook').filter({ hasText: name })
 const text = (key: string, values?: Record<string, string | number>) => t(`modules.notifications.${key}`, values)
+// The signing key of a webhook is in a field with a copy button. Older checkouts print it as plain text.
+const keyInField = hasText('modules.notifications.webhooks.key')
+const keyOf = (card: Locator) => keyInField ? card.getByRole('textbox', { name: text('webhooks.key'), exact: true }) : card.locator('code')
+const readKey = (card: Locator) => keyInField ? keyOf(card).inputValue() : keyOf(card).innerText()
 
 async function enable(page: Page, enabled: boolean) {
   const { enabled_modules: modules } = await call(page, 'GET', '/api/instance-settings/')
@@ -173,7 +177,8 @@ test.describe('webhooks', () => {
 
   test('add, test, send again and delete a webhook', async ({ page }) => {
     const card = await addWebhook(page, 'Home Assistant')
-    const key = await card.locator('code').innerText()
+    const key = await readKey(card)
+    if (keyInField) await expect(card.getByRole('button', { name: text('webhooks.copyKey'), exact: true })).toBeVisible()
     await expect(card).not.toContainText('marker-of-the-token')
     await expectFitsOnBoth(page)
 
@@ -196,10 +201,10 @@ test.describe('webhooks', () => {
     // The key is only shown once. A new one replaces it at once.
     await page.reload()
     await expect(card).toBeVisible()
-    await expect(card.locator('code')).toHaveCount(0)
+    await expect(keyOf(card)).toHaveCount(0)
     await card.getByRole('button', { name: text('webhooks.newKey') }).click()
-    await expect(card.locator('code')).toBeVisible()
-    const newKey = await card.locator('code').innerText()
+    await expect(keyOf(card)).toBeVisible()
+    const newKey = await readKey(card)
     expect(newKey).not.toBe(key)
     await card.getByRole('button', { name: text('sendTest') }).click()
     await expect(deliveries).toHaveCount(3)
