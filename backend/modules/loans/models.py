@@ -24,6 +24,9 @@ class Kit(models.Model):
 
     inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="kits")
     name = models.CharField(max_length=100)
+    # What visitors of public pages and what only the members should know about borrowing it, as in LendingNote.
+    public_note = models.TextField(blank=True, max_length=1000)
+    internal_note = models.TextField(blank=True, max_length=1000)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -48,6 +51,40 @@ class KitItem(models.Model):
 
     def __str__(self):
         return f"{self.entry} in {self.kit}"
+
+
+class LendingNoteQuerySet(models.QuerySet):
+    def current(self):
+        """Without the notes of entries that were moved to another inventory, where other people decide."""
+        return self.filter(entry__inventory_id=F("inventory_id"))
+
+
+class LendingNote(models.Model):
+    """What to know about borrowing one entry. lending_notes.py removes the row when both texts are empty.
+
+    A loan and a reservation have notes of their own.
+    """
+
+    entry = models.OneToOneField(
+        "inventory.InventoryEntry", on_delete=models.CASCADE, primary_key=True, related_name="lending_note",
+    )
+    # Where it was written, see LendingNoteQuerySet.current().
+    inventory = models.ForeignKey("inventory.Inventory", on_delete=models.CASCADE, related_name="+")
+    # For the visitors of public pages that show the entry: a deposit, where to pick it up.
+    public_note = models.TextField(blank=True, max_length=1000)
+    # For the members only. Nothing that visitors can open may contain it.
+    internal_note = models.TextField(blank=True, max_length=1000)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = LendingNoteQuerySet.as_manager()
+
+    def clean(self):
+        super().clean()
+        if self.entry_id and self.entry.type not in LENDABLE_TYPES:
+            raise ValidationError({"entry": "Only articles and boxes can be loaned."})
+
+    def __str__(self):
+        return f"Notes about lending {self.entry}"
 
 
 class KitLoan(models.Model):

@@ -50,6 +50,8 @@ class BookableKit:
     items: tuple[tuple[InventoryEntry, int], ...]
     # AVAILABLE as long as there are enough pieces of all its entries.
     availability: Availability
+    # What visitors of public pages should know about borrowing it. Never what is meant for the members only.
+    visitor_note: str = ""
 
 
 @dataclass(frozen=True)
@@ -121,6 +123,14 @@ def kits(*, pks=None, inventory=None):
     Empty while the module is disabled. The number of queries doesn't depend on the number of kits.
     """
     return _registered[1].kits(pks=pks, inventory=inventory) if can_book() else []
+
+
+def visitor_notes(entries):
+    """{entry id: what visitors of public pages should know about borrowing it}, without the entries that have no such note.
+
+    Empty while the module is disabled. Never what is meant for the members only.
+    """
+    return _registered[1].visitor_notes(entries) if can_book() else {}
 
 
 def kit_busy_periods(kit, starts_on, ends_on):
