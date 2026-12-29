@@ -53,8 +53,17 @@ class KitListSerializer(serializers.Serializer):
     kits = serializers.ListField(child=serializers.IntegerField(min_value=1), allow_empty=False, max_length=100)
 
 
-class HiddenSerializer(serializers.Serializer):
-    hidden = serializers.BooleanField()
+class RowSerializer(serializers.Serializer):
+    """What the owner sets for the visitors about one entry or kit of the collection. At least one of them."""
+
+    hidden = serializers.BooleanField(required=False)
+    own_note = serializers.BooleanField(required=False)
+    public_note = serializers.CharField(required=False, allow_blank=True, max_length=1000)
+
+    def validate(self, attrs):
+        if not attrs:
+            raise serializers.ValidationError("Name what to change.")
+        return attrs
 
 
 def parse_uuid(value, field):
@@ -297,21 +306,29 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
         collection.save(update_fields=("updated_at",))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @remove_entry.mapping.patch
-    def update_entry(self, request, pk=None, entry_uuid=None):
-        """Leaves an entry out of the public view, or shows it again: {"hidden": true}."""
-        collection = self.get_object()
+    def update_row(self, collection, rows):
+        """Change what visitors see of the one entry or kit in ``rows``. Showing them something new is publishing."""
         self.check_is_owner(collection)
-        serializer = HiddenSerializer(data=request.data)
+        serializer = RowSerializer(data=self.request.data)
         serializer.is_valid(raise_exception=True)
-        if not serializer.validated_data["hidden"]:
+        changes = serializer.validated_data
+        row = rows.first()
+        before = (row.own_note, row.public_note) if row else (False, "")
+        own_note, public_note = changes.get("own_note", before[0]), changes.get("public_note", before[1])
+        # An own note without a text only takes the general one away, like switching the own one off again.
+        if changes.get("hidden") is False or (own_note and public_note and (own_note, public_note) != before):
             self.require_role(collection, "publish")
-        updated = collection.visible_items().filter(entry_id=parse_uuid(entry_uuid, "entry")).update(
-            hidden=serializer.validated_data["hidden"],
-        )
-        if not updated:
+        if row is None or not rows.filter(pk=row.pk).update(**changes):
             raise NotFound()
         return self.respond_with(collection)
+
+    @remove_entry.mapping.patch
+    def update_entry(self, request, pk=None, entry_uuid=None):
+        """Leaves an entry out of the public view or shows it again, {"hidden": true}, and sets what the collection
+        says to visitors about borrowing it instead of the general note: {"own_note": true, "public_note": "..."}.
+        """
+        collection = self.get_object()
+        return self.update_row(collection, collection.visible_items().filter(entry_id=parse_uuid(entry_uuid, "entry")))
 
     @action(detail=True, methods=("post",))
     def kits(self, request, pk=None):
@@ -349,16 +366,9 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
 
     @remove_kit.mapping.patch
     def update_kit(self, request, pk=None, kit_id=None):
-        """Leaves a kit out of the public view, or shows it again: {"hidden": true}."""
+        """Like update_entry(), for a kit."""
         collection = self.get_object()
-        self.check_is_owner(collection)
-        serializer = HiddenSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        if not serializer.validated_data["hidden"]:
-            self.require_role(collection, "publish")
-        if not collection.kit_items.filter(kit_id=kit_id).update(hidden=serializer.validated_data["hidden"]):
-            raise NotFound()
-        return self.respond_with(collection)
+        return self.update_row(collection, collection.kit_items.filter(kit_id=kit_id))
 
     @action(detail=True, methods=("put", "delete"))
     def public(self, request, pk=None):
