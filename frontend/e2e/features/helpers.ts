@@ -121,6 +121,17 @@ export async function leaveCollectionSettings(page: Page) {
   await expect(page.getByRole('main').getByRole('link', { name: t('collections.toSettings'), exact: true })).toBeVisible()
 }
 
+/** Whether deleting a collection has a block of its own at the end of its settings. Older checkouts have the button under the owner. */
+export const collectionDangerZone = hasText('collections.danger.title')
+
+/** That block. Only with collectionDangerZone: older checkouts have no text for its heading. The page itself is a section too. */
+export const collectionDanger = (page: Page) =>
+  page.getByRole('main').locator('section').filter({ has: page.getByRole('heading', { name: t('collections.danger.title'), exact: true }) }).last()
+
+/** "Delete collection" in the settings of a collection that are open. */
+export const deleteCollectionButton = (page: Page) =>
+  (collectionDangerZone ? collectionDanger(page) : page.getByRole('main')).getByRole('button', { name: t('collections.delete'), exact: true })
+
 /** Switch the public view of the collection whose page is open on and return its address. */
 export async function publish(page: Page): Promise<string> {
   await openCollectionSettings(page)
