@@ -1,20 +1,32 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
+import { SettingsIcon } from "lucide-react"
 
+import { buttonVariants } from "@/components/ui/button"
+import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
+import { cn } from "@/lib/utils"
 
 import { stocktakeApi, stocktakeErrorMessage, type Stocktake } from "./api"
 import Progress from "./Progress"
 import StartForm from "./StartForm"
 
+/** The page that the inventory settings add for the settings from module.json. Only Admins can open it. */
+const SETTINGS_PATH = "/app/inventory-settings/module-stocktake"
+
 /** The stocktakes of the selected inventory, the running ones first, and a form to start one. */
 export default function StocktakesPage() {
   const { t } = useTranslation()
   const { selectedInventoryUuid: inventory } = useSelectedInventory()
+  const isAdmin = useCan("admin", inventory)
   return (
-    <BaseScreen title={t("modules.stocktake.name")} description={t("stocktake.pageDescription")}>
+    <BaseScreen
+      title={t("modules.stocktake.name")}
+      description={t("stocktake.pageDescription")}
+      actions={isAdmin ? <Link to={SETTINGS_PATH} className={cn(buttonVariants({ variant: "outline" }))}><SettingsIcon />{t("stocktake.toSettings")}</Link> : undefined}
+    >
       {/* New for each inventory, so that nothing of one shows under another. */}
       {inventory && (
         <div key={inventory} className="grid w-full gap-8">

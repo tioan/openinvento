@@ -4031,6 +4031,7 @@
       "out_of_stock": "used up meanwhile"
     },
     "takeBack": "Undo",
+    "toSettings": "Settings",
     "tick": "{{name}} is there",
     "unexpected": "wasn't on the list",
     "wholeInventory": "The whole inventory"
