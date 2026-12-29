@@ -3581,7 +3581,7 @@
     },
     "cantOffer": "Seul le propriétaire de la page de vente propose et vend ici.",
     "cantOfferOwner": "Ici, seul {{name}} propose et vend.",
-    "publicHint": "La page de vente est publique : toute personne disposant du lien voit le nom, la photo, le prix et le texte de cet article, ainsi que le nombre de pièces à vendre.",
+    "publicHint": "La page de vente est publique : toute personne disposant du lien voit de cet article le nom, la photo, le prix et la note pour les visiteurs, ainsi que le nombre de pièces à vendre.",
     "public": {
       "title": "Page de vente publique",
       "enable": "Partager les offres par un lien public",

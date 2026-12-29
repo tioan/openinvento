@@ -3581,7 +3581,7 @@
     },
     "cantOffer": "Solo el propietario de la página de ventas ofrece y vende aquí.",
     "cantOfferOwner": "Aquí solo {{name}} ofrece y vende.",
-    "publicHint": "La página de ventas es pública: cualquiera que tenga el enlace ve el nombre, la foto, el precio y el texto de este artículo, y cuántas unidades hay en venta.",
+    "publicHint": "La página de ventas es pública: cualquiera que tenga el enlace ve de este artículo el nombre, la foto, el precio y la nota para visitantes, y cuántas unidades hay en venta.",
     "public": {
       "title": "Página de ventas pública",
       "enable": "Compartir las ofertas mediante un enlace público",

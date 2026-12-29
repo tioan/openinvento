@@ -2778,7 +2778,7 @@
       "transferConfirm": "Pass the sales page on to {{name}}? You won’t be its owner any more.",
       "transferPublic": "It stays public, and only the new owner can change that."
     },
-    "publicHint": "The sales page is public: anyone with the link sees the name, photo, price and text of this article, and how many pieces are for sale.",
+    "publicHint": "The sales page is public: anyone with the link sees this article's name, photo, price and note for visitors, and how many pieces are for sale.",
     "release": "Release",
     "releaseConfirm": "Release these pieces? Others can buy or borrow them again.",
     "requestedHold": "requested by a buyer",

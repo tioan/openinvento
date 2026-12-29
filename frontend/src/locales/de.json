@@ -2778,7 +2778,7 @@
       "transferConfirm": "Verkaufsseite an {{name}} weitergeben? Du bist dann nicht mehr ihr Besitzer.",
       "transferPublic": "Sie bleibt öffentlich, und nur der neue Besitzer kann das ändern."
     },
-    "publicHint": "Die Verkaufsseite ist öffentlich: Alle mit dem Link sehen Name, Foto, Preis und Text dieses Artikels und wie viele Stücke zu verkaufen sind.",
+    "publicHint": "Die Verkaufsseite ist öffentlich: Alle mit dem Link sehen von diesem Artikel Name, Foto, Preis und den Hinweis für Besucher und wie viele Stücke zu verkaufen sind.",
     "release": "Freigeben",
     "releaseConfirm": "Diese Stücke freigeben? Andere können sie dann wieder kaufen oder leihen.",
     "requestedHold": "von einem Käufer angefragt",
