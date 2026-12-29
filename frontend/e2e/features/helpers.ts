@@ -174,9 +174,12 @@ export async function createKit(page: Page, name: string) {
   return { clamp, saw }
 }
 
-/** The field for a note, by who reads it: visitors of public pages, or the members only. Every page names it the same. */
+/**
+ * The field for a note, by who reads it: visitors of public pages, or the members only. Every page names it the same,
+ * by its label alone: the hint below it is its description.
+ */
 export const noteField = (scope: Page | Locator, kind: 'visitors' | 'internal') =>
-  scope.getByRole('textbox', { name: t(`notes.${kind}`) })
+  scope.getByRole('textbox', { name: t(`notes.${kind}`), exact: true })
 
 /** The text of an offer for visitors. It was the last field until offers got an internal note below it. */
 export const offerNote = (scope: Page | Locator) =>

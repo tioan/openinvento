@@ -28,6 +28,9 @@ test('both notes about lending an entry are written on its page and read in the 
   await card.getByRole('button', { name: t('loans.lendingNotes.edit'), exact: true }).click()
   await noteField(card, 'visitors').fill(forVisitors)
   await noteField(card, 'internal').fill(internal)
+  // Each field says who reads it.
+  await expect(noteField(card, 'visitors')).toHaveAccessibleDescription(t('notes.visitorsHint'))
+  await expect(noteField(card, 'internal')).toHaveAccessibleDescription(t('notes.internalHint'))
   await expectFitsOnPhone(page)
   await card.getByRole('button', { name: t('save'), exact: true }).click()
   await expect(card.getByRole('textbox')).toHaveCount(0)
