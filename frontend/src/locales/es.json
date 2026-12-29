@@ -3360,7 +3360,7 @@
       "greeting": "Hola, {{name}}:"
     },
     "retry": "Reintentar",
-    "loading": "Cargando colecciones…",
+    "loading": "Cargando…",
     "cancel": "Cancelar"
   },
   "sales": {

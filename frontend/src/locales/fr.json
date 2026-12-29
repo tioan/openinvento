@@ -3360,7 +3360,7 @@
       "greeting": "Bonjour {{name}},"
     },
     "retry": "Réessayer",
-    "loading": "Chargement des collections…",
+    "loading": "Chargement…",
     "cancel": "Annuler"
   },
   "sales": {

@@ -3879,7 +3879,7 @@
     "itemCount_other": "{{count}} items",
     "items": "Requested items",
     "link": "Link to your request",
-    "loading": "Loading collections…",
+    "loading": "Loading…",
     "mail": {
       "greeting": "Hello {{name}},",
       "subject": "Your request: {{entry}}"
