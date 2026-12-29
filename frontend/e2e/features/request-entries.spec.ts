@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { day, has, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { expectFitsOnPhone, expectNoSidewaysScrolling, look, openAsVisitor, takeScreenshot } from './helpers.ts'
+import { expectFitsOnPhone, expectNoSidewaysScrolling, look, openAsVisitor, showLoans, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('src/components/ItemPlace.tsx'), 'requests do not say which entry they are for')
 
@@ -99,6 +99,7 @@ test('a request says which of two identical entries it is for', async ({ page, b
   const accepted = open.find((request: { items: unknown[] }) => request.items.length === 2)
   await call(page, 'POST', `${about}requests/${accepted.uuid}/accept/`, {})
   await page.goto('/app/loans')
+  await showLoans(page, 'reservations')
   const reservations = page.locator('div.border-b').filter({ hasText: lamp })
   await expect(reservations).toHaveCount(2)
   await expect(reservations.filter({ hasText: identifiers[0] })).toContainText(hall)

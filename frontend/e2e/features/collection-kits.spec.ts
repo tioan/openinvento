@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { day, has, t } from '../support.ts'
-import { allowRequests, button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, look, openAsVisitor, pickEntry, publish } from './helpers.ts'
+import { allowRequests, button, createCollection, expectFitsOnPhone, expectNoSidewaysScrolling, look, openAsVisitor, pickEntry, publish, showLoans } from './helpers.ts'
 
 test.skip(!has('modules/collections/KitsSection.tsx'), 'no kits in collections')
 
@@ -51,6 +51,7 @@ test('a visitor asks for a kit together with an entry', async ({ page, browser }
 
   // The kit is one reservation with its contents. Leave everything free for the other tests.
   await page.goto('/app/loans')
+  await showLoans(page, 'reservations')
   for (const name of ['Visitor kit', 'Stapler']) {
     const row = page.locator('div.border-b').filter({ hasText: name, has: button(page, 'loans.reservations.cancel') })
     if (name === 'Visitor kit') await expect(row).toContainText('Bicycle pump')

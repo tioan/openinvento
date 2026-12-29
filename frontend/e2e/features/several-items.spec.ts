@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { day, has, hasText, t } from '../support.ts'
-import { button, createChecklist, expectFitsOnPhone, look, pickEntry } from './helpers.ts'
+import { button, createChecklist, expectFitsOnPhone, look, pickEntry, showLoans } from './helpers.ts'
 
 test.skip(!has('modules/loans/ItemLines.tsx'), 'no form for several items')
 
@@ -45,6 +45,7 @@ test('several items are lent out in one step, and the rest without what is not f
   // Leave everything free for the other tests.
   await reservation.getByRole('button', { name: t('loans.reservations.cancel'), exact: true }).click()
   await expect(reservation).toHaveCount(0)
+  await showLoans(page, 'loans')
   if (!hasText('loans.selection.returnSelected')) {
     await button(page, 'loans.markReturned').first().click()
     await expect(button(page, 'loans.markReturned')).toHaveCount(1)
@@ -82,10 +83,13 @@ test('several reservations are lent out or cancelled in one step', async ({ page
   await look(page, 'reservations-selected')
   await button(page, 'loans.selection.lendSelected').click()
   await expect(page.getByRole('button', { name: cancel, exact: true })).toHaveCount(1)
+  await showLoans(page, 'loans')
   await expect(button(page, 'loans.markReturned')).toHaveCount(2)
 
+  await showLoans(page, 'reservations')
   await row('Laptop 14 inch').getByRole('button', { name: cancel, exact: true }).click()
   await expect(page.getByRole('button', { name: cancel, exact: true })).toHaveCount(0)
+  await showLoans(page, 'loans')
   await select('Cordless drill').check()
   await select('Battery pack 18 V').check()
   await button(page, 'loans.selection.returnSelected').click()
