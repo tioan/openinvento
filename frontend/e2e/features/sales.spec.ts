@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, locale, t } from '../support.ts'
-import { button, createArticle, expectFitsOnPhone, pickEntry, showSales } from './helpers.ts'
+import { button, createArticle, expectFitsOnPhone, offerNote, pickEntry, showSales } from './helpers.ts'
 
 test.skip(!has('modules/sales/OfferCard.tsx'), 'no sales module')
 
@@ -18,7 +18,7 @@ test('offer an article, keep two pieces, sell some and undo it', async ({ page }
   if (await field(page, 'sales.currency').count()) await field(page, 'sales.currency').selectOption('EUR')
   await field(page, 'sales.piecesToKeep').fill('2')
   await expect(card).toContainText(t('sales.summary', { forSale: 8, quantity: 10, rest: 2 }))
-  await card.getByRole('textbox').last().fill('Hardly used')
+  await offerNote(card).fill('Hardly used')
   await button(page, 'sales.save').click()
   await expect(button(page, 'sales.save')).toBeDisabled()
   const price = new Intl.NumberFormat(locale.slice(0, 2), { style: 'currency', currency: 'EUR' }).format(4.5)

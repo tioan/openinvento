@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { has, hasText, locale, t } from '../support.ts'
 
 /** The page may not be wider than the screen. Waits a moment, because the layout changes after a resize. */
@@ -174,6 +174,14 @@ export async function createKit(page: Page, name: string) {
   return { clamp, saw }
 }
 
+/** The field for a note, by who reads it: visitors of public pages, or the members only. Every page names it the same. */
+export const noteField = (scope: Page | Locator, kind: 'visitors' | 'internal') =>
+  scope.getByRole('textbox', { name: t(`notes.${kind}`) })
+
+/** The text of an offer for visitors. It was the last field until offers got an internal note below it. */
+export const offerNote = (scope: Page | Locator) =>
+  hasText('notes.visitors') ? noteField(scope, 'visitors') : scope.getByRole('textbox').last()
+
 /** Put a kit up for sale for 40 euros. Returns its entry on the sales page. */
 export async function offerKit(page: Page, name: string) {
   await page.goto('/app/sales?view=kits')
@@ -184,7 +192,7 @@ export async function offerKit(page: Page, name: string) {
   await dialog.locator('input[type=number]').fill('40')
   // Only asked as long as the inventory has no currency.
   if (await dialog.locator('select').count() > 1) await dialog.locator('select').last().selectOption('EUR')
-  await dialog.getByRole('textbox').last().fill('Everything you need')
+  await offerNote(dialog).fill('Everything you need')
   await expectFitsOnPhone(page)
   await dialog.locator('button[type=submit]').click()
   await expect(dialog).toHaveCount(0)
