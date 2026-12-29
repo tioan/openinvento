@@ -3867,7 +3867,10 @@
     "decline": "Ablehnen",
     "declineTitle": "Anfrage von {{name}} ablehnen?",
     "discard": "Verwerfen",
-    "discardConfirm": "Diese Anfrage verwerfen?",
+    "discardQuestion": {
+      "text": "Deine Auswahl und deine Eingaben gehen verloren.",
+      "title": "Anfrage verwerfen?"
+    },
     "done": "Fertig",
     "email": "E-Mail",
     "forget": "Aus der Liste entfernen",

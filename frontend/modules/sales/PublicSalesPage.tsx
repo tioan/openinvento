@@ -12,6 +12,7 @@ import ShowMore from "@/components/filtered-list/ShowMore"
 import { VisitorLanguage } from "@/components/language-select"
 import PoweredBy from "@/components/powered-by"
 import { Button } from "@/components/ui/button"
+import { confirmDiscard } from "@/components/visitor-requests/discard"
 import RememberedRequests from "@/components/visitor-requests/RememberedRequests"
 import SwitchField from "@/components/visitor-requests/SwitchField"
 import { ApiError } from "@/utils/api/base"
@@ -155,6 +156,11 @@ function PublicSalesView({ token }: { token: string }) {
     setFormOpen(false)
   }
 
+  /** "Discard" in the bar. The form asks by itself before it closes. */
+  async function askToDiscard() {
+    if (await confirmDiscard(t, draft)) discard()
+  }
+
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
       {/* Whoever has the link can open the page, but search engines shouldn't list it. */}
@@ -232,7 +238,7 @@ function PublicSalesView({ token }: { token: string }) {
             <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
               <p className="mr-auto text-sm font-medium" role="status">{t("sales.requests.chosen", { count: chosen.length })}</p>
               <Button type="button" onClick={() => setFormOpen(true)}>{t("sales.requests.continue")}</Button>
-              <Button type="button" variant="ghost" onClick={discard}>{t("visitorRequests.discard")}</Button>
+              <Button type="button" variant="ghost" onClick={() => void askToDiscard()}>{t("visitorRequests.discard")}</Button>
             </div>
           )}
           {sales.requests && formOpen && (

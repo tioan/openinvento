@@ -3351,7 +3351,10 @@
     "itemCount_other": "{{count}} éléments",
     "items": "Éléments demandés",
     "discard": "Abandonner",
-    "discardConfirm": "Abandonner cette demande ?",
+    "discardQuestion": {
+      "text": "Votre sélection et ce que vous avez saisi seront perdus.",
+      "title": "Abandonner la demande ?"
+    },
     "removeItem": "Retirer {{name}} de la demande",
     "needsEverything": "J’ai besoin de tout ensemble",
     "needsEverythingHint": "Votre demande est alors acceptée en entier ou pas du tout.",

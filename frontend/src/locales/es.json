@@ -3351,7 +3351,10 @@
     "itemCount_other": "{{count}} elementos",
     "items": "Elementos solicitados",
     "discard": "Descartar",
-    "discardConfirm": "¿Descartar esta solicitud?",
+    "discardQuestion": {
+      "text": "Se pierden tu selección y lo que has escrito.",
+      "title": "¿Descartar la solicitud?"
+    },
     "removeItem": "Quitar {{name}} de la solicitud",
     "needsEverything": "Lo necesito todo junto",
     "needsEverythingHint": "Entonces tu solicitud se acepta entera o no se acepta.",

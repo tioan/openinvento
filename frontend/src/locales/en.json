@@ -3867,7 +3867,10 @@
     "decline": "Decline",
     "declineTitle": "Decline the request from {{name}}?",
     "discard": "Discard",
-    "discardConfirm": "Discard this request?",
+    "discardQuestion": {
+      "text": "Your selection and what you typed are lost.",
+      "title": "Discard request?"
+    },
     "done": "Done",
     "email": "Email",
     "forget": "Remove from the list",
