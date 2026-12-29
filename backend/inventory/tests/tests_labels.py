@@ -23,6 +23,9 @@ from ..labels import (
 from ..models import Inventory, InventoryEntry, Label
 
 TAPE = MEDIA["tze-36-360"]
+# Tape is cut after the content. The other media are labels with a fixed size.
+TAPES = {media_id: media for media_id, media in MEDIA.items() if media.size is None}
+FIXED = {media_id: media for media_id, media in MEDIA.items() if media.size is not None}
 URL = "HTTPS://GO2X.DE/I/URB29/{}"
 
 
@@ -49,7 +52,7 @@ class LabelRenderingTests(SimpleTestCase):
 				with self.subTest(media=media_id, layout=layout):
 					image = render("G65JJKS", layout, media_id).image
 					self.assertEqual(image.mode, "1")
-					self.assertEqual(image.height, media.print_dots)
+					self.assertEqual(image.height, media.size[1] if media.size else media.print_dots)
 
 	def test_png_carries_the_printer_resolution(self):
 		png = labels.label_png(LabelContent(URL.format("G65JJKS"), "G65JJKS"), "large", "tze-36-360")
@@ -69,7 +72,7 @@ class LabelRenderingTests(SimpleTestCase):
 		# 12 mm: H in version 3 at 4 dots; 9 mm: M in version 2 at 4 dots, the narrowest tape for a URL.
 		twelve, nine = MEDIA["tze-12-360"], MEDIA["tze-9-360"]
 		self.assertEqual(labels.module_size_across(29, twelve, labels.NARROW_EDGE_QUIET_ZONE), 4)
-		self.assertLess(labels.module_size_across(29, nine, labels.NARROW_EDGE_QUIET_ZONE), labels.MIN_MODULE_DOTS)
+		self.assertLess(labels.module_size_across(29, nine, labels.NARROW_EDGE_QUIET_ZONE), nine.min_module_dots)
 		self.assertEqual(labels.module_size_across(25, nine, labels.NARROW_EDGE_QUIET_ZONE), 4)
 		self.assertEqual(render("G65JJKS", "narrow", "tze-12-360").error_correction, "H")
 		self.assertEqual(render("G65JJKS", "narrow", "tze-9-360").error_correction, "M")
@@ -174,7 +177,7 @@ class LabelRenderingTests(SimpleTestCase):
 	def test_accents_stay_out_of_the_quiet_zone(self):
 		for identifier in ("\u00c1123456", "\u00c4\u00d6\u00dc1234"):
 			with self.subTest(layout="large", identifier=identifier):
-				matrix, dots, _ = labels.fit_code(URL.format(identifier), lambda count: labels.module_size_across(count, TAPE))
+				matrix, dots, _ = labels.fit_code(URL.format(identifier), TAPE, lambda count: labels.module_size_across(count, TAPE))
 				end = (QUIET_ZONE + len(matrix)) * dots
 				columns = dark_columns(render(identifier, "large").image)
 				self.assertFalse(set(columns) & set(range(end, end + QUIET_ZONE * dots)))
@@ -228,7 +231,7 @@ class LabelRenderingTests(SimpleTestCase):
 		self.assertEqual(short.width, long.width)
 
 	def test_name_makes_the_label_longer(self):
-		for media_id, media in MEDIA.items():
+		for media_id, media in TAPES.items():
 			for layout in media.layouts:
 				with self.subTest(media=media_id, layout=layout):
 					without = render("G65JJKS", layout, media_id).image
@@ -270,6 +273,156 @@ class LabelRenderingTests(SimpleTestCase):
 		contents = [LabelContent("a", "G65JJKS"), LabelContent("b", "G65JJKS"), LabelContent("c", "a/b ü")]
 		archive = zipfile.ZipFile(io.BytesIO(labels.labels_zip(contents, "compact", "tze-36-360")))
 		self.assertEqual(archive.namelist(), ["G65JJKS.png", "G65JJKS-2.png", "a_b_.png"])
+
+
+class FixedSizeLabelTests(SimpleTestCase):
+	"""Labels with a fixed size, like die-cut labels on a roll: everything has to fit on them."""
+
+	def label(self, media, value="G65JJKSX", identifier="G65J-JKSX", name=""):
+		return render_label(LabelContent(value, identifier, name, label_code=True), "beside", media)
+
+	def code(self, media, value):
+		profile = MEDIA[media]
+		return labels.fit_code(value, profile, lambda count: labels.module_size_on_label(count, profile))
+
+	def test_the_smallest_module_is_a_size_and_not_a_number_of_dots(self):
+		# 0.28 mm from the test prints on tape: 4 dots at 360 and at 300 dpi, 3 dots at 203 dpi.
+		self.assertEqual({media.min_module_dots for media in TAPES.values()}, {4})
+		self.assertEqual(MEDIA["dk-62x29-300"].min_module_dots, 4)
+		self.assertEqual(MEDIA["niimbot-50x30-203"].min_module_dots, 3)
+		# Never fewer than three dots, however coarse the head.
+		self.assertEqual(labels.Media("test", 12, 100, 48, 48, ("beside",), length_mm=40, length_dots=160).min_module_dots, 3)
+
+	def test_the_image_is_the_printable_part_with_the_long_side_first(self):
+		self.assertEqual(MEDIA["dk-62x29-300"].size, (696, 271))
+		# Along the feed or across it: the label is read along its long side.
+		self.assertEqual(MEDIA["dk-29x90-300"].size, (991, 306))
+		self.assertIsNone(TAPE.size)
+		for media_id, media in FIXED.items():
+			for name in ("", "Kitchen cables", "M" * 500):
+				with self.subTest(media=media_id, name=name[:8]):
+					image = self.label(media_id, name=name).image
+					self.assertEqual(image.size, media.size)
+					self.assertEqual(image.mode, "1")
+					self.assertEqual(media.layouts, ("beside",))
+
+	def test_the_code_is_in_whole_dots_with_its_quiet_zone(self):
+		url = "HTTPS://INVENTORY.HACKSPACE.EXAMPLE.ORG/I/G65JJKSX"
+		for media_id, media in FIXED.items():
+			for value in ("G65JJKSX", url[:25], url[:41], url):
+				with self.subTest(media=media_id, characters=len(value)):
+					matrix, dots, _ = self.code(media_id, value)
+					# Centred in whole dots: the smaller margin still has the whole quiet zone.
+					self.assertGreaterEqual((media.size[1] - len(matrix) * dots) // 2, QUIET_ZONE * dots)
+			with self.subTest(media=media_id):
+				matrix, dots, level = self.code(media_id, "G65JJKSX")
+				label = self.label(media_id, name="Kitchen cables")
+				self.assertEqual(label.error_correction, level)
+				pixels = label.image.convert("L").load()
+				size = len(matrix) * dots
+				left, top = QUIET_ZONE * dots, (media.size[1] - size) // 2
+				for row, cells in enumerate(matrix):
+					for col, dark in enumerate(cells):
+						# Both corners of each module, so a module that's one dot off fails.
+						for dx, dy in ((0, 0), (dots - 1, dots - 1)):
+							self.assertEqual(pixels[left + col * dots + dx, top + row * dots + dy] == 0, dark, (row, col))
+				# Nothing else within four modules of the code, on any side.
+				self.assertGreaterEqual(top, QUIET_ZONE * dots)
+				columns = dark_columns(label.image)
+				self.assertEqual(min(columns), left)
+				self.assertFalse(set(columns) & set(range(left + size, left + size + QUIET_ZONE * dots)))
+				self.assertEqual(dark_rows(label.image, right=left + size + QUIET_ZONE * dots), [y for y in range(top, top + size) if any(matrix[(y - top) // dots])])
+
+	def test_what_fits_on_each_label(self):
+		# A bare label code, and URLs of 26, 41 and 50 characters: the error correction and the dots of a module.
+		bare, url = "G65JJKSX", "HTTPS://INVENTORY.HACKSPACE.EXAMPLE.ORG/I/G65JJKSX"
+		expected = {
+			"dk-62x29-300": [("H", 9), ("H", 7), ("H", 6), ("H", 6)],
+			"dk-29x90-300": [("H", 10), ("H", 8), ("H", 7), ("H", 7)],
+			"dk-17x54-300": [("H", 5), ("H", 4), ("H", 4), ("H", 4)],
+			"niimbot-50x30-203": [("H", 8), ("H", 6), ("H", 5), ("H", 5)],
+		}
+		self.assertEqual(set(expected), set(FIXED))
+		for media_id, fits in expected.items():
+			for value, fit in zip((bare, url[:26], url[:41], url), fits, strict=True):
+				with self.subTest(media=media_id, characters=len(value)):
+					_, dots, level = self.code(media_id, value)
+					self.assertEqual((level, dots), fit)
+					self.assertEqual(self.label(media_id, value).error_correction, level)
+
+	def test_a_label_too_small_for_the_code_is_refused(self):
+		# 12 mm at 203 dpi, the head of a Niimbot D110: a bare label code fits in version 1 at three dots.
+		small = labels.Media("test", 12, 203, tape_dots=96, print_dots=96, layouts=("beside",), length_mm=40, length_dots=320)
+		self.assertEqual(labels.module_size_on_label(21, small), 3)
+		# Version 2 with its quiet zone is 33 modules: two dots each, less than the medium allows.
+		self.assertEqual(labels.module_size_on_label(25, small), 2)
+		with patch.dict(MEDIA, {"test-12x40-203": small}):
+			self.assertEqual(self.label("test-12x40-203", name="Kitchen cables").error_correction, "H")
+			with self.assertRaisesMessage(LabelError, "The code doesn't fit on this label."):
+				self.label("test-12x40-203", "HTTPS://INV.EXAMPLE.ORG/I/G65JJKSX")
+
+	def test_text_stays_beside_the_code_and_away_from_the_edge(self):
+		for media_id, media in FIXED.items():
+			width, height = media.size
+			edge = media.dots(labels.LABEL_EDGE_MM)
+			for identifier, name in (("G65J-JKSX", ""), ("QQQQ-QQQQ", "\u00c4rger mit Quark-\u00d6l gjpy"), ("G6-5J-JK-SX", "M" * 500), ("G65J-JKSX", "Large box with Christmas decorations and fairy lights")):
+				with self.subTest(media=media_id, identifier=identifier, name=name[:8]):
+					matrix, dots, _ = self.code(media_id, "G65JJKSX")
+					text_left = (2 * QUIET_ZONE + len(matrix)) * dots
+					image = self.label(media_id, identifier=identifier, name=name).image
+					text = image.crop((text_left, 0, width, height))
+					rows, columns = dark_rows(text), dark_columns(text)
+					self.assertTrue(rows)
+					self.assertGreaterEqual(min(rows), edge)
+					self.assertLess(max(rows), height - edge)
+					self.assertLess(text_left + max(columns), width - edge)
+
+	def test_the_name_goes_below_the_identifier_and_leaves_the_code_alone(self):
+		for media_id, media in FIXED.items():
+			with self.subTest(media=media_id):
+				matrix, dots, _ = self.code(media_id, "G65JJKSX")
+				text_left = (2 * QUIET_ZONE + len(matrix)) * dots
+				without, named = self.label(media_id).image, self.label(media_id, name="Toolbox").image
+				box = (0, 0, text_left, media.size[1])
+				self.assertEqual(list(named.crop(box).getdata()), list(without.crop(box).getdata()))
+				self.assertGreater(max(dark_rows(named, left=text_left)), max(dark_rows(without, left=text_left)))
+
+	def test_a_name_shrinks_until_its_words_fit_whole(self):
+		self.assertEqual(labels.two_lines("Cordless drill", 8), (["Cordless", "drill"], True))
+		self.assertEqual(labels.two_lines("Cordless drill", 7), (["Cordles", "s drill"], False))
+		self.assertEqual(labels.two_lines("Large box with Christmas decorations", 10), (["Large box", "with Chri\u2026"], False))
+		self.assertEqual(labels.one_line("Toolbox", 7), (["Toolbox"], True))
+		self.assertEqual(labels.one_line("Toolbox", 5), (["Tool\u2026"], False))
+		# On the label: smaller letters before a broken word, so the first line of the name ends lower
+		# for the short name, which is drawn larger.
+		with patch("inventory.labels.font", wraps=labels.font) as font:
+			self.label("niimbot-50x30-203", name="Box")
+			large = min(call.args[0] for call in font.call_args_list)
+			font.reset_mock()
+			self.label("niimbot-50x30-203", name="Cordless drill")
+			small = min(call.args[0] for call in font.call_args_list)
+		self.assertLess(small, large)
+		self.assertGreaterEqual(small * labels.CAP_HEIGHT, MEDIA["niimbot-50x30-203"].dots(labels.MIN_LABEL_CAP_MM))
+
+	def test_the_identifier_keeps_its_size_when_a_name_fits_below_it(self):
+		def identifier_rows(name):
+			image = self.label("dk-62x29-300", name=name).image
+			matrix, dots, _ = self.code("dk-62x29-300", "G65JJKSX")
+			# The first run of dark rows beside the code is the first line of the identifier.
+			rows = dark_rows(image, left=(2 * QUIET_ZONE + len(matrix)) * dots)
+			return next(index for index, row in enumerate(rows) if rows[index + 1] != row + 1) + 1
+
+		self.assertEqual(identifier_rows("Toolbox"), identifier_rows(""))
+
+	def test_an_identifier_that_is_too_long_is_refused(self):
+		with self.assertRaisesMessage(LabelError, "The code doesn't fit on this label."):
+			render_label(LabelContent("G65JJKSX", "A" * 60), "beside", "niimbot-50x30-203")
+
+	def test_tape_and_labels_have_their_own_layouts(self):
+		with self.assertRaisesMessage(LabelError, "The layout large doesn't fit on this label."):
+			render("G65JJKS", "large", "dk-62x29-300")
+		with self.assertRaisesMessage(LabelError, "The layout beside doesn't fit on this tape."):
+			render("G65JJKS", "beside", "tze-36-360")
 
 
 @override_settings(APP_URL="https://inventory.example", SCAN_BASE_URL="")
@@ -424,5 +577,15 @@ class LabelPrinterViewTests(TestCase):
 		self.assertEqual(response.data["default_media"], "tze-36-360")
 		self.assertEqual(response.data["max_labels"], labels.MAX_LABELS)
 		media = {item["id"]: item for item in response.data["media"]}
-		self.assertEqual(list(media), ["tze-36-360", "tze-24-360", "tze-18-360", "tze-12-360", "tze-9-360"])
-		self.assertEqual(media["tze-12-360"], {"id": "tze-12-360", "system": "tze", "width_mm": 12, "dpi": 360, "layouts": ["narrow"]})
+		self.assertEqual(list(media)[:5], ["tze-36-360", "tze-24-360", "tze-18-360", "tze-12-360", "tze-9-360"])
+		self.assertEqual(media["tze-12-360"], {"id": "tze-12-360", "system": "tze", "width_mm": 12, "length_mm": None, "dpi": 360, "layouts": ["narrow"]})
+		# Labels with a fixed size name their length too.
+		self.assertEqual(media["dk-62x29-300"], {"id": "dk-62x29-300", "system": "dk", "width_mm": 62, "length_mm": 29, "dpi": 300, "layouts": ["beside"]})
+
+	def test_a_label_with_a_fixed_size_is_a_png_of_that_size(self):
+		response = self.labels(media="dk-62x29-300", name=True)
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(Image.open(io.BytesIO(response.content)).size, (696, 271))
+		self.assertEqual(response["X-Label-Error-Correction"], "H")
+		# The layouts of tape don't fit on it.
+		self.assertEqual(self.labels(media="dk-62x29-300", layout="large").status_code, 400)

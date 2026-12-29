@@ -610,9 +610,15 @@
     "inventoryItems": "Inventarelemente",
     "labelCodeHint": "Ein fester Code, der auch nach einer Änderung der Kennung oder einem Umzug des Eintrags funktioniert. Gedruckt als {{grouping}}.",
     "labelDetails": "{{length}} mm lang · Fehlerkorrektur {{level}}",
+    "labelDetailsFixed": "Fehlerkorrektur {{level}}",
     "labelHint": "Das Bild hat die {{dpi}} dpi des Druckers. Drucke es mit 100 % auf {{width}}-mm-Band, zum Beispiel mit der Software des Druckers.",
+    "labelHintFixed": "Das Bild hat die {{dpi}} dpi des Druckers und deckt den bedruckbaren Teil eines Etiketts von {{width}} × {{length}} mm ab. Drucke es mit 100 %, zum Beispiel mit der Software des Druckers.",
     "labelLayout": "Etikett-Layout",
     "labelLayouts": {
+      "beside": {
+        "description": "QR-Code an einem Ende des Etiketts, daneben der Code in zwei Zeilen, darunter der Name",
+        "name": "Code mit Text daneben"
+      },
       "compact": {
         "description": "Kleinerer QR-Code, Code darunter",
         "name": "Kompakt"
@@ -626,8 +632,11 @@
         "name": "Nebeneinander"
       }
     },
-    "labelMedia": "Band",
+    "labelMedia": "Band oder Etikettengröße",
+    "labelMediaFixed": "Etiketten mit fester Größe",
     "labelMediaName": "TZe {{width}} mm ({{dpi}} dpi)",
+    "labelMediaNameFixed": "{{system}} {{width}} × {{length}} mm ({{dpi}} dpi)",
+    "labelMediaTape": "Band",
     "labelPreview": "Vorschau für {{identifier}}",
     "labelPreviewEmpty": "Wähle einen Eintrag aus, um eine Vorschau zu sehen.",
     "labelPreviewSampleCode": "Der Label-Code wird beim ersten Download angelegt, bis dahin zeigt die Vorschau einen Beispielcode.",
@@ -658,6 +667,7 @@
     "print": "Codes drucken",
     "printName": "Namen des Eintrags drucken",
     "printNameHint": "Das Etikett wird für den Namen länger, höchstens zwei Zeilen.",
+    "printNameHintFixed": "Der Name steht unter dem Code. Ein langer Name wird kleiner gedruckt und gekürzt, wenn er dann noch nicht passt.",
     "printNameSheetHint": "Der Name wird über dem Code in der Etikettenschrift gedruckt und mit … gekürzt, wenn er nicht passt. Ein Name mit Zeichen, die die Schrift nicht darstellen kann, wird weggelassen.",
     "scan": "Code scannen",
     "searchPlaceholder": "Elemente suchen",

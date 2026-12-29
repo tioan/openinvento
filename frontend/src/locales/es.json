@@ -595,10 +595,17 @@
       "sheet": "Hoja de etiquetas (PDF)",
       "tape": "Etiqueta para impresoras de etiquetas (PNG)"
     },
-    "labelMedia": "Cinta",
+    "labelMedia": "Cinta o tamaño de etiqueta",
+    "labelMediaFixed": "Etiquetas de tamaño fijo",
     "labelMediaName": "TZe {{width}} mm ({{dpi}} ppp)",
+    "labelMediaNameFixed": "{{system}} {{width}} × {{length}} mm ({{dpi}} ppp)",
+    "labelMediaTape": "Cinta",
     "labelLayout": "Diseño de la etiqueta",
     "labelLayouts": {
+      "beside": {
+        "name": "Código con texto al lado",
+        "description": "Código QR en un extremo de la etiqueta, al lado el código en dos líneas y debajo el nombre"
+      },
       "large": {
         "name": "Código grande",
         "description": "Código QR a todo el ancho de la cinta, código girado al lado"
@@ -613,11 +620,13 @@
       }
     },
     "labelDetails": "{{length}} mm de largo · corrección de errores {{level}}",
+    "labelDetailsFixed": "Corrección de errores {{level}}",
     "labelPreview": "Vista previa de {{identifier}}",
     "labelPreviewEmpty": "Selecciona un elemento para ver una vista previa.",
     "labelPreviewSampleCode": "El código de etiqueta se crea en la primera descarga; hasta entonces la vista previa muestra un código de ejemplo.",
     "printName": "Imprimir el nombre de la entrada",
     "printNameHint": "La etiqueta se alarga para el nombre, como máximo dos líneas.",
+    "printNameHintFixed": "El nombre va debajo del código. Un nombre largo se imprime más pequeño y se acorta si aun así no cabe.",
     "printNameSheetHint": "El nombre se imprime sobre el código con la fuente de la etiqueta y se acorta con … si no cabe. Un nombre con caracteres que la fuente no puede dibujar se omite.",
     "nameWarningTitle": "Algunos nombres no se pueden imprimir",
     "nameWarningBody_one": "La fuente de la etiqueta no puede dibujar todos los caracteres de {{count}} entrada seleccionada. Su nombre se omite en la hoja, el código se imprime igualmente.",
@@ -627,6 +636,7 @@
     "nameWarningContinue": "Continuar",
     "nameWarningCancel": "Cancelar",
     "labelHint": "La imagen tiene los {{dpi}} ppp de la impresora. Imprímela al 100 % en cinta de {{width}} mm, por ejemplo con el software de la impresora.",
+    "labelHintFixed": "La imagen tiene los {{dpi}} ppp de la impresora y cubre la parte imprimible de una etiqueta de {{width}} × {{length}} mm. Imprímela al 100 %, por ejemplo con el software de la impresora.",
     "downloadLabels": "Descargar etiquetas",
     "layoutVertical": "Vertical",
     "layoutHorizontal": "Horizontal"

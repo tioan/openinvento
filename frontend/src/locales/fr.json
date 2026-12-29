@@ -595,10 +595,17 @@
       "sheet": "Planche d’étiquettes (PDF)",
       "tape": "Étiquette pour imprimantes d’étiquettes (PNG)"
     },
-    "labelMedia": "Ruban",
+    "labelMedia": "Ruban ou taille d’étiquette",
+    "labelMediaFixed": "Étiquettes de taille fixe",
     "labelMediaName": "TZe {{width}} mm ({{dpi}} ppp)",
+    "labelMediaNameFixed": "{{system}} {{width}} × {{length}} mm ({{dpi}} ppp)",
+    "labelMediaTape": "Ruban",
     "labelLayout": "Disposition de l’étiquette",
     "labelLayouts": {
+      "beside": {
+        "name": "Code avec texte à côté",
+        "description": "Code QR à une extrémité de l’étiquette, le code à côté sur deux lignes et le nom en dessous"
+      },
       "large": {
         "name": "Grand code",
         "description": "Code QR sur toute la largeur du ruban, code tourné à côté"
@@ -613,11 +620,13 @@
       }
     },
     "labelDetails": "{{length}} mm de long · correction d’erreurs {{level}}",
+    "labelDetailsFixed": "Correction d’erreurs {{level}}",
     "labelPreview": "Aperçu de {{identifier}}",
     "labelPreviewEmpty": "Sélectionnez un élément pour voir un aperçu.",
     "labelPreviewSampleCode": "Le code d’étiquette est créé au premier téléchargement ; d’ici là, l’aperçu montre un code d’exemple.",
     "printName": "Imprimer le nom de l’entrée",
     "printNameHint": "L’étiquette s’allonge pour le nom, sur deux lignes au maximum.",
+    "printNameHintFixed": "Le nom se place sous le code. Un nom long est imprimé plus petit, puis raccourci s’il ne tient toujours pas.",
     "printNameSheetHint": "Le nom est imprimé au-dessus du code avec la police de l’étiquette et abrégé avec… s’il ne tient pas. Un nom contenant des caractères que la police ne peut pas dessiner est omis.",
     "nameWarningTitle": "Certains noms ne peuvent pas être imprimés",
     "nameWarningBody_one": "La police de l’étiquette ne peut pas dessiner tous les caractères de {{count}} entrée sélectionnée. Son nom est omis de la planche, le code est tout de même imprimé.",
@@ -627,6 +636,7 @@
     "nameWarningContinue": "Continuer",
     "nameWarningCancel": "Annuler",
     "labelHint": "L’image a les {{dpi}} ppp de l’imprimante. Imprimez-la à 100 % sur un ruban de {{width}} mm, par exemple avec le logiciel de l’imprimante.",
+    "labelHintFixed": "L’image a les {{dpi}} ppp de l’imprimante et couvre la partie imprimable d’une étiquette de {{width}} × {{length}} mm. Imprimez-la à 100 %, par exemple avec le logiciel de l’imprimante.",
     "downloadLabels": "Télécharger les étiquettes",
     "layoutVertical": "Portrait",
     "layoutHorizontal": "Paysage"
