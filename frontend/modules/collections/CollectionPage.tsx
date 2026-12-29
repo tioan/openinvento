@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useNavigate, useParams } from "react-router"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { EyeIcon, EyeOffIcon, ImageIcon, PencilIcon, SettingsIcon, XIcon } from "lucide-react"
 
+import Choice from "@/components/choice"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { TagSelector } from "@/components/inventory/tag-selector"
 import PublicPageActions from "@/components/public-link/PublicPageActions"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { useAddressChoice } from "@/hooks/use-address-choice"
 import { useCan } from "@/hooks/use-can"
 import BaseScreen from "@/layouts/BaseScreen"
 import { cn } from "@/lib/utils"
@@ -22,9 +24,15 @@ import EntryPicker from "./EntryPicker"
 import KitsSection from "./KitsSection"
 import RequestsSection from "./RequestsSection"
 import RuleSection from "./RuleSection"
-import { descendantsOf, inTreeOrder, pathName } from "./tree"
+import { descendantsOf, inTreeOrder, MAX_LEVELS, pathName } from "./tree"
 import { useCollection } from "./useCollection"
+import { useKitCandidates } from "./useKitCandidates"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
+
+/** The lists of the page, in the order of their buttons. The entries are the start and have no name in the address. */
+const LISTS = ["entries", "kits", "collections"] as const
+type CollectionList = (typeof LISTS)[number]
+const LIST_TITLES: Record<CollectionList, string> = { entries: "collections.entries", kits: "collections.kits.title", collections: "collections.below.title" }
 
 const selectClass = "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
 
@@ -46,6 +54,7 @@ function CollectionView({ uuid }: { uuid: string }) {
   const [ruleTags, setRuleTags] = useState<string[]>([])
   // All collections of the inventory, for the ones below this one and to choose the one above.
   const [collections, setCollections] = useState<Collection[]>([])
+  const [collectionsKnown, setCollectionsKnown] = useState(false)
   const [collectionsError, setCollectionsError] = useState<unknown>(null)
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [picked, setPicked] = useState<Candidate | null>(null)
@@ -70,6 +79,8 @@ function CollectionView({ uuid }: { uuid: string }) {
   const isOwner = collection?.permissions.is_owner ?? false
   const inventory = collection?.inventory
   const canPublish = useCan("publish", inventory)
+  const kitsToAdd = useKitCandidates(uuid, canEdit)
+  const [address] = useSearchParams()
 
   useEffect(() => {
     if (!inventory || !canEdit) return
@@ -96,9 +107,22 @@ function CollectionView({ uuid }: { uuid: string }) {
       if (!active) return
       setCollections(loaded)
       setCollectionsError(null)
-    }).catch((err: unknown) => { if (active) setCollectionsError(err) })
+    }).catch((err: unknown) => { if (active) setCollectionsError(err) }).finally(() => { if (active) setCollectionsKnown(true) })
     return () => { active = false }
   }, [inventory, collection])
+
+  const collectionsBelow = collections.filter((child) => child.parent === uuid)
+  const canCreateBelow = canEdit && collection !== null && collection.path.length + 1 < MAX_LEVELS
+  const rows: Record<CollectionList, number> = { entries: collection?.entries.length ?? 0, kits: collection?.kits.length ?? 0, collections: collectionsBelow.length }
+  // Kits only with kits in the collection or kits that can be added, collections only with some in it or the right to add one.
+  const offered: Record<CollectionList, boolean> = {
+    entries: true, kits: rows.kits > 0 || kitsToAdd.candidates.length > 0, collections: rows.collections > 0 || canCreateBelow,
+  }
+  // The kits to add and the other collections come in after the collection. Until then the list the address names
+  // stays, so the way back from a collection below doesn't show the entries for a moment.
+  const awaited: Record<CollectionList, boolean> = { entries: false, kits: !kitsToAdd.known, collections: !collectionsKnown }
+  const lists = LISTS.filter((name) => offered[name] || (awaited[name] && address.get("view") === name))
+  const [list, openList] = useAddressChoice("view", lists, "entries")
 
   if (!collection) return <CollectionNotLoaded notFound={notFound} loadError={loadError} onRetry={retry} />
 
@@ -275,31 +299,40 @@ function CollectionView({ uuid }: { uuid: string }) {
         {/* Before the lists, as on the sales page: a request waits for an answer. */}
         {current.permissions.can_decide && <RequestsSection collection={current} onDecided={refresh} />}
 
-        {!editing && <RuleSection collection={current} />}
-
         {collectionsError !== null && <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{collectionErrorMessage(collectionsError, t, "collections.errors.load")}</p>}
-        <CollectionsBelow collection={current} collections={collections} busy={busy} onTakeOut={(child) => void takeOut(child)} onCreate={(childName) => void createBelow(childName)} />
 
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">{t("collections.entries")}</h2>
-          {canEdit && candidatesError !== null && (
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{collectionErrorMessage(candidatesError, t, "collections.errors.candidates")}</p>
-              <Button type="button" variant="outline" onClick={() => { setCandidatesError(null); setCandidatesAttempt((count) => count + 1) }}>{t("collections.retry")}</Button>
-            </div>
-          )}
-          {canEdit && candidatesError === null && (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="min-w-64 flex-1"><EntryPicker candidates={freeCandidates} value={picked} onValueChange={setPicked} disabled={busy} /></div>
-              <Button type="button" disabled={busy || !picked} onClick={() => void addPicked()}>{t("collections.addEntry")}</Button>
-            </div>
-          )}
-          {canEdit && current.is_public && <p className="text-sm text-muted-foreground">{t("collections.public.addHint")}</p>}
-          {/* The actions work with the places, tags and fields of the open inventory. */}
-          {current.inventory === selectedInventory ? <div><EntrySelection entries={current.entries} lead={canEdit ? "collections:remove" : undefined} deleteLast>{entryList}</EntrySelection></div> : entryList}
-        </section>
+        <div className="flex flex-col gap-4">
+          <Choice label={t("collections.lists.label")} options={lists} value={list} textOf={(name) => t(LIST_TITLES[name])} countOf={(name) => rows[name]} onChange={openList} />
 
-        <KitsSection collection={current} busy={busy} run={run} />
+          {list === "entries" && (
+            <section className="flex flex-col gap-3" aria-labelledby="collection-entries">
+              <h2 id="collection-entries" className="sr-only">{t("collections.entries")}</h2>
+              {/* Where entries come from without being added. The form shows the rule itself. */}
+              {!editing && <RuleSection collection={current} />}
+              {canEdit && candidatesError !== null && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{collectionErrorMessage(candidatesError, t, "collections.errors.candidates")}</p>
+                  <Button type="button" variant="outline" onClick={() => { setCandidatesError(null); setCandidatesAttempt((count) => count + 1) }}>{t("collections.retry")}</Button>
+                </div>
+              )}
+              {canEdit && candidatesError === null && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="min-w-64 flex-1"><EntryPicker candidates={freeCandidates} value={picked} onValueChange={setPicked} disabled={busy} /></div>
+                  <Button type="button" disabled={busy || !picked} onClick={() => void addPicked()}>{t("collections.addEntry")}</Button>
+                </div>
+              )}
+              {canEdit && current.is_public && <p className="text-sm text-muted-foreground">{t("collections.public.addHint")}</p>}
+              {/* The actions work with the places, tags and fields of the open inventory. */}
+              {current.inventory === selectedInventory ? <div><EntrySelection entries={current.entries} lead={canEdit ? "collections:remove" : undefined} deleteLast>{entryList}</EntrySelection></div> : entryList}
+            </section>
+          )}
+
+          {list === "kits" && <KitsSection collection={current} candidates={kitsToAdd.candidates} busy={busy} run={run} />}
+
+          {list === "collections" && (
+            <CollectionsBelow collection={current} collections={collections} below={collectionsBelow} canCreate={canCreateBelow} busy={busy} onTakeOut={(child) => void takeOut(child)} onCreate={(childName) => void createBelow(childName)} />
+          )}
+        </div>
       </div>
     </BaseScreen>
   )

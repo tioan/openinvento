@@ -3255,6 +3255,9 @@
       "contents": "Contient : {{items}}",
       "publicHint": "Les visiteurs voient le nom du kit, ainsi que le nom et la quantité des éléments qu’il contient, même de ceux qui ne sont pas dans cette collection."
     },
+    "lists": {
+      "label": "Listes de la collection"
+    },
     "offers": {
       "show": "Afficher ce qui est à vendre",
       "showHint": "Les visiteurs voient aussi le prix des entrées à vendre, tant que la page de vente est publique. Si elle accepte les demandes, ils peuvent indiquer qu’un article les intéresse. Cela ouvre la page de vente : ils obtiennent donc aussi son lien.",
