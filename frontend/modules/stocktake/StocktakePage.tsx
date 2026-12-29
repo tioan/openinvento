@@ -137,7 +137,7 @@ function StocktakeView({ uuid }: { uuid: string }) {
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={() => void run([], () => stocktakeApi.download(uuid))}><DownloadIcon />{t("stocktake.download")}</Button>
           {canEdit && <Button type="button" variant="outline" onClick={() => setName(stocktake.name)}><PencilIcon />{t("stocktake.rename")}</Button>}
-          {isAdmin && <Button type="button" variant="outline" onClick={() => void remove()}><Trash2Icon />{t("stocktake.delete")}</Button>}
+          {isAdmin && <Button type="button" variant="destructive" onClick={() => void remove()}><Trash2Icon />{t("stocktake.delete")}</Button>}
         </div>
       ) : undefined}
     >

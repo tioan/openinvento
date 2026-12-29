@@ -162,7 +162,7 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
           <ViewCount numbers={loaded.views.page} period="year" />
           <p className="text-muted-foreground">{t("sales.views.hint")}</p>
           {isOwner && canPublish && hasViews && (
-            <Button type="button" variant="outline" className="mt-1" disabled={busy} onClick={() => { if (window.confirm(t("sales.views.deleteConfirm"))) run(() => salesApi.deleteViews(inventory)) }}>{t("sales.views.delete")}</Button>
+            <Button type="button" variant="destructive" className="mt-1" disabled={busy} onClick={() => { if (window.confirm(t("sales.views.deleteConfirm"))) run(() => salesApi.deleteViews(inventory)) }}>{t("sales.views.delete")}</Button>
           )}
         </div>
       )}
