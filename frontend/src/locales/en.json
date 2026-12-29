@@ -668,7 +668,8 @@
       "too_many_requests": "Too many requests from your connection. Try again in an hour.",
       "transfer": "The collection could not be passed on.",
       "withdraw": "The request could not be withdrawn.",
-      "collection_entries_by_rule": "These entries are in the collection because of their tags. Remove the tag from them instead. Nothing was changed."
+      "collection_entries_by_rule": "These entries are in the collection because of their tags. Remove the tag from them instead. Nothing was changed.",
+      "note": "The note could not be saved."
     },
     "filters": {
       "hint": "Everyone with the link sees the names you choose here, and which entries have them. If you rename one later, the new name is public. New areas, categories and tags stay private until you choose them.",
@@ -893,6 +894,15 @@
       "description_other": "{{count}} entries. They stay in the inventory.",
       "submit": "Remove",
       "failed": "The entries could not be removed."
+    },
+    "notes": {
+      "description": "What visitors of this collection read about borrowing it.",
+      "general": "General note",
+      "noGeneral": "There is no general note.",
+      "none": "No note for visitors in this collection",
+      "own": "Own text for this collection",
+      "ownHint": "Visitors of this collection read it instead of the general note. Without a text they read no note.",
+      "titleFor": "Note for visitors: {{name}}"
     }
   },
   "deleteInUse": {
@@ -1321,7 +1331,8 @@
       "ask": "Error during sending the request.",
       "decide": "Error during answering the request.",
       "loadRequests": "Error during loading the requests.",
-      "removeRequest": "Error during removing the request."
+      "removeRequest": "Error during removing the request.",
+      "notesSave": "Error during saving the notes."
     },
     "feed": {
       "active": "Your link has been active since {{date}}. It was only shown when you created it.",
@@ -1532,6 +1543,12 @@
         "rest": "You can ask for the rest without them: {{items}}.",
         "submit": "Ask for the rest"
       }
+    },
+    "lendingNotes": {
+      "edit": "Edit notes",
+      "empty": "No notes about lending it yet.",
+      "internalPlaceholder": "Where the key is, what to check before handing it out…",
+      "visitorsPlaceholder": "Deposit, pick-up, what to bring…"
     }
   },
   "manageCodes": {
@@ -2680,7 +2697,6 @@
     "noOffers": "Nothing is for sale. Switch on “For sale” on the page of an article.",
     "noSales": "Nothing was sold yet.",
     "notSavedYet": "The article is for sale once you save the offer.",
-    "note": "Text for buyers (optional)",
     "notePlaceholder": "Condition, what comes with it…",
     "nothingLeft": "Nothing for sale at the moment",
     "ofForSale_one": "{{count}} piece for sale",
@@ -2927,7 +2943,8 @@
       "menuDescription": "Public sales page and currency",
       "nothing": "There is nothing here that you can change."
     },
-    "toSettings": "Settings"
+    "toSettings": "Settings",
+    "internalNotePlaceholder": "Lowest price, where it is stored…"
   },
   "save": "Save",
   "saving": "Saving",
@@ -4365,5 +4382,13 @@
       "notPrintable": "The code doesn't fit on this label. Choose a larger one.",
       "gone": "These labels don't exist any more."
     }
+  },
+  "notes": {
+    "internal": "Internal note",
+    "internalHint": "Only members of the inventory see it.",
+    "note": "Note",
+    "visitors": "Note for visitors",
+    "visitorsHint": "Everyone with the link to a public page sees it.",
+    "visitorsLocked": "Your role doesn't allow changing what visitors see."
   }
 }

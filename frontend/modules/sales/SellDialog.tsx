@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
+import { NoteText } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -22,12 +23,14 @@ type Props = {
   currency: string
   // Shown where it isn't clear what it is about.
   name?: string
+  // What the members wrote down about the offer.
+  internalNote?: string
   onSold: () => void
   onClose: () => void
 }
 
 /** Records that pieces or kits were sold, at the asking price or another one. */
-export default function SellDialog({ target, offer, group = "sales", hold, kits = [], currency, name, onSold, onClose }: Props) {
+export default function SellDialog({ target, offer, group = "sales", hold, kits = [], currency, name, internalNote = "", onSold, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const [quantity, setQuantity] = useState(String(hold?.quantity ?? 1))
   const [price, setPrice] = useState(offer.price ?? "")
@@ -92,6 +95,7 @@ export default function SellDialog({ target, offer, group = "sales", hold, kits 
             {Number(quantity) > 1 && total > 0 && <> · {t("sales.total", { total: formatMoney(total, currency, i18n.language) })}</>}
           </p>
           {hold?.note && <p className="break-words">{hold.note}</p>}
+          <NoteText kind="internal" text={internalNote} />
           {!hold && offer.sellable_pieces < offer.unheld_pieces && <p>{t(`${group}.lentOut`, { count: offer.sellable_pieces })}</p>}
           {kits.length > 0 && <p className="break-words">{t("sales.kits.sellAloneHint", { names: kits.map((kit) => kit.name).join(", ") })}</p>}
           {questions.map(({ article, count, choice }) => (

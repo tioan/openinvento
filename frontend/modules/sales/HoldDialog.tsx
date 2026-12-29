@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
+import { NoteText } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -12,13 +13,15 @@ type Props = {
   group?: TextGroup
   // Shown where it isn't clear what it is about.
   name?: string
+  // What the members wrote down about the offer.
+  internalNote?: string
   hold: (data: NewHold) => Promise<unknown>
   onHeld: () => void
   onClose: () => void
 }
 
 /** Keeps pieces or kits for a buyer, so nobody else gets them. */
-export default function HoldDialog({ offer, group = "sales", name, hold, onHeld, onClose }: Props) {
+export default function HoldDialog({ offer, group = "sales", name, internalNote = "", hold, onHeld, onClose }: Props) {
   const { t } = useTranslation()
   const [quantity, setQuantity] = useState("1")
   const [note, setNote] = useState("")
@@ -46,6 +49,7 @@ export default function HoldDialog({ offer, group = "sales", name, hold, onHeld,
             <DialogTitle>{name ? t(`${group}.holdTitle`, { name }) : t(`${group}.hold`)}</DialogTitle>
             <DialogDescription>{t(`${group}.holdHint`)}</DialogDescription>
           </DialogHeader>
+          <NoteText kind="internal" text={internalNote} />
           <label className="grid gap-1.5">
             {t(`${group}.stock`)}
             <Input type="number" min={1} max={offer.unheld_pieces} step={1} required value={quantity} disabled={saving} onChange={(event) => setQuantity(event.target.value)} />

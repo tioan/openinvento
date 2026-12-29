@@ -2,10 +2,10 @@ import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "rea
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
+import { NoteField, NoteText } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
-import { Textarea } from "@/components/ui/textarea"
 import { useCan } from "@/hooks/use-can"
 import type { SlotProps } from "@/slots/slot-manager"
 import { announceArticleQuantity, subscribeToArticleQuantity } from "@/utils/article-quantity"
@@ -19,12 +19,13 @@ import { paidLabel, priceLabel, toPriceDraft, toPriceInput, type PriceDraft } fr
 import SellDialog from "./SellDialog"
 import { selectClass } from "./styles"
 
-type Draft = PriceDraft & { note: string; stockMode: StockMode; stockNumber: string; onlyInKits: boolean }
+type Draft = PriceDraft & { note: string; internalNote: string; stockMode: StockMode; stockNumber: string; onlyInKits: boolean }
 
 function toDraft({ offer, currency }: EntrySales): Draft {
   return {
     ...toPriceDraft(offer, currency),
     note: offer?.note ?? "",
+    internalNote: offer?.internal_note ?? "",
     stockMode: offer?.stock_mode ?? "keep",
     stockNumber: String(offer?.stock_number ?? 0),
     onlyInKits: offer?.only_in_kits ?? false,
@@ -127,6 +128,7 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
       show(await salesApi.offer(entryUuid, {
         ...toPriceInput(draft),
         note: draft.note.trim(),
+        internal_note: draft.internalNote.trim(),
         stock_mode: draft.stockMode,
         stock_number: Number(draft.stockNumber),
         only_in_kits: draft.onlyInKits,
@@ -196,7 +198,8 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
         <div className="grid gap-1">
           <p>{t("sales.offeredFor", { price: priceLabel(offer, current.currency, t, i18n.language) })}</p>
           <p>{t("sales.summary", { forSale: offer.pieces_for_sale, quantity: current.quantity, rest: Math.max(current.quantity - offer.pieces_for_sale, 0) })}</p>
-          {offer.note && <p className="whitespace-pre-line break-words text-muted-foreground">{offer.note}</p>}
+          <NoteText kind="visitors" text={offer.note} />
+          <NoteText kind="internal" text={offer.internal_note} />
         </div>
       )}
       {draft && current.can_offer && (
@@ -234,10 +237,8 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
               <p className="text-muted-foreground">{t(draft.stockMode === "keep" ? "sales.modeKeepHint" : "sales.modeFixedHint")}</p>
             </div>
           )}
-          <label className="grid gap-1.5 font-medium">
-            {t("sales.note")}
-            <Textarea maxLength={1000} value={draft.note} disabled={busy} placeholder={t("sales.notePlaceholder")} onChange={(event) => change({ note: event.target.value })} />
-          </label>
+          <NoteField kind="visitors" className="font-medium" value={draft.note} disabled={busy} placeholder={t("sales.notePlaceholder")} onChange={(note) => change({ note })} />
+          <NoteField kind="internal" className="font-medium" value={draft.internalNote} disabled={busy} placeholder={t("sales.internalNotePlaceholder")} onChange={(internalNote) => change({ internalNote })} />
           <p>
             {t("sales.summary", { forSale, quantity: current.quantity, rest: Math.max(current.quantity - forSale, 0) })}
             {forSale === 0 && <span className="block text-muted-foreground">{t("sales.paused")}</span>}
@@ -269,11 +270,11 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
       {selling && offer && (
         <SellDialog
           target={selling === true ? `entries/${entryUuid}` : `holds/${selling.id}`}
-          offer={offer} hold={selling === true ? undefined : selling} kits={kits} currency={current.currency}
+          offer={offer} hold={selling === true ? undefined : selling} kits={kits} currency={current.currency} internalNote={offer.internal_note}
           onSold={handleChanged} onClose={() => setSelling(false)}
         />
       )}
-      {holding && offer && <HoldDialog offer={offer} hold={(data) => salesApi.hold(entryUuid, data)} onHeld={handleChanged} onClose={() => setHolding(false)} />}
+      {holding && offer && <HoldDialog offer={offer} internalNote={offer.internal_note} hold={(data) => salesApi.hold(entryUuid, data)} onHeld={handleChanged} onClose={() => setHolding(false)} />}
     </section>
   )
 }

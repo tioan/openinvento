@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "react-router"
 import { PackageOpenIcon } from "lucide-react"
 
+import { NoteText } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 
 import { salesApi, type Hold, type ListedKit, type ViewTotals } from "./api"
@@ -93,6 +94,7 @@ export default function KitOffers({ inventory, kits, views, currency, busy, canO
                 {kit.has_box && <p>{t("sales.kits.boxHint")}</p>}
                 {kit.short.length > 0 && !kit.has_box && <p>{t("sales.kits.short", { items: kit.short.join(", ") })}</p>}
                 {kit.offer.sellable_pieces < kit.offer.unheld_pieces && <p className="text-muted-foreground">{t("sales.kits.lentOut", { count: kit.offer.sellable_pieces })}</p>}
+                <NoteText kind="internal" text={kit.offer.internal_note} />
                 {views && <ViewCount numbers={views[kit.id]} />}
               </div>
               {canOffer && <div className="flex flex-wrap gap-2">
@@ -125,12 +127,12 @@ export default function KitOffers({ inventory, kits, views, currency, busy, canO
       {selling && (
         <SellDialog
           target={selling.hold ? `holds/${selling.hold.id}` : `kits/${selling.kit.id}`}
-          group="sales.kits" offer={selling.kit.offer} hold={selling.hold} currency={currency} name={selling.kit.name}
+          group="sales.kits" offer={selling.kit.offer} hold={selling.hold} currency={currency} name={selling.kit.name} internalNote={selling.kit.offer.internal_note}
           onSold={done} onClose={() => setSelling(null)}
         />
       )}
       {holding && (
-        <HoldDialog group="sales.kits" offer={holding.offer} name={holding.name} hold={(data) => salesApi.holdKit(holding.id, data)} onHeld={done} onClose={() => setHolding(null)} />
+        <HoldDialog group="sales.kits" offer={holding.offer} name={holding.name} internalNote={holding.offer.internal_note} hold={(data) => salesApi.holdKit(holding.id, data)} onHeld={done} onClose={() => setHolding(null)} />
       )}
     </section>
   )

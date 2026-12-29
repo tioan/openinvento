@@ -14,7 +14,10 @@ export type PriceInput = {
 }
 
 export type OfferInput = PriceInput & {
+  // For the visitors of the public page.
   note: string
+  // For the members of the inventory only.
+  internal_note: string
   stock_mode: StockMode
   // The pieces to keep, or the pieces for sale with the mode "fixed".
   stock_number: number
@@ -22,7 +25,7 @@ export type OfferInput = PriceInput & {
   only_in_kits: boolean
 }
 
-export type KitOfferInput = PriceInput & { note: string }
+export type KitOfferInput = PriceInput & Pick<OfferInput, "note" | "internal_note">
 
 /** Pieces or kits that are kept for a buyer until they are sold or released. is_requested: accepted in a PurchaseRequest. */
 export type Hold = { id: number; quantity: number; note: string; held_by: string; is_requested: boolean; created_at: string }

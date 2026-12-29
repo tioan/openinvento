@@ -698,7 +698,8 @@
       "ask": "Error al enviar la solicitud.",
       "decide": "Error al responder a la solicitud.",
       "loadRequests": "Error al cargar las solicitudes.",
-      "removeRequest": "Error al quitar la solicitud."
+      "removeRequest": "Error al quitar la solicitud.",
+      "notesSave": "Error al guardar las notas."
     },
     "history": "Tus préstamos",
     "item": "Elemento",
@@ -1017,6 +1018,12 @@
         "rest": "Puedes pedir el resto sin ellos: {{items}}.",
         "submit": "Pedir el resto"
       }
+    },
+    "lendingNotes": {
+      "edit": "Editar notas",
+      "empty": "Aún no hay notas sobre su préstamo.",
+      "internalPlaceholder": "Dónde está la llave, qué comprobar antes de entregarlo…",
+      "visitorsPlaceholder": "Fianza, recogida, qué hay que traer…"
     }
   },
   "moduleFailed": "El módulo «{{name}}» tiene un problema y no puede mostrar esto.",
@@ -3246,7 +3253,8 @@
       "addKit": "No se pudo añadir el kit.",
       "collection_kit_not_found": "Uno de los kits ya no existe, está vacío o pertenece a otro inventario.",
       "filters": "No se pudieron guardar los filtros.",
-      "collection_entries_by_rule": "Estas entradas están en la colección por sus etiquetas. Quita la etiqueta de ellas. No se ha cambiado nada."
+      "collection_entries_by_rule": "Estas entradas están en la colección por sus etiquetas. Quita la etiqueta de ellas. No se ha cambiado nada.",
+      "note": "No se pudo guardar la nota."
     },
     "kits": {
       "title": "Kits",
@@ -3283,6 +3291,15 @@
       "description_other": "{{count}} entradas. Se quedan en el inventario.",
       "submit": "Quitar",
       "failed": "No se han podido quitar las entradas."
+    },
+    "notes": {
+      "description": "Lo que leen los visitantes de esta colección sobre su préstamo.",
+      "general": "Nota general",
+      "noGeneral": "No hay nota general.",
+      "none": "Sin nota para visitantes en esta colección",
+      "own": "Texto propio para esta colección",
+      "ownHint": "Los visitantes de esta colección lo leen en lugar de la nota general. Sin texto no leen ninguna nota.",
+      "titleFor": "Nota para visitantes: {{name}}"
     }
   },
   "publicLink": {
@@ -3389,7 +3406,6 @@
     "piecesForSale": "Unidades en venta",
     "summary": "{{forSale}} de {{quantity}} en venta, {{rest}} se quedan.",
     "paused": "No hay nada en venta hasta que haya más unidades en existencias.",
-    "note": "Texto para compradores (opcional)",
     "notePlaceholder": "Estado, qué incluye…",
     "save": "Guardar oferta",
     "saving": "Guardando…",
@@ -3749,7 +3765,8 @@
       "menuDescription": "Página de ventas pública y moneda",
       "nothing": "Aquí no puedes cambiar nada."
     },
-    "toSettings": "Ajustes"
+    "toSettings": "Ajustes",
+    "internalNotePlaceholder": "Precio mínimo, dónde está guardado…"
   },
   "articleCreate": {
     "save": "Guardar artículo"
@@ -4365,5 +4382,13 @@
       "notPrintable": "El código no cabe en esta etiqueta. Elige una más grande.",
       "gone": "Estas etiquetas ya no existen."
     }
+  },
+  "notes": {
+    "internal": "Nota interna",
+    "internalHint": "Solo la ven los miembros del inventario.",
+    "note": "Nota",
+    "visitors": "Nota para visitantes",
+    "visitorsHint": "La ve cualquiera que tenga el enlace a una página pública.",
+    "visitorsLocked": "Tu rol no permite cambiar lo que ven los visitantes."
   }
 }

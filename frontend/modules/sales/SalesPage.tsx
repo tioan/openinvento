@@ -6,6 +6,7 @@ import { ImageIcon, SettingsIcon } from "lucide-react"
 import CardPhoto from "@/components/card-photo"
 import Choice from "@/components/choice"
 import FilterFields from "@/components/filtered-list/FilterFields"
+import { NoteText } from "@/components/notes"
 import { filterOptions, filterTexts, matchesFilters, readFilters, writeFilters, type Filters } from "@/components/filtered-list/filters"
 import { matches, SEARCH_FROM, STEP } from "@/components/filtered-list/search"
 import SearchField from "@/components/filtered-list/SearchField"
@@ -17,7 +18,7 @@ import BaseScreen from "@/layouts/BaseScreen"
 import { cn } from "@/lib/utils"
 import { getSmallPhotoUrl } from "@/utils/api/base"
 
-import { publicSalesUrl, salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type PurchaseRequest, type Sale, type SalesSettings, type ViewTotals } from "./api"
+import { publicSalesUrl, salesApi, salesErrorMessage, type Hold, type ListedKit, type ListedOffer, type PurchaseRequest, type PurchaseRequestItem, type Sale, type SalesSettings, type ViewTotals } from "./api"
 import CostOfSale from "./CostOfSale"
 import HoldDialog from "./HoldDialog"
 import HoldList from "./HoldList"
@@ -116,7 +117,7 @@ function InventorySales({ inventory }: { inventory: string }) {
   const all = loaded.offers.map((offer) => [offer])
   const filters = readFilters(searchParams, all)
   const searched = loaded.offers.filter((offer) =>
-    matches(search, [offer.entry_name, offer.note, ...offer.kits.map((kit) => kit.name), ...filterTexts([offer])]))
+    matches(search, [offer.entry_name, offer.note, offer.internal_note, ...offer.kits.map((kit) => kit.name), ...filterTexts([offer])]))
   const options = filterOptions(searched.map((offer) => [offer]), all, filters)
   const offers = searched.filter((offer) => matchesFilters([offer], filters))
   const viewsOf = (offer: ListedOffer) => loaded.views.offers[offer.entry]?.month.views ?? 0
@@ -126,6 +127,9 @@ function InventorySales({ inventory }: { inventory: string }) {
     setShownOffers(STEP)
   }
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" })
+  // Requests only name what is asked for; the note is kept at the offer.
+  const internalNoteOf = ({ entry, kit_id }: PurchaseRequestItem) =>
+    (kit_id === null ? loaded.offers.find((offer) => offer.entry === entry) : loaded.kits.find((kit) => kit.id === kit_id)?.offer)?.internal_note ?? ""
 
   const link = settings.is_public && settings.public_token ? publicSalesUrl(settings.public_token) : null
   const hasSettings = permissions.can_manage || hasPublicSection(settings, canPublish)
@@ -144,7 +148,7 @@ function InventorySales({ inventory }: { inventory: string }) {
         {canEdit && !canOffer && <p className="rounded-lg border p-3">{settings.owner ? t("sales.cantOfferOwner", { name: settings.owner.name }) : t("sales.cantOffer")}</p>}
 
         {permissions.can_decide && (settings.requests_enabled || loaded.requests.length > 0) && (
-          <PurchaseRequests inventory={inventory} requests={loaded.requests} currency={currency} busy={busy} run={(action, fallbackKey) => void run(action, fallbackKey)} />
+          <PurchaseRequests inventory={inventory} requests={loaded.requests} currency={currency} busy={busy} internalNoteOf={internalNoteOf} run={(action, fallbackKey) => void run(action, fallbackKey)} />
         )}
 
         <div className="grid gap-4">
@@ -186,6 +190,7 @@ function InventorySales({ inventory }: { inventory: string }) {
                           {offer.sellable_pieces < offer.unheld_pieces && <p className="text-muted-foreground">{t("sales.lentOut", { count: offer.sellable_pieces })}</p>}
                           {offer.only_in_kits && <p>{t("sales.kits.onlyInKits")}</p>}
                           {offer.kits.length > 0 && <p className="break-words text-muted-foreground">{t("sales.kits.partOf")} {offer.kits.map((kit) => kit.name).join(", ")}</p>}
+                          <NoteText kind="internal" text={offer.internal_note} />
                           {settings.count_views && (offer.image || loaded.views.offers[offer.entry]) && <ViewCount numbers={loaded.views.offers[offer.entry]} />}
                         </div>
                         {canOffer && <Button type="button" variant="outline" disabled={busy || offer.only_in_kits || offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: offer.entry_name })} onClick={() => setSelling({ offer })}>{t("sales.sell")}</Button>}
@@ -238,12 +243,12 @@ function InventorySales({ inventory }: { inventory: string }) {
         {selling && (
           <SellDialog
             target={selling.hold ? `holds/${selling.hold.id}` : `entries/${selling.offer.entry}`}
-            offer={selling.offer} hold={selling.hold} kits={selling.offer.kits} currency={currency} name={selling.offer.entry_name}
+            offer={selling.offer} hold={selling.hold} kits={selling.offer.kits} currency={currency} name={selling.offer.entry_name} internalNote={selling.offer.internal_note}
             onSold={reload} onClose={() => setSelling(null)}
           />
         )}
         {holding && (
-          <HoldDialog offer={holding} name={holding.entry_name} hold={(data) => salesApi.hold(holding.entry, data)} onHeld={reload} onClose={() => setHolding(null)} />
+          <HoldDialog offer={holding} name={holding.entry_name} internalNote={holding.internal_note} hold={(data) => salesApi.hold(holding.entry, data)} onHeld={reload} onClose={() => setHolding(null)} />
         )}
       </div>
     </SalesScreen>

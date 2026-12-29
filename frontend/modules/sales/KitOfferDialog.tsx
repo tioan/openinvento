@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
+import { NoteField } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Textarea } from "@/components/ui/textarea"
 
 import { salesApi, salesErrorMessage, type ListedKit } from "./api"
 import PriceFields from "./PriceFields"
@@ -16,6 +16,7 @@ export default function KitOfferDialog({ kit, inventory, currency, onSaved, onCl
   const { t } = useTranslation()
   const [draft, setDraft] = useState(() => toPriceDraft(kit.offer, currency))
   const [note, setNote] = useState(kit.offer?.note ?? "")
+  const [internalNote, setInternalNote] = useState(kit.offer?.internal_note ?? "")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
@@ -25,7 +26,7 @@ export default function KitOfferDialog({ kit, inventory, currency, onSaved, onCl
     setError("")
     try {
       if (draft.kind === "price" && draft.currency !== currency) await salesApi.changeSettings(inventory, { currency: draft.currency })
-      await salesApi.offerKit(kit.id, { ...toPriceInput(draft), note: note.trim() })
+      await salesApi.offerKit(kit.id, { ...toPriceInput(draft), note: note.trim(), internal_note: internalNote.trim() })
       onSaved()
     } catch (err) {
       setError(salesErrorMessage(err, t, "sales.errors.save", "sales.kits"))
@@ -35,17 +36,15 @@ export default function KitOfferDialog({ kit, inventory, currency, onSaved, onCl
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose() }}>
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <form className="grid gap-4" onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>{t(kit.offer && !kit.offer.ended_at ? "sales.kits.editTitle" : "sales.kits.offerTitle", { name: kit.name })}</DialogTitle>
             <DialogDescription>{t("sales.kits.contents", { items: kitContents(kit.items) })}</DialogDescription>
           </DialogHeader>
           <PriceFields group="sales.kits" draft={draft} currency={currency} disabled={saving} onChange={(changes) => setDraft((previous) => ({ ...previous, ...changes }))} />
-          <label className="grid gap-1.5 font-medium">
-            {t("sales.note")}
-            <Textarea maxLength={1000} value={note} disabled={saving} placeholder={t("sales.notePlaceholder")} onChange={(event) => setNote(event.target.value)} />
-          </label>
+          <NoteField kind="visitors" className="font-medium" value={note} disabled={saving} placeholder={t("sales.notePlaceholder")} onChange={setNote} />
+          <NoteField kind="internal" className="font-medium" value={internalNote} disabled={saving} placeholder={t("sales.internalNotePlaceholder")} onChange={setInternalNote} />
           {error && <p role="alert" className="text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving} onClick={onClose}>{t("sales.cancel")}</Button>
