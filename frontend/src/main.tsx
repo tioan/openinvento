@@ -23,6 +23,7 @@ import SearchPage from './routes/inventory/SearchPage.tsx'
 import MagicArticleImportPage from './routes/inventory/MagicArticleImportPage.tsx'
 import { SessionGuard } from './components/auth/session-guard.tsx'
 import ProxyLoginDialog from './components/auth/proxy-login-dialog.tsx'
+import ConfirmDialogHost from './components/confirm/ConfirmDialogHost.tsx'
 import { initProxyAuth } from './utils/api/proxy-auth.ts'
 import ManageCategoriesAndFieldsPage from './routes/inventory/ManageCategoriesAndFields.tsx'
 import AssignLabelPage from './routes/inventory/AssignLabelPage.tsx'
@@ -242,6 +243,7 @@ void loadExternalModules().then(() => createRoot(document.getElementById('root')
     <StandaloneTopCover />
     <RouterProvider router={createRouter()} />
     <ProxyLoginDialog />
+    <ConfirmDialogHost />
   </TooltipProvider>
   </StrictMode>,
 ))
