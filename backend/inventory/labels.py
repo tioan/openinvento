@@ -6,11 +6,16 @@ label is drawn here dot by dot instead of being scaled from a vector drawing lik
 
 The image covers the printable part of the tape and is oriented as the label lies on the tape:
 the feed direction runs left to right, the tape width top to bottom.
+
+Labels with a fixed size, like die-cut labels on a roll, give an image of exactly their printable
+part, with the long side running left to right. Which side lies across the print head follows from
+the medium: its width_mm is the side across the head, its length_mm the side along the feed.
 """
 
 import re
 import unicodedata
 import zipfile
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 from io import BytesIO
@@ -48,14 +53,33 @@ NARROW_LEAD_MM = 1.0
 # The entry's name: at most two lines of this length, with capitals at most this high.
 MAX_NAME_LINE_MM = 60.0
 MAX_NAME_CAP_MM = 4.0
+# The names of what is in a box, shelf or area: capitals at least this high, in columns that together are
+# at most this long.
+MIN_LINE_CAP_MM = 2.0
+MAX_LINES_MM = 100.0
+# The letter that reaches the highest and the one that reaches the deepest, for the edges of the tape.
+HIGHEST_LETTER = "Ấ"
+DEEPEST_LETTER = "ș"
+# Characters of blank tape between two of these columns.
+LINES_GAP = 2
+# The line between the label and these names, which on narrow tape are as large as the name before them.
+RULE_MM = 0.2
 # Capitals of the identifier in the narrow layout at most this high, so on wider tape it stays
 # about as large as on 36 mm instead of growing with the tape.
 MAX_IDENTIFIER_CAP_MM = 4.0
+# On labels with a fixed size, text keeps this far from the edge of the printable part.
+LABEL_EDGE_MM = 1.0
+# The smallest capitals on a label with a fixed size, where text shrinks until everything fits.
+MIN_LABEL_CAP_MM = 2.0
 
 
 @dataclass(frozen=True)
 class Media:
-    """A tape on a printer: how many dots fit across it and how many of them the printer can print."""
+    """What is in a printer: how many dots fit across it and how many of them the printer can print.
+
+    Tape is cut after the content, so a label on it is as long as it needs to be. Labels with a
+    fixed size also have a length.
+    """
 
     system: str
     width_mm: int
@@ -66,11 +90,32 @@ class Media:
     layouts: tuple[str, ...]
     # Blank tape after the content, on top of the printer's own feed margin.
     trailing_dots: int = 28
+    # Labels with a fixed size: their length along the feed, and how many dots of it the printer
+    # can print. Not set for tape.
+    length_mm: int | None = None
+    length_dots: int | None = None
 
     @property
     def offset(self) -> int:
         """Dots on each tape edge that the printer can't reach. Blank, so they count as quiet zone."""
         return (self.tape_dots - self.print_dots) // 2
+
+    @property
+    def size(self) -> tuple[int, int] | None:
+        """The image of a label with a fixed size in dots, long side first. None for tape."""
+        if self.length_dots is None:
+            return None
+        return max(self.print_dots, self.length_dots), min(self.print_dots, self.length_dots)
+
+    @property
+    def kind(self) -> str:
+        """What a sentence about this medium calls it."""
+        return "tape" if self.length_dots is None else "label"
+
+    @property
+    def min_module_dots(self) -> int:
+        """The smallest QR module on this printer in dots: MIN_MODULE_MM, in at least MIN_MODULE_DOTS."""
+        return max(MIN_MODULE_DOTS, ceil(MIN_MODULE_MM * self.dpi / 25.4))
 
     def dots(self, mm: float) -> int:
         return round(mm * self.dpi / 25.4)
@@ -79,6 +124,7 @@ class Media:
 WIDE_LAYOUTS = ("large", "compact")
 MEDIUM_LAYOUTS = ("large", "narrow")
 NARROW_LAYOUTS = ("narrow",)
+FIXED_LAYOUTS = ("beside",)
 
 # Brother TZe tape on a P-touch with a 360 dpi head, like the PT-P900W (Raster Command Reference,
 # 2.3.2). The IDs name the tape, its width and the printer's resolution, so the same tape on a
@@ -91,18 +137,29 @@ MEDIA = {
     "tze-18-360": Media("tze", 18, 360, tape_dots=255, print_dots=234, layouts=MEDIUM_LAYOUTS),
     "tze-12-360": Media("tze", 12, 360, tape_dots=170, print_dots=150, layouts=NARROW_LAYOUTS),
     "tze-9-360": Media("tze", 9, 360, tape_dots=128, print_dots=106, layouts=NARROW_LAYOUTS),
+    # Labels with a fixed size. The ID names the system, width x length in mm and the resolution.
+    # Brother DK labels on a QL with a 300 dpi head (Raster Command Reference, print area).
+    "dk-62x29-300": Media("dk", 62, 300, tape_dots=732, print_dots=696, layouts=FIXED_LAYOUTS, length_mm=29, length_dots=271),
+    "dk-29x90-300": Media("dk", 29, 300, tape_dots=342, print_dots=306, layouts=FIXED_LAYOUTS, length_mm=90, length_dots=991),
+    "dk-17x54-300": Media("dk", 17, 300, tape_dots=201, print_dots=165, layouts=FIXED_LAYOUTS, length_mm=54, length_dots=566),
+    # Niimbot labels at 203 dpi, 8 dots per mm. The head of the B1 has 384 dots, so it prints 48 mm
+    # of a label that is 50 mm wide.
+    "niimbot-50x30-203": Media("niimbot", 50, 203, tape_dots=400, print_dots=384, layouts=FIXED_LAYOUTS, length_mm=30, length_dots=240),
 }
 DEFAULT_MEDIA = "tze-36-360"
 # Labels in one request, so a download stays a few megabytes and a few seconds.
 MAX_LABELS = 200
 
 # Error correction levels from the most to the least robust. Each label gets the first one whose
-# code still fits with modules of at least MIN_MODULE_DOTS: labels get scratched and partly
+# code still fits with modules of at least Media.min_module_dots: labels get scratched and partly
 # covered, and on tape a higher level often costs nothing. On 36 mm, for example, version 3 with
 # H is as large as version 2 with M.
 ERROR_CORRECTIONS = ("H", "Q", "M", "L")
-# Smallest module that phone cameras read reliably in the test prints: 4 dots, 0.28 mm at 360 dpi.
-MIN_MODULE_DOTS = 4
+# Smallest module that phone cameras read reliably in the test prints: 0.28 mm, 4 dots at 360 dpi.
+# A printer with a coarser head needs fewer dots for that size, but never fewer than three, so a
+# dot that prints a little wide or thin doesn't change a module by half.
+MIN_MODULE_MM = 0.28
+MIN_MODULE_DOTS = 3
 
 
 @dataclass(frozen=True)
@@ -115,6 +172,9 @@ class LabelContent:
     name: str = ""
     # The printed code is a label code: its hyphens only group it, see identifier_lines().
     label_code: bool = False
+    # Names below each other after everything else, and how many more there are, printed as "+12".
+    lines: tuple[str, ...] = ()
+    more: int = 0
 
 
 class LabelError(ValueError):
@@ -183,17 +243,27 @@ def module_size_with_text_below(count: int, profile: Media, text_room: int) -> i
     return best
 
 
-def fit_code(value: str, module_size) -> tuple[list[list[bool]], int, str]:
-    """The QR code with the highest error correction whose modules get at least MIN_MODULE_DOTS.
+def module_size_on_label(count: int, profile: Media) -> int:
+    """Largest dots per module for a code across the short side of a label with a fixed size.
+
+    The whole quiet zone lies inside the image: where the printable part sits on a label differs
+    from printer to printer, so the blank edge isn't counted on.
+    """
+    _, height = profile.size
+    return height // (count + 2 * QUIET_ZONE)
+
+
+def fit_code(value: str, profile: Media, module_size) -> tuple[list[list[bool]], int, str]:
+    """The QR code with the highest error correction whose modules get at least profile.min_module_dots.
 
     module_size gives the largest dots per module for a code of that many modules on the label.
     """
     for level in ERROR_CORRECTIONS:
         matrix = qr_matrix(value, level)
         dots = module_size(len(matrix))
-        if dots >= MIN_MODULE_DOTS:
+        if dots >= profile.min_module_dots:
             return matrix, dots, level
-    raise LabelError("The code doesn't fit on this tape.")
+    raise LabelError(f"The code doesn't fit on this {profile.kind}.")
 
 
 def draw_modules(draw: ImageDraw.ImageDraw, matrix: list[list[bool]], dots: int, left: int, top: int) -> None:
@@ -207,7 +277,7 @@ def draw_modules(draw: ImageDraw.ImageDraw, matrix: list[list[bool]], dots: int,
 def render_large(content: LabelContent, profile: Media) -> tuple[Image.Image, str]:
     """The code across the whole tape width, the identifier next to it along the tape."""
     value, identifier = content.value, content.identifier
-    matrix, dots, level = fit_code(value, lambda count: module_size_across(count, profile))
+    matrix, dots, level = fit_code(value, profile, lambda count: module_size_across(count, profile))
     size = len(matrix) * dots
     # Drawn with the tape running top to bottom, then turned, so the identifier reads along the tape.
     left = (profile.tape_dots - size) // 2
@@ -231,7 +301,7 @@ def render_compact(content: LabelContent, profile: Media) -> tuple[Image.Image, 
     # It leaves room for the tail of Q (in CODE_CHARACTERS) below the baseline, so the tape edge
     # can't cut it off and make Q look like 0.
     text_room = round(profile.dots(MIN_CAP_MM) * (CAP_HEIGHT + descender("Q")) / CAP_HEIGHT)
-    matrix, dots, level = fit_code(value, lambda count: module_size_with_text_below(count, profile, text_room))
+    matrix, dots, level = fit_code(value, profile, lambda count: module_size_with_text_below(count, profile, text_room))
     size = len(matrix) * dots
     top = max(QUIET_ZONE * dots, profile.offset)
     text_top = top + size + QUIET_ZONE * dots
@@ -341,7 +411,7 @@ def identifier_lines(identifier: str, label_code: bool = False) -> list[str]:
 def render_narrow(content: LabelContent, profile: Media) -> tuple[Image.Image, str]:
     """The code across the whole tape width, the identifier in two lines next to it."""
     value, identifier = content.value, content.identifier
-    matrix, dots, level = fit_code(value, lambda count: module_size_across(count, profile, NARROW_EDGE_QUIET_ZONE))
+    matrix, dots, level = fit_code(value, profile, lambda count: module_size_across(count, profile, NARROW_EDGE_QUIET_ZONE))
     size = len(matrix) * dots
     left = max(QUIET_ZONE * dots, profile.dots(NARROW_LEAD_MM))
     text_x = left + size + QUIET_ZONE * dots
@@ -369,26 +439,37 @@ def name_lines(name: str, font_size: int, profile: Media) -> list[str]:
     name = normalized_name(name)
     if not name:
         return []
-    characters = max(floor(profile.dots(MAX_NAME_LINE_MM) / (ADVANCE * font_size)), 1)
+    return two_lines(name, max(floor(profile.dots(MAX_NAME_LINE_MM) / (ADVANCE * font_size)), 1))[0]
+
+
+def two_lines(name: str, characters: int) -> tuple[list[str], bool]:
+    """A name in one or two lines of at most characters, and whether it fits without breaking a word."""
     for width in range(1, characters + 1):
         lines = wrap_name(name, width, break_long_words=False)
         if len(lines) <= 2 and max(len(line) for line in lines) <= width:
-            return lines
+            return lines, True
     # Words longer than a line are broken; only what doesn't fit in two lines is cut off.
     lines = wrap_name(name, characters)
     if len(lines) <= 2:
-        return lines
+        return lines, False
     # Breaking at hyphens or between words can waste room that the whole name needs.
     whole = wrap_name(name, characters, break_on_hyphens=False)
     if len(whole) <= 2:
-        return whole
+        return whole, False
     middle = split_point(name, characters)
     whole = [name[:middle].rstrip(), name[middle:].lstrip()]
     if max(len(line) for line in whole) <= characters:
-        return whole
+        return whole, False
     rest = " ".join(lines[1:])
     end = split_point(rest, characters - 1)
-    return [lines[0], rest[:end].rstrip() + "…"]
+    return [lines[0], rest[:end].rstrip() + "…"], False
+
+
+def one_line(name: str, characters: int) -> tuple[list[str], bool]:
+    """A name in one line of at most characters, cut off if it is longer, and whether it fits whole."""
+    if len(name) <= characters:
+        return [name], True
+    return [name[: split_point(name, max(characters - 1, 0))].rstrip() + "…"], False
 
 
 def normalized_name(name: str) -> str:
@@ -415,13 +496,168 @@ def append_name(image: Image.Image, name: str, profile: Media) -> Image.Image:
     return labelled
 
 
+def render_beside(content: LabelContent, profile: Media) -> tuple[Image.Image, str]:
+    """A label with a fixed size: the code at its start, beside it the identifier in two lines and the name below.
+
+    The code is as large as the short side allows. The text shares what is left: the identifier
+    keeps its size if the name fits below it. The name shrinks until its words fit whole, down to
+    MIN_LABEL_CAP_MM; a name that is still too long is broken there and then cut off.
+    """
+    width, height = profile.size
+    matrix, dots, level = fit_code(content.value, profile, lambda count: module_size_on_label(count, profile))
+    size = len(matrix) * dots
+    text_left = QUIET_ZONE * dots + size + QUIET_ZONE * dots
+    edge = profile.dots(LABEL_EDGE_MM)
+    room = width - edge - text_left
+    rows = height - 2 * edge
+    lines = identifier_lines(content.identifier, content.label_code)
+    smallest = ceil(profile.dots(MIN_LABEL_CAP_MM) / CAP_HEIGHT)
+    # In em: two lines of capitals with the tail of Q, whatever the identifier, so labels side by side match.
+    identifier_em = CAP_TOP + IDENTIFIER_PITCH + descender("Q")
+    longest = max(lines, key=len)
+
+    def identifier_size(rows_left: float) -> int:
+        """The font size of the identifier when it has rows_left dots of the label's height."""
+        font_size = min(
+            floor(room / (max(len(longest), 1) * ADVANCE)),
+            floor(profile.dots(MAX_IDENTIFIER_CAP_MM) / CAP_HEIGHT),
+            floor(rows_left / identifier_em),
+        )
+        # Whole dots make a character a little wider or narrower than ADVANCE, so the line is measured.
+        while font_size > 1 and font(font_size).getlength(longest) > room:
+            font_size -= 1
+        return font_size
+
+    def name_em(count: int) -> float:
+        return NAME_ASCENT + (count - 1) * NAME_PITCH + NAME_DESCENT
+
+    font_size = identifier_size(rows)
+    if font_size < smallest:
+        raise LabelError("The code doesn't fit on this label.")
+    name: list[str] = []
+    name_size = 0
+    if content.name:
+        # As many lines as fit below the smallest identifier.
+        wrap = next((wrap for count, wrap in ((2, two_lines), (1, one_line)) if identifier_size(rows - name_em(count) * smallest) >= smallest), None)
+        if wrap is None:
+            raise LabelError("The name doesn't fit on this label.")
+        for name_size in range(min(font_size, floor(profile.dots(MAX_NAME_CAP_MM) / CAP_HEIGHT)), smallest - 1, -1):
+            name, whole = wrap(content.name, max(floor(room / font(name_size).getlength("0")), 1))
+            if whole and identifier_size(rows - name_em(len(name)) * name_size) == font_size:
+                break
+        # At the smallest size the name is broken or cut, and the identifier makes room for it.
+        font_size = identifier_size(rows - name_em(len(name)) * name_size)
+
+    # The real glyphs are measured, as for the lines on tape, so an accent or a tail that reaches
+    # further than the sizes above assume stays on the label.
+    ascent = below = 0.0
+    if name:
+        ascent = max(-font(name_size).getbbox(name[0], anchor="ls")[1], NAME_ASCENT * name_size)
+        descent = max(font(name_size).getbbox(name[-1], anchor="ls")[3], NAME_DESCENT * name_size)
+        below = ascent + (len(name) - 1) * NAME_PITCH * name_size + descent
+
+    def identifier_block(font_size: int) -> tuple[float, float]:
+        """Dots above the first baseline of the identifier, and the height of all its lines."""
+        top = max(-font(font_size).getbbox(lines[0], anchor="ls")[1], CAP_TOP * font_size)
+        return top, top + (len(lines) - 1) * IDENTIFIER_PITCH * font_size + descender("Q") * font_size
+
+    top, identifier = identifier_block(font_size)
+    while identifier + below > rows and font_size > 1:
+        font_size -= 1
+        top, identifier = identifier_block(font_size)
+
+    image = Image.new("L", (width, height), 255)
+    draw = ImageDraw.Draw(image)
+    draw_modules(draw, matrix, dots, QUIET_ZONE * dots, (height - size) // 2)
+    centre = text_left + room / 2
+    start = (height - identifier - below) / 2
+    for index, line in enumerate(lines):
+        draw.text((centre, start + top + index * IDENTIFIER_PITCH * font_size), line, font=font(font_size), fill=0, anchor="ms")
+    for index, line in enumerate(name):
+        draw.text((centre, start + identifier + ascent + index * NAME_PITCH * name_size), line, font=font(name_size), fill=0, anchor="ms")
+    return image, level
+
+
+def line_rows(profile: Media) -> tuple[int, int]:
+    """How many lines of names this tape has room for, and their font size, which is the same for every label."""
+    smallest = ceil(MIN_LINE_CAP_MM * profile.dpi / 25.4 / CAP_HEIGHT)
+    rows = floor((profile.print_dots - 2) / (NAME_PITCH * smallest))
+    return rows, floor((profile.print_dots - 2) / (NAME_PITCH * rows))
+
+
+def line_columns(cells: list[str], profile: Media) -> list[tuple[list[str], int]]:
+    """The lines filled into columns, each with its width in dots."""
+    rows, font_size = line_rows(profile)
+    columns = [cells[start:start + rows] for start in range(0, len(cells), rows)]
+    return [(column, ceil(max(font(font_size).getlength(cell) for cell in column))) for column in columns]
+
+
+def fit_names(names: Sequence[str], more: int, media: str) -> tuple[tuple[str, ...], int]:
+    """The first names that fit on this tape, and how many are left. more counts those that names doesn't have.
+
+    What fits stays the same when it is asked again with the result, so it can be stored and drawn later.
+    """
+    profile = MEDIA[media]
+    rows, font_size = line_rows(profile)
+    advance = font(font_size).getlength("M")
+    gap = LINES_GAP * advance
+    longest = profile.dots(MAX_LINES_MM)
+    # Two columns always fit, so one long name doesn't take the room of all others.
+    characters = floor((longest - gap) / 2 / advance)
+
+    def shortened(name):
+        name = printable(name)
+        if font(font_size).getlength(name) <= characters * advance:
+            return name
+        return name[:split_point(name, characters - 1)].rstrip() + "…"
+
+    total = len(names) + more
+    most = rows * floor((longest + gap) / (advance + gap))
+    fitting = [shortened(name) for name in names[:most]]
+    while fitting:
+        left = total - len(fitting)
+        columns = line_columns(line_cells(fitting, left), profile)
+        if sum(width for _, width in columns) + gap * (len(columns) - 1) <= longest:
+            break
+        fitting.pop()
+    return tuple(fitting), total - len(fitting)
+
+
+def line_cells(names: Sequence[str], more: int) -> list[str]:
+    return [*names, *([f"+{more}"] if more else [])]
+
+
+def append_lines(image: Image.Image, names: Sequence[str], more: int, profile: Media) -> Image.Image:
+    """The label with names below each other after it, in columns that are filled one after the other."""
+    _, font_size = line_rows(profile)
+    columns = line_columns(line_cells(names, more), profile)
+    advance = font(font_size).getlength("M")
+    rule = image.width + round(advance / 2)
+    left = rule + profile.dots(RULE_MM) + round(advance)
+    width = sum(width for _, width in columns) + LINES_GAP * advance * (len(columns) - 1)
+    labelled = Image.new("L", (round(left + width + profile.trailing_dots), image.height), 255)
+    labelled.paste(image, (0, 0))
+    draw = ImageDraw.Draw(labelled)
+    draw.rectangle([rule, 0, rule + profile.dots(RULE_MM) - 1, image.height - 1], fill=0)
+    # The first column has the most lines. All start at its height, so that the lines of the columns are level.
+    pitch = NAME_PITCH * font_size
+    top = -font(font_size).getbbox(HIGHEST_LETTER, anchor="ls")[1]
+    bottom = font(font_size).getbbox(DEEPEST_LETTER, anchor="ls")[3]
+    baseline = (image.height - (top + (len(columns[0][0]) - 1) * pitch + bottom)) / 2 + top
+    for column, column_width in columns:
+        for index, line in enumerate(column):
+            draw.text((left, baseline + index * pitch), line, font=font(font_size), fill=0, anchor="ls")
+        left += column_width + LINES_GAP * advance
+    return labelled
+
+
 # File names Windows keeps for devices, with or without an extension.
 RESERVED_FILE_NAMES = frozenset(
     ["CON", "PRN", "AUX", "NUL", *(f"{device}{number}" for device in ("COM", "LPT") for number in range(10))]
 )
 
 
-RENDERERS = {"large": render_large, "compact": render_compact, "narrow": render_narrow}
+RENDERERS = {"large": render_large, "compact": render_compact, "narrow": render_narrow, "beside": render_beside}
 
 
 @dataclass(frozen=True)
@@ -443,6 +679,12 @@ def unprintable_characters(text: str) -> str:
     return "".join(dict.fromkeys(char for char in text if not char.isspace() and ord(char) not in allowed))
 
 
+def printable(text: str) -> str:
+    """The text in one line, with "?" for every character the label font can't draw."""
+    text = normalized_name(text)
+    return text.translate({ord(character): "?" for character in unprintable_characters(text)})
+
+
 def check_printable(text: str, part: str, code: str | None = None) -> None:
     """Refuse text the font can't draw, like CJK, instead of printing empty boxes in its place."""
     missing = unprintable_characters(text)
@@ -451,15 +693,17 @@ def check_printable(text: str, part: str, code: str | None = None) -> None:
 
 
 def render_label(content: LabelContent, layout: str, media: str) -> Label:
-    """One label as a black and white image: the code, the identifier and optionally the name."""
+    """One label as a black and white image: the code, the identifier and optionally the name and further lines."""
     profile = MEDIA[media]
     if layout not in profile.layouts:
-        raise LabelError(f"The layout {layout} doesn't fit on this tape.")
+        raise LabelError(f"The layout {layout} doesn't fit on this {profile.kind}.")
     content = LabelContent(
         content.value,
         content.identifier,
         unicodedata.normalize("NFC", " ".join(content.name.split())),
         content.label_code,
+        content.lines,
+        content.more,
     )
     # The layouts have room for the code on one line, so a line break would push the rest off the tape.
     if "".join(content.identifier.splitlines()) != content.identifier:
@@ -467,8 +711,15 @@ def render_label(content: LabelContent, layout: str, media: str) -> Label:
     check_printable(content.identifier, "code")
     check_printable(content.name, "name", code="label_name_unprintable")
     image, level = RENDERERS[layout](content, profile)
-    if content.name:
+    # Tape gets longer by the name. A label with a fixed size has it on it already.
+    if content.name and profile.size is None:
         image = append_name(image, content.name, profile)
+    # Only tape gets longer by the names of what is inside. A label with a fixed size has no room for them.
+    if profile.size is not None and (content.lines or content.more):
+        raise LabelError("A list of contents only fits on tape.")
+    names, more = fit_names(content.lines, content.more, media) if profile.size is None else ((), 0)
+    if names:
+        image = append_lines(image, names, more, profile)
     # Anti-aliased text edges become black or white: the printer has no grey.
     return Label(image.point(lambda grey: 255 if grey >= 128 else 0).convert("1"), level)
 

@@ -6,7 +6,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 from account_auth.models import CustomUser, InstanceSettings
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import Inventory, InventoryEntry, Tag
 from modules.mcp.models import MCPAccessToken, MCPSettings
 from openinvento.asgi import application
 
@@ -25,6 +25,7 @@ class MCPClientTests(TestCase):
         self.inventory = Inventory.objects.create(name="MCP inventory")
         self.inventory.users.add(user)
         self.area = InventoryEntry.objects.create(inventory=self.inventory, name="Garage", type="area")
+        self.tag = Tag.objects.create(inventory=self.inventory, name="Tools")
         MCPSettings.objects.update_or_create(inventory=self.inventory, defaults={"enabled": True})
         _, self.secret = MCPAccessToken.issue(inventory=self.inventory, user=user, name="Test")
         instance = InstanceSettings.get_solo()
@@ -54,9 +55,19 @@ class MCPClientTests(TestCase):
                 {"ref": "a", "name": "Cordless drill", "entry_type": "article", "parent": box["uuid"]},
             ])
             [found] = await call("search_entries", query="drill")
-            await call("update_entry", identifier=found["uuid"], quantity=3)
+            await call("update_entry", identifier=found["uuid"], quantity=3, tags=[str(self.tag.uuid)])
+            [tagged] = await call("search_entries", tags=["tools"])
+            self.assertEqual(tagged["name"], "Cordless drill")
+            unknown = await client.call_tool("search_entries", {"tags": ["Tolls"]})
+            self.assertTrue(unknown.isError)
+            self.assertIn("list_tags", unknown.content[0].text)
             [entry] = await call("get_entry", identifier=found["uuid"])
             self.assertEqual((entry["name"], entry["quantity"]), ("Cordless drill", 3))
+            [entry] = await call("change_stock", identifier=found["uuid"], change=-2)
+            self.assertEqual(entry["quantity"], 1)
+            refused = await client.call_tool("change_stock", {"identifier": found["uuid"], "change": -2})
+            self.assertTrue(refused.isError)
+            self.assertIn("not that many", refused.content[0].text)
             [contents] = await call("list_contents", identifier=box["uuid"])
             self.assertEqual([entry["name"] for entry in contents["entries"]], ["Cordless drill"])
             await call("list_categories")

@@ -9,6 +9,7 @@ export type SessionUser = {
   is_superuser: boolean
   require_reset: boolean
   has_password: boolean
+  image: string | null
 }
 
 // Public settings for the login and signup pages; /api/instance-settings/ needs a login.

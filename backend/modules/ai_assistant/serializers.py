@@ -1,11 +1,12 @@
 from rest_framework import serializers
 
+from openinvento.changed_fields import ChangedFieldsMixin
 from third_party_providers.models import ThirdPartyProvider
 
 from .models import AIAssistantSettings
 
 
-class AIAssistantSettingsSerializer(serializers.ModelSerializer):
+class AIAssistantSettingsSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     provider = serializers.PrimaryKeyRelatedField(queryset=ThirdPartyProvider.objects.none(), allow_null=True, required=False)
     quick_creation_provider = serializers.PrimaryKeyRelatedField(
         queryset=ThirdPartyProvider.objects.none(), allow_null=True, required=False
@@ -39,4 +40,4 @@ class AIAssistantSettingsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AIAssistantSettings
-        fields = ("enabled", "provider", "quick_creation_enabled", "quick_creation_provider")
+        fields = ("enabled", "provider", "quick_creation_enabled", "quick_creation_provider", "members_see_settings")

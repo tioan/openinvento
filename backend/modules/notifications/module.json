@@ -1,0 +1,25 @@
+{
+  "name": "Notifications outside the app",
+  "description": "Sends the notifications of the app by email or to chat and push services such as ntfy, Matrix or Telegram as well. Everybody chooses for themselves what they get. Inventories can call webhooks.",
+  "uses": ["user-setting-page", "setting-page", "outbound"],
+  "settings": {
+    "instance": [
+      {
+        "key": "allow_own_targets",
+        "label": "Everybody may add services and webhooks",
+        "description": "Otherwise only emails to the address of the account can be added. Services and webhooks that are there already keep working.",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "key": "keep_days",
+        "label": "Days to keep the list of sent messages",
+        "description": "Only when and how they were sent, not what they said.",
+        "type": "number",
+        "default": 7,
+        "min": 1,
+        "max": 90
+      }
+    ]
+  }
+}

@@ -21,6 +21,7 @@ dependencies = [
     "cryptography>=50.0.2",
     "mozilla-django-oidc==5.0.2",
     "mcp[cli]>=1.12,<2",
+    "apprise==2.4.0",
 ]
 
 [tool.setuptools]

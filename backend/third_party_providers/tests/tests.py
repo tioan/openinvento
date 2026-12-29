@@ -8,9 +8,12 @@ from unittest.mock import Mock, patch
 
 from django.test import TestCase
 from PIL import Image
+from rest_framework.test import APIClient
 
+from account_auth.models import CustomUser
 from ai_features.object_detection.main import analyze_image_to_json_objects
 from inventory.models import Inventory
+from test_support import meanwhile
 
 from ..catalog import get_provider_configuration
 from ..models import ThirdPartyProvider
@@ -50,9 +53,9 @@ class BarcodeLookupCatalogTests(TestCase):
 
     def test_serializer_rejects_a_provider_not_listed_in_the_catalog(self):
         inventory = Inventory.objects.create(name="Home")
-        request = SimpleNamespace(
-            user=SimpleNamespace(is_authenticated=True, inventories=Inventory.objects)
-        )
+        user = CustomUser.objects.create_user(username="owner")
+        inventory.users.add(user)
+        request = SimpleNamespace(user=user)
         serializer = ThirdPartyProviderSerializer(
             data={
                 "inventory": str(inventory.pk),
@@ -116,3 +119,26 @@ class OpenAIObjectDetectionTests(TestCase):
     def test_requires_an_api_key(self):
         with patch.dict(os.environ, {}, clear=True), self.assertRaisesRegex(ValueError, "OPENAI_API_KEY is required"):
                 analyze_image_to_json_objects("openai", "image.png")
+
+
+class SimultaneousEditTests(TestCase):
+    def test_a_new_name_keeps_a_new_key_and_the_other_way_round(self):
+        user = CustomUser.objects.create_user(username="owner")
+        inventory = Inventory.objects.create(name="Home")
+        inventory.users.add(user)
+        provider = ThirdPartyProvider(inventory=inventory, provider="openai", type="llm", name="Chat", model_name="a")
+        provider.api_key = "old"
+        provider.save()
+        client = APIClient()
+        client.force_authenticate(user)
+
+        def patch_provider(**data):
+            response = client.patch(f"/api/third-party-providers/{provider.pk}/", data, format="json")
+            self.assertEqual(response.status_code, 200, response.content)
+
+        with meanwhile(lambda: patch_provider(api_key="new")):
+            patch_provider(name="Assistant")
+        with meanwhile(lambda: patch_provider(name="Helper")):
+            patch_provider(api_key="newer")
+        provider.refresh_from_db()
+        self.assertEqual((provider.name, provider.api_key, provider.model_name), ("Helper", "newer", "a"))

@@ -1,0 +1,15 @@
+{
+  "extends": "../frontend/tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": null,
+    "types": [],
+    "paths": {
+      "@/*": ["../frontend/src/*"],
+      "react": ["../frontend/node_modules/@types/react"],
+      "react/*": ["../frontend/node_modules/@types/react/*"],
+      "react-router": ["../frontend/node_modules/react-router/dist/production/index.d.ts"],
+      "*": ["../frontend/node_modules/*"]
+    }
+  },
+  "include": ["example/frontend", "../frontend/node_modules/vite/client.d.ts"]
+}

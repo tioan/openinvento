@@ -2,8 +2,16 @@ Django
 BSD-3-Clause
 UNKNOWN
 
+Markdown
+BSD-3-Clause
+UNKNOWN
+
 PyJWT
 MIT
+UNKNOWN
+
+PyYAML
+MIT; MIT License
 UNKNOWN
 
 Pygments
@@ -20,6 +28,10 @@ UNKNOWN
 
 anyio
 MIT
+UNKNOWN
+
+apprise
+BSD-2-Clause
 UNKNOWN
 
 asgiref
@@ -126,6 +138,10 @@ mozilla-django-oidc
 MPL-2.0
 UNKNOWN
 
+oauthlib
+BSD-3-Clause
+UNKNOWN
+
 openinvento
 PolyForm Shield License 1.0.0
 UNKNOWN
@@ -180,6 +196,10 @@ UNKNOWN
 
 requests
 Apache Software License; Apache-2.0
+UNKNOWN
+
+requests-oauthlib
+BSD License; ISC
 UNKNOWN
 
 rich

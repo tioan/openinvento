@@ -1,5 +1,6 @@
 import i18n from "@/i18n"
 import { withProxyAuth } from "./proxy-auth"
+import { formatLabelCode } from "@/utils/label-code"
 
 type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
 
@@ -59,6 +60,11 @@ export function getMediaUrl(path: string | null | undefined) {
   return buildUrl(path)
 }
 
+/** The small version of the photo of an entry, for lists and cards. */
+export function getSmallPhotoUrl(image: string | null | undefined) {
+  return getMediaUrl(image ? `${image}?small=1` : null)
+}
+
 function getCookie(name: string) {
   if (typeof document === "undefined") {
     return null
@@ -90,6 +96,45 @@ function isCsrfRejection(status: number, payload: unknown) {
   const record = payload && typeof payload === "object" ? payload as Record<string, unknown> : null
   return record?.code === "csrf_failed"
     && !(typeof record.detail === "string" && /^csrf failed:\s*origin checking failed/i.test(record.detail))
+}
+
+/** Dispatched when the server refused something because of the role, which may just have changed. */
+export const ROLE_REFUSED_EVENT = "openinvento:role-refused"
+
+/** The code of an error of the API, see dev-docs/api-errors.md. */
+export function getErrorCode(reason: unknown) {
+  const payload = reason instanceof ApiError ? reason.payload : null
+  const code = payload && typeof payload === "object" ? (payload as Record<string, unknown>).code : null
+  return typeof code === "string" ? code : null
+}
+
+/** The errors that can come from any page, in the language of the user. */
+function getTranslatedMessage(payload: unknown) {
+  if (!payload || typeof payload !== "object") return null
+  const { code, params } = payload as { code?: unknown; params?: { required?: string; code?: string; max?: number; unassigned?: number } }
+  if (code === "last_inventory_admin") return i18n.t("apiErrors.lastInventoryAdmin")
+  if (code === "entry_in_use_cant_move") return i18n.t("apiErrors.entryInUseCantMove")
+  if (code === "managed_role_forbidden") return i18n.t("apiErrors.managedRoleForbidden")
+  if (code === "entries_not_allowed_there") return i18n.t("apiErrors.entriesNotAllowedThere")
+  if (code === "entries_identifier_taken") return i18n.t("apiErrors.entriesIdentifierTaken")
+  if (code === "entries_would_lose_values") return i18n.t("apiErrors.entriesWouldLoseValues")
+  if (code === "entries_changed_meanwhile") return i18n.t("apiErrors.entriesChangedMeanwhile")
+  if (code === "contents_cannot_be_kept") return i18n.t("apiErrors.contentsCannotBeKept")
+  if (code === "entries_in_use") return i18n.t("apiErrors.entriesInUse")
+  if (code === "entries_without_field") return i18n.t("apiErrors.entriesWithoutField")
+  if (code === "stock_only_for_articles") return i18n.t("apiErrors.stockOnlyForArticles")
+  if (code === "entries_of_several_inventories") return i18n.t("apiErrors.entriesOfSeveralInventories")
+  if (code === "inaccessible_items") return i18n.t("apiErrors.inaccessibleItems")
+  if (code === "code_not_found") return i18n.t("apiErrors.codeNotFound")
+  if (code === "label_unassigned") return i18n.t("apiErrors.labelUnassigned", { code: formatLabelCode(params?.code ?? "") })
+  if (code === "label_already_used") return i18n.t("apiErrors.labelAlreadyUsed")
+  if (code === "entry_has_label") return i18n.t("apiErrors.entryHasLabel")
+  if (code === "label_not_from_batch") return i18n.t("apiErrors.labelNotFromBatch")
+  if (code === "label_batch_elsewhere") return i18n.t("apiErrors.labelBatchElsewhere")
+  if (code === "too_many_labels") return i18n.t("apiErrors.tooManyLabels", { max: params?.max, unassigned: params?.unassigned })
+  if (code !== "role_insufficient") return null
+  window.dispatchEvent(new Event(ROLE_REFUSED_EVENT))
+  return i18n.t("apiErrors.roleInsufficient", { role: i18n.t(`roles.${params?.required ?? "admin"}.name`) })
 }
 
 function getPayloadMessage(payload: unknown) {
@@ -161,6 +206,14 @@ async function ensureCsrfCookie() {
   })
 }
 
+// Whole days like reservations are counted in this time zone, unless the inventory has one, see backend/inventory/days.py.
+function withTimeZone(init?: HeadersInit) {
+  const headers = new Headers(init)
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  if (timeZone) headers.set("X-Timezone", timeZone)
+  return headers
+}
+
 async function request<T>(
   method: ApiMethod,
   path: string,
@@ -168,7 +221,7 @@ async function request<T>(
   csrfRetried = false,
 ): Promise<T> {
   const { onResponse, ...init } = options
-  const headers = new Headers(init.headers)
+  const headers = withTimeZone(init.headers)
 
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
     const csrfToken = getCookie("csrftoken")
@@ -201,7 +254,7 @@ async function request<T>(
   const contentType = response.headers.get("content-type") ?? ""
   const payload = contentType.includes("application/json")
     ? await response.json()
-    : ["application/pdf", "application/zip", "image/png"].some((type) => contentType.includes(type))
+    : ["application/pdf", "application/zip", "image/png", "text/csv"].some((type) => contentType.includes(type))
       ? await response.blob()
     : await response.text()
 
@@ -218,7 +271,8 @@ async function request<T>(
         ? CSRF_ERROR_MESSAGE
         : rateLimitMessage
           ? rateLimitMessage
-        : getPayloadMessage(payload)
+        : getTranslatedMessage(payload)
+          ?? getPayloadMessage(payload)
           ?? (typeof payload === "string" && payload
             ? payload
             : `Request failed with status ${response.status}`))
@@ -246,20 +300,32 @@ function getContentDispositionFilename(header: string | null) {
 
 // The server's filename wins over the fallback filename.
 export async function downloadFile(path: string, filename: string) {
-  const response = await withProxyAuth(buildUrl(path), { credentials: "include" })
+  const response = await withProxyAuth(buildUrl(path), { credentials: "include", headers: withTimeZone() })
   if (!response.ok) {
     const contentType = response.headers.get("content-type") ?? ""
     const payload = contentType.includes("application/json") ? await response.json() : await response.text()
     const message = getRateLimitMessage(response)
+      ?? getTranslatedMessage(payload)
       ?? getPayloadMessage(payload)
       ?? (typeof payload === "string" && payload ? payload : `Request failed with status ${response.status}`)
     throw new ApiError(message, payload, response.status)
   }
 
-  const objectUrl = URL.createObjectURL(await response.blob())
+  saveFile(await response.blob(), response, filename)
+}
+
+/** The same for a request with a body, for example a long list of entries. */
+export async function downloadFileWith(path: string, body: unknown, filename: string) {
+  let response: Response | undefined
+  const file = await postData<Blob>(path, body, { onResponse: (received) => { response = received } })
+  saveFile(file, response, filename)
+}
+
+function saveFile(file: Blob, response: Response | undefined, filename: string) {
+  const objectUrl = URL.createObjectURL(file)
   const link = document.createElement("a")
   link.href = objectUrl
-  link.download = getContentDispositionFilename(response.headers.get("content-disposition")) ?? filename
+  link.download = getContentDispositionFilename(response?.headers.get("content-disposition") ?? null) ?? filename
   document.body.appendChild(link)
   link.click()
   link.remove()

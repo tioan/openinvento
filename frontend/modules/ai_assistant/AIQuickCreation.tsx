@@ -3,6 +3,7 @@ import { Mic, MicOff, Sparkles } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover"
+import { ApiError } from "@/utils/api/base"
 import { aiAssistantApi, type AIQuickCreationResult } from "./api"
 
 interface SpeechRecognitionResultLike {
@@ -69,7 +70,8 @@ export default function AIQuickCreation({
         setEnabledInventory(null)
       }
     }).catch((reason: unknown) => {
-      if (active) {
+      // The module can be off, or the role may not know its settings. Then the assistant isn't offered.
+      if (active && !(reason instanceof ApiError && [403, 404].includes(reason.status))) {
         setError({
           inventoryUuid,
           message: reason instanceof Error ? reason.message : t("aiQuickCreation.error"),

@@ -1,0 +1,5 @@
+{
+  "name": "Label printers",
+  "description": "Prints labels directly on label printers in your network, from every device. For now on Brother P-touch printers for tape like the PT-P900W.",
+  "uses": ["outbound", "page", "print-actions"]
+}

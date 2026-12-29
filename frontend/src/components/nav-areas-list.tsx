@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sidebar"
 import type { Area } from "@/utils/api/inventory"
 import { InventoryDropTarget } from "@/components/inventory/inventory-dnd"
+import { getAreaOptions } from "@/utils/areas"
 
 export function NavAreasList({ areas }: { areas: Area[] }) {
   const { t } = useTranslation()
@@ -26,11 +27,13 @@ export function NavAreasList({ areas }: { areas: Area[] }) {
         </SidebarGroupLabel>
         <CollapsibleContent>
           <SidebarMenu>
-            {areas.map((area) => (
+            {/* A tree: each area is followed by the areas inside it, one step further in. */}
+            {getAreaOptions(areas).map(({ area, label, depth }) => (
               <InventoryDropTarget key={area.uuid} target={{ kind: "area", id: area.uuid }}>
                 <SidebarMenuItem>
                   <SidebarMenuButton
-                    render={<Link to={`/app/areas/${area.uuid}`} title={area.name} />}
+                    render={<Link to={`/app/areas/${area.uuid}`} title={label} />}
+                    style={{ paddingInlineStart: `${0.5 + depth}rem` }}
                   >
                     <DoorOpen />
                     <span>{area.name}</span>

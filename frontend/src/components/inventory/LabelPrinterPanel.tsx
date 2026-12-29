@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react"
-import { Link } from "react-router"
+import { useEffect, useMemo, useState } from "react"
 import { ChevronDown, Download } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import GroupingField from "@/components/labels/GroupingField"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import Slot from "@/slots/Slot"
 import { inventoryApi, type CodePdfOptions, type LabelCodeGrouping, type LabelLayout, type LabelOptions, type QrCodeSettings } from "@/utils/api/inventory"
 import { codeErrorMessage } from "@/utils/code-errors"
-import { LABEL_CODE_GROUPINGS, groupingPattern } from "@/utils/label-code"
+import { hasFixedSize, labelHeightMm, labelMediaName } from "@/utils/label-media"
 
 // Preview scale: 36 mm tape comes out 80 px high.
 const PREVIEW_PX_PER_MM = 2.2
@@ -28,6 +29,7 @@ type Props = {
 	onSettingsChange: (settings: LabelSettings) => void
 	labelOptions: LabelOptions
 	selectedIds: Set<string>
+	inventoryUuid: string | null
 	// The first selected entry, whose real label the preview shows.
 	previewItem: PreviewItem | undefined
 	content: CodePdfOptions["content"]
@@ -45,7 +47,7 @@ type Props = {
 }
 
 // The options and the download of labels for dedicated label printers (P-touch tape and similar).
-export default function LabelPrinterPanel({ settings, onSettingsChange, labelOptions, selectedIds, previewItem, content, grouping, selectedGrouping, defaultGrouping, onGroupingChange, qrSettings, isGenerating, onGeneratingChange, onError, onCodesCreated }: Props) {
+export default function LabelPrinterPanel({ settings, onSettingsChange, labelOptions, selectedIds, inventoryUuid, previewItem, content, grouping, selectedGrouping, defaultGrouping, onGroupingChange, qrSettings, isGenerating, onGeneratingChange, onError, onCodesCreated }: Props) {
 	const { t } = useTranslation()
 	const { mediaId: labelMediaId, layout: labelLayout, printName } = settings
 	const [labelPreview, setLabelPreview] = useState<{ key: string; labels: Partial<Record<LabelLayout, LabelPreview>> } | null>(null)
@@ -94,6 +96,14 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 		}
 	}, [previewKey, previewUuid, labelMedia, printName, previewContent, selectedGrouping])
 
+	// What modules that print get from the print-actions slot: the same as the download sends.
+	const entryUuids = useMemo(() => [...selectedIds], [selectedIds])
+	const mediaId = labelMedia?.id
+	const printOptions = useMemo(
+		() => (mediaId ? { media: mediaId, layout: activeLayout, name: printName, content, grouping: selectedGrouping } : null),
+		[mediaId, activeLayout, printName, content, selectedGrouping],
+	)
+
 	async function downloadLabels() {
 		if (selectedIds.size === 0) {
 			onError(t("manageCodes.errors.selectItem"))
@@ -131,9 +141,14 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 				<label className="grid gap-1.5 text-sm font-medium">
 					{t("manageCodes.labelMedia")}
 					<select className="h-9 w-full min-w-0 rounded-lg border bg-background px-2" value={labelMedia.id} onChange={(event) => onSettingsChange({ ...settings, mediaId: event.target.value })}>
-						{labelOptions.media.map((media) => (
-							<option key={media.id} value={media.id}>{t("manageCodes.labelMediaName", { width: media.width_mm, dpi: media.dpi })}</option>
-						))}
+						<optgroup label={t("manageCodes.labelMediaTape")}>
+							{labelOptions.media.filter((media) => !hasFixedSize(media)).map((media) => <option key={media.id} value={media.id}>{labelMediaName(t, media)}</option>)}
+						</optgroup>
+						{labelOptions.media.some(hasFixedSize) && (
+							<optgroup label={t("manageCodes.labelMediaFixed")}>
+								{labelOptions.media.filter(hasFixedSize).map((media) => <option key={media.id} value={media.id}>{labelMediaName(t, media)}</option>)}
+							</optgroup>
+						)}
 					</select>
 				</label>
 			)}
@@ -148,7 +163,9 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 								<span className="block text-xs text-muted-foreground">{t(`manageCodes.labelLayouts.${layout}.description`)}</span>
 								{labelPreviews[layout] && (
 									<span className="block text-xs text-muted-foreground">
-										{t("manageCodes.labelDetails", { length: labelPreviews[layout].lengthMm, level: labelPreviews[layout].errorCorrection })}
+										{labelMedia && hasFixedSize(labelMedia)
+											? t("manageCodes.labelDetailsFixed", { level: labelPreviews[layout].errorCorrection })
+											: t("manageCodes.labelDetails", { length: labelPreviews[layout].lengthMm, level: labelPreviews[layout].errorCorrection })}
 									</span>
 								)}
 							</span>
@@ -159,8 +176,8 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 								<img
 									src={labelPreviews[layout].url}
 									alt={t("manageCodes.labelPreview", { identifier: previewItem?.identifier })}
-									// As high as the tape is wide, so labels on different tapes compare, but legible on narrow tape.
-									style={{ height: `${Math.max(labelMedia ? labelMedia.width_mm * PREVIEW_PX_PER_MM : 80, 40)}px` }}
+									// As high as the tape is wide or the label is high, so sizes compare, but legible on narrow tape.
+									style={{ height: `${Math.max(labelMedia ? labelHeightMm(labelMedia) * PREVIEW_PX_PER_MM : 80, 40)}px` }}
 									className="block w-auto max-w-none [image-rendering:pixelated]"
 								/>
 							</span>
@@ -176,7 +193,7 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 				<input type="checkbox" className="mt-1" checked={printName} onChange={(event) => onSettingsChange({ ...settings, printName: event.target.checked })} />
 				<span className="min-w-0">
 					<span className="block font-medium">{t("manageCodes.printName")}</span>
-					<span className="block text-xs text-muted-foreground">{t("manageCodes.printNameHint")}</span>
+					<span className="block text-xs text-muted-foreground">{t(labelMedia && hasFixedSize(labelMedia) ? "manageCodes.printNameHintFixed" : "manageCodes.printNameHint")}</span>
 				</span>
 			</label>
 			{qrSettings?.include_url && (
@@ -184,7 +201,13 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 					{t("manageCodes.urlHint", { url: qrSettings.base_url })}
 				</p>
 			)}
-			{labelMedia && <p className="text-xs text-muted-foreground">{t("manageCodes.labelHint", { width: labelMedia.width_mm, dpi: labelMedia.dpi })}</p>}
+			{labelMedia && (
+				<p className="text-xs text-muted-foreground">
+					{hasFixedSize(labelMedia)
+						? t("manageCodes.labelHintFixed", { width: labelMedia.width_mm, length: labelMedia.length_mm, dpi: labelMedia.dpi })
+						: t("manageCodes.labelHint", { width: labelMedia.width_mm, dpi: labelMedia.dpi })}
+				</p>
+			)}
 			{content === "label_code" && (
 				<Collapsible className="grid gap-3">
 					<CollapsibleTrigger className="group flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
@@ -192,29 +215,22 @@ export default function LabelPrinterPanel({ settings, onSettingsChange, labelOpt
 						{t("manageCodes.advanced")}
 					</CollapsibleTrigger>
 					<CollapsibleContent className="grid gap-4">
-						{content === "label_code" && (
-							<div className="grid gap-1.5">
-								<label className="grid gap-1.5 text-sm font-medium">
-									{t("manageCodes.grouping")}
-									<select
-										className="h-9 w-full min-w-0 rounded-lg border bg-background px-2 font-mono"
-										value={selectedGrouping ?? ""}
-										onChange={(event) => onGroupingChange((event.target.value || undefined) as LabelCodeGrouping | undefined)}
-									>
-										<option value="">{t("manageCodes.defaultGrouping", { grouping: groupingPattern(defaultGrouping) })}</option>
-										{LABEL_CODE_GROUPINGS.map((value) => <option key={value} value={value}>{groupingPattern(value)}</option>)}
-									</select>
-								</label>
-								<p className="text-xs text-muted-foreground">
-									{t("manageCodes.groupingHint")}{" "}
-									<Link to="/app/inventory-settings#label-codes" className="underline underline-offset-2">{t("manageCodes.changeDefaultGrouping")}</Link>
-								</p>
-							</div>
-						)}
+						<GroupingField value={selectedGrouping} defaultGrouping={defaultGrouping} onChange={onGroupingChange} />
 					</CollapsibleContent>
 				</Collapsible>
 			)}
 			<div className="grid gap-2 pt-2">
+				{inventoryUuid && printOptions && (
+					<Slot
+						name="print-actions"
+						className="gap-2"
+						entryUuids={entryUuids}
+						inventoryUuid={inventoryUuid}
+						options={printOptions}
+						onMediaChange={(media) => onSettingsChange({ ...settings, mediaId: media })}
+						onPrinted={onCodesCreated}
+					/>
+				)}
 				<Button variant="outline" onClick={() => void downloadLabels()} disabled={isGenerating || selectedIds.size === 0 || !labelMedia}>
 					<Download /> {t("manageCodes.downloadLabels")}
 				</Button>

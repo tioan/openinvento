@@ -5,6 +5,8 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from account_auth.roles import may
+
 
 class MCPSettings(models.Model):
     # per-inventory settings for the MCP module
@@ -53,7 +55,7 @@ class MCPAccessToken(models.Model):
             token is None
             or token.created_by is None
             or not token.created_by.is_active
-            or not token.inventory.users.filter(pk=token.created_by_id).exists()
+            or not may(token.created_by, token.inventory, "read")
         ):
             return None
         cls.objects.filter(pk=token.pk).update(last_used_at=timezone.now())

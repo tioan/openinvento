@@ -4,7 +4,7 @@ from rest_framework.test import APIClient
 from account_auth.models import CustomUser, UserAPIKey
 from test_support import CREDENTIAL
 
-from ..models import ArticleCategory, Inventory, InventoryEntry
+from ..models import ArticleCategory, EntryTemplate, Inventory, InventoryEntry
 
 
 class ApiKeyCoverageTests(TestCase):
@@ -55,6 +55,31 @@ class ApiKeyCoverageTests(TestCase):
         )
         self.assertIn(response.status_code, (400, 403, 404))
         self.assertFalse(ArticleCategory.objects.filter(name="Sneaky").exists())
+
+    def test_key_creates_uses_and_deletes_a_template(self):
+        created = self.client.post(
+            "/api/entry-templates/",
+            {"name": "Drills", "type": "article", "entry_name": "Drill", "inventory": str(self.inventory.uuid)},
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201, created.content)
+        template = created.json()["uuid"]
+        listed = self.client.get("/api/entry-templates/", {"inventory": str(self.inventory.uuid)})
+        self.assertEqual([item["name"] for item in self.items(listed)], ["Drills"])
+        entry = self.client.post(
+            "/api/entries/", {"type": "article", "template": template, "inventory": str(self.inventory.uuid)}, format="json",
+        )
+        self.assertEqual((entry.status_code, entry.json()["name"]), (201, "Drill"))
+        self.assertEqual(self.client.delete(f"/api/entry-templates/{template}/").status_code, 204)
+
+    def test_key_cannot_create_a_template_in_a_foreign_inventory(self):
+        response = self.client.post(
+            "/api/entry-templates/",
+            {"name": "Sneaky", "type": "article", "inventory": str(self.other_inventory.uuid)},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(EntryTemplate.objects.exists())
 
     def test_key_creates_a_provider_and_never_gets_the_secret_back(self):
         response = self.client.post(

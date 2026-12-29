@@ -1,17 +1,14 @@
 """ General API views for OpenInvento instance. """
 
 import logging
-import os
-import sqlite3
-import tempfile
-import zipfile
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
-from django.db import connection
+from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -24,13 +21,24 @@ from account_auth.permissions import (
     instance_admin_required_error,
     is_instance_admin,
 )
-from account_auth.serializers import InstanceSettingsSerializer
-from inventory.models import ArticleAttachment, InventoryEntry
-from modules.registry import get_available_modules
+from account_auth.profile_images import may_see_file
+from account_auth.roles import inventories_for
+from account_auth.serializers import InstanceSettingsSerializer, users_have_email
+from inventory.models import (
+    ArticleAttachment,
+    EntryPhoto,
+    EntryTemplate,
+    InventoryEntry,
+)
+from modules.registry import get_available_modules, get_incompatible_modules
 
 from .api_errors import ApiError, api_error, field_error
+from .backup import create_instance_backup
 from .instance_notifications import get_current_version
 from .version_fetching import VersionFetcher
+
+# How long the browser of a member keeps photos.
+PHOTO_CACHE_SECONDS = 7 * 24 * 60 * 60
 
 #TODO: Add option to serve user uploads through Nginx or a connected S3 storage bucket
 
@@ -47,8 +55,17 @@ def health_view(request):
 def modules_view(request):
     """Return the optional modules enabled on this instance and the extension points each one uses."""
     enabled = InstanceSettings.get_solo().enabled_modules
-    uses = {module.name: list(module.manifest.uses) for module in get_available_modules() if module.name in enabled}
-    return Response({"modules": enabled, "uses": uses})
+    incompatible = {module.name for module in get_incompatible_modules()}
+    enabled = [name for name in enabled if name not in incompatible]
+    modules = [module for module in get_available_modules() if module.name in enabled]
+    return Response({
+        "modules": enabled,
+        "uses": {module.name: list(module.manifest.uses) for module in modules},
+        # Modules with settings for each inventory, and their English names as a fallback.
+        "inventory_settings": {
+            module.name: module.manifest.name for module in modules if module.manifest.inventory_settings
+        },
+    })
 
 
 # General Endpoints for instance settings
@@ -78,63 +95,13 @@ class VersionCheckView(APIView):
         })
 
 
-# Name of the database copy in the backup archive, as in a default data directory.
-BACKUP_DATABASE_NAME = "db.sqlite3"
-# Files SQLite keeps next to the database while it is in use.
-SQLITE_SIDECAR_SUFFIXES = ("", "-journal", "-wal", "-shm")
-
-
-def copy_database(target_path):
-    """Write a consistent copy of the database to target_path.
-
-    Copying the database file while a request writes to it can produce a corrupt copy
-    (https://www.sqlite.org/howtocorrupt.html, section 1.2). SQLite's online backup API copies
-    the last committed state instead, without stopping the application. It reads through its own
-    connection: Django's connection may have a transaction open, and a backup from a connection
-    with an uncommitted write waits forever.
-    """
-    name = str(connection.settings_dict["NAME"])
-    source = sqlite3.connect(name, uri=name.startswith("file:"))
-    target = sqlite3.connect(target_path)
-    try:
-        source.backup(target)
-    finally:
-        target.close()
-        source.close()
-
-
 # Attention: This endpoint return the whole data directory
 class InstanceBackupView(APIView):
     """Download a ZIP archive of the complete instance data directory."""
     permission_classes = (IsInstanceAdmin,)
 
     def get(self, request):
-        data_dir = os.path.realpath(settings.DATA_DIR)
-        # The live database file is replaced by the consistent copy below. A db.sqlite3 in the data
-        # directory that is not the configured database (e.g. left over after setting DATABASE_PATH)
-        # is left out too, so it can never be restored in place of the real one.
-        database_path = os.path.realpath(connection.settings_dict["NAME"])
-        default_path = os.path.join(data_dir, BACKUP_DATABASE_NAME)
-        skipped_paths = {path + suffix for path in (database_path, default_path) for suffix in SQLITE_SIDECAR_SUFFIXES}
-        archive_file = tempfile.TemporaryFile()  # noqa: SIM115 - the response streams and closes the file
-        with tempfile.TemporaryDirectory() as temp_dir, zipfile.ZipFile(archive_file, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            database_copy = os.path.join(temp_dir, BACKUP_DATABASE_NAME)
-            copy_database(database_copy)
-            archive.write(database_copy, BACKUP_DATABASE_NAME)
-            # The cache holds throttle counters, which must not be restored from a backup.
-            cache_path = os.path.join(data_dir, "cache")
-            for root, directories, filenames in os.walk(data_dir, followlinks=False):
-                directories[:] = [
-                    name for name in directories
-                    if not os.path.islink(os.path.join(root, name)) and os.path.join(root, name) != cache_path
-                ]
-                for filename in filenames:
-                    source_path = os.path.join(root, filename)
-                    if os.path.islink(source_path) or source_path in skipped_paths:
-                        continue
-                    archive.write(source_path, os.path.relpath(source_path, data_dir))
-
-        archive_file.seek(0)
+        archive_file = create_instance_backup()
         response = FileResponse(archive_file, content_type="application/zip")
         # Date and time (server time, UTC by default) keep several backups apart and sorted.
         timestamp = timezone.localtime().strftime("%Y-%m-%d-%H%M%S")
@@ -148,12 +115,37 @@ def _enabled_modules_error(code):
 
 def _module_details(module):
     """Name, description and extension points of a module for the module list in the instance settings."""
+    problem = module.manifest.problem
     return {
         "name": module.name,
         "label": module.manifest.name,
         "description": module.manifest.description,
         "uses": list(module.manifest.uses),
+        # Why the module can't run here, with the names of what is missing, or None.
+        "problem": {"code": problem.code, "missing": list(problem.missing)} if problem else None,
+        "has_settings": bool(module.manifest.instance_settings),
+        # For modules from outside of the image: which version is installed and where it comes from.
+        "external": {
+            "version": module.manifest.version, "license": module.manifest.license, "source": module.manifest.source,
+        } if module.external else None,
     }
+
+
+def _module_list():
+    modules = (*get_available_modules(), *get_incompatible_modules())
+    return [_module_details(module) for module in sorted(modules, key=lambda module: module.name)]
+
+
+def _check_modules(requested, enabled):
+    """Raise an error if one of these modules can't be enabled."""
+    if len(requested) != len(set(requested)):
+        raise _enabled_modules_error(ApiError.MODULE_UNAVAILABLE)
+    incompatible = {module.name for module in get_incompatible_modules()}
+    # One that was enabled before an update stays in the list, so the others can still be changed.
+    if (set(requested) - set(enabled)) & incompatible:
+        raise _enabled_modules_error(ApiError.MODULE_INCOMPATIBLE)
+    if not set(requested) <= {module.name for module in get_available_modules()} | incompatible:
+        raise _enabled_modules_error(ApiError.MODULE_UNAVAILABLE)
 
 
 class InstanceSettingsView(APIView):
@@ -161,11 +153,9 @@ class InstanceSettingsView(APIView):
         return Response({
             **InstanceSettingsSerializer(InstanceSettings.get_solo()).data,
             "allow_signup": settings.ENABLE_SIGNUP and not settings.DISABLE_LOCAL_LOGIN,
+            "users_have_email": users_have_email(),
             "enabled_modules": InstanceSettings.get_solo().enabled_modules,
-            "available_modules": [
-                _module_details(module)
-                for module in get_available_modules()
-            ],
+            "available_modules": _module_list(),
         })
 
     def patch(self, request):
@@ -176,9 +166,7 @@ class InstanceSettingsView(APIView):
             requested = request.data["enabled_modules"]
             if not isinstance(requested, list) or not all(isinstance(name, str) for name in requested):
                 raise _enabled_modules_error(ApiError.INVALID_MODULE_LIST)
-            available = {module.name for module in get_available_modules()}
-            if len(requested) != len(set(requested)) or not set(requested).issubset(available):
-                raise _enabled_modules_error(ApiError.MODULE_UNAVAILABLE)
+            _check_modules(requested, instance_settings.enabled_modules)
             instance_settings.enabled_modules = requested
             instance_settings.save(update_fields=("enabled_modules",))
         serializer = InstanceSettingsSerializer(instance_settings, data=request.data, partial=True)
@@ -187,34 +175,51 @@ class InstanceSettingsView(APIView):
             return Response({
                 **serializer.data,
                 "allow_signup": settings.ENABLE_SIGNUP and not settings.DISABLE_LOCAL_LOGIN,
+                "users_have_email": users_have_email(),
                 "enabled_modules": instance_settings.enabled_modules,
-                "available_modules": [
-                    _module_details(module)
-                    for module in get_available_modules()
-                ],
+                "available_modules": _module_list(),
             })
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def protected_media_view(request, path):
-    """ Serve protected media files only to authenticated users who have access to the related inventory or article."""
+    """
+    Serve protected media files only to authenticated users who have access to the related inventory, article or person.
+
+    ?small=1 gets the small version of the photo of an entry, for lists and cards, or the photo itself if it has none.
+    """
     media_root = Path(settings.MEDIA_ROOT).resolve()
     file_path = (media_root / path).resolve()
     if media_root not in file_path.parents or not file_path.is_file():
         raise Http404("File not found")
 
-    accessible_inventories = InventoryEntry.objects.filter(inventory__users=request.user)
-    # Check if the file is either an inventory image or an article attachment related to accessible inventories
-    if not accessible_inventories.filter(image=path).exists() and not ArticleAttachment.objects.filter(
-        file=path, entry__in=accessible_inventories
-    ).exists():
+    inventories = inventories_for(request.user)
+    accessible_inventories = InventoryEntry.objects.filter(inventory__in=inventories)
+    # Check if the file is an inventory image, a further photo, an article attachment or the photo of a template related
+    # to accessible inventories, or the picture of a user
+    if (
+        not accessible_inventories.filter(image=path).exists()
+        and not EntryPhoto.objects.filter(Q(image=path) | Q(image_small=path), entry__in=accessible_inventories).exists()
+        and not ArticleAttachment.objects.filter(file=path, entry__in=accessible_inventories).exists()
+        and not EntryTemplate.objects.filter(Q(image=path) | Q(image_small=path), inventory__in=inventories).exists()
+        and not may_see_file(request.user, path)
+    ):
         raise Http404("File not found")
 
     attachment = ArticleAttachment.objects.filter(file=path, entry__in=accessible_inventories).first()
-    filename = attachment.original_name if attachment else file_path.name
+    filename = attachment.download_name if attachment else file_path.name
+    if request.GET.get("small") == "1":
+        # The first check found the entry of the photo, so its small version is for the same people.
+        small = accessible_inventories.filter(image=path).values_list("image_small", flat=True).first()
+        if small and (media_root / small).is_file():
+            file_path = media_root / small
     response = FileResponse(file_path.open("rb"), as_attachment=attachment is not None, filename=filename)
-    response["Content-Disposition"] = f'attachment; filename="{filename}"' if attachment else f'inline; filename="{filename}"'
+    # FileResponse names only downloads.
+    response["Content-Disposition"] = content_disposition_header(attachment is not None, filename)
     if settings.DEBUG:
         response["Cache-Control"] = "no-store"
+    elif attachment is None:
+        # A changed photo gets a new address, so a list doesn't have to load all of its photos again.
+        response["Cache-Control"] = f"private, max-age={PHOTO_CACHE_SECONDS}"
     return response

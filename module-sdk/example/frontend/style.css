@@ -1,0 +1,5 @@
+/* Only the classes this module uses, with the prefix "notes:". */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(notes);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(notes);
+@import "../../theme.css";

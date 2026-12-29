@@ -2,6 +2,7 @@ import base64
 import io
 import tempfile
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
@@ -140,6 +141,55 @@ class ArticleImageTests(TestCase):
 		self.client.force_login(self.user)
 		self.assertEqual(self.client.get("/media/../db.sqlite3").status_code, 404)
 
+	def test_small_version_of_an_article_image(self):
+		photo = io.BytesIO()
+		Image.new("RGB", (1000, 500), "seagreen").save(photo, format="PNG")
+		article = Article.objects.create(
+			name="Article with a photo",
+			inventory=self.inventory,
+			image=SimpleUploadedFile("photo.png", photo.getvalue(), content_type="image/png"),
+		)
+		self.assertLess(article.image_small.width, article.image.width)
+		url = f"/media/{article.image.name}"
+
+		self.assertEqual(self.client.get(f"{url}?small=1").status_code, 403)
+		self.client.force_login(self.other_user)
+		self.assertEqual(self.client.get(f"{url}?small=1").status_code, 404)
+
+		self.client.force_login(self.user)
+		for address, stored in ((url, article.image), (f"{url}?small=1", article.image_small)):
+			with self.subTest(address=address), stored.open("rb") as file:
+				response = self.client.get(address)
+				self.assertEqual(response.status_code, 200)
+				self.assertEqual(b"".join(response.streaming_content), file.read())
+
+		# Photos from before the small versions, and one whose small file is gone, are sent as they are.
+		Path(article.image_small.path).unlink()
+		for name in (article.image_small.name, ""):
+			with self.subTest(small=name), article.image.open("rb") as file:
+				InventoryEntry.objects.filter(pk=article.pk).update(image_small=name)
+				response = self.client.get(f"{url}?small=1")
+				self.assertEqual(response.status_code, 200)
+				self.assertEqual(b"".join(response.streaming_content), file.read())
+
+	def test_browsers_keep_photos_but_not_attachments(self):
+		self.client.force_login(self.user)
+		image = SimpleUploadedFile("photo.png", ONE_PIXEL_PNG, content_type="image/png")
+		article = Article.objects.create(name="Article with files", inventory=self.inventory, image=image)
+		attachment = ArticleAttachment.objects.create(
+			entry=article, name="private.txt", file=SimpleUploadedFile("private.txt", b"private"),
+		)
+
+		for address in (f"/media/{article.image.name}", f"/media/{article.image.name}?small=1"):
+			with self.subTest(address=address):
+				response = self.client.get(address)
+				response.close()
+				self.assertEqual(response["Cache-Control"], "private, max-age=604800")
+		response = self.client.get(f"/media/{attachment.file.name}")
+		response.close()
+		self.assertNotIn("Cache-Control", response)
+		self.assertNotIn("Cache-Control", self.client.get("/media/articles/missing.png"))
+
 	def test_article_image_can_be_updated(self):
 		self.client.force_login(self.user)
 		article = Article.objects.create(name="Editable article", inventory=self.inventory)
@@ -200,7 +250,7 @@ class ArticleImageTests(TestCase):
 		article = Article.objects.create(name="Attachment owner", inventory=self.inventory)
 		attachment = ArticleAttachment.objects.create(
 			entry=article,
-			original_name="photo.jpg",
+			name="photo.jpg",
 			file=SimpleUploadedFile("photo.jpg", jpeg_with_gps_metadata(), content_type="image/jpeg"),
 		)
 
@@ -392,7 +442,7 @@ class InventoryIsolationTests(TestCase):
 	def test_attachment_download_is_inventory_scoped(self):
 		attachment = ArticleAttachment.objects.create(
 			entry=self.article,
-			original_name="private.txt",
+			name="private.txt",
 			file=SimpleUploadedFile("private.txt", b"private"),
 		)
 
@@ -485,8 +535,8 @@ class DateFieldNotificationTests(TestCase):
 			notify_on_date=True,
 		)
 
-		sync_date_field_notifications(self.user)
-		sync_date_field_notifications(self.user)
+		sync_date_field_notifications()
+		sync_date_field_notifications()
 
 		notifications = Notification.objects.filter(user=self.user, kind="date_reminder")
 		self.assertEqual(notifications.count(), 1)
@@ -503,7 +553,7 @@ class DateFieldNotificationTests(TestCase):
 			article = Article.objects.create(name=name, inventory=self.inventory, area=self.area)
 			ArticleFieldValue.objects.create(entry=article, field=self.field, value=value, notify_on_date=enabled)
 
-		sync_date_field_notifications(self.user)
+		sync_date_field_notifications()
 
 		self.assertFalse(Notification.objects.filter(user=self.user, kind="date_reminder").exists())
 

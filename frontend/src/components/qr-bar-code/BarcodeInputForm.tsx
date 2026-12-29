@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { LoaderCircle, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
@@ -7,6 +7,12 @@ import { Input } from "@/components/ui/input"
 type BarcodeInputFormProps = {
   onSubmit: (code: string) => Promise<void>
   autoFocus?: boolean
+  // For other codes than barcodes that are looked up, for example serial numbers that are recorded.
+  label?: string
+  placeholder?: string
+  submitLabel?: string
+  icon?: ReactNode
+  maxLength?: number
 }
 
 /**
@@ -15,7 +21,7 @@ type BarcodeInputFormProps = {
  * so the next scan can follow right away. Codes scanned while a lookup is still running are queued
  * and looked up in order, so none of them is lost or merged with the previous one.
  */
-export function BarcodeInputForm({ onSubmit, autoFocus = true }: BarcodeInputFormProps) {
+export function BarcodeInputForm({ onSubmit, autoFocus = true, label, placeholder, submitLabel, icon, maxLength }: BarcodeInputFormProps) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const queue = useRef<string[]>([])
@@ -69,8 +75,9 @@ export function BarcodeInputForm({ onSubmit, autoFocus = true }: BarcodeInputFor
       <div className="flex gap-2">
         <Input
           ref={inputRef}
-          aria-label={t("barcodeInput.label")}
-          placeholder={t("barcodeInput.placeholder")}
+          aria-label={label ?? t("barcodeInput.label")}
+          placeholder={placeholder ?? t("barcodeInput.placeholder")}
+          maxLength={maxLength}
           autoFocus={autoFocus}
           autoComplete="off"
           enterKeyHint="search"
@@ -79,7 +86,7 @@ export function BarcodeInputForm({ onSubmit, autoFocus = true }: BarcodeInputFor
           onChange={(event) => setValue(event.target.value)}
         />
         <Button type="submit" className="h-9" disabled={!value.trim()}>
-          {busy ? <LoaderCircle className="animate-spin" /> : <Search />} {t("barcodeInput.submit")}
+          {busy ? <LoaderCircle className="animate-spin" /> : (icon ?? <Search />)} {submitLabel ?? t("barcodeInput.submit")}
         </Button>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

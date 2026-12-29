@@ -1,0 +1,69 @@
+import type { MouseEvent, ReactNode } from "react"
+import { useTranslation } from "react-i18next"
+import { useHref, useLinkClickHandler } from "react-router"
+import { ArchiveIcon, BoxIcon } from "lucide-react"
+
+import { SelectionCheckbox } from "@/components/bulk/SelectionCheckbox"
+import CardPhoto from "@/components/card-photo"
+import { EntityContextMenu } from "@/components/inventory/entity-context-menu"
+import { useCardSelection, useSelectionStart } from "@/hooks/use-entry-selection"
+import { getSmallPhotoUrl } from "@/utils/api/base"
+
+import type { CollectionItem } from "./api"
+
+/** With the shift key, the browser would select the text up to here. */
+function keepText(event: MouseEvent) {
+  if (event.shiftKey) event.preventDefault()
+}
+
+/**
+ * An entry on the page of a collection. A touch hold starts the selection; while entries are being selected, the whole
+ * row selects it instead of opening it, and `children`, the buttons of the row, are hidden.
+ */
+export default function CollectionEntryRow({ entry, children }: { entry: CollectionItem; children: ReactNode }) {
+  const { t } = useTranslation()
+  const selection = useCardSelection(entry.uuid, entry.type)
+  const startSelection = useSelectionStart(entry.uuid, entry.type)
+  const path = entry.type === "box" ? `/app/boxes/${entry.uuid}` : `/app/articles/${entry.uuid}`
+  const href = useHref(path)
+  const follow = useLinkClickHandler(path)
+
+  const content = (
+    <>
+      {entry.image ? (
+        <CardPhoto src={getSmallPhotoUrl(entry.image) ?? ""} className="size-10 shrink-0 rounded-md object-cover" />
+      ) : (
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/40">
+          {entry.type === "box" ? <BoxIcon className="size-4 text-muted-foreground" /> : <ArchiveIcon className="size-4 text-muted-foreground" />}
+        </span>
+      )}
+      <span className="min-w-0">
+        <span className="block truncate font-medium">{entry.name}</span>
+        <span className="block truncate text-sm text-muted-foreground">{entry.location.length ? entry.location.join(" › ") : t("collections.noLocation")}</span>
+        {entry.through_tags.length > 0 && <span className="block truncate text-xs text-muted-foreground">{t("collections.rule.through", { tags: entry.through_tags.join(", ") })}</span>}
+        {entry.hidden && <span className="block text-xs text-muted-foreground">{t("collections.public.hidden")}</span>}
+      </span>
+    </>
+  )
+
+  // The row has the same elements with and without the selection: the end of a touch hold goes to what was touched,
+  // and the browser only takes it back while that is still in the page.
+  return (
+    // The border is outside of the menu, which wraps the row in an element of its own.
+    <div className="border-b last:border-b-0">
+      <EntityContextMenu label={entry.name} onHold={startSelection}>
+        <div
+          className={`flex items-center p-3 ${selection ? `cursor-pointer gap-3 transition-colors ${selection.selected ? "bg-primary/10" : "hover:bg-muted/50"}` : "justify-between gap-4"}`}
+          onMouseDown={selection ? keepText : undefined} onClick={selection ? (event) => selection.toggle(event.shiftKey) : undefined}
+        >
+          {selection && <SelectionCheckbox selection={selection} name={entry.name} />}
+          {/* Without the callout, a touch hold on iOS would show a preview of the link. */}
+          <a href={selection ? undefined : href} onClick={selection ? undefined : follow} className={`flex min-w-0 items-center gap-3 [-webkit-touch-callout:none] ${selection ? "" : "hover:text-primary"}`}>
+            {content}
+          </a>
+          <span className={selection ? "hidden" : "contents"}>{children}</span>
+        </div>
+      </EntityContextMenu>
+    </div>
+  )
+}

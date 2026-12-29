@@ -9,7 +9,12 @@
     "build": "tsc -b && vite build",
     "lint": "eslint . --max-warnings=0",
     "i18n:check": "node scripts/check-translations.js",
+    "test": "node --test scripts/*.test.js",
     "i18n:test": "node --test scripts/check-translations.test.js",
+    "proxy-auth:test": "node --test scripts/proxy-auth.test.js",
+    "areas:test": "node --test scripts/areas.test.js",
+    "rooms:test": "node --test scripts/public-rooms.test.js",
+    "identical:test": "node --test scripts/public-identical.test.js",
     "preview": "vite preview",
     "license:check": "node scripts/check-licenses.js",
     "license:generate": "node scripts/generate-license-file.js"

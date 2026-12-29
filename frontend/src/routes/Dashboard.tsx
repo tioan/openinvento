@@ -1,7 +1,10 @@
 import { useTranslation } from "react-i18next"
 import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate } from "react-router"
+import { useSelectedInventory } from "@/hooks/use-selected-inventory"
+import { useCan } from "@/hooks/use-can"
 import BaseScreen from "@/layouts/BaseScreen"
+import Slot from "@/slots/Slot"
 import { Button } from "@/components/ui/button"
 import { inventoryApi, type DashboardData } from "@/utils/api/inventory"
 import { getCategoryLabel } from "@/utils/i18n-labels"
@@ -22,11 +25,10 @@ function greetingKey(hour: number) {
   return "dashboard.greetingEvening"
 }
 
-// Shelves have no page of their own, they are shown on the page of their area.
 function entryPath(item: DashboardData["last_added"][number]) {
   switch (item.type) {
     case "area": return `/app/areas/${item.uuid}`
-    case "shelf": return item.parent ? `/app/areas/${item.parent}` : null
+    case "shelf": return `/app/shelves/${item.uuid}`
     case "box": return `/app/boxes/${item.uuid}`
     case "article": return `/app/articles/${item.uuid}`
   }
@@ -35,6 +37,9 @@ function entryPath(item: DashboardData["last_added"][number]) {
 export default function Dashboard() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
+  const { selectedInventoryUuid } = useSelectedInventory()
+  const canEdit = useCan("edit")
+  const canManage = useCan("admin")
   const [data, setData] = useState<DashboardData | null>(null)
   const [query, setQuery] = useState("")
   const [loading, setLoading] = useState(true)
@@ -103,7 +108,10 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <section className="mt-8" aria-labelledby="dashboard-actions">
+      {/* No gap if no module has anything to show. */}
+      {selectedInventoryUuid && <Slot key={selectedInventoryUuid} name="dashboard" inventoryUuid={selectedInventoryUuid} className="mt-8 empty:hidden" />}
+
+      {canEdit && <section className="mt-8" aria-labelledby="dashboard-actions">
         <div className="mb-3 flex items-center justify-between">
           <h2 id="dashboard-actions" className="text-base font-semibold">
             {t("dashboard.quickActions")}
@@ -123,7 +131,7 @@ export default function Dashboard() {
             onClickAction={() => navigate("/app/articles/new")}
           />
         </div>
-      </section>
+      </section>}
 
       <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <DashboardPanel
@@ -138,7 +146,7 @@ export default function Dashboard() {
         <DashboardPanel
           icon={Tags}
           title={t("dashboard.inventoryByCategory")}
-          action={t("dashboard.viewCategories")}
+          action={canManage ? t("dashboard.viewCategories") : undefined}
           navigateAction={() => navigate("/app/manage-categories-and-fields")}
         >
           <CategoryList categories={data?.category_counts ?? []} loading={loading} failed={!loading && !data} t={t} />
@@ -199,7 +207,8 @@ const DashboardPanel = ({
 }: {
   icon: Icon
   title: string
-  action: string
+  /** Without it, the panel leads nowhere. */
+  action?: string
   children: ReactNode
   navigateAction?: () => void
 }) => {
@@ -210,10 +219,10 @@ const DashboardPanel = ({
           <Icon className="size-4 text-muted-foreground" />
           {title}
         </h2>
-        <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => {navigateAction()}}>
+        {action && <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => {navigateAction()}}>
           {action}
           <ChevronRight />
-        </Button>
+        </Button>}
       </div>
       {children}
     </section>

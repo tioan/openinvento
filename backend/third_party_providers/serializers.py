@@ -1,29 +1,25 @@
 from rest_framework import serializers
 
-from inventory.models import Inventory
+from inventory.serializers import InventoryField
+from openinvento.changed_fields import ChangedFieldsMixin
 
 from .catalog import get_provider_configuration
 from .models import ThirdPartyProvider
 
 
-class ThirdPartyProviderSerializer(serializers.ModelSerializer):
+class ThirdPartyProviderSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     provider = serializers.CharField(max_length=40)
     type = serializers.CharField(max_length=40)
     api_key = serializers.CharField(write_only=True, required=False, allow_blank=False)
     model_name = serializers.CharField(max_length=200, required=False, allow_blank=True)
     api_url = serializers.URLField(max_length=500, required=False, allow_blank=True, write_only=True)
-    inventory = serializers.PrimaryKeyRelatedField(queryset=Inventory.objects.none())
+    inventory = InventoryField()
     has_api_key = serializers.SerializerMethodField()
 
     class Meta:
         model = ThirdPartyProvider
         fields = ("uuid", "inventory", "provider", "type", "name", "api_key", "model_name", "api_url", "has_api_key", "created_at", "updated_at")
         read_only_fields = ("uuid", "has_api_key", "created_at", "updated_at")
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        request = self.context.get("request")
-        self.fields["inventory"].queryset = request.user.inventories.all() if request and request.user.is_authenticated else Inventory.objects.none()
 
     def get_has_api_key(self, obj):
         return bool(obj.encrypted_api_key)
@@ -59,9 +55,7 @@ class ThirdPartyProviderSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         api_key = validated_data.pop("api_key", None)
-        for field, value in validated_data.items():
-            setattr(instance, field, value)
         if api_key is not None:
             instance.api_key = api_key
-        instance.save()
-        return instance
+            validated_data["encrypted_api_key"] = instance.encrypted_api_key
+        return super().update(instance, validated_data)

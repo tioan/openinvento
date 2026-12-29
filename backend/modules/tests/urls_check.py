@@ -9,6 +9,8 @@ from rest_framework.permissions import (
 )
 from rest_framework.views import APIView
 
+from account_auth.role_views import READ_EDIT, InventoryAccessMixin
+
 
 class SignedInView(APIView):
     permission_classes = (IsAuthenticated,)
@@ -37,10 +39,43 @@ class ChoosingView(SignedInView):
         return [AllowAny()]
 
 
+class ReadingView(InventoryAccessMixin, SignedInView):
+    required_action = READ_EDIT
+
+
+class PublishingView(ReadingView):
+    required_action = "publish"
+
+
+class ForgottenView(ReadingView):
+    required_action = None
+
+
+class MisspelledView(ReadingView):
+    required_action = {"GET": "read", "*": "edti"}  # noqa: RUF012
+
+
+class DeclaringView(SignedInView):
+    # Without the mixin, nobody asks.
+    required_action = "edit"
+
+
+class OwnSettingsView(SignedInView):
+    without_role = "own settings"
+
+
 def plain_view(request):
     return HttpResponse("")
 
 
+with_roles = [
+    path("read/", ReadingView.as_view()),
+    path("nested/", include([path("publish/", PublishingView.as_view()), path("own/", OwnSettingsView.as_view())])),
+]
+without_roles = [
+    path("signed-in/", SignedInView.as_view()), path("forgotten/", ForgottenView.as_view()),
+    path("misspelled/", MisspelledView.as_view()), path("declaring/", DeclaringView.as_view()), path("plain/", plain_view),
+]
 signed_in = [path("signed-in/", SignedInView.as_view())]
 open_view = [path("nested/", include([path("open/", OpenView.as_view())]))]
 read_only = [path("read-only/", ReadOnlyOpenView.as_view())]

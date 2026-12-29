@@ -1,10 +1,12 @@
 import json
+from unittest.mock import patch
 
 import httpx
 from asgiref.sync import sync_to_async
 from django.test import TestCase
 
 from account_auth.models import CustomUser, InstanceSettings
+from inventory import entry_events
 from inventory.models import Inventory, InventoryEntry
 from modules.mcp.models import MCPAccessToken, MCPSettings
 from openinvento.asgi import application
@@ -36,12 +38,24 @@ class MCPServerTests(TestCase):
                 json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
             )
 
-    async def call_tool(self, name, **arguments):
-        response = await self.request("tools/call", {"name": name, "arguments": arguments})
+    async def call_tool(self, tool, /, **arguments):
+        response = await self.request("tools/call", {"name": tool, "arguments": arguments})
         self.assertEqual(response.status_code, 200, response.text)
         result = response.json()["result"]
         self.assertFalse(result.get("isError"), result)
         return [json.loads(item["text"]) for item in result["content"]]
+
+    async def test_changes_are_made_in_the_name_of_whoever_created_the_token(self):
+        events = []
+        second = await CustomUser.objects.acreate(username="second-member", name="Second")
+        await sync_to_async(self.inventory.users.add)(second)
+        _, secret = await sync_to_async(MCPAccessToken.issue)(inventory=self.inventory, user=second, name="Second")
+        with patch.dict(entry_events._handlers, {"test": events.append}, clear=True):
+            response = await self.request(
+                "tools/call", {"name": "create_entry", "arguments": {"name": "Shed", "entry_type": "area"}}, secret,
+            )
+        self.assertFalse(response.json()["result"].get("isError"), response.text)
+        self.assertEqual([(event.user, event.source, event.source_name) for event in events], [(second, "mcp", "Second")])
 
     async def test_client_can_connect_with_the_host_name_of_the_instance(self):
         response = await self.request("initialize", {
@@ -57,6 +71,24 @@ class MCPServerTests(TestCase):
         response = await self.request("tools/list", {}, secret=self.secret + "x")
 
         self.assertEqual(response.status_code, 401)
+
+    async def test_tools_create_an_area_inside_an_area(self):
+        [hack] = await self.call_tool("create_entry", name="Hack", entry_type="area", parent=self.area.identifier)
+        _, bench = await self.call_tool("create_entries", entries=[
+            {"ref": "electronics", "name": "Electronics", "entry_type": "area", "parent": hack["uuid"]},
+            {"ref": "bench", "name": "Bench", "entry_type": "area", "parent_ref": "electronics"},
+        ])
+
+        self.assertEqual(hack["parent"], str(self.area.uuid))
+        stored = await sync_to_async(InventoryEntry.objects.get)(uuid=bench["uuid"])
+        self.assertEqual((stored.type, stored.name), ("area", "Bench"))
+
+    async def test_tool_descriptions_say_that_areas_can_be_nested(self):
+        response = await self.request("tools/list", {})
+        descriptions = {tool["name"]: tool["description"] for tool in response.json()["result"]["tools"]}
+
+        for name in ("create_entry", "create_entries"):
+            self.assertIn("inside another area", descriptions[name])
 
     async def test_tools_create_and_list_nested_boxes(self):
         outer, inner, article = await self.call_tool("create_entries", entries=[

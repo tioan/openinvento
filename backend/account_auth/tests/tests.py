@@ -172,6 +172,21 @@ class AdminUserManagementTests(TestCase):
 		self.assertIsNone(user.email)
 		self.assertNotIn('email', first_response.data)
 
+	@override_settings(EMAIL_CONFIGURED=True)
+	def test_email_can_be_entered_for_notifications_without_email_login(self):
+		response = self.client.patch(f'/api/users/{self.admin.uuid}/', {'email': 'new@example.com'}, format='json')
+
+		self.assertEqual(response.data['email'], 'new@example.com')
+		self.admin.refresh_from_db()
+		self.assertEqual(self.admin.email, 'new@example.com')
+		self.assertTrue(self.client.get('/api/instance-settings/').data['users_have_email'])
+		self.assertFalse(InstanceSettings.get_solo().allow_email_login)
+
+	def test_settings_tell_whether_users_have_an_email(self):
+		self.assertFalse(self.client.get('/api/instance-settings/').data['users_have_email'])
+		response = self.client.patch('/api/instance-settings/', {'allow_email_login': True}, format='json')
+		self.assertTrue(response.data['users_have_email'])
+
 	def test_admin_cannot_delete_or_demote_last_admin(self):
 		delete_response = self.client.delete(f'/api/users/{self.admin.uuid}/')
 		demote_response = self.client.patch(

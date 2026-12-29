@@ -17,8 +17,11 @@ from ..models import (
     ArticleCategory,
     ArticleFieldValue,
     CategoryField,
+    EntryHistory,
+    EntryTemplate,
     Inventory,
     InventoryEntry,
+    Piece,
     Tag,
 )
 
@@ -52,7 +55,7 @@ class ExportFormulaTests(TestCase):
         category = ArticleCategory.objects.create(inventory=self.inventory, name=FORMULA)
         CategoryField.objects.create(inventory=self.inventory, category=category, key="size", label=FORMULA)
         entry = self._entry(FORMULA, description="@SUM(A1)", category=category)
-        ArticleAttachment.objects.create(entry=entry, original_name="=1+1.txt", file=ContentFile(b"x", name="a.txt"))
+        ArticleAttachment.objects.create(entry=entry, name="=1+1.txt", file=ContentFile(b"x", name="a.txt"))
 
         archive = self._export()
 
@@ -61,14 +64,24 @@ class ExportFormulaTests(TestCase):
         self.assertIn(f"'{FORMULA}", [row["label"] for row in self._rows("category_fields.csv", archive)])
         [row] = self._rows("entries.csv", archive)
         self.assertEqual((row["name"], row["description"]), (f"'{FORMULA}", "'@SUM(A1)"))
-        self.assertEqual(self._rows("attachments.csv", archive)[0]["original_name"], "'=1+1.txt")
+        [attachment] = self._rows("attachments.csv", archive)
+        self.assertEqual((attachment["name"], attachment["original_name"]), ("'=1+1.txt", "'=1+1.txt"))
 
     def test_no_cell_of_any_table_starts_like_a_formula(self):
         entry = self._entry("-Drill", description="+1", identifier="=2+3")
         entry.tags.add(Tag.objects.create(inventory=self.inventory, name="=1"))
+        Piece.objects.create(entry=entry, serial_number="=1+1", note="@SUM(A1)")
+        EntryTemplate.objects.create(
+            inventory=self.inventory, name="=1+1", type="article", entry_name="+1", description="-1",
+        )
+        EntryHistory.objects.create(
+            inventory=self.inventory, entry_uuid=entry.uuid, entry_name="=1+1", entry_type="article", kind="created",
+        )
 
         archive = self._export()
 
+        for table in ("pieces.csv", "entry_templates.csv", "history.csv"):
+            self.assertTrue(self._rows(table, archive), table)
         for table in archive.namelist():
             for row in self._rows(table, archive):
                 for column, text in row.items():
@@ -79,7 +92,7 @@ class ExportFormulaTests(TestCase):
         entry = self._entry("3-pin plug")
         InventoryEntry.objects.filter(pk=entry.pk).update(quantity=-3)
         entry.refresh_from_db()
-        ArticleAttachment.objects.create(entry=entry, original_name="manual.txt", file=ContentFile(b"1234", name="a.txt"))
+        ArticleAttachment.objects.create(entry=entry, name="manual.txt", file=ContentFile(b"1234", name="a.txt"))
 
         archive = self._export()
 
@@ -122,4 +135,4 @@ class ExportFormulaTests(TestCase):
     def test_the_column_names_stay(self):
         header = self._export().read("attachments.csv").decode("utf-8-sig")
 
-        self.assertEqual(header, "original_name,url,size,is_image,created_at\r\n")
+        self.assertEqual(header, "name,original_name,kind,link,url,size,extension,is_image,created_at,entry,archive_file\r\n")

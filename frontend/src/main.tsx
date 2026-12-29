@@ -12,6 +12,7 @@ import InventorySettingsPage from './routes/InventorySettings.tsx'
 import AreasPage from './routes/inventory/AreasPage.tsx'
 import AreaDetailScreen from './routes/inventory/AreaDetailScreen.tsx'
 import BoxPage from './routes/inventory/BoxPage.tsx'
+import ShelfPage from './routes/inventory/ShelfPage.tsx'
 import ArticleCreateScreen from './routes/inventory/ArticleCreateScreen.tsx'
 import ArticlePage from './routes/inventory/ArticlePage.tsx'
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -24,11 +25,15 @@ import { SessionGuard } from './components/auth/session-guard.tsx'
 import ProxyLoginDialog from './components/auth/proxy-login-dialog.tsx'
 import { initProxyAuth } from './utils/api/proxy-auth.ts'
 import ManageCategoriesAndFieldsPage from './routes/inventory/ManageCategoriesAndFields.tsx'
+import AssignLabelPage from './routes/inventory/AssignLabelPage.tsx'
+import CollectedEntriesPage from './routes/inventory/CollectedEntriesPage.tsx'
 import ManageCodes from './routes/inventory/ManageCodes.tsx'
 import ResetCredentialsPage from './routes/auth/ResetCredentials.tsx'
+import { RequireAction } from './components/RequireAction.tsx'
 import EnabledModuleRoute from './components/EnabledModuleRoute.tsx'
 import MobileZoomControl from './components/MobileZoomControl.tsx'
-import { getPageRegistrations, reserveCorePaths } from './slots/slot-manager'
+import { getPageRegistrations, getPublicPageRegistrations, reserveCorePaths } from './slots/slot-manager'
+import { loadExternalModules } from './slots/external-modules'
 import ScanRoute from './slots/ScanRoute.tsx'
 import BarcodeArticleImportPage from './routes/inventory/BarcodeArticleImport.tsx'
 import ScanCode from './routes/ScanCode.tsx'
@@ -92,11 +97,11 @@ const coreAppRoutes: RouteObject[] = [
       },
       {
         path: "magic-article-import",
-        element: <MagicArticleImportPage />,
+        element: <RequireAction action="edit"><MagicArticleImportPage /></RequireAction>,
       },
       {
         path: "barcode-article-import",
-        element: <BarcodeArticleImportPage />,
+        element: <RequireAction action="edit"><BarcodeArticleImportPage /></RequireAction>,
       },
       {
         path: "areas",
@@ -104,15 +109,19 @@ const coreAppRoutes: RouteObject[] = [
       },
       {
         path: "articles/new",
-        element: <ArticleCreateScreen />,
+        element: <RequireAction action="edit"><ArticleCreateScreen /></RequireAction>,
       },
       {
         path: "areas/:areaId/articles/new",
-        element: <ArticleCreateScreen />,
+        element: <RequireAction action="edit"><ArticleCreateScreen /></RequireAction>,
       },
       {
         path: "areas/:areaId",
         element: <AreaDetailScreen />,
+      },
+      {
+        path: "shelves/:shelfId",
+        element: <ShelfPage />,
       },
       {
         path: "boxes/:boxId",
@@ -139,26 +148,41 @@ const coreAppRoutes: RouteObject[] = [
         element: <ManageCodes />,
       },
       {
+        // Asks what a label that was printed in advance is on. Parameters: src/utils/label-assignment.ts
+        path: "assign-label/:code",
+        element: <AssignLabelPage />,
+      },
+      {
+        path: "selection",
+        element: <CollectedEntriesPage />,
+      },
+      {
         path: "manage-categories-and-fields", 
-        element: <ManageCategoriesAndFieldsPage />,
+        element: <RequireAction action="admin"><ManageCategoriesAndFieldsPage /></RequireAction>,
       },
 ];
 
 // Pages of modules, registered in frontend/modules/<name>/index.ts. A module can't take over a core page.
 reserveCorePaths(coreAppRoutes.map((route) => route.path))
-const modulePageRoutes: RouteObject[] = getPageRegistrations()
-  .map(({ module, path, component: Page }) => ({
+const modulePageRoutes = (): RouteObject[] => getPageRegistrations()
+  .map(({ module, path, action = "read", component: Page }) => ({
     path,
     // The key makes the check start over when navigating from one module's page to another's.
-    element: <EnabledModuleRoute key={module} name={module}><Page /></EnabledModuleRoute>,
+    element: <EnabledModuleRoute key={module} name={module}><RequireAction action={action}><Page /></RequireAction></EnabledModuleRoute>,
   }))
 
-const appRoutes = [...coreAppRoutes, ...modulePageRoutes]
+// Pages of modules that open without signing in. The module name in the path keeps them apart.
+const modulePublicRoutes = (): RouteObject[] => getPublicPageRegistrations()
+  .map(({ module, path, component: Page }) => ({
+    path: `/public/${module}/${path}`,
+    element: <Page />,
+    errorElement: <ErrorPage />,
+  }))
 
 initProxyAuth()
 
 /* Routes configuration */
-const router = createBrowserRouter([
+const createRouter = () => createBrowserRouter([
   {
     path: "/",
     element: <SessionGuard mode="guest" redirectUnauthenticated />,
@@ -170,7 +194,7 @@ const router = createBrowserRouter([
     children: [
       {
         element: <AppLayout />,
-        children: appRoutes,
+        children: [...coreAppRoutes, ...modulePageRoutes()],
       },
     ],
   },
@@ -187,6 +211,7 @@ const router = createBrowserRouter([
     element: <ScanRoute />,
     children: [{ index: true, element: <ScanCode /> }],
   },
+  ...modulePublicRoutes(),
   {
     path: "/auth/reset",
     element: <SessionGuard mode="protected" />,
@@ -209,13 +234,14 @@ const router = createBrowserRouter([
 ]);
 
 
-createRoot(document.getElementById('root')!).render(
+// Before the routes, so that the pages of external modules are among them.
+void loadExternalModules().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
   <TooltipProvider>
     <MobileZoomControl />
     <StandaloneTopCover />
-    <RouterProvider router={router} />
+    <RouterProvider router={createRouter()} />
     <ProxyLoginDialog />
   </TooltipProvider>
   </StrictMode>,
-)
+))

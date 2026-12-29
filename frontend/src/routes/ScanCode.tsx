@@ -4,12 +4,14 @@ import { LoaderCircle } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import { inventoryApi } from "@/utils/api/inventory"
-import { openInventoryOfEntry } from "@/utils/scan-code"
+import { inventoryApi, setSelectedInventory } from "@/utils/api/inventory"
+import { assignLabelPath } from "@/utils/label-assignment"
+import type { ScannedState } from "@/utils/scan-actions"
+import { getNotFoundReason, openInventoryOfEntry } from "@/utils/scan-code"
 
 /**
  * Target of the URL in a QR code, /i/:code with a label code or /i/:inventory/:identifier, opened by any camera app.
- * Forwards to the page of the entry. It is replaced in the history, so going back does not land
+ * Forwards to the page of the entry, or to the assignment of a label that is still free. It is replaced in the history, so going back does not land
  * here and forward again. Rendered outside AppLayout, which loads the newly selected inventory
  * when it mounts after the redirect.
  */
@@ -30,10 +32,15 @@ export default function ScanCode() {
         if (!active) return
         const target = matches[0] ? await openInventoryOfEntry(matches[0]) : null
         if (!active) return
-        if (target) navigate(target.path, { replace: true })
+        if (target) navigate(target.path, { replace: true, state: { scanned: matches[0] } satisfies ScannedState })
         else setNotFound(true)
-      } catch {
-        if (active) setNotFound(true)
+      } catch (error) {
+        if (!active) return
+        const reason = getNotFoundReason(error)
+        if (reason?.kind === "label_unassigned") {
+          setSelectedInventory(reason.inventory.uuid)
+          navigate(assignLabelPath(reason.code), { replace: true })
+        } else setNotFound(true)
       }
     })()
     return () => {

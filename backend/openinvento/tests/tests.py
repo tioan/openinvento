@@ -116,6 +116,15 @@ class InstanceBackupTests(TransactionTestCase):
 		self.assertIn("media/photo.jpg", names)
 		self.assertNotIn("outside.txt", names)
 
+	def test_external_modules_are_only_named(self):
+		modules = self.data_dir / "modules"
+		(modules / "example" / "1.0.0" / "example").mkdir(parents=True)
+		(modules / "example" / "1.0.0" / "example" / "apps.py").write_text("")
+		(modules / "state.json").write_text('{"example": {"version": "1.0.0"}}')
+		with override_settings(EXTERNAL_MODULES_DIR=modules):
+			names = self.download().namelist()
+		self.assertEqual([name for name in names if name.startswith("modules")], ["modules/state.json"])
+
 	def test_cache_directory_is_left_out(self):
 		(self.data_dir / "cache").mkdir()
 		(self.data_dir / "cache" / "counter.djcache").write_bytes(b"x")
