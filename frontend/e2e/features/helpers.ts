@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { has, hasText, locale, t } from '../support.ts'
 
 /** The page may not be wider than the screen. Waits a moment, because the layout changes after a resize. */
@@ -174,6 +174,41 @@ export async function createKit(page: Page, name: string) {
   return { clamp, saw }
 }
 
+/**
+ * The field for a note, by who reads it: visitors of public pages, or the members only. Every page names it the same,
+ * by its label alone: the hint below it is its description.
+ */
+export const noteField = (scope: Page | Locator, kind: 'visitors' | 'internal') =>
+  scope.getByRole('textbox', { name: t(`notes.${kind}`), exact: true })
+
+/** Whether lists and cards cut long notes to three lines. Older checkouts show the whole text everywhere. */
+export const cutsNotes = hasText('notes.showMore')
+
+/** A note as long as the server allows, which no list or card shows in three lines. */
+export const longNote = (start: string) => `${start} ${'Please read this to the end. '.repeat(40)}`.slice(0, 999) + '.'
+
+/** A note in a list or card is cut, and its button shows the rest and cuts it again. Returns its paragraph. */
+export async function expectCutNote(scope: Page | Locator) {
+  const more = scope.getByRole('button', { name: t('notes.showMore'), exact: true })
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
+  const lines = scope.locator(`[id="${await more.getAttribute('aria-controls')}"]`)
+  const hidden = () => lines.evaluate((element) => element.scrollHeight - element.clientHeight)
+  await expect.poll(hidden).toBeGreaterThan(1)
+  await more.click()
+  const less = scope.getByRole('button', { name: t('notes.showLess'), exact: true })
+  await expect(less).toHaveAttribute('aria-expanded', 'true')
+  await expect(more).toHaveCount(0)
+  await expect.poll(hidden).toBeLessThanOrEqual(1)
+  await less.click()
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
+  await expect.poll(hidden).toBeGreaterThan(1)
+  return lines
+}
+
+/** The text of an offer for visitors. It was the last field until offers got an internal note below it. */
+export const offerNote = (scope: Page | Locator) =>
+  hasText('notes.visitors') ? noteField(scope, 'visitors') : scope.getByRole('textbox').last()
+
 /** Put a kit up for sale for 40 euros. Returns its entry on the sales page. */
 export async function offerKit(page: Page, name: string) {
   await page.goto('/app/sales?view=kits')
@@ -184,7 +219,7 @@ export async function offerKit(page: Page, name: string) {
   await dialog.locator('input[type=number]').fill('40')
   // Only asked as long as the inventory has no currency.
   if (await dialog.locator('select').count() > 1) await dialog.locator('select').last().selectOption('EUR')
-  await dialog.getByRole('textbox').last().fill('Everything you need')
+  await offerNote(dialog).fill('Everything you need')
   await expectFitsOnPhone(page)
   await dialog.locator('button[type=submit]').click()
   await expect(dialog).toHaveCount(0)

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
+import { button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, offerNote, openAsVisitor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('modules/sales/PublicSalesPage.tsx'), 'no public sales page')
 
@@ -35,7 +35,7 @@ test('visitors see what is for sale until the page is private', async ({ page, b
   const card = page.locator('section[aria-labelledby^=sales-]')
   await card.getByRole('switch').click()
   await card.locator('select').first().selectOption('free')
-  await card.getByRole('textbox').last().fill('Hardly used')
+  await offerNote(card).fill('Hardly used')
   await button(page, 'sales.save').click()
   await expect(button(page, 'sales.save')).toBeDisabled()
 
