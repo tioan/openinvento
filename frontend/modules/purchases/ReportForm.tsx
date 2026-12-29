@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
 import { DownloadIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -36,9 +35,8 @@ export default function ReportForm({ inventory }: { inventory: string }) {
   }
 
   return (
-    <div className="grid gap-4 text-sm">
-      <Link to="/app/purchases" className="justify-self-start text-primary hover:underline">{t("purchases.backToList")}</Link>
-      <h2 className="text-lg font-semibold">{t("purchases.report.title")}</h2>
+    <section className="grid gap-4 text-sm" aria-labelledby="purchase-view-report">
+      <h2 id="purchase-view-report" className="sr-only">{t("purchases.report.title")}</h2>
       <p className="text-muted-foreground">{t("purchases.report.hint")}</p>
       {loadError !== null && <p role="alert" className={errorClass}>{purchasesErrorMessage(loadError, t, "purchases.value.loadError")}</p>}
       <form className="grid max-w-md min-w-0 gap-4 rounded-xl border bg-card p-4" onSubmit={handleSubmit}>
@@ -108,6 +106,6 @@ export default function ReportForm({ inventory }: { inventory: string }) {
           {options.period && <Button type="submit" value="disposals" variant="outline" disabled={busy}><DownloadIcon />{t("purchases.report.disposalsCsv")}</Button>}
         </div>
       </form>
-    </div>
+    </section>
   )
 }

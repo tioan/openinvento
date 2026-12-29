@@ -2317,6 +2317,15 @@
     "undo": "Undo purchase",
     "undone": "The purchase is deleted.",
     "unsplit": "A price is unknown, so postage and discount aren’t split among the articles.",
+    "views": {
+      "changes": "Changes",
+      "disposals": "Disposals",
+      "export": "Export",
+      "label": "Views of the purchases page",
+      "list": "Purchases",
+      "report": "Insurance",
+      "value": "Value"
+    },
     "warranty": {
       "date": "until the last day",
       "ended": "Warranty ended on {{date}}",
