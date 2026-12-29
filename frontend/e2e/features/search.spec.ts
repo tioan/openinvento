@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { day, has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnPhone, picture } from './helpers.ts'
+import { answerQuestions, button, expectFitsOnPhone, look, picture } from './helpers.ts'
 
 test.skip(!hasText('search.allInventories'), 'the search has no filters')
 
@@ -391,9 +391,10 @@ test.describe('saved filters', () => {
     await dialog.locator('button[type=submit]').click()
     await expect(page.getByRole('link', { name: `Renamed ${id}` })).toBeVisible()
     await expect(link).toHaveCount(0)
-    page.once('dialog', (question) => void question.accept())
+    await answerQuestions(page)
     await actions(`Renamed ${id}`)
     await page.getByRole('menuitem', { name: t('search.saved.delete') }).click()
+    await look(page, 'question-filter')
     await expect(page.getByRole('link', { name: `Renamed ${id}` })).toHaveCount(0)
   })
 })

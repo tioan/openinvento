@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
+import { answerQuestions, button, createArticle, createKit, expectFitsOnPhone, expectNoSidewaysScrolling, look, offerKit, openAsVisitor, publicLinkField, salesSettings, takeScreenshot } from './helpers.ts'
 
 test.skip(!has('modules/sales/PublicSalesPage.tsx'), 'no public sales page')
 
@@ -78,8 +78,9 @@ test('visitors see what is for sale until the page is private', async ({ page, b
 
   // A new link replaces the old one, and a private page looks like one that never existed.
   await page.goto(salesSettings)
-  page.once('dialog', (question) => void question.accept())
+  await answerQuestions(page)
   await button(page, 'publicLink.newLink').click()
+  await look(page, 'question-new-link')
   await expect(publicLinkField(page)).not.toHaveValue(link)
   await visitor.reload()
   await expect(visitor.getByRole('heading', { name: t('sales.public.notFound') })).toBeVisible()

@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { day, has, hasText, locale, t } from '../support.ts'
 import { Fixtures, call, selectedInventory } from './api.ts'
-import { button, expectFitsOnBoth, expectNoSidewaysScrolling, look } from './helpers.ts'
+import { answerIfAsked, answerQuestions, button, expectFitsOnBoth, expectNoSidewaysScrolling, look } from './helpers.ts'
 
 test.skip(!has('src/components/avatar.tsx'), 'no profile pictures')
 
@@ -134,6 +134,18 @@ test('choose, move and zoom a picture, replace it and remove it', async ({ page 
   await expect.poll(() => colors(own(page))).toBe('red blue')
   expect((await page.request.get(first!)).status()).toBe(404)
 
+  // Cancelled, the picture stays.
+  const kept = await answerIfAsked(page, 'settings.picture.removeQuestion.title', { accept: false })
+  if (hasText('settings.picture.removeQuestion.title')) {
+    await button(page, 'settings.picture.remove').click()
+    await look(page, 'question-picture')
+    await expect(button(page, 'settings.picture.remove')).toBeVisible()
+    expect(kept).toHaveLength(1)
+    expect(kept[0]).toContain(t('settings.picture.removeQuestion.title'))
+    expect(kept[0]).toContain(t('settings.picture.removeQuestion.text'))
+    await expect.poll(() => colors(own(page))).toBe('red blue')
+  }
+  await answerIfAsked(page, 'settings.picture.removeQuestion.title')
   await button(page, 'settings.picture.remove').click()
   await expect(own(page)).toHaveText(/^\p{L}{1,2}$/u)
   await expect(inSidebar(page)).toHaveCount(0)
@@ -247,7 +259,7 @@ test('an administrator removes the picture of somebody else', async ({ browser, 
     await expect(row.locator('img[data-slot=avatar]')).toBeVisible()
     await look(page, 'picture-users')
     await row.getByRole('button', { name: t('settings.admin.editUser') }).click()
-    page.once('dialog', (dialog) => void dialog.accept())
+    await answerQuestions(page)
     await button(page, 'settings.picture.remove').click()
     await expect(avatar(row)).toHaveText('RR')
     await expect(button(page, 'settings.picture.remove')).toHaveCount(0)

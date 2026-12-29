@@ -1,6 +1,7 @@
-import { expect, test, type Dialog, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { Fixtures, call, selectedInventory } from './api.ts'
+import { answerQuestions, expectAsked } from './helpers.ts'
 
 test.skip(!has('src/utils/delete-in-use.ts'), 'nothing asks before it deletes what is in use')
 
@@ -11,15 +12,12 @@ test.beforeEach(async ({ page }) => {
   things = new Fixtures(page, (await selectedInventory(page)).uuid)
 })
 
-/** Answers the questions one after the other and collects what they said. */
-function answer(page: Page, ...answers: boolean[]) {
-  const questions: string[] = []
-  const listener = async (dialog: Dialog) => {
-    questions.push(dialog.message())
-    await (answers[questions.length - 1] ? dialog.accept() : dialog.dismiss())
-  }
-  page.on('dialog', listener)
-  return { questions, stop: () => page.off('dialog', listener) }
+/** Answers the next questions one after the other. Returns what each of them said, once it was asked. */
+async function answer(page: Page, ...answers: boolean[]) {
+  const asked: string[][] = []
+  // In this order: together, the first call would still set up the page while the others queue their answers.
+  for (const accept of answers) asked.push(await answerQuestions(page, { accept }))
+  return asked
 }
 
 const lend = (page: Page, entry: string) => call(page, 'POST', '/api/loans/', { entry, quantity: 1 })
@@ -31,18 +29,17 @@ test('an article that is lent out is only deleted after a second question', asyn
   await lend(page, ladder)
   await page.goto(`/app/articles/${ladder}`)
 
-  const no = answer(page, true, false)
+  const no = await answer(page, true, false)
   await deleteButton(page).click()
-  await expect.poll(() => no.questions.length).toBe(2)
-  no.stop()
-  expect(no.questions[1]).toContain(t('deleteInUse.lent', { names: 'Folding ladder' }))
+  await expectAsked(page, no[1])
+  expect(no[1][0]).toContain(t('deleteInUse.lent', { names: 'Folding ladder' }))
   await page.reload()
   await expect(page.locator('input[name=name]')).toHaveValue('Folding ladder')
 
-  const yes = answer(page, true, true)
+  const yes = await answer(page, true, true)
   await deleteButton(page).click()
+  await expectAsked(page, yes[1])
   await expect(page).toHaveURL(new RegExp(`/app/areas/${area}$`))
-  yes.stop()
   await expect(page.getByText('Folding ladder')).toHaveCount(0)
   await things.remove([ladder])
 })
@@ -51,11 +48,12 @@ test('an article that nobody needs is deleted after one question', async ({ page
   const area = await things.entry('Quiet room', { type: 'area' })
   const rope = await things.entry('Old rope', { parent: area })
   await page.goto(`/app/articles/${rope}`)
-  const once = answer(page, true)
+  // A second question would be cancelled, and the article would stay.
+  const [once, more] = await answer(page, true, false)
   await deleteButton(page).click()
   await expect(page).toHaveURL(new RegExp(`/app/areas/${area}$`))
-  once.stop()
-  expect(once.questions).toHaveLength(1)
+  expect(once).toHaveLength(1)
+  expect(more).toEqual([])
   await things.remove([rope])
 })
 
@@ -74,19 +72,17 @@ test('a box is not deleted with something in it that is lent out, but without it
   }
   await open()
   await dialog.locator('input[value=with]').check()
-  const no = answer(page, false)
+  const [no] = await answer(page, false)
   await dialog.locator('button[type=submit]').click()
-  await expect.poll(() => no.questions.length).toBe(1)
-  no.stop()
-  expect(no.questions[0]).toContain('Desk lamp')
+  await expectAsked(page, no)
+  expect(no[0]).toContain('Desk lamp')
 
   // Its contents move to the area, so nothing in use is lost and nobody asks.
-  const quiet = answer(page)
+  const [quiet] = await answer(page, false)
   await dialog.locator('input[value=keep]').check()
   await dialog.locator('button[type=submit]').click()
   await expect(dialog).toHaveCount(0)
-  quiet.stop()
-  expect(quiet.questions).toEqual([])
+  expect(quiet).toEqual([])
   await expect(page.locator('main').getByText('Desk lamp')).toBeVisible()
   await things.remove([box])
 })

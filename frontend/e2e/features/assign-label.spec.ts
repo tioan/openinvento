@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { call, Fixtures } from './api.ts'
 import { show, useDrawnCamera } from './camera.ts'
-import { button, expectNoSidewaysScrolling, look } from './helpers.ts'
+import { answerQuestions, button, expectNoSidewaysScrolling, look } from './helpers.ts'
 import { answerOf, assign, batchesOf, deleteInventory, freeCodes, lookAt, newBatch, newInventory, screens, selectInventory, shown, type Batch } from './labels.ts'
 import { addMember, signInAs, type Role } from './members.ts'
 
@@ -79,6 +79,10 @@ for (const { name: screen, viewport } of screens) {
       await expect(free(page, codes[0])).toBeVisible()
       await expect(page.getByRole('heading', { name: text('title'), level: 1 })).toBeVisible()
       await expect(page.getByText(shown(codes[0])).first()).toBeVisible()
+      // The page is below "QR & Barcodes" and leads back to it.
+      if (hasText('collected.clearQuestion.title')) {
+        await expect(page.getByRole('main').getByRole('link', { name: t('manageCodes.title'), exact: true })).toHaveAttribute('href', '/app/codemanagement')
+      }
       await look(page, 'assign-free')
       await expectNoSidewaysScrolling(page)
 
@@ -341,17 +345,22 @@ for (const { name: screen, viewport } of screens) {
       await trigger.click()
       await expect(history.first()).toContainText(changed('–', shown(codes[0])))
 
-      page.once('dialog', (question) => question.dismiss())
+      await answerQuestions(page, { accept: false })
       await detach.click()
+      await look(page, 'question-detach')
       await expect(detach).toBeEnabled()
       expect((await entry(page, lamp)).label_code).toBe(codes[0])
-      let asked = ''
-      page.once('dialog', (question) => { asked = question.message(); return question.accept() })
+      const asked = await answerQuestions(page)
       const answer = answerOf(page, 'POST', `/api/codes/labels/${codes[0]}/unassign/`)
       await detach.click()
       await expect(card).toHaveCount(0)
       expect((await answer).request().postDataJSON()).toEqual({ entry: lamp })
-      expect(asked).toBe(text('detachConfirm', { code: shown(codes[0]), name: 'Lamp' }))
+      // The dialog of the app has a title and a text, the question of the browser was one sentence.
+      expect(asked).toHaveLength(1)
+      if (hasText('assignLabel.detachQuestion.title')) {
+        expect(asked[0]).toContain(text('detachQuestion.title'))
+        expect(asked[0]).toContain(text('detachQuestion.text', { code: shown(codes[0]), name: 'Lamp' }))
+      } else expect(asked[0]).toBe(text('detachConfirm', { code: shown(codes[0]), name: 'Lamp' }))
       // The open history has it at once.
       await expect(history.first()).toContainText(changed(shown(codes[0]), '–'))
       await lookAt(page, trigger, 'assign-history')
@@ -376,7 +385,7 @@ for (const { name: screen, viewport } of screens) {
       await expect(card).toBeVisible()
       await call(page, 'POST', `/api/codes/labels/${codes[0]}/unassign/`, { entry: lamp })
       await assign(page, codes[0], saw)
-      page.once('dialog', (question) => question.accept())
+      await answerQuestions(page)
       await card.getByRole('button', { name: text('detach'), exact: true }).click()
       await expect(card.getByRole('alert')).toHaveText(t('apiErrors.labelAlreadyUsed'))
       await expectNoSidewaysScrolling(page)

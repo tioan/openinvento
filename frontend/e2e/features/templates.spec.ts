@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasText, locale, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnBoth, expectFitsOnPhone, look, picture } from './helpers.ts'
+import { answerQuestions, button, expectFitsOnBoth, expectFitsOnPhone, look, picture } from './helpers.ts'
 
 test.skip(!hasText('templates.saveAs'), 'no templates for entries')
 
@@ -265,7 +265,7 @@ test('the settings create, change and delete a template', async ({ page }) => {
   await expect(renamed).toBeVisible()
   await expect(renamed.locator('img')).toHaveCount(0)
 
-  page.once('dialog', (question) => void question.accept())
+  await answerQuestions(page)
   await renamed.getByRole('button', { name: t('templates.delete', { name: `Hand saws ${suffix}` }) }).click()
   await expect(renamed).toHaveCount(0)
   expect((await templates(page)).filter(({ name }) => name.includes(suffix))).toEqual([])

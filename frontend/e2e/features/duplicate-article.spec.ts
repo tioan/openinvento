@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { addPhotos, button, expectFitsOnPhone, fieldInput, look, photoSection } from './helpers.ts'
+import { addPhotos, answerQuestions, button, expectFitsOnPhone, fieldInput, look, photoSection } from './helpers.ts'
 
 test.skip(!hasText('articles.page.duplicate'), 'articles can not be duplicated')
 
@@ -101,7 +101,7 @@ test('deleting the copy leads back to the original', async ({ page }) => {
   const uuid = await fixtures.entry(name)
   await openArticle(page, uuid, name)
   const copy = await duplicate(page, name)
-  page.once('dialog', (question) => void question.accept())
+  await answerQuestions(page)
   await button(page, 'articles.page.deleteCopy').click()
   await expect(page).toHaveURL(new RegExp(uuid))
   await expect(heading(page, name)).toBeVisible()

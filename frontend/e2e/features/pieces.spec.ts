@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { Fixtures, selectedInventory } from './api.ts'
-import { button, createArticle as createPlainArticle, expectFitsOnPhone, expectNoSidewaysScrolling, fieldInput } from './helpers.ts'
+import { answerQuestions, button, createArticle as createPlainArticle, expectFitsOnPhone, expectNoSidewaysScrolling, fieldInput, look } from './helpers.ts'
 
 test.skip(!has('src/components/inventory/article-pieces.tsx'), 'no pieces')
 
@@ -164,8 +164,9 @@ test('a piece without a number, editing and deleting', async ({ page }) => {
   await inDialog(page, 'articles.pieces.save').click()
   await expect(row(page, 'LABEL-1')).toContainText('red tape')
 
-  page.once('dialog', (dialog) => void dialog.accept())
+  await answerQuestions(page)
   await button(page, 'articles.pieces.delete', { piece: 'LABEL-1' }).click()
+  await look(page, 'question-piece')
   await expect(card(page)).toHaveCount(0)
   await expect(quantity(page)).toHaveValue('2')
   await expect(fieldInput(page, 'serial_number')).toHaveValue('')

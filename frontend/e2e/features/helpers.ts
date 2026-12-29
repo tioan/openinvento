@@ -301,7 +301,11 @@ export async function answerQuestions(page: Page, { accept = true, times = 1 }: 
   if (!waiting) {
     waiting = []
     answers.set(page, waiting)
-    page.on('dialog', (dialog) => void (nextAnswer(page, dialog.message()) ? dialog.accept() : dialog.dismiss()))
+    page.on('dialog', (dialog) => {
+      // Leaving a page with unsaved changes is no question of the app. Without a listener it is accepted, too.
+      if (dialog.type() === 'beforeunload') void dialog.accept()
+      else void (nextAnswer(page, dialog.message()) ? dialog.accept() : dialog.dismiss())
+    })
     // The footer has "Cancel" first and the action last.
     const question = page.locator('[data-slot=dialog-content][role=alertdialog]')
     await page.addLocatorHandler(question, async () => {
@@ -312,4 +316,20 @@ export async function answerQuestions(page: Page, { accept = true, times = 1 }: 
   }
   waiting.push({ accept, left: times === 'all' ? Infinity : times, asked })
   return asked
+}
+
+/** The same for a question that only newer checkouts ask: nothing waits for it where the app has no text `key`. */
+export const answerIfAsked = async (page: Page, key: string, options?: Parameters<typeof answerQuestions>[1]) =>
+  hasText(key) ? answerQuestions(page, options) : []
+
+/**
+ * Waits until the questions of a list of `answerQuestions` were asked and answered, `count` of them. The dialog of
+ * the app is only answered while a step or a check looks at the page. Reading a value, `expect.poll` and
+ * `page.reload()` do not, and neither does a question that comes after an answer of the server.
+ */
+export async function expectAsked(page: Page, asked: string[], count = 1) {
+  await expect(async () => {
+    await expect(page.locator('body')).toBeVisible()
+    expect(asked).toHaveLength(count)
+  }).toPass({ timeout: 15_000 })
 }
