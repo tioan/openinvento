@@ -80,6 +80,7 @@ export default function SellDialog({ target, offer, group = "sales", hold, kits 
             <DialogTitle>{name ? t("sales.sellTitle", { name }) : t("sales.sell")}</DialogTitle>
             <DialogDescription>{t(`${group}.sellHint`)}</DialogDescription>
           </DialogHeader>
+          <NoteText kind="internal" text={internalNote} />
           <div className="grid grid-cols-2 gap-3">
             <label className="grid content-start gap-1.5">
               {t(group === "sales" ? "sales.pieces" : "sales.kits.sold")}
@@ -95,7 +96,6 @@ export default function SellDialog({ target, offer, group = "sales", hold, kits 
             {Number(quantity) > 1 && total > 0 && <> · {t("sales.total", { total: formatMoney(total, currency, i18n.language) })}</>}
           </p>
           {hold?.note && <p className="break-words">{hold.note}</p>}
-          <NoteText kind="internal" text={internalNote} />
           {!hold && offer.sellable_pieces < offer.unheld_pieces && <p>{t(`${group}.lentOut`, { count: offer.sellable_pieces })}</p>}
           {kits.length > 0 && <p className="break-words">{t("sales.kits.sellAloneHint", { names: kits.map((kit) => kit.name).join(", ") })}</p>}
           {questions.map(({ article, count, choice }) => (
