@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "react-router"
 import { PackageOpenIcon } from "lucide-react"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { NoteText } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 
@@ -54,12 +55,24 @@ export default function KitOffers({ inventory, kits, views, currency, busy, canO
     run(async () => undefined, "sales.errors.load")
   }
 
-  function release(hold: Hold) {
-    if (window.confirm(t("sales.kits.releaseConfirm"))) run(() => salesApi.release(hold.id), "sales.errors.save")
+  async function release(hold: Hold) {
+    if (!await askConfirm({
+      title: t("sales.kits.releaseQuestion.title"),
+      text: t("sales.kits.releaseQuestion.text"),
+      action: t("sales.release"),
+    })) return
+    run(() => salesApi.release(hold.id), "sales.errors.save")
   }
 
-  function withdraw(kit: ListedKit) {
-    if (window.confirm(t("sales.kits.withdrawConfirm", { name: kit.name }))) run(() => salesApi.withdrawKit(kit.id), "sales.errors.save")
+  async function withdraw(kit: ListedKit) {
+    // With a held kit the server refuses, and says so.
+    if (!kit.offer?.holds.length && !await askConfirm({
+      title: t("sales.kits.withdrawQuestion.title"),
+      text: t("sales.kits.withdrawQuestion.text", { name: kit.name }),
+      action: t("sales.kits.withdraw"),
+      destructive: true,
+    })) return
+    run(() => salesApi.withdrawKit(kit.id), "sales.errors.save")
   }
 
   return (
@@ -101,9 +114,9 @@ export default function KitOffers({ inventory, kits, views, currency, busy, canO
                 <Button type="button" variant="outline" disabled={busy || kit.offer.sellable_pieces === 0} aria-label={t("sales.sellTitle", { name: kit.name })} onClick={() => setSelling({ kit })}>{t("sales.sell")}</Button>
                 <Button type="button" variant="outline" disabled={busy || kit.offer.unheld_pieces === 0} aria-label={t("sales.kits.holdTitle", { name: kit.name })} onClick={() => setHolding(kit)}>{t("sales.kits.hold")}</Button>
                 {kit.exists && !kit.has_box && <Button type="button" variant="ghost" disabled={busy} aria-label={t("sales.kits.editTitle", { name: kit.name })} onClick={() => setEditing(kit)}>{t("sales.kits.edit")}</Button>}
-                <Button type="button" variant="ghost" disabled={busy} aria-label={`${t("sales.kits.withdraw")}: ${kit.name}`} onClick={() => withdraw(kit)}>{t("sales.kits.withdraw")}</Button>
+                <Button type="button" variant="ghost" disabled={busy} aria-label={`${t("sales.kits.withdraw")}: ${kit.name}`} onClick={() => void withdraw(kit)}>{t("sales.kits.withdraw")}</Button>
               </div>}
-              <HoldList group="sales.kits" offer={kit.offer} busy={busy} readOnly={!canOffer} onSell={(hold) => setSelling({ kit, hold })} onRelease={release} />
+              <HoldList group="sales.kits" offer={kit.offer} busy={busy} readOnly={!canOffer} onSell={(hold) => setSelling({ kit, hold })} onRelease={(hold) => void release(hold)} />
             </li>
           ))}
         </ul>

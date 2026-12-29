@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 
@@ -17,7 +18,6 @@ export default function PrinterCard({ printer, administration, onChange, onDelet
 }) {
   const { t, i18n } = useTranslation()
   const [editing, setEditing] = useState(false)
-  const [deleting, setDeleting] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [look, setLook] = useState<Look | null>(null)
@@ -33,6 +33,16 @@ export default function PrinterCard({ printer, administration, onChange, onDelet
     } finally {
       setBusy(false)
     }
+  }
+
+  async function remove() {
+    if (!await askConfirm({
+      title: t("labelPrinters.setup.deleteQuestion.title"),
+      text: t("labelPrinters.setup.deleteQuestion.text", { name: printer.name }),
+      action: t("labelPrinters.setup.delete"),
+      destructive: true,
+    })) return
+    void run(async () => { await labelPrintersApi.remove(printer.uuid); onDelete() })
   }
 
   const width = administration.media.find(({ id }) => id === printer.media)?.width_mm
@@ -92,20 +102,9 @@ export default function PrinterCard({ printer, administration, onChange, onDelet
           {t("labelPrinters.setup.test")}
         </Button>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing(true)}>{t("labelPrinters.setup.edit")}</Button>
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => setDeleting(true)}>{t("labelPrinters.setup.delete")}</Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => void remove()}>{t("labelPrinters.setup.delete")}</Button>
       </div>
       <JobState job={test.job} error={test.error} onCancel={() => void test.cancel()} />
-      {deleting && (
-        <div role="alertdialog" aria-label={t("labelPrinters.setup.deleteQuestion", { name: printer.name })} className="grid gap-3 rounded-lg border border-destructive/40 p-3">
-          <p className="text-sm">{t("labelPrinters.setup.deleteQuestion", { name: printer.name })}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="destructive" disabled={busy} onClick={() => void run(async () => { await labelPrintersApi.remove(printer.uuid); onDelete() })}>
-              {t("labelPrinters.setup.delete")}
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setDeleting(false)}>{t("labelPrinters.close")}</Button>
-          </div>
-        </div>
-      )}
     </li>
   )
 }

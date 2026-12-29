@@ -5,6 +5,7 @@ import { Avatar } from "@/components/avatar"
 import FilterSettings from "@/components/filtered-list/FilterSettings"
 import PublicLink from "@/components/public-link/PublicLink"
 import TakeOverButton from "@/components/public-link/TakeOverButton"
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
@@ -65,12 +66,26 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
 
   const change = (changes: Parameters<typeof salesApi.changeSettings>[1]) => run(() => salesApi.changeSettings(inventory, changes))
 
-  function transfer() {
+  async function deleteViews() {
+    if (!await askConfirm({
+      title: t("sales.views.deleteQuestion.title"),
+      text: t("sales.views.deleteQuestion.text"),
+      action: t("sales.views.delete"),
+      destructive: true,
+    })) return
+    run(() => salesApi.deleteViews(inventory))
+  }
+
+  async function transfer() {
     const member = members?.find((candidate) => candidate.uuid === newOwner)
     if (!member) return
-    const question = t("sales.public.transferConfirm", { name: member.name || member.username })
     const hints = [settings.is_public && t("sales.public.transferPublic"), settings.requests_enabled && t("sales.requests.transferHint")]
-    if (!window.confirm([question, ...hints].filter(Boolean).join(" "))) return
+    if (!await askConfirm({
+      title: t("sales.public.transferQuestion.title"),
+      text: [t("sales.public.transferQuestion.text", { name: member.name || member.username }), ...hints.filter((hint) => hint !== false)],
+      action: t("sales.public.transferButton"),
+      destructive: true,
+    })) return
     setNewOwner("")
     run(() => salesApi.transfer(inventory, member.uuid))
   }
@@ -150,7 +165,7 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
                 <option value="">{t(members?.length === 0 ? "sales.public.noOtherMembers" : "sales.public.pickMember")}</option>
                 {members?.map((member) => <option key={member.uuid} value={member.uuid}>{member.name || member.username}</option>)}
               </select>
-              <Button type="button" variant="outline" disabled={busy || !newOwner} onClick={transfer}>{t("sales.public.transferButton")}</Button>
+              <Button type="button" variant="outline" disabled={busy || !newOwner} onClick={() => void transfer()}>{t("sales.public.transferButton")}</Button>
             </div>
           </div>
         </>
@@ -162,7 +177,7 @@ export default function PublicSection({ inventory, loaded, busy, run }: Props) {
           <ViewCount numbers={loaded.views.page} period="year" />
           <p className="text-muted-foreground">{t("sales.views.hint")}</p>
           {isOwner && canPublish && hasViews && (
-            <Button type="button" variant="destructive" className="mt-1" disabled={busy} onClick={() => { if (window.confirm(t("sales.views.deleteConfirm"))) run(() => salesApi.deleteViews(inventory)) }}>{t("sales.views.delete")}</Button>
+            <Button type="button" variant="destructive" className="mt-1" disabled={busy} onClick={() => void deleteViews()}>{t("sales.views.delete")}</Button>
           )}
         </div>
       )}

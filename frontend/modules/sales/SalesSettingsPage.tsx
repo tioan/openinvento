@@ -2,6 +2,7 @@ import { useCallback } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Avatar } from "@/components/avatar"
+import { askConfirm } from "@/components/confirm/confirm"
 import { useCan } from "@/hooks/use-can"
 import type { SettingPageProps } from "@/slots/slot-manager"
 
@@ -40,8 +41,12 @@ function InventorySettings({ inventory }: { inventory: string }) {
   const { settings } = loaded
   const { currency, permissions, owner } = settings
 
-  function changeCurrency(next: string) {
-    if (currency && !window.confirm(t("sales.currencyConfirm", { from: currency, to: next }))) return
+  async function changeCurrency(next: string) {
+    if (currency && !await askConfirm({
+      title: t("sales.currencyQuestion.title"),
+      text: t("sales.currencyQuestion.text", { from: currency, to: next }),
+      action: t("sales.currencyQuestion.action"),
+    })) return
     void run(() => salesApi.changeSettings(inventory, { currency: next }), "sales.errors.save")
   }
 
@@ -54,7 +59,7 @@ function InventorySettings({ inventory }: { inventory: string }) {
       {permissions.can_manage && (
         <section className="grid max-w-sm gap-1.5">
           <label htmlFor="sales-currency" className="font-medium">{t("sales.currency")}</label>
-          <CurrencySelect id="sales-currency" value={currency} disabled={busy} onChange={changeCurrency} />
+          <CurrencySelect id="sales-currency" value={currency} disabled={busy} onChange={(next) => void changeCurrency(next)} />
           <p className="text-muted-foreground">{t("sales.currencyHint")}</p>
         </section>
       )}

@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "rea
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { NoteField, NoteText } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -113,11 +114,23 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
     } else if (!current.offer || current.offer.ended_at) {
       setDraft(null)
     } else {
-      void run(async () => {
-        await salesApi.withdraw(entryUuid)
-        show({ ...current, offer: null })
-      }, "sales.errors.save")
+      void withdraw(current)
     }
+  }
+
+  /** Takes the article off sale, which deletes its offer. */
+  async function withdraw(shown: EntrySales) {
+    // With held pieces the server refuses, and says so.
+    if (!shown.offer?.holds.length && !await askConfirm({
+      title: t("sales.withdrawQuestion.title"),
+      text: t("sales.withdrawQuestion.text"),
+      action: t("sales.kits.withdraw"),
+      destructive: true,
+    })) return
+    void run(async () => {
+      await salesApi.withdraw(entryUuid)
+      show({ ...shown, offer: null })
+    }, "sales.errors.save")
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -136,8 +149,12 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
     }, "sales.errors.save")
   }
 
-  function release(hold: Hold) {
-    if (!window.confirm(t("sales.releaseConfirm"))) return
+  async function release(hold: Hold) {
+    if (!await askConfirm({
+      title: t("sales.releaseQuestion.title"),
+      text: t("sales.releaseQuestion.text"),
+      action: t("sales.release"),
+    })) return
     void run(async () => {
       await salesApi.release(hold.id)
       show(await salesApi.entry(entryUuid))
@@ -254,7 +271,7 @@ function ArticleOfferCard({ entryUuid }: { entryUuid: string }) {
         </form>
       )}
       {draft && current.can_offer && <OfferPhotos entryUuid={entryUuid} />}
-      {offer && <HoldList offer={offer} busy={busy || unsaved} readOnly={!current.can_offer} onSell={setSelling} onRelease={release} />}
+      {offer && <HoldList offer={offer} busy={busy || unsaved} readOnly={!current.can_offer} onSell={setSelling} onRelease={(hold) => void release(hold)} />}
 
       {sale && (
         <p className="border-t pt-3 text-muted-foreground">

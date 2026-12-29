@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { KeyRound, Send, Trash2 } from "lucide-react"
 
 import CopyLink from "@/components/public-link/CopyLink"
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -36,6 +37,26 @@ export default function WebhookCard({ inventoryUuid, webhook, kinds, onChange, o
     } finally {
       setSaving(false)
     }
+  }
+
+  async function newKey() {
+    if (!await askConfirm({
+      title: t("modules.notifications.webhooks.newKeyQuestion.title"),
+      text: t("modules.notifications.webhooks.newKeyQuestion.text"),
+      action: t("modules.notifications.webhooks.newKey"),
+      destructive: true,
+    })) return
+    void run(async () => onChange(await webhooksApi.newKey(inventoryUuid, webhook.id)))
+  }
+
+  async function remove() {
+    if (!await askConfirm({
+      title: t("modules.notifications.webhooks.deleteQuestion.title"),
+      text: t("modules.notifications.webhooks.deleteQuestion.text", { name: webhook.name }),
+      action: t("actions.delete"),
+      destructive: true,
+    })) return
+    void run(async () => { await webhooksApi.delete(inventoryUuid, webhook.id); onDelete() })
   }
 
   // The key stays on the page until the page is left, also when something else is changed meanwhile.
@@ -113,18 +134,10 @@ export default function WebhookCard({ inventoryUuid, webhook, kinds, onChange, o
         {!webhook.needs_url && !changingUrl && <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => setChangingUrl(true)}>
           {t("modules.notifications.changeUrl")}
         </Button>}
-        <Button type="button" variant="outline" size="sm" disabled={saving || webhook.needs_url} onClick={() => {
-          if (window.confirm(t("modules.notifications.webhooks.newKeyConfirm"))) {
-            void run(async () => onChange(await webhooksApi.newKey(inventoryUuid, webhook.id)))
-          }
-        }}>
+        <Button type="button" variant="outline" size="sm" disabled={saving || webhook.needs_url} onClick={() => void newKey()}>
           <KeyRound />{t("modules.notifications.webhooks.newKey")}
         </Button>
-        <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => {
-          if (window.confirm(t("modules.notifications.webhooks.deleteConfirm", { name: webhook.name }))) {
-            void run(async () => { await webhooksApi.delete(inventoryUuid, webhook.id); onDelete() })
-          }
-        }}>
+        <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => void remove()}>
           <Trash2 />{t("actions.delete")}
         </Button>
       </div>

@@ -1243,7 +1243,10 @@
         "description": "Recibe tus notificaciones también por correo o en un servicio de chat o push.",
         "title": "Notificaciones fuera de la aplicación"
       },
-      "deleteConfirm": "¿Eliminar {{name}}? Ya no recibirás notificaciones allí.",
+      "deleteQuestion": {
+        "text": "Se elimina «{{name}}». Ya no recibirás notificaciones allí.",
+        "title": "¿Eliminar el canal?"
+      },
       "description": "Envía las notificaciones de la aplicación también por correo o a servicios de chat y push como ntfy, Matrix o Telegram. Cada persona elige lo que recibe. Los inventarios pueden llamar a webhooks.",
       "emailName": "Correo",
       "enableChannel": "Enviar notificaciones a {{name}}",
@@ -1326,7 +1329,10 @@
       "webhooks": {
         "add": "Añadir webhook",
         "copyKey": "Copiar clave",
-        "deleteConfirm": "¿Eliminar {{name}}? Ya no se llamará.",
+        "deleteQuestion": {
+          "text": "Se elimina «{{name}}» y ya no se llamará.",
+          "title": "¿Eliminar el webhook?"
+        },
         "description": "Llama a otro servidor cuando ocurra algo en este inventario.",
         "enable": "Llamar a {{name}}",
         "events": "Eventos",
@@ -1337,7 +1343,10 @@
         "keyOnce": "Clave de firma, solo se muestra ahora. El receptor comprueba con ella que una solicitud viene de aquí:",
         "leftOutEvent": "Resumen de eventos omitidos",
         "newKey": "Nueva clave de firma",
-        "newKeyConfirm": "¿Crear una nueva clave de firma? La anterior deja de funcionar al instante.",
+        "newKeyQuestion": {
+          "text": "La clave anterior deja de funcionar al instante.",
+          "title": "¿Crear una nueva clave de firma?"
+        },
         "noDeliveries": "Ninguna solicitud reciente.",
         "sendAgain": "Enviar de nuevo",
         "showDeliveries": "Mostrar las últimas solicitudes",
@@ -2368,7 +2377,10 @@
       "save": "Guardar impresora",
       "edit": "Editar",
       "delete": "Eliminar impresora",
-      "deleteQuestion": "¿Eliminar {{name}}? También se eliminan sus trabajos de impresión.",
+      "deleteQuestion": {
+        "text": "Se elimina «{{name}}». También se eliminan sus trabajos de impresión.",
+        "title": "¿Eliminar la impresora?"
+      },
       "enable": "Usar {{name}}",
       "look": "Comprobar la conexión",
       "test": "Imprimir una etiqueta de prueba",
@@ -3476,6 +3488,10 @@
     "replyHint": "Abre un correo preparado en tu programa de correo. El visitante ve tu dirección.",
     "remove": "Eliminar",
     "removeConfirm": "¿Eliminar la solicitud de {{name}} con sus datos de contacto?",
+    "removeQuestion": {
+      "text": "La solicitud de {{name}} se elimina junto con sus datos de contacto.",
+      "title": "¿Eliminar la solicitud?"
+    },
     "itemCount_one": "{{count}} elemento",
     "itemCount_other": "{{count}} elementos",
     "items": "Elementos solicitados",
@@ -3522,7 +3538,11 @@
     "currency": "Moneda",
     "chooseCurrency": "Elegir una moneda",
     "currencyHint": "Se usa para todos los precios de este inventario. No se convierte nada.",
-    "currencyConfirm": "¿Cambiar la moneda de {{from}} a {{to}}? Los precios de las ofertas conservan sus cifras. Las ventas anteriores conservan su moneda.",
+    "currencyQuestion": {
+      "action": "Cambiar la moneda",
+      "text": "La moneda cambia de {{from}} a {{to}}. Los precios de las ofertas conservan sus cifras. Las ventas anteriores conservan su moneda.",
+      "title": "¿Cambiar la moneda?"
+    },
     "stock": "Unidades",
     "modeKeep": "Conservar algunas y vender el resto",
     "modeFixed": "Vender un número fijo",
@@ -3591,13 +3611,20 @@
       "withoutShares": "Sin envío ni descuento, porque se desconoce otro precio de la misma compra.",
       "again": "Calcular de nuevo",
       "againTitle": "Calcular de nuevo el coste de {{name}}",
-      "againConfirm": "¿Calcular de nuevo el coste con las compras tal como están ahora? Esto sustituye el coste guardado."
+      "againQuestion": {
+        "text": "El coste se calcula con las compras tal como están ahora. Esto sustituye el coste guardado.",
+        "title": "¿Calcular de nuevo el coste?"
+      }
     },
     "undo": "Deshacer",
     "undoTitle": "Deshacer la venta de {{name}}",
-    "undoConfirm_one": "¿Deshacer esta venta? {{count}} unidad de «{{name}}» vuelve a las existencias.",
-    "undoConfirm_other": "¿Deshacer esta venta? {{count}} unidades de «{{name}}» vuelven a las existencias.",
-    "undoConfirmGone": "¿Eliminar esta venta? «{{name}}» ya no está en este inventario, así que las existencias no cambian.",
+    "undoQuestion": {
+      "textGone": "«{{name}}» ya no está en este inventario, así que las existencias no cambian.",
+      "text_one": "{{count}} unidad de «{{name}}» vuelve a las existencias.",
+      "text_other": "{{count}} unidades de «{{name}}» vuelven a las existencias.",
+      "title": "¿Deshacer la venta?",
+      "titleGone": "¿Eliminar la venta?"
+    },
     "hold": "Apartar",
     "holdTitle": "Apartar: {{name}}",
     "holdHint": "Nadie más puede comprar, tomar prestadas ni reservar estas unidades hasta que las vendas o las liberes.",
@@ -3610,7 +3637,14 @@
     "heldSinceBy": "Desde el {{date}}, por {{name}}",
     "holdSold": "Vendido",
     "release": "Liberar",
-    "releaseConfirm": "¿Liberar estas unidades? Otras personas podrán comprarlas o tomarlas prestadas de nuevo.",
+    "releaseQuestion": {
+      "text": "Estas unidades dejan de estar apartadas. Otras personas podrán comprarlas o tomarlas prestadas de nuevo.",
+      "title": "¿Liberar las unidades?"
+    },
+    "withdrawQuestion": {
+      "text": "Este artículo deja de ofrecerse. Se eliminan su precio y el texto para compradores.",
+      "title": "¿Retirar de la venta?"
+    },
     "tooManyHeld": "Hay {{held}} unidades apartadas, pero solo {{count}} en venta.",
     "errors": {
       "load": "No se pudieron cargar las ventas.",
@@ -3662,7 +3696,10 @@
       "edit": "Editar oferta",
       "editTitle": "Editar oferta: {{name}}",
       "withdraw": "Retirar de la venta",
-      "withdrawConfirm": "¿Retirar el kit «{{name}}» de la venta?",
+      "withdrawQuestion": {
+        "text": "El kit «{{name}}» deja de ofrecerse. Se eliminan su precio y el texto para compradores.",
+        "title": "¿Retirar el kit de la venta?"
+      },
       "contents": "Contiene: {{items}}",
       "withBox": "{{name}} (contiene una caja)",
       "boxHint": "Un kit que contiene una caja no se puede vender, porque no está claro qué pasa con el contenido de la caja.",
@@ -3682,12 +3719,17 @@
       "held_other": "{{count}} kits apartados",
       "tooManyHeld": "Hay {{held}} kits apartados, pero solo {{count}} en venta.",
       "lentOut": "Hay artículos prestados o reservados. Kits que se pueden vender ahora: {{count}}",
-      "releaseConfirm": "¿Liberar estos kits? Otras personas podrán comprar o tomar prestados sus artículos de nuevo.",
+      "releaseQuestion": {
+        "text": "Estos kits dejan de estar apartados. Otras personas podrán comprar o tomar prestados sus artículos de nuevo.",
+        "title": "¿Liberar los kits?"
+      },
       "saleLine_one": "{{count}} kit, {{price}}, {{date}}",
       "saleLine_other": "{{count}} kits, {{price}}, {{date}}",
       "lastSale": "Última venta: con el kit «{{name}}», {{date}}",
       "soldOut": "Vendido. Última venta: con el kit «{{name}}», {{date}}",
-      "undoConfirm": "¿Deshacer esta venta? Los artículos de «{{name}}» vuelven a las existencias, si todavía están en este inventario.",
+      "undoQuestion": {
+        "text": "Los artículos de «{{name}}» vuelven a las existencias, si todavía están en este inventario."
+      },
       "partOf": "Parte del kit",
       "selling": "Venta",
       "alsoAlone": "También por separado",
@@ -3732,7 +3774,10 @@
       "pickMember": "Elige un miembro",
       "noOtherMembers": "No hay otros miembros",
       "transferButton": "Pasar",
-      "transferConfirm": "¿Pasar la página de ventas a {{name}}? Dejarás de ser su propietario.",
+      "transferQuestion": {
+        "text": "{{name}} pasa a ser su propietario y tú dejarás de serlo.",
+        "title": "¿Pasar la página de ventas?"
+      },
       "transferPublic": "Seguirá siendo pública y solo el nuevo propietario podrá cambiarlo.",
       "pageTitle": "En venta",
       "kits": "Kits",
@@ -3826,7 +3871,10 @@
       "notOffered": "Ya no está en venta",
       "soldOut": "No queda nada de {{name}}, pero otros aún lo solicitan.",
       "declineRest": "Rechazar las solicitudes de esto",
-      "declineRestConfirm": "¿Rechazar {{name}} en todas las solicitudes abiertas? Lo demás sigue abierto, salvo que un comprador necesite todo junto.",
+      "declineRestQuestion": {
+        "text": "«{{name}}» se rechaza en todas las solicitudes abiertas. Lo demás sigue abierto, salvo que un comprador necesite todo junto.",
+        "title": "¿Rechazar las solicitudes?"
+      },
       "acceptHint": "Las unidades se apartan para el comprador hasta que las vendas o las liberes.",
       "acceptHintItems": "Lo que marques se aparta para el comprador, el resto se rechaza.",
       "acceptPlaceholder": "Por ejemplo, dónde y cuándo recogerlo",
@@ -3835,7 +3883,10 @@
       "soldPieces_one": "{{count}} vendido hasta ahora",
       "soldPieces_other": "{{count}} vendidos hasta ahora",
       "release": "Liberar",
-      "releaseConfirm": "¿Liberar {{name}}? El comprador verá entonces que la reserva se canceló.",
+      "releaseQuestion": {
+        "text": "Se libera «{{name}}». El comprador verá entonces que la reserva se canceló.",
+        "title": "¿Liberar la reserva?"
+      },
       "missing": {
         "title": "Ya no queda todo",
         "description": "Todavía no se ha aceptado nada. Esto no se puede apartar:",
@@ -3875,7 +3926,10 @@
       "visitors_other": "{{count}} visitantes",
       "hint": "Quien viene varios días cuenta una vez cada día. Los miembros con la sesión iniciada no cuentan.",
       "delete": "Eliminar los números",
-      "deleteConfirm": "¿Eliminar todos los números de la página y sus ofertas? No se puede deshacer.",
+      "deleteQuestion": {
+        "text": "Se eliminan todos los números de la página y sus ofertas. No se puede deshacer.",
+        "title": "¿Eliminar los números?"
+      },
       "sort": "Ordenar por",
       "byName": "Nombre",
       "byViews": "Visitas de los últimos 30 días",

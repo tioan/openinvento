@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Send, Trash2 } from "lucide-react"
 
+import { askConfirm } from "@/components/confirm/confirm"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -45,6 +46,16 @@ export default function ChannelCard({ channel, kinds, emailAddress, onChange, on
     } finally {
       setSaving(false)
     }
+  }
+
+  async function remove() {
+    if (!await askConfirm({
+      title: t("modules.notifications.deleteQuestion.title"),
+      text: t("modules.notifications.deleteQuestion.text", { name: channel.name }),
+      action: t("actions.delete"),
+      destructive: true,
+    })) return
+    void run(async () => { await channelsApi.delete(channel.id); onDelete() })
   }
 
   const update = (changes: Parameters<typeof channelsApi.update>[1]) =>
@@ -124,11 +135,7 @@ export default function ChannelCard({ channel, kinds, emailAddress, onChange, on
           variant="ghost"
           size="sm"
           disabled={saving}
-          onClick={() => {
-            if (window.confirm(t("modules.notifications.deleteConfirm", { name: channel.name }))) {
-              void run(async () => { await channelsApi.delete(channel.id); onDelete() })
-            }
-          }}
+          onClick={() => void remove()}
         >
           <Trash2 />{t("actions.delete")}
         </Button>
