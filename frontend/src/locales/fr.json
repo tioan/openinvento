@@ -3019,6 +3019,10 @@
       "through": "Par étiquette : {{tags}}"
     },
     "saving": "Enregistrement…",
+    "settings": {
+      "back": "Retour à la collection",
+      "title": "Réglages"
+    },
     "notFound": "Collection introuvable",
     "back": "Retour aux collections",
     "retry": "Réessayer",
@@ -3046,6 +3050,7 @@
     "modeSharedHint": "Tous les membres de l’inventaire peuvent la modifier et ajouter ou retirer des entrées.",
     "modeOwnerHint": "Seul le propriétaire peut la modifier et ajouter ou retirer des entrées.",
     "takeOver": "Reprendre",
+    "toSettings": "Réglages",
     "transfer": "Transmettre à",
     "pickMember": "Choisir un membre",
     "noOtherMembers": "Aucun autre membre",

@@ -1,29 +1,29 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
-import { EyeIcon, EyeOffIcon, ImageIcon, PencilIcon, Trash2Icon, XIcon } from "lucide-react"
+import { EyeIcon, EyeOffIcon, ImageIcon, PencilIcon, SettingsIcon, XIcon } from "lucide-react"
 
-import { Avatar } from "@/components/avatar"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { TagSelector } from "@/components/inventory/tag-selector"
-import TakeOverButton from "@/components/public-link/TakeOverButton"
-import { Button } from "@/components/ui/button"
+import PublicPageActions from "@/components/public-link/PublicPageActions"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useCan } from "@/hooks/use-can"
 import BaseScreen from "@/layouts/BaseScreen"
-import { ApiError } from "@/utils/api/base"
-import { inventoryApi, type InventoryUser, type Tag } from "@/utils/api/inventory"
+import { cn } from "@/lib/utils"
+import type { Tag } from "@/utils/api/inventory"
 
-import { collectionErrorMessage, collectionsApi, type Candidate, type Collection, type CollectionDetail, type EditMode, type LoanRequest } from "./api"
+import { collectionErrorMessage, collectionsApi, publicCollectionUrl, type Candidate, type Collection } from "./api"
 import CollectionEntryRow from "./CollectionEntryRow"
+import CollectionNotLoaded from "./CollectionNotLoaded"
 import CollectionsBelow from "./CollectionsBelow"
 import EntryPicker from "./EntryPicker"
 import KitsSection from "./KitsSection"
-import PublicViewSection from "./PublicViewSection"
 import RequestsSection from "./RequestsSection"
 import RuleSection from "./RuleSection"
 import { descendantsOf, inTreeOrder, pathName } from "./tree"
+import { useCollection } from "./useCollection"
 import { useSelectedInventoryUuid } from "./useSelectedInventory"
 
 const selectClass = "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
@@ -37,10 +37,7 @@ export default function CollectionPage() {
 function CollectionView({ uuid }: { uuid: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [collection, setCollection] = useState<CollectionDetail | null>(null)
-  const [notFound, setNotFound] = useState(false)
-  const [error, setError] = useState("")
-  const [busy, setBusy] = useState(false)
+  const { collection, notFound, loadError, error, busy, run, reload: reloadCollection, retry, refresh } = useCollection(uuid)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
@@ -52,37 +49,21 @@ function CollectionView({ uuid }: { uuid: string }) {
   const [collectionsError, setCollectionsError] = useState<unknown>(null)
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [picked, setPicked] = useState<Candidate | null>(null)
-  const [members, setMembers] = useState<InventoryUser[]>([])
-  const [newOwner, setNewOwner] = useState("")
   const coverInput = useRef<HTMLInputElement>(null)
 
-  // Translated when shown, so a language change doesn't load the collection again.
-  const [loadError, setLoadError] = useState<unknown>(null)
-  const [attempt, setAttempt] = useState(0)
+  // Translated when shown, so a language change doesn't load the candidates again.
   const [candidatesError, setCandidatesError] = useState<unknown>(null)
   const [candidatesAttempt, setCandidatesAttempt] = useState(0)
-
-  useEffect(() => {
-    let active = true
-    collectionsApi.get(uuid).then((loaded) => {
-      if (active) setCollection(loaded)
-    }).catch((err: unknown) => {
-      if (!active) return
-      if (err instanceof ApiError && err.status === 404) setNotFound(true)
-      else setLoadError(err)
-    })
-    return () => { active = false }
-  }, [uuid, attempt])
 
   // An action for selected entries has changed them.
   useEffect(() => {
     function reload() {
-      setAttempt((count) => count + 1)
+      reloadCollection()
       setCandidatesAttempt((count) => count + 1)
     }
     window.addEventListener("openinvento:inventory-moved", reload)
     return () => window.removeEventListener("openinvento:inventory-moved", reload)
-  }, [])
+  }, [reloadCollection])
 
   const selectedInventory = useSelectedInventoryUuid()
   const canEdit = collection?.permissions.can_edit ?? false
@@ -119,66 +100,13 @@ function CollectionView({ uuid }: { uuid: string }) {
     return () => { active = false }
   }, [inventory, collection])
 
-  const ownerUuid = collection?.owner?.uuid
-
-  useEffect(() => {
-    if (!inventory || !isOwner) return
-    let active = true
-    inventoryApi.getMembership(inventory).then((membership) => {
-      // The owner is the user here; the others are who it can be passed on to.
-      if (active) setMembers(membership.members.filter((member) => member.uuid !== ownerUuid))
-    }).catch(() => undefined)
-    return () => { active = false }
-  }, [inventory, isOwner, ownerUuid])
-
-  const changes = useRef(0)
-
-  const run = useCallback(async (action: () => Promise<CollectionDetail | void>, fallbackKey: string) => {
-    changes.current += 1
-    setBusy(true)
-    setError("")
-    try {
-      const updated = await action()
-      if (updated) setCollection(updated)
-      return true
-    } catch (err) {
-      setError(collectionErrorMessage(err, t, fallbackKey))
-      return false
-    } finally {
-      setBusy(false)
-    }
-  }, [t])
-
-  /** Loads the collection again after a decision on a request, unless a newer change brings its own result. */
-  async function refresh() {
-    const before = changes.current
-    try {
-      const loaded = await collectionsApi.get(uuid)
-      if (changes.current === before) setCollection(loaded)
-    } catch {
-      // The page still shows the state before; only the number of open requests is old.
-    }
-  }
-
-  if (notFound) {
-    return (
-      <BaseScreen title={t("collections.notFound")}>
-        <Link to="/app/collections" className="text-sm text-primary underline-offset-4 hover:underline">{t("collections.back")}</Link>
-      </BaseScreen>
-    )
-  }
-  if (!collection) {
-    if (loadError === null) return <p className="text-sm text-muted-foreground">{t("collections.loading")}</p>
-    return (
-      <div className="flex flex-col items-start gap-3">
-        <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{collectionErrorMessage(loadError, t, "collections.errors.loadOne")}</p>
-        <Button type="button" variant="outline" onClick={() => { setLoadError(null); setAttempt((count) => count + 1) }}>{t("collections.retry")}</Button>
-      </div>
-    )
-  }
+  if (!collection) return <CollectionNotLoaded notFound={notFound} loadError={loadError} onRetry={retry} />
 
   const current = collection
   const cover = collectionsApi.coverUrl(current)
+  const settingsPath = `/app/collections/${current.uuid}/settings`
+  // Every member gets the link while it works.
+  const publicLink = current.is_public && current.public_token ? publicCollectionUrl(current.public_token) : null
   // An entry that shows because of a collection below or the rule can still be added to this one itself.
   const inCollection = new Set(current.entries.filter((entry) => !entry.from_collection && entry.manual).map((entry) => entry.uuid))
   const below = new Set([current.uuid, ...descendantsOf(collections, current.uuid).map((collection) => collection.uuid)])
@@ -241,41 +169,6 @@ function CollectionView({ uuid }: { uuid: string }) {
     if (coverInput.current) coverInput.current.value = ""
   }
 
-  async function changeMode(mode: EditMode) {
-    // From here on every member can make names and photos public by adding entries.
-    if (mode === "shared" && current.is_public && !window.confirm(`${t("collections.public.sharedWarning")} ${current.rule_tags.length ? `${t("collections.public.ruleShared")} ` : ""}${t("collections.public.modeConfirm")}`)) return
-    await run(() => collectionsApi.update(current.uuid, { edit_mode: mode }), "collections.errors.save")
-  }
-
-  async function transfer() {
-    const member = members.find((candidate) => candidate.uuid === newOwner)
-    if (!member) return
-    const question = t("collections.transferConfirm", { name: member.name || member.username })
-    if (!window.confirm([
-      question,
-      current.is_public && t("collections.public.transferHint"),
-      current.open_request_count > 0 && t("collections.requests.transferHint"),
-    ].filter(Boolean).join(" "))) return
-    const done = await run(() => collectionsApi.transfer(current.uuid, member.uuid), "collections.errors.transfer")
-    if (done) setNewOwner("")
-  }
-
-  async function remove() {
-    let requests: LoanRequest[] = []
-    const loaded = !current.permissions.can_decide || await run(async () => { requests = await collectionsApi.requests(current.uuid) }, "collections.errors.requests")
-    if (!loaded) return
-    const open = requests.filter((request) => request.state === "open").length
-    const active = requests.filter((request) => request.state === "accepted" || request.state === "lent").length
-    if (!window.confirm([
-      t("collections.deleteConfirm", { name: current.name }),
-      open > 0 && t("collections.requests.deleteCollectionHint", { count: open }),
-      active > 0 && t("collections.requests.deleteCollectionActiveHint", { count: active }),
-    ].filter(Boolean).join(" "))) return
-    const done = await run(() => collectionsApi.remove(current.uuid), "collections.errors.delete")
-    if (done) navigate("/app/collections")
-  }
-
-  const ownerName = current.owner ? (current.owner.name || current.owner.username) : null
   const entryList = current.entries.length === 0 ? (
     <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("collections.noEntries")}</div>
   ) : (
@@ -314,9 +207,13 @@ function CollectionView({ uuid }: { uuid: string }) {
     <BaseScreen
       title={current.name}
       eyebrow={t("modules.collections.name")}
-      actions={canEdit && !editing ? (
-        <Button type="button" variant="outline" onClick={startEditing}><PencilIcon />{t("collections.edit")}</Button>
-      ) : undefined}
+      actions={editing ? undefined : (
+        <div className="flex flex-wrap gap-2">
+          {canEdit && <Button type="button" variant="outline" onClick={startEditing}><PencilIcon />{t("collections.edit")}</Button>}
+          <Link to={settingsPath} className={cn(buttonVariants({ variant: "outline" }))}><SettingsIcon />{t("collections.toSettings")}</Link>
+          {publicLink && <PublicPageActions link={publicLink} onCopyFailed={() => navigate(settingsPath)} />}
+        </div>
+      )}
     >
       <div className="flex w-full flex-col gap-8">
         {current.path.length > 0 && (
@@ -402,45 +299,6 @@ function CollectionView({ uuid }: { uuid: string }) {
         <KitsSection collection={current} busy={busy} run={run} />
 
         {current.permissions.can_decide && <RequestsSection collection={current} onDecided={refresh} />}
-
-        <PublicViewSection collection={current} collections={collections} busy={busy} run={run} />
-
-        <section className="grid gap-4 rounded-xl border bg-muted/15 p-5 text-sm">
-          <h2 className="font-semibold">{t("collections.ownership")}</h2>
-          <p>{ownerName ? <><Avatar name={ownerName} image={current.owner?.image} className="size-6 align-middle" /> {t("collections.ownedBy", { name: ownerName })}</> : t("collections.noOwner")}</p>
-          <p className="text-muted-foreground">{current.edit_mode === "shared" ? t("collections.modeSharedHint") : t("collections.modeOwnerHint")}</p>
-          {current.permissions.can_take_over && (
-            <TakeOverButton
-              hasPublicLink={current.has_public_link}
-              busy={busy}
-              onTakeOver={(keepLink) => run(() => collectionsApi.takeOver(current.uuid, keepLink), "collections.errors.takeOver")}
-            />
-          )}
-          {isOwner && (
-            <>
-              <label className="grid gap-1.5">
-                {t("collections.editMode")}
-                <select className={selectClass} value={current.edit_mode} disabled={busy} onChange={(event) => void changeMode(event.target.value as EditMode)}>
-                  <option value="shared">{t("collections.modeShared")}</option>
-                  <option value="owner">{t("collections.modeOwner")}</option>
-                </select>
-              </label>
-              <div className="grid gap-1.5">
-                <label htmlFor={`collection-owner-${current.uuid}`}>{t("collections.transfer")}</label>
-                <div className="flex flex-wrap gap-2">
-                  <select id={`collection-owner-${current.uuid}`} className={selectClass} value={newOwner} disabled={busy || members.length === 0} onChange={(event) => setNewOwner(event.target.value)}>
-                    <option value="">{members.length ? t("collections.pickMember") : t("collections.noOtherMembers")}</option>
-                    {members.map((member) => <option key={member.uuid} value={member.uuid}>{member.name || member.username}</option>)}
-                  </select>
-                  <Button type="button" variant="outline" disabled={busy || !newOwner} onClick={() => void transfer()}>{t("collections.transferButton")}</Button>
-                </div>
-              </div>
-              <Button type="button" variant="destructive" className="justify-self-start" disabled={busy} onClick={() => void remove()}>
-                <Trash2Icon />{t("collections.delete")}
-              </Button>
-            </>
-          )}
-        </section>
       </div>
     </BaseScreen>
   )

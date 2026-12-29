@@ -5,7 +5,7 @@ import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-/** The public page, right from the top of the sales page: open it and copy its link. */
+/** The public page, right from the top of the page it belongs to: open it and copy its link. */
 export default function PublicPageActions({ link, onCopyFailed }: { link: string; onCopyFailed: () => void }) {
   const { t } = useTranslation()
   const [copiedLink, setCopiedLink] = useState<string | null>(null)

@@ -878,7 +878,12 @@
     },
     "save": "Save",
     "saving": "Saving…",
+    "settings": {
+      "back": "Back to the collection",
+      "title": "Settings"
+    },
     "takeOver": "Take over",
+    "toSettings": "Settings",
     "transfer": "Pass on to",
     "transferButton": "Pass on",
     "transferConfirm": "Pass the collection on to {{name}}? You won't be its owner any more.",
