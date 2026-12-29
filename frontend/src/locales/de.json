@@ -668,7 +668,8 @@
       "too_many_requests": "Zu viele Anfragen von deinem Anschluss. Versuche es in einer Stunde noch einmal.",
       "transfer": "Die Kollektion konnte nicht weitergegeben werden.",
       "withdraw": "Die Anfrage konnte nicht zurückgezogen werden.",
-      "collection_entries_by_rule": "Diese Einträge sind wegen ihrer Schlagwörter in der Kollektion. Entferne stattdessen das Schlagwort. Es wurde nichts geändert."
+      "collection_entries_by_rule": "Diese Einträge sind wegen ihrer Schlagwörter in der Kollektion. Entferne stattdessen das Schlagwort. Es wurde nichts geändert.",
+      "note": "Der Hinweis konnte nicht gespeichert werden."
     },
     "filters": {
       "hint": "Alle mit dem Link sehen die Namen, die du hier auswählst, und zu welchen Einträgen sie gehören. Benennst du später etwas um, ist der neue Name öffentlich. Neue Bereiche, Kategorien und Tags bleiben privat, bis du sie auswählst.",
@@ -893,6 +894,15 @@
       "description_other": "{{count}} Einträge. Sie bleiben im Inventar.",
       "submit": "Herausnehmen",
       "failed": "Die Einträge konnten nicht herausgenommen werden."
+    },
+    "notes": {
+      "description": "Was Besucher dieser Kollektion zum Ausleihen lesen.",
+      "general": "Allgemeiner Hinweis",
+      "noGeneral": "Es gibt keinen allgemeinen Hinweis.",
+      "none": "In dieser Kollektion ohne Hinweis für Besucher",
+      "own": "Eigener Text für diese Kollektion",
+      "ownHint": "Besucher dieser Kollektion lesen ihn statt des allgemeinen Hinweises. Ohne Text lesen sie keinen Hinweis.",
+      "titleFor": "Hinweis für Besucher: {{name}}"
     }
   },
   "deleteInUse": {
@@ -1321,7 +1331,8 @@
       "ask": "Fehler beim Senden der Anfrage.",
       "decide": "Fehler beim Beantworten der Anfrage.",
       "loadRequests": "Fehler beim Laden der Anfragen.",
-      "removeRequest": "Fehler beim Entfernen der Anfrage."
+      "removeRequest": "Fehler beim Entfernen der Anfrage.",
+      "notesSave": "Fehler beim Speichern der Notizen."
     },
     "feed": {
       "active": "Dein Link ist seit {{date}} aktiv. Er wurde nur beim Erstellen angezeigt.",
@@ -1530,6 +1541,12 @@
         "rest": "Du kannst den Rest ohne sie anfragen: {{items}}.",
         "submit": "Rest anfragen"
       }
+    },
+    "lendingNotes": {
+      "edit": "Notizen bearbeiten",
+      "empty": "Noch keine Notizen zum Verleihen.",
+      "internalPlaceholder": "Wo der Schlüssel liegt, was vor der Ausgabe zu prüfen ist …",
+      "visitorsPlaceholder": "Pfand, Abholung, was mitzubringen ist …"
     }
   },
   "manageCodes": {
@@ -2697,7 +2714,6 @@
     "noOffers": "Nichts ist zu verkaufen. Schalte auf der Seite eines Artikels „Zu verkaufen“ ein.",
     "noSales": "Bisher wurde nichts verkauft.",
     "notSavedYet": "Der Artikel ist erst zu verkaufen, wenn du das Angebot speicherst.",
-    "note": "Text für Käufer (optional)",
     "notePlaceholder": "Zustand, was dazugehört …",
     "nothingLeft": "Zurzeit nichts zu verkaufen",
     "ofForSale_one": "{{count}} Stück zu verkaufen",
@@ -2779,7 +2795,7 @@
       "transferConfirm": "Verkaufsseite an {{name}} weitergeben? Du bist dann nicht mehr ihr Besitzer.",
       "transferPublic": "Sie bleibt öffentlich, und nur der neue Besitzer kann das ändern."
     },
-    "publicHint": "Die Verkaufsseite ist öffentlich: Alle mit dem Link sehen Name, Foto, Preis und Text dieses Artikels und wie viele Stücke zu verkaufen sind.",
+    "publicHint": "Die Verkaufsseite ist öffentlich: Alle mit dem Link sehen von diesem Artikel Name, Foto, Preis und den Hinweis für Besucher und wie viele Stücke zu verkaufen sind.",
     "release": "Freigeben",
     "releaseConfirm": "Diese Stücke freigeben? Andere können sie dann wieder kaufen oder leihen.",
     "requestedHold": "von einem Käufer angefragt",
@@ -2944,7 +2960,8 @@
       "menuDescription": "Öffentliche Verkaufsseite und Währung",
       "nothing": "Hier kannst du nichts ändern."
     },
-    "toSettings": "Einstellungen"
+    "toSettings": "Einstellungen",
+    "internalNotePlaceholder": "Mindestpreis, wo es liegt …"
   },
   "save": "Speichern",
   "saving": "Wird gespeichert",
@@ -4435,5 +4452,15 @@
       "notPrintable": "Der Code passt nicht auf dieses Etikett. Wähle ein größeres.",
       "gone": "Diese Etiketten gibt es nicht mehr."
     }
+  },
+  "notes": {
+    "internal": "Interne Notiz",
+    "internalHint": "Nur Mitglieder des Inventars sehen sie.",
+    "note": "Hinweis",
+    "showLess": "Weniger anzeigen",
+    "showMore": "Mehr anzeigen",
+    "visitors": "Hinweis für Besucher",
+    "visitorsHint": "Alle mit dem Link zu einer öffentlichen Seite sehen ihn.",
+    "visitorsLocked": "Deine Rolle erlaubt es nicht, zu ändern, was Besucher sehen."
   }
 }

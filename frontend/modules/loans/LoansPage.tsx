@@ -12,7 +12,7 @@ import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import BaseScreen from "@/layouts/BaseScreen"
 import { inventoryApi, type Article, type Box } from "@/utils/api/inventory"
-import { loanErrorMessage, loansApi, partialBooking, severalPayload, type ChecklistAnswer, type ChecklistTarget, type ItemLine, type Kit, type Loan, type MissingItem, type Problem, type Reservation, type ReservationRequest } from "./api"
+import { loanErrorMessage, loansApi, partialBooking, severalPayload, type ChecklistAnswer, type ChecklistTarget, type ItemLine, type Kit, type LendingNotes, type Loan, type MissingItem, type Problem, type Reservation, type ReservationRequest } from "./api"
 import { formatDueDate, today } from "./dates"
 import ItemLines from "./ItemLines"
 import KitLoanGroup from "./KitLoanGroup"
@@ -63,6 +63,8 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
   const [articles, setArticles] = useState<Article[]>([])
   const [boxes, setBoxes] = useState<Box[]>([])
   const [kits, setKits] = useState<Kit[]>([])
+  // What to know about borrowing an entry, by its uuid.
+  const [lendingNotes, setLendingNotes] = useState(new Map<string, LendingNotes>())
   const [loans, setLoans] = useState<Loan[]>([])
   const [lines, setLines] = useState<ItemLine[]>([])
   // Set while the user is asked whether to go on without the items that aren't free.
@@ -96,7 +98,11 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
     const thisLoad = ++latestLoad.current
     return Promise.allSettled([
       loansApi.list(),
-      Promise.all([inventoryApi.listArticles(), inventoryApi.listBoxes(), inventory ? loansApi.listKits(inventory) : []]),
+      Promise.all([
+        inventoryApi.listArticles(), inventoryApi.listBoxes(), inventory ? loansApi.listKits(inventory) : [],
+        // Without the notes, everything can still be lent out.
+        inventory ? loansApi.listNotes(inventory).catch(() => []) : [],
+      ]),
       inventory ? loansApi.listReservations(inventory) : [],
       inventory ? loansApi.listProblems({ inventory }) : [],
       inventory ? loansApi.listRequests(inventory) : [],
@@ -113,6 +119,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
         setArticles(inventoryResult.value[0])
         setBoxes(inventoryResult.value[1])
         setKits(inventoryResult.value[2])
+        setLendingNotes(new Map(inventoryResult.value[3].map((note) => [note.entry, note])))
       } else if (loanResult.status === "fulfilled") {
         nextError = t("loans.errors.inventoryLoad")
       }
@@ -287,7 +294,7 @@ function InventoryLoans({ inventory }: { inventory: string | null }) {
             )}
             <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
               <div className="sm:col-span-2">
-                <ItemLines lines={lines} articles={articles} boxes={boxes} kits={kits} limit={MAX_LINES} onChange={setLines} />
+                <ItemLines lines={lines} articles={articles} boxes={boxes} kits={kits} notes={lendingNotes} limit={MAX_LINES} onChange={setLines} />
               </div>
               {mode !== "lend" ? (
                 <>

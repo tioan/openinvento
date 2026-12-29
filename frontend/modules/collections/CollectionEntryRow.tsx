@@ -10,6 +10,7 @@ import { useCardSelection, useSelectionStart } from "@/hooks/use-entry-selection
 import { getSmallPhotoUrl } from "@/utils/api/base"
 
 import type { CollectionItem } from "./api"
+import RowNote from "./RowNote"
 
 /** With the shift key, the browser would select the text up to here. */
 function keepText(event: MouseEvent) {
@@ -53,15 +54,19 @@ export default function CollectionEntryRow({ entry, children }: { entry: Collect
     <div className="border-b last:border-b-0">
       <EntityContextMenu label={entry.name} onHold={startSelection}>
         <div
-          className={`flex items-center p-3 ${selection ? `cursor-pointer gap-3 transition-colors ${selection.selected ? "bg-primary/10" : "hover:bg-muted/50"}` : "justify-between gap-4"}`}
+          className={`p-3 ${selection ? `cursor-pointer transition-colors ${selection.selected ? "bg-primary/10" : "hover:bg-muted/50"}` : ""}`}
           onMouseDown={selection ? keepText : undefined} onClick={selection ? (event) => selection.toggle(event.shiftKey) : undefined}
         >
-          {selection && <SelectionCheckbox selection={selection} name={entry.name} />}
-          {/* Without the callout, a touch hold on iOS would show a preview of the link. */}
-          <a href={selection ? undefined : href} onClick={selection ? undefined : follow} className={`flex min-w-0 items-center gap-3 [-webkit-touch-callout:none] ${selection ? "" : "hover:text-primary"}`}>
-            {content}
-          </a>
-          <span className={selection ? "hidden" : "contents"}>{children}</span>
+          <div className={`flex items-center ${selection ? "gap-3" : "justify-between gap-4"}`}>
+            {selection && <SelectionCheckbox selection={selection} name={entry.name} />}
+            {/* Without the callout, a touch hold on iOS would show a preview of the link. */}
+            <a href={selection ? undefined : href} onClick={selection ? undefined : follow} className={`flex min-w-0 items-center gap-3 [-webkit-touch-callout:none] ${selection ? "" : "hover:text-primary"}`}>
+              {content}
+            </a>
+            <span className={selection ? "hidden" : "contents"}>{children}</span>
+          </div>
+          {/* Not in the link: "Show more" is a button. */}
+          <RowNote row={entry} className="mt-1.5" />
         </div>
       </EntityContextMenu>
     </div>

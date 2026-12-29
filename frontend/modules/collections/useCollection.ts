@@ -47,6 +47,12 @@ export function useCollection(uuid: string) {
     }
   }, [t])
 
+  /** Takes the result of a change that reported its own errors, as a dialog does. */
+  const show = useCallback((updated: CollectionDetail) => {
+    changes.current += 1
+    setCollection(updated)
+  }, [])
+
   const reload = useCallback(() => setAttempt((count) => count + 1), [])
 
   /** After a failed first load. */
@@ -66,5 +72,5 @@ export function useCollection(uuid: string) {
     }
   }
 
-  return { collection, notFound, loadError, error, busy, run, reload, retry, refresh }
+  return { collection, notFound, loadError, error, busy, run, show, reload, retry, refresh }
 }

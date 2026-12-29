@@ -76,11 +76,17 @@ def cases(world, user):
         "CollectionViewSet.remove_entry": Case("edit", "delete", tent),
         "CollectionViewSet.update_entry": Case("edit", "patch", tent, {"hidden": True}),
         "CollectionViewSet.update_entry showing it": Case("publish", "patch", tent, {"hidden": False}),
+        "CollectionViewSet.update_entry with its own note": Case(
+            "publish", "patch", tent, {"own_note": True, "public_note": "Deposit"},
+        ),
         "CollectionViewSet.kits": Case("edit", "post", f"{about}kits/", {"kits": [world.other_kit.pk]}),
         "CollectionViewSet.kit_candidates": Case("read", "get", f"{about}kits/candidates/"),
         "CollectionViewSet.remove_kit": Case("edit", "delete", kit),
         "CollectionViewSet.update_kit": Case("edit", "patch", kit, {"hidden": True}),
         "CollectionViewSet.update_kit showing it": Case("publish", "patch", kit, {"hidden": False}),
+        "CollectionViewSet.update_kit with its own note": Case(
+            "publish", "patch", kit, {"own_note": True, "public_note": "Deposit"},
+        ),
         "CollectionViewSet.public": Case("edit", "delete", f"{about}public/"),
         "CollectionViewSet.public switching it on": Case("publish", "put", f"{about}public/"),
         "CollectionViewSet.new_public_link": Case("publish", "post", f"{about}public/new-link/"),

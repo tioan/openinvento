@@ -98,7 +98,7 @@ function LoanButtons({ entry, busy, keep, onDone }: ScanActionProps) {
           {t(request.is_own ? "loans.scan.youAsked" : "loans.scan.memberAsks", { name: request.requested_by_name, days: formatDays(i18n.language, request.starts_on, request.ends_on) })}
         </p>
       ))}
-      {state && open === "ask" && <ScanAskDialog entry={entry} onDone={(result) => finish(result)} onClose={() => setOpen(null)} />}
+      {state && open === "ask" && <ScanAskDialog entry={entry} notes={state.notes} onDone={(result) => finish(result)} onClose={() => setOpen(null)} />}
       {state && open === "lend" && (
         <ScanLendDialog
           entry={entry}

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
 import { ArrowLeftIcon, HandCoinsIcon, PackageIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 
+import { NoteText } from "@/components/notes"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
@@ -35,6 +36,8 @@ function InventoryKits({ inventory }: { inventory: string }) {
   const navigate = useNavigate()
   const canBorrow = useCan("borrow", inventory)
   const canEdit = useCan("edit", inventory)
+  // Without this, the note for visitors can only be read.
+  const canPublish = useCan("publish", inventory)
   // Null until the server answered.
   const [kits, setKits] = useState<Kit[] | null>(null)
   const [articles, setArticles] = useState<Article[]>([])
@@ -100,7 +103,7 @@ function InventoryKits({ inventory }: { inventory: string }) {
   }
 
   const form = (kit: Kit | null) => (
-    <KitForm key={kit?.id ?? "new"} kit={kit} articles={articles} boxes={boxes} saving={saving} onSave={(payload) => void save(kit, payload)} onCancel={() => setEditing(null)} />
+    <KitForm key={kit?.id ?? "new"} kit={kit} articles={articles} boxes={boxes} canPublish={canPublish} saving={saving} onSave={(payload) => void save(kit, payload)} onCancel={() => setEditing(null)} />
   )
 
   return (
@@ -122,6 +125,8 @@ function InventoryKits({ inventory }: { inventory: string }) {
                     ? t("loans.errors.codes.kit_empty")
                     : kit.items.map((item) => item.quantity > 1 ? `${item.entry_name} × ${item.quantity}` : item.entry_name).join(", ")}
                 </p>
+                <NoteText kind="visitors" clamp className="text-sm text-muted-foreground" text={kit.public_note} />
+                <NoteText kind="internal" clamp className="text-sm text-muted-foreground" text={kit.internal_note} />
               </div>
             </div>
             <div className="flex flex-wrap gap-2">

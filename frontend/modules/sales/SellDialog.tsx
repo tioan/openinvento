@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
+import { NoteText } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -22,12 +23,14 @@ type Props = {
   currency: string
   // Shown where it isn't clear what it is about.
   name?: string
+  // What the members wrote down about the offer.
+  internalNote?: string
   onSold: () => void
   onClose: () => void
 }
 
 /** Records that pieces or kits were sold, at the asking price or another one. */
-export default function SellDialog({ target, offer, group = "sales", hold, kits = [], currency, name, onSold, onClose }: Props) {
+export default function SellDialog({ target, offer, group = "sales", hold, kits = [], currency, name, internalNote = "", onSold, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const [quantity, setQuantity] = useState(String(hold?.quantity ?? 1))
   const [price, setPrice] = useState(offer.price ?? "")
@@ -77,6 +80,7 @@ export default function SellDialog({ target, offer, group = "sales", hold, kits 
             <DialogTitle>{name ? t("sales.sellTitle", { name }) : t("sales.sell")}</DialogTitle>
             <DialogDescription>{t(`${group}.sellHint`)}</DialogDescription>
           </DialogHeader>
+          <NoteText kind="internal" text={internalNote} />
           <div className="grid grid-cols-2 gap-3">
             <label className="grid content-start gap-1.5">
               {t(group === "sales" ? "sales.pieces" : "sales.kits.sold")}

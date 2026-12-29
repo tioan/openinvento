@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { PlusIcon, XIcon } from "lucide-react"
 
+import { VisitorNote } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -111,6 +112,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
               <DialogDescription>{t("collections.requests.formHint")}</DialogDescription>
             </DialogHeader>
             <form className="grid gap-4 text-sm" onSubmit={submit}>
+              {isSingle && <VisitorNote text={lines[0].entry.note} />}
               {!isSingle && (
                 <ul className="divide-y rounded-lg border" aria-label={t("visitorRequests.items")}>
                   {lines.map((line) => (
@@ -122,6 +124,7 @@ export default function LoanRequestDialog({ token, draft, busyPeriods, info, can
                           <XIcon />
                         </Button>
                       </div>
+                      <VisitorNote text={line.entry.note} />
                       {ownPeriods && (
                         <PeriodFields
                           name={labelled(line.entry)} days={line} isTaken={taken.includes(line)}

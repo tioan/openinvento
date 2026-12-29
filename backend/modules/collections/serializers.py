@@ -152,10 +152,16 @@ class CollectionDetailSerializer(CollectionSerializer):
         return [
             {
                 "id": kit.pk, "name": kit.name, "items": kit_contents(kit), "added_at": row.added_at, "hidden": row.hidden,
+                **self.notes(row, kit.visitor_note),
                 "from_collection": self.from_collection(collection, row),
             }
             for row, kit in collection_kits(collection, self.get_tree(collection))
         ]
+
+    @staticmethod
+    def notes(row, general):
+        """What visitors read about borrowing an entry or kit: the general note, or what the collection says instead."""
+        return {"general_note": general, "own_note": row.own_note, "public_note": row.public_note}
 
     def from_collection(self, collection, row):
         """The collection below that an entry or kit comes from, where it can be removed or hidden. Null for its own."""
@@ -207,6 +213,7 @@ class CollectionDetailSerializer(CollectionSerializer):
         ).order_by("tag__name").values_list("inventoryentry_id", "tag__name"):
             through_tags[entry_id].append(name)
         places = places_of(collection.inventory_id)
+        general_notes = lending.visitor_notes([item.entry_id for item in items])
         image_field = ProtectedImageField()
         image_field.bind("image", self)
         result = []
@@ -221,6 +228,7 @@ class CollectionDetailSerializer(CollectionSerializer):
                 "location": location_of(entry, places),
                 "added_at": item.added_at,
                 "hidden": item.hidden,
+                **self.notes(item, general_notes.get(entry.pk, "")),
                 # Not manual: only there by the rule, so it can't be removed here. Tags of the rule it has now.
                 "manual": item.manual,
                 "through_tags": through_tags[entry.pk] if item.collection_id == collection.pk else [],

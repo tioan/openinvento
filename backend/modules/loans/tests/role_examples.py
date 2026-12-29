@@ -135,6 +135,14 @@ def cases(world, user):
         "KitViewSet.create": Case("edit", "post", kits, kit),
         "KitViewSet.update": Case("edit", "put", f"{kits}{world.kit.pk}/", kit),
         "KitViewSet.partial_update": Case("edit", "patch", f"{kits}{world.kit.pk}/", {"name": "Set"}),
+        "KitViewSet.partial_update with a note for visitors": Case(
+            "edit", "patch", f"{kits}{world.kit.pk}/", {"public_note": "Deposit"}, also="publish",
+        ),
+        "EntryLendingNoteView.PUT": Case("edit", "put", f"/api/loans/entries/{camera}/notes/", {"internal_note": "Fragile"}),
+        "EntryLendingNoteView.PUT for visitors": Case(
+            "edit", "put", f"/api/loans/entries/{camera}/notes/", {"public_note": "Deposit"}, also="publish",
+        ),
+        "InventoryLendingNotesView.GET": Case("read", "get", f"/api/loans/notes/{inventory}/"),
         "KitViewSet.destroy": Case("edit", "delete", f"{kits}{world.kit.pk}/"),
         "KitViewSet.lend": Case("borrow", "post", f"{kits}{world.kit.pk}/lend/"),
         "ReturnKitView.POST": Case("read", "post", f"/api/loans/kit-loans/{world.kit_loans[own].pk}/return/"),

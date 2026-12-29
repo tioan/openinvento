@@ -19,7 +19,7 @@ from inventory.public_images import (
     public_image_response,
     public_photo_response,
 )
-from modules import visitor_requests
+from modules import lending, visitor_requests
 from modules.availability import get_availability
 from modules.public_filters import released_areas, released_values
 from modules.public_links import PublicView
@@ -67,12 +67,14 @@ class PublicEntrySerializer(serializers.ModelSerializer):
     identifier = serializers.SerializerMethodField()
     # The same text for identical entries, null without a twin.
     group = serializers.SerializerMethodField()
+    # What visitors should know about borrowing it: the note of the collection if it has its own, else the general one.
+    note = serializers.SerializerMethodField()
 
     class Meta:
         model = CollectionEntry
         fields = (
             "id", "name", "photos", "availability", "can_choose_quantity", "offer", "manufacturer", "category", "tags",
-            "area", "quantity", "identifier", "group",
+            "area", "quantity", "identifier", "group", "note",
         )
         read_only_fields = fields
 
@@ -113,6 +115,9 @@ class PublicEntrySerializer(serializers.ModelSerializer):
 
     def get_group(self, item):
         return (self.context["groups"] or {}).get(item.entry_id)
+
+    def get_note(self, item):
+        return item.visitor_note(self.context["notes"].get(item.entry_id, ""))
 
 
 class PublicCollectionSerializer(serializers.ModelSerializer):
@@ -166,6 +171,7 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
             **self.context, "public_token": collection.public_token, "manufacturers": manufacturers, "categories": categories,
             "tags": tags, "availability": availability, "accepts_requests": accepts_requests(collection),
             "offers": self._offers(collection), "rooms": self._areas(collection)[1], "groups": groups,
+            "notes": lending.visitor_notes([item.entry_id for item in items]),
         }
         return PublicEntrySerializer(items, many=True, context=context).data
 
@@ -184,6 +190,7 @@ class PublicCollectionSerializer(serializers.ModelSerializer):
                 ],
                 "availability": kit.availability,
                 "offer": offers.kits.get(kit.pk) if offers else None,
+                "note": row.visitor_note(kit.visitor_note),
             }
             for row, kit in kits
         ]

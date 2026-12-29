@@ -151,7 +151,26 @@ class CollectionEntryQuerySet(models.QuerySet):
         return self.filter(Q(manual=True) | has_rule_tag(), entry__inventory=F("collection__inventory"))
 
 
-class CollectionEntry(models.Model):
+class OwnVisitorNote(models.Model):
+    """Lets a collection say something else to its visitors about borrowing an entry or kit than its general note.
+
+    The general one comes from the module that lends, see lending.visitor_notes(). Both defaults are also in the
+    database: a build from before these fields can still add entries.
+    """
+
+    # Whether public_note replaces the general note here. An empty one then shows no note at all.
+    own_note = models.BooleanField(default=False, db_default=False)
+    public_note = models.TextField(blank=True, max_length=1000, db_default="")
+
+    class Meta:
+        abstract = True
+
+    def visitor_note(self, general):
+        """What visitors of the collection read, given the general note."""
+        return self.public_note if self.own_note else general
+
+
+class CollectionEntry(OwnVisitorNote):
     collection = models.ForeignKey(Collection, on_delete=models.CASCADE, related_name="items")
     entry = models.ForeignKey("inventory.InventoryEntry", on_delete=models.CASCADE, related_name="collection_items")
     added_at = models.DateTimeField(auto_now_add=True)
@@ -187,7 +206,7 @@ class CollectionEntry(models.Model):
         return f"{self.entry} in {self.collection}"
 
 
-class CollectionKit(models.Model):
+class CollectionKit(OwnVisitorNote):
     """A kit in a collection. Like the entries, visitors see it by name, together with what is in it."""
 
     collection = models.ForeignKey(Collection, on_delete=models.CASCADE, related_name="kit_items")

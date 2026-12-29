@@ -25,7 +25,7 @@ from .availability import (
     usages,
     usages_by_entry,
 )
-from .models import Kit, KitLoan, Loan, Reservation
+from .models import Kit, KitLoan, LendingNote, Loan, Reservation
 
 
 def free_pieces(entry, starts_on, ends_on):
@@ -104,10 +104,15 @@ def kits(pks, inventory):
         BookableKit(
             pk=kit.pk, inventory_id=kit.inventory_id, name=kit.name,
             items=tuple((item.entry, item.quantity) for item in items),
-            availability=availability(items),
+            availability=availability(items), visitor_note=kit.public_note,
         )
         for kit, items in contents.items() if items
     ]
+
+
+def visitor_notes(entries):
+    notes = LendingNote.objects.current().filter(entry__in=entries).exclude(public_note="")
+    return dict(notes.values_list("entry_id", "public_note"))
 
 
 def book(entry, user, starts_on, ends_on, quantity, notes):

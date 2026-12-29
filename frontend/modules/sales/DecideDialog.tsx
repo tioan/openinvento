@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { NoteText } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
@@ -11,6 +12,8 @@ import { canHold, itemName, itemPrice, listNames } from "./purchase-items"
 type Props = {
   request: PurchaseRequest
   accept: boolean
+  // What the members wrote down about the offer of an item, or "".
+  internalNoteOf: (item: PurchaseRequestItem) => string
   onDecided: () => void
   // Nothing was changed, but what the page shows may be old.
   onFailed: () => void
@@ -18,7 +21,7 @@ type Props = {
 }
 
 /** Accept a request or parts of it, or decline it, with an answer for the buyer. */
-export default function DecideDialog({ request, accept, onDecided, onFailed, onClose }: Props) {
+export default function DecideDialog({ request, accept, internalNoteOf, onDecided, onFailed, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const items = request.items.filter((item) => item.state === "open")
   // The ids of the items to accept.
@@ -102,10 +105,19 @@ export default function DecideDialog({ request, accept, onDecided, onFailed, onC
                     {!canHold(item) && <span className="text-amber-700 dark:text-amber-400">{item.available === null ? t("sales.requests.notOffered") : t("sales.requests.notAvailable", { available: item.available })}</span>}
                   </span>
                 </label>
+                {/* Not in the label: it would be read out as part of the name of the checkbox. */}
+                <NoteText kind="internal" className="pr-3 pb-2 pl-11 text-muted-foreground" text={internalNoteOf(item)} />
               </li>
             ))}
           </ul>
         )}
+        {!choosesItems && items.filter(internalNoteOf).map((item) => (
+          // Without the list, the notes of several items need the name of theirs.
+          <div key={item.id} className="grid gap-0.5 text-sm">
+            {items.length > 1 && <p className="font-medium break-words">{itemName(item)}</p>}
+            <NoteText kind="internal" text={internalNoteOf(item)} />
+          </div>
+        ))}
         <label className="grid gap-1.5 text-sm">
           {t("visitorRequests.answerLabel")}
           <Textarea value={answer} maxLength={1000} placeholder={t(accept ? "sales.requests.acceptPlaceholder" : "sales.requests.declinePlaceholder")} onChange={(event) => setAnswer(event.target.value)} />

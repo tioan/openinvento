@@ -111,6 +111,8 @@ class Offer(models.Model):
     negotiable = models.BooleanField(default=False)
     # For buyers: condition, what comes with it.
     note = models.TextField(blank=True, max_length=1000)
+    # For the members only. No serializer of public.py may list it.
+    internal_note = models.TextField(blank=True, max_length=1000)
     stock_mode = models.CharField(max_length=5, choices=StockMode.choices, default=StockMode.KEEP)
     stock_number = models.PositiveIntegerField(default=0)
     # Not sold on its own, only as part of a kit. Without a kit that is offered, nobody can buy it.
@@ -157,6 +159,8 @@ class KitOffer(models.Model):
     price = models.DecimalField(null=True, blank=True, **PRICE)
     negotiable = models.BooleanField(default=False)
     note = models.TextField(blank=True, max_length=1000)
+    # For the members only, see Offer.
+    internal_note = models.TextField(blank=True, max_length=1000)
     # Set when a sale took the last kit, see Offer.
     ended_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(

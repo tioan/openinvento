@@ -84,7 +84,7 @@ function PublicCollectionView({ token }: { token: string }) {
   const filters = readFilters(searchParams, offers.map(valuesOf), areas)
   // The field above the cards looks at everything, the one in the table at names only.
   const isSearched = (offer: PublicOffer) => matches(search, [
-    offer.name, offer.identifier ?? "", ...(offer.items ?? []).map((item) => item.name), ...(view === "cards" ? filterTexts(valuesOf(offer)) : []),
+    offer.name, offer.identifier ?? "", ...(offer.items ?? []).map((item) => item.name), ...(view === "cards" ? [offer.note, ...filterTexts(valuesOf(offer))] : []),
   ])
   const searched = offers.filter((offer) => isSearched(offer) && (!status || offer.availability === status))
   const found = searched.filter((offer) => matchesFilters(valuesOf(offer), filters))

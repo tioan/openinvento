@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .lending_notes import EntryLendingNoteView, InventoryLendingNotesView
 from .request_views import ReservationRequestViewSet
 from .views import (
     ApplicableChecklistView,
@@ -28,6 +29,8 @@ router.register("kits", KitViewSet, basename="kit")
 router.register("", LoanViewSet, basename="loan")
 urlpatterns = [
     path("entries/<uuid:entry_uuid>/", EntryLoansView.as_view(), name="entry-loans"),
+    path("entries/<uuid:entry_uuid>/notes/", EntryLendingNoteView.as_view(), name="entry-lending-note"),
+    path("notes/<uuid:inventory_uuid>/", InventoryLendingNotesView.as_view(), name="lending-notes"),
     path("settings/<uuid:inventory_uuid>/", LoanSettingsView.as_view(), name="loan-settings"),
     path("checklists/applicable/", ApplicableChecklistView.as_view(), name="checklist-applicable"),
     path("kit-loans/<int:kit_loan_id>/return/", ReturnKitView.as_view(), name="kit-loan-return"),

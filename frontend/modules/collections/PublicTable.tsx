@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { ArrowDownIcon, ArrowUpIcon, PackageOpenIcon, SlidersHorizontalIcon, XIcon } from "lucide-react"
 
 import type { FilterOption } from "@/components/filtered-list/filters"
+import { VisitorNote } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
@@ -14,6 +15,7 @@ import type { PublicOffer } from "./api"
 import Availability from "./Availability"
 import { CountedName, PieceName } from "./Pieces"
 import RequestButton, { type Requesting } from "./RequestButton"
+import { sharedNote } from "./grouping"
 import { kitContents, labelled } from "./request-items"
 import { COLUMNS, nextSort, sortParam, type Column, type Sort, type Status, type TableRow } from "./table"
 
@@ -137,8 +139,11 @@ function GroupName({ rows }: { rows: PublicRow[] }) {
   return <CountedName name={rows[0].name} entries={rows.map(({ offer }) => offer)} />
 }
 
-/** The name of a row, with what is in a kit and what it is offered for below. A piece of a group has its identifier. */
-function Name({ row, offers, piece }: { row: PublicRow; offers: object | null; piece: boolean }) {
+/** What all rows of a group say about borrowing them, or null if they differ. Rows that aren't a group say it themselves. */
+const groupNote = (rows: PublicRow[]) => isGroup(rows) ? sharedNote(rows.map(({ offer }) => offer)) : null
+
+/** The name of a row, with what is in a kit, its note unless the group says it, and what it is offered for below. A piece of a group has its identifier. */
+function Name({ row, offers, piece, noted }: { row: PublicRow; offers: object | null; piece: boolean; noted: boolean }) {
   const { t, i18n } = useTranslation()
   const OfferView = getPublicOfferView()?.component
   return (
@@ -150,6 +155,7 @@ function Name({ row, offers, piece }: { row: PublicRow; offers: object | null; p
       {row.offer.items && (
         <span className="block font-normal break-words text-muted-foreground">{t("collections.kits.contents", { items: kitContents(i18n.language, row.offer.items) })}</span>
       )}
+      {noted && <VisitorNote clamp text={row.offer.note} />}
       {OfferView && offers && row.offer.offer && <OfferView name={labelled(row.offer)} page={offers} offer={row.offer.offer} compact />}
     </>
   )
@@ -172,9 +178,9 @@ function WideTable({ groups, columns, sort, onSort, filters, offers, requesting 
     tags: <MultiFilter className="w-48" label={t("filteredList.tag")} options={filters.tags} chosen={filters.chosenTags} onChange={filters.onTags} />,
     status: <StatusFilter filters={filters} />,
   }
-  const tableRow = (row: PublicRow, piece: boolean) => (
+  const tableRow = (row: PublicRow, piece: boolean, noted: boolean) => (
     <tr key={row.id} className="align-top hover:bg-muted/50">
-      <th scope="row" className={`min-w-40 py-2 pr-3 font-normal ${piece ? "pl-7" : "pl-3"}`}><Name row={row} offers={offers} piece={piece} /></th>
+      <th scope="row" className={`min-w-40 py-2 pr-3 font-normal ${piece ? "pl-7" : "pl-3"}`}><Name row={row} offers={offers} piece={piece} noted={noted} /></th>
       {columns.includes("room") && <td className="px-3 py-2 break-words">{roomsOf(row)}</td>}
       {columns.includes("tags") && <td className="px-3 py-2 break-words">{row.tags.join(", ")}</td>}
       {columns.includes("status") && <td className="px-3 py-2 whitespace-nowrap"><Availability status={row.status} /></td>}
@@ -207,10 +213,13 @@ function WideTable({ groups, columns, sort, onSort, filters, offers, requesting 
           <tbody key={rows[0].offer.group ?? rows[0].id} className="divide-y border-t first-of-type:border-t-0">
             {isGroup(rows) && (
               <tr className="bg-muted/30">
-                <th scope="rowgroup" colSpan={columns.length + 1} className="px-3 py-2 font-medium break-words"><GroupName rows={rows} /></th>
+                <th scope="rowgroup" colSpan={columns.length + 1} className="px-3 py-2 font-medium break-words">
+                  <GroupName rows={rows} />
+                  <VisitorNote clamp text={groupNote(rows) ?? ""} />
+                </th>
               </tr>
             )}
-            {rows.map((row) => tableRow(row, isGroup(rows)))}
+            {rows.map((row) => tableRow(row, isGroup(rows), groupNote(rows) === null))}
           </tbody>
         ))}
       </table>
@@ -243,12 +252,12 @@ function CompactList({ groups, columns, sort, onSort, filters, offers, requestin
     }))),
   ]
   const chosen = [filters.chosenRooms.length > 0, filters.chosenTags.length > 0, filters.status !== null].filter(Boolean).length
-  const entry = (row: PublicRow, piece: boolean) => {
+  const entry = (row: PublicRow, piece: boolean, noted: boolean) => {
     const details = [roomsOf(row), row.tags.join(", ")].filter(Boolean).join(" · ")
     return (
       <div className="flex items-start justify-between gap-3">
         <div className="grid min-w-0 gap-0.5">
-          <div><Name row={row} offers={offers} piece={piece} /></div>
+          <div><Name row={row} offers={offers} piece={piece} noted={noted} /></div>
           {details && <p className="break-words text-muted-foreground">{details}</p>}
           <Availability status={row.status} />
         </div>
@@ -291,12 +300,13 @@ function CompactList({ groups, columns, sort, onSort, filters, offers, requestin
         {groups.map((rows) => isGroup(rows) ? (
           <li key={rows[0].offer.group} className="grid gap-2 p-3">
             <p className="font-medium break-words"><GroupName rows={rows} /></p>
+            <VisitorNote clamp text={groupNote(rows) ?? ""} />
             <ul className="divide-y border-l pl-3">
-              {rows.map((row) => <li key={row.id} className="py-2 first:pt-0 last:pb-0">{entry(row, true)}</li>)}
+              {rows.map((row) => <li key={row.id} className="py-2 first:pt-0 last:pb-0">{entry(row, true, groupNote(rows) === null)}</li>)}
             </ul>
           </li>
         ) : (
-          <li key={rows[0].id} className="p-3">{entry(rows[0], false)}</li>
+          <li key={rows[0].id} className="p-3">{entry(rows[0], false, true)}</li>
         ))}
       </ul>
       {groups.length === 0 && <Nothing />}

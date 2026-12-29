@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { CheckIcon, CircleCheckIcon, ClockIcon, DoorOpenIcon, ImageIcon, PackageOpenIcon, PlusIcon } from "lucide-react"
 
 import CardPhotos from "@/components/filtered-list/CardPhotos"
+import { VisitorNote } from "@/components/notes"
 import { Button } from "@/components/ui/button"
 
 import type { PublicArticle, PublicKit, PublicSales } from "./api"
@@ -52,7 +53,7 @@ export default function PublicOfferCard({ item, sales, keepPhotos, room, onLink,
           {" · "}{t(kit ? "sales.public.kitCount" : "sales.public.pieces", { count: item.pieces })}
         </p>
         {room && <p className="flex items-center gap-1.5 text-muted-foreground"><DoorOpenIcon className="size-4 shrink-0" />{room}</p>}
-        {item.note && <p className="whitespace-pre-line break-words">{item.note}</p>}
+        <VisitorNote clamp text={item.note} />
         {article && article.kits.length > 0 && (
           <p className="break-words text-muted-foreground">
             {t("sales.public.partOf")}{" "}

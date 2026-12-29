@@ -20,6 +20,9 @@ export function gather<Item>(items: Item[], groupOf: GroupOf<Item>): Item[][] {
   return gathered
 }
 
+/** The note that all of the items have, or null if they differ: then each one shows its own. */
+export const sharedNote = (items: { note: string }[]) => items.every(({ note }) => note === items[0].note) ? items[0]?.note ?? "" : null
+
 /** How many pieces the items are together. One entry can be several; a kit or an unknown quantity counts as one. */
 export const piecesOf = (items: { quantity?: number | null }[]) => items.reduce((sum, { quantity }) => sum + (quantity ?? 1), 0)
 

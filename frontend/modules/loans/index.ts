@@ -4,7 +4,7 @@ import { registerPage, registerSlot } from "@/slots/slot-manager"
 
 import CalendarPage from "./CalendarPage"
 import ChecklistsPage from "./ChecklistsPage"
-import EntryProblemsCard from "./EntryProblemsCard"
+import EntryCards from "./EntryCards"
 import KitsPage from "./KitsPage"
 import LoansPage from "./LoansPage"
 import ScanActions from "./ScanActions"
@@ -13,5 +13,5 @@ registerPage({ module: "loans", path: "loans", component: LoansPage, titleKey: "
 registerPage({ module: "loans", path: "loans/calendar", component: CalendarPage, titleKey: "sidebar.loans" })
 registerPage({ module: "loans", path: "loans/kits", component: KitsPage, titleKey: "sidebar.loans" })
 registerPage({ module: "loans", path: "loans/checklists", component: ChecklistsPage, titleKey: "sidebar.loans", action: "admin" })
-registerSlot("entry-details", "loans", EntryProblemsCard)
+registerSlot("entry-details", "loans", EntryCards)
 registerSlot("scan-actions", "loans", ScanActions)

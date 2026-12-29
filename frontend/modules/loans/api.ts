@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next"
 
-import { ApiError, deleteData, fetchData, getApiUrl, patchData, postData } from "@/utils/api/base"
+import { ApiError, deleteData, fetchData, getApiUrl, patchData, postData, putData } from "@/utils/api/base"
 
 import { formatDays } from "./dates"
 import type { ReturnNote } from "./return-notes"
@@ -107,10 +107,17 @@ export type ChecklistAnswer = Pick<ApplicableChecklist, "entry" | "loan"> & { it
 
 export type KitItem = { entry: string; entry_name: string; entry_type: "article" | "box"; quantity: number }
 
-/** Entries that are lent out together. */
-export type Kit = { id: number; inventory: string; name: string; items: KitItem[] }
+/** What to know about borrowing an entry or kit: one note for the visitors of public pages, one for the members only. */
+export type LendingNotes = { public_note: string; internal_note: string }
 
-export type KitPayload = { name: string; items: Pick<KitItem, "entry" | "quantity">[] }
+/** The notes of an entry with what the user may do: change them, and change what visitors see. */
+export type EntryLendingNotes = LendingNotes & { can_edit: boolean; can_publish: boolean }
+
+/** Entries that are lent out together. */
+export type Kit = LendingNotes & { id: number; inventory: string; name: string; items: KitItem[] }
+
+// A note that is left out stays as it is.
+export type KitPayload = Partial<LendingNotes> & { name: string; items: Pick<KitItem, "entry" | "quantity">[] }
 
 /** An article or box that is chosen for a kit, or to be lent out or reserved, or a whole kit. */
 export type ItemLine = Pick<Loan, "entry_name" | "quantity"> & {
@@ -231,6 +238,7 @@ export type EntryLoans = {
   reservations: Reservation[]
   // Whether members without the right to lend can ask for it.
   can_ask: boolean
+  notes: EntryLendingNotes
   // What waits for an answer: the own requests, and those of others for whoever decides.
   requests: EntryRequest[]
 }
@@ -305,6 +313,10 @@ export const loansApi = {
     only_free?: boolean
   }) => postData<Loan>("/api/loans/", payload),
   delete: (id: number) => deleteData<void>(`/api/loans/${id}/`),
+  // A note that is left out stays as it is.
+  setNotes: (entry: string, notes: Partial<LendingNotes>) => putData<EntryLendingNotes>(`/api/loans/entries/${entry}/notes/`, notes),
+  // Of all entries of the inventory that have a note.
+  listNotes: (inventory: string) => fetchData<(LendingNotes & { entry: string })[]>(`/api/loans/notes/${inventory}/`),
   // Several entries and kits at once: all of them, or none if one isn't free.
   lendSeveral: (payload: SeveralPayload & { due_at: string | null; notes: string; checklist: ChecklistAnswer[] }) =>
     postData<Loan[]>("/api/loans/lend/", payload),

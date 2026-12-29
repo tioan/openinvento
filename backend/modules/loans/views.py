@@ -43,6 +43,7 @@ from .availability import (
 )
 from .calendar import calendar_items, in_order, render_ical
 from .checklists import check_answers, checklist_items, open_problems, store_answers
+from .lending_notes import notes_of, publishes
 from .member_requests import (
     RequestedEntrySerializer,
     requested_entries,
@@ -543,6 +544,7 @@ class EntryLoansView(StandardOrAPIKeyAuthMixin, LoanAccessMixin, APIView):
                 reservations.select_related("entry__inventory", "reserved_by", "kit_loan"), many=True, context=context,
             ).data,
             "can_ask": self.access.members_can_ask(entry.inventory),
+            "notes": notes_of(entry, request.user),
             # They take no pieces, so only the member who asks and those who decide learn of them.
             "requests": RequestedEntrySerializer([
                 found for found in requested_entries(request.user, entry.inventory) if found.entry == entry
@@ -590,6 +592,15 @@ class KitViewSet(StandardOrAPIKeyAuthMixin, InventoryAccessMixin, viewsets.Model
         if inventory:
             kits = kits.filter(inventory=inventory)
         return kits.select_related("inventory").prefetch_related("items__entry")
+
+    def save_kit(self, serializer):
+        before = serializer.instance.public_note if serializer.instance else ""
+        if publishes(before, serializer.validated_data.get("public_note", before)):
+            # Shown to visitors wherever a public page lists the kit, like the note of an entry.
+            self.require_role(serializer.validated_data.get("inventory") or serializer.instance.inventory, "publish")
+        serializer.save()
+
+    perform_create = perform_update = save_kit
 
     @action(detail=True, methods=("post",))
     def lend(self, request, pk=None):

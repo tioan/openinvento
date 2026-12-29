@@ -15,6 +15,8 @@ type Props = {
   requests: PurchaseRequest[]
   currency: string
   busy: boolean
+  // What the members wrote down about the offer of an item, or "".
+  internalNoteOf: (item: PurchaseRequestItem) => string
   // Do something and load everything again.
   run: (action: () => Promise<unknown>, fallbackKey: string) => void
 }
@@ -25,7 +27,7 @@ const FINISHED: RequestState[] = ["sold", "released", "expired", "declined"]
 const canAccept = ({ items, needs_everything }: PurchaseRequest) => needs_everything ? items.every(canHold) : items.some(canHold)
 
 /** The requests of buyers with their contact data, for the people who decide on them. */
-export default function PurchaseRequests({ inventory, requests, currency, busy, run }: Props) {
+export default function PurchaseRequests({ inventory, requests, currency, busy, internalNoteOf, run }: Props) {
   const { t, i18n } = useTranslation()
   const [decision, setDecision] = useState<{ request: PurchaseRequest; accept: boolean } | null>(null)
   const [selling, setSelling] = useState<PurchaseRequestItem | null>(null)
@@ -124,9 +126,9 @@ export default function PurchaseRequests({ inventory, requests, currency, busy, 
         </ul>
       )}
       {/* Reloads also after an error: someone else may have answered, or the pieces are gone. */}
-      {decision && <DecideDialog key={decision.request.uuid} {...decision} onFailed={reload} onDecided={() => { setDecision(null); reload() }} onClose={() => setDecision(null)} />}
+      {decision && <DecideDialog key={decision.request.uuid} {...decision} internalNoteOf={internalNoteOf} onFailed={reload} onDecided={() => { setDecision(null); reload() }} onClose={() => setDecision(null)} />}
       {selling && selling.hold !== null && (
-        <SellHeldDialog item={selling} hold={selling.hold} currency={currency} onSold={() => { setSelling(null); reload() }} onClose={() => setSelling(null)} />
+        <SellHeldDialog item={selling} hold={selling.hold} currency={currency} internalNote={internalNoteOf(selling)} onSold={() => { setSelling(null); reload() }} onClose={() => setSelling(null)} />
       )}
     </section>
   )
@@ -152,15 +154,15 @@ function ItemState({ item, isAlone }: { item: PurchaseRequestItem; isAlone: bool
   return isAlone ? null : <p className="text-muted-foreground">{t(`sales.requests.state.${item.state}`)}</p>
 }
 
-type SellHeldDialogProps = { item: PurchaseRequestItem; hold: number; currency: string; onSold: () => void; onClose: () => void }
+type SellHeldDialogProps = { item: PurchaseRequestItem; hold: number; currency: string; internalNote: string; onSold: () => void; onClose: () => void }
 
 /** Records the sale of what is held for the buyer, at the price they agreed on. */
-function SellHeldDialog({ item, hold, currency, onSold, onClose }: SellHeldDialogProps) {
+function SellHeldDialog({ item, hold, currency, internalNote, onSold, onClose }: SellHeldDialogProps) {
   const held = item.held_quantity ?? 0
   return (
     <SellDialog
       target={`holds/${hold}`}
-      group={item.kit_id === null ? "sales" : "sales.kits"} currency={currency} name={item.entry_name}
+      group={item.kit_id === null ? "sales" : "sales.kits"} currency={currency} name={item.entry_name} internalNote={internalNote}
       offer={{ price: item.agreed_price, pieces_for_sale: held, held_pieces: held, unheld_pieces: 0, sellable_pieces: 0, holds: [] }}
       hold={{ id: hold, quantity: held, note: "", held_by: "", is_requested: true, created_at: item.held_at ?? "" }}
       onSold={onSold} onClose={onClose}

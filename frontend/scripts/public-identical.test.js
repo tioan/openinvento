@@ -58,3 +58,11 @@ test("a request names the identifier where an entry has one", () => {
   assert.equal(requests.labelled({ name: "Lamp", identifier: null }), "Lamp");
   assert.equal(requests.labelled({ name: "Camera kit" }), "Camera kit");
 });
+
+test("a group says its note once only if every piece has the same", () => {
+  const noted = (...notes) => notes.map((note) => ({ note }));
+  assert.equal(grouping.sharedNote(noted("Bring a card", "Bring a card")), "Bring a card");
+  assert.equal(grouping.sharedNote(noted("", "")), "");
+  assert.equal(grouping.sharedNote(noted("Bring a card", "")), null);
+  assert.equal(grouping.sharedNote(noted("Bring a card", "Ask at the desk")), null);
+});

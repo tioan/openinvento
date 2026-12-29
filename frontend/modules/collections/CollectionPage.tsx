@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
-import { EyeIcon, EyeOffIcon, ImageIcon, PencilIcon, SettingsIcon, XIcon } from "lucide-react"
+import { EyeIcon, EyeOffIcon, ImageIcon, MessageSquareTextIcon, PencilIcon, SettingsIcon, XIcon } from "lucide-react"
 
 import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { TagSelector } from "@/components/inventory/tag-selector"
@@ -21,6 +21,7 @@ import CollectionsBelow from "./CollectionsBelow"
 import EntryPicker from "./EntryPicker"
 import KitsSection from "./KitsSection"
 import RequestsSection from "./RequestsSection"
+import RowNoteDialog from "./RowNoteDialog"
 import RuleSection from "./RuleSection"
 import { descendantsOf, inTreeOrder, pathName } from "./tree"
 import { useCollection } from "./useCollection"
@@ -37,7 +38,7 @@ export default function CollectionPage() {
 function CollectionView({ uuid }: { uuid: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { collection, notFound, loadError, error, busy, run, reload: reloadCollection, retry, refresh } = useCollection(uuid)
+  const { collection, notFound, loadError, error, busy, run, show, reload: reloadCollection, retry, refresh } = useCollection(uuid)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
@@ -49,6 +50,8 @@ function CollectionView({ uuid }: { uuid: string }) {
   const [collectionsError, setCollectionsError] = useState<unknown>(null)
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [picked, setPicked] = useState<Candidate | null>(null)
+  // The uuid of the entry whose note for visitors is being changed.
+  const [noted, setNoted] = useState<string | null>(null)
   const coverInput = useRef<HTMLInputElement>(null)
 
   // Translated when shown, so a language change doesn't load the candidates again.
@@ -113,6 +116,7 @@ function CollectionView({ uuid }: { uuid: string }) {
   const possibleParents = inTreeOrder(collections).filter(({ collection: candidate }) =>
     candidate.uuid === current.parent || (candidate.permissions.can_edit && !below.has(candidate.uuid)))
   const freeCandidates = candidates.filter((candidate) => !inCollection.has(candidate.uuid))
+  const notedEntry = current.entries.find((entry) => entry.uuid === noted)
 
   function startEditing() {
     setName(current.name)
@@ -181,6 +185,11 @@ function CollectionView({ uuid }: { uuid: string }) {
             </Link>
           ) : (
             <span className="flex shrink-0">
+              {isOwner && (
+                <Button type="button" variant="ghost" size="icon" disabled={busy} title={t("collections.notes.titleFor", { name: entry.name })} aria-label={t("collections.notes.titleFor", { name: entry.name })} onClick={() => setNoted(entry.uuid)}>
+                  <MessageSquareTextIcon />
+                </Button>
+              )}
               {isOwner && (canPublish || !entry.hidden) && (
                 <Button
                   type="button" variant="ghost" size="icon" disabled={busy}
@@ -299,7 +308,14 @@ function CollectionView({ uuid }: { uuid: string }) {
           {current.inventory === selectedInventory ? <div><EntrySelection entries={current.entries} lead={canEdit ? "collections:remove" : undefined} deleteLast>{entryList}</EntrySelection></div> : entryList}
         </section>
 
-        <KitsSection collection={current} busy={busy} run={run} />
+        <KitsSection collection={current} busy={busy} run={run} show={show} />
+        {notedEntry && (
+          <RowNoteDialog
+            key={notedEntry.uuid} name={notedEntry.name} row={notedEntry} canPublish={canPublish}
+            save={(changes) => collectionsApi.setEntryNote(current.uuid, notedEntry.uuid, changes)}
+            onSaved={(updated) => { show(updated); setNoted(null) }} onClose={() => setNoted(null)}
+          />
+        )}
       </div>
     </BaseScreen>
   )

@@ -19,6 +19,7 @@ from .models import (
     ChecklistKind,
     Kit,
     KitItem,
+    LendingNote,
     Loan,
     LoanCheck,
     LoanPhoto,
@@ -118,7 +119,7 @@ class KitSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
 
     class Meta:
         model = Kit
-        fields = ("id", "inventory", "name", "items")
+        fields = ("id", "inventory", "name", "public_note", "internal_note", "items")
 
     def validate_inventory(self, inventory):
         if self.instance and inventory != self.instance.inventory:
@@ -161,6 +162,14 @@ class KitSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
         data = super().to_representation(kit)
         data["items"] = KitItemSerializer(kit.current_items(), many=True, context=self.context).data
         return data
+
+
+class LendingNoteSerializer(serializers.ModelSerializer):
+    """The notes about borrowing an entry. Each can be left out, and stays as it is then."""
+
+    class Meta:
+        model = LendingNote
+        fields = ("public_note", "internal_note")
 
 
 class LendKitSerializer(serializers.ModelSerializer):
