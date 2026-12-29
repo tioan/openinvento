@@ -5,7 +5,7 @@ import { Link } from "react-router"
 
 import { RecordPiecesDialog } from "@/components/inventory/record-pieces-dialog"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type Piece, type PiecesState } from "@/utils/api/inventory"
@@ -203,10 +203,10 @@ function PieceDialog({ title, description, submitLabel, children, onSubmit, onCl
           </DialogHeader>
           {children}
           {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-          <div className="flex flex-wrap justify-end gap-2">
+          <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={close}>{t("articles.pieces.cancel")}</Button>
             <Button type="submit" disabled={busy}>{submitLabel}</Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
