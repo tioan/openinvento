@@ -137,3 +137,34 @@ test('an entry of a collection of another inventory opens with that inventory se
     await call(page, 'DELETE', `/api/inventories/${club.inventory}/?include_busy=true`)
   }
 })
+
+for (const [how, options] of Object.entries({
+  'with a key held': { modifiers: ['ControlOrMeta'] }, 'with the middle button': { button: 'middle' },
+} as const)) test(`an entry of another inventory opened in a new tab ${how} switches both tabs to it`, async ({ page }) => {
+  const club = new Fixtures(page, (await call(page, 'POST', '/api/inventories/', { name: `Club tabs ${id}` })).uuid)
+  try {
+    const name = `Review tab lamp ${id}`
+    const hall = await club.entry(`Hall ${id}`, { type: 'area' })
+    const lamp = await club.entry(name, { parent: hall })
+    const collection = await club.create('collections', { name: `Review tabs ${id}` })
+    await call(page, 'POST', `/api/collections/${collection}/entries/`, { entries: [lamp] })
+    await page.goto(`/app/collections/${collection}`)
+    // The list of areas in the sidebar is closed at first.
+    await page.getByRole('button', { name: t('sidebar.areas'), exact: true }).click()
+    const areaLinks = page.locator('[data-slot="sidebar"] a[href^="/app/areas/"]')
+    await expect(areaLinks.filter({ hasText: 'Garage' })).toBeVisible()
+
+    const opened = page.context().waitForEvent('page')
+    await page.getByRole('main').getByRole('link', { name: new RegExp(name) }).click(options)
+    const tab = await opened
+    await expect(tab).toHaveURL(new RegExp(`/app/articles/${lamp}`))
+    await expect(tab.getByRole('heading', { name }).first()).toBeVisible()
+    await tab.close()
+
+    // The selection is shared by the tabs, so the areas beside the collection are those of its inventory now.
+    await expect(page).toHaveURL(new RegExp(`/app/collections/${collection}$`))
+    await expect(areaLinks).toHaveText([new RegExp(`Hall ${id}`)])
+  } finally {
+    await call(page, 'DELETE', `/api/inventories/${club.inventory}/?include_busy=true`)
+  }
+})
