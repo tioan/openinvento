@@ -1,8 +1,18 @@
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from rest_framework.exceptions import ValidationError
 
 from account_auth.models import CustomUser
-from inventory.models import Inventory, InventoryEntry
+from inventory.models import (
+    ArticleFieldValue,
+    Barcode,
+    CategoryField,
+    Inventory,
+    InventoryEntry,
+    Label,
+    Tag,
+)
 from modules.ai_assistant.inventory_tools import execute_inventory_tool
 
 
@@ -152,3 +162,35 @@ class InventoryToolTests(TestCase):
     def test_unknown_identifier_is_reported(self):
         with self.assertRaisesMessage(ValueError, "Entry not found in this inventory."):
             execute_inventory_tool(self.inventory, self.user, "get_entry", {"identifier": "NOPE123"})
+
+    def test_lists_need_the_same_number_of_queries_for_more_entries(self):
+        shelf = InventoryEntry.objects.create(inventory=self.inventory, name="Shelf", type="area")
+        field = CategoryField.objects.create(inventory=self.inventory, key="color", label="Color")
+        tag = Tag.objects.create(inventory=self.inventory, name="Tools")
+
+        def add_articles(count):
+            for _ in range(count):
+                number = InventoryEntry.objects.count()
+                article = InventoryEntry.objects.create(inventory=self.inventory, name=f"Drill {number}", type="article", parent=shelf)
+                ArticleFieldValue.objects.create(entry=article, field=field, value="blue")
+                Barcode.objects.create(entry=article, kind="other", value=f"B{number}")
+                Label.objects.create(entry=article, code=f"LABEL{number:03}")
+                article.tags.add(tag)
+
+        def run(tool, **arguments):
+            with CaptureQueriesContext(connection) as queries:
+                result = execute_inventory_tool(self.inventory, self.user, tool, arguments)
+            return result, len(queries)
+
+        add_articles(2)
+        _, search_queries = run("search_entries", query="Drill")
+        _, contents_queries = run("list_contents", identifier=str(shelf.uuid))
+        add_articles(6)
+        found, more_search_queries = run("search_entries", query="Drill")
+        contents, more_contents_queries = run("list_contents", identifier=str(shelf.uuid))
+
+        self.assertEqual(more_search_queries, search_queries)
+        self.assertEqual(more_contents_queries, contents_queries)
+        self.assertEqual(len(found), 8)
+        for entry in found + contents["entries"]:
+            self.assertEqual(entry, run("get_entry", identifier=entry["uuid"])[0])

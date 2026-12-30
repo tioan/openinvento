@@ -9,6 +9,7 @@ from django.db.models import Q
 
 from inventory.models import ArticleCategory, InventoryEntry, Tag
 from inventory.serializers import InventoryEntrySerializer
+from inventory.views import InventoryEntryViewSet
 
 
 def inventory_tool_specs():
@@ -142,6 +143,15 @@ def _find_entry(entries, identifier):
     return result
 
 
+def _with_related(entries):
+    """Load what InventoryEntrySerializer reads, as the API does, so a list doesn't run queries for each entry."""
+    return (
+        entries
+        .select_related(*InventoryEntryViewSet.select_related_fields)
+        .prefetch_related(*InventoryEntryViewSet.prefetch_related_fields)
+    )
+
+
 def _execute_inventory_tool(inventory, user, name, arguments):
     args = arguments if isinstance(arguments, dict) else {}
     entries = InventoryEntry.objects.filter(inventory=inventory)
@@ -158,13 +168,9 @@ def _execute_inventory_tool(inventory, user, name, arguments):
         if args.get("entry_type"):
             results = results.filter(type=args["entry_type"])
         limit = max(1, min(int(args.get("limit", 20)), 50))
-        results = results.prefetch_related("field_values__field")
-        return InventoryEntrySerializer(results[:limit], many=True, context=context).data
+        return InventoryEntrySerializer(_with_related(results)[:limit], many=True, context=context).data
     if name == "list_contents":
-        location = _find_entry(
-            entries.prefetch_related("field_values__field"),
-            str(args.get("identifier", "")),
-        )
+        location = find_entry(str(args.get("identifier", "")))
         if location.type not in ("area", "shelf", "box"):
             raise ValueError("Contents can only be listed for an area, shelf, or box.")
         limit = max(1, min(int(args.get("limit", 50)), 100))
@@ -174,9 +180,7 @@ def _execute_inventory_tool(inventory, user, name, arguments):
         while frontier:
             remaining = limit - len(descendants)
             children = list(
-                entries.filter(parent_id__in=frontier)
-                .order_by("name")
-                .prefetch_related("field_values__field")[:remaining + 1]
+                _with_related(entries.filter(parent_id__in=frontier)).order_by("name")[:remaining + 1]
             )
             if len(children) > remaining:
                 descendants.extend(children[:remaining])
