@@ -2,6 +2,7 @@ from collections import defaultdict
 
 from django.db import transaction
 from rest_framework import serializers
+from rest_framework.exceptions import NotFound
 
 from account_auth.profile_images import images_in
 from account_auth.roles import inventories_for, may
@@ -248,6 +249,14 @@ class CoverSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
             return strip_image_metadata(cover)
         except (OSError, SyntaxError) as exc:
             raise serializers.ValidationError("Invalid image file.") from exc
+
+    def update(self, collection, validated_data):
+        try:
+            return super().update(collection, validated_data)
+        except NotFound:
+            # The file is stored before the row is written, and the row is gone.
+            collection.cover.storage.delete(collection.cover.name)
+            raise
 
     class Meta:
         model = Collection
