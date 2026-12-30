@@ -213,9 +213,12 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
             self.check_can_edit(collection)
         serializer.is_valid(raise_exception=True)
         self.check_rule_tags(serializer, collection.inventory_id)
-        new_mode = serializer.validated_data.get("edit_mode", collection.edit_mode)
-        if new_mode != collection.edit_mode:
-            self.check_is_owner(collection)
+        if "edit_mode" in serializer.validated_data:
+            if serializer.validated_data["edit_mode"] == collection.edit_mode:
+                # Not written: it would undo a change the owner made since the collection was loaded.
+                del serializer.validated_data["edit_mode"]
+            else:
+                self.check_is_owner(collection)
         parent = serializer.validated_data.get("parent")
         with transaction.atomic():
             if parent is not None and parent.pk != collection.parent_id:
