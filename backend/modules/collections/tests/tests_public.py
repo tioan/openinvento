@@ -361,6 +361,16 @@ class PublicWithoutOwnerTests(PublicTestCase):
         self.as_user(self.member).put(self.url(self.collection, "public/"))
         self.assertEqual(self.view(token).status_code, 200)
 
+    def test_take_over_loses_against_an_owner_who_comes_back_after_the_check(self):
+        token = self.publish()
+        # As if the owner had been gone when the request asked, and is back when it writes.
+        with patch.object(Collection, "current_owner_id", return_value=None):
+            response = self.as_user(self.member).post(self.url(self.collection, "take-over/"), {}, format="json")
+        self.assert_code(response, 409, "collection_has_owner")
+        self.collection.refresh_from_db()
+        self.assertEqual((self.collection.owner, self.collection.is_public), (self.owner, True))
+        self.assertEqual(self.view(token).status_code, 200)
+
     def test_take_over_drops_the_old_link_by_default(self):
         token = self.publish()
         self.inventory.users.remove(self.owner)

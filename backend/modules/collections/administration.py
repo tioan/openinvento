@@ -93,5 +93,5 @@ class CollectionOwnerView(APIView):
                 )
                 collection.public_categories.clear()
                 collection.public_tags.clear()
-            collection = Collection.objects.select_related("owner").get(pk=collection.pk)
+            collection = get_object_or_404(Collection.objects.select_related("owner"), pk=collection.pk)
         return Response(describe_collection(collection, {new_owner.pk}, ProfileImages(request)))

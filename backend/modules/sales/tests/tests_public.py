@@ -398,6 +398,15 @@ class OwnerTests(PublicTestCase):
             self.assertError(self.as_user(self.member).put(self.url("public/")), 403, "sales_owner_only")
         self.assertEqual(SalesSettings.objects.get().owner, self.user)
 
+    def test_take_over_loses_against_an_owner_who_comes_back(self):
+        self.publish()
+        # As if the owner had been gone when the request asked, and is back when it writes.
+        with mock.patch.object(SalesSettings, "current_owner_id", return_value=None):
+            response = self.as_user(self.member).post(self.url("take-over/"), {}, format="json")
+        self.assertError(response, 409, "sales_has_owner")
+        sales = SalesSettings.objects.get()
+        self.assertEqual((sales.owner, sales.is_public), (self.user, True))
+
     def test_strangers_get_a_404(self):
         self.publish()
         self.as_user(self.stranger)

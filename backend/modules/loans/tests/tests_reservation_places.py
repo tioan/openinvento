@@ -45,6 +45,12 @@ class ReservationPlaceTests(ReservationTestCase):
 
         self.assertEqual(self.places(), [(self.lamp.identifier, ["Storage"])])
 
+    def test_an_article_inside_another_one_is_where_that_one_is(self):
+        self.make(self.add("Bulb", self.lamp), 1, 3)
+        self.make(self.add("Cable", self.projector), 2, 3)
+
+        self.assertEqual([place for _, place in self.places()], [["Storage", "Shelf"], []])
+
     def test_the_answers_to_reserving_say_it_too(self):
         place = (self.lamp.identifier, ["Storage", "Shelf"])
         one = self.reserve(self.lamp, 1, 3)

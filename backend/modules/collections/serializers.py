@@ -1,7 +1,9 @@
 from collections import defaultdict
+from pathlib import Path
 
 from django.db import transaction
 from rest_framework import serializers
+from rest_framework.exceptions import NotFound
 
 from account_auth.profile_images import images_in
 from account_auth.roles import inventories_for, may
@@ -95,8 +97,8 @@ class CollectionSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
     def get_cover(self, collection):
         if not collection.cover:
             return None
-        # The version makes browsers load a replaced cover instead of the cached one.
-        return f"/api/collections/{collection.uuid}/cover/?v={int(collection.updated_at.timestamp())}"
+        # The version makes browsers load a replaced cover instead of the cached one. Every file has a name of its own.
+        return f"/api/collections/{collection.uuid}/cover/?v={Path(collection.cover.name).stem}"
 
     def get_permissions(self, collection):
         return collection_permissions(collection, self.context["request"].user)
@@ -248,6 +250,14 @@ class CoverSerializer(ChangedFieldsMixin, serializers.ModelSerializer):
             return strip_image_metadata(cover)
         except (OSError, SyntaxError) as exc:
             raise serializers.ValidationError("Invalid image file.") from exc
+
+    def update(self, collection, validated_data):
+        try:
+            return super().update(collection, validated_data)
+        except NotFound:
+            # The file is stored before the row is written, and the row is gone.
+            collection.cover.storage.delete(collection.cover.name)
+            raise
 
     class Meta:
         model = Collection

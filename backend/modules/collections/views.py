@@ -7,6 +7,7 @@ from django.http import FileResponse, Http404
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.generics import get_object_or_404
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.response import Response
@@ -23,6 +24,7 @@ from modules import lending
 from modules.module_settings import get_module_setting
 from modules.public_links import TakeOverSerializer, TransferSerializer
 from openinvento.api_errors import ApiError, api_error, required_parameter
+from openinvento.changed_fields import save_changed
 
 from .kits import kit_contents
 from .loan_requests import LoanRequestActions, open_request_count
@@ -135,7 +137,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
             raise api_error(ApiError.COLLECTION_OWNER_ONLY)
 
     def respond_with(self, collection, status_code=status.HTTP_200_OK):
-        collection = self.get_queryset().get(pk=collection.pk)
+        collection = get_object_or_404(self.get_queryset(), pk=collection.pk)
         return Response(CollectionDetailSerializer(collection, context=self.get_serializer_context()).data, status=status_code)
 
     def list(self, request, *args, **kwargs):
@@ -211,9 +213,12 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
             self.check_can_edit(collection)
         serializer.is_valid(raise_exception=True)
         self.check_rule_tags(serializer, collection.inventory_id)
-        new_mode = serializer.validated_data.get("edit_mode", collection.edit_mode)
-        if new_mode != collection.edit_mode:
-            self.check_is_owner(collection)
+        if "edit_mode" in serializer.validated_data:
+            if serializer.validated_data["edit_mode"] == collection.edit_mode:
+                # Not written: it would undo a change the owner made since the collection was loaded.
+                del serializer.validated_data["edit_mode"]
+            else:
+                self.check_is_owner(collection)
         parent = serializer.validated_data.get("parent")
         with transaction.atomic():
             if parent is not None and parent.pk != collection.parent_id:
@@ -260,13 +265,14 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
                 raise api_error(ApiError.COLLECTION_ENTRY_TYPE)
         rows = collection.items.filter(entry__in=found)
         with transaction.atomic():
+            # First, because rows for a collection that was deleted in the meantime would be an error.
+            save_changed(collection, ())
             drop_unmatched(rows)
             rows.filter(manual=False).update(manual=True, added_by=request.user)
             CollectionEntry.objects.bulk_create(
                 [CollectionEntry(collection=collection, entry=entry, added_by=request.user) for entry in found],
                 ignore_conflicts=True,
             )
-            collection.save(update_fields=("updated_at",))
         return self.respond_with(collection)
 
     @action(detail=True, methods=("post",), url_path="entries/remove")
@@ -287,7 +293,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
             changed = rows.filter(manual=True).update(manual=False, added_by=None)
             drop_unmatched(rows)
             if changed:
-                collection.save(update_fields=("updated_at",))
+                save_changed(collection, ())
         return Response({"changed": changed, "unchanged": len(wanted) - changed})
 
     @action(detail=True, methods=("delete",), url_path=r"entries/(?P<entry_uuid>[^/.]+)")
@@ -303,7 +309,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
             drop_unmatched(rows)
         if not changed:
             raise NotFound()
-        collection.save(update_fields=("updated_at",))
+        save_changed(collection, ())
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     def update_row(self, collection, rows):
@@ -341,11 +347,12 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
         found = lending.kits(pks=wanted, inventory=collection.inventory_id)
         if len(found) != len(wanted):
             raise api_error(ApiError.COLLECTION_KIT_NOT_FOUND)
-        CollectionKit.objects.bulk_create(
-            [CollectionKit(collection=collection, kit_id=kit.pk, added_by=request.user) for kit in found],
-            ignore_conflicts=True,
-        )
-        collection.save(update_fields=("updated_at",))
+        with transaction.atomic():
+            save_changed(collection, ())
+            CollectionKit.objects.bulk_create(
+                [CollectionKit(collection=collection, kit_id=kit.pk, added_by=request.user) for kit in found],
+                ignore_conflicts=True,
+            )
         return self.respond_with(collection)
 
     @action(detail=True, methods=("get",), url_path="kits/candidates")
@@ -361,7 +368,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
         deleted, _ = collection.kit_items.filter(kit_id=kit_id).delete()
         if not deleted:
             raise NotFound()
-        collection.save(update_fields=("updated_at",))
+        save_changed(collection, ())
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @remove_kit.mapping.patch
@@ -464,7 +471,7 @@ class CollectionViewSet(LoanRequestActions, StandardOrAPIKeyAuthMixin, Inventory
             serializer.save()
         else:
             collection.cover = None
-            collection.save(update_fields=("cover", "updated_at"))
+            save_changed(collection, ("cover",))
         if old_cover and old_cover != collection.cover.name:
             collection.cover.storage.delete(old_cover)
         return self.respond_with(collection)
