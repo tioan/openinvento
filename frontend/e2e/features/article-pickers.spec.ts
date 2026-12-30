@@ -67,8 +67,8 @@ test('search for the category, shelf and box of a new article', async ({ page })
   // An article has one place: the shelf of a box is also the shelf of what is in it.
   await add(page, 'box', box, shelf)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.locator('[data-floating-create-button] > button').click()
-  await page.locator('[data-floating-create-button] a[href$="/articles/new"]').click()
+  await page.locator('[data-floating-create-button]:visible > button').click()
+  await page.locator('[data-floating-create-button]:visible a[href$="/articles/new"]').click()
   await page.locator('input[name=name]').fill(article)
 
   await picker(page, 'category').click()

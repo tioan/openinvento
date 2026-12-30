@@ -56,8 +56,8 @@ test('boxes inside boxes', async ({ page }) => {
   await openBox(page, inner)
 
   // An article in the inner box only shows there.
-  await page.locator('[data-floating-create-button] > button').click()
-  await page.locator('[data-floating-create-button] a[href*="/articles/new"]').click()
+  await page.locator('[data-floating-create-button]:visible > button').click()
+  await page.locator('[data-floating-create-button]:visible a[href*="/articles/new"]').click()
   await expect(page.locator('main')).toContainText(`${outer} / ${middle} / ${inner}`)
   await page.locator('input[name=name]').fill(article)
   await page.locator('button[form=article-create-form]').click()

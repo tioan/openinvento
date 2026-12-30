@@ -182,8 +182,8 @@ export const fieldInput = (page: Page, key: string) =>
 export async function createArticle(page: Page, name: string, quantity: number) {
   await page.goto('/app/areas')
   await page.getByRole('heading', { name: 'Garage', exact: true }).click()
-  await page.locator('[data-floating-create-button] > button').click()
-  await page.locator('[data-floating-create-button] a[href$="/articles/new"]').click()
+  await page.locator('[data-floating-create-button]:visible > button').click()
+  await page.locator('[data-floating-create-button]:visible a[href$="/articles/new"]').click()
   await page.locator('input[name=name]').fill(name)
   await page.locator('input[name=quantity]').fill(String(quantity))
   await page.locator('button[form=article-create-form]').click()

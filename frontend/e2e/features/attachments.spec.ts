@@ -228,8 +228,8 @@ test.describe('shelves', () => {
     const shelf = new URL(page.url()).pathname
 
     // A new article starts on this shelf.
-    await page.locator('[data-floating-create-button] > button').click()
-    await page.locator('[data-floating-create-button] a[href*="/articles/new"]').click()
+    await page.locator('[data-floating-create-button]:visible > button').click()
+    await page.locator('[data-floating-create-button]:visible a[href*="/articles/new"]').click()
     await page.locator('input[name=name]').fill(`Content of ${name}`)
     await page.locator('button[form=article-create-form]').click()
     await expect(page).not.toHaveURL(/articles\/new/)

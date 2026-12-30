@@ -101,8 +101,8 @@ test('areas inside areas: create them, the tree, the overview, the paths and a r
   await page.goto(`/app/areas/${spaceId}`)
   await card(page, hack).click()
   await expect(title(page, hack)).toBeVisible()
-  await page.locator('[data-floating-create-button] > button').click()
-  await page.locator('[data-floating-create-button] a[href$="/articles/new"]').click()
+  await page.locator('[data-floating-create-button]:visible > button').click()
+  await page.locator('[data-floating-create-button]:visible a[href$="/articles/new"]').click()
   await expect(main(page)).toContainText(`${space} / ${hack}`)
   await expectFitsOnPhone(page)
 
