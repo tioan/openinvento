@@ -73,10 +73,9 @@ class OwnedPublicLink:
         changes |= {"owner": user, "is_public": False, "updated_at": timezone.now()}
         if not keep_link:
             changes["public_token"] = None
-        if self.current_owner_id() is not None:
-            return False
-        # Only if nobody took it over in the meantime.
-        return bool(type(self).objects.filter(pk=self.pk, owner_id=self.owner_id).update(**changes))
+        # Checked by the update itself: since it was loaded, somebody else may have taken it over, or its owner may have
+        # come back.
+        return bool(type(self).objects.filter(~user_may("edit", user="owner"), pk=self.pk).update(**changes))
 
 
 class TransferSerializer(serializers.Serializer):
