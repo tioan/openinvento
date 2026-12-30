@@ -300,7 +300,7 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
         <Slot name="entry-details" entryUuid={box.uuid} entryType="box" className="mt-8" />
         <EntryHistoryCard entryUuid={box.uuid} createdAt={box.created_at} updatedAt={box.updated_at} className="mt-4" />
       </>}
-      {box?.area && !identifierOpen && !createOpen && !printOpen && !duplicateOpen && !templateOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} />}
+      {box?.area && !identifierOpen && !createOpen && !printOpen && !duplicateOpen && !templateOpen && !editedBox && !boxPendingDeletion && <FloatingCreateButton areaId={box.area} boxId={box.uuid} articleTo={`/app/areas/${box.area}/articles/new?box=${box.uuid}`} desktopOnly />}
       {box && (
         <InventoryModal
           title={t("boxes.identifierTitle")}
