@@ -1,16 +1,14 @@
 // Going from one article or area to another does not load the app again. Nothing of the page before may stay,
 // or saving writes its values to the other entry.
 import { expect, test, type Page } from '@playwright/test'
+import { call, selectedInventory } from './features/api.ts'
 import { t } from './support.ts'
 
 type Entry = { uuid: string; name: string }
 
 async function createEntry(page: Page, values: { type: 'article' | 'area'; name: string; quantity?: number }): Promise<Entry> {
-  const [inventory] = await (await page.request.get('/api/inventories/')).json()
-  const token = (await page.context().cookies()).find((cookie) => cookie.name === 'csrftoken')?.value ?? ''
-  const response = await page.request.post('/api/entries/', { data: { ...values, inventory: inventory.uuid }, headers: { 'X-CSRFToken': token } })
-  expect(response.status()).toBe(201)
-  return response.json()
+  // Not the first inventory by name: another test may have left one.
+  return call(page, 'POST', '/api/entries/', { ...values, inventory: (await selectedInventory(page)).uuid })
 }
 
 const heading = (page: Page) => page.getByRole('main').getByRole('heading', { level: 1 })

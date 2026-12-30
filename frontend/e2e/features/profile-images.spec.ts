@@ -126,6 +126,8 @@ test('choose, move and zoom a picture, replace it and remove it', async ({ page 
   await openSettings(page)
   await expect(inSidebar(page)).toBeVisible()
 
+  // The initials stand there until the page has loaded the account.
+  await expect(own(page)).toHaveAttribute('src', /\/media\/profile_images\//)
   const first = await own(page).getAttribute('src')
   await expect(button(page, 'settings.picture.replace')).toBeVisible()
   await choose(page, await twoColors(page, 'image/png'))
