@@ -34,14 +34,19 @@ class Receiver:
         self.connected_to = []
         self._wrap = wrap
         self._server = socket.create_server(("127.0.0.1", 0))
+        # accept() with a time limit: closing the socket from another thread doesn't end a waiting accept() everywhere.
+        self._server.settimeout(0.1)
+        self._closed = threading.Event()
         self.port = self._server.getsockname()[1]
         self._thread = threading.Thread(target=self._serve, daemon=True)
         self._thread.start()
 
     def _serve(self):
-        while True:
+        while not self._closed.is_set():
             try:
                 connection, _ = self._server.accept()
+            except TimeoutError:
+                continue
             except OSError:
                 return
             threading.Thread(target=self._handle, args=(connection,), daemon=True).start()
@@ -75,6 +80,8 @@ class Receiver:
             pass
 
     def close(self):
+        self._closed.set()
+        self._thread.join()
         self._server.close()
 
     @contextmanager

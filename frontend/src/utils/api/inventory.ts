@@ -300,7 +300,7 @@ export type UnprintableName = { uuid: string; name: string; characters: string }
 export type LabelLayout = "large" | "compact" | "narrow" | "beside"
 // A tape the server can render labels for, with the layouts that fit on it (the first is the default).
 // length_mm is set for labels with a fixed size, and null for tape.
-export type LabelMedia = { id: string; system: string; width_mm: number; length_mm: number | null; dpi: number; layouts: LabelLayout[] }
+export type LabelMedia = { id: string; system: string; width_mm: number; length_mm: number | null; dpi: number; name?: string; layouts: LabelLayout[] }
 export type LabelOptions = { default_media: string; max_labels: number; media: LabelMedia[] }
 export type CodeLabelOptions = {
   uuids: string[]

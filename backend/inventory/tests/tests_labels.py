@@ -660,7 +660,7 @@ class LabelPrinterViewTests(TestCase):
 		self.assertEqual(media["tze-12-360"], {"id": "tze-12-360", "system": "tze", "width_mm": 12, "length_mm": None, "dpi": 360, "layouts": ["narrow"]})
 		# Labels with a fixed size name their length too.
 		self.assertEqual(media["dk-62x29-300"], {"id": "dk-62x29-300", "system": "dk", "width_mm": 62, "length_mm": 29, "dpi": 300, "layouts": ["beside"]})
-		self.assertEqual(media[D110], {"id": D110, "system": "niimbot", "width_mm": 12, "length_mm": 40, "dpi": 203, "layouts": ["narrow"]})
+		self.assertEqual(media[D110], {"id": D110, "system": "niimbot", "width_mm": 12, "length_mm": 40, "dpi": 203, "name": "Niimbot 12 mm × 40 mm (203 dpi)", "layouts": ["narrow"]})
 
 	def test_a_label_with_a_fixed_size_is_a_png_of_that_size(self):
 		response = self.labels(media="dk-62x29-300", name=True)

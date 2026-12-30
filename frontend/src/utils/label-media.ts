@@ -8,9 +8,9 @@ const SYSTEMS: Record<string, string> = { tze: "TZe", dk: "Brother DK", niimbot:
 /** Labels with a fixed size have a length. Tape is cut after the content. */
 export const hasFixedSize = (media: LabelMedia): media is LabelMedia & { length_mm: number } => media.length_mm != null
 
-/** The name of a tape or a label size, as the code page lists it. */
+/** The name of a tape or a label size, as the code page and the printers of the server list it. */
 export function labelMediaName(t: TFunction, media: LabelMedia) {
-  if (!hasFixedSize(media)) return t("manageCodes.labelMediaName", { width: media.width_mm, dpi: media.dpi })
+  if (!hasFixedSize(media)) return media.name ?? t("manageCodes.labelMediaName", { width: media.width_mm, dpi: media.dpi })
   return t("manageCodes.labelMediaNameFixed", { system: SYSTEMS[media.system] ?? media.system, width: media.width_mm, length: media.length_mm, dpi: media.dpi })
 }
 

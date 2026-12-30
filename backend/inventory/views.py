@@ -1557,6 +1557,7 @@ class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):
                     # Only for labels with a fixed size.
                     "length_mm": media.length_mm,
                     "dpi": media.dpi,
+                    **({"name": media.name} if media.name is not None else {}),
                     "layouts": list(media.layouts),
                 }
                 for media_id, media in MEDIA.items()

@@ -2,6 +2,7 @@ import type { TFunction } from "i18next"
 
 import { ApiError } from "@/utils/api/base"
 import type { LabelOptions } from "@/utils/api/inventory"
+import { labelMediaName } from "@/utils/label-media"
 
 import type { PrintProblem } from "./api"
 
@@ -17,7 +18,7 @@ export function problemText(t: TFunction, problem: PrintProblem) {
 /** The name of a label size as the code page shows it, or its ID if the page doesn't know it. */
 export function mediaName(t: TFunction, options: LabelOptions | null, id: string) {
   const media = options?.media.find((item) => item.id === id)
-  return media ? t("manageCodes.labelMediaName", { width: media.width_mm, dpi: media.dpi }) : id
+  return media ? labelMediaName(t, media) : id
 }
 
 /** Why a printer couldn't be saved: the server names the field and, for some, the reason. */

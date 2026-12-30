@@ -1,7 +1,8 @@
 """Which addresses the server may send labels to.
 
 A webhook for a printer usually lives in the own network: Home Assistant, or a script next to the printer.
-So private addresses are allowed here. Refused are the addresses of the server itself and of the services
+So private addresses are allowed here, also one of the machine the server runs on: Home Assistant is often
+its neighbour there. Refused are loopback addresses, which lead into the server itself, and the services
 around it that answer to anybody who reaches them, like the metadata service of a cloud provider.
 """
 
