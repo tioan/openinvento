@@ -34,11 +34,13 @@ export default function CollectionEntryRow({ entry, inventory, children }: { ent
   // Entry pages only load entries of the selected inventory, and the page of a collection also opens for one of
   // another inventory. That inventory is then selected before the entry opens.
   function open(event: MouseEvent<HTMLAnchorElement>) {
+    // Of the other buttons, only the middle one opens the entry, in a new tab.
+    if (event.button > 1) return
     if (getSelectedInventoryUuid() === inventory) return follow(event)
     setSelectedInventory(inventory)
     // A click that opens a new tab or window loads the page there. The selection counts for this one too, so the areas
     // in its sidebar have to be loaded again.
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+    if (event.button === 1 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       window.dispatchEvent(new Event("openinvento:inventory-moved"))
       return
     }
@@ -78,7 +80,7 @@ export default function CollectionEntryRow({ entry, inventory, children }: { ent
           <div className={`flex items-center ${selection ? "gap-3" : "justify-between gap-4"}`}>
             {selection && <SelectionCheckbox selection={selection} name={entry.name} />}
             {/* Without the callout, a touch hold on iOS would show a preview of the link. */}
-            <a href={selection ? undefined : href} onClick={selection ? undefined : open} className={`flex min-w-0 items-center gap-3 [-webkit-touch-callout:none] ${selection ? "" : "hover:text-primary"}`}>
+            <a href={selection ? undefined : href} onClick={selection ? undefined : open} onAuxClick={selection ? undefined : open} className={`flex min-w-0 items-center gap-3 [-webkit-touch-callout:none] ${selection ? "" : "hover:text-primary"}`}>
               {content}
             </a>
             <span className={selection ? "hidden" : "contents"}>{children}</span>
