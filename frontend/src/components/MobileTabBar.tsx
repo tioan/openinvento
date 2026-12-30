@@ -3,11 +3,11 @@ import { DoorClosedIcon, HomeIcon, QrCodeIcon, SearchIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useEffect, useState } from "react"
 import { FloatingCreateButton } from "@/components/inventory/FloatingCreateButton"
-import { inventoryApi, type Box } from "@/utils/api/inventory"
+import { inventoryApi, type Box, type Shelf } from "@/utils/api/inventory"
 
 const tabs = [
   { titleKey: "sidebar.home", url: "/app/dashboard", icon: HomeIcon, matches: (path: string) => path === "/app" || path === "/app/dashboard" },
-  { titleKey: "sidebar.areas", url: "/app/areas", icon: DoorClosedIcon, matches: (path: string) => path.startsWith("/app/areas") || path.startsWith("/app/boxes") || path.startsWith("/app/articles") },
+  { titleKey: "sidebar.areas", url: "/app/areas", icon: DoorClosedIcon, matches: (path: string) => path.startsWith("/app/areas") || path.startsWith("/app/shelves") || path.startsWith("/app/boxes") || path.startsWith("/app/articles") },
   { titleKey: "sidebar.codeManagement", url: "/app/codemanagement", icon: QrCodeIcon, matches: (path: string) => path === "/app/codemanagement" },
   { titleKey: "sidebar.search", url: "/app/search", icon: SearchIcon, matches: (path: string) => path === "/app/search" },
 ]
@@ -16,30 +16,35 @@ export function MobileTabBar() {
   const location = useLocation()
   const { t } = useTranslation()
   const boxId = location.pathname.match(/^\/app\/boxes\/([^/]+)$/)?.[1]
+  const shelfId = location.pathname.match(/^\/app\/shelves\/([^/]+)$/)?.[1]
+  const placeId = boxId ?? shelfId
   const pathAreaId = location.pathname.match(/^\/app\/areas\/([^/]+)/)?.[1]
-  const [box, setBox] = useState<Box | null>(null)
+  const [place, setPlace] = useState<Box | Shelf | null>(null)
 
   useEffect(() => {
-    if (!boxId) return
+    if (!placeId) return
 
     let active = true
-    void inventoryApi.getEntry<Box>(boxId).then((entry) => {
-      if (active) setBox(entry)
+    void inventoryApi.getEntry<Box | Shelf>(placeId).then((entry) => {
+      if (active) setPlace(entry)
     }).catch((reason: unknown) => {
       if (!active) return
-      setBox(null)
-      console.error("Unable to load the current box for quick creation.", reason)
+      setPlace(null)
+      console.error("Unable to load the current box or shelf for quick creation.", reason)
     })
     return () => { active = false }
-  }, [boxId])
+  }, [placeId])
 
-  const areaId = pathAreaId ?? (boxId ? box?.area : undefined)
+  // The entry of the page before stays until the next one is loaded.
+  const areaId = pathAreaId ?? (place && place.uuid === placeId ? place.area : undefined)
+  const placeQuery = boxId ? `?box=${encodeURIComponent(boxId)}` : shelfId ? `?shelf=${encodeURIComponent(shelfId)}` : ""
   const articleTo = areaId
-    ? `/app/areas/${areaId}/articles/new${boxId ? `?box=${encodeURIComponent(boxId)}` : ""}`
+    ? `/app/areas/${areaId}/articles/new${placeQuery}`
     : "/app/articles/new"
 
   return (
-    <nav aria-label={t("sidebar.title")} className="md:hidden fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    // A page with a bar of its own at the lower edge (to save, or for selected entries) shows that one instead.
+    <nav aria-label={t("sidebar.title")} className="md:hidden [body:has([data-bottom-bar])_&]:hidden fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div className="flex h-16 min-w-0 flex-1 items-center justify-around rounded-full border bg-background/95 shadow-lg shadow-foreground/10 backdrop-blur">
         {tabs.map(({ titleKey, url, icon: Icon, matches }) => {
           const active = matches(location.pathname)

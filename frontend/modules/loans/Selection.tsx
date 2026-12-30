@@ -34,7 +34,7 @@ export function SelectionBar({ count, disabled, onClear, children }: SelectionBa
   const { t } = useTranslation()
   if (count === 0) return null
   return (
-    <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+    <div data-bottom-bar className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
       <p className="mr-auto text-sm font-medium" role="status">{t("loans.selection.count", { count })}</p>
       {children}
       <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={onClear}>{t("loans.selection.clear")}</Button>

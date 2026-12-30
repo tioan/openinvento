@@ -176,7 +176,7 @@ export function EntrySelection({ entries, matching, places = false, preselected,
       {active && <>
         {/* Keeps the last cards clear of the bar. */}
         <div className="h-28" aria-hidden="true" />
-        <div data-entry-selection role="toolbar" aria-label={t("inventory.selection.label")} className={`fixed inset-x-3 bottom-3 z-40 mx-auto grid gap-2 rounded-xl border bg-popover p-3 shadow-lg ${lead ? "max-w-4xl" : "max-w-3xl"}`}>
+        <div data-entry-selection data-bottom-bar role="toolbar" aria-label={t("inventory.selection.label")} className={`fixed inset-x-3 bottom-3 z-40 mx-auto grid gap-2 rounded-xl border bg-popover p-3 shadow-lg ${lead ? "max-w-4xl" : "max-w-3xl"}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <Button type="button" variant="ghost" size="icon-sm" aria-label={t("inventory.selection.stop")} title={t("inventory.selection.stop")} onClick={stop}><X /></Button>
