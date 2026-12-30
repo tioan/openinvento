@@ -13,6 +13,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 
 from account_auth.roles import members_who_may, user_may
+from openinvento.changed_fields import save_changed
 
 
 def generate_public_token():
@@ -49,12 +50,12 @@ class OwnedPublicLink:
         if is_public:
             # Set only where there is none, so that a link replaced in the meantime never comes back.
             type(self).objects.filter(pk=self.pk, public_token=None).update(public_token=generate_public_token())
-        self.save(update_fields=("is_public", "updated_at"))
+        save_changed(self, ("is_public",))
 
     def replace_link(self):
         """The old link stops working at once."""
         self.public_token = generate_public_token()
-        self.save(update_fields=("public_token", "updated_at"))
+        save_changed(self, ("public_token",))
 
     def transfer_to(self, member_uuid):
         """Pass it on to another member. False if there is no such member, or their role is too low to own something."""
@@ -62,7 +63,7 @@ class OwnedPublicLink:
         if new_owner is None:
             return False
         self.owner = new_owner
-        self.save(update_fields=("owner", "updated_at"))
+        save_changed(self, ("owner",))
         return True
 
     def take_over(self, user, keep_link, **changes):

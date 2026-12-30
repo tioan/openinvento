@@ -55,6 +55,12 @@ class ManageKitsTests(CollectionKitTestCase):
         self.assertEqual(self.as_user(self.owner).delete(self.kits_url(f"{other.pk}/")).status_code, 404)
         self.assertEqual(self.collection.kit_items.count(), 1)
 
+    def test_adding_to_a_collection_deleted_meanwhile_is_404(self):
+        other = self.make_kit("Box kit", (self.box, 1))
+        with self.deleted_after_loading(self.collection):
+            self.assertEqual(self.add(other).status_code, 404)
+        self.assertFalse(CollectionKit.objects.filter(kit_id=other.pk).exists())
+
     def test_only_kits_with_items_of_the_same_inventory(self):
         empty = self.make_kit("Empty")
         foreign = self.make_kit("Foreign", (self.drill, 1), inventory=self.other_inventory)
