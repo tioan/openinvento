@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { answerQuestions, button, expectAsked, expectFitsOnPhone, look, runSelectionAction, selectionBar } from './helpers.ts'
+import { answerQuestions, button, entryAction, entryActions, expectAsked, expectFitsOnPhone, look, menuAction, runSelectionAction, selectionBar } from './helpers.ts'
 import { openAsMember } from './members.ts'
 
 test.skip(!has('src/utils/areas.ts'), 'no areas inside areas')
@@ -34,7 +34,7 @@ const area = (name: string, parent?: string) => fixtures.entry(name, { type: 'ar
 /** A card's menu, which opens with a right click too. */
 async function cardAction(page: Page, name: string, action: 'rename' | 'delete') {
   await card(page, name).click({ button: 'right' })
-  await main(page).getByRole('button', { name: t(`actions.${action}`), exact: true }).click()
+  await menuAction(page, `actions.${action}`).click()
   await expect(dialog(page)).toBeVisible()
 }
 
@@ -112,8 +112,7 @@ test('areas inside areas: create them, the tree, the overview, the paths and a r
   await expect(title(page, lab)).toBeVisible()
   const labId = new URL(page.url()).pathname.split('/').pop()!
   const hackId = await parentOf(page, labId)
-  await button(page, 'navActions.moreActions').click()
-  await button(page, 'navActions.rename').click()
+  await entryAction(page, 'navActions.rename').click()
   await expect(dialog(page).locator('select[name=parent] option:checked')).toHaveText(`${space} / ${hack}`)
   await dialog(page).locator('input[name=name]').fill(`${lab} new`)
   await dialog(page).locator('button[type=submit]').click()
@@ -187,8 +186,7 @@ test('deleting an area keeps what is directly in it, or takes everything', async
   // With everything in it, from the header of the area.
   await call(page, 'PATCH', `/api/entries/${lampId}/`, { parent: nookId })
   await page.goto(`/app/areas/${nookId}`)
-  await button(page, 'navActions.moreActions').click()
-  await button(page, 'navActions.delete').click()
+  await entryAction(page, 'navActions.delete').click()
   await dialog(page).locator('input[value=with]').check()
   await dialog(page).locator('button[type=submit]').click()
   await expect(dialog(page)).toHaveCount(0)
@@ -417,8 +415,7 @@ test('a Viewer sees the areas inside an area without anything to change them', a
   await card(viewer, hack).click()
   await expect(title(viewer, hack)).toBeVisible()
   await expect(main(viewer).getByRole('link', { name: t('areas.detail.backTo', { name: space }) })).toBeVisible()
-  await button(viewer, 'navActions.moreActions').click()
-  await expect(viewer.getByText(t('navActions.noActions'))).toBeVisible()
+  await expect(entryActions(viewer)).toHaveCount(0)
   await viewer.context().close()
 })
 

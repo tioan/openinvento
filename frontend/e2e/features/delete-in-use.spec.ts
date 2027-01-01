@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { Fixtures, call, selectedInventory } from './api.ts'
-import { answerQuestions, expectAsked } from './helpers.ts'
+import { answerQuestions, entryAction, expectAsked, menuAction } from './helpers.ts'
 
 test.skip(!has('src/utils/delete-in-use.ts'), 'nothing asks before it deletes what is in use')
 
@@ -21,7 +21,7 @@ async function answer(page: Page, ...answers: boolean[]) {
 }
 
 const lend = (page: Page, entry: string) => call(page, 'POST', '/api/loans/', { entry, quantity: 1 })
-const deleteButton = (page: Page) => page.locator('main').getByRole('button', { name: t('articles.page.delete'), exact: true })
+const deleteButton = (page: Page) => entryAction(page, 'navActions.delete')
 
 test('an article that is lent out is only deleted after a second question', async ({ page }) => {
   const area = await things.entry('Lending shelf room', { type: 'area' })
@@ -67,7 +67,7 @@ test('a box is not deleted with something in it that is lent out, but without it
   const dialog = page.getByRole('dialog')
   const open = async () => {
     await page.locator('main').getByText('Moving box', { exact: true }).first().click({ button: 'right' })
-    await page.locator('main').getByRole('button', { name: t('actions.delete'), exact: true }).click()
+    await menuAction(page, 'actions.delete').click()
     await expect(dialog).toBeVisible()
   }
   await open()

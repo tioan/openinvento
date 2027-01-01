@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, createCollection, expectFitsOnBoth, openSelectionAction, runSelectionAction, selectionBar } from './helpers.ts'
+import { button, createCollection, expectFitsOnBoth, menuAction, openSelectionAction, runSelectionAction, selectionBar } from './helpers.ts'
 
 test.skip(!has('src/components/bulk/actions.ts'), 'there are no bulk actions')
 
@@ -393,7 +393,7 @@ test.describe('on a phone', () => {
     await page.goto(`/app/areas/${made.shed}`)
     // Not by its role: the card around it takes its name from the button.
     await page.getByLabel(t('actions.actionsFor', { label: `Drill ${id}` }), { exact: true }).tap()
-    await expect(page.getByRole('button', { name: t('actions.rename'), exact: true })).toBeVisible()
+    await expect(menuAction(page, 'actions.rename')).toBeVisible()
     await expect(selectionBar(page)).toHaveCount(0)
   })
 })

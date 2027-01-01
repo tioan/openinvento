@@ -82,7 +82,6 @@ test('going back closes the dialog that renames the area of the page', async ({ 
   await expect(heading(page)).toHaveText(first.name)
   await openFavorite(page, second)
   await expect(heading(page)).toHaveText(second.name)
-  await page.getByRole('button', { name: t('navActions.moreActions'), exact: true }).click()
   await page.getByRole('button', { name: t('navActions.rename'), exact: true }).click()
   await expect(page.locator('input[name=name]')).toHaveValue(second.name)
 

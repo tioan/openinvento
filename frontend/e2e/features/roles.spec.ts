@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, sessionFile, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnBoth, expectFitsOnPhone, look } from './helpers.ts'
+import { button, entryActions, expectFitsOnBoth, expectFitsOnPhone, look, openEntryActions } from './helpers.ts'
 import { addMember, signInAs, type Role } from './members.ts'
 
 test.skip(!has('src/hooks/use-can.ts'), 'no roles for members')
@@ -71,7 +71,7 @@ test('a Viewer reads an article without a form', async () => {
   await expect(main(viewer).getByRole('heading', { name: 'Role lamp', level: 1 })).toBeVisible()
   for (const text of [/^7$/, 'Warm light', 'Role room', 'Lumen Ltd']) await expect(main(viewer).getByRole('definition').filter({ hasText: text })).toBeVisible()
   await expect(main(viewer).locator('form, input, select, textarea')).toHaveCount(0)
-  await expect(button(viewer, 'articles.page.delete')).toHaveCount(0)
+  await expect(entryActions(viewer)).toHaveCount(0)
   await expect(button(viewer, 'articles.page.saveChanges')).toHaveCount(0)
   await expect(historyCard(viewer)).toHaveCount(0)
   await expectFitsOnBoth(viewer)
@@ -93,7 +93,7 @@ test('a Viewer sees places without buttons to change them', async () => {
     await viewer.goto(`/app/${path}`)
     await expect(main(viewer).getByRole('heading', { name, level: 1 })).toBeVisible()
     // The first one is only there once areas can be inside areas.
-    for (const key of ['areas.detail.actions.area', 'areas.detail.actions.shelf', 'areas.detail.actions.box', 'shelves.edit', 'boxes.editBox', 'boxes.editIdentifier', 'areas.detail.addArticleToShelf', 'areas.detail.renameShelf', 'areas.detail.deleteShelf'].filter(hasText)) {
+    for (const key of ['areas.detail.actions.area', 'areas.detail.actions.shelf', 'areas.detail.actions.box', 'shelves.edit', 'boxes.editBox', 'navActions.editIdentifier', 'areas.detail.addArticleToShelf', 'areas.detail.renameShelf', 'areas.detail.deleteShelf'].filter(hasText)) {
       await expect(button(viewer, key), `${key} on ${path}`).toHaveCount(0)
     }
     // With the export, everybody can select. bulk-search.spec.ts checks that a Viewer gets no other action.
@@ -102,9 +102,7 @@ test('a Viewer sees places without buttons to change them', async () => {
     await expect(menus(viewer)).toHaveCount(0)
     await expect(historyCard(viewer)).toHaveCount(0)
     await expect(main(viewer).locator('input[type=file]')).toHaveCount(0)
-    await button(viewer, 'navActions.moreActions').click()
-    await expect(viewer.getByText(t('navActions.noActions'))).toBeVisible()
-    await viewer.keyboard.press('Escape')
+    await expect(entryActions(viewer)).toHaveCount(0)
     await expectFitsOnPhone(viewer)
   }
 })
@@ -157,7 +155,9 @@ test('an Editor changes entries, and deletes them only with the switch', async (
   await editor.goto(`/app/articles/${article}`)
   await expect(editor.locator('input[name=quantity]')).toHaveValue('7')
   await expect(historyCard(editor)).toBeVisible()
-  await expect(button(editor, 'articles.page.delete')).toHaveCount(0)
+  const actions = await openEntryActions(editor)
+  await expect(actions.getByRole('button', { name: t('articles.page.duplicate'), exact: true })).toBeVisible()
+  await expect(actions.getByRole('button', { name: t('navActions.delete'), exact: true })).toHaveCount(0)
   await editor.goto('/app/areas')
   await expect(button(editor, 'areas.newArea')).toBeVisible()
   const menu = main(editor).getByRole('button', { name: t('actions.actionsFor', { label: 'Role room' }), exact: true })
@@ -170,7 +170,8 @@ test('an Editor changes entries, and deletes them only with the switch', async (
   await menu.click()
   await expect(main(editor).getByRole('button', { name: t('actions.delete'), exact: true })).toBeVisible()
   await editor.goto(`/app/articles/${article}`)
-  await expect(button(editor, 'articles.page.delete')).toBeVisible()
+  await openEntryActions(editor)
+  await expect(actions.getByRole('button', { name: t('navActions.delete'), exact: true })).toBeVisible()
   await switches({ editors_delete: false })
 })
 

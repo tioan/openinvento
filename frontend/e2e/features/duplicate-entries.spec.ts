@@ -142,6 +142,29 @@ test('a shelf is copied empty, with its boxes or with everything', async ({ page
   }
 })
 
+test('a late answer for the original does not show it on the page of the copy', async ({ page }) => {
+  const shelf = await fixtures.entry('Slow rack', { type: 'shelf', parent: area })
+  const copyName = t('articles.page.copyName', { name: 'Slow rack' })
+  await open(page, 'shelves', shelf, 'Slow rack')
+  await openDialog(page)
+  // The page loads the original once more when the copy is there. That answer comes after the one for the copy.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  const loadsOriginal = (url: URL) => url.pathname === '/api/entries/' && url.searchParams.get('ids') === shelf
+  await page.route(loadsOriginal, async (route) => {
+    await held
+    await route.continue()
+  })
+  const late = page.waitForResponse((response) => loadsOriginal(new URL(response.url())))
+  await submit(page).click()
+  await expect(heading(page, copyName)).toBeVisible()
+  release()
+  await (await late).finished()
+  await page.waitForLoadState('networkidle')
+  await expect(heading(page, copyName)).toBeVisible()
+  await expect(heading(page, 'Slow rack')).toHaveCount(0)
+})
+
 test('an area is copied from its page', async ({ page }) => {
   await fixtures.entry('Bench', { type: 'shelf', parent: area })
   await open(page, 'areas', area, place)

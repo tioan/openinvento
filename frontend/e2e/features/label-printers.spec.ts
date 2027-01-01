@@ -4,7 +4,7 @@ import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { backendDirectory, has, hasText, outputDirectory, python, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
-import { button, expectFitsOnBoth, look } from './helpers.ts'
+import { button, entryActions, expectFitsOnBoth, look } from './helpers.ts'
 import { assign, counted, freeCodes, newBatch, readCodes, screens } from './labels.ts'
 import { openAsMember } from './members.ts'
 
@@ -157,42 +157,47 @@ test('without a printer nothing changes on the other pages', async ({ page }) =>
   const box = await newBox('Box without a printer')
   const loaded = page.waitForResponse((response) => response.url().includes('/api/label-printers/printers/'))
   await page.goto(`/app/boxes/${box}`)
-  await loaded
   await expect(page.getByRole('heading', { name: 'Box without a printer' })).toBeVisible()
-  await expect(button(page, 'labelPrinters.printLabel')).toHaveCount(0)
+  // The label can still be downloaded. Only its dialog asks for the printers.
+  await button(page, 'entryActions.printLabel').click()
+  await loaded
+  await expect(page.getByRole('dialog').getByRole('checkbox', { name: t('manageCodes.printName') })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('option', { name: text('onlyDownload') })).toHaveCount(0)
 })
 
 test('a label is printed on the page of an entry', async ({ page }) => {
   await newPrinter(page)
   const article = await fixtures.entry('Cordless drill Ä')
   await page.goto(`/app/articles/${article}`)
-  await button(page, 'labelPrinters.printLabel').click()
+  await button(page, 'entryActions.printLabel').click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByAltText(text('preview'))).toBeVisible()
+  await expect(dialog.getByRole('img').first()).toBeVisible()
   await dialog.getByLabel(t('manageCodes.printName')).check()
   await dialog.getByLabel(text('copies')).selectOption('2')
   await expectFitsOnBoth(page)
   const before = printed()
-  await dialog.getByRole('button', { name: text('print'), exact: true }).click()
+  await dialog.getByRole('button', { name: text('printOn', { printer: 'Taper' }), exact: true }).click()
   await expect(dialog.getByText(sent)).toBeVisible({ timeout: 15_000 })
   expect(printed()).toBe(before + 2)
   await expectSameAsDownload(page, article, before + 1, { layout: 'large', name: true })
   await expectSameAsDownload(page, article, before + 2, { layout: 'large', name: true })
 
   // The next time, the same is chosen already.
-  await dialog.getByRole('button', { name: text('close'), exact: true }).first().click()
-  await button(page, 'labelPrinters.printLabel').click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await button(page, 'entryActions.printLabel').click()
   await expect(dialog.getByLabel(t('manageCodes.printName'))).toBeChecked()
 })
 
-test('the button is on the pages of areas, shelves and boxes too', async ({ page }) => {
+test('the dialog is on the pages of areas, shelves and boxes too', async ({ page }) => {
   await newPrinter(page)
   const area = await fixtures.entry('Printing area', { type: 'area' })
   const shelf = await fixtures.entry('Printing shelf', { type: 'shelf', parent: area })
   const box = await fixtures.entry('Printing box', { type: 'box', parent: shelf })
   for (const url of [`areas/${area}`, `shelves/${shelf}`, `boxes/${box}`]) {
     await page.goto(`/app/${url}`)
-    await expect(button(page, 'labelPrinters.printLabel')).toBeVisible()
+    await button(page, 'entryActions.printLabel').click()
+    await expect(button(page, 'labelPrinters.printOn', { printer: 'Taper' })).toBeVisible()
     await expectFitsOnBoth(page)
   }
 })
@@ -206,12 +211,14 @@ test('the contents of a box are printed from their dialog, with the tape of the 
   await page.goto(`/app/boxes/${box}`)
   // What is chosen for the label of the box itself stays as it is.
   const dialog = page.getByRole('dialog')
-  const printLabel = dialog.getByRole('button', { name: text('print'), exact: true })
-  await button(page, 'labelPrinters.printLabel').click()
-  await dialog.getByLabel(t('manageCodes.labelLayout')).selectOption('narrow')
+  const printLabel = dialog.getByRole('button', { name: text('printOn', { printer: 'Taper' }), exact: true })
+  await button(page, 'entryActions.printLabel').click()
+  const narrow = dialog.getByRole('radio', { name: t('manageCodes.labelLayouts.narrow.name') })
+  await narrow.check()
   await printLabel.click()
   await expect(dialog.getByText(sent)).toBeVisible({ timeout: 15_000 })
-  await dialog.getByRole('button', { name: text('close'), exact: true }).first().click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
 
   const choice = (name: string) => dialog.locator('label').filter({ hasText: new RegExp(`^${name}`) }).getByRole('combobox')
   await button(page, 'printContents.action').click()
@@ -235,8 +242,8 @@ test('the contents of a box are printed from their dialog, with the tape of the 
   await expectFitsOnBoth(page)
   await dialog.getByRole('button', { name: t('actions.cancel'), exact: true }).click()
 
-  await button(page, 'labelPrinters.printLabel').click()
-  await expect(dialog.getByLabel(t('manageCodes.labelLayout'))).toHaveValue('narrow')
+  await button(page, 'entryActions.printLabel').click()
+  await expect(narrow).toBeChecked()
   await expect(dialog.getByLabel(t('manageCodes.printName'))).not.toBeChecked()
 })
 
@@ -333,10 +340,10 @@ test('wrong tape stops the job, and trying again prints it once', async ({ page 
   await printerSays({ width_mm: 24 })
   const box = await newBox('Box for the wrong tape')
   await page.goto(`/app/boxes/${box}`)
-  await button(page, 'labelPrinters.printLabel').click()
+  await button(page, 'entryActions.printLabel').click()
   const dialog = page.getByRole('dialog')
   const before = printed()
-  await dialog.getByRole('button', { name: text('print'), exact: true }).click()
+  await dialog.getByRole('button', { name: text('printOn', { printer: 'Taper' }), exact: true }).click()
   await expect(dialog.getByText(text('problems.wrong_width', { loaded: 24, needed: 36 }))).toBeVisible({ timeout: 15_000 })
   expect(printed()).toBe(before)
   await printerSays(ready)
@@ -349,9 +356,9 @@ test('a request without an answer is sent again and prints once', async ({ page 
   await newPrinter(page)
   const box = await newBox('Box in a dead spot')
   await page.goto(`/app/boxes/${box}`)
-  await button(page, 'labelPrinters.printLabel').click()
+  await button(page, 'entryActions.printLabel').click()
   const dialog = page.getByRole('dialog')
-  const print = dialog.getByRole('button', { name: text('print'), exact: true })
+  const print = dialog.getByRole('button', { name: text('printOn', { printer: 'Taper' }), exact: true })
   const before = printed()
   // The server gets the request, but its answer is lost.
   await page.route('**/api/label-printers/jobs/', async (route) => { await route.fetch(); await route.abort() }, { times: 1 })
@@ -395,9 +402,9 @@ test('a waiting job can be cancelled', async ({ page }) => {
   await newPrinter(page, { host: 'nowhere.invalid' })
   const box = await newBox('Box that waits')
   await page.goto(`/app/boxes/${box}`)
-  await button(page, 'labelPrinters.printLabel').click()
+  await button(page, 'entryActions.printLabel').click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: text('print'), exact: true }).click()
+  await dialog.getByRole('button', { name: text('printOn', { printer: 'Taper' }), exact: true }).click()
   await expect(dialog.getByText(text('states.retrying'))).toBeVisible({ timeout: 15_000 })
   await dialog.getByRole('button', { name: text('cancel') }).click()
   await expect(dialog.getByText(text('states.cancelled'))).toBeVisible()
@@ -418,15 +425,15 @@ test('printing needs the role to edit, and only Admins see the jobs of others', 
   const pageLink = member.getByRole('link', { name: t('modules.label_printers.name') })
   await member.goto(`/app/articles/${article}`)
   await expect(member.getByRole('heading', { name: 'Shared drill', level: 1 })).toBeVisible()
-  await expect(button(member, 'labelPrinters.printLabel')).toHaveCount(0)
+  await expect(entryActions(member)).toHaveCount(0)
 
   await call(page, 'PATCH', `/api/inventories/${fixtures.inventory}/members/${uuid}/`, { role: 'editor' })
   await member.setViewportSize({ width: 1280, height: 900 })
   await member.reload()
   await expect(pageLink).toBeVisible()
-  await button(member, 'labelPrinters.printLabel').click()
+  await button(member, 'entryActions.printLabel').click()
   const dialog = member.getByRole('dialog')
-  await dialog.getByRole('button', { name: text('print'), exact: true }).click()
+  await dialog.getByRole('button', { name: text('printOn', { printer: 'Taper' }), exact: true }).click()
   await expect(dialog.getByText(sent)).toBeVisible({ timeout: 30_000 })
   await member.goto('/app/label-printers')
   await expect(member.getByTestId('print-job')).toHaveCount(1)

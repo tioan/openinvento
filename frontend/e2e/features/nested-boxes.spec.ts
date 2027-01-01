@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
-import { button, expectFitsOnPhone } from './helpers.ts'
+import { button, expectFitsOnPhone, menuAction } from './helpers.ts'
 
 test.skip(!has('src/utils/boxes.ts'), 'no nested boxes')
 
@@ -115,7 +115,7 @@ test('boxes inside boxes', async ({ page }) => {
   // Deleting only the box moves its contents one box up.
   await page.getByRole('link', { name: t('boxes.backToBox', { name: outer }) }).click()
   await card(page, middle).click({ button: 'right' })
-  await button(page, 'actions.delete').click()
+  await menuAction(page, 'actions.delete').click()
   await dialog(page).locator('button[type=submit]').click()
   await expect(dialog(page)).toHaveCount(0)
   await expect(card(page, middle)).toHaveCount(0)

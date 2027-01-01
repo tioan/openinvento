@@ -49,6 +49,23 @@ export async function openAsVisitor(browser: Browser, url: string) {
 export const button = (page: Page, key: string, values?: Record<string, string | number>) =>
   page.getByRole('button', { name: t(key, values), exact: true })
 
+/** The icons for an entry on its page. Without an action that the role allows there is no bar. */
+export const entryActions = (page: Page) => page.getByRole('group', { name: t('entryActions.title'), exact: true })
+
+/** An action in that bar: another part of the page can have a button of the same name, like "Delete". */
+export const entryAction = (page: Page, key: string) => entryActions(page).getByRole('button', { name: t(key), exact: true })
+
+/** Open the list of all actions, which the bar has on a phone. Only there is "Delete", and what doesn't fit in the row. */
+export async function openEntryActions(page: Page) {
+  await entryAction(page, 'entryActions.all').click()
+  const list = page.getByRole('dialog', { name: t('entryActions.title'), exact: true })
+  await expect(list).toBeVisible()
+  return list
+}
+
+/** An action in the open menu of a card. The bar of the page can have an icon of the same name, which has no text. */
+export const menuAction = (page: Page, key: string) => page.getByRole('main').getByRole('button', { name: t(key), exact: true }).filter({ hasText: t(key) })
+
 /** Pick an article or box in the search field for entries. */
 export async function pickEntry(page: Page, name: string) {
   const field = page.getByRole('combobox').first()

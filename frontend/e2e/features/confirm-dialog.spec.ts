@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { Fixtures, call, selectedInventory } from './api.ts'
-import { look } from './helpers.ts'
+import { look, menuAction } from './helpers.ts'
 
 test.skip(!hasText('templates.deleteQuestion.title'), 'the core pages ask with the browser')
 
@@ -26,7 +26,7 @@ test.afterEach(() => things.remove())
 /** The menu of a card on an area or shelf page, and "Delete" in it. */
 async function deleteFromCard(page: Page, name: string) {
   await page.locator('main').getByText(name, { exact: true }).first().click({ button: 'right' })
-  await page.locator('main').getByRole('button', { name: t('actions.delete'), exact: true }).click()
+  await menuAction(page, 'actions.delete').click()
 }
 
 test('a question names the thing, and only its own button goes ahead', async ({ page }) => {
