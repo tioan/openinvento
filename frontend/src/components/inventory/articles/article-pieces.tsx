@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import { askConfirm } from "@/components/confirm/confirm"
-import { RecordPiecesDialog } from "@/components/inventory/record-pieces-dialog"
+import { RecordPiecesDialog } from "@/components/inventory/articles/record-pieces-dialog"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"

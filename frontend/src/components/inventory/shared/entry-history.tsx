@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ChevronDown } from "lucide-react"
 
-import { HistoryList } from "@/components/inventory/history-list"
+import { HistoryList } from "@/components/inventory/shared/history-list"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { useCan } from "@/hooks/use-can"

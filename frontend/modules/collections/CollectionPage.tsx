@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { EyeIcon, EyeOffIcon, ImageIcon, MessageSquareTextIcon, PencilIcon, SettingsIcon, XIcon } from "lucide-react"
 
 import Choice from "@/components/choice"
-import { EntrySelection } from "@/components/inventory/EntrySelection"
+import { EntrySelection } from "@/components/inventory/shared/EntrySelection"
 import { TagSelector } from "@/components/inventory/categories/tag-selector"
 import PublicPageActions from "@/components/public-link/PublicPageActions"
 import { Button, buttonVariants } from "@/components/ui/button"

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
-import { FieldFacts } from "@/components/inventory/field-facts"
+import { FieldFacts } from "@/components/inventory/categories/field-facts"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 import type { Article, Box, CategoryField } from "@/utils/api/inventory"
 import { getBoxOptions } from "@/utils/boxes"

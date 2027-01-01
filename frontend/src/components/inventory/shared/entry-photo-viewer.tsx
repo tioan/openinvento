@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-import { PhotoViewer } from "@/components/inventory/photo-viewer"
+import { PhotoViewer } from "@/components/inventory/shared/photo-viewer"
 import { getMediaUrl, getSmallPhotoUrl } from "@/utils/api/base"
 import { inventoryApi, type EntryPhoto } from "@/utils/api/inventory"
 

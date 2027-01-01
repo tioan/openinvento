@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "react-router"
 
 import { askConfirm } from "@/components/confirm/confirm"
-import { SavedFilterDialog } from "@/components/inventory/SavedFilterDialog"
+import { SavedFilterDialog } from "@/components/inventory/shared/SavedFilterDialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import {
   SidebarGroup,

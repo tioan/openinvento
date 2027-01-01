@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import { GlobeIcon } from "lucide-react"
 
-import { PublicPhotoPicker } from "@/components/inventory/public-photo-picker"
+import { PublicPhotoPicker } from "@/components/inventory/shared/public-photo-picker"
 import { useCan } from "@/hooks/use-can"
 import type { SlotProps } from "@/slots/slot-manager"
 

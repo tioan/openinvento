@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ImagePlus, Images, Star, Trash2 } from "lucide-r
 import { useTranslation } from "react-i18next"
 
 import { askConfirm } from "@/components/confirm/confirm"
-import { PhotoViewer } from "@/components/inventory/photo-viewer"
+import { PhotoViewer } from "@/components/inventory/shared/photo-viewer"
 import { Button } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
 import { useDroppedFiles, usePastedFiles } from "@/hooks/use-incoming-files"

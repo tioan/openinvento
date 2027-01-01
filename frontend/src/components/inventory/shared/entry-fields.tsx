@@ -3,7 +3,7 @@ import { ListPlus, Plus, Save } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { CategoryFields } from "@/components/inventory/categories/category-fields"
-import { FieldFacts } from "@/components/inventory/field-facts"
+import { FieldFacts } from "@/components/inventory/categories/field-facts"
 import { Button } from "@/components/ui/button"
 import { useCan } from "@/hooks/use-can"
 import { inventoryApi, type InventoryEntry } from "@/utils/api/inventory"

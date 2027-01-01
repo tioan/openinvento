@@ -3,7 +3,7 @@ import { ImagesIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { photoUrl } from "@/components/filtered-list/photo-url"
-import { PhotoViewer } from "@/components/inventory/photo-viewer"
+import { PhotoViewer } from "@/components/inventory/shared/photo-viewer"
 
 import { publicPageApi, type PublicEntry, type PublicScan } from "./api"
 

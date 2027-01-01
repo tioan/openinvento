@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
-import { HistoryList } from "@/components/inventory/history-list"
+import { HistoryList } from "@/components/inventory/shared/history-list"
 import { Button } from "@/components/ui/button"
 import { HISTORY_KINDS, historyApi, type InventoryHistory, type InventoryHistoryRow } from "@/utils/api/history"
 import { entryPagePath } from "@/utils/entry-path"

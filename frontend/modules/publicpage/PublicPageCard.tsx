@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { PublicPhotoPicker } from "@/components/inventory/public-photo-picker"
+import { PublicPhotoPicker } from "@/components/inventory/shared/public-photo-picker"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { MarkdownEditor } from "@/components/ui/markdown-editor"

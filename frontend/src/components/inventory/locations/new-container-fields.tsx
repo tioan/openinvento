@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { TemplatePicker } from "@/components/inventory/template-picker"
+import { TemplatePicker } from "@/components/inventory/shared/template-picker"
 import { useEntryTemplates } from "@/hooks/use-entry-templates"
 import type { EntryTemplate, InventoryEntry } from "@/utils/api/inventory"
 import { templateExtras } from "@/utils/templates"

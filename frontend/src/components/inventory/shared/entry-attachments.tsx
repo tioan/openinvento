@@ -3,7 +3,7 @@ import { Check, Download, ExternalLink, FileText, Link2, Paperclip, Pencil, Tras
 import { useTranslation } from "react-i18next"
 
 import { askConfirm } from "@/components/confirm/confirm"
-import { PhotoViewer } from "@/components/inventory/photo-viewer"
+import { PhotoViewer } from "@/components/inventory/shared/photo-viewer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useCan } from "@/hooks/use-can"

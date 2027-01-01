@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { ColumnCheckboxes } from "@/components/inventory/EntryTable"
+import { ColumnCheckboxes } from "@/components/inventory/shared/EntryTable"
 import { useSearchFilters } from "@/hooks/use-search-filters"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import { useTableColumns } from "@/hooks/use-table-columns"

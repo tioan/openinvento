@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from "react"
 import { Archive, Box, DoorOpen, type LucideIcon } from "lucide-react"
 import { EntityContextMenu } from "./entity-context-menu"
-import { EntryPhotoViewer } from "../entry-photo-viewer"
+import { EntryPhotoViewer } from "./entry-photo-viewer"
 import { getArticleIcon } from "@/utils/article-icons"
 import CardPhoto from "@/components/card-photo"
 import { getSmallPhotoUrl } from "@/utils/api/base"

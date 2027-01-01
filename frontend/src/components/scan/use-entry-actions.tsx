@@ -1,7 +1,7 @@
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { GonePiecesDialog } from "@/components/inventory/gone-pieces-dialog"
+import { GonePiecesDialog } from "@/components/inventory/articles/gone-pieces-dialog"
 import { useAccess } from "@/hooks/use-can"
 import { inventoryApi, type CodeLookupMatch, type Piece } from "@/utils/api/inventory"
 import { announceArticleQuantity } from "@/utils/article-quantity"

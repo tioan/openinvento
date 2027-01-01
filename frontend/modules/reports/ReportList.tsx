@@ -4,7 +4,7 @@ import { Link } from "react-router"
 import { ArchiveIcon, BoxIcon, DoorOpenIcon } from "lucide-react"
 
 import { SelectionCheckbox } from "@/components/bulk/SelectionCheckbox"
-import { EntrySelection } from "@/components/inventory/EntrySelection"
+import { EntrySelection } from "@/components/inventory/shared/EntrySelection"
 import { Button } from "@/components/ui/button"
 import { useCardSelection } from "@/hooks/use-entry-selection"
 import { getSmallPhotoUrl } from "@/utils/api/base"

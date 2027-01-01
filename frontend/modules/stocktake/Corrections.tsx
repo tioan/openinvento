@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react"
 import { FolderInputIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { GonePiecesDialog } from "@/components/inventory/gone-pieces-dialog"
+import { GonePiecesDialog } from "@/components/inventory/articles/gone-pieces-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { inventoryApi, type Piece } from "@/utils/api/inventory"
