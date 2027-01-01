@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { articleDescription, expectFitsOnPhone, look } from './helpers.ts'
 
-test.skip(!has('src/components/inventory/save-bar.tsx'), 'This checkout has no save bar')
+test.skip(!has('src/components/inventory/shared/save-bar.tsx'), 'This checkout has no save bar')
 
 const sizes = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 720 } }
 const scrollTo = (page: Page, position: 'top' | 'end') =>

@@ -94,7 +94,7 @@ test('what is still in use is a list in the question, on top of the dialog that 
 })
 
 test('the page of a shelf asks before it deletes an article, and again when the article is lent out', async ({ page }) => {
-  test.skip(!has('src/routes/inventory/ShelfPage.tsx') || !has('src/utils/delete-in-use.ts'), 'needs shelves and the question about what is in use')
+  test.skip(!has('src/routes/inventory/shelf-page.tsx') || !has('src/utils/delete-in-use.ts'), 'needs shelves and the question about what is in use')
   const area = await things.entry(`Workshop ${id}`, { type: 'area' })
   const shelf = await things.entry(`Rack ${id}`, { type: 'shelf', parent: area })
   const plane = await things.entry(`Plane ${id}`, { parent: shelf, quantity: 2 })
@@ -130,7 +130,7 @@ test('the page of a shelf asks before it deletes an article, and again when the 
 })
 
 test('the list of collected entries asks before it is emptied, but not for a single entry', async ({ page }) => {
-  test.skip(!has('src/routes/inventory/CollectedEntriesPage.tsx'), 'there is no list of collected entries')
+  test.skip(!has('src/routes/inventory/collected-entries-page.tsx'), 'there is no list of collected entries')
   const names = [`Awl ${id}`, `Burin ${id}`]
   const entries = []
   for (const name of names) entries.push({ uuid: await things.entry(name), name, type: 'article' })

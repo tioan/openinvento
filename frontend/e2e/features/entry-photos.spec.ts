@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { frontendDirectory, has } from '../support.ts'
 import { button, createArticle, createCollection, picture } from './helpers.ts'
 
-const card = 'src/components/inventory/entity-cards.tsx'
+const card = 'src/components/inventory/shared/entity-cards.tsx'
 test.skip(!has(card) || !readFileSync(path.join(frontendDirectory, card), 'utf8').includes('CardPhoto'), 'cards load all photos at once')
 
 test('lists for members load small photos when they are needed and try a refused one again', async ({ page }) => {

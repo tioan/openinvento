@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { has, t } from '../support.ts'
 import { expectFitsOnPhone, look } from './helpers.ts'
 
-test.skip(!has('src/components/inventory/searchable-option-picker.tsx'), 'no pickers with a search')
+test.skip(!has('src/components/inventory/shared/searchable-option-picker.tsx'), 'no pickers with a search')
 
 const field = (key: string) => t(`areas.detail.fields.${key}`)
 const picker = (page: Page, key: string) => page.locator('#article-create-form').getByRole('button', { name: field(key), exact: true })
@@ -67,7 +67,10 @@ test('search for the category, shelf and box of a new article', async ({ page })
   // An article has one place: the shelf of a box is also the shelf of what is in it.
   await add(page, 'box', box, shelf)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.locator('[data-floating-create-button]:visible > button').click()
+  const quickActions = page.locator('[data-floating-create-button]:visible > button')
+  // The button of the desktop goes away a moment after the width has changed.
+  await expect(quickActions).toHaveCount(1)
+  await quickActions.click()
   await page.locator('[data-floating-create-button]:visible a[href$="/articles/new"]').click()
   await page.locator('input[name=name]').fill(article)
 

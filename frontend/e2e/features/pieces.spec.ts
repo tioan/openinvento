@@ -3,7 +3,7 @@ import { has, hasText, t } from '../support.ts'
 import { Fixtures, selectedInventory } from './api.ts'
 import { answerQuestions, button, createArticle as createPlainArticle, expectFitsOnPhone, expectNoSidewaysScrolling, fieldInput, look } from './helpers.ts'
 
-test.skip(!has('src/components/inventory/article-pieces.tsx'), 'no pieces')
+test.skip(!has('src/components/inventory/articles/article-pieces.tsx'), 'no pieces')
 
 const card = (page: Page) => page.locator('section[aria-labelledby=article-pieces-heading]')
 const row = (page: Page, number: string) => card(page).getByRole('listitem').filter({ hasText: number })

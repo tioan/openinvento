@@ -4,7 +4,7 @@ import { has, hasText, locale, t } from '../support.ts'
 import { Fixtures, selectedInventory } from './api.ts'
 import { button, expectFitsOnBoth, expectFitsOnPhone, look, picture } from './helpers.ts'
 
-test.skip(!has('src/components/inventory/PrintContentsDialog.tsx'), 'no contents lists')
+test.skip(!has('src/components/inventory/codes/PrintContentsDialog.tsx'), 'no contents lists')
 
 // Photos in the PDF and labels on tape came later.
 const withTape = hasText('printContents.outputs.tape')
@@ -87,7 +87,7 @@ test('print the contents of an area and of a shelf in it', async ({ page }) => {
 })
 
 test('print the contents on the page of a shelf', async ({ page }) => {
-  test.skip(!has('src/routes/inventory/ShelfPage.tsx'), 'shelves have no page')
+  test.skip(!has('src/routes/inventory/shelf-page.tsx'), 'shelves have no page')
   await page.goto(`/app/shelves/${shelf}`)
   await openDialog(page, names.shelf)
   await print(page, shelf)

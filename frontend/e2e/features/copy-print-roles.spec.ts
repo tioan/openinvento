@@ -3,7 +3,7 @@ import { has, locale, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { button, expectFitsOnPhone, look } from './helpers.ts'
 
-test.skip(!has('src/hooks/use-can.ts') || !has('src/components/inventory/PrintContentsDialog.tsx'), 'no roles or no contents lists')
+test.skip(!has('src/hooks/use-can.ts') || !has('src/components/inventory/codes/PrintContentsDialog.tsx'), 'no roles or no contents lists')
 
 test('duplicating and printing the contents need the role to edit', async ({ browser, page }) => {
   await page.goto('/app/areas')

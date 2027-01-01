@@ -125,7 +125,7 @@ test('load more results while scrolling', async ({ page }) => {
 })
 
 test.describe('in lists', () => {
-  test.skip(!has('src/components/inventory/EntryListFilter.tsx'), 'the lists have no filters')
+  test.skip(!has('src/components/inventory/shared/EntryListFilter.tsx'), 'the lists have no filters')
 
   // The label alone or with a number. In German, the button that resets the filters begins with the same word.
   const listFilter = (page: Page) => page.getByRole('main').getByRole('button', { name: new RegExp(`^${t('filteredList.label')}( \\(\\d+\\))?$`) })
@@ -172,7 +172,7 @@ test.describe('in lists', () => {
   })
 
   test('the page of a shelf filters and selects like that of a box', async ({ page }) => {
-    test.skip(!has('src/routes/inventory/ShelfPage.tsx'), 'shelves have no page')
+    test.skip(!has('src/routes/inventory/shelf-page.tsx'), 'shelves have no page')
     const id = stamp()
     const area = await fixtures.entry(`Shed ${id}`, { type: 'area' })
     const shelf = await fixtures.entry(`Shelf ${id}`, { type: 'shelf', parent: area })

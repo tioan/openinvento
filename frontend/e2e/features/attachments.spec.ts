@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { has, hasText, t } from '../support.ts'
 import { answerIfAsked, answerQuestions, articleDescription, expectAsked, expectFitsOnPhone, look, takeScreenshot } from './helpers.ts'
 
-test.skip(!has('src/components/inventory/entry-attachments.tsx'), 'needs the attachments section')
+test.skip(!has('src/components/inventory/shared/entry-attachments.tsx'), 'needs the attachments section')
 
 const text = (key: string, values = {}) => t(`articles.page.attachments.${key}`, values)
 const pdf = (name: string) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })
@@ -177,7 +177,7 @@ test('an article keeps the values of its fields', async ({ page }) => {
 })
 
 test.describe('areas and boxes', () => {
-  test.skip(!has('src/components/inventory/entry-fields.tsx'), 'needs details of all entry types')
+  test.skip(!has('src/components/inventory/shared/entry-fields.tsx'), 'needs details of all entry types')
 
   for (const type of ['area', 'box']) {
     test(`a ${type} has fields and attachments`, async ({ page }) => {
@@ -214,7 +214,7 @@ test.describe('areas and boxes', () => {
 })
 
 test.describe('shelves', () => {
-  test.skip(!has('src/routes/inventory/ShelfPage.tsx'), 'needs the page of a shelf')
+  test.skip(!has('src/routes/inventory/shelf-page.tsx'), 'needs the page of a shelf')
 
   test('a shelf has a page with its content, fields and attachments', async ({ page }) => {
     await page.goto('/app/areas')
@@ -253,7 +253,7 @@ test.describe('shelves', () => {
 })
 
 test.describe('photos of all entry types', () => {
-  test.skip(!has('src/components/inventory/entry-photos.tsx'), 'needs photos of all entry types')
+  test.skip(!has('src/components/inventory/shared/entry-photos.tsx'), 'needs photos of all entry types')
 
   const photoText = (key: string, values = {}) => t(`articles.page.photos.${key}`, values)
   const photos = (page: Page) => page.getByRole('region', { name: photoText('titleAll'), exact: true })

@@ -39,7 +39,7 @@ test('areas, shelves and boxes have one create button, and it knows the place', 
   const shelf = await fixtures.entry(`Shelf ${id}`, { type: 'shelf', parent: area })
   const box = await fixtures.entry(`Box ${id}`, { type: 'box', parent: shelf })
   for (const [address, query] of [[`areas/${area}`, ''], [`shelves/${shelf}`, `?shelf=${shelf}`], [`boxes/${box}`, `?box=${box}`]]) {
-    if (address.startsWith('shelves') && !has('src/routes/inventory/ShelfPage.tsx')) continue
+    if (address.startsWith('shelves') && !has('src/routes/inventory/shelf-page.tsx')) continue
     await page.goto(`/app/${address}`)
     await expect(page.getByRole('main').getByText(id).first()).toBeVisible()
     await expect(createButton(page)).toHaveCount(1)
@@ -51,7 +51,7 @@ test('areas, shelves and boxes have one create button, and it knows the place', 
 })
 
 test('the bar to save takes the place of the tab bar', async ({ page }) => {
-  test.skip(!has('src/components/inventory/save-bar.tsx'), 'This checkout has no save bar')
+  test.skip(!has('src/components/inventory/shared/save-bar.tsx'), 'This checkout has no save bar')
   const article = await fixtures.entry(`Mallet ${Date.now()}`)
   await page.goto(`/app/articles/${article}`)
   await expect(saveButton(page)).toBeVisible()

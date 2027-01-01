@@ -57,7 +57,7 @@ test('the rules for loans are in the inventory settings', async ({ page }) => {
   await expectFitsOnBoth(page)
   await followSettings(page, 'loans.toSettings', 'loans')
   await expect(rule).toBeVisible()
-  for (const kind of ['lend', 'return']) await expect(page.locator(`#loans-checklists-${kind}`)).toBeVisible()
+  for (const kind of ['lend', 'return']) await expect(page.getByRole('switch', { name: t(`loans.checklists.kinds.${kind}.title`) })).toBeVisible()
   await look(page, 'settings-place-loans-settings')
   await expectFitsOnBoth(page)
 

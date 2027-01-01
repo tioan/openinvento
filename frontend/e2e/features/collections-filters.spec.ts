@@ -73,7 +73,7 @@ test('visitors filter and search a public collection', async ({ page, browser })
   await page.reload()
   const link = await publish(page)
   await openCollectionSettings(page)
-  const requests = page.locator('[id^=collection-requests-]').first()
+  const requests = page.getByRole('switch', { name: t('collections.requests.enable') })
   await requests.click()
   await expect(requests).toBeChecked()
 

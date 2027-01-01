@@ -186,8 +186,8 @@ export async function publish(page: Page): Promise<string> {
 /** Let visitors ask for entries of the public collection whose page is open. */
 export async function allowRequests(page: Page) {
   await openCollectionSettings(page)
-  await page.locator('[id^=collection-requests-]').first().click()
-  await expect(page.locator('[id^=collection-requests-][id$=-members]')).toBeVisible()
+  await page.getByRole('switch', { name: t('collections.requests.enable') }).click()
+  await expect(page.getByRole('switch', { name: t(visitorText('membersDecide')) })).toBeVisible()
   await leaveCollectionSettings(page)
 }
 

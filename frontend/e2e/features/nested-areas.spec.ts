@@ -420,7 +420,7 @@ test('a Viewer sees the areas inside an area without anything to change them', a
 })
 
 test('a sub-area starts with a template', async ({ page }) => {
-  test.skip(!has('src/components/inventory/new-container-fields.tsx'), 'no templates')
+  test.skip(!has('src/components/inventory/locations/new-container-fields.tsx'), 'no templates')
   const space = `Space ${id}`
   const spaceId = await area(space)
   await fixtures.create('entry-templates', { type: 'area', name: `Rooms ${id}`, entry_name: `Room ${id}`, description: 'Dry' })

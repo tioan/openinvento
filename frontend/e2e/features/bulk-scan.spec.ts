@@ -4,7 +4,7 @@ import { call, Fixtures, selectedInventory } from './api.ts'
 import { show, useDrawnCamera } from './camera.ts'
 import { answerIfAsked, button, expectAsked, expectFitsOnBoth, look, runSelectionAction, selectionBar } from './helpers.ts'
 
-test.skip(!has('src/routes/inventory/CollectedEntriesPage.tsx'), 'nothing can be collected by scanning')
+test.skip(!has('src/routes/inventory/collected-entries-page.tsx'), 'nothing can be collected by scanning')
 
 let fixtures: Fixtures
 let id: string

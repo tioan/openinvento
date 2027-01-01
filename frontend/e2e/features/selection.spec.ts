@@ -3,7 +3,7 @@ import { has, hasText, t } from '../support.ts'
 import { Fixtures, selectedInventory } from './api.ts'
 import { button, createCollection, expectFitsOnBoth, runSelectionAction, selectionBar as toolbar } from './helpers.ts'
 
-test.skip(!has('src/components/inventory/EntrySelection.tsx'), 'the lists have no selection')
+test.skip(!has('src/components/inventory/shared/EntrySelection.tsx'), 'the lists have no selection')
 
 let fixtures: Fixtures
 test.beforeEach(async ({ page }) => {

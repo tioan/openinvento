@@ -97,7 +97,7 @@ test('a note about lending has a preview and is shown rendered', async ({ page }
 })
 
 test('a Viewer reads the description of an article rendered', async ({ page, browser }) => {
-  test.skip(!has('src/components/inventory/article-facts.tsx'), 'no read-only view of an article')
+  test.skip(!has('src/components/inventory/articles/article-facts.tsx'), 'no read-only view of an article')
   const article = await made.entry(`Markdown ${stamp}`, { description: source })
   const member = await addMember(page, `markdown-viewer-${stamp}`, 'viewer')
   const viewer = await signInAs(browser, `markdown-viewer-${stamp}`)

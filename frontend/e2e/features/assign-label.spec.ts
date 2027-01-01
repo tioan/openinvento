@@ -6,7 +6,7 @@ import { answerQuestions, button, expectNoSidewaysScrolling, look } from './help
 import { answerOf, assign, batchesOf, deleteInventory, freeCodes, lookAt, newBatch, newInventory, screens, selectInventory, shown, type Batch } from './labels.ts'
 import { addMember, signInAs, type Role } from './members.ts'
 
-test.skip(!has('src/routes/inventory/AssignLabelPage.tsx'), 'no labels in advance')
+test.skip(!has('src/routes/inventory/assign-label-page.tsx'), 'no labels in advance')
 
 const text = (key: string, values?: Record<string, string | number>) => t(`assignLabel.${key}`, values)
 

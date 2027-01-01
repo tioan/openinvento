@@ -3,7 +3,7 @@ import { has, hasText, t } from '../support.ts'
 import { call, Fixtures, selectedInventory } from './api.ts'
 import { button, expectFitsOnPhone, look } from './helpers.ts'
 
-test.skip(!has('src/routes/inventory/ManageCategoriesAndFields.tsx') || !hasText('categoriesAndFields.iconHint'), 'categories have no icon')
+test.skip(!has('src/routes/inventory/manage-categories-and-fields-page.tsx') || !hasText('categoriesAndFields.iconHint'), 'categories have no icon')
 
 let fixtures: Fixtures
 

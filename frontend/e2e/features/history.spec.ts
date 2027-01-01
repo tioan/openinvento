@@ -3,7 +3,7 @@ import { has, hasText, t } from '../support.ts'
 import { Fixtures, call, selectedInventory } from './api.ts'
 import { addPhotos, answerIfAsked, answerQuestions, button, createArticle, expectFitsOnBoth, expectNoSidewaysScrolling, look, photoSection } from './helpers.ts'
 
-test.skip(!has('src/components/inventory/entry-history.tsx'), 'no history')
+test.skip(!has('src/components/inventory/shared/entry-history.tsx'), 'no history')
 
 const trigger = (page: Page) => page.locator('[data-slot=collapsible-trigger]').filter({ has: page.getByText(t('history.title'), { exact: true }) })
 const card = (page: Page) => page.locator('[data-slot=collapsible]').filter({ has: trigger(page) })
