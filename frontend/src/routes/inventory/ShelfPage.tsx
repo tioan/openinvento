@@ -34,8 +34,14 @@ function getLowStockBadge(article: Article, label: string) {
   return article.low_stock ? label : undefined
 }
 
+// A new shelf starts empty, like the pages of a box and an area. Otherwise a late answer for the shelf before would
+// show that one here, and "Delete copy" would delete the original.
 export default function ShelfPage() {
   const { shelfId } = useParams()
+  return <ShelfContents key={shelfId} shelfId={shelfId} />
+}
+
+function ShelfContents({ shelfId }: { shelfId?: string }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { viewMode, setViewMode } = useInventoryViewMode()
