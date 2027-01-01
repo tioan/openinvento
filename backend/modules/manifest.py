@@ -36,6 +36,8 @@ MANIFEST_FILE = "module.json"
 USES = (
     # A card in the entry-details slot on the pages of articles, boxes, shelves and areas.
     "entry-card",
+    # Buttons in the action bar on the pages of articles, boxes, shelves and areas.
+    "entry-actions",
     # A card in the dashboard slot, for the selected inventory.
     "dashboard-card",
     # Its own page in the app, with an entry in the sidebar.

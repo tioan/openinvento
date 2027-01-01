@@ -7,6 +7,7 @@ import type { ModuleUse } from "@/utils/api/modules"
 // Frontend slots: places in core pages where optional modules can show their own components.
 // A module registers its components in frontend/modules/<name>/index.ts; <Slot> renders the ones
 // whose module is enabled on this instance and lists the matching "uses" value in its module.json.
+// registerEntryAction() adds a button to the action bar of an entry, if the module lists "entry-actions".
 // A module can also register whole pages with registerPage(); they get a route below /app and,
 // optionally, an entry in the sidebar, if the module lists "page". registerPublicPage() does the same
 // for pages below /public, which open without signing in.
@@ -47,7 +48,7 @@ export type ScanActionProps = {
 }
 
 export type PrintActionProps = {
-  /** The entries selected on the code page: one label for each, in this order. They belong to the inventory. */
+  /** The entries selected on the code page, or the one of the label dialog: one label for each, in this order. They belong to the inventory. */
   entryUuids: string[]
   inventoryUuid: string
   /** What is chosen on the page, as the label download sends it. */
@@ -62,30 +63,27 @@ export type PrintActionProps = {
 }
 
 /**
- * Only in this fork. Upstream's print-actions slot is the code page. This one is for the other places that print
- * labels: the pages of entries, the dialog for the contents of a box, shelf or area, and labels printed in advance.
+ * Only in this fork. Upstream's print-actions slot is the code page and the label dialog of an entry. This one is for
+ * the other places that print labels: the dialog for the contents of a box, shelf or area, and labels printed in advance.
  * A module needs the same "uses" value for both.
  */
 export type MorePrintActionProps = {
   /** One label for each of these entries, in this order. They all belong to the inventory. Empty with batch. */
   entryUuids: string[]
   /**
-   * Labels printed in advance: the codes of this batch that belong to nothing yet, each once. Always with options.
+   * Labels printed in advance: the codes of this batch that belong to nothing yet, each once.
    * modules/contract.py has the name print-label-batches for it.
    */
   batch?: { uuid: string; unassigned: number }
   inventoryUuid: string
+  /** What is chosen in the dialog, for the contents of a box, shelf or area (that one sets contents) or for a batch. */
+  options: Pick<CodeLabelOptions, "layout" | "name" | "content" | "grouping" | "contents">
   /**
-   * What is chosen in the dialog, for the contents of a box, shelf or area (that one sets contents) or for a batch.
-   * Without it, on the page of an entry, the component asks for it itself.
-   */
-  options?: Pick<CodeLabelOptions, "layout" | "name" | "content" | "grouping" | "contents">
-  /**
-   * Only with options. A printer decides the label size: while a component names one, the dialog uses its layouts
+   * A printer decides the label size: while a component names one, the dialog uses its layouts
    * and offers no other size. null gives the choice back.
    */
   onMediaChange?: (media: string | null) => void
-  /** Only with options. Printing may have created label codes, so the page loads the entries again. */
+  /** Printing may have created label codes, so the page loads the entries again. */
   onPrinted?: () => void
 }
 
@@ -97,9 +95,9 @@ export interface SlotProps {
   dashboard: { inventoryUuid: string }
   /** Buttons for an entry whose label was scanned: in the sheet of the scanner and on top of the page of the entry. */
   "scan-actions": ScanActionProps
-  /** Ways to print labels on a printer: above the label download on the code page. */
+  /** Ways to print labels on a printer: above the label download on the code page and in the label dialog of an entry. */
   "print-actions": PrintActionProps
-  /** Only in this fork, see MorePrintActionProps: on top of the pages of entries, in the dialogs for contents and for labels in advance. */
+  /** Only in this fork, see MorePrintActionProps: in the dialogs for contents and for labels in advance. */
   "more-print-actions": MorePrintActionProps
 }
 
@@ -133,6 +131,44 @@ export function registerSlot<N extends SlotName>(name: N, module: string, compon
 
 export function getSlotRegistrations<N extends SlotName>(name: N): SlotRegistration<N>[] {
   return registry[name] ?? []
+}
+
+export interface EntryActionProps {
+  entryUuid: string
+  entryType: EntryType
+  inventoryUuid: string
+  onClose: () => void
+}
+
+/** A button of a module in the action bar of an entry, shown while the module is enabled and lists "entry-actions". */
+export interface EntryActionRegistration {
+  module: string
+  /** Tells the actions of one module apart. */
+  name: string
+  /** Translation key: the tooltip of the icon, and the text in the list behind "…". */
+  labelKey: string
+  icon: LucideIcon
+  /** The pages with the button; without it all that have an action bar: article, box, shelf and area. */
+  entryTypes?: EntryType[]
+  /** What the role of the user has to allow in the inventory of the entry. Without it, "edit". */
+  action?: InventoryAction
+  /** Rendered from the click until it calls onClose, usually a dialog. */
+  component: ComponentType<EntryActionProps>
+}
+
+const entryActions: EntryActionRegistration[] = []
+
+/** Registers a button of a module for the action bar on the article, box, shelf and area pages. */
+export function registerEntryAction(action: EntryActionRegistration) {
+  if (entryActions.some(({ module, name }) => module === action.module && name === action.name)) {
+    console.error(`Module "${action.module}" can't register the entry action "${action.name}" twice.`)
+    return
+  }
+  entryActions.push(action)
+}
+
+export function getEntryActionRegistrations(entryType: EntryType): EntryActionRegistration[] {
+  return entryActions.filter(({ entryTypes }) => !entryTypes || entryTypes.includes(entryType))
 }
 
 /** A page of a module, shown below /app/<path> while the module is enabled and lists "page". */

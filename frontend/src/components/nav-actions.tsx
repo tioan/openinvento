@@ -1,54 +1,24 @@
 import * as React from "react"
 import { useLocation, useNavigate } from "react-router"
-import { BellDotIcon, BellIcon, MoreHorizontalIcon, PencilIcon, QrCodeIcon, StarIcon, StarOffIcon, Trash2Icon } from "lucide-react"
+import { BellDotIcon, BellIcon, StarIcon, StarOffIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { InventoryModal } from "@/components/inventory/inventory-modal"
-import { AreaDialog } from "@/components/inventory/area-dialog"
-import { DeleteAreaDialog } from "@/components/inventory/delete-area-dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { inventoryApi, setSelectedInventory, type Area, type Box, type Shelf } from "@/utils/api/inventory"
+import { inventoryApi, setSelectedInventory, type Area } from "@/utils/api/inventory"
 import { isFavorite, toggleFavorite, type Favorite } from "@/utils/favorites"
 import { useTranslation } from "react-i18next"
-import { useCan } from "@/hooks/use-can"
 import { dismissNotification, getNotificationsOnce, type Notification } from "@/utils/api/notifications"
-import { deleteOrConfirm } from "@/utils/delete-in-use"
-
-type PageEntity = { uuid: string; name: string; identifier: string; kind: "areas" | "shelves" | "boxes" }
 
 export function NavActions() {
   const location = useLocation()
   const navigate = useNavigate()
   const { t } = useTranslation()
 
-  // What was loaded for which page. On another page nothing of it applies, so no state has to be reset
-  // when the route changes.
-  const [loadedPage, setLoadedPage] = React.useState<{ path: string; entity: PageEntity | null; favorite: Favorite | null } | null>(null)
-  const currentPage = loadedPage?.path === location.pathname ? loadedPage : null
-  const entity = currentPage?.entity ?? null
-  const favorite = currentPage?.favorite ?? null
+  // The area that was loaded for a page. On another page it doesn't apply, so no state has to be reset when
+  // the route changes.
+  const [loadedPage, setLoadedPage] = React.useState<{ path: string; favorite: Favorite | null } | null>(null)
+  const favorite = loadedPage?.path === location.pathname ? loadedPage.favorite : null
   const [favorited, setFavorited] = React.useState(false)
-  const canEdit = useCan("edit")
-  const canDelete = useCan("delete")
-  const [renameOpen, setRenameOpen] = React.useState(false)
-  const [identifierOpen, setIdentifierOpen] = React.useState(false)
-  const [editedArea, setEditedArea] = React.useState<{ area: Area; areas: Area[] } | null>(null)
-  const [areaPendingDeletion, setAreaPendingDeletion] = React.useState<PageEntity | null>(null)
-  const [menuOpen, setMenuOpen] = React.useState(false)
-  const [saving, setSaving] = React.useState(false)
-  const [error, setError] = React.useState("")
-
-  // A dialog belongs to the page it was opened on. Going back would otherwise leave it open with the name or
-  // identifier of the page just left, and saving would write it to the page one is back on.
-  const [dialogPage, setDialogPage] = React.useState(location.pathname)
-  if (dialogPage !== location.pathname) {
-    setDialogPage(location.pathname)
-    setRenameOpen(false)
-    setIdentifierOpen(false)
-    setEditedArea(null)
-    setAreaPendingDeletion(null)
-    setError("")
-  }
 
   const [notifications, setNotifications] = React.useState<Notification[]>([])
   const [notificationsOpen, setNotificationsOpen] = React.useState(false)
@@ -75,29 +45,26 @@ export function NavActions() {
   }
 
   React.useEffect(() => {
-    const areaId = location.pathname.match(/^\/app\/areas\/([^/]+)$/)?.[1]
-    const shelfId = location.pathname.match(/^\/app\/shelves\/([^/]+)$/)?.[1]
-    const boxId = location.pathname.match(/^\/app\/boxes\/([^/]+)$/)?.[1]
-    const entryId = areaId ?? shelfId ?? boxId
     const path = location.pathname
+    const areaId = path.match(/^\/app\/areas\/([^/]+)$/)?.[1]
+    if (!areaId) return
     let active = true
-    if (!entryId) return () => { active = false }
 
-    void (async () => {
+    const loadArea = async () => {
       try {
-        const item = await inventoryApi.getEntry<Area | Shelf | Box>(entryId)
-        if (!active || !item) return
-        const kind = areaId ? "areas" : shelfId ? "shelves" : "boxes"
-        const nextFavorite: Favorite | null = areaId
-          ? { id: `area:${item.uuid}`, name: item.name, url: `/app/areas/${item.uuid}`, icon: "home" }
-          : null
-        setLoadedPage({ path, entity: { uuid: item.uuid, name: item.name, identifier: item.identifier, kind }, favorite: nextFavorite })
-        setFavorited(nextFavorite ? isFavorite(nextFavorite.id) : false)
+        const area = await inventoryApi.getEntry<Area>(areaId)
+        if (!active || !area) return
+        const nextFavorite: Favorite = { id: `area:${area.uuid}`, name: area.name, url: `/app/areas/${area.uuid}`, icon: "home" }
+        setLoadedPage({ path, favorite: nextFavorite })
+        setFavorited(isFavorite(nextFavorite.id))
       } catch {
-        if (active) setLoadedPage({ path, entity: null, favorite: null })
+        if (active) setLoadedPage({ path, favorite: null })
       }
-    })()
-    return () => { active = false }
+    }
+    void loadArea()
+    // The area can be renamed on its page.
+    window.addEventListener("openinvento:inventory-moved", loadArea)
+    return () => { active = false; window.removeEventListener("openinvento:inventory-moved", loadArea) }
   }, [location.pathname])
 
   React.useEffect(() => {
@@ -110,71 +77,12 @@ export function NavActions() {
     }
   }, [favorite])
 
-  async function rename(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!entity) return
-    const name = new FormData(event.currentTarget).get("name")?.toString().trim()
-    if (!name) return
-    setSaving(true)
-    setError("")
-    try {
-      const updated = await inventoryApi.update<Area | Shelf | Box>(entity.kind, entity.uuid, { name })
-      setLoadedPage((page) => page?.entity ? { ...page, entity: { ...page.entity, name: updated.name } } : page)
-      setRenameOpen(false)
-      window.location.reload()
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("navActions.errors.rename"))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function editArea(uuid: string) {
-    try {
-      // Loaded when the dialog opens, so it offers the areas there are now.
-      const areas = await inventoryApi.listAreas()
-      const area = areas.find((item) => item.uuid === uuid)
-      if (area) setEditedArea({ area, areas })
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("navActions.errors.rename"))
-    }
-  }
-
-  async function remove() {
-    if (!entity || !window.confirm(t("navActions.confirmDelete", { name: entity.name }))) return
-    setError("")
-    try {
-      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove(entity.kind, entity.uuid, confirmed))) return
-      navigate("/app/areas", { replace: true })
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("navActions.errors.delete"))
-    }
-  }
-
-  async function updateIdentifier(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!entity) return
-    const identifier = new FormData(event.currentTarget).get("identifier")?.toString().trim()
-    if (!identifier) return
-    setSaving(true)
-    setError("")
-    try {
-      await inventoryApi.update(entity.kind, entity.uuid, { identifier })
-      setIdentifierOpen(false)
-      window.location.reload()
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("navActions.errors.identifier"))
-    } finally {
-      setSaving(false)
-    }
-  }
-
   return (
     <div className="flex items-center gap-0 text-base md:text-sm">
       <div className="flex items-center gap-0">
-        {entity?.kind === "areas" && (
-          <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => favorite && setFavorited(toggleFavorite(favorite))}
-            aria-pressed={favorited} aria-label={favorite ? (favorited ? t("navActions.removeFavorite", { name: favorite.name }) : t("navActions.addFavorite", { name: favorite.name })) : t("navActions.favorite")}>
+        {favorite && (
+          <Button variant="ghost" size="icon" className="rounded-lg" onClick={() => setFavorited(toggleFavorite(favorite))}
+            aria-pressed={favorited} aria-label={t(favorited ? "navActions.removeFavorite" : "navActions.addFavorite", { name: favorite.name })}>
             {favorited ? <StarOffIcon /> : <StarIcon />}
           </Button>
         )}
@@ -225,46 +133,6 @@ export function NavActions() {
           </PopoverContent>
         </Popover>
       </div>
-      
-      <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-        <PopoverTrigger render={<Button variant="ghost" size="icon" className="rounded-lg data-open:bg-accent" aria-label={t("navActions.moreActions")} />}>
-          <MoreHorizontalIcon />
-        </PopoverTrigger>
-        <PopoverContent className="w-56 p-1 text-base md:w-48 md:text-sm" align="end">
-          {entity && (canEdit || canDelete) ? <div className="grid gap-1">
-            {canEdit && <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); if (entity.kind === "areas") void editArea(entity.uuid); else setRenameOpen(true) }}>
-              <PencilIcon /> {t("navActions.rename")}
-            </Button>}
-            {canEdit && entity.kind === "areas" && <Button variant="ghost" className="justify-start" onClick={() => { setError(""); setMenuOpen(false); setIdentifierOpen(true) }}>
-              <QrCodeIcon /> {t("navActions.editIdentifier")}
-            </Button>}
-            {canDelete && <Button variant="ghost" className="justify-start text-destructive hover:text-destructive" onClick={() => { setMenuOpen(false); if (entity.kind === "areas") setAreaPendingDeletion(entity); else void remove() }}>
-              <Trash2Icon /> {t("navActions.delete")}
-            </Button>}
-          </div> : <p className="px-2 py-1 text-base text-muted-foreground md:text-sm">{t("navActions.noActions")}</p>}
-        </PopoverContent>
-      </Popover>
-      <AreaDialog target={editedArea} areas={editedArea?.areas ?? []} onClose={() => setEditedArea(null)} onSaved={() => window.location.reload()} />
-      <DeleteAreaDialog area={areaPendingDeletion} onClose={() => setAreaPendingDeletion(null)}
-        onDeleted={(parent) => navigate(parent ? `/app/areas/${parent}` : "/app/areas", { replace: true })} />
-      <InventoryModal title={t("navActions.renameTitle", { kind: t("navActions.box") })}
-        open={renameOpen} submitting={saving} onClose={() => setRenameOpen(false)} onSubmit={rename}>
-        {error && <p role="alert" className="text-base text-destructive md:text-sm">{error}</p>}
-        <label className="grid gap-1.5 text-base font-medium md:text-sm">
-          {t("navActions.name")}
-          <input autoFocus name="name" defaultValue={entity?.name} required className="h-10 rounded-lg border bg-background px-3 font-normal" />
-        </label>
-      </InventoryModal>
-      <InventoryModal title={t("navActions.identifierTitle", { kind: entity?.kind === "areas" ? t("navActions.area") : t("navActions.box") })}
-        open={identifierOpen} submitting={saving} onClose={() => setIdentifierOpen(false)} onSubmit={updateIdentifier}>
-        {error && <p role="alert" className="text-base text-destructive md:text-sm">{error}</p>}
-        <label className="grid gap-1.5 text-base font-medium md:text-sm">
-          {t("navActions.identifier")}
-          <input autoFocus name="identifier" maxLength={30} defaultValue={entity?.identifier ?? ""} required className="h-10 rounded-lg border bg-background px-3 font-normal" />
-        </label>
-        <p className="text-xs text-muted-foreground">{t("manageCodes.identifierPrintedHint")}</p>
-      </InventoryModal>
-      {error && !renameOpen && <span role="alert" className="text-sm text-destructive md:text-xs">{error}</span>}
     </div>
   )
 }

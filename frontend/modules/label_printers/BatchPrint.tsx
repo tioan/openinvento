@@ -10,14 +10,14 @@ import { labelPrintersApi, newUuid, requestErrorText, type BatchOrder, type Prin
 import { NotRunning, PrinterField } from "./fields"
 import JobState from "./JobState"
 import { usePrintJob } from "./use-print-job"
-import { lastChoice, rememberChoice } from "./use-printers"
+import { lastPrinter, rememberPrinter } from "./use-printers"
 
 // As on the server.
 const MAX_LABELS = 200
 
 type Props = Pick<MorePrintActionProps, "inventoryUuid" | "onMediaChange" | "onPrinted"> & {
   batch: NonNullable<MorePrintActionProps["batch"]>
-  options: NonNullable<MorePrintActionProps["options"]>
+  options: MorePrintActionProps["options"]
   printers: Printers
 }
 
@@ -27,7 +27,7 @@ type Rest = { about: string; after?: number; uuid: string }
 /** The free codes of a batch, each once. The server puts at most 200 into a job, so a large batch gets several. */
 export default function BatchPrint({ batch, inventoryUuid, options, onMediaChange, onPrinted, printers }: Props) {
   const { t } = useTranslation()
-  const [chosen, setChosen] = useState(() => lastChoice(inventoryUuid).printer)
+  const [chosen, setChosen] = useState(() => lastPrinter(inventoryUuid))
   const [jobs, setJobs] = useState<PrintJob[]>([])
   const [error, setError] = useState("")
   const [starting, setStarting] = useState(false)
@@ -55,7 +55,7 @@ export default function BatchPrint({ batch, inventoryUuid, options, onMediaChang
     busy.current = true
     setStarting(true)
     setError("")
-    rememberChoice(inventoryUuid, { printer: order.printer })
+    rememberPrinter(inventoryUuid, order.printer)
     if (!rest) setJobs([])
     // Another printer or layout goes on with the codes that are left as well. It is another job, though.
     let part: Rest = rest?.about === about ? rest : { about, after: rest?.after, uuid: newUuid() }
@@ -84,7 +84,7 @@ export default function BatchPrint({ batch, inventoryUuid, options, onMediaChang
         printers={printers.printers}
         value={printer?.uuid ?? ""}
         withoutPrinter={t("labelPrinters.onlyDownload")}
-        onChange={(value) => { setChosen(value); rememberChoice(inventoryUuid, { printer: value }) }}
+        onChange={(value) => { setChosen(value); rememberPrinter(inventoryUuid, value) }}
       />
       {printer && <>
         <NotRunning running={printers.running} />

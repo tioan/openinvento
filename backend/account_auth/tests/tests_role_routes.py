@@ -316,6 +316,7 @@ def core_cases(world, user):
         ),
         "CodePdfView.POST": Case("edit", "post", "/api/codes/pdf/", codes),
         "LabelPrinterView.POST": Case("edit", "post", "/api/codes/label-printer/", codes),
+        "QrCodeView.POST": Case("edit", "post", "/api/codes/qr/", {"uuid": str(article)}),
         "BarcodeProductLookupView.POST": Case(
             "edit", "post", "/api/barcodes/lookup/", {"barcode": "4006381333931", "inventory": str(inventory)}, status=503,
         ),

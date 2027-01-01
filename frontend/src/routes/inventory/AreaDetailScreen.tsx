@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Copy, LayoutTemplate, Plus, Printer } from "lucide-react"
+import { ArrowLeft, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { AreaCard, ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
 import { ShelfSection } from "@/components/inventory/ShelfSection"
+import { EntryActionBar, EntryListHeader } from "@/components/inventory/entry-action-bar"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { NewContainerFields } from "@/components/inventory/new-container-fields"
 import { SaveAsTemplateDialog } from "@/components/inventory/save-as-template-dialog"
@@ -38,6 +39,7 @@ import { EntryFields } from "@/components/inventory/entry-fields"
 import { EntryPhotos } from "@/components/inventory/entry-photos"
 import { LabelFromBatch } from "@/components/inventory/label-from-batch"
 import { getAreaContents, getAreaOptions } from "@/utils/areas"
+import { removeFavorite } from "@/utils/favorites"
 import Slot from "@/slots/Slot"
 import { useCan } from "@/hooks/use-can"
 import { deleteOrConfirm } from "@/utils/delete-in-use"
@@ -86,6 +88,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
   const [areaPendingDeletion, setAreaPendingDeletion] = useState<Area | null>(null)
   const [modal, setModal] = useState<{ kind: CreateKind; item?: Shelf | Box } | null>(null)
   const [boxPendingDeletion, setBoxPendingDeletion] = useState<Box | null>(null)
+  const [identifierOpen, setIdentifierOpen] = useState(false)
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [openShelves, setOpenShelves] = useState<Record<string, boolean>>({})
@@ -206,6 +209,25 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
   const counts = getAreaContents(areaId ?? "", entries)
   const parentArea = allAreas.find((item) => item.uuid === area?.parent)
 
+  async function updateIdentifier(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!area) return
+    const identifier = new FormData(event.currentTarget).get("identifier")?.toString().trim()
+    if (!identifier) return
+    setSaving(true)
+    setError("")
+    try {
+      await inventoryApi.update<Area>("areas", area.uuid, { identifier })
+      setIdentifierOpen(false)
+      // Loads this page again.
+      window.dispatchEvent(new Event("openinvento:inventory-moved"))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("navActions.errors.identifier"))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   if (!area && !error) {
     return <p className="text-muted-foreground">{t("areas.detail.loading")}</p>
   }
@@ -219,33 +241,36 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
     {error && <p className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
     {area && 
     
-    <><div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      {/* Area header and creation actions */}
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">{area.name}</h1>
-        <p className="mt-2 text-muted-foreground">{[
-          t("areas.detail.summaryArticles", { count: counts.articles }),
-          t("areas.detail.summaryBoxes", { count: counts.boxes }),
-          t("areas.detail.summaryShelves", { count: counts.shelves }),
-          ...(counts.areas > 0 ? [t("areas.detail.summarySubAreas", { count: counts.areas })] : []),
-        ].join(" · ")}</p>
-      </div>
-    
-      <div className="flex flex-wrap items-center gap-2">
-      <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-      <InventoryDisplayOptions viewMode={viewMode} setViewMode={setViewMode} showTags={showTags} setShowTags={changeShowTags} showStockCount={showStockCount} setShowStockCount={changeShowStockCount} />
-      
-      {canEdit && <>
-      <Button className="p-4" variant="outline" onClick={() => setPrintContainer(area)}><Printer /> {t("printContents.action")}</Button>
-      <Button className="p-4" variant="outline" onClick={() => setDuplicateOpen(true)}><Copy /> {t("articles.page.duplicate")}</Button>
-      <Button className="p-4" variant="outline" onClick={() => setTemplateOpen(true)}><LayoutTemplate /> {t("templates.saveAs")}</Button>
-      <Button className="p-4" variant="outline" onClick={() => setAreaDialog({ parent: areaId })}><Plus /> {t("areas.detail.actions.area")}</Button>
-      <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
-      <Button className="p-4" variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
-      <Slot name="more-print-actions" entryUuids={[area.uuid]} inventoryUuid={area.inventory} className="contents" />
+    <><EntryListHeader
+      actions={
+        <EntryActionBar
+          entry={area}
+          edit={{ label: t("navActions.rename"), onSelect: () => setAreaDialog({ area }) }}
+          onPrintContents={() => setPrintContainer(area)}
+          onDuplicate={() => setDuplicateOpen(true)}
+          onSaveAsTemplate={() => setTemplateOpen(true)}
+          onEditIdentifier={() => { setError(""); setIdentifierOpen(true) }}
+          onDelete={() => setAreaPendingDeletion(area)}
+        />
+      }
+      view={<>
+        <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
+        <InventoryDisplayOptions viewMode={viewMode} setViewMode={setViewMode} showTags={showTags} setShowTags={changeShowTags} showStockCount={showStockCount} setShowStockCount={changeShowStockCount} />
       </>}
-      </div>
-    </div>
+      create={canEdit && <>
+        <Button variant="outline" onClick={() => setAreaDialog({ parent: areaId })}><Plus /> {t("areas.detail.actions.area")}</Button>
+        <Button variant="outline" onClick={() => setModal({ kind: "shelf" })}><Plus /> {t("areas.detail.actions.shelf")}</Button>
+        <Button variant="outline" onClick={() => setModal({ kind: "box" })}><Plus /> {t("areas.detail.actions.box")}</Button>
+      </>}
+    >
+      <h1 className="text-3xl font-semibold tracking-tight">{area.name}</h1>
+      <p className="mt-2 text-muted-foreground">{[
+        t("areas.detail.summaryArticles", { count: counts.articles }),
+        t("areas.detail.summaryBoxes", { count: counts.boxes }),
+        t("areas.detail.summaryShelves", { count: counts.shelves }),
+        ...(counts.areas > 0 ? [t("areas.detail.summarySubAreas", { count: counts.areas })] : []),
+      ].join(" · ")}</p>
+    </EntryListHeader>
 
     <CopyNotice entry={area} />
     <EntryListFilter state={listFilter} />
@@ -434,9 +459,33 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
 
     </InventoryModal>
 
+    <InventoryModal
+      title={t("navActions.identifierTitle", { kind: t("navActions.area") })}
+      open={identifierOpen}
+      submitting={saving}
+      onClose={() => setIdentifierOpen(false)}
+      onSubmit={updateIdentifier}
+    >
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <label className="grid gap-1.5 text-sm font-medium">
+        {t("navActions.identifier")}
+        <input autoFocus name="identifier" maxLength={30} defaultValue={area?.identifier} required className="h-10 rounded-lg border bg-background px-3 font-normal" />
+      </label>
+      <p className="text-xs text-muted-foreground">{t("manageCodes.identifierPrintedHint")}</p>
+    </InventoryModal>
+
     <DeleteBoxDialog box={boxPendingDeletion} onClose={() => setBoxPendingDeletion(null)} onDeleted={load} />
     <AreaDialog target={areaDialog} areas={allAreas} onClose={() => setAreaDialog(null)} onSaved={load} />
-    <DeleteAreaDialog area={areaPendingDeletion} onClose={() => setAreaPendingDeletion(null)} onDeleted={load} />
+    <DeleteAreaDialog
+      area={areaPendingDeletion}
+      onClose={() => setAreaPendingDeletion(null)}
+      onDeleted={async (parent) => {
+        if (areaPendingDeletion) removeFavorite(`area:${areaPendingDeletion.uuid}`)
+        // Without the area itself there is no page to show.
+        if (areaPendingDeletion?.uuid === areaId) await navigate(parent ? `/app/areas/${parent}` : "/app/areas", { replace: true })
+        else await load()
+      }}
+    />
 
     {area && <div className="mt-8 grid gap-4">
       <EntryFields key={`fields-${area.uuid}`} entry={area.uuid} />
@@ -446,7 +495,7 @@ function AreaContents({ areaId }: { areaId: string | undefined }) {
     </div>}
     {area && <Slot name="entry-details" entryUuid={area.uuid} entryType="area" className="mt-8" />}
     {area && <EntryHistoryCard entryUuid={area.uuid} createdAt={area.created_at} updatedAt={area.updated_at} className="mt-4" />}
-    {area && !modal && !areaDialog && !printContainer && !duplicateOpen && !templateOpen && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} desktopOnly />}
+    {area && !modal && !areaDialog && !identifierOpen && !printContainer && !duplicateOpen && !templateOpen && <FloatingCreateButton areaId={areaId} articleTo={`/app/areas/${areaId}/articles/new`} desktopOnly />}
 
     <DuplicateDialog entry={duplicateOpen ? area : null} onClose={() => setDuplicateOpen(false)} />
     <SaveAsTemplateDialog entry={templateOpen ? area : null} onClose={() => setTemplateOpen(false)} />

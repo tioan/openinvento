@@ -1,4 +1,14 @@
 {
+  "entryActions": {
+    "all": "Toutes les actions",
+    "printLabel": "Imprimer l’étiquette",
+    "printQrCode": "Imprimer",
+    "qrCodeAlt": "Code QR de {{name}}",
+    "qrCodeError": "Impossible de charger le code QR.",
+    "qrCodeHint": "Le même code que sur les étiquettes imprimées.",
+    "showQrCode": "Afficher le code QR",
+    "title": "Actions"
+  },
   "entryFields": {
     "loadError": "Impossible de charger les champs.",
     "saveError": "Impossible d’enregistrer les champs.",
@@ -247,7 +257,6 @@
       "copyHint": "Ceci est la copie. Modifiez-la et enregistrez-la, ou supprimez-la pour revenir à l’original.",
       "copyHintKeep": "Ceci est la copie. Modifiez-la et enregistrez-la.",
       "copyName": "{{name}} (copie)",
-      "delete": "Supprimer",
       "deleteCopy": "Supprimer la copie",
       "duplicate": "Dupliquer",
       "errors": {
@@ -485,7 +494,6 @@
     "backToBox": "Retour à {{name}}",
     "confirmDelete": "Supprimer {{name}} ?",
     "editBox": "Modifier la boîte",
-    "editIdentifier": "Modifier identifiant",
     "editTitle": "Modifier la boîte",
     "empty": "Aucun article n’est encore stocké dans cette boîte.",
     "errors": {
@@ -1432,7 +1440,6 @@
   },
   "navActions": {
     "area": "zone",
-    "box": "boîte",
     "confirmDelete": "Supprimer {{name}} ? Son contenu peut également être supprimé.",
     "delete": "Supprimer",
     "dismiss": "Fermer",
@@ -1445,15 +1452,12 @@
     "identifier": "Identifiant",
     "identifierTitle": "Modifier l’identifiant de {{kind}}",
     "lowStock": "Stock faible : {{name}}",
-    "moreActions": "Plus d’actions",
     "name": "Nom",
-    "noActions": "Aucune action disponible.",
     "noNotifications": "Aucune notification.",
     "notifications": "Notifications",
     "rename": "Renommer",
     "renameTitle": "Renommer {{kind}}",
     "stockLevel": "{{quantity}} restant(s) (minimum : {{minimum}})",
-    "favorite": "Favori",
     "addFavorite": "Ajouter {{name}} aux favoris",
     "removeFavorite": "Retirer {{name}} des favoris"
   },
@@ -1959,6 +1963,7 @@
         },
         "title": "Modules",
         "uses": {
+          "entry-actions": "Ajoute des boutons à la barre d’actions sur les pages des articles, des boîtes, des étagères et des zones.",
           "entry-card": "Affiche une carte sur les pages des entrées.",
           "list-actions": "Ajoute aux listes des actions pour les entrées sélectionnées.",
           "notify": "Envoie des notifications.",
@@ -1969,7 +1974,7 @@
           "dashboard-card": "Affiche une carte sur la page d’accueil.",
           "user-setting-page": "Ajoute une page aux paramètres personnels de chaque personne.",
           "scan-actions": "Ajoute des actions pour une entrée dont l’étiquette a été scannée.",
-          "print-actions": "Ajoute un bouton pour imprimer des étiquettes à la page des codes et aux pages des entrées."
+          "print-actions": "Ajoute des moyens d’imprimer des étiquettes à la gestion des codes et à la fenêtre d’étiquette d’une entrée."
         },
         "publicPageConfirm": "{{name}} rend des pages ou des données accessibles aux personnes non connectées. L’activer ?",
         "updateError": "Impossible de mettre à jour les modules activés."
@@ -2313,8 +2318,6 @@
     "loading": "Chargement…",
     "jobs": "Impressions",
     "noJobs": "Aucune impression ces sept derniers jours.",
-    "printLabel": "Imprimer l’étiquette",
-    "printHint": "L’étiquette sort de l’imprimante, quel que soit cet appareil.",
     "print": "Imprimer",
     "printOn": "Imprimer sur {{printer}}",
     "printRest": "Imprimer le reste",
@@ -2326,7 +2329,6 @@
     "onlyDownload": "Aucune, télécharger seulement",
     "copies": "Exemplaires de chaque étiquette",
     "tooMany": "Au maximum {{max}} étiquettes à la fois, il y en a {{count}}.",
-    "preview": "Aperçu de l’étiquette",
     "close": "Fermer",
     "cancel": "Annuler l’impression",
     "tryAgain": "Réessayer",
@@ -4278,7 +4280,6 @@
     "saved": "Modèle enregistré",
     "savedText": "Les nouvelles entrées peuvent maintenant partir du modèle « {{name}} ».",
     "manage": "Gérer les modèles",
-    "moreCopying": "Autres façons de copier",
     "name": "Nom du modèle",
     "type": "Pour",
     "entryName": "Nom proposé pour l’entrée (facultatif)",

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { ArrowLeft, Copy, LayoutTemplate, Pencil, Plus, Printer } from "lucide-react"
+import { ArrowLeft, Plus } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
+import { EntryActionBar, EntryListHeader } from "@/components/inventory/entry-action-bar"
 import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { NewContainerFields } from "@/components/inventory/new-container-fields"
 import { SaveAsTemplateDialog } from "@/components/inventory/save-as-template-dialog"
@@ -192,60 +193,47 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
   const innerBoxes = shownBoxes.filter((item) => item.parent_box === boxId)
   const directArticles = shownArticles.filter((article) => article.box === boxId)
   const outerBox = boxes.find((item) => item.uuid === box?.parent_box)
+  const parentPath = outerBox ? `/app/boxes/${outerBox.uuid}` : box?.area ? `/app/areas/${box.area}` : "/app/areas"
   const listClassName = entryListClass(viewMode)
 
   if (!box && !error) return <p className="text-muted-foreground">{t("boxes.loading")}</p>
 
   return (
     <section className="w-full">
-      <Link to={outerBox ? `/app/boxes/${outerBox.uuid}` : box?.area ? `/app/areas/${box.area}` : "/app/areas"} className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link to={parentPath} className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" />
         {outerBox ? t("boxes.backToBox", { name: outerBox.name }) : t("boxes.backToArea")}
       </Link>
       {error && <p className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {box && <>
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">{box.name}</h1>
-            <p className="mt-2 text-muted-foreground">{getBoxSummary(t, box.uuid, boxes, articles)}</p>
-            {box.description?.trim() && (
-              <div className="mt-2 max-w-3xl text-sm text-muted-foreground">
-                <MarkdownContent source={box.description} />
-              </div>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-
-            {canEdit && <>
+        <EntryListHeader
+          actions={
+            <EntryActionBar
+              entry={box}
+              edit={{ label: t("boxes.editBox"), onSelect: () => openEditor(box) }}
+              onPrintContents={() => setPrintOpen(true)}
+              onDuplicate={() => setDuplicateOpen(true)}
+              onSaveAsTemplate={() => setTemplateOpen(true)}
+              onEditIdentifier={() => { setError(""); setIdentifierOpen(true) }}
+              onDelete={() => setBoxPendingDeletion(box)}
+            />
+          }
+          view={<InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />}
+          create={canEdit &&
             <Button variant="outline" onClick={() => { setError(""); setCreateOpen(true) }}>
               <Plus />
               {t("areas.detail.actions.box")}
             </Button>
-            <Button variant="outline" onClick={() => setPrintOpen(true)}>
-              <Printer />
-              {t("printContents.action")}
-            </Button>
-            <Button variant="outline" onClick={() => setDuplicateOpen(true)}>
-              <Copy />
-              {t("articles.page.duplicate")}
-            </Button>
-            <Button variant="outline" onClick={() => setTemplateOpen(true)}>
-              <LayoutTemplate />
-              {t("templates.saveAs")}
-            </Button>
-            <Button variant="outline" onClick={() => setIdentifierOpen(true)}>
-              <Pencil /> 
-              {t("boxes.editIdentifier")}
-            </Button>
-            <Button variant="outline" onClick={() => openEditor(box)}>
-              <Pencil /> 
-              {t("boxes.editBox")}
-            </Button>
-            <Slot name="more-print-actions" entryUuids={[box.uuid]} inventoryUuid={box.inventory} className="contents" />
-            </>}
-          </div>
-        </div>
+          }
+        >
+          <h1 className="text-3xl font-semibold tracking-tight">{box.name}</h1>
+          <p className="mt-2 text-muted-foreground">{getBoxSummary(t, box.uuid, boxes, articles)}</p>
+          {box.description?.trim() && (
+            <div className="mt-2 max-w-3xl text-sm text-muted-foreground">
+              <MarkdownContent source={box.description} />
+            </div>
+          )}
+        </EntryListHeader>
         <CopyNotice entry={box} />
         <EntryListFilter state={listFilter} />
         <EntrySelection key={box.uuid} entries={[...innerBoxes, ...directArticles]} matching={listFilter.found}>
@@ -342,7 +330,15 @@ function BoxContents({ boxId }: { boxId: string | undefined }) {
         <NewContainerFields type="box" label={t("navActions.name")} maxLength={120} />
       </InventoryModal>
 
-      <DeleteBoxDialog box={boxPendingDeletion} onClose={() => setBoxPendingDeletion(null)} onDeleted={load} />
+      <DeleteBoxDialog
+        box={boxPendingDeletion}
+        onClose={() => setBoxPendingDeletion(null)}
+        onDeleted={async () => {
+          // Without the box itself there is no page to show.
+          if (boxPendingDeletion?.uuid === boxId) await navigate(parentPath, { replace: true })
+          else await load()
+        }}
+      />
 
       {editedBox && location && (
         <InventoryModal

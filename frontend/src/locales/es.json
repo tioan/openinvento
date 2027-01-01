@@ -1,4 +1,14 @@
 {
+  "entryActions": {
+    "all": "Todas las acciones",
+    "printLabel": "Imprimir etiqueta",
+    "printQrCode": "Imprimir",
+    "qrCodeAlt": "Código QR de {{name}}",
+    "qrCodeError": "No se pudo cargar el código QR.",
+    "qrCodeHint": "El mismo código que en las etiquetas impresas.",
+    "showQrCode": "Mostrar código QR",
+    "title": "Acciones"
+  },
   "entryFields": {
     "loadError": "No se pudieron cargar los campos.",
     "saveError": "No se pudieron guardar los campos.",
@@ -247,7 +257,6 @@
       "copyHint": "Esta es la copia. Ajústala y guárdala, o elimínala para volver al original.",
       "copyHintKeep": "Esta es la copia. Ajústala y guárdala.",
       "copyName": "{{name}} (copia)",
-      "delete": "Eliminar",
       "deleteCopy": "Eliminar copia",
       "duplicate": "Duplicar",
       "errors": {
@@ -485,7 +494,6 @@
     "backToBox": "Volver a {{name}}",
     "confirmDelete": "¿Eliminar {{name}}?",
     "editBox": "Editar caja",
-    "editIdentifier": "Editar identificador",
     "editTitle": "Editar caja",
     "empty": "Todavía no hay artículos guardados en esta caja.",
     "errors": {
@@ -1432,7 +1440,6 @@
   },
   "navActions": {
     "area": "área",
-    "box": "caja",
     "confirmDelete": "¿Eliminar {{name}}? También se podría eliminar su contenido.",
     "delete": "Eliminar",
     "dismiss": "Cerrar",
@@ -1445,15 +1452,12 @@
     "identifier": "Identificador",
     "identifierTitle": "Editar {{kind}} identificador",
     "lowStock": "Pocas existencias: {{name}}",
-    "moreActions": "Más acciones",
     "name": "Nombre",
-    "noActions": "No hay acciones disponibles.",
     "noNotifications": "No hay notificaciones.",
     "notifications": "Notificaciones",
     "rename": "Renombrar",
     "renameTitle": "Cambiar el nombre de {{kind}}",
     "stockLevel": "{{quantity}} restantes (mínimo {{minimum}})",
-    "favorite": "Favorito",
     "addFavorite": "Añadir {{name}} a favoritos",
     "removeFavorite": "Quitar {{name}} de favoritos"
   },
@@ -1959,6 +1963,7 @@
         },
         "title": "Módulos",
         "uses": {
+          "entry-actions": "Añade botones a la barra de acciones en las páginas de artículos, cajas, estanterías y áreas.",
           "entry-card": "Muestra una tarjeta en las páginas de las entradas.",
           "list-actions": "Añade a las listas acciones para las entradas seleccionadas.",
           "notify": "Envía notificaciones.",
@@ -1969,7 +1974,7 @@
           "dashboard-card": "Muestra una tarjeta en la página de inicio.",
           "user-setting-page": "Añade una página a los ajustes personales de cada persona.",
           "scan-actions": "Añade acciones para una entrada cuya etiqueta se ha escaneado.",
-          "print-actions": "Añade un botón para imprimir etiquetas en la página de códigos y en las páginas de las entradas."
+          "print-actions": "Añade formas de imprimir etiquetas a la gestión de códigos y al cuadro de etiqueta de una entrada."
         },
         "publicPageConfirm": "{{name}} hace que páginas o datos sean accesibles para personas que no han iniciado sesión. ¿Activarlo?",
         "updateError": "No se pudieron actualizar los módulos activados."
@@ -2313,8 +2318,6 @@
     "loading": "Cargando…",
     "jobs": "Trabajos de impresión",
     "noJobs": "Ningún trabajo de impresión en los últimos siete días.",
-    "printLabel": "Imprimir etiqueta",
-    "printHint": "La etiqueta sale de la impresora, sea cual sea este dispositivo.",
     "print": "Imprimir",
     "printOn": "Imprimir en {{printer}}",
     "printRest": "Imprimir el resto",
@@ -2326,7 +2329,6 @@
     "onlyDownload": "Ninguna, solo descargar",
     "copies": "Copias de cada etiqueta",
     "tooMany": "Como máximo {{max}} etiquetas a la vez; son {{count}}.",
-    "preview": "Vista previa de la etiqueta",
     "close": "Cerrar",
     "cancel": "Cancelar la impresión",
     "tryAgain": "Intentar de nuevo",
@@ -4278,7 +4280,6 @@
     "saved": "Plantilla guardada",
     "savedText": "Las entradas nuevas ya pueden empezar con la plantilla «{{name}}».",
     "manage": "Gestionar plantillas",
-    "moreCopying": "Más formas de copiar",
     "name": "Nombre de la plantilla",
     "type": "Para",
     "entryName": "Nombre sugerido de la entrada (opcional)",

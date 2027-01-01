@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { Copy, LayoutTemplate, Pencil, Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useParams } from "react-router"
 import BackLink from "@/components/back-link"
@@ -7,6 +6,7 @@ import { askConfirm } from "@/components/confirm/confirm"
 import { ArticleCard, BoxCard } from "@/components/inventory/entity-cards"
 import { CopyNotice } from "@/components/inventory/copy-notice"
 import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
+import { EntryActionBar, EntryListHeader } from "@/components/inventory/entry-action-bar"
 import { EntryAttachments } from "@/components/inventory/entry-attachments"
 import { EntryFields } from "@/components/inventory/entry-fields"
 import { EntryHistoryCard } from "@/components/inventory/entry-history"
@@ -20,9 +20,7 @@ import { InventoryModal } from "@/components/inventory/inventory-modal"
 import { SaveAsTemplateDialog } from "@/components/inventory/save-as-template-dialog"
 import { PrintContentsDialog } from "@/components/inventory/PrintContentsDialog"
 import { InventoryViewToggle } from "@/components/inventory/view-mode"
-import { Button } from "@/components/ui/button"
 import { useEntryListFilter, withAncestors } from "@/hooks/use-entry-list-filter"
-import { useCan } from "@/hooks/use-can"
 import { entryListClass, useInventoryViewMode } from "@/hooks/use-inventory-view-mode"
 import Slot from "@/slots/Slot"
 import { inventoryApi, type Area, type Article, type Box, type Shelf } from "@/utils/api/inventory"
@@ -40,7 +38,6 @@ export default function ShelfPage() {
   const { shelfId } = useParams()
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const canEdit = useCan("edit")
   const { viewMode, setViewMode } = useInventoryViewMode()
   const [shelf, setShelf] = useState<Shelf | null>(null)
   const [areas, setAreas] = useState<Area[]>([])
@@ -118,6 +115,22 @@ export default function ShelfPage() {
     }
   }
 
+  async function removeShelf() {
+    if (!shelf || !await askConfirm({
+      title: t("areas.detail.deleteShelf"),
+      text: t("navActions.confirmDelete", { name: shelf.name }),
+      action: t("actions.delete"),
+      destructive: true,
+    })) return
+    try {
+      if (!await deleteOrConfirm((confirmed) => inventoryApi.remove("shelves", shelf.uuid, confirmed))) return
+      await navigate(`/app/areas/${shelf.area}`, { replace: true })
+      window.dispatchEvent(new Event("openinvento:inventory-moved"))
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("navActions.errors.delete"))
+    }
+  }
+
   if (!shelf && !error) return <p className="text-muted-foreground">{t("shelves.loading")}</p>
 
   const directBoxes = shownBoxes.filter((box) => box.parent === shelf?.uuid)
@@ -128,23 +141,25 @@ export default function ShelfPage() {
       <BackLink to={shelf ? `/app/areas/${shelf.area}` : "/app/areas"} label={t("boxes.backToArea")} />
       {error && <p role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {shelf && <>
-        <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-3xl font-semibold tracking-tight break-words">{shelf.name}</h1>
-            <p className="mt-2 text-muted-foreground">{[
-              t("areas.detail.summaryArticles", { count: articles.length }),
-              t("areas.detail.summaryBoxes", { count: boxes.length }),
-            ].join(" · ")}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-            {canEdit && <Button variant="outline" onClick={() => setPrintOpen(true)}><Printer />{t("printContents.action")}</Button>}
-            {canEdit && <Button variant="outline" onClick={() => setDuplicateOpen(true)}><Copy />{t("articles.page.duplicate")}</Button>}
-            {canEdit && <Button variant="outline" onClick={() => setTemplateOpen(true)}><LayoutTemplate />{t("templates.saveAs")}</Button>}
-            {canEdit && <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil />{t("shelves.edit")}</Button>}
-            {canEdit && <Slot name="more-print-actions" entryUuids={[shelf.uuid]} inventoryUuid={shelf.inventory} className="contents" />}
-          </div>
-        </div>
+        <EntryListHeader
+          actions={
+            <EntryActionBar
+              entry={shelf}
+              edit={{ label: t("shelves.edit"), onSelect: () => setEditOpen(true) }}
+              onPrintContents={() => setPrintOpen(true)}
+              onDuplicate={() => setDuplicateOpen(true)}
+              onSaveAsTemplate={() => setTemplateOpen(true)}
+              onDelete={() => void removeShelf()}
+            />
+          }
+          view={<InventoryViewToggle viewMode={viewMode} setViewMode={setViewMode} />}
+        >
+          <h1 className="text-3xl font-semibold tracking-tight">{shelf.name}</h1>
+          <p className="mt-2 text-muted-foreground">{[
+            t("areas.detail.summaryArticles", { count: articles.length }),
+            t("areas.detail.summaryBoxes", { count: boxes.length }),
+          ].join(" · ")}</p>
+        </EntryListHeader>
         <CopyNotice entry={shelf} />
         <EntryListFilter state={listFilter} />
         <EntrySelection key={shelf.uuid} entries={[...directBoxes, ...directArticles]} matching={listFilter.found}>

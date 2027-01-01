@@ -15,6 +15,16 @@
     "rename": "Rename",
     "showPhotos": "Show photos"
   },
+  "entryActions": {
+    "all": "All actions",
+    "printLabel": "Print label",
+    "printQrCode": "Print",
+    "qrCodeAlt": "QR code of {{name}}",
+    "qrCodeError": "Could not load the QR code.",
+    "qrCodeHint": "The same code as on the printed labels.",
+    "showQrCode": "Show QR code",
+    "title": "Actions"
+  },
   "markdown": {
     "empty": "Nothing written yet. Click here to add a description."
   },
@@ -285,7 +295,6 @@
       "copyHint": "This is the copy. Adjust it and save, or delete it to go back to the original.",
       "copyHintKeep": "This is the copy. Adjust it and save.",
       "copyName": "{{name}} (copy)",
-      "delete": "Delete",
       "deleteCopy": "Delete copy",
       "duplicate": "Duplicate",
       "errors": {
@@ -528,7 +537,6 @@
     "backToBox": "Back to {{name}}",
     "confirmDelete": "Delete {{name}}?",
     "editBox": "Edit box",
-    "editIdentifier": "Edit identifier",
     "editTitle": "Edit box",
     "empty": "No articles are stored in this box yet.",
     "errors": {
@@ -1919,7 +1927,6 @@
   "navActions": {
     "addFavorite": "Add {{name}} to favorites",
     "area": "area",
-    "box": "box",
     "confirmDelete": "Delete {{name}}? Its contents may be deleted too.",
     "delete": "Delete",
     "dismiss": "Dismiss",
@@ -1929,13 +1936,10 @@
       "identifier": "Could not update the identifier.",
       "rename": "Could not rename this item."
     },
-    "favorite": "Favorite",
     "identifier": "Identifier",
     "identifierTitle": "Edit {{kind}} identifier",
     "lowStock": "Low stock: {{name}}",
-    "moreActions": "More actions",
     "name": "Name",
-    "noActions": "No actions available.",
     "noNotifications": "No notifications.",
     "notifications": "Notifications",
     "removeFavorite": "Remove {{name}} from favorites",
@@ -3489,6 +3493,7 @@
         "title": "Modules",
         "updateError": "Could not update the enabled modules.",
         "uses": {
+          "entry-actions": "Adds buttons to the action bar on the pages of articles, boxes, shelves and areas.",
           "entry-card": "Shows a card on the pages of entries.",
           "list-actions": "Adds actions for selected entries to lists.",
           "notify": "Sends notifications.",
@@ -3499,7 +3504,7 @@
           "dashboard-card": "Shows a card on the dashboard.",
           "user-setting-page": "Adds a page to the personal settings of each user.",
           "scan-actions": "Adds actions for an entry whose label was scanned.",
-          "print-actions": "Adds a button for printing labels to the codes page and the pages of entries."
+          "print-actions": "Adds ways to print labels to the code management page and the label dialog of an entry."
         }
       },
       "name": "Name",
@@ -3793,8 +3798,6 @@
     "loading": "Loading…",
     "jobs": "Print jobs",
     "noJobs": "No print jobs in the last seven days.",
-    "printLabel": "Print label",
-    "printHint": "The label comes out of the printer, whatever device this is.",
     "print": "Print",
     "printOn": "Print on {{printer}}",
     "printRest": "Print the rest",
@@ -3806,7 +3809,6 @@
     "onlyDownload": "None, only download",
     "copies": "Copies of each label",
     "tooMany": "At most {{max}} labels at once, these are {{count}}.",
-    "preview": "Preview of the label",
     "close": "Close",
     "cancel": "Cancel print job",
     "tryAgain": "Try again",
@@ -4278,7 +4280,6 @@
     "saved": "Template saved",
     "savedText": "New entries can start with the template “{{name}}” now.",
     "manage": "Manage templates",
-    "moreCopying": "More ways to copy",
     "name": "Name of the template",
     "type": "For",
     "entryName": "Suggested name of the entry (optional)",

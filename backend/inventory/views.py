@@ -67,6 +67,9 @@ from .code_utils import (
     CONTENT_LABEL_CODE,
     CONTENTS,
     generate_codes_pdf,
+    printed_code,
+    qr_code_svg,
+    qr_code_value,
     scan_base_url,
 )
 from .contents_list import CONTAINER_TYPES, PAGE_SIZES, generate_contents_pdf
@@ -1538,6 +1541,28 @@ class ContentsPdfView(StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
         response = FileResponse(pdf_buffer, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="openinvento-contents.pdf"'
         return response
+
+
+class QrCodeView(SelectedEntriesMixin, StandardOrAPIKeyAuthMixin, InventoryScopedAPIView):
+    """The QR code of one entry, to show it on a screen: as SVG, with the code for people to read.
+
+    It is the code of the printed labels, so the label code is created if the entry has none yet.
+    """
+    # Like the code sheets: it only shows a code, although the entry gets its label code on the way.
+    api_key_scope = "read"
+    required_action = "edit"
+
+    def post(self, request, *args, **kwargs):
+        # A JSON body can also be a list or a plain value, which has no fields to read.
+        if not isinstance(request.data, Mapping) or not request.data.get("uuid"):
+            raise invalid_parameter("uuid")
+        entries, invalid_uuids = self.selected_entries([request.data["uuid"]])
+        if invalid_uuids:
+            raise api_error(ApiError.INACCESSIBLE_ITEMS, params={"uuids": invalid_uuids})
+        entry = entries[0]
+        get_or_create_label(entry)
+        value = qr_code_value(entry, InstanceSettings.get_solo().qr_codes_include_url, CONTENT_LABEL_CODE)
+        return Response({"svg": qr_code_svg(value), "code": printed_code(entry, CONTENT_LABEL_CODE)})
 
 
 class LabelPrinterOptionsView(StandardOrAPIKeyAuthMixin, APIView):

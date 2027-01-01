@@ -14,7 +14,7 @@ export const MODULE_API = {
   "react-router": ["Link", "NavLink", "Navigate", "useLocation", "useNavigate", "useParams", "useSearchParams"],
   "react-i18next": ["Trans", "useTranslation"],
   "@/slots/slot-manager": [
-    "registerListAction", "registerPage", "registerPublicPage", "registerScanHandler", "registerSettingPage", "registerSlot",
+    "registerEntryAction", "registerListAction", "registerPage", "registerPublicPage", "registerScanHandler", "registerSettingPage", "registerSlot",
     "registerUserSettingPage",
   ],
   "@/utils/api/base": ["ApiError", "deleteData", "downloadFile", "fetchData", "getApiUrl", "getMediaUrl", "patchData", "postData", "putData"],

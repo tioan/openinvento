@@ -15,6 +15,16 @@
     "rename": "Umbenennen",
     "showPhotos": "Fotos zeigen"
   },
+  "entryActions": {
+    "all": "Alle Aktionen",
+    "printLabel": "Etikett drucken",
+    "printQrCode": "Drucken",
+    "qrCodeAlt": "QR-Code von {{name}}",
+    "qrCodeError": "Der QR-Code konnte nicht geladen werden.",
+    "qrCodeHint": "Derselbe Code wie auf den gedruckten Etiketten.",
+    "showQrCode": "QR-Code anzeigen",
+    "title": "Aktionen"
+  },
   "markdown": {
     "empty": "Noch kein Text vorhanden. Klicke hier, um eine Beschreibung hinzuzufügen."
   },
@@ -285,7 +295,6 @@
       "copyHint": "Das ist die Kopie. Passe sie an und speichere, oder lösche sie, um zum Original zurückzukehren.",
       "copyHintKeep": "Das ist die Kopie. Passe sie an und speichere.",
       "copyName": "{{name}} (Kopie)",
-      "delete": "Löschen",
       "deleteCopy": "Kopie löschen",
       "duplicate": "Duplizieren",
       "errors": {
@@ -528,7 +537,6 @@
     "backToBox": "Zurück zu {{name}}",
     "confirmDelete": "{{name}} löschen?",
     "editBox": "Kiste bearbeiten",
-    "editIdentifier": "Kennung bearbeiten",
     "editTitle": "Kiste bearbeiten",
     "empty": "In dieser Kiste sind noch keine Artikel eingelagert.",
     "errors": {
@@ -1919,7 +1927,6 @@
   "navActions": {
     "addFavorite": "{{name}} zu den Favoriten hinzufügen",
     "area": "Bereich",
-    "box": "Kiste",
     "confirmDelete": "{{name}} löschen? Der Inhalt kann ebenfalls gelöscht werden.",
     "delete": "Löschen",
     "dismiss": "Ausblenden",
@@ -1929,13 +1936,10 @@
       "identifier": "Kennung konnte nicht aktualisiert werden.",
       "rename": "Element konnte nicht umbenannt werden."
     },
-    "favorite": "Favorit",
     "identifier": "Kennung",
     "identifierTitle": "Kennung von {{kind}} bearbeiten",
     "lowStock": "Niedriger Bestand: {{name}}",
-    "moreActions": "Weitere Aktionen",
     "name": "Name",
-    "noActions": "Keine Aktionen verfügbar.",
     "noNotifications": "Keine Benachrichtigungen.",
     "notifications": "Benachrichtigungen",
     "removeFavorite": "{{name}} aus den Favoriten entfernen",
@@ -3489,6 +3493,7 @@
         "title": "Module",
         "updateError": "Die aktivierten Module konnten nicht geändert werden.",
         "uses": {
+          "entry-actions": "Fügt der Aktionsleiste auf den Seiten von Artikeln, Kisten, Regalen und Bereichen Schaltflächen hinzu.",
           "entry-card": "Zeigt eine Karte auf den Seiten von Einträgen.",
           "list-actions": "Fügt Listen Aktionen für ausgewählte Einträge hinzu.",
           "notify": "Verschickt Benachrichtigungen.",
@@ -3499,7 +3504,7 @@
           "dashboard-card": "Zeigt eine Karte auf der Startseite.",
           "user-setting-page": "Fügt den persönlichen Einstellungen jeder Person eine Seite hinzu.",
           "scan-actions": "Ergänzt Aktionen für Einträge, deren Etikett gescannt wurde.",
-          "print-actions": "Ergänzt einen Knopf zum Drucken von Etiketten auf der Seite mit den Codes und auf den Seiten von Einträgen."
+          "print-actions": "Fügt der Codeverwaltung und dem Etikettendialog eines Eintrags Möglichkeiten zum Drucken von Etiketten hinzu."
         }
       },
       "name": "Name",
@@ -3793,8 +3798,6 @@
     "loading": "Wird geladen…",
     "jobs": "Druckaufträge",
     "noJobs": "Keine Druckaufträge in den letzten sieben Tagen.",
-    "printLabel": "Etikett drucken",
-    "printHint": "Das Etikett kommt aus dem Drucker, egal an welchem Gerät.",
     "print": "Drucken",
     "printOn": "Auf {{printer}} drucken",
     "printRest": "Rest drucken",
@@ -3806,7 +3809,6 @@
     "onlyDownload": "Keiner, nur herunterladen",
     "copies": "Exemplare je Etikett",
     "tooMany": "Höchstens {{max}} Etiketten auf einmal, das sind {{count}}.",
-    "preview": "Vorschau des Etiketts",
     "close": "Schließen",
     "cancel": "Druckauftrag abbrechen",
     "tryAgain": "Erneut versuchen",
@@ -4278,7 +4280,6 @@
     "saved": "Vorlage gespeichert",
     "savedText": "Neue Einträge können jetzt mit der Vorlage „{{name}}“ beginnen.",
     "manage": "Vorlagen verwalten",
-    "moreCopying": "Weitere Möglichkeiten zum Kopieren",
     "name": "Name der Vorlage",
     "type": "Für",
     "entryName": "Vorgeschlagener Name des Eintrags (optional)",

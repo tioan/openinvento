@@ -20,6 +20,7 @@ import { MODULE_API, MODULE_API_GLOBAL } from "./module-api"
 import { ModuleErrorBoundary } from "./ModuleErrorBoundary"
 import type * as slotManager from "./slot-manager"
 import {
+  registerEntryAction,
   registerListAction,
   registerPage,
   registerPublicPage,
@@ -60,6 +61,7 @@ const provided: Provided = {
   "react-router": { Link, NavLink, Navigate, useLocation, useNavigate, useParams, useSearchParams },
   "react-i18next": { Trans, useTranslation },
   "@/slots/slot-manager": {
+    registerEntryAction: (action: Parameters<typeof registerEntryAction>[0]) => registerEntryAction({ ...action, component: guarded(action.module, action.component) }),
     registerListAction: (action: Parameters<typeof registerListAction>[0]) => registerListAction({ ...action, component: guarded(action.module, action.component) }),
     registerPage: (page: Parameters<typeof registerPage>[0]) => registerPage({ ...page, component: guarded(page.module, page.component) }),
     registerPublicPage: (page: Parameters<typeof registerPublicPage>[0]) => {

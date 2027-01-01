@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
-import { ArrowLeft, ChevronDown, Copy, Info, LayoutTemplate, Plus, Tags } from "lucide-react"
+import { ArrowLeft, Info, Plus, Tags } from "lucide-react"
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 import { Button } from "@/components/ui/button"
+import { cn } from "cn"
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
+import { EntryActionBar } from "@/components/inventory/entry-action-bar"
+import { useTouchLayout } from "@/hooks/use-touch-layout"
 import { removeFavorite } from "@/utils/favorites"
 import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
 import { getArticleIcon } from "@/utils/article-icons"
@@ -33,7 +36,6 @@ import { ArticlePieces } from "@/components/inventory/article-pieces"
 import { ArticleFacts } from "@/components/inventory/article-facts"
 import { DuplicateDialog } from "@/components/inventory/duplicate-dialog"
 import { SaveAsTemplateDialog } from "@/components/inventory/save-as-template-dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { GonePiecesDialog } from "@/components/inventory/gone-pieces-dialog"
 import { pieceErrorMessage, piecesInStock, SERIAL_NUMBER_KEY } from "@/utils/pieces"
 import { getBoxOptions } from "@/utils/boxes"
@@ -54,6 +56,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   // Set when this article was just created as a copy of another one.
   const duplicatedFrom = (useLocation().state as { duplicatedFrom?: string } | null)?.duplicatedFrom
   const {t} = useTranslation()
+  const touch = useTouchLayout()
 
   const [article, setArticle] = useState<Article | null>(null)
   const [areas, setAreas] = useState<Area[]>([])
@@ -393,6 +396,16 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
   // A chosen or removed image shows at once, before it is saved.
   const shownImage = imageChanged ? imagePreview : getMediaUrl(article.image) || null
 
+  const actionBar = (
+    <EntryActionBar
+      entry={article}
+      onDuplicate={() => copySaved(() => setDuplicateOpen(true))}
+      onSaveAsTemplate={() => copySaved(() => setTemplateOpen(true))}
+      onDelete={() => void remove()}
+      deleteLabel={duplicatedFrom && t("articles.page.deleteCopy")}
+    />
+  )
+
   return (
     <section className="w-full">
       <Link 
@@ -404,7 +417,7 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
 
       <div className="rounded-2xl sm:p-6 lg:p-8">
         {/* Article Header */}
-        <div className="mb-8 flex flex-col gap-5 border-b pb-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className={cn("mb-8 flex flex-col gap-5 border-b pb-6", !touch && "lg:flex-row lg:items-center lg:justify-between")}>
           <div className="flex min-w-0 items-center gap-3">
             {shownImage ? (
               <FullscreenImagePreview
@@ -423,27 +436,8 @@ function ArticleDetails({ articleId }: { articleId: string | undefined }) {
             </div>
           </div>
           
-          {(canDelete || canEdit) && <div className="flex flex-wrap gap-2 sm:shrink-0">
-            {canEdit && <Slot name="more-print-actions" entryUuids={[article.uuid]} inventoryUuid={article.inventory} className="contents" />}
-            {canDelete && <Button className="flex-1 sm:flex-none px-4 py-4" variant="destructive" onClick={() => void remove()}>
-              {t(duplicatedFrom ? "articles.page.deleteCopy" : "articles.page.delete")}
-            </Button>}
-            {canEdit && <div className="flex flex-1 sm:flex-none">
-              <Button className="flex-1 rounded-r-none px-4 py-4" variant="outline" onClick={() => copySaved(() => setDuplicateOpen(true))}>
-                <Copy /> {t("articles.page.duplicate")}
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger render={<Button className="-ml-px rounded-l-none px-2 py-4" variant="outline" aria-label={t("templates.moreCopying")} />}>
-                  <ChevronDown />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-auto">
-                  <DropdownMenuItem onClick={() => copySaved(() => setTemplateOpen(true))}>
-                    <LayoutTemplate /> {t("templates.saveAs")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>}
-          </div>}
+          {/* Saving is at the lower edge (SaveBar), so here are only the actions. */}
+          <div className={touch ? "flex" : "lg:shrink-0"}>{actionBar}</div>
         </div>
 
         {duplicatedFrom && (

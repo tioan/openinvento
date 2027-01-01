@@ -51,6 +51,7 @@ from .views import (
     PieceGoneView,
     PieceView,
     QrCodeSettingsView,
+    QrCodeView,
     SavedFilterViewSet,
     SearchExportView,
     SearchFiltersView,
@@ -114,5 +115,6 @@ urlpatterns = [
     path("codes/label-printer/options/", LabelPrinterOptionsView.as_view(), name="code-label-printer-options"),
     path("codes/sheet-formats/", SheetFormatsView.as_view(), name="code-sheet-formats"),
     path("codes/sheet-test/", SheetTestView.as_view(), name="code-sheet-test"),
+    path("codes/qr/", QrCodeView.as_view(), name="code-qr"),
     path("codes/qr-settings/", QrCodeSettingsView.as_view(), name="code-qr-settings"),
 ] + router.urls

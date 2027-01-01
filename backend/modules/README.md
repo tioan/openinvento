@@ -32,6 +32,7 @@ without running the module's code:
   `modules.<module-name>.description`, and falls back to these texts.
 - `uses` lists the extension points: `entry-card` (a card in the
   `entry-details` slot), `dashboard-card` (a card in the `dashboard` slot),
+  `entry-actions` (buttons in the action bar of an entry),
   `page` (its own page with a sidebar entry),
   `setting-page` (a per-inventory settings page), `user-setting-page` (a page in
   the personal settings), `list-actions` (actions for selected entries),
@@ -55,7 +56,8 @@ and the problem.
 Two checks keep `uses` honest. `<Slot>` only shows a module's components if its
 manifest lists the slot's value (`entry-card` for `entry-details`,
 `dashboard-card` for `dashboard`, `scan-actions` for `scan-actions`,
-`print-actions` for `print-actions`). And a
+`print-actions` for `print-actions`), and the action bar does the same with
+`entry-actions`. And a
 Django system check (`modules.E001`) fails if a module's API has a view that
 may be opened without signing in while its manifest doesn't list
 `public-page`. A view passes if its `permission_classes` include one of DRF's
@@ -229,9 +231,9 @@ the reason in the log. So ask before you write. This doesn't stop a view that de
 
 In the frontend, `useCan("edit", inventoryUuid)` from `@/hooks/use-can` says whether
 to show a button, and `useAccess()` is the same as a function, for lists. The server
-refuses in any case. `registerPage()`, `registerSettingPage()` and
-`registerListAction()` take an `action`: without it, everybody sees a page, only
-Admins a page of the settings, and an action for a selection needs `edit`.
+refuses in any case. `registerPage()`, `registerSettingPage()`, `registerListAction()`
+and `registerEntryAction()` take an `action`: without it, everybody sees a page, only
+Admins a page of the settings, and an action for a selection or an entry needs `edit`.
 
 Before an Admin lowers the role of a member or removes them, they see what depends on
 that person. A module names such things, and what of them is public, with
@@ -697,6 +699,37 @@ of `inventory.views.SelectedEntriesMixin` does, for a view that is an
 `InventoryScopedAPIView`. An image is black and white, with one pixel for
 each dot of the printer.
 
+The dialog behind "Print label" in the action bar of an entry shows the same
+slot, with that one entry.
+
+A module can put buttons into the action bar on the article, box, shelf and area
+pages, next to the QR code and the label. The module lists `entry-actions` and
+registers each button in its `index.ts`:
+
+```ts
+import { HandHelpingIcon } from "lucide-react"
+import { registerEntryAction } from "@/slots/slot-manager"
+import LendDialog from "./LendDialog"
+
+registerEntryAction({
+  module: "<module-name>",
+  name: "lend",
+  labelKey: "<module-name>.lend",
+  icon: HandHelpingIcon,
+  entryTypes: ["article", "box"],  // all four pages if left out
+  component: LendDialog,
+})
+```
+
+The bar shows only the icon, with the translated label as its tooltip. On a
+phone or tablet, the "…" button at the end of the bar lists every action by
+its label, also those without room in the bar. A click renders the component,
+usually a dialog, until it calls `onClose()`. It also gets the `entryUuid`,
+the `entryType` and the `inventoryUuid`. Members whose role doesn't allow to
+edit don't see the button; `action` names another action of the roles.
+
+A module from outside lists `entry-actions` under `requires`, too.
+
 A module can also have pages of its own. Register them in the same
 `index.ts`; each page gets a route below `/app/<path>` and, with `sidebar`,
 an entry in the main sidebar menu after the areas entry:
@@ -787,11 +820,9 @@ again. For each further code, the component is then rendered with
 can't do without, and always ends with `onDone` or `repeat.onStop`.
 
 The slot `more-print-actions` exists only in this fork, for buttons that print
-labels in the other places: on top of the pages of articles, boxes, shelves and
-areas, only for members who may edit, and in the two dialogs below. A module
+labels in the other places, the two dialogs below. A module
 needs the same `uses` value for it, `print-actions`. The component gets
-`entryUuids` and `inventoryUuid`. On the page of an entry it asks for the
-options itself. In a dialog it also gets the chosen `options`, names the label
+`entryUuids`, `inventoryUuid` and the chosen `options`, names the label
 size of its printer with `onMediaChange` (`null` gives the choice back), and
 calls `onPrinted` when it has printed.
 A module from outside lists `print-actions` under `requires`, too.

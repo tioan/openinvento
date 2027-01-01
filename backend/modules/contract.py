@@ -22,7 +22,7 @@ from dataclasses import dataclass
 # 2: the members of an inventory have roles, and every view says what it needs (checks.py, modules.E005).
 API_VERSION = 2
 ADDITIONS = (
-    "entry-event-batch", "entry-event-pieces", "entry-uses", "last-use", "list-actions", "print-actions",
+    "entry-actions", "entry-event-batch", "entry-event-pieces", "entry-uses", "last-use", "list-actions", "print-actions",
     "print-contents", "print-label-batches", "profile-images", "register-public-page",
 )
 

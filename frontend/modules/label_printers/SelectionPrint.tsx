@@ -9,18 +9,15 @@ import { labelPrintersApi, type Printers, type PrintOrder } from "./api"
 import { CopiesField, NotRunning, PrinterField } from "./fields"
 import JobState from "./JobState"
 import { usePrintJob } from "./use-print-job"
-import { lastChoice, rememberChoice } from "./use-printers"
+import { lastPrinter, rememberPrinter } from "./use-printers"
 
 // As on the server.
 const MAX_LABELS = 200
 
 /** Above the download on the code page (through CodePagePrint) and in the dialog for contents. The printer decides the label size there. */
-export default function SelectionPrint({ entryUuids, inventoryUuid, options, onMediaChange, onPrinted, printers }: MorePrintActionProps & {
-  options: NonNullable<MorePrintActionProps["options"]>
-  printers: Printers
-}) {
+export default function SelectionPrint({ entryUuids, inventoryUuid, options, onMediaChange, onPrinted, printers }: MorePrintActionProps & { printers: Printers }) {
   const { t } = useTranslation()
-  const [chosen, setChosen] = useState(() => lastChoice(inventoryUuid).printer)
+  const [chosen, setChosen] = useState(() => lastPrinter(inventoryUuid))
   const [copies, setCopies] = useState(1)
   const { job, error, busy, start, cancel } = usePrintJob()
 
@@ -37,8 +34,7 @@ export default function SelectionPrint({ entryUuids, inventoryUuid, options, onM
   async function print() {
     if (!printer) return
     const order: PrintOrder = { printer: printer.uuid, inventory: inventoryUuid, uuids: entryUuids, copies, ...options }
-    // A list of contents isn't what is chosen for the next label of an entry.
-    rememberChoice(inventoryUuid, { printer: printer.uuid, ...(options.contents ? {} : { layout: options.layout, name: options.name }) })
+    rememberPrinter(inventoryUuid, printer.uuid)
     await start(order, (uuid) => labelPrintersApi.print(uuid, order))
     onPrinted?.()
   }
@@ -49,7 +45,7 @@ export default function SelectionPrint({ entryUuids, inventoryUuid, options, onM
         printers={printers.printers}
         value={printer?.uuid ?? ""}
         withoutPrinter={t("labelPrinters.onlyDownload")}
-        onChange={(value) => { setChosen(value); rememberChoice(inventoryUuid, { printer: value }) }}
+        onChange={(value) => { setChosen(value); rememberPrinter(inventoryUuid, value) }}
       />
       {printer && <>
         <CopiesField value={copies} onChange={setCopies} />
