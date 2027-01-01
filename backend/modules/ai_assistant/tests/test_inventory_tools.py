@@ -1,8 +1,17 @@
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from rest_framework.exceptions import ValidationError
 
 from account_auth.models import CustomUser
-from inventory.models import ArticleCategory, Inventory, InventoryEntry, Tag
+from inventory.models import (
+    ArticleCategory,
+    ArticleFieldValue,
+    CategoryField,
+    Inventory,
+    InventoryEntry,
+    Tag,
+)
 from modules.ai_assistant.inventory_tools import (
     execute_inventory_tool,
     inventory_tool_specs,
@@ -207,6 +216,24 @@ class InventoryToolTests(TestCase):
         tool("update_entry", identifier=drill["uuid"], name="Impact driver")
         self.assertEqual(found("impact bosch"), ["Impact driver"])
         self.assertEqual([entry["name"] for entry in tool("list_contents", identifier=area["uuid"])["entries"]], ["Impact driver"])
+
+    def test_lists_load_the_field_values_of_all_entries_at_once(self):
+        minimum = CategoryField.objects.get(inventory=self.inventory, key="minimum_quantity", category=None)
+        area = InventoryEntry.objects.create(inventory=self.inventory, name="Workshop", type="area")
+        for number in range(3):
+            entry = InventoryEntry.objects.create(
+                inventory=self.inventory, name=f"Screws {number}", type="article", parent=area, quantity=1, stock_tracking=True,
+            )
+            ArticleFieldValue.objects.create(entry=entry, field=minimum, value=5)
+
+        for tool, arguments in (("search_entries", {"query": "screws"}), ("list_contents", {"identifier": str(area.uuid)})):
+            with self.subTest(tool=tool):
+                with CaptureQueriesContext(connection) as queries:
+                    result = execute_inventory_tool(self.inventory, self.user, tool, arguments)
+                entries = result if tool == "search_entries" else result["entries"]
+                self.assertEqual([entry["low_stock"] for entry in entries], [True] * 3)
+                for_one_entry = [query["sql"] for query in queries if 'WHERE "inventory_articlefieldvalue"."entry_id" = ' in query["sql"]]
+                self.assertEqual(for_one_entry, [])
 
     def test_search_filters_by_tag_and_category(self):
         def tool(tool_name, **arguments):
