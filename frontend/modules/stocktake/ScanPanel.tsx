@@ -2,7 +2,7 @@ import { useRef, useState } from "react"
 import { CameraIcon, CircleAlertIcon, CircleCheckIcon, KeyboardIcon, MapPinIcon, XIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
+import ScanMatchesModal from "@/components/inventory/codes/ScanMatchesModal"
 import { BarcodeInputForm } from "@/components/qr-bar-code/BarcodeInputForm"
 import Scanner from "@/components/qr-bar-code/Scanner"
 import { Button } from "@/components/ui/button"

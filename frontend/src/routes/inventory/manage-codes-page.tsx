@@ -10,9 +10,9 @@ import type { PrintRequest, ScanRequest } from "@/utils/scan-actions"
 import { openInventoryOfEntry } from "@/utils/scan-code"
 import { getAreaOptions } from "@/utils/areas"
 import { formatLabelCode, groupingPattern } from "@/utils/label-code"
-import CodeSheetPanel, { type CodeSheetOptions } from "@/components/inventory/CodeSheetPanel"
+import { CodeSheetPanel, type CodeSheetOptions } from "@/components/inventory/codes"
 import LabelsInAdvance from "@/components/labels/LabelsInAdvance"
-import LabelPrinterPanel, { type LabelSettings } from "@/components/inventory/LabelPrinterPanel"
+import { LabelPrinterPanel, type LabelSettings } from "@/components/inventory/codes"
 import { useLabelPrinterOptions } from "@/hooks/use-label-printer-options"
 import { useCan } from "@/hooks/use-can"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
@@ -50,7 +50,7 @@ async function loadCodeItems(): Promise<CodeItem[]> {
 
 type Output = "sheet" | "tape"
 
-export default function ManageCodes() {
+export default function ManageCodesPage() {
     const { t } = useTranslation()
 	const navigate = useNavigate()
 	// Everybody scans. Printing codes is for those who may edit.
@@ -250,7 +250,7 @@ export default function ManageCodes() {
 									grouping={grouping}
 									selectedGrouping={options.grouping}
 									defaultGrouping={defaultGrouping}
-									onGroupingChange={(value) => setOptions({ ...options, grouping: value })}
+									onGroupingChange={(value: CodeSheetOptions["grouping"]) => setOptions({ ...options, grouping: value })}
 									qrSettings={qrSettings}
 									isGenerating={isGenerating}
 									onGeneratingChange={setIsGenerating}

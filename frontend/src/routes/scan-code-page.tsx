@@ -15,7 +15,7 @@ import { getNotFoundReason, openInventoryOfEntry } from "@/utils/scan-code"
  * here and forward again. Rendered outside AppLayout, which loads the newly selected inventory
  * when it mounts after the redirect.
  */
-export default function ScanCode() {
+export default function ScanCodePage() {
   const { code, inventory, identifier } = useParams()
   const navigate = useNavigate()
   const { t } = useTranslation()

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 
-import { FullscreenImagePreview } from "@/components/inventory/fullscreen-image-preview"
+import { FullscreenImagePreview } from "@/components/inventory/articles/fullscreen-image-preview"
 import { MarkdownContent } from "@/components/ui/markdown-content"
 import { getMediaUrl } from "@/utils/api/base"
 

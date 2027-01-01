@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 
 import { AreaDialog } from "@/components/inventory/area-dialog"
 import { EntryListFilter } from "@/components/inventory/EntryListFilter"
-import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { InventoryModal } from "@/components/inventory/shared/inventory-modal"
 import { NewContainerDialog } from "@/components/inventory/new-container-dialog"
 import type { NewLabel } from "@/components/inventory/new-label-notice"
 import { Button } from "@/components/ui/button"

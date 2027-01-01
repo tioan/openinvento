@@ -5,7 +5,7 @@ import { EyeIcon, EyeOffIcon, ImageIcon, MessageSquareTextIcon, PencilIcon, Sett
 
 import Choice from "@/components/choice"
 import { EntrySelection } from "@/components/inventory/EntrySelection"
-import { TagSelector } from "@/components/inventory/tag-selector"
+import { TagSelector } from "@/components/inventory/categories/tag-selector"
 import PublicPageActions from "@/components/public-link/PublicPageActions"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

@@ -3,7 +3,7 @@ import { X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 
-import ScanMatchesModal from "@/components/inventory/ScanMatchesModal"
+import ScanMatchesModal from "@/components/inventory/codes/ScanMatchesModal"
 import ExternalBarcodeScannerModal from "@/components/qr-bar-code/ExternalBarcodeScannerModal"
 import Scanner from "@/components/qr-bar-code/Scanner"
 import { Button } from "@/components/ui/button"

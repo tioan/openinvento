@@ -3,8 +3,8 @@ import { ClipboardList, Copy, Hash, LayoutTemplate, MoreHorizontal, Pencil, Prin
 import { useTranslation } from "react-i18next"
 import { cn } from "cn"
 
-import { PrintLabelDialog } from "@/components/inventory/print-label-dialog"
-import { QrCodeDialog } from "@/components/inventory/qr-code-dialog"
+import { PrintLabelDialog } from "@/components/inventory/codes/print-label-dialog"
+import { QrCodeDialog } from "@/components/inventory/codes/qr-code-dialog"
 import { Button } from "@/components/ui/button"
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"

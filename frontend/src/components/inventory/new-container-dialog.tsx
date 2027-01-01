@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
-import { BoxLocationFields, type BoxLocation } from "@/components/inventory/box-location-fields"
-import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { BoxLocationFields, type BoxLocation } from "@/components/inventory/locations/box-location-fields"
+import { InventoryModal } from "@/components/inventory/shared/inventory-modal"
 import { NewContainerFields } from "@/components/inventory/new-container-fields"
 import { NewLabelNotice, type NewLabel } from "@/components/inventory/new-label-notice"
 import { inventoryApi, type Area, type Box, type Shelf } from "@/utils/api/inventory"

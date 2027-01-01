@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { InventoryModal } from "@/components/inventory/shared/inventory-modal"
 import { useLabelPrinterOptions } from "@/hooks/use-label-printer-options"
 import Slot from "@/slots/Slot"
 import { inventoryApi, type CodeLabelOptions, type ContentsPdfOptions, type LabelMedia } from "@/utils/api/inventory"

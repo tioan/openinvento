@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
-import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { InventoryModal } from "@/components/inventory/shared/inventory-modal"
 import { inventoryApi, type EntryTemplate, type InventoryEntry } from "@/utils/api/inventory"
 import { templateError } from "@/utils/templates"
 

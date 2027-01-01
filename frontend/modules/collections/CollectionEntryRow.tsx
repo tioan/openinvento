@@ -5,7 +5,7 @@ import { ArchiveIcon, BoxIcon } from "lucide-react"
 
 import { SelectionCheckbox } from "@/components/bulk/SelectionCheckbox"
 import CardPhoto from "@/components/card-photo"
-import { EntityContextMenu } from "@/components/inventory/entity-context-menu"
+import { EntityContextMenu } from "@/components/inventory/shared/entity-context-menu"
 import { useCardSelection, useSelectionStart } from "@/hooks/use-entry-selection"
 import { getSmallPhotoUrl } from "@/utils/api/base"
 import { getSelectedInventoryUuid, setSelectedInventory } from "@/utils/api/inventory"

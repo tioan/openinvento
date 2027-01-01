@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
-import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { InventoryModal } from "@/components/inventory/shared/inventory-modal"
 import { useBatchPrint } from "@/hooks/use-batch-print"
 import Slot from "@/slots/Slot"
 import type { LabelCodeGrouping, QrCodeSettings } from "@/utils/api/inventory"

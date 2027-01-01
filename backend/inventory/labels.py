@@ -46,8 +46,9 @@ MIN_CAP_MM = 3.0
 # Modules of blank space around the code that scanners need (ISO/IEC 18004).
 QUIET_ZONE = 4
 # On narrow tape the code fills the tape width, and the blank space up to the tape edge may be a
-# little less than QUIET_ZONE: 3.5 modules read reliably in the test prints on 9 mm tape.
-NARROW_EDGE_QUIET_ZONE = 3.5
+# little less than QUIET_ZONE: 3.5 modules read reliably in the test prints on 9 mm tape. With 3.3
+# a URL fits on the 12 mm label of the Niimbot D110 with modules of 3 dots.
+NARROW_EDGE_QUIET_ZONE = 3.3
 # Blank tape before the code in the narrow layout, about the printer's 1 mm feed margin.
 NARROW_LEAD_MM = 1.0
 # The entry's name: at most two lines of this length, with capitals at most this high.
@@ -163,10 +164,11 @@ MEDIA = {
     # Niimbot labels at 203 dpi, 8 dots per mm. The head of the B1 has 384 dots, so it prints 48 mm
     # of a label that is 50 mm wide.
     "niimbot-50x30-203": Media("niimbot", 50, 203, tape_dots=400, print_dots=384, layouts=FIXED_LAYOUTS, length_mm=30, length_dots=240),
-    # The 12 x 40 mm label of the Niimbot D110, as upstream PR #363 has it: the narrow layout of
-    # tape on a fixed length, with modules of 2 dots, because with 3 no URL fits on its 96 dots.
+    # The 12 x 40 mm label of the Niimbot D110, as upstream PRs #363 and #388 have it: the narrow
+    # layout of tape on a fixed length. Modules of 3 dots leave room for 47 characters in the code
+    # on its 96 dots, a longer URL doesn't fit.
     "niimbot-d110-12-203": Media(
-        "niimbot", 12, 203, tape_dots=96, print_dots=96, layouts=NARROW_LAYOUTS, length_mm=40, length_dots=320, module_dots=2,
+        "niimbot", 12, 203, tape_dots=96, print_dots=96, layouts=NARROW_LAYOUTS, length_mm=40, length_dots=320, module_dots=3,
         name="Niimbot 12 mm × 40 mm (203 dpi)",
     ),
 }

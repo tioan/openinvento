@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
-import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { InventoryModal } from "@/components/inventory/shared/inventory-modal"
 import { inventoryApi, type Area } from "@/utils/api/inventory"
 import { getAreaContents } from "@/utils/areas"
 import { deleteOrConfirm } from "@/utils/delete-in-use"

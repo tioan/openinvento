@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { SearchableOptionPicker } from "@/components/inventory/searchable-option-picker"
+import { SearchableOptionPicker } from "@/components/inventory/shared/searchable-option-picker"
 import { useSelectedInventory } from "@/hooks/use-selected-inventory"
 import type { ListActionProps } from "@/slots/slot-manager"
 import { bulkApi, type InventoryCheck } from "@/utils/api/bulk"

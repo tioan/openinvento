@@ -3,12 +3,12 @@ import { ArrowLeft, TagsIcon } from "lucide-react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { useTranslation } from "react-i18next"
 import BaseScreen from "@/layouts/BaseScreen"
-import { ArticleIconPicker } from "@/components/inventory/article-icon-picker"
-import { ImageUploadField } from "@/components/inventory/image-upload-field"
-import { BarcodeListField } from "@/components/inventory/barcode-list-field"
-import { CategoryFields } from "@/components/inventory/category-fields"
-import { ArticleLocationPicker } from "@/components/inventory/article-location-picker"
-import { SearchableOptionPicker } from "@/components/inventory/searchable-option-picker"
+import { ArticleIconPicker } from "@/components/inventory/articles/article-icon-picker"
+import { ImageUploadField } from "@/components/inventory/articles/image-upload-field"
+import { BarcodeListField } from "@/components/inventory/articles/barcode-list-field"
+import { CategoryFields } from "@/components/inventory/categories/category-fields"
+import { ArticleLocationPicker } from "@/components/inventory/articles/article-location-picker"
+import { SearchableOptionPicker } from "@/components/inventory/shared/searchable-option-picker"
 import { NewLabelNotice } from "@/components/inventory/new-label-notice"
 import { TemplatePicker } from "@/components/inventory/template-picker"
 import { barcodesPayload, type BarcodeDraft } from "@/utils/barcodes"
@@ -23,7 +23,7 @@ import { fieldInputName, reminderInputName } from "@/utils/field-values"
 import { getCategoryLabel } from "@/utils/i18n-labels"
 import { compressArticleImage } from "@/utils/article-image"
 import { SaveBar } from "@/components/inventory/save-bar"
-import { TagSelector } from "@/components/inventory/tag-selector"
+import { TagSelector } from "@/components/inventory/categories/tag-selector"
 import { getAreaOptions } from "@/utils/areas"
 import { assignedState, assignLabelPath, createWithLabel, labelErrorMessage, readSeries } from "@/utils/label-assignment"
 import { formatLabelCode } from "@/utils/label-code"
@@ -33,7 +33,7 @@ import type { AIQuickCreationResult } from "../../../modules/ai_assistant/api"
 // What the form starts with, besides the values of the fields.
 const EMPTY = { name: "", description: "", quantity: "1", stockTracking: false, category: "", icon: null as string | null, tags: [] as string[] }
 
-export default function ArticleCreateScreen() {
+export default function ArticleCreatePage() {
   const { areaId } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   // A label that was printed in advance and was just scanned. The new article gets it.

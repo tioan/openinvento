@@ -1,4 +1,4 @@
-import type { LabelSettings } from "@/components/inventory/LabelPrinterPanel"
+import type { LabelSettings } from "@/components/inventory/codes/LabelPrinterPanel"
 
 const KEY = "openinvento:label-settings"
 const DEFAULTS: LabelSettings = { mediaId: "", layout: "large", printName: false }

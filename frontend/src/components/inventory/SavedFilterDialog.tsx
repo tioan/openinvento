@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
-import { InventoryModal } from "@/components/inventory/inventory-modal"
+import { InventoryModal } from "@/components/inventory/shared/inventory-modal"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { useCan } from "@/hooks/use-can"

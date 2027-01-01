@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { CategoryFields } from "@/components/inventory/category-fields"
+import { CategoryFields } from "@/components/inventory/categories/category-fields"
 import { useLoaded } from "@/hooks/use-loaded"
 import type { ListActionProps } from "@/slots/slot-manager"
 import { bulkApi } from "@/utils/api/bulk"
