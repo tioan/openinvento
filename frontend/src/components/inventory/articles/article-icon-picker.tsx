@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Shapes } from "lucide-react"
-import { articleIconOptions, getArticleIcon } from "@/utils/article-icons"
+import { articleIconOptions, findArticleIcon, getArticleIcon } from "@/utils/article-icons"
 
 
 type Props = { value: string | null | undefined; onChange: (value: string) => void; hideIconPreview?: boolean }
@@ -11,7 +11,8 @@ export function ArticleIconPicker({ value, onChange, hideIconPreview: hideIconPr
   const [query, setQuery] = useState("")
   const [expanded, setExpanded] = useState(false)
   const selectedIcon = getArticleIcon(value)
-  const filteredIcons = articleIconOptions.filter(([name]) => name.toLowerCase().includes(query.toLowerCase()))
+  const chosenIcon = findArticleIcon(value)
+  const filteredIcons = articleIconOptions.filter(({ names }) => names.includes(query.toLowerCase()))
 
   return (
     <div className="grid gap-2">
@@ -49,15 +50,15 @@ export function ArticleIconPicker({ value, onChange, hideIconPreview: hideIconPr
           className="h-9 min-w-0 rounded-lg border bg-background px-3 text-sm outline-none"
         />
         <div className="grid max-h-52 grid-cols-6 gap-1 overflow-y-auto rounded-lg border bg-background p-2 sm:grid-cols-8">
-          {filteredIcons.map(([name, Icon]) => (
+          {filteredIcons.map(({ name, icon: Icon }) => (
             <button
               key={name}
               type="button"
               title={name}
               aria-label={name}
-              aria-pressed={name === value}
+              aria-pressed={Icon === chosenIcon}
               onClick={() => onChange(name)}
-              className={`grid aspect-square place-items-center rounded-lg transition hover:bg-primary/10 hover:text-primary ${name === value ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground" : ""}`}
+              className={`grid aspect-square place-items-center rounded-lg transition hover:bg-primary/10 hover:text-primary ${Icon === chosenIcon ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground" : ""}`}
             >
               <Icon className="size-5" />
             </button>
